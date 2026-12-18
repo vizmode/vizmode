@@ -20,6 +20,10 @@
       "concepts": ["intervertebral disk of sixth thoracic vertebra"]
     }
   ],
+  "lacks": [
+    "the nerve roots and the spinal cord in the canal",
+    "the disk's soft center (disk_inside draws it)"
+  ],
   "regions": ["back", "thorax"],
   "systems": ["skeletal"],
   "checked": [

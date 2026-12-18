@@ -387,6 +387,7 @@
       "fma": ["FMA16033"]
     }
   ],
+  "lacks": ["the nerve roots and the spinal nerves", "the vertebrae"],
   "systems": ["nervous"],
   "checked": [
     {

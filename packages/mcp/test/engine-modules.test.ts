@@ -242,7 +242,9 @@ void suite("the engine's isolate", () => {
     // indexes them under, is any part of the engine.
     const inputs = Object.keys(before.meta.inputs);
     const grown = inputs.filter((i) =>
-      /scene\/(?:rigs|anatomy)\/|scene\/src\/(?:taxa|fma-classes)\.ts$/.test(i),
+      /scene\/(?:rigs|anatomy)\/|scene\/src\/(?:taxa|fma-classes|conditions)\.ts$/.test(
+        i,
+      ),
     );
     assert.deepEqual(grown, [], "the engine is built from no species data");
     // What a species adds to the scene's own code, rows of the parts its

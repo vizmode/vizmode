@@ -1,0 +1,70 @@
+{
+  "title": "The right Achilles tendon, from the calf to the heel, from behind",
+  "view": "back",
+  "height": 1600,
+  "regions": ["lower limb"],
+  "systems": ["muscular"],
+  "clip": {
+    "parts": ["achilles_tendon", "calcaneus"],
+    "margin": 45,
+    "clear": ["left", "right"]
+  },
+  "parts": [
+    {
+      "key": "achilles_tendon",
+      "name": "Achilles tendon (calcaneal tendon)",
+      "system": "tendon",
+      "elements": ["FJ1405"],
+      "fma": ["FMA258847"]
+    },
+    {
+      "key": "gastrocnemius",
+      "name": "Gastrocnemius (calf muscle)",
+      "system": "muscle",
+      "elements": ["FJ1394", "FJ1397"],
+      "fma": ["FMA45960", "FMA45957"]
+    },
+    {
+      "key": "soleus",
+      "name": "Soleus (deep calf muscle)",
+      "system": "muscle",
+      "elements": ["FJ1437"],
+      "fma": ["FMA22558"]
+    },
+    {
+      "key": "calcaneus",
+      "name": "Heel bone (calcaneus)",
+      "system": "bone",
+      "elements": ["FJ3360"],
+      "fma": ["FMA24497"]
+    },
+    {
+      "key": "talus",
+      "name": "Talus (the foot's top bone, in the ankle joint)",
+      "system": "bone",
+      "elements": ["FJ3385"],
+      "fma": ["FMA24482"]
+    },
+    {
+      "key": "tibia",
+      "name": "Shin bone (tibia)",
+      "system": "bone",
+      "elements": ["FJ3387"],
+      "fma": ["FMA24477"]
+    },
+    {
+      "key": "fibula",
+      "name": "Fibula",
+      "system": "bone",
+      "elements": ["FJ3366"],
+      "fma": ["FMA24480"]
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

@@ -1,0 +1,1043 @@
+/**
+ * What people ask to see that no one system's figures show
+ * (scripts/body.ts; notebooks/anatomy.md, "Measured by what people
+ * ask"): a layer that lies under another (the rotator cuff under the
+ * deltoid, the hip's deep muscles under the gluteus maximus), a place
+ * where systems meet (the carpal tunnel, the nose), and
+ * the models of the Human Reference Atlas with structures BodyParts3D
+ * has none of: a heart with its septum and its four valves, the
+ * placenta, the nucleus of a disk, the midbrain's nuclei.
+ *
+ * Each figure lists its parts by the source's own terms, and says what
+ * a reader would look for that its source has no mesh of (`lacks`).
+ */
+
+import type { FigureSpec, PartSpec } from "../anatomy.ts";
+import type { Context, Figure, Structure, System } from "./common.ts";
+import { modelStructures, partOf, structuresUnder } from "./common.ts";
+
+const HEART = "hra-heart/3d-vh-m-heart.glb";
+const PLACENTA = "hra-placenta-full-term-female/3d-vh-f-placenta-full-term.glb";
+const DISKS = "hra-intervertebral-disk-male/3d-vh-m-intervertebral-disk.glb";
+const BRAIN = "hra-brain-male/3d-allen-m-brain.glb";
+
+/** What the sources have that only these figures draw, for the census. */
+const ROOTS = [
+  "calcaneal tendon",
+  "iliotibial tract",
+  "flexor retinaculum of wrist",
+  "thymus",
+  "nasal cartilage",
+  "bony part of nasal septum",
+];
+
+/** The Atlas's models whose every node these figures draw. */
+const MODELS = [HEART, PLACENTA];
+
+/** BodyParts3D's structures of these terms: of one side, or in the middle. */
+type Draw = (
+  key: string,
+  name: string,
+  system: string,
+  terms: readonly string[],
+  more?: Partial<PartSpec>,
+) => PartSpec;
+
+/** A part of an Atlas model, by its nodes, with its FMA concepts. */
+function node(
+  key: string,
+  name: string,
+  system: string,
+  nodes: readonly string[],
+  ...fma: string[]
+): PartSpec {
+  return { key, name, system, nodes, fma };
+}
+
+/** Each of these names on both sides, as the Allen brain's nodes are. */
+function pair(...names: readonly string[]): string[] {
+  return names.flatMap((n) => [`Allen_${n}_L`, `Allen_${n}_R`]);
+}
+
+const HAND_BONES = [
+  ["metacarpal_1", "Thumb's hand bone (first metacarpal)", "first"],
+  ["metacarpal_2", "Index finger's hand bone (second metacarpal)", "second"],
+  ["metacarpal_3", "Middle finger's hand bone (third metacarpal)", "third"],
+  ["metacarpal_4", "Ring finger's hand bone (fourth metacarpal)", "fourth"],
+  ["metacarpal_5", "Little finger's hand bone (fifth metacarpal)", "fifth"],
+] as const;
+
+/** The shoulder, hip, thigh and ankle: what lies under, or beside. */
+function layers(of: Draw): Figure[] {
+  const cuff = [
+    of("supraspinatus", "Supraspinatus (rotator cuff)", "muscle", [
+      "right supraspinatus",
+    ]),
+    of("infraspinatus", "Infraspinatus (rotator cuff)", "muscle", [
+      "right infraspinatus muscle",
+    ]),
+    of("teres_minor", "Teres minor (rotator cuff)", "muscle", [
+      "right teres minor",
+    ]),
+    of("subscapularis", "Subscapularis (rotator cuff)", "muscle", [
+      "right subscapularis",
+    ]),
+    of("humerus", "Humerus (upper arm bone)", "bone", ["right humerus"]),
+    of("scapula", "Shoulder blade (scapula)", "bone", ["right scapula"]),
+    of("clavicle", "Collarbone (clavicle)", "bone", ["right clavicle"]),
+  ];
+  const hip = of("hip_bone", "Hip bone", "bone", ["right hip bone"]);
+  const femur = of("femur", "Thigh bone (femur)", "bone", ["right femur"]);
+  const tibia = of("tibia", "Shin bone (tibia)", "bone", ["right tibia"]);
+  const fibula = of("fibula", "Fibula", "bone", ["right fibula"]);
+  return [
+    ...(
+      [
+        ["", "front", "from the front"],
+        ["_back", "back", "from behind"],
+      ] as const
+    ).map(([suffix, view, how]) => ({
+      name: `rotator_cuff${suffix}`,
+      spec: {
+        title: `The right shoulder's rotator cuff, the deltoid taken away, ${how}`,
+        view,
+        width: 1000,
+        regions: ["upper limb"],
+        systems: ["muscular"],
+        clip: {
+          parts: ["scapula", "supraspinatus"],
+          margin: 15,
+          clear: ["left", "right"],
+        },
+        parts: cuff,
+        lacks: [
+          "the cuff's tendons apart from their muscles",
+          "the joint's capsule, labrum and bursa",
+        ],
+      } satisfies FigureSpec,
+    })),
+    {
+      name: "hip_muscles_deep",
+      spec: {
+        title:
+          "The right hip's deep muscles, under the gluteus maximus, from behind",
+        view: "back",
+        width: 1000,
+        regions: ["pelvis", "lower limb"],
+        systems: ["muscular"],
+        clip: {
+          parts: ["hip_bone", "quadratus_femoris"],
+          margin: 12,
+          clear: ["left", "right"],
+        },
+        parts: [
+          of("piriformis", "Piriformis", "muscle", ["right piriformis"]),
+          of("gluteus_minimus", "Gluteus minimus", "muscle", [
+            "right gluteus minimus",
+          ]),
+          of("gemellus_superior", "Superior gemellus", "muscle", [
+            "right gemellus superior",
+          ]),
+          of("obturator_internus", "Obturator internus", "muscle", [
+            "right obturator internus",
+          ]),
+          of("gemellus_inferior", "Inferior gemellus", "muscle", [
+            "right gemellus inferior",
+          ]),
+          of("quadratus_femoris", "Quadratus femoris", "muscle", [
+            "right quadratus femoris",
+          ]),
+          hip,
+          of("sacrum", "Sacrum", "bone", ["sacrum"]),
+          femur,
+        ],
+        lacks: [
+          "the sciatic nerve, which leaves the pelvis under the piriformis",
+          "the gluteus maximus and medius, taken away",
+        ],
+      },
+    },
+    {
+      name: "iliotibial_band",
+      spec: {
+        title:
+          "The iliotibial (IT) band down the outside of the right thigh, from the side",
+        view: "right",
+        height: 1800,
+        regions: ["lower limb"],
+        systems: ["muscular"],
+        clip: {
+          parts: ["iliotibial_tract", "hip_bone"],
+          margin: 12,
+          clear: ["left", "right"],
+        },
+        parts: [
+          of("iliotibial_tract", "Iliotibial (IT) band", "tendon", [
+            "right iliotibial tract",
+          ]),
+          of("tensor_fasciae_latae", "Tensor fasciae latae", "muscle", [
+            "right tensor fasciae latae",
+          ]),
+          of("gluteus_maximus", "Gluteus maximus (buttock)", "muscle", [
+            "right gluteus maximus",
+          ]),
+          of("vastus_lateralis", "Vastus lateralis (quadriceps)", "muscle", [
+            "right vastus lateralis",
+          ]),
+          of("rectus_femoris", "Rectus femoris (quadriceps)", "muscle", [
+            "right rectus femoris",
+          ]),
+          of("biceps_femoris", "Biceps femoris (outer hamstring)", "muscle", [
+            "long head of right biceps femoris",
+            "short head of right biceps femoris",
+          ]),
+          hip,
+          femur,
+          of("patella", "Kneecap (patella)", "bone", ["right patella"]),
+          tibia,
+          fibula,
+        ],
+      },
+    },
+    {
+      name: "achilles_tendon",
+      spec: {
+        title:
+          "The right Achilles tendon, from the calf to the heel, from behind",
+        view: "back",
+        height: 1600,
+        regions: ["lower limb"],
+        systems: ["muscular"],
+        clip: {
+          parts: ["achilles_tendon", "calcaneus"],
+          margin: 45,
+          clear: ["left", "right"],
+        },
+        parts: [
+          of(
+            "achilles_tendon",
+            "Achilles tendon (calcaneal tendon)",
+            "tendon",
+            ["right calcaneal tendon"],
+          ),
+          of("gastrocnemius", "Gastrocnemius (calf muscle)", "muscle", [
+            "medial head of right gastrocnemius",
+            "lateral head of right gastrocnemius",
+          ]),
+          of("soleus", "Soleus (deep calf muscle)", "muscle", ["right soleus"]),
+          of("calcaneus", "Heel bone (calcaneus)", "bone", ["right calcaneus"]),
+          of(
+            "talus",
+            "Talus (the foot's top bone, in the ankle joint)",
+            "bone",
+            ["right talus"],
+          ),
+          tibia,
+          fibula,
+        ],
+      },
+    },
+  ];
+}
+
+/** The wrist's tunnel, whole and cut across. */
+function wrist(of: Draw): Figure[] {
+  const bone = (key: string, name: string) =>
+    of(key, name, "bone", [`right ${key}`]);
+  const tendons = [
+    of(
+      "flexor_retinaculum",
+      "Roof of the carpal tunnel (flexor retinaculum, transverse carpal ligament)",
+      "tendon",
+      ["flexor retinaculum of right wrist"],
+    ),
+    of(
+      "flexor_digitorum_superficialis",
+      "Flexor digitorum superficialis (bends the fingers)",
+      "muscle",
+      ["right flexor digitorum superficialis"],
+    ),
+    of(
+      "flexor_digitorum_profundus",
+      "Flexor digitorum profundus (bends the fingertips)",
+      "muscle",
+      ["right flexor digitorum profundus"],
+    ),
+    of(
+      "flexor_pollicis_longus",
+      "Flexor pollicis longus (bends the thumb)",
+      "muscle",
+      ["right flexor pollicis longus"],
+    ),
+  ];
+  const far = [
+    bone("trapezium", "Trapezium"),
+    bone("trapezoid", "Trapezoid"),
+    bone("capitate", "Capitate"),
+    bone("hamate", "Hamate"),
+  ];
+  const near = [
+    bone("scaphoid", "Scaphoid"),
+    bone("lunate", "Lunate"),
+    bone("triquetral", "Triquetrum (triquetral bone)"),
+    bone("pisiform", "Pisiform"),
+  ];
+  const lacks = [
+    "the median nerve, which runs through the tunnel under its roof",
+  ];
+  const at = {
+    regions: ["upper limb"],
+    systems: ["muscular"],
+  } as const;
+  return [
+    {
+      name: "carpal_tunnel",
+      spec: {
+        ...at,
+        title: "The right wrist's carpal tunnel, from the palm side",
+        view: "front",
+        width: 1000,
+        clip: {
+          parts: [
+            "flexor_retinaculum",
+            "lunate",
+            "pisiform",
+            "hamate",
+            "trapezium",
+            "scaphoid",
+          ],
+          margin: 25,
+          clear: ["left", "right"],
+        },
+        parts: [
+          ...tendons,
+          ...far,
+          ...near,
+          of("radius", "Radius (forearm bone, thumb side)", "bone", [
+            "right radius",
+          ]),
+          of("ulna", "Ulna (forearm bone, little-finger side)", "bone", [
+            "right ulna",
+          ]),
+          ...HAND_BONES.map(([key, name, nth]) =>
+            of(key, name, "bone", [`right ${nth} metacarpal bone`]),
+          ),
+        ],
+        lacks,
+      },
+    },
+    {
+      name: "carpal_tunnel_inside",
+      spec: {
+        ...at,
+        title:
+          "Inside the right wrist's carpal tunnel: the wrist cut across, palm up",
+        view: "bottom",
+        width: 1200,
+        clip: {
+          parts: ["flexor_retinaculum", "capitate", "hamate", "trapezium"],
+          margin: 4,
+        },
+        cut: {
+          parts: [...tendons, ...far].map((p) => p.key),
+          at: 0,
+          plane: -794,
+          // The tendons' cut faces alone: past the plane, the muscles they
+          // come from lean away behind the bones, and would show under them.
+          edge: tendons.map((p) => p.key),
+        },
+        parts: [...tendons, ...far],
+        lacks,
+      },
+    },
+  ];
+}
+
+/** The heart: the Atlas's, cut open, and BodyParts3D's from above. */
+function heart(of: Draw): Figure[] {
+  // The septum first: each ventricle's solid holds it too.
+  const walls = [
+    node(
+      "interventricular_septum",
+      "Wall between the ventricles (interventricular septum)",
+      "ventricular_septum",
+      ["VH_M_interventricular_septum"],
+      "FMA7133",
+    ),
+    node(
+      "right_atrium",
+      "Right atrium",
+      "deoxygenated",
+      ["VH_M_right_cardiac_atrium"],
+      "FMA7096",
+    ),
+    node(
+      "right_ventricle",
+      "Right ventricle",
+      "deoxygenated",
+      ["VH_M_heart_right_ventricle"],
+      "FMA7098",
+    ),
+    node(
+      "left_atrium",
+      "Left atrium",
+      "oxygenated",
+      ["VH_M_left_cardiac_atrium"],
+      "FMA7097",
+    ),
+    node(
+      "left_ventricle",
+      "Left ventricle",
+      "oxygenated",
+      ["VH_M_heart_left_ventricle"],
+      "FMA7101",
+    ),
+    node(
+      "papillary_muscles",
+      "Papillary muscles",
+      "muscle",
+      [
+        "VH_M_papillary_muscle_of_heart_anterior",
+        "VH_M_papillary_muscle_of_heart_anterolateral",
+        "VH_M_papillary_muscle_of_heart_medial",
+        "VH_M_papillary_muscle_of_heart_posterior",
+        "VH_M_papillary_muscle_of_heart_posteromedial",
+      ],
+      "FMA12154",
+    ),
+    ...(
+      [
+        ["tricuspid", "FMA7234"],
+        ["mitral", "FMA7235"],
+      ] as const
+    ).map(([which, fma]) =>
+      node(
+        `${which}_valve`,
+        `${which[0]!.toUpperCase()}${which.slice(1)} valve`,
+        "valve",
+        [`VH_M_${which}_valve`],
+        fma,
+      ),
+    ),
+  ];
+  return [
+    {
+      name: "heart_chambers",
+      spec: {
+        title:
+          "The heart's four chambers, cut from top to tip, with the two valves between them",
+        view: "front",
+        width: 1200,
+        regions: ["thorax"],
+        systems: ["cardiovascular"],
+        glb: HEART,
+        clip: { parts: walls.map((p) => p.key), margin: 5 },
+        // The four-chamber view, as an ultrasound's: through the middles of
+        // the valves between the chambers and the heart's apex.
+        section: {
+          through: ["mitral_valve", "tricuspid_valve", "left_ventricle"],
+        },
+        cut: { parts: walls.map((p) => p.key), at: 0 },
+        parts: walls,
+        lacks: [
+          "the sinoatrial and atrioventricular nodes and the rest of the conduction system",
+          "the wall between the atria, which the model has in theirs",
+          "the aortic and pulmonary valves, which the cut passes by (heart_valves draws all four)",
+          "the great vessels",
+          "the valves' cords (chordae tendineae)",
+        ],
+      },
+    },
+    {
+      name: "heart_valves",
+      spec: {
+        title:
+          "The heart's four valves, the atria and great vessels taken away, from above",
+        view: "top",
+        width: 1000,
+        regions: ["thorax"],
+        systems: ["cardiovascular"],
+        clip: { parts: ["ventricles"], margin: 6 },
+        parts: [
+          of("ventricles", "Ventricles", "muscle", ["wall of ventricle"]),
+          of("pulmonary_valve", "Pulmonary valve", "valve", [
+            "pulmonary valve",
+          ]),
+          of("aortic_valve", "Aortic valve", "valve", ["aortic valve"]),
+          of("mitral_valve", "Mitral valve", "valve", [
+            "leaflet of mitral valve",
+          ]),
+          of("tricuspid_valve", "Tricuspid valve", "valve", [
+            "leaflet of tricuspid valve",
+          ]),
+        ],
+        lacks: ["the valves' rings and cords"],
+      },
+    },
+  ];
+}
+
+/** The placenta, its child's side and its layers. */
+function placenta(): Figure[] {
+  const cord = [
+    node(
+      "umbilical_vein",
+      "Umbilical vein (brings food and oxygen to the baby)",
+      "oxygenated",
+      ["VH_F_umbilical_vein"],
+      "FMA70317",
+    ),
+    node(
+      "umbilical_arteries",
+      "Umbilical arteries (carry waste from the baby)",
+      "deoxygenated",
+      ["VH_F_umbilical_artery_1", "VH_F_umbilical_artery_2"],
+      "FMA18820",
+    ),
+  ];
+  const vessels = node(
+    "placental_vessels",
+    "Blood vessels over the placenta",
+    "oxygenated",
+    ["VH_F_placenta_vessels"],
+    "FMA0327443",
+  );
+  const chorionic = node(
+    "chorionic_plate",
+    "The placenta's face on the baby's side (chorionic plate)",
+    "uterus",
+    ["VH_F_chorionic_plate"],
+    "FMA323120",
+  );
+  const common = {
+    width: 1200,
+    regions: ["pelvis"],
+    systems: ["reproductive"],
+    glb: PLACENTA,
+  } as const;
+  return [
+    {
+      name: "placenta",
+      spec: {
+        ...common,
+        title:
+          "The placenta at full term, from the baby's side, its membrane taken away",
+        view: "front",
+        clip: { parts: ["chorionic_plate", "umbilical_vein"], margin: 5 },
+        parts: [chorionic, vessels, ...cord],
+        lacks: [
+          "the baby and the womb's wall",
+          "the umbilical cord's covering, and the amnion, taken away",
+        ],
+      },
+    },
+    {
+      name: "placenta_inside",
+      spec: {
+        ...common,
+        title: "The placenta and umbilical cord cut through, from the side",
+        view: "right",
+        clip: {
+          parts: ["umbilical_cord", "chorionic_plate", "basal_plate"],
+          margin: 5,
+        },
+        cut: {
+          parts: [
+            "basal_plate",
+            "chorionic_plate",
+            "amnion",
+            "placental_vessels",
+            // The cord's vessels stay whole, so the vein shows between
+            // the arteries wound round it.
+            "umbilical_cord",
+          ],
+          at: 0.5,
+        },
+        parts: [
+          node(
+            "basal_plate",
+            "The placenta's face on the mother's side (basal plate)",
+            "uterus_lower",
+            ["VH_F_basal_plate"],
+          ),
+          chorionic,
+          node(
+            "amnion",
+            "Amnion (the sac's lining)",
+            "conjunctiva",
+            ["VH_F_amnion"],
+            "FMA80223",
+          ),
+          vessels,
+          node(
+            "umbilical_cord",
+            "Umbilical cord",
+            "skin",
+            ["VH_F_umbilical_cord"],
+            "FMA85541",
+          ),
+          ...cord,
+        ],
+        lacks: [
+          "the villi between the plates, where the two bloods meet",
+          "the womb's wall",
+        ],
+      },
+    },
+  ];
+}
+
+/** The nose: its wall down the middle, and the turbinates at its side. */
+function nose(of: Draw): Figure[] {
+  const skull = [
+    of("ethmoid", "Ethmoid (between the eyes)", "bone", ["ethmoid"]),
+    of("nasal_bone", "Nasal bone (the bridge)", "bone", ["right nasal bone"]),
+    of("maxilla", "Upper jaw (maxilla)", "bone", ["right maxilla"]),
+    of("palatine_bone", "Palatine bone (back of the mouth's roof)", "bone", [
+      "right palatine bone",
+    ]),
+    of("frontal_bone", "Forehead bone (frontal bone)", "bone", [
+      "frontal bone",
+    ]),
+    of("sphenoid_bone", "Sphenoid", "bone", ["sphenoid bone"]),
+    of("skin", "Skin", "skin", ["skin"]),
+  ];
+  const cut = skull.map((p) => p.key).filter((k) => k !== "nasal_bone");
+  const at = {
+    view: "left",
+    width: 1200,
+    regions: ["head"],
+    systems: ["respiratory"],
+  } as const;
+  const lacks = ["the nose's lining and its blood vessels", "the sinuses"];
+  return [
+    // The vomer is bone, colored apart from the skull's, so the wall reads
+    // as one thing of two pieces.
+    {
+      name: "nose_inside",
+      spec: {
+        ...at,
+        title:
+          "Inside the nose: the wall between the nostrils (nasal septum), from the left",
+        clip: {
+          parts: ["septal_cartilage", "ethmoid", "vomer"],
+          margin: 12,
+          clear: ["left"],
+        },
+        cut: { parts: cut, at: 0, plane: 3, edge: ["skin"] },
+        parts: [
+          of("septal_cartilage", "Cartilage of the nasal septum", "cartilage", [
+            "cartilaginous part of nasal septum",
+          ]),
+          of("vomer", "Vomer (the nasal septum's lower bone)", "vomer", [
+            "bony part of nasal septum",
+          ]),
+          ...skull,
+        ],
+        lacks,
+      },
+    },
+    {
+      name: "nose_walls",
+      spec: {
+        ...at,
+        title:
+          "Inside the nose, the septum taken away: the right side's turbinate and cartilages",
+        clip: {
+          parts: ["nasal_cartilages", "ethmoid", "inferior_turbinate"],
+          margin: 12,
+          clear: ["left"],
+        },
+        cut: { parts: cut, at: 0, plane: -3, edge: ["skin"] },
+        parts: [
+          of(
+            "inferior_turbinate",
+            "Lower turbinate (inferior nasal concha)",
+            "turbinate",
+            ["right inferior nasal concha"],
+          ),
+          of("nasal_cartilages", "Cartilages of the nostril", "cartilage", [
+            "right lateral nasal cartilage",
+            "right major alar cartilage",
+          ]),
+          ...skull,
+        ],
+        lacks,
+      },
+    },
+  ];
+}
+
+/** The thymus, on the heart. */
+function thymus(of: Draw): Figure[] {
+  return [
+    {
+      name: "thymus",
+      spec: {
+        title: "The thymus, behind the breastbone and over the heart",
+        view: "front",
+        width: 1000,
+        regions: ["thorax"],
+        systems: ["lymphatic"],
+        clip: { parts: ["thymus", "heart"], margin: 15 },
+        parts: [
+          of("thymus", "Thymus", "gland", ["thymus"]),
+          of("heart", "Heart", "muscle", [
+            "wall of ventricle",
+            "wall of left atrium",
+            "wall of right atrium",
+          ]),
+          of("aorta", "Aorta", "oxygenated", [
+            "ascending aorta",
+            "arch of aorta",
+          ]),
+          of("superior_vena_cava", "Superior vena cava", "vein", [
+            "superior vena cava",
+          ]),
+          of("trachea", "Windpipe (trachea)", "airway", ["trachea"]),
+        ],
+        lacks: ["the breastbone in front of it, taken away", "the lymph nodes"],
+      },
+    },
+  ];
+}
+
+/** The teeth by kind. */
+function teeth(of: Draw): Figure[] {
+  const kinds = (which: "lower " | "upper " | "") => [
+    of("incisors", "Incisors (cut)", "incisor", [
+      `${which}secondary incisor tooth`,
+    ]),
+    of("canines", "Canines (tear)", "canine", [
+      `${which}secondary canine tooth`,
+    ]),
+    of(
+      "premolars",
+      "Premolars (crush)",
+      "premolar",
+      which === ""
+        ? ["premolar tooth"]
+        : [
+            `${which}first secondary premolar tooth`,
+            `${which}second secondary premolar tooth`,
+          ],
+    ),
+    of("molars", "Molars (grind)", "molar", [`${which}secondary molar tooth`]),
+  ];
+  const mandible = of("mandible", "Lower jaw (mandible)", "bone", ["mandible"]);
+  const maxilla = of("maxilla", "Upper jaw (maxilla)", "bone", ["maxilla"]);
+  const at = { width: 1000, regions: ["head"], systems: ["digestive"] };
+  const lacks = [
+    "the wisdom teeth, which would be the last molars",
+    "the teeth's roots, pulp and nerves, as each is one solid",
+  ];
+  return [
+    {
+      name: "teeth",
+      spec: {
+        ...at,
+        title: "The teeth by kind, from the right side",
+        view: "right",
+        clip: { parts: ["incisors", "molars"], margin: 14 },
+        parts: [...kinds(""), mandible, maxilla],
+        lacks,
+      },
+    },
+    {
+      name: "teeth_lower",
+      spec: {
+        ...at,
+        title: "The lower teeth by kind, from above",
+        view: "top",
+        clip: { parts: ["mandible"], margin: 5 },
+        parts: [...kinds("lower "), mandible],
+        lacks,
+      },
+    },
+    {
+      name: "teeth_upper",
+      spec: {
+        ...at,
+        title: "The upper teeth by kind, from below",
+        view: "bottom",
+        clip: { parts: ["maxilla"], margin: 5 },
+        parts: [
+          ...kinds("upper "),
+          maxilla,
+          of(
+            "palatine_bones",
+            "Palatine bones (the back of the mouth's roof)",
+            "bone",
+            ["palatine bone"],
+          ),
+        ],
+        lacks,
+      },
+    },
+  ];
+}
+
+/** The brain's areas by what they do, and its nuclei of movement. */
+function brain(of: Draw): Figure[] {
+  return [
+    {
+      name: "brain_areas",
+      spec: {
+        title:
+          "The brain's areas for movement, touch, sight, hearing and speech, from the left",
+        view: "left",
+        width: 1200,
+        regions: ["head"],
+        systems: ["nervous"],
+        clip: {
+          parts: ["frontal_association_area", "visual_cortex", "cerebellum"],
+          margin: 8,
+        },
+        parts: [
+          of(
+            "motor_cortex",
+            "Motor cortex (movement; precentral gyrus)",
+            "movement",
+            ["left precentral gyrus"],
+          ),
+          of(
+            "sensory_cortex",
+            "Sensory cortex (touch; postcentral gyrus)",
+            "touch",
+            ["left postcentral gyrus"],
+          ),
+          of(
+            "brocas_area",
+            "Speaking (Broca's area, in the inferior frontal gyrus)",
+            "speech",
+            ["left inferior frontal gyrus"],
+          ),
+          of(
+            "wernickes_area",
+            "Understanding speech (Wernicke's area, in the back of the superior temporal gyrus)",
+            "language",
+            ["posterior part of left superior temporal gyrus"],
+          ),
+          of("auditory_area", "Hearing (superior temporal gyrus)", "hearing", [
+            "anterior part of left superior temporal gyrus",
+          ]),
+          of("visual_cortex", "Sight (occipital lobe)", "sight", [
+            "left occipital lobe",
+          ]),
+          of(
+            "frontal_association_area",
+            "Planning and judgment (the front of the frontal lobe)",
+            "frontal",
+            ["left superior frontal gyrus", "left middle frontal gyrus"],
+          ),
+          of(
+            "parietal_association_area",
+            "Space and attention (the back of the parietal lobe)",
+            "parietal",
+            [
+              "left superior parietal lobule",
+              "left supramarginal gyrus",
+              "left angular gyrus",
+            ],
+          ),
+          of(
+            "temporal_association_area",
+            "Faces and names of things (the lower temporal lobe)",
+            "temporal",
+            ["left middle temporal gyrus", "left inferior temporal gyrus"],
+          ),
+          of("cerebellum", "Cerebellum (balance and timing)", "cerebellum", [
+            "cerebellum",
+          ]),
+        ],
+        lacks: [
+          "the primary auditory cortex, folded inside the groove above the temporal lobe",
+        ],
+      },
+    },
+    {
+      name: "basal_ganglia",
+      spec: {
+        title:
+          "The basal ganglia and the midbrain's substantia nigra, which steady movement, from the front",
+        view: "front",
+        width: 1200,
+        regions: ["head"],
+        systems: ["nervous"],
+        glb: BRAIN,
+        clip: {
+          parts: ["caudate_nucleus", "putamen", "substantia_nigra"],
+          margin: 6,
+        },
+        parts: [
+          node(
+            "substantia_nigra",
+            "Substantia nigra (makes dopamine)",
+            "substantia_nigra",
+            pair("substantia_nigra"),
+            "FMA67947",
+          ),
+          node(
+            "red_nucleus",
+            "Red nucleus",
+            "red_nucleus",
+            pair("red_nucleus"),
+            "FMA62407",
+          ),
+          node(
+            "subthalamic_nucleus",
+            "Subthalamic nucleus",
+            "subthalamic",
+            pair("subthalamic_nucleus"),
+            "FMA62035",
+          ),
+          node(
+            "caudate_nucleus",
+            "Caudate nucleus",
+            "caudate",
+            pair("head_of_caudate", "body_of_caudate", "tail_of_caudate"),
+            "FMA61833",
+          ),
+          node("putamen", "Putamen", "putamen", pair("putamen"), "FMA61834"),
+          node(
+            "globus_pallidus",
+            "Globus pallidus",
+            "pallidus",
+            pair(
+              "external_segment_of_globus_pallidus",
+              "internal_segment_of_globus_pallidus",
+            ),
+            "FMA61835",
+          ),
+          node(
+            "thalamus",
+            "Thalamus",
+            "thalamus",
+            pair("thalamus"),
+            "FMA62007",
+          ),
+        ],
+        lacks: ["the brain round them, taken away"],
+      },
+    },
+  ];
+}
+
+/**
+ * A disk of the lower back, the one under L3, cut across. The Atlas's
+ * nuclei are named one vertebra below the disks they lie in: the nucleus
+ * of "the fourth lumbar" lies inside the disk of the third, where its
+ * mesh is (z 221 to 235 mm, the disk's 221 to 237), and the disk of the
+ * fourth has none. The nucleus is listed first, as the disk's solid
+ * holds it too, and both cut faces lie in the one plane.
+ */
+function disk(): Figure[] {
+  return [
+    {
+      name: "disk_inside",
+      spec: {
+        title:
+          "Inside a disk of the spine: the soft center and the tough ring, L3's, cut across, from above",
+        view: "top",
+        width: 1000,
+        regions: ["back"],
+        systems: ["skeletal"],
+        glb: DISKS,
+        clip: { parts: ["annulus_fibrosus"], margin: 4 },
+        cut: { parts: ["annulus_fibrosus", "nucleus_pulposus"], at: 0.5 },
+        parts: [
+          node(
+            "nucleus_pulposus",
+            "Soft center (nucleus pulposus)",
+            "disk_center",
+            [
+              "VH_M_nucleus_pulposus_of_intervertebral_disk_of_fourth_lumbar_vertebra",
+            ],
+            "FMA16065",
+          ),
+          node(
+            "annulus_fibrosus",
+            "The disk's tough outer ring (annulus fibrosus)",
+            "cartilage",
+            ["VH_M_intervertebral_disk_of_third_lumbar_vertebra"],
+            "FMA16071",
+          ),
+        ],
+        lacks: [
+          "the nerve roots beside it, which a herniated disk presses on",
+          "the vertebra and the spinal canal behind it",
+        ],
+      },
+    },
+  ];
+}
+
+function figuresOf(ctx: Context): Figure[] {
+  const of: Draw = (key, name, system, terms, more) =>
+    partOf(key, name, system, structuresUnder(ctx, terms), more);
+  return [
+    ...layers(of),
+    ...wrist(of),
+    ...heart(of),
+    ...placenta(),
+    ...nose(of),
+    ...thymus(of),
+    ...teeth(of),
+    ...brain(of),
+    ...disk(),
+  ];
+}
+
+/** What the figures draw of their own, and the census counts. */
+function census(ctx: Context): Structure[] {
+  return [
+    ...structuresUnder(ctx, ROOTS),
+    ...MODELS.flatMap((m) => modelStructures(ctx.data, m)),
+  ];
+}
+
+export const SYSTEM: System = {
+  name: "asked",
+  title: "What people ask for across the systems",
+  regions: [],
+  systems: [],
+  census,
+  figures: (ctx) => figuresOf(ctx),
+  leftOut: [
+    [
+      /^left |of left |\(left\)$/,
+      "its right is drawn, as the limbs and the neck are drawn from the right",
+    ],
+  ],
+  terms: {
+    FMA7096: "Right atrium",
+    FMA7097: "Left atrium",
+    FMA7098: "Right ventricle",
+    FMA7101: "Left ventricle",
+    FMA7133: "Interventricular septum",
+    FMA7234: "Tricuspid valve",
+    FMA7235: "Mitral valve",
+    FMA7236: "Aortic valve",
+    FMA7246: "Pulmonary valve",
+    FMA12154: "Papillary muscle",
+    FMA16065:
+      "Nucleus pulposus of intervertebral disk of third lumbar vertebra",
+    FMA16071: "Anulus fibrosus of intervertebral disk of third lumbar vertebra",
+    FMA18820: "Umbilical artery",
+    FMA61833: "Caudate nucleus",
+    FMA61834: "Putamen",
+    FMA61835: "Globus pallidus",
+    FMA62007: "Thalamus",
+    FMA62035: "Subthalamic nucleus",
+    FMA62407: "Red nucleus",
+    FMA67947: "Substantia nigra",
+    FMA70317: "Umbilical vein",
+    FMA80223: "Amnion",
+    FMA85541: "Umbilical cord",
+    FMA323120: "Chorionic plate",
+    FMA0327443: "Placental vessel",
+  },
+  unnamed: {
+    basal_plate: "FMA has no basal plate of the placenta",
+  },
+};

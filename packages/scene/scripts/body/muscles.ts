@@ -224,6 +224,31 @@ const LEG = /^(tibia|fibula)$/;
 const FOOT =
   /^(sesamoid bone of foot|cuboid bone|.* cuneiform bone|navicular bone of foot|calcaneus|talus|.* metatarsal bone|.* phalanx of (big toe|.* toe))$/;
 
+/** A tendon or band the source models apart from the muscles it serves. */
+interface Band {
+  readonly key: string;
+  readonly name: string;
+  readonly term: string;
+}
+
+const ACHILLES: Band = {
+  key: "achilles_tendon",
+  name: "Achilles tendon (calcaneal tendon)",
+  term: "right calcaneal tendon",
+};
+
+const IT_BAND: Band = {
+  key: "iliotibial_tract",
+  name: "Iliotibial (IT) band",
+  term: "right iliotibial tract",
+};
+
+const WRIST_BAND: Band = {
+  key: "flexor_retinaculum",
+  name: "Roof of the carpal tunnel (flexor retinaculum)",
+  term: "flexor retinaculum of right wrist",
+};
+
 /** Which regions each figure draws. */
 const REGIONS: readonly {
   readonly name: string;
@@ -234,10 +259,19 @@ const REGIONS: readonly {
   /** The bones it draws its muscles on; any other would stand in front of them. */
   readonly on: readonly RegExp[];
   /**
+   * The tendons and bands of its muscles that the source models apart.
+   * None where one would hide a part the figure had, as it would in the
+   * whole body's and the forearm's: a figure's next version keeps every
+   * key of the one it follows.
+   */
+  readonly bands?: readonly Band[];
+  /**
    * The frame's edges that cut through nothing (anatomy.ts's `clear`):
    * those a bone it draws on runs along.
    */
   readonly clear?: readonly Edge[];
+  /** What a reader may look for and not find (anatomy.ts's `lacks`). */
+  readonly lacks?: readonly string[];
   /** The image's width in pixels, unless 1000. */
   readonly width?: number;
 }[] = [
@@ -283,6 +317,7 @@ const REGIONS: readonly {
     views: [["", "front", "from the palm"]],
     draws: ["hand"],
     on: [FOREARM, HAND],
+    bands: [WRIST_BAND],
     clear: ["left", "right"],
     filed: ["upper limb"],
   },
@@ -306,6 +341,7 @@ const REGIONS: readonly {
     ],
     draws: ["thigh"],
     on: [PELVIS, THIGH, LEG],
+    bands: [IT_BAND],
     clear: ["left", "right"],
     filed: ["lower limb"],
   },
@@ -318,6 +354,7 @@ const REGIONS: readonly {
     ],
     draws: ["leg"],
     on: [THIGH, LEG, FOOT],
+    bands: [ACHILLES],
     filed: ["lower limb"],
   },
   {
@@ -325,6 +362,7 @@ const REGIONS: readonly {
     title: "The right foot's muscles",
     views: [["", "bottom", "from the sole"]],
     draws: ["foot"],
+    lacks: ["the plantar fascia, which lies over them along the sole"],
     on: [LEG, FOOT],
     clear: ["left", "right", "top", "bottom"],
     filed: ["lower limb"],
@@ -354,6 +392,10 @@ const REGIONS: readonly {
     title: "The chest's and belly's muscles, the right side",
     views: [["", "front", "from the front"]],
     draws: ["trunk"],
+    lacks: [
+      "the rectus abdominis, the belly's front muscle (the six-pack)",
+      "the transversus abdominis and the inguinal canal",
+    ],
     on: [CHEST, GIRDLE, CERVICAL, THORACIC, LUMBAR, PELVIS],
     filed: ["thorax", "abdomen"],
   },
@@ -460,6 +502,10 @@ export const SYSTEM: System = {
         .filter((b) => b.tissue !== "tooth")
         .map((b) => [naming(b.kind).key, b.kind] as const),
     );
+    const bandParts = (bands: readonly Band[]): PartSpec[] =>
+      bands.map((b) =>
+        partOf(b.key, b.name, "tendon", structuresUnder(ctx, [b.term])),
+      );
     const figures: Figure[] = [];
     // The whole body's right half.
     const body = muscles.filter((m) => m.region !== "head");
@@ -522,11 +568,13 @@ export const SYSTEM: System = {
             },
             parts: [
               ...parts,
+              ...bandParts(r.bands ?? []),
               ...skeleton.filter((b) =>
                 r.on.some((re) => re.test(kindOf.get(b.key)!)),
               ),
             ],
             regions: r.filed,
+            ...(r.lacks === undefined ? {} : { lacks: r.lacks }),
           },
         });
       }

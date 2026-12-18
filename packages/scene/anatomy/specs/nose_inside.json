@@ -1,0 +1,98 @@
+{
+  "view": "left",
+  "width": 1200,
+  "regions": ["head"],
+  "systems": ["respiratory"],
+  "title": "Inside the nose: the wall between the nostrils (nasal septum), from the left",
+  "clip": {
+    "parts": ["septal_cartilage", "ethmoid", "vomer"],
+    "margin": 12,
+    "clear": ["left"]
+  },
+  "cut": {
+    "parts": [
+      "ethmoid",
+      "maxilla",
+      "palatine_bone",
+      "frontal_bone",
+      "sphenoid_bone",
+      "skin"
+    ],
+    "at": 0,
+    "plane": 3,
+    "edge": ["skin"]
+  },
+  "parts": [
+    {
+      "key": "septal_cartilage",
+      "name": "Cartilage of the nasal septum",
+      "system": "cartilage",
+      "elements": ["FJ2557"],
+      "fma": ["FMA59503"]
+    },
+    {
+      "key": "vomer",
+      "name": "Vomer (the nasal septum's lower bone)",
+      "system": "vomer",
+      "elements": ["FJ3395"],
+      "fma": ["FMA9710"]
+    },
+    {
+      "key": "ethmoid",
+      "name": "Ethmoid (between the eyes)",
+      "system": "bone",
+      "elements": ["FJ3199"],
+      "fma": ["FMA52740"]
+    },
+    {
+      "key": "nasal_bone",
+      "name": "Nasal bone (the bridge)",
+      "system": "bone",
+      "elements": ["FJ3378"],
+      "fma": ["FMA53647"]
+    },
+    {
+      "key": "maxilla",
+      "name": "Upper jaw (maxilla)",
+      "system": "bone",
+      "elements": ["FJ3375"],
+      "fma": ["FMA53649"]
+    },
+    {
+      "key": "palatine_bone",
+      "name": "Palatine bone (back of the mouth's roof)",
+      "system": "bone",
+      "elements": ["FJ3379"],
+      "fma": ["FMA53655"]
+    },
+    {
+      "key": "frontal_bone",
+      "name": "Forehead bone (frontal bone)",
+      "system": "bone",
+      "elements": ["FJ3200"],
+      "fma": ["FMA52734"]
+    },
+    {
+      "key": "sphenoid_bone",
+      "name": "Sphenoid",
+      "system": "bone",
+      "elements": ["FJ3394"],
+      "fma": ["FMA52736"]
+    },
+    {
+      "key": "skin",
+      "name": "Skin",
+      "system": "skin",
+      "elements": ["FJ2810"],
+      "fma": ["FMA7163"]
+    }
+  ],
+  "lacks": ["the nose's lining and its blood vessels", "the sinuses"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

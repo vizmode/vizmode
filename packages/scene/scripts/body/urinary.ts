@@ -98,5 +98,6 @@ export const SYSTEM: System = {
     FMA15622: "Renal papilla",
     FMA15610: "Hilum of kidney",
     FMA284412: "Renal sinus",
+    FMA15579: "Left renal pelvis",
   },
 };

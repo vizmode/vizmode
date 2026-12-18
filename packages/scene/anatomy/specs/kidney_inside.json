@@ -1,5 +1,5 @@
 {
-  "title": "Inside the kidney: cortex, medulla and papillae, cut open from the front",
+  "title": "Inside the kidney: cortex, medulla and the pelvis that collects the urine, cut open from the front",
   "view": "front",
   "regions": ["abdomen"],
   "systems": ["urinary"],
@@ -8,9 +8,17 @@
       "by": "VizMode's maintainers",
       "at": "2026-12-14",
       "how": "seen as a scene in both themes, labeled, at story sizes (notebooks/anatomy.md)"
+    },
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
     }
   ],
-  "glb": "hra-kidney-male-left/3d-vh-m-kidney-l.glb",
+  "glb": [
+    "hra-kidney-male-left/3d-vh-m-kidney-l.glb",
+    "hra-renal-pelvis-male-left/3d-vh-m-renal-pelvis-l.glb"
+  ],
   "clip": {
     "parts": ["capsule"],
     "margin": 6
@@ -21,6 +29,13 @@
     "drop": ["capsule"]
   },
   "parts": [
+    {
+      "key": "renal_pelvis",
+      "name": "Renal pelvis (funnel to the ureter)",
+      "system": "renal_pelvis",
+      "nodes": ["VH_M_renal_pelvis_L"],
+      "fma": ["FMA15579"]
+    },
     {
       "key": "capsule",
       "name": "Renal capsule",
@@ -76,5 +91,9 @@
       "nodes": ["VH_M_hilum_of_kidney_L"],
       "fma": ["FMA15610", "FMA284412"]
     }
+  ],
+  "lacks": [
+    "the renal calyces, the cups between the papillae and the pelvis",
+    "the ureter and the vessels at the hilum"
   ]
 }

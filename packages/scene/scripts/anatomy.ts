@@ -34,6 +34,7 @@
  * into the scene.
  */
 
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -2887,10 +2888,30 @@ export function unseen(spec: FigureSpec, figure: FigureFile): string[] {
 }
 
 /**
+ * A figure's file as git last committed it; undefined for one it never
+ * has, and null where there is no git to ask, as in a copy of the folder.
+ */
+function committed(file: string): unknown {
+  const git = (...args: string[]) =>
+    spawnSync("git", args, {
+      cwd: path.dirname(file),
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+    });
+  if (git("rev-parse", "HEAD").status !== 0) {
+    return null;
+  }
+  const out = git("show", `HEAD:./${path.basename(file)}`);
+  return out.status === 0 ? JSON.parse(out.stdout) : undefined;
+}
+
+/**
  * Writes a figure as its asset (figure-asset.ts) into anatomy/figures/:
  * made today, unless the drawing is the one already there, whose making
- * stands, so the same drawing with the same head is the same version; a
- * new version follows the one it replaces.
+ * stands, so the same drawing with the same head is the same version. A
+ * new version follows the one git has, which is the one published: a
+ * drawing made over before it was committed is no one's, and following
+ * it would lose the version it stands for.
  */
 export function writeFigure(
   name: string,
@@ -2902,25 +2923,29 @@ export function writeFigure(
   const had: unknown = fs.existsSync(file)
     ? JSON.parse(fs.readFileSync(file, "utf8"))
     : undefined;
-  const today = {
+  const last = committed(file);
+  const before = last === null ? had : last;
+  let asset = figureAsset(figure, spec, {
     by: "VizMode's scripts/anatomy.ts",
     at: new Date().toISOString().slice(0, 10),
-  };
-  let asset = figureAsset(figure, spec, today);
-  if (isAsset(had)) {
-    // The same drawing keeps its making, and the version it follows.
-    if (JSON.stringify(had.body) === JSON.stringify(asset.body)) {
-      asset = {
-        ...figureAsset(figure, spec, had.provenance.made),
-        ...(had.follows === undefined ? {} : { follows: had.follows }),
-      };
-    }
-    // Anything else new, its drawing or its standing, follows the one
-    // it replaces.
-    const before = assetBytes(had);
-    if (assetBytes(asset).version !== before.version) {
-      asset = { ...asset, follows: before.version };
-    }
+  });
+  // The same drawing keeps its making.
+  const same = [before, had]
+    .filter(isAsset)
+    .find((a) => JSON.stringify(a.body) === JSON.stringify(asset.body));
+  if (same !== undefined) {
+    asset = figureAsset(figure, spec, same.provenance.made);
+  }
+  if (isAsset(before)) {
+    // Nothing new is the version there was, and what it follows; anything
+    // else, its drawing or its standing, follows that version.
+    const still = {
+      ...asset,
+      ...(before.follows === undefined ? {} : { follows: before.follows }),
+    };
+    const was = assetBytes(before).version;
+    asset =
+      assetBytes(still).version === was ? still : { ...asset, follows: was };
   }
   const written = assetBytes(asset);
   fs.writeFileSync(file, written.text);

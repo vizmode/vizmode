@@ -67,6 +67,13 @@
       "fma": ["FMA37390"]
     },
     {
+      "key": "flexor_retinaculum",
+      "name": "Roof of the carpal tunnel (flexor retinaculum)",
+      "system": "tendon",
+      "elements": ["FJ1471"],
+      "fma": ["FMA40120"]
+    },
+    {
       "key": "hamate",
       "name": "Hamate",
       "system": "bone",
@@ -206,6 +213,11 @@
     {
       "by": "VizMode's maintainers",
       "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    },
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
       "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
     },
     {

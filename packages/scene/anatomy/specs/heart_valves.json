@@ -1,0 +1,56 @@
+{
+  "title": "The heart's four valves, the atria and great vessels taken away, from above",
+  "view": "top",
+  "width": 1000,
+  "regions": ["thorax"],
+  "systems": ["cardiovascular"],
+  "clip": {
+    "parts": ["ventricles"],
+    "margin": 6
+  },
+  "parts": [
+    {
+      "key": "ventricles",
+      "name": "Ventricles",
+      "system": "muscle",
+      "elements": ["FJ2428"],
+      "fma": ["FMA13884"]
+    },
+    {
+      "key": "pulmonary_valve",
+      "name": "Pulmonary valve",
+      "system": "valve",
+      "elements": ["FJ2417", "FJ2427", "FJ2434"],
+      "fma": ["FMA7247", "FMA7250", "FMA7249"]
+    },
+    {
+      "key": "aortic_valve",
+      "name": "Aortic valve",
+      "system": "valve",
+      "elements": ["FJ2426", "FJ2431", "FJ2435"],
+      "fma": ["FMA7254", "FMA7252", "FMA7253"]
+    },
+    {
+      "key": "mitral_valve",
+      "name": "Mitral valve",
+      "system": "valve",
+      "elements": ["FJ2420", "FJ2432"],
+      "fma": ["FMA7242", "FMA7243"]
+    },
+    {
+      "key": "tricuspid_valve",
+      "name": "Tricuspid valve",
+      "system": "valve",
+      "elements": ["FJ2421", "FJ2433", "FJ2436"],
+      "fma": ["FMA7238", "FMA7239", "FMA7240"]
+    }
+  ],
+  "lacks": ["the valves' rings and cords"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

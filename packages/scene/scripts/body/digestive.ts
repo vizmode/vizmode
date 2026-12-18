@@ -40,6 +40,7 @@ export const FIGURES: readonly FigureDef[] = [
     exclude: ["muscle layer of large intestine"],
     fold: ["jejunum", "ileum"],
     margin: 15,
+    lacks: ["the anal canal", "the peritoneum that holds them"],
     keyed: 0,
   },
   {

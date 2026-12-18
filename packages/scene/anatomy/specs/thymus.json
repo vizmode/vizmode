@@ -1,0 +1,56 @@
+{
+  "title": "The thymus, behind the breastbone and over the heart",
+  "view": "front",
+  "width": 1000,
+  "regions": ["thorax"],
+  "systems": ["lymphatic"],
+  "clip": {
+    "parts": ["thymus", "heart"],
+    "margin": 15
+  },
+  "parts": [
+    {
+      "key": "thymus",
+      "name": "Thymus",
+      "system": "gland",
+      "elements": ["FJ3150", "FJ3151"],
+      "fma": ["FMA71195", "FMA71194"]
+    },
+    {
+      "key": "heart",
+      "name": "Heart",
+      "system": "muscle",
+      "elements": ["FJ2428", "FJ2438", "FJ2439"],
+      "fma": ["FMA13884", "FMA9531", "FMA9457"]
+    },
+    {
+      "key": "aorta",
+      "name": "Aorta",
+      "system": "oxygenated",
+      "elements": ["FJ3411", "FJ3413"],
+      "fma": ["FMA3768", "FMA3736"]
+    },
+    {
+      "key": "superior_vena_cava",
+      "name": "Superior vena cava",
+      "system": "vein",
+      "elements": ["FJ3645"],
+      "fma": ["FMA4720"]
+    },
+    {
+      "key": "trachea",
+      "name": "Windpipe (trachea)",
+      "system": "airway",
+      "elements": ["FJ2541"],
+      "fma": ["FMA7394"]
+    }
+  ],
+  "lacks": ["the breastbone in front of it, taken away", "the lymph nodes"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

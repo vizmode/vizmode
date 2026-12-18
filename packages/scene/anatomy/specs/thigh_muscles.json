@@ -109,6 +109,13 @@
       "fma": ["FMA38932"]
     },
     {
+      "key": "iliotibial_tract",
+      "name": "Iliotibial (IT) band",
+      "system": "tendon",
+      "elements": ["FJ1423"],
+      "fma": ["FMA58776"]
+    },
+    {
       "key": "sacrum",
       "name": "Sacrum",
       "system": "bone",
@@ -158,6 +165,11 @@
     {
       "by": "VizMode's maintainers",
       "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    },
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
       "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
     },
     {

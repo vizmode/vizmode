@@ -114,6 +114,13 @@
       "fma": ["FMA65018"]
     },
     {
+      "key": "achilles_tendon",
+      "name": "Achilles tendon (calcaneal tendon)",
+      "system": "tendon",
+      "elements": ["FJ1405"],
+      "fma": ["FMA258847"]
+    },
+    {
       "key": "sesamoid_bone_of_foot",
       "name": "Sesamoid bones of the big toe",
       "system": "bone",
@@ -337,6 +344,11 @@
     {
       "by": "VizMode's maintainers",
       "at": "2026-12-14",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    },
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
       "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
     }
   ]

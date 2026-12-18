@@ -102,8 +102,8 @@ void suite("the catalog", () => {
       assert.ok(!e.views.includes("section"), name);
     }
     assert.equal((await names("knee inside"))[0], "knee_cruciates");
-    assert.equal((await names("heart chambers"))[0], "heart_inside");
-    assert.equal((await names("heart valves"))[0], "heart_inside");
+    assert.equal((await names("heart chambers"))[0], "heart_chambers");
+    assert.equal((await names("heart valves"))[0], "heart_valves");
     assert.equal((await names("heart"))[0], "heart");
     assert.equal((await names("knee"))[0], "knee");
     assert.equal((await names("knee from the side"))[0], "knee_side");
@@ -155,10 +155,11 @@ void suite("the catalog", () => {
     // figure of them, however much of it they are.
     assert.equal((await names("shin bone"))[0], "lower_leg");
     assert.equal((await names("heel bone"))[0], "ankle");
-    for (const query of ["mandible", "teeth"]) {
-      for (const name of await names(query, 3)) {
-        assert.ok(entry(name).systems?.includes("skeletal") === true, name);
-      }
+    for (const name of await names("mandible", 3)) {
+      assert.ok(entry(name).systems?.includes("skeletal") === true, name);
+    }
+    for (const name of await names("teeth", 3)) {
+      assert.match(name, /^teeth/);
     }
     // In the plural it asks for the system, as no one bone is meant.
     for (const name of await names("foot bones", 3)) {
@@ -339,10 +340,9 @@ void suite("the catalog", () => {
       tarsals,
     );
     assert.equal(await first("cranial bones"), "skull");
-    // The shoulder's muscles, from the front or behind, each drawing
-    // the cuff's muscles that show from there.
+    // The cuff's own figure, the deltoid over it taken away.
     const cuff = await first("rotator cuff");
-    assert.ok(cuff.startsWith("shoulder_muscles"), cuff);
+    assert.ok(cuff.startsWith("rotator_cuff"), cuff);
     assert.ok(
       ["supraspinatus", "infraspinatus", "teres_minor", "subscapularis"].filter(
         (k) => draws(cuff, [k]),
@@ -351,7 +351,7 @@ void suite("the catalog", () => {
     );
     assert.equal(await first("quadriceps"), "thigh_muscles");
     assert.equal(await first("hamstrings"), "thigh_muscles_back");
-    assert.equal(await first("chambers of the heart"), "heart_inside");
+    assert.equal(await first("chambers of the heart"), "heart_chambers");
     assert.equal(await first("lobes of the brain"), "brain_lobes");
     // The figure that draws the most cranial nerves, by FMA's tree: a
     // branch of the oculomotor nerve is a cranial nerve's.
@@ -414,7 +414,7 @@ void suite("the catalog", () => {
       [["cerebral arteries"], /^brain_arteries$/],
       // The neck's arteries, drawn up into the head, are mostly these.
       [["cerebral artery"], /^(brain|neck)_arteries$/],
-      [["heart valves", "heart valve"], /^heart_inside$/],
+      [["heart valves", "heart valve"], /^heart_valves$/],
       [["lobes of the lung", "lobe of the lung"], /^lungs/],
       [["cranial nerves", "cranial nerve"], /^eye_nerves$/],
       [["veins of the leg"], /^leg_veins$/],

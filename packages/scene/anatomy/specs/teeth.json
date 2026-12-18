@@ -1,0 +1,120 @@
+{
+  "width": 1000,
+  "regions": ["head"],
+  "systems": ["digestive"],
+  "title": "The teeth by kind, from the right side",
+  "view": "right",
+  "clip": {
+    "parts": ["incisors", "molars"],
+    "margin": 14
+  },
+  "parts": [
+    {
+      "key": "incisors",
+      "name": "Incisors (cut)",
+      "system": "incisor",
+      "elements": [
+        "FJ1258",
+        "FJ1259",
+        "FJ1265",
+        "FJ1266",
+        "FJ1272",
+        "FJ1273",
+        "FJ1279",
+        "FJ1280"
+      ],
+      "fma": [
+        "FMA57143",
+        "FMA57141",
+        "FMA55682",
+        "FMA55683",
+        "FMA57142",
+        "FMA57140",
+        "FMA55681",
+        "FMA55680"
+      ]
+    },
+    {
+      "key": "canines",
+      "name": "Canines (tear)",
+      "system": "canine",
+      "elements": ["FJ1260", "FJ1267", "FJ1274", "FJ1281"],
+      "fma": ["FMA55687", "FMA55799", "FMA55686", "FMA55798"]
+    },
+    {
+      "key": "premolars",
+      "name": "Premolars (crush)",
+      "system": "premolar",
+      "elements": [
+        "FJ1255",
+        "FJ1257",
+        "FJ1262",
+        "FJ1264",
+        "FJ1269",
+        "FJ1271",
+        "FJ1277",
+        "FJ1278"
+      ],
+      "fma": [
+        "FMA55693",
+        "FMA55692",
+        "FMA55690",
+        "FMA55691",
+        "FMA55694",
+        "FMA55695",
+        "FMA55689",
+        "FMA55688"
+      ]
+    },
+    {
+      "key": "molars",
+      "name": "Molars (grind)",
+      "system": "molar",
+      "elements": [
+        "FJ1254",
+        "FJ1256",
+        "FJ1261",
+        "FJ1263",
+        "FJ1268",
+        "FJ1270",
+        "FJ1275",
+        "FJ1276"
+      ],
+      "fma": [
+        "FMA55704",
+        "FMA55703",
+        "FMA55699",
+        "FMA55700",
+        "FMA55705",
+        "FMA55706",
+        "FMA55697",
+        "FMA55698"
+      ]
+    },
+    {
+      "key": "mandible",
+      "name": "Lower jaw (mandible)",
+      "system": "bone",
+      "elements": ["FJ3289"],
+      "fma": ["FMA52748"]
+    },
+    {
+      "key": "maxilla",
+      "name": "Upper jaw (maxilla)",
+      "system": "bone",
+      "elements": ["FJ3269", "FJ3375"],
+      "fma": ["FMA53650", "FMA53649"]
+    }
+  ],
+  "lacks": [
+    "the wisdom teeth, which would be the last molars",
+    "the teeth's roots, pulp and nerves, as each is one solid"
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

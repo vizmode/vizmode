@@ -51,6 +51,10 @@
       }
     }
   ],
+  "lacks": [
+    "the ankle's ligaments, which a sprain tears",
+    "the Achilles tendon (achilles_tendon draws it)"
+  ],
   "regions": ["lower limb"],
   "systems": ["skeletal"],
   "checked": [

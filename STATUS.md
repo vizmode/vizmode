@@ -423,9 +423,13 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **The mouth and throat, 2026-12-17** (#240; notebooks/anatomy.md): seven figures for swallowing and the airway closing, from BodyParts3D. `throat_inside`, the head and neck cut down the middle, is the one a lesson starts from; `throat_side`, `throat_back`, `throat_open`, `vocal_folds`, `mouth_floor` and `mouth_floor_below` show the muscles, the folds and the salivary glands. An asset can say what it lacks (`lacks`), and `scene_library` tells the author: here the parotid gland, the tonsils, the chewing muscles and all lining. A search for a part by its whole name, "hyoid bone", finds the figures that have it, whatever system they are filed under.
 
-**Next on #240,** the body's other gaps:
+**Measured by what people ask, 2026-12-18** (#240; notebooks/anatomy.md): 161 questions patients and students ask, kept beside the search's tests. The library's first answer shows the thing for 100 of them, where it did for 53; on 45 held out from the tuning, 27, where it was 21. Twenty new figures (the rotator cuff, carpal tunnel, nasal septum, heart's chambers and valves, teeth by kind, brain's areas, a disk's inside, the placenta and more), six with a new part, and 20 that now say what they lack. Figures are found by what commonly goes wrong with their parts, "gallstones" or "tennis elbow", each name from an open ontology and filed at the structure, never the figure.
 
-- **Lymphatic organs:** BodyParts3D has the thymus, which no figure draws, and the spleen, which the digestive figures do. The Human Reference Atlas lists a lymph node, the palatine tonsils, the thymus and the spleen, not downloaded yet. Neither has the body's lymph vessels or its nodes in place.
+**Next on #240,** the body's other gaps, the most asked first (the notebook lists them all, with where to look):
+
+- **Nerves:** neither source has the sciatic or median nerve, a nerve root or the brachial plexus, which sciatica, carpal tunnel syndrome and a herniated disk all point at.
+- **The sites of 25 conditions** rest on textbook knowledge, not their term's definition (marked `t` in `scripts/conditions.ts`): a clinician should read them.
+- **Lymphatic organs:** BodyParts3D has the thymus and the spleen, both drawn. The Human Reference Atlas lists a lymph node, the palatine tonsils, the thymus and the spleen, not downloaded yet. Neither has the body's lymph vessels or its nodes in place.
 - **Meninges:** BodyParts3D has one mesh, the tentorium cerebelli; the Atlas's catalog lists none.
 - **Ear ossicles and the muscles of mastication:** neither source has a mesh, so they need another source.
 

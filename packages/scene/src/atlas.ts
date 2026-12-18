@@ -100,6 +100,11 @@ export const SYSTEMS: Readonly<Record<string, string>> = {
   context: PALETTE["gray-light"]!,
   // Enamel, whiter than bone.
   tooth: TOOTH,
+  // The teeth by kind, where a figure tells them apart.
+  incisor: TOOTH,
+  canine: "#f0cfa0",
+  premolar: "#b9d8c2",
+  molar: "#a9c4e4",
   cartilage: CARTILAGE,
   nerve: PALETTE.yellow!,
   organ: PALETTE.pink!,
@@ -108,10 +113,19 @@ export const SYSTEMS: Readonly<Record<string, string>> = {
   // Valves are pale fibrous tissue, seen against the heart's own red,
   // never against the page.
   valve: VALVE,
+  // The wall between the ventricles, told apart from either's.
+  ventricular_septum: PALETTE.purple!,
+  // A spinal disk's soft center, in its ring of cartilage.
+  disk_center: PALETTE.gold!,
+  turbinate: PALETTE["pink-light"]!,
+  // The nasal septum's bone, told from the skull behind it.
+  vomer: PALETTE["orange-light"]!,
   lung: PALETTE["red-light"]!,
   airway: PALETTE["blue-light"]!,
   kidney: PALETTE["red-dark"]!,
   urinary: URINARY,
+  // The renal pelvis, against the fat of the kidney's sinus.
+  renal_pelvis: PALETTE.teal!,
   gut: PALETTE["pink-light"]!,
   colon: PALETTE["orange-light"]!,
   bile: PALETTE.green!,
@@ -176,6 +190,17 @@ export const SYSTEMS: Readonly<Record<string, string>> = {
   pallidus: PALETTE["purple-light"]!,
   thalamus: PALETTE["green-light"]!,
   hippocampus: PALETTE["yellow-light"]!,
+  // Dark, as its name says, and still told from a dark background.
+  substantia_nigra: "#85708c",
+  red_nucleus: PALETTE.red!,
+  subthalamic: PALETTE.orange!,
+  // The brain's areas, by what each does.
+  movement: PALETTE.red!,
+  touch: PALETTE.orange!,
+  speech: PALETTE["purple-dark"]!,
+  language: PALETTE.purple!,
+  hearing: PALETTE.teal!,
+  sight: PALETTE.pink!,
   amygdala: PALETTE["orange-light"]!,
   // The nephron's segments, in the hues the Human Reference Atlas
   // gives them, so a figure and its source read alike.

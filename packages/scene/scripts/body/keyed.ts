@@ -482,6 +482,8 @@ export interface FigureDef {
   readonly bones?: readonly BonesDef[];
   /** The frame's edges that cut through nothing (anatomy.ts's `clear`). */
   readonly clear?: readonly Edge[];
+  /** What a reader may look for and not find (anatomy.ts's `lacks`). */
+  readonly lacks?: readonly string[];
 }
 
 /**
@@ -1174,6 +1176,7 @@ async function specOf(def: FigureDef, src: Source): Promise<FigureSpec> {
       ...(def.clear === undefined ? {} : { clear: def.clear }),
     },
     parts: [...parts, ...ossa],
+    ...(def.lacks === undefined ? {} : { lacks: def.lacks }),
   };
 }
 

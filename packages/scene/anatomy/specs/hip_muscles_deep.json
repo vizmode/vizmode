@@ -1,0 +1,88 @@
+{
+  "title": "The right hip's deep muscles, under the gluteus maximus, from behind",
+  "view": "back",
+  "width": 1000,
+  "regions": ["pelvis", "lower limb"],
+  "systems": ["muscular"],
+  "clip": {
+    "parts": ["hip_bone", "quadratus_femoris"],
+    "margin": 12,
+    "clear": ["left", "right"]
+  },
+  "parts": [
+    {
+      "key": "piriformis",
+      "name": "Piriformis",
+      "system": "muscle",
+      "elements": ["FJ1428"],
+      "fma": ["FMA22340"]
+    },
+    {
+      "key": "gluteus_minimus",
+      "name": "Gluteus minimus",
+      "system": "muscle",
+      "elements": ["FJ1420"],
+      "fma": ["FMA22332"]
+    },
+    {
+      "key": "gemellus_superior",
+      "name": "Superior gemellus",
+      "system": "muscle",
+      "elements": ["FJ1417"],
+      "fma": ["FMA22334"]
+    },
+    {
+      "key": "obturator_internus",
+      "name": "Obturator internus",
+      "system": "muscle",
+      "elements": ["FJ1426"],
+      "fma": ["FMA22324"]
+    },
+    {
+      "key": "gemellus_inferior",
+      "name": "Inferior gemellus",
+      "system": "muscle",
+      "elements": ["FJ1416"],
+      "fma": ["FMA22336"]
+    },
+    {
+      "key": "quadratus_femoris",
+      "name": "Quadratus femoris",
+      "system": "muscle",
+      "elements": ["FJ1432"],
+      "fma": ["FMA22338"]
+    },
+    {
+      "key": "hip_bone",
+      "name": "Hip bone",
+      "system": "bone",
+      "elements": ["FJ3152"],
+      "fma": ["FMA16586"]
+    },
+    {
+      "key": "sacrum",
+      "name": "Sacrum",
+      "system": "bone",
+      "elements": ["FJ3393"],
+      "fma": ["FMA16202"]
+    },
+    {
+      "key": "femur",
+      "name": "Thigh bone (femur)",
+      "system": "bone",
+      "elements": ["FJ3365"],
+      "fma": ["FMA24474"]
+    }
+  ],
+  "lacks": [
+    "the sciatic nerve, which leaves the pelvis under the piriformis",
+    "the gluteus maximus and medius, taken away"
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

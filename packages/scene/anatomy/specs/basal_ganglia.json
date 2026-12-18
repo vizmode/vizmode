@@ -1,0 +1,83 @@
+{
+  "title": "The basal ganglia and the midbrain's substantia nigra, which steady movement, from the front",
+  "view": "front",
+  "width": 1200,
+  "regions": ["head"],
+  "systems": ["nervous"],
+  "glb": "hra-brain-male/3d-allen-m-brain.glb",
+  "clip": {
+    "parts": ["caudate_nucleus", "putamen", "substantia_nigra"],
+    "margin": 6
+  },
+  "parts": [
+    {
+      "key": "substantia_nigra",
+      "name": "Substantia nigra (makes dopamine)",
+      "system": "substantia_nigra",
+      "nodes": ["Allen_substantia_nigra_L", "Allen_substantia_nigra_R"],
+      "fma": ["FMA67947"]
+    },
+    {
+      "key": "red_nucleus",
+      "name": "Red nucleus",
+      "system": "red_nucleus",
+      "nodes": ["Allen_red_nucleus_L", "Allen_red_nucleus_R"],
+      "fma": ["FMA62407"]
+    },
+    {
+      "key": "subthalamic_nucleus",
+      "name": "Subthalamic nucleus",
+      "system": "subthalamic",
+      "nodes": ["Allen_subthalamic_nucleus_L", "Allen_subthalamic_nucleus_R"],
+      "fma": ["FMA62035"]
+    },
+    {
+      "key": "caudate_nucleus",
+      "name": "Caudate nucleus",
+      "system": "caudate",
+      "nodes": [
+        "Allen_head_of_caudate_L",
+        "Allen_head_of_caudate_R",
+        "Allen_body_of_caudate_L",
+        "Allen_body_of_caudate_R",
+        "Allen_tail_of_caudate_L",
+        "Allen_tail_of_caudate_R"
+      ],
+      "fma": ["FMA61833"]
+    },
+    {
+      "key": "putamen",
+      "name": "Putamen",
+      "system": "putamen",
+      "nodes": ["Allen_putamen_L", "Allen_putamen_R"],
+      "fma": ["FMA61834"]
+    },
+    {
+      "key": "globus_pallidus",
+      "name": "Globus pallidus",
+      "system": "pallidus",
+      "nodes": [
+        "Allen_external_segment_of_globus_pallidus_L",
+        "Allen_external_segment_of_globus_pallidus_R",
+        "Allen_internal_segment_of_globus_pallidus_L",
+        "Allen_internal_segment_of_globus_pallidus_R"
+      ],
+      "fma": ["FMA61835"]
+    },
+    {
+      "key": "thalamus",
+      "name": "Thalamus",
+      "system": "thalamus",
+      "nodes": ["Allen_thalamus_L", "Allen_thalamus_R"],
+      "fma": ["FMA62007"]
+    }
+  ],
+  "lacks": ["the brain round them, taken away"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

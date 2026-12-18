@@ -1260,3 +1260,103 @@ Over 632 queries, every part's name with a bone, muscle, vessel, nerve or gland 
 **The census:** 82 structures, 76 drawn. The six left out are left halves that show only from the side, and `throat_side` is drawn from the right. Of the 33 pairs, 25 are mirrors, the left's mesh the right's. The muscles' row goes from 162 drawn to 202, since most of these are muscles too, and its reason for leaving the throat's out is gone. The other systems' rows are as they were. Two more terms are not FMA's label, the gums of each jaw ("Maxillary gingiva", "Mandibular gingiva"), and are stated in `RENAMED`.
 
 **What was checked.** Drawing every figure again gives all 174 figures and specs byte for byte; the 167 there before are the versions they were. Each new figure was looked at as a scene in both themes, labeled and plain, at a story's size and full. The section's labels cross the skin's line, as any cutaway's cross its wall, so its Callouts are given "open".
+
+## 2026-12-18: measured by what people ask (#240)
+
+The figures were chosen system by system. `core/test/anatomy-questions.ts` measures them the other way: 161 questions a patient, a school student or a nursing or medical student asks, in their own words, over every region. Each is given the figures that would answer it, from a view that shows the thing, and the parts an explanation must point at. `core/test/anatomy.test.ts` asks the library each one and reads its first answer.
+
+| first answer                                        | before | after |
+| --------------------------------------------------- | -----: | ----: |
+| found: the figure, with every part                  |     53 |   100 |
+| found, but another figure came first                |     63 |    30 |
+| drawn, but without a part the explanation points at |     24 |    21 |
+| not drawn                                           |     21 |    10 |
+
+**How far to trust the 100.** The search was tuned on these questions, and which figures to draw was chosen from them, so they flatter it. 45 more (`HELD_OUT`) were written afterward and not tuned on:
+
+| first answer         | before | after |
+| -------------------- | -----: | ----: |
+| found                |     21 |    27 |
+| another first        |     21 |    15 |
+| drawn without a part |      2 |     2 |
+| not drawn            |      1 |     1 |
+
+That is 60% against 62%, so the rate holds on new questions, but the gain there is smaller: 6 in 45, against 47 in 161. One change came from them. "The parts of the brain" was found before and no longer was, since "parts" had become a word that finds nothing, and that was put right. The other 44 were only read.
+
+A question is judged by one person's idea of the figures that answer it, set down in the list. Some first answers it calls wrong are near: the spine from the side for scoliosis, the carpal tunnel's tendons for trigger finger. The list was not widened to count them.
+
+### New figures
+
+Twenty, all in `scripts/body/asked.ts`, from the two sources already here:
+
+| figures                                  | what they answer                                                                                                  |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `rotator_cuff`, `rotator_cuff_back`      | the cuff with the deltoid, which hid it, taken away                                                               |
+| `carpal_tunnel`, `carpal_tunnel_inside`  | the tendons under their roof, and the wrist cut across                                                            |
+| `hip_muscles_deep`, `iliotibial_band`, `achilles_tendon` | the piriformis; the IT band; the Achilles tendon                                                  |
+| `heart_chambers`, `heart_valves`         | the four-chamber view, each atrium opening into its ventricle, the wall between a part; all four valves from above |
+| `nose_inside`, `nose_walls`              | the septum; the turbinate and the nostril's cartilages                                                            |
+| `teeth`, `teeth_lower`, `teeth_upper`    | the teeth by kind                                                                                                 |
+| `brain_areas`, `basal_ganglia`           | the areas for movement, touch, sight, hearing and speech; the substantia nigra                                    |
+| `disk_inside`                            | a disk's soft center and tough ring                                                                               |
+| `placenta`, `placenta_inside`, `thymus`  | themselves                                                                                                        |
+
+Six figures gained a part, as new versions with every key kept: `hand_muscles` the carpal tunnel's roof, `leg_muscles` and `leg_muscles_back` the Achilles tendon, `thigh_muscles` and `thigh_muscles_back` the iliotibial band, `kidney_inside` the renal pelvis. The whole body's muscles and the forearm's did not: there the bands cover muscles that are parts now, and a key must stay. Twenty more have the same drawing and now say what they lack.
+
+- **`heart_chambers` is cut where an ultrasound's four-chamber view is:** the plane through the centers of the mitral and tricuspid valves and the left ventricle's farthest point, found from the meshes (`section`). Each atrium opens through its valve into its ventricle, the tip down and the patient's right on the viewer's left. The aortic and pulmonary valves lie off that plane, so they are in `heart_valves` alone, which the figure's `lacks` says.
+- **The Atlas names the disks' centers one vertebra off.** The node called the fourth lumbar nucleus lies inside L3's disk. `disk_inside` pairs them by where they lie.
+- **The jugular and carotid were tried and dropped:** what BodyParts3D has of them in the neck are stubs.
+- **`basal_ganglia`'s substantia nigra** was near black, as it is in a body, and vanished in the dark theme. It is a gray purple.
+
+### Conditions
+
+People ask by what is wrong: "carpal tunnel", "gallstones", "tennis elbow". Of the 99 questions a patient asks, 63 name a condition. The rule, in `scripts/conditions.ts`:
+
+- **A condition is filed at the structure it happens in, never at a figure.** Each is a term, the names people use, and FMA labels. Any figure that draws the structure has the condition, today's or a later one, and the ranking chooses among them. So nothing is listed to mend one search.
+- **Its names are its term's own,** a label or synonym in the Disease Ontology (CC0), Mondo (CC BY 4.0), the NCI Thesaurus (CC BY 4.0) or the Human Phenotype Ontology (its own license, free to use with credit). `node packages/scene/scripts/conditions.ts` checks every name against its term.
+- **A name none of them has is left out:** "slipped disk", "whiplash", "shin splints", "runner's knee", "hole in the heart", "ACL tear". The question then rests on its other words. That costs three of the thirty that miss (a hole in the heart, whiplash, the ACL), and keeps the table from being a list of what we remembered.
+- **Its site is what the term's definition names.** For 25 of the 94 the definition names none, only a symptom, or less than is meant (a stroke, a bunion, a broken wrist, which is most often the end of the radius and not the carpal bones its term says), and the site is the textbook one, marked `t` in the table. These 25 are the part that rests on our knowledge, and a clinician should read them.
+- **The site stays where nothing here draws it,** so sciatica, plantar fasciitis, tonsillitis, sinusitis, otitis media, meningitis and inguinal hernia find nothing until a figure has the structure.
+
+`scripts/fma-classes.ts` writes `src/conditions.ts`, from each condition's site to the concepts the figures name. A condition is met only by its whole name, so "tennis" finds no forearm, and the elbow is no tennis elbow. The bones another system is drawn on have none.
+
+The figures draw a healthy body. Finding one by a condition says where it happens, not that the figure shows it, and the guide says so.
+
+### Search
+
+Each is a rule over the words of any question:
+
+- Question words, counts and verbs any organ could have ("how", "does", "eight", "goes") find nothing. They had found figures: "what laryngitis is" gave the diaphragm.
+- For a condition, how much of the drawing its site is, and how many of the site's parts it has, rank the figure: the whole spine for scoliosis over two vertebrae.
+- "Through" and "works" ask what goes on inside, so a cut gains, and a whole view loses nothing.
+- "Left" or "lower" that is part of a name asks for no side or view: "left anterior descending artery".
+- A part's other FMA names are among its words, so "vocal cords" finds the vocal folds.
+
+**What still comes out wrong.** In 19 of the 30 the right figure is second or third. The other 11 have words no entry has ("whiplash"), or words that mean something else here: "tears" is the tear ducts before the ACL's, "the opposite side" is read as a view, "bend" and "filter" are nowhere. Among the held-out, the same: "snore", "IUD" and "stent" are in no entry. An author who asks in anatomy's words ("anterior cruciate ligament") finds them. Synonyms by meaning need more than words, and no list of ours should stand in for that.
+
+### To find a source for
+
+No source on this computer has these. Where a figure is near one, its `lacks` says so. The sources named are ones known to be openly licensed; none was downloaded, and that each holds the structure, in a form the pipeline can take, is to be checked.
+
+| missing                                                                                   | asked for by                                                       | where to look                                                                             |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| the sciatic and median nerves, nerve roots, brachial plexus, the nerves of the whole body | sciatica, carpal tunnel, herniated disk, piriformis syndrome       | Z-Anatomy (CC BY-SA 4.0: its terms would pass to the figures)                             |
+| the inner and middle ear, the eardrum                                                     | how we hear, ear infections                                        | Z-Anatomy; OpenStax Anatomy and Physiology (CC BY 4.0, flat pictures)                      |
+| the skin's layers                                                                         | the layers of the skin                                             | the Human Reference Atlas's skin organ and its skin tissue units (CC BY 4.0)              |
+| the lymph nodes, the tonsils                                                              | where they are                                                     | the Atlas's lymph node and palatine tonsil (CC BY 4.0), each alone, not in place          |
+| a tooth's inside, the wisdom teeth                                                        | root canals, wisdom teeth                                          | OpenStax                                                                                  |
+| the thyroid and parotid glands                                                            | where they are                                                     | Z-Anatomy                                                                                 |
+| the sinuses, the meninges, the pleura                                                     | sinusitis, the brain's coverings, a collapsed lung                 | Z-Anatomy                                                                                 |
+| a neuron and its synapse                                                                  | how nerves carry signals                                           | OpenStax; or drawn as a diagram, as it is no one's anatomy                                |
+| the heart's conduction system                                                             | atrial fibrillation, the heart's electricity                       | none known                                                                                |
+| the rectus abdominis, the inguinal canal                                                  | the abs, hernias                                                   | Z-Anatomy for the muscle; none known for the canal                                        |
+| the ankle's ligaments, the plantar fascia, the shoulder's capsule                         | sprains, plantar fasciitis, frozen shoulder                        | Z-Anatomy                                                                                 |
+| the twelve cranial nerves                                                                 | their names                                                        | Z-Anatomy                                                                                 |
+| the pancreas's islets, the villus's capillaries, the anal canal                           | insulin, absorption, hemorrhoids                                   | the Atlas's pancreas tissue units for the islet (CC BY 4.0); none known for the others     |
+| the jugular vein above the collarbone, whole                                              | where it is                                                        | Z-Anatomy                                                                                 |
+
+The nerves come first: four questions about pain point at one, and no figure here can.
+
+**A version follows the one git has.** `writeFigure` had a new version follow the file it found, so a figure drawn over several times before its commit followed a draft no one ever had. It asks git now, and where there is none, as in a copy of the folder, it reads the file. Six figures on main follow such drafts and stay as they are, since they are published.
+
+**What was checked.** Drawing every figure again gives all 194 figures byte for byte, and every spec. The first time it did not: eight joint and vertebra specs had their `lacks` written by hand, which `skeleton.ts` would have dropped at its next run, so it says them now. The names, sides, mirrors and strays checks pass, and no structure is left out without a reason. The 26 figures whose drawing is new were looked at as scenes in both themes, plain and labeled with the parts their questions name. In `placenta_inside` the cut had the cord's arteries cover its vein, so the cord's vessels stay whole there.

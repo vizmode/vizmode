@@ -1,0 +1,53 @@
+{
+  "width": 1200,
+  "regions": ["pelvis"],
+  "systems": ["reproductive"],
+  "glb": "hra-placenta-full-term-female/3d-vh-f-placenta-full-term.glb",
+  "title": "The placenta at full term, from the baby's side, its membrane taken away",
+  "view": "front",
+  "clip": {
+    "parts": ["chorionic_plate", "umbilical_vein"],
+    "margin": 5
+  },
+  "parts": [
+    {
+      "key": "chorionic_plate",
+      "name": "The placenta's face on the baby's side (chorionic plate)",
+      "system": "uterus",
+      "nodes": ["VH_F_chorionic_plate"],
+      "fma": ["FMA323120"]
+    },
+    {
+      "key": "placental_vessels",
+      "name": "Blood vessels over the placenta",
+      "system": "oxygenated",
+      "nodes": ["VH_F_placenta_vessels"],
+      "fma": ["FMA0327443"]
+    },
+    {
+      "key": "umbilical_vein",
+      "name": "Umbilical vein (brings food and oxygen to the baby)",
+      "system": "oxygenated",
+      "nodes": ["VH_F_umbilical_vein"],
+      "fma": ["FMA70317"]
+    },
+    {
+      "key": "umbilical_arteries",
+      "name": "Umbilical arteries (carry waste from the baby)",
+      "system": "deoxygenated",
+      "nodes": ["VH_F_umbilical_artery_1", "VH_F_umbilical_artery_2"],
+      "fma": ["FMA18820"]
+    }
+  ],
+  "lacks": [
+    "the baby and the womb's wall",
+    "the umbilical cord's covering, and the amnion, taken away"
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

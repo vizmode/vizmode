@@ -67,6 +67,10 @@ export const SYSTEM: System = {
           clip: { parts: parts.map((p) => p.key), margin: 4 },
           parts,
           systems: ["sensory", "skeletal"],
+          lacks: [
+            "the ear canal, the eardrum and the middle ear's three bones",
+            "the inner ear: the cochlea and the semicircular canals",
+          ],
         },
       },
     ];

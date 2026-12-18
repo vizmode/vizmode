@@ -41,6 +41,10 @@
       }
     }
   ],
+  "lacks": [
+    "the joint's capsule, ligaments and cartilage",
+    "the rotator cuff (rotator_cuff_back draws it)"
+  ],
   "regions": ["upper limb", "thorax"],
   "systems": ["skeletal"],
   "checked": [

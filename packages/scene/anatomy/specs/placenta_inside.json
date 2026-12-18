@@ -1,0 +1,84 @@
+{
+  "width": 1200,
+  "regions": ["pelvis"],
+  "systems": ["reproductive"],
+  "glb": "hra-placenta-full-term-female/3d-vh-f-placenta-full-term.glb",
+  "title": "The placenta and umbilical cord cut through, from the side",
+  "view": "right",
+  "clip": {
+    "parts": ["umbilical_cord", "chorionic_plate", "basal_plate"],
+    "margin": 5
+  },
+  "cut": {
+    "parts": [
+      "basal_plate",
+      "chorionic_plate",
+      "amnion",
+      "placental_vessels",
+      "umbilical_cord"
+    ],
+    "at": 0.5
+  },
+  "parts": [
+    {
+      "key": "basal_plate",
+      "name": "The placenta's face on the mother's side (basal plate)",
+      "system": "uterus_lower",
+      "nodes": ["VH_F_basal_plate"],
+      "fma": []
+    },
+    {
+      "key": "chorionic_plate",
+      "name": "The placenta's face on the baby's side (chorionic plate)",
+      "system": "uterus",
+      "nodes": ["VH_F_chorionic_plate"],
+      "fma": ["FMA323120"]
+    },
+    {
+      "key": "amnion",
+      "name": "Amnion (the sac's lining)",
+      "system": "conjunctiva",
+      "nodes": ["VH_F_amnion"],
+      "fma": ["FMA80223"]
+    },
+    {
+      "key": "placental_vessels",
+      "name": "Blood vessels over the placenta",
+      "system": "oxygenated",
+      "nodes": ["VH_F_placenta_vessels"],
+      "fma": ["FMA0327443"]
+    },
+    {
+      "key": "umbilical_cord",
+      "name": "Umbilical cord",
+      "system": "skin",
+      "nodes": ["VH_F_umbilical_cord"],
+      "fma": ["FMA85541"]
+    },
+    {
+      "key": "umbilical_vein",
+      "name": "Umbilical vein (brings food and oxygen to the baby)",
+      "system": "oxygenated",
+      "nodes": ["VH_F_umbilical_vein"],
+      "fma": ["FMA70317"]
+    },
+    {
+      "key": "umbilical_arteries",
+      "name": "Umbilical arteries (carry waste from the baby)",
+      "system": "deoxygenated",
+      "nodes": ["VH_F_umbilical_artery_1", "VH_F_umbilical_artery_2"],
+      "fma": ["FMA18820"]
+    }
+  ],
+  "lacks": [
+    "the villi between the plates, where the two bloods meet",
+    "the womb's wall"
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

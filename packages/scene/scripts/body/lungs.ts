@@ -116,6 +116,10 @@ export const FIGURES: readonly FigureDef[] = [
     frame: ["laryngeal cartilage", "epiglottis"],
     margin: 8,
     keyed: 0,
+    lacks: [
+      "the thyroid gland, which lies over it",
+      "the vocal folds (vocal_folds draws them)",
+    ],
     bones: [HYOID],
   },
   {
@@ -128,6 +132,10 @@ export const FIGURES: readonly FigureDef[] = [
     frame: ["laryngeal cartilage", "epiglottis"],
     margin: 8,
     keyed: 0,
+    lacks: [
+      "the thyroid gland, which lies over it",
+      "the vocal folds (vocal_folds draws them)",
+    ],
     bones: [HYOID],
   },
   {

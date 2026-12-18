@@ -178,7 +178,7 @@ void suite(
         const chambers = await call(ada.client, "scene_library", {
           assets: "heart chambers",
         });
-        assert.match(chambers.text, /^1\. "heart_inside"/m);
+        assert.match(chambers.text, /^1\. "heart_chambers"/m);
 
         const r = await call(ada.client, "scene_beat", KNEE);
         assert.equal(r.isError, false, r.text);

@@ -1,0 +1,162 @@
+{
+  "regions": ["upper limb"],
+  "systems": ["muscular"],
+  "title": "The right wrist's carpal tunnel, from the palm side",
+  "view": "front",
+  "width": 1000,
+  "clip": {
+    "parts": [
+      "flexor_retinaculum",
+      "lunate",
+      "pisiform",
+      "hamate",
+      "trapezium",
+      "scaphoid"
+    ],
+    "margin": 25,
+    "clear": ["left", "right"]
+  },
+  "parts": [
+    {
+      "key": "flexor_retinaculum",
+      "name": "Roof of the carpal tunnel (flexor retinaculum, transverse carpal ligament)",
+      "system": "tendon",
+      "elements": ["FJ1471"],
+      "fma": ["FMA40120"]
+    },
+    {
+      "key": "flexor_digitorum_superficialis",
+      "name": "Flexor digitorum superficialis (bends the fingers)",
+      "system": "muscle",
+      "elements": ["FJ1475", "FJ1499"],
+      "fma": ["FMA38470"]
+    },
+    {
+      "key": "flexor_digitorum_profundus",
+      "name": "Flexor digitorum profundus (bends the fingertips)",
+      "system": "muscle",
+      "elements": ["FJ1497"],
+      "fma": ["FMA38479"]
+    },
+    {
+      "key": "flexor_pollicis_longus",
+      "name": "Flexor pollicis longus (bends the thumb)",
+      "system": "muscle",
+      "elements": ["FJ1498"],
+      "fma": ["FMA38482"]
+    },
+    {
+      "key": "trapezium",
+      "name": "Trapezium",
+      "system": "bone",
+      "elements": ["FJ3388"],
+      "fma": ["FMA24443"]
+    },
+    {
+      "key": "trapezoid",
+      "name": "Trapezoid",
+      "system": "bone",
+      "elements": ["FJ3389"],
+      "fma": ["FMA23725"]
+    },
+    {
+      "key": "capitate",
+      "name": "Capitate",
+      "system": "bone",
+      "elements": ["FJ3361"],
+      "fma": ["FMA24446"]
+    },
+    {
+      "key": "hamate",
+      "name": "Hamate",
+      "system": "bone",
+      "elements": ["FJ3367"],
+      "fma": ["FMA24448"]
+    },
+    {
+      "key": "scaphoid",
+      "name": "Scaphoid",
+      "system": "bone",
+      "elements": ["FJ3383"],
+      "fma": ["FMA24435"]
+    },
+    {
+      "key": "lunate",
+      "name": "Lunate",
+      "system": "bone",
+      "elements": ["FJ3374"],
+      "fma": ["FMA24437"]
+    },
+    {
+      "key": "triquetral",
+      "name": "Triquetrum (triquetral bone)",
+      "system": "bone",
+      "elements": ["FJ3390"],
+      "fma": ["FMA24439"]
+    },
+    {
+      "key": "pisiform",
+      "name": "Pisiform",
+      "system": "bone",
+      "elements": ["FJ3382"],
+      "fma": ["FMA24441"]
+    },
+    {
+      "key": "radius",
+      "name": "Radius (forearm bone, thumb side)",
+      "system": "bone",
+      "elements": ["FJ3349"],
+      "fma": ["FMA23464"]
+    },
+    {
+      "key": "ulna",
+      "name": "Ulna (forearm bone, little-finger side)",
+      "system": "bone",
+      "elements": ["FJ3391"],
+      "fma": ["FMA23467"]
+    },
+    {
+      "key": "metacarpal_1",
+      "name": "Thumb's hand bone (first metacarpal)",
+      "system": "bone",
+      "elements": ["FJ3350"],
+      "fma": ["FMA24464"]
+    },
+    {
+      "key": "metacarpal_2",
+      "name": "Index finger's hand bone (second metacarpal)",
+      "system": "bone",
+      "elements": ["FJ3352"],
+      "fma": ["FMA24466"]
+    },
+    {
+      "key": "metacarpal_3",
+      "name": "Middle finger's hand bone (third metacarpal)",
+      "system": "bone",
+      "elements": ["FJ3354"],
+      "fma": ["FMA24468"]
+    },
+    {
+      "key": "metacarpal_4",
+      "name": "Ring finger's hand bone (fourth metacarpal)",
+      "system": "bone",
+      "elements": ["FJ3356"],
+      "fma": ["FMA24470"]
+    },
+    {
+      "key": "metacarpal_5",
+      "name": "Little finger's hand bone (fifth metacarpal)",
+      "system": "bone",
+      "elements": ["FJ3358"],
+      "fma": ["FMA24472"]
+    }
+  ],
+  "lacks": ["the median nerve, which runs through the tunnel under its roof"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

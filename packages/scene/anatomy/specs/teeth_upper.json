@@ -1,0 +1,66 @@
+{
+  "width": 1000,
+  "regions": ["head"],
+  "systems": ["digestive"],
+  "title": "The upper teeth by kind, from below",
+  "view": "bottom",
+  "clip": {
+    "parts": ["maxilla"],
+    "margin": 5
+  },
+  "parts": [
+    {
+      "key": "incisors",
+      "name": "Incisors (cut)",
+      "system": "incisor",
+      "elements": ["FJ1265", "FJ1266", "FJ1279", "FJ1280"],
+      "fma": ["FMA55682", "FMA55683", "FMA55681", "FMA55680"]
+    },
+    {
+      "key": "canines",
+      "name": "Canines (tear)",
+      "system": "canine",
+      "elements": ["FJ1267", "FJ1281"],
+      "fma": ["FMA55799", "FMA55798"]
+    },
+    {
+      "key": "premolars",
+      "name": "Premolars (crush)",
+      "system": "premolar",
+      "elements": ["FJ1262", "FJ1264", "FJ1277", "FJ1278"],
+      "fma": ["FMA55690", "FMA55691", "FMA55689", "FMA55688"]
+    },
+    {
+      "key": "molars",
+      "name": "Molars (grind)",
+      "system": "molar",
+      "elements": ["FJ1261", "FJ1263", "FJ1275", "FJ1276"],
+      "fma": ["FMA55699", "FMA55700", "FMA55697", "FMA55698"]
+    },
+    {
+      "key": "maxilla",
+      "name": "Upper jaw (maxilla)",
+      "system": "bone",
+      "elements": ["FJ3269", "FJ3375"],
+      "fma": ["FMA53650", "FMA53649"]
+    },
+    {
+      "key": "palatine_bones",
+      "name": "Palatine bones (the back of the mouth's roof)",
+      "system": "bone",
+      "elements": ["FJ3273", "FJ3379"],
+      "fma": ["FMA53656", "FMA53655"]
+    }
+  ],
+  "lacks": [
+    "the wisdom teeth, which would be the last molars",
+    "the teeth's roots, pulp and nerves, as each is one solid"
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

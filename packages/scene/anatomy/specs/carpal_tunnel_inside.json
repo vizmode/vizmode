@@ -1,0 +1,97 @@
+{
+  "regions": ["upper limb"],
+  "systems": ["muscular"],
+  "title": "Inside the right wrist's carpal tunnel: the wrist cut across, palm up",
+  "view": "bottom",
+  "width": 1200,
+  "clip": {
+    "parts": ["flexor_retinaculum", "capitate", "hamate", "trapezium"],
+    "margin": 4
+  },
+  "cut": {
+    "parts": [
+      "flexor_retinaculum",
+      "flexor_digitorum_superficialis",
+      "flexor_digitorum_profundus",
+      "flexor_pollicis_longus",
+      "trapezium",
+      "trapezoid",
+      "capitate",
+      "hamate"
+    ],
+    "at": 0,
+    "plane": -794,
+    "edge": [
+      "flexor_retinaculum",
+      "flexor_digitorum_superficialis",
+      "flexor_digitorum_profundus",
+      "flexor_pollicis_longus"
+    ]
+  },
+  "parts": [
+    {
+      "key": "flexor_retinaculum",
+      "name": "Roof of the carpal tunnel (flexor retinaculum, transverse carpal ligament)",
+      "system": "tendon",
+      "elements": ["FJ1471"],
+      "fma": ["FMA40120"]
+    },
+    {
+      "key": "flexor_digitorum_superficialis",
+      "name": "Flexor digitorum superficialis (bends the fingers)",
+      "system": "muscle",
+      "elements": ["FJ1475", "FJ1499"],
+      "fma": ["FMA38470"]
+    },
+    {
+      "key": "flexor_digitorum_profundus",
+      "name": "Flexor digitorum profundus (bends the fingertips)",
+      "system": "muscle",
+      "elements": ["FJ1497"],
+      "fma": ["FMA38479"]
+    },
+    {
+      "key": "flexor_pollicis_longus",
+      "name": "Flexor pollicis longus (bends the thumb)",
+      "system": "muscle",
+      "elements": ["FJ1498"],
+      "fma": ["FMA38482"]
+    },
+    {
+      "key": "trapezium",
+      "name": "Trapezium",
+      "system": "bone",
+      "elements": ["FJ3388"],
+      "fma": ["FMA24443"]
+    },
+    {
+      "key": "trapezoid",
+      "name": "Trapezoid",
+      "system": "bone",
+      "elements": ["FJ3389"],
+      "fma": ["FMA23725"]
+    },
+    {
+      "key": "capitate",
+      "name": "Capitate",
+      "system": "bone",
+      "elements": ["FJ3361"],
+      "fma": ["FMA24446"]
+    },
+    {
+      "key": "hamate",
+      "name": "Hamate",
+      "system": "bone",
+      "elements": ["FJ3367"],
+      "fma": ["FMA24448"]
+    }
+  ],
+  "lacks": ["the median nerve, which runs through the tunnel under its roof"],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

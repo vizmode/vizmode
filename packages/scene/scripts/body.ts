@@ -33,6 +33,7 @@ import { readLists } from "./bodyparts3d.ts";
 import { checkAtlas, checkNames, checkSides, mirrors } from "./body/check.ts";
 import type { Context, Found, System } from "./body/common.ts";
 import { censusOf } from "./body/common.ts";
+import { SYSTEM as ASKED } from "./body/asked.ts";
 import { SYSTEM as DIGESTIVE } from "./body/digestive.ts";
 import { SYSTEM as EAR } from "./body/ear.ts";
 import { SYSTEM as EYE } from "./body/eye.ts";
@@ -59,6 +60,7 @@ const SYSTEMS: readonly System[] = [
   REPRODUCTIVE,
   MUSCLES,
   KNEE,
+  ASKED,
 ];
 
 const run = runOf(process.argv.slice(2));

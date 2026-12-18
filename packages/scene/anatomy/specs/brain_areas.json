@@ -1,0 +1,93 @@
+{
+  "title": "The brain's areas for movement, touch, sight, hearing and speech, from the left",
+  "view": "left",
+  "width": 1200,
+  "regions": ["head"],
+  "systems": ["nervous"],
+  "clip": {
+    "parts": ["frontal_association_area", "visual_cortex", "cerebellum"],
+    "margin": 8
+  },
+  "parts": [
+    {
+      "key": "motor_cortex",
+      "name": "Motor cortex (movement; precentral gyrus)",
+      "system": "movement",
+      "elements": ["FJ1800"],
+      "fma": ["FMA72662"]
+    },
+    {
+      "key": "sensory_cortex",
+      "name": "Sensory cortex (touch; postcentral gyrus)",
+      "system": "touch",
+      "elements": ["FJ1797"],
+      "fma": ["FMA72666"]
+    },
+    {
+      "key": "brocas_area",
+      "name": "Speaking (Broca's area, in the inferior frontal gyrus)",
+      "system": "speech",
+      "elements": ["FJ1744"],
+      "fma": ["FMA72658"]
+    },
+    {
+      "key": "wernickes_area",
+      "name": "Understanding speech (Wernicke's area, in the back of the superior temporal gyrus)",
+      "system": "language",
+      "elements": ["FJ1839"],
+      "fma": ["FMA72805"]
+    },
+    {
+      "key": "auditory_area",
+      "name": "Hearing (superior temporal gyrus)",
+      "system": "hearing",
+      "elements": ["FJ1837"],
+      "fma": ["FMA72801"]
+    },
+    {
+      "key": "visual_cortex",
+      "name": "Sight (occipital lobe)",
+      "system": "sight",
+      "elements": ["FJ1791"],
+      "fma": ["FMA72976"]
+    },
+    {
+      "key": "frontal_association_area",
+      "name": "Planning and judgment (the front of the frontal lobe)",
+      "system": "frontal",
+      "elements": ["FJ1787", "FJ1833"],
+      "fma": ["FMA72656", "FMA72654"]
+    },
+    {
+      "key": "parietal_association_area",
+      "name": "Space and attention (the back of the parietal lobe)",
+      "system": "parietal",
+      "elements": ["FJ1732", "FJ1835", "FJ1841"],
+      "fma": ["FMA72670", "FMA72672", "FMA72668"]
+    },
+    {
+      "key": "temporal_association_area",
+      "name": "Faces and names of things (the lower temporal lobe)",
+      "system": "temporal",
+      "elements": ["FJ1746", "FJ1789"],
+      "fma": ["FMA72688", "FMA72686"]
+    },
+    {
+      "key": "cerebellum",
+      "name": "Cerebellum (balance and timing)",
+      "system": "cerebellum",
+      "elements": ["FJ1781", "FJ1830"],
+      "fma": ["FMA67944"]
+    }
+  ],
+  "lacks": [
+    "the primary auditory cortex, folded inside the groove above the temporal lobe"
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

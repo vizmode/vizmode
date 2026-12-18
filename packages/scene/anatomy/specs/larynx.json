@@ -55,6 +55,10 @@
       "fma": ["FMA52749"]
     }
   ],
+  "lacks": [
+    "the thyroid gland, which lies over it",
+    "the vocal folds (vocal_folds draws them)"
+  ],
   "checked": [
     {
       "by": "VizMode's maintainers",

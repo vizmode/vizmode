@@ -3599,3 +3599,9 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 - Cow, sheep, goat, pig, rhinoceros, hippopotamus, camel and rat run as they did, in a long trot or a pace: the studies read do not say how each gallops. Any of them takes `runs`.
 - Changing from a trot to a gallop, or from one lead to the other, and the slower transverse gallop of the dog, wolf and fox.
 - The older `walk` brings the feet down near hind, far fore, far hind, near fore, where an elephant, at least, walks near hind, near fore, far hind, far fore (Hutchinson and others 2006). Putting it right would redraw stories that have a walk in them.
+
+## 2026-12-18: an entry's conditions (#240)
+
+A part of an entry in the search index can carry `conditions`, the names of what commonly goes wrong with it ("carpal tunnel syndrome"). The asset does not change. As with `classes`, they are looked up by the part's FMA terms when the index is built, in a generated table (`scene/src/conditions.ts`), and not for the bones another system is drawn on. Their words join the full-text index's terms column, and the ranking counts one only when a query has its whole name. The rule for what is in the table, and its sources, are in notebooks/anatomy.md, "Conditions".
+
+`INDEX_FORMAT` goes to 6, and the table is in the local index's key. Hosted, the entries that gain conditions differ, so the next deploy writes them again.

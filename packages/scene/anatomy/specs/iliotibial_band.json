@@ -1,0 +1,98 @@
+{
+  "title": "The iliotibial (IT) band down the outside of the right thigh, from the side",
+  "view": "right",
+  "height": 1800,
+  "regions": ["lower limb"],
+  "systems": ["muscular"],
+  "clip": {
+    "parts": ["iliotibial_tract", "hip_bone"],
+    "margin": 12,
+    "clear": ["left", "right"]
+  },
+  "parts": [
+    {
+      "key": "iliotibial_tract",
+      "name": "Iliotibial (IT) band",
+      "system": "tendon",
+      "elements": ["FJ1423"],
+      "fma": ["FMA58776"]
+    },
+    {
+      "key": "tensor_fasciae_latae",
+      "name": "Tensor fasciae latae",
+      "system": "muscle",
+      "elements": ["FJ1438"],
+      "fma": ["FMA22425"]
+    },
+    {
+      "key": "gluteus_maximus",
+      "name": "Gluteus maximus (buttock)",
+      "system": "muscle",
+      "elements": ["FJ1418"],
+      "fma": ["FMA22328"]
+    },
+    {
+      "key": "vastus_lateralis",
+      "name": "Vastus lateralis (quadriceps)",
+      "system": "muscle",
+      "elements": ["FJ1442"],
+      "fma": ["FMA38930"]
+    },
+    {
+      "key": "rectus_femoris",
+      "name": "Rectus femoris (quadriceps)",
+      "system": "muscle",
+      "elements": ["FJ1433"],
+      "fma": ["FMA38928"]
+    },
+    {
+      "key": "biceps_femoris",
+      "name": "Biceps femoris (outer hamstring)",
+      "system": "muscle",
+      "elements": ["FJ1395", "FJ1444"],
+      "fma": ["FMA45888", "FMA45891"]
+    },
+    {
+      "key": "hip_bone",
+      "name": "Hip bone",
+      "system": "bone",
+      "elements": ["FJ3152"],
+      "fma": ["FMA16586"]
+    },
+    {
+      "key": "femur",
+      "name": "Thigh bone (femur)",
+      "system": "bone",
+      "elements": ["FJ3365"],
+      "fma": ["FMA24474"]
+    },
+    {
+      "key": "patella",
+      "name": "Kneecap (patella)",
+      "system": "bone",
+      "elements": ["FJ3381"],
+      "fma": ["FMA24486"]
+    },
+    {
+      "key": "tibia",
+      "name": "Shin bone (tibia)",
+      "system": "bone",
+      "elements": ["FJ3387"],
+      "fma": ["FMA24477"]
+    },
+    {
+      "key": "fibula",
+      "name": "Fibula",
+      "system": "bone",
+      "elements": ["FJ3366"],
+      "fma": ["FMA24480"]
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

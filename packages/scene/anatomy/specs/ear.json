@@ -96,6 +96,10 @@
     }
   ],
   "systems": ["sensory", "skeletal"],
+  "lacks": [
+    "the ear canal, the eardrum and the middle ear's three bones",
+    "the inner ear: the cochlea and the semicircular canals"
+  ],
   "regions": ["head"],
   "checked": [
     {

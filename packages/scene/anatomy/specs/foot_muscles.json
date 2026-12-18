@@ -329,6 +329,7 @@
     }
   ],
   "regions": ["lower limb"],
+  "lacks": ["the plantar fascia, which lies over them along the sole"],
   "systems": ["muscular"],
   "checked": [
     {

@@ -32,6 +32,7 @@ import {
   sqlCatalog,
 } from "@vizmode/core";
 import type { Asset, AssetPin } from "@vizmode/scene/catalog";
+import { CONDITIONS_AT, CONDITION_NAMES } from "@vizmode/scene/conditions";
 import { FMA_CLASSES, FMA_CLASS_NAMES } from "@vizmode/scene/fma-classes";
 import {
   ASSET_NAME,
@@ -81,8 +82,10 @@ const SITE_LIMIT = 10_000;
  * again builds the index again. 4: species, each with the words of its
  * taxa (scene's taxa.ts, in the key as well) and the component that
  * draws it. 5: no classes for the bones other systems are drawn on.
+ * 6: what commonly goes wrong with each part (scene's conditions.ts, in
+ * the key too).
  */
-const INDEX_FORMAT = 5;
+const INDEX_FORMAT = 6;
 
 /** The seed's current assets, as the index holds them. */
 export function seedEntries(): CatalogEntry[] {
@@ -148,6 +151,7 @@ function indexKey(seed: string, site: string | undefined): string {
   const h = createHash("sha256");
   h.update(`format ${INDEX_FORMAT}\0${schemaStatements().join("\0")}\0`);
   h.update(`${JSON.stringify([FMA_CLASS_NAMES, FMA_CLASSES])}\0`);
+  h.update(`${JSON.stringify([CONDITION_NAMES, CONDITIONS_AT])}\0`);
   h.update(`${JSON.stringify([TAXON_NAMES, TAXA])}\0`);
   h.update(`seed\0${seed}\0site\0${site ?? ""}`);
   return h.digest("hex").slice(0, 16);

@@ -25,6 +25,7 @@ import type {
   Side,
   Standing,
 } from "@vizmode/scene/catalog";
+import { CONDITIONS_AT, CONDITION_NAMES } from "@vizmode/scene/conditions";
 import { FMA_CLASSES, FMA_CLASS_NAMES } from "@vizmode/scene/fma-classes";
 import { TAXA, TAXON_NAMES } from "@vizmode/scene/taxa";
 import { guidePageFor } from "./guides.ts";
@@ -53,6 +54,11 @@ export interface CatalogEntry {
      * (scene's fma-classes.ts).
      */
     readonly classes?: string;
+    /**
+     * What commonly goes wrong with it, by the names people give it:
+     * "carpal tunnel syndrome" (scene's conditions.ts).
+     */
+    readonly conditions?: readonly string[];
   }[];
   /**
    * The source vocabularies' terms for it and its parts: "FMA24474", a
@@ -133,7 +139,7 @@ export interface CatalogDb {
  * - CatalogSearch: the full-text index of each asset's words, by its
  *   CatalogAsset rowid; contentless, as the gallery's is. Its terms
  *   column holds the source's terms and, after them, the words of the
- *   classes its parts belong to.
+ *   classes its parts belong to and of what goes wrong with them.
  */
 export const CATALOG_SCHEMA = `CREATE TABLE IF NOT EXISTS CatalogAsset (
   name TEXT PRIMARY KEY,
@@ -200,6 +206,30 @@ function classWords(asset: Asset, p: AssetPart): string | undefined {
 }
 
 /**
+ * What commonly goes wrong with a part, by the conditions at its source's
+ * terms. They come from a table made when the index is built, never from
+ * the asset, as a part's classes do, and like them not for the bones
+ * another system is drawn on.
+ */
+function conditionsOf(
+  asset: Asset,
+  p: AssetPart,
+): readonly string[] | undefined {
+  if (
+    p.system === "bone" &&
+    asset.systems !== undefined &&
+    !asset.systems.includes("skeletal")
+  ) {
+    return undefined;
+  }
+  const at = new Set(
+    (p.terms?.fma ?? []).flatMap((t) => CONDITIONS_AT[t] ?? []),
+  );
+  const names = [...at].flatMap((i) => CONDITION_NAMES[i] ?? []);
+  return names.length === 0 ? undefined : names;
+}
+
+/**
  * The words of the groups a species' taxon belongs to, beyond the words
  * of its own names: what the index finds it by besides them. They come
  * from a table made from NCBI Taxonomy when the index is built, never
@@ -258,12 +288,14 @@ export function entryOf(
     ...(asset.lacks === undefined ? {} : { lacks: asset.lacks }),
     parts: parts.map((p) => {
       const classes = classWords(asset, p);
+      const conditions = conditionsOf(asset, p);
       return {
         key: p.key,
         name: p.name,
         ...(p.system === undefined ? {} : { system: p.system }),
         ...(shares?.[p.key] === undefined ? {} : { share: shares[p.key] }),
         ...(classes === undefined ? {} : { classes }),
+        ...(conditions === undefined ? {} : { conditions }),
       };
     }),
     ...(kept.length === 0 ? {} : { kept: kept.map((p) => p.key) }),
@@ -346,6 +378,11 @@ export function publishStatements(
   publishedAt: string,
 ): { readonly sql: string; readonly params: readonly (string | number)[] }[] {
   const c = columns(entry);
+  const terms = [
+    c.terms,
+    c.classes,
+    [...new Set(entry.parts.flatMap((p) => p.conditions ?? []))].join(" · "),
+  ];
   return [
     {
       sql: "INSERT INTO CatalogVersion (name, version, bytes, publishedAt) VALUES (?, ?, ?, ?) ON CONFLICT (name, version) DO NOTHING",
@@ -372,7 +409,7 @@ export function publishStatements(
         c.title,
         c.parts,
         c.places,
-        c.classes === "" ? c.terms : `${c.terms} ${c.classes}`,
+        terms.filter((t) => t !== "").join(" "),
         entry.name,
       ],
     },
@@ -383,6 +420,62 @@ export function publishStatements(
 
 /** Words a query may have that say nothing of what to find. */
 const STOP = new Set([
+  // A question's own words: "how does the heart work", "what happens in".
+  "are",
+  "can",
+  "do",
+  "does",
+  "each",
+  "explain",
+  "happen",
+  "happens",
+  "how",
+  "into",
+  "is",
+  "it",
+  "my",
+  "that",
+  "their",
+  "they",
+  "this",
+  "was",
+  "we",
+  "what",
+  "when",
+  "where",
+  "which",
+  "who",
+  "why",
+  "you",
+  "your",
+  // Where a thing lies, and what a verb says of any organ.
+  "go",
+  "goes",
+  "lie",
+  "lies",
+  "make",
+  "makes",
+  "run",
+  "runs",
+  // A count says how many, not which: "the four quadriceps muscles" asks
+  // for no fourth toe.
+  "two",
+  "three",
+  "four",
+  "five",
+  "six",
+  "seven",
+  "eight",
+  "nine",
+  "ten",
+  "eleven",
+  "twelve",
+  // "The parts of the spine", "the names of the teeth": every figure's
+  // parts have names.
+  "name",
+  "names",
+  "part",
+  "parts",
   "a",
   "an",
   "and",
@@ -446,6 +539,13 @@ const VIEW_ASKED: Readonly<Record<string, string>> = {
 };
 
 /**
+ * Words that ask what goes on inside a thing, as "how blood flows through
+ * the heart" and "how the eye works" do: a cut shows it best, though a
+ * whole view isn't wrong, so they are only a hint of one.
+ */
+const INSIDE_HINTS: ReadonlySet<string> = new Set(["through", "work", "works"]);
+
+/**
  * The body's systems, as assets are filed under them. Not the endocrine,
  * whose glands are drawn in other systems' figures: a word for it is met
  * as any word is, by the glands' classes.
@@ -485,6 +585,12 @@ const ALSO: Readonly<Record<string, readonly string[]>> = {
   vessels: ["cardiovascular"],
   blood: ["cardiovascular"],
   breathing: ["respiratory"],
+  breathe: ["respiratory"],
+  hear: ["ear"],
+  hearing: ["ear"],
+  see: ["eye"],
+  pulse: ["artery"],
+  pulses: ["artery"],
   gut: ["digestive"],
   nerves: ["nervous"],
   muscle: ["muscular"],
@@ -500,6 +606,10 @@ export interface Query {
   readonly words: readonly (readonly string[])[];
   readonly side?: Side;
   readonly view?: string;
+  /** Whether it asks what goes on inside (INSIDE_HINTS). */
+  readonly inside?: boolean;
+  /** Whether it asks for a thing's parts: "the parts of the brain". */
+  readonly ofParts?: boolean;
   /**
    * Regions it names with a view's word, "of the back": met only by the
    * regions an asset is filed under, never by a part's name.
@@ -512,6 +622,8 @@ export interface Query {
   readonly many?: boolean;
   /** The words joined as a name would be: "knee_side". */
   readonly asName: string;
+  /** Every word that says something, those for a side and a view too. */
+  readonly said: readonly string[];
 }
 
 /**
@@ -580,7 +692,14 @@ export function parseQuery(text: string): Query {
   let view: string | undefined;
   const places: string[] = [];
   let many = false;
+  let inside = false;
+  let ofParts = false;
   for (const [i, w] of all.entries()) {
+    if (INSIDE_HINTS.has(w) && all.length > 1) {
+      // Through a whole system is from organ to organ, inside none.
+      inside = !all.includes("system");
+      continue;
+    }
     if (w === "left" || w === "right") {
       side = w;
       continue;
@@ -602,6 +721,7 @@ export function parseQuery(text: string): Query {
       continue;
     }
     if (STOP.has(w)) {
+      ofParts ||= w === "parts";
       continue;
     }
     // A word ending in a consonant and "y" also asks for its plural in
@@ -617,7 +737,10 @@ export function parseQuery(text: string): Query {
     ...(view === undefined ? {} : { view }),
     ...(places.length === 0 ? {} : { places }),
     ...(many ? { many } : {}),
+    ...(inside ? { inside } : {}),
+    ...(ofParts ? { ofParts } : {}),
     asName: all.join("_"),
+    said: all.filter((w) => !STOP.has(w) && !INSIDE_HINTS.has(w)),
   };
 }
 
@@ -663,7 +786,11 @@ function stems(w: string): readonly string[] {
   if (w.length <= 6 && /[^aeiou]ies$/.test(w)) {
     return [`${w.slice(0, -3)}y`];
   }
-  if (w.length > 4 && /([^s]s|[xz]|[cs]h|i)es$/.test(w)) {
+  // "Noses" is "nose" and "sinuses" "sinus": the spelling doesn't say.
+  if (w.length > 4 && /[^s]ses$/.test(w)) {
+    return [w.slice(0, -2), w.slice(0, -1)];
+  }
+  if (w.length > 4 && /([xz]|[cs]h|i)es$/.test(w)) {
     return [w.slice(0, -2)];
   }
   if (w.length > 3 && w.endsWith("s") && !/(ss|us|is)$/.test(w)) {
@@ -738,6 +865,49 @@ const WEIGHTS = {
   terms: 3,
   classes: 2,
 } as const;
+
+/**
+ * How much a word of a condition's name counts in a figure that draws
+ * where it happens: as the figure's own name does. A condition is met only
+ * whole: the elbow is no tennis elbow, and "attack" alone finds nothing.
+ */
+const CONDITION = WEIGHTS.name;
+
+/** The words of a query's conditions, and the parts each is in. */
+function conditionsMet(
+  e: CatalogEntry,
+  q: Query,
+): { readonly words: ReadonlySet<string>; readonly parts: readonly number[] } {
+  // Two words together are also one, as "why noses bleed" asks of a
+  // nosebleed.
+  const asked = new Map(q.said.flatMap(stems).map((w) => [w, [w]]));
+  for (const [i, w] of q.said.slice(1).entries()) {
+    for (const a of stems(q.said[i]!)) {
+      for (const b of stems(w)) {
+        asked.set(a + b, [a, b]);
+      }
+    }
+  }
+  const words = new Set<string>();
+  const parts: number[] = [];
+  for (const [i, p] of e.parts.entries()) {
+    const met = (p.conditions ?? [])
+      .map((n) =>
+        wordsOf(n)
+          .filter((w) => !STOP.has(w))
+          .flatMap(stems),
+      )
+      .filter((ws) => ws.every((w) => asked.has(w)));
+    if (met.length > 0) {
+      parts.push(i);
+      met
+        .flat()
+        .flatMap((w) => asked.get(w) ?? [])
+        .forEach((w) => words.add(w));
+    }
+  }
+  return { words, parts };
+}
 
 /**
  * What a column met only by a prefix gives, of its weight: below what
@@ -839,6 +1009,21 @@ function namesPart(e: CatalogEntry, q: Query): boolean {
 }
 
 /**
+ * Whether a query's words for a side or a view are of the name of one
+ * part, with all its others: "left anterior descending artery" asks for
+ * no left side, nor for a view from the front.
+ */
+function sideIsName(e: CatalogEntry, q: Query): boolean {
+  return (
+    q.words.length > 1 &&
+    e.parts.some((p) => {
+      const own = ownWords(p);
+      return q.said.every((a) => own.includes(a));
+    })
+  );
+}
+
+/**
  * How much of an entry's drawing the parts a query names are, 0 to 1:
  * the wrist's, for "carpal bones", over the hand's, which has them too.
  * A query that names the figure itself, as "heart" the heart's, names
@@ -915,6 +1100,25 @@ const MANY = 4;
 
 const MANY_PARTS = 24;
 
+/**
+ * What a figure gains, at most, for how much of a condition's site it
+ * draws: three quarters of it for the spine's 24 vertebrae, and half for
+ * eight arteries of the brain (HALF_SITE).
+ */
+const SITE = 8;
+
+const HALF_SITE = 8;
+
+/**
+ * How many kinds of part some parts are. A pair is one kind drawn twice:
+ * the brain's lobes from above are four, not eight.
+ */
+function kindsOf(e: CatalogEntry, parts: readonly number[]): number {
+  return new Set(
+    parts.map((i) => e.parts[i]!.key.replace(/^(right|left)_/, "")),
+  ).size;
+}
+
 /** What a figure gains for a query in the plural (MANY). */
 function manyOf(e: CatalogEntry, q: Query): number {
   // Many of what the query names as a whole: the lumbar ones of the
@@ -940,15 +1144,10 @@ function manyOf(e: CatalogEntry, q: Query): number {
   const many = [...(sets[0]?.parts ?? [])].filter((i) =>
     sets.every((set) => set.parts.has(i)),
   );
-  // A pair is one kind drawn twice: the brain's lobes from above are
-  // four, not eight.
-  const kinds = new Set(
-    many.map((i) => e.parts[i]!.key.replace(/^(right|left)_/, "")),
-  );
   return (
     (MANY *
       Math.min(1, 2 * partsShare(e, many)) *
-      Math.min(kinds.size, MANY_PARTS)) /
+      Math.min(kindsOf(e, many), MANY_PARTS)) /
     MANY_PARTS
   );
 }
@@ -990,10 +1189,17 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
   let found = 0;
   const systems = (e.systems ?? []).flatMap(wordsOf);
   const byName = namesPart(e, q);
+  const conditions = conditionsMet(e, q);
   for (const group of q.words) {
     let best = 0;
+    let wholly = false;
+    if (stems(group[0]!).some((w) => conditions.words.has(w))) {
+      best = CONDITION;
+      wholly = true;
+    }
     // A system's word, "bones", is met by a figure of that system, or
-    // one named by it, as the eye's muscles are, filed under its senses;
+    // one named by it, as the eye's muscles are, filed under its senses,
+    // or titled with it, as the alveolus is, "where blood takes up oxygen";
     // never by its parts' names: the back's muscles are drawn on bones,
     // and are no answer to "the bones of the back". But where the query
     // is a part's name, "hyoid bone", the word is of that name and asks
@@ -1004,14 +1210,14 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
         group.some((alt) =>
           wordsOf(alt).every((a) => systems.some((w) => meets(w, a))),
         ) ||
-        words.name.some((w) => names(w, group[0]!))
+        words.name.some((w) => names(w, group[0]!)) ||
+        words.title.includes(group[0]!)
       ) {
         matched += 1;
         found += WEIGHTS.places;
       }
       continue;
     }
-    let wholly = false;
     for (const alt of group) {
       const altWords = wordsOf(alt);
       for (const [col, weight] of Object.entries(WEIGHTS) as [
@@ -1055,15 +1261,42 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
     return 0;
   }
   let score = groups === 0 ? 0 : 20 * (matched / groups) + found / groups;
-  score += SUBJECT * namedShare(e, q, namedParts(e, q.words, true));
-  if (q.many === true) {
-    score += manyOf(e, q);
+  if (conditions.parts.length > 0) {
+    // What is asked about is the condition, whatever else is said of it:
+    // the alveolus, for "what emphysema does to the lungs", over the
+    // lungs. And the more of its site a figure draws, the better: the
+    // whole spine, for scoliosis, over two of its vertebrae.
+    const share = partsShare(e, conditions.parts);
+    const many = conditions.parts.length;
+    score +=
+      SUBJECT * (1 + share) +
+      (SITE * Math.min(1, 2 * share) * many) / (many + HALF_SITE);
+  } else {
+    score += SUBJECT * namedShare(e, q, namedParts(e, q.words, true));
+    if (q.many === true) {
+      score += manyOf(e, q);
+    }
+  }
+  if (q.ofParts === true && e.kind !== "species") {
+    // The figure that shows the most of them, as a plural's does. A
+    // species is always drawn whole, so how many it has says nothing.
+    score +=
+      (MANY * Math.min(kindsOf(e, [...e.parts.keys()]), MANY_PARTS)) /
+      MANY_PARTS;
   }
   score += wholeSystem(e, q);
   if (q.asName === e.name) {
     score += 50;
   }
-  if (q.side !== undefined) {
+  // A side or view that is a word of a name asks for neither: "lower back
+  // pain", "left anterior descending artery".
+  const asked = q.said.filter(
+    (w) => w === "left" || w === "right" || VIEW_ASKED[w] !== undefined,
+  );
+  const named =
+    asked.length > 0 &&
+    (sideIsName(e, q) || asked.every((w) => conditions.words.has(w)));
+  if (q.side !== undefined && !named) {
     if (e.sides?.includes(q.side) === true) {
       score += 6;
     } else if (words.title.includes(q.side) || words.parts.includes(q.side)) {
@@ -1072,7 +1305,10 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
       score -= 2;
     }
   }
-  if (q.view !== undefined) {
+  if (named) {
+    // As much as a figure seen so would gain, and the name is its own.
+    score += 6 * asked.length + WEIGHTS.name;
+  } else if (q.view !== undefined) {
     const views = e.views.flatMap((v) =>
       v === "left" || v === "right" ? [v, "lateral"] : [v],
     );
@@ -1081,11 +1317,18 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
     // query asks for a cut.
     const cut = q.view !== "section" && views.includes("section");
     score += views.includes(q.view) ? (cut ? 3 : 6) : -3;
-  } else if (e.views.includes("front") && e.kind !== "species") {
+  } else if (q.inside === true && e.views.includes("section")) {
+    score += 6;
+  } else if (
+    e.views.includes("front") &&
+    e.kind !== "species" &&
+    conditions.parts.length === 0
+  ) {
     // Asked for no view, the front, as a figure is first drawn, before
     // its other views. A species is first drawn in profile, so one that
     // is drawn from the front as well gains nothing over one that is
-    // not.
+    // not; nor does a figure of where a condition happens, which is best
+    // seen from where the most of that place shows.
     score += 0.5;
   }
   if (e.standing === "draft") {

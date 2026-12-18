@@ -422,7 +422,12 @@ export interface FigureDef {
   /** Kinds left out: the skull's base is drawn without the lower jaw. */
   readonly omit?: readonly string[];
   readonly joint?: Joint;
+  /** What a reader may look for and not find (anatomy.ts's `lacks`). */
+  readonly lacks?: readonly string[];
 }
+
+/** What a joint's bones stand without: BodyParts3D has none of it. */
+const JOINT_LACKS = "the joint's capsule, ligaments and cartilage";
 
 const LIMB_UP = "{side} upper limb";
 const LIMB_DOWN = "{side} lower limb";
@@ -548,6 +553,12 @@ export const FIGURES: readonly FigureDef[] = [
         frame: [lower],
         margin: 6,
         width: 1000,
+        lacks: [
+          part === "lumbar"
+            ? "the nerve roots and the cord's end in the canal"
+            : "the nerve roots and the spinal cord in the canal",
+          "the disk's soft center (disk_inside draws it)",
+        ],
       },
       {
         name: `${part}_vertebra_side`,
@@ -635,6 +646,7 @@ export const FIGURES: readonly FigureDef[] = [
         bones: ["scapula", "humerus"],
         within: 6,
       },
+      lacks: [JOINT_LACKS, "the rotator cuff (rotator_cuff draws it)"],
     },
     {
       name: `upper_arm${suffix}`,
@@ -668,6 +680,7 @@ export const FIGURES: readonly FigureDef[] = [
         ],
         within: 6,
       },
+      lacks: [JOINT_LACKS],
     },
     {
       name: `forearm${suffix}`,
@@ -729,6 +742,7 @@ export const FIGURES: readonly FigureDef[] = [
       bones: ["scapula", "humerus"],
       within: 6,
     },
+    lacks: [JOINT_LACKS, "the rotator cuff (rotator_cuff_back draws it)"],
   },
   // The leg, by region.
   ...(
@@ -793,6 +807,10 @@ export const FIGURES: readonly FigureDef[] = [
         ],
         within: 5,
       },
+      lacks: [
+        "the ankle's ligaments, which a sprain tears",
+        "the Achilles tendon (achilles_tendon draws it)",
+      ],
     },
   ]),
   ...(
@@ -1000,6 +1018,7 @@ export function specOf(
       ...(def.clear === undefined ? {} : { clear: def.clear }),
     },
     parts,
+    ...(def.lacks === undefined ? {} : { lacks: def.lacks }),
   };
 }
 

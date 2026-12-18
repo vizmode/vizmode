@@ -18,8 +18,10 @@ import { checkTerms, fmaByLabel, fmaLabels } from "../scripts/bodyparts3d.ts";
 import { nodeTerm, structuresUnder } from "../scripts/body/common.ts";
 import { wholeOf } from "../scripts/body/muscles.ts";
 import { cordLevel } from "../scripts/body/nervous.ts";
+import { CONDITIONS } from "../scripts/conditions.ts";
 import type { Figure, FigureDrawing } from "../src/atlas.ts";
 import { decodeLoop } from "../src/atlas.ts";
+import { CONDITIONS_AT, CONDITION_NAMES } from "../src/conditions.ts";
 
 const DIR = new URL("../anatomy/figures/", import.meta.url);
 
@@ -726,6 +728,29 @@ void suite("the systems' generator", () => {
           name,
         );
       }
+    }
+  });
+
+  void test("the conditions the search reads are the table's, each at a part drawn", () => {
+    assert.deepEqual(
+      CONDITION_NAMES,
+      CONDITIONS.map((c) => c.names),
+    );
+    for (const c of CONDITIONS) {
+      assert.match(c.term, /^(DOID|HP|MONDO|NCIT):C?\d+$/);
+      assert.ok(c.at.length > 0, c.names[0]);
+    }
+    const drawn = new Set(
+      fs.readdirSync(DIR).flatMap((f) => {
+        const a = JSON.parse(fs.readFileSync(new URL(f, DIR), "utf8")) as {
+          parts: { terms?: { fma?: string[] } }[];
+        };
+        return a.parts.flatMap((p) => p.terms?.fma ?? []);
+      }),
+    );
+    for (const [id, at] of Object.entries(CONDITIONS_AT)) {
+      assert.ok(drawn.has(id), id);
+      assert.ok(at.every((i) => i < CONDITIONS.length));
     }
   });
 

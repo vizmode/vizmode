@@ -1,0 +1,74 @@
+{
+  "title": "The right shoulder's rotator cuff, the deltoid taken away, from the front",
+  "view": "front",
+  "width": 1000,
+  "regions": ["upper limb"],
+  "systems": ["muscular"],
+  "clip": {
+    "parts": ["scapula", "supraspinatus"],
+    "margin": 15,
+    "clear": ["left", "right"]
+  },
+  "parts": [
+    {
+      "key": "supraspinatus",
+      "name": "Supraspinatus (rotator cuff)",
+      "system": "muscle",
+      "elements": ["FJ1506"],
+      "fma": ["FMA32544"]
+    },
+    {
+      "key": "infraspinatus",
+      "name": "Infraspinatus (rotator cuff)",
+      "system": "muscle",
+      "elements": ["FJ1500"],
+      "fma": ["FMA32547"]
+    },
+    {
+      "key": "teres_minor",
+      "name": "Teres minor (rotator cuff)",
+      "system": "muscle",
+      "elements": ["FJ1508"],
+      "fma": ["FMA32553"]
+    },
+    {
+      "key": "subscapularis",
+      "name": "Subscapularis (rotator cuff)",
+      "system": "muscle",
+      "elements": ["FJ1504"],
+      "fma": ["FMA13414"]
+    },
+    {
+      "key": "humerus",
+      "name": "Humerus (upper arm bone)",
+      "system": "bone",
+      "elements": ["FJ3368"],
+      "fma": ["FMA23130"]
+    },
+    {
+      "key": "scapula",
+      "name": "Shoulder blade (scapula)",
+      "system": "bone",
+      "elements": ["FJ3384"],
+      "fma": ["FMA13395"]
+    },
+    {
+      "key": "clavicle",
+      "name": "Collarbone (clavicle)",
+      "system": "bone",
+      "elements": ["FJ3362"],
+      "fma": ["FMA13322"]
+    }
+  ],
+  "lacks": [
+    "the cuff's tendons apart from their muscles",
+    "the joint's capsule, labrum and bursa"
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

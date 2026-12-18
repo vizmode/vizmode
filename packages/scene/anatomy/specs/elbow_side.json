@@ -44,6 +44,7 @@
       }
     }
   ],
+  "lacks": ["the joint's capsule, ligaments and cartilage"],
   "regions": ["upper limb"],
   "systems": ["skeletal"],
   "checked": [
