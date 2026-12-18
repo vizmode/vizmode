@@ -786,6 +786,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "cone",
     "tail",
     "tailed",
+    "helix",
     "life",
     "host",
     "colors",
@@ -2984,7 +2985,20 @@ export const PLAN_PARTS: Readonly<
     ["markedBlood", "one parcel of blood, followed"],
   ],
   Virus: [
-    ["capsid", "capsid", { tail: "head (its capsid)" }],
+    [
+      "capsid",
+      "capsid",
+      {
+        tail: "head (its capsid)",
+        coatProtein: "capsid (one protein, over and over)",
+      },
+    ],
+    ["coatProtein", "one coat protein"],
+    ["channel", "channel down its middle"],
+    ["rod", "the whole virus"],
+    ["turn", "one turn of it, from above"],
+    ["rnaLoop", "RNA coming up the channel"],
+    ["looseRna", "loose ends of the RNA"],
     ["hexons", "hexons"],
     ["pentonBases", "penton bases"],
     ["fibers", "fibers (a knob at the end of each)"],
@@ -3002,7 +3016,14 @@ export const PLAN_PARTS: Readonly<
       { polymerase: "eight rods of RNA and protein (ribonucleoproteins)" },
     ],
     ["dna", "DNA (its genome)"],
-    ["rna", "RNA (its genome)", { capsid: "RNA (two copies of its genome)" }],
+    [
+      "rna",
+      "RNA (its genome)",
+      {
+        coatProtein: "RNA (its genome)",
+        capsid: "RNA (two copies of its genome)",
+      },
+    ],
     ["coreProteins", "core proteins"],
     ["polymerase", "RNA polymerase"],
     ["reverseTranscriptase", "reverse transcriptase"],
@@ -3431,6 +3452,7 @@ export const PLAN_SHOWS: Readonly<
   Gill: [{ view: "arch" }, { view: "filament" }, { view: "lamella" }],
   Virus: [
     { whole: true },
+    { assemble: 0.5 },
     { infect: 0 },
     { infect: 1 },
     { infect: 1.7 },

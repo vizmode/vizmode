@@ -3419,6 +3419,57 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "what an amoeba is fed, and how it takes it",
   },
+  tmv_pdb101: {
+    id: "tmv_pdb101",
+    title: "Molecule of the Month: Tobacco Mosaic Virus",
+    by: "D. Goodsell, RCSB Protein Data Bank, 2009",
+    url: "https://pdb101.rcsb.org/motm/109",
+    license: "facts cited",
+    note: "how many proteins a tobacco mosaic virus has, how many go to a turn, and how it is put together",
+  },
+  namba_1989: {
+    id: "namba_1989",
+    title:
+      "Visualization of protein-nucleic acid interactions in a virus: refined structure of intact tobacco mosaic virus at 2.9 Å resolution by X-ray fiber diffraction",
+    by: "K. Namba, R. Pattanayek and G. Stubbs, Journal of Molecular Biology 208: 307, 1989",
+    url: "https://www.rcsb.org/structure/2TMV",
+    license: "facts cited",
+    note: "which way the tobacco mosaic virus's helix winds",
+  },
+  sachse_2007: {
+    id: "sachse_2007",
+    title:
+      "High-resolution electron microscopy of helical specimens: a fresh look at tobacco mosaic virus",
+    by: "C. Sachse and others, Journal of Molecular Biology 371: 812, 2007; its map, EMD-1316",
+    url: "https://www.ebi.ac.uk/emdb/EMD-1316",
+    license: "facts cited",
+    note: "how far one turn of a tobacco mosaic virus is from the next",
+  },
+  butler_lomonossoff_1980: {
+    id: "butler_lomonossoff_1980",
+    title: "RNA-protein interactions in the assembly of tobacco mosaic virus",
+    by: "P. J. G. Butler and G. P. Lomonossoff, Biophysical Journal 32(1), 1980",
+    url: "https://www.osti.gov/biblio/6856880",
+    license: "facts cited",
+    note: "where on its RNA the virus begins, and that it grows both ways from there",
+  },
+  lebeurier_1977: {
+    id: "lebeurier_1977",
+    title: "Inside-out model for self-assembly of tobacco mosaic virus",
+    by: "G. Lebeurier, A. Nicolaieff and K. E. Richards, PNAS 74: 149, 1977",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC393215",
+    license: "facts cited",
+    note: "both ends of its RNA hang from one end of the growing rod, and one runs back through it",
+  },
+  butler_1999: {
+    id: "butler_1999",
+    title:
+      "Self-assembly of tobacco mosaic virus: the role of an intermediate aggregate in generating both specificity and speed",
+    by: "P. J. G. Butler, Philosophical Transactions of the Royal Society B 354: 537, 1999",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC1692534",
+    license: "facts cited",
+    note: "a loop of its RNA starts it, in the hole of a two-ring disk of protein",
+  },
   san_martin_2012: {
     id: "san_martin_2012",
     title: "Latest Insights on Adenovirus Structure and Assembly",

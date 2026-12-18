@@ -3606,29 +3606,29 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 387 things a child (137), a school student (153), a biology student (60), a farmer (23) and a pet or plant owner (14) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 390 things a child (137), a school student (155), a biology student (61), a farmer (23) and a pet or plant owner (14) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 74 | 323 |
+| found first, with every part and motion | 74 | 327 |
 | found, but not first | 22 | 12 |
 | drawn, but not found | 16 | 9 |
 | drawn, but without a part or a motion asked of it | 43 | 11 |
-| not drawn | 232 | 32 |
+| not drawn | 235 | 31 |
 
-Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), five for the garden plants ("Five garden plants", below), five for pollen and seed ("From pollen to seed", below), six for water in a plant ("Water up a plant, and why it wilts", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below), eleven for how DNA is packed ("how DNA fits in a nucleus", below), eight for a cell in salt water and in fresh ("a whole cell in salt water and in fresh", below), eight for killer T cells ("a killer T cell and an infected cell", below), six for malaria ("a malaria parasite in a red cell", below), five for a phage that waits ("the lysogenic cycle", below), four for PCR ("PCR, three cycles of it", below), four for telomeres ("the end of a chromosome", below) and four for closed and open chromatin ("closed and open chromatin", below), each before what it asks for was drawn. One of the 316 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
+Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), five for the garden plants ("Five garden plants", below), five for pollen and seed ("From pollen to seed", below), six for water in a plant ("Water up a plant, and why it wilts", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below), eleven for how DNA is packed ("how DNA fits in a nucleus", below), eight for a cell in salt water and in fresh ("a whole cell in salt water and in fresh", below), eight for killer T cells ("a killer T cell and an infected cell", below), six for malaria ("a malaria parasite in a red cell", below), five for a phage that waits ("the lysogenic cycle", below), four for PCR ("PCR, three cycles of it", below), four for telomeres ("the end of a chromosome", below), four for closed and open chromatin ("closed and open chromatin", below) and three for the tobacco mosaic virus ("a virus in a helix", below), each before what it asks for was drawn. One of the 327 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 323.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 116 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, two about garden plants, two about pollen and seed, four about water in a plant, seven about viruses, four about the membrane, five about genes, four about antibodies, four about how DNA is packed, four about a cell in salt water and in fresh, four about killer T cells, three about malaria, three about a phage that waits, three about PCR, three about telomeres and three about closed and open chromatin, each written before what it asks for was drawn:
+**How far to trust the 327.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 119 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, two about garden plants, two about pollen and seed, four about water in a plant, seven about viruses, four about the membrane, five about genes, four about antibodies, four about how DNA is packed, four about a cell in salt water and in fresh, four about killer T cells, three about malaria, three about a phage that waits, three about PCR, three about telomeres, three about closed and open chromatin and three about the tobacco mosaic virus, each written before what it asks for was drawn:
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 23 | 84 |
-| found, but not first | 5 | 18 |
-| drawn, but not found | 2 | 6 |
+| found first, with every part and motion | 23 | 85 |
+| found, but not first | 5 | 19 |
+| drawn, but not found | 2 | 7 |
 | drawn, but without a part or a motion asked of it | 20 | 8 |
-| not drawn | 66 | 0 |
+| not drawn | 69 | 0 |
 
-That is 72% found first, against 83% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 61 in 116, against 249 in 387. (One of the 61 came by the same later change to the search.)
+That is 71% found first, against 84% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 62 in 119, against 253 in 390. (One of the 62 came by the same later change to the search.)
 
 **Search.** Most of what was drawn and not found was said in words no entry held.
 
@@ -5117,3 +5117,46 @@ _Judged:_ how many clumps the nucleus has, and how deep; RNA polymerase's size, 
 **Measured.** All five are found first, the last of them, "why are some genes silenced", once "silenced genes" was put among the drawing's names; before that it was second, after `dna`. Of the three held out, one is. "Why is a skin cell different from a nerve cell with the same DNA" finds this fifth, and "dark and light regions in the nucleus under an electron microscope" doesn't find it. Nothing was changed for them.
 
 **Left out.** The marks that close a stretch, and the proteins that read either kind. The proteins that open a gene, and where on it they sit. The second X chromosome, closed whole in a woman's cells.
+
+## 2026-12-18: a virus in a helix (#240 step 7)
+
+The tobacco mosaic virus is a fourth form of `Virus`, `helical`, drawn in `virus-helix.ts`: one protein, over and over, in a helix round its RNA.
+
+**A form, and not a component.** It is a virus, and what tells it from the others is how its shell is built, which is what a form is. It has a build of its own, `helix`: how wide it is and its channel, how far one turn is from the next, how far out its RNA lies, how many proteins go to a turn and letters of RNA to a protein.
+
+**What chose it.** "Tobacco mosaic virus" was in the measure and not drawn. Three questions were added to it and three to those held out, before it was drawn.
+
+**Three views at once.** The rod is 17 times as long as it is wide, so drawn whole nothing of its helix can be read. The whole rod stands at the left, 17 of its 130 turns beside it, cut open above and whole below, and one turn from above. The last two are to one scale.
+
+**`assemble`, 0 to 1,** builds it round its RNA. `infect` refuses in words that name `assemble`: how it gets into a plant's cells and from one to the next isn't drawn.
+
+**Cited.**
+
+| what | source |
+|---|---|
+| 300 nanometers long; about 2,130 proteins, 16 1/3 to a turn, three letters of RNA to each; a disk of two rings of 17 that takes up the RNA and becomes a helix | Goodsell, RCSB Protein Data Bank, 2009 |
+| 18 nanometers across, its channel 4; its RNA 4 from the middle and 6,395 letters long; who found it, and when | Wikipedia, "Tobacco mosaic virus" |
+| 49 proteins in 6.9 nanometers, three turns, so 2.3 to a turn | Sachse et al., _Journal of Molecular Biology_, 2007 (its map's record, EMD-1316) |
+| right-handed, and 23 angstroms from turn to turn, with 49 proteins in three | Namba, Pattanayek and Stubbs, _Journal of Molecular Biology_, 1989 (the entry they filed with the Protein Data Bank, 2TMV, which says so in words; the paper was not read) |
+| both ends of the RNA at one end of the growing rod, one run back through it, and the RNA laid in under the proteins as they come | Lebeurier, Nicolaieff and Richards, _PNAS_, 1977 (the abstract) |
+| a loop of the RNA in the hole of a two-ring disk starts it | Butler, _Philosophical Transactions B_, 1999 (the abstract) |
+| it starts about five-sixths along the RNA, and so grows both ways | Butler and Lomonossoff, _Biophysical Journal_, 1980 (the abstract) |
+
+The numbers check each other. 300 nanometers at 2.3 to a turn is 130 turns, which at 16 1/3 proteins is 2,130, and at three letters each is 6,391, against the 6,395 counted. A test holds both.
+
+**Out of scale or simplified,** and the guide says so. It starts inside the RNA and grows both ways, and is drawn growing at its top. The close view is finished at 17 turns as the rod is at 130. Proteins come one by one, where many may come at once. The loose RNA is far shorter than in life.
+
+Where the rod is cut open, the protein in front is taken away and the RNA in front is left standing, so that the strand can be followed round; the guide says that too, or it would look as if the RNA crossed an empty channel with nothing to hold it.
+
+_Judged:_ how a protein is shaped, cut through and from outside; how thick the RNA is, 0.9 nanometers; the path of its loose ends; and every color.
+
+**What read wrong, and the fix.**
+
+- _Plain questions about viruses found this first,_ over the flu: "is a virus alive", "parts of a virus" and two more. "Virus" and "naked virus" were taken out of its names. Who asks about a virus with no name to it seldom means a plant's.
+- _Its RNA was labeled as two copies of its genome,_ which is HIV's. It has one.
+- _The end of the RNA's loop ran round with each turn,_ fifteen times over, and flickered. It stays where it is now.
+- _It named five parts,_ where every drawing names eight or more. The loop of RNA in the channel, the RNA's loose ends and the turn from above were drawn and had no names, so a story couldn't point at them.
+
+**Measured.** All four are found first. Of the three held out, one is. "Self-assembly of a viral capsid" finds the adenovirus first, which `assemble` isn't for, and "mosaic disease on tomato leaves" finds the tomato and not this. Nothing was changed for them.
+
+**Closed and open chromatin, put right.** With every part labeled, "gene" pointed at the RNA polymerase on it, as the anchor of that name lay under it, and "nucleus" at a dark clump. The anchor is on bare DNA now, and the nucleus's clumps belong to `heterochromatin`, which they are.

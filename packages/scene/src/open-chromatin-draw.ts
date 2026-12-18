@@ -192,10 +192,10 @@ export interface Drawing {
   readonly anchors: Readonly<Record<string, Vec>>;
 }
 
-/** The whole nucleus: clumps against its edge, and threads within. */
-function nucleus(c: OpenChromatinColors): Element[] {
+/** The closed chromatin of the whole nucleus, in clumps against its edge. */
+const CLUMPS: readonly (readonly Vec[])[] = (() => {
   const n = 9;
-  const clumps = Array.from({ length: n }, (_, k) => {
+  return Array.from({ length: n }, (_, k) => {
     const a0 = ((k + 0.12) / n) * TAU;
     const a1 = ((k + 0.86) / n) * TAU;
     const deep = 0.1 + 0.1 * hashed(k, 4);
@@ -207,6 +207,10 @@ function nucleus(c: OpenChromatinColors): Element[] {
       ),
     ];
   });
+})();
+
+/** The whole nucleus, with its open chromatin in threads. */
+function nucleus(c: OpenChromatinColors): Element[] {
   const threads = Array.from({ length: 15 }, (_, k): Vec[] => {
     // One in the middle, and the rest in two rings round it.
     const ring = k === 0 ? 0 : k < 6 ? 0.2 : 0.4;
@@ -220,7 +224,6 @@ function nucleus(c: OpenChromatinColors): Element[] {
     dots([[WHOLE[0], WHOLE[1], R]], c.envelope),
     dots([[WHOLE[0], WHOLE[1], R - 0.035]], c.nucleus),
     strokes(threads, c.euchromatin, 0.016),
-    soft(clumps, c.heterochromatin),
   ];
 }
 
@@ -350,7 +353,11 @@ export function drawOpenChromatin(b: OpenChromatinBuild): Drawing {
       ...part("gene", [
         strokes(between(CLOSED, beads.length - 1), c.gene, DNA * 1.25),
       ]),
-      ...part("heterochromatin", ringed(closed, c.heterochromatin)),
+      ...part("heterochromatin", [
+        ...ringed(closed, c.heterochromatin),
+        // The clumps in the nucleus are the same stuff, and named with it.
+        soft(CLUMPS, c.heterochromatin),
+      ]),
       // The same nucleosomes, as dark as the rest until they are let apart.
       ...part(
         "euchromatin",
@@ -373,7 +380,8 @@ export function drawOpenChromatin(b: OpenChromatinBuild): Drawing {
     ],
     anchors: {
       closed: closed[Math.floor(CLOSED / 2)]!,
-      gene: bare,
+      // Bare DNA in plain sight, and never under the polymerase.
+      gene: between(CLOSED, CLOSED + 1)[0]![1]!,
       reading: at,
     },
   };

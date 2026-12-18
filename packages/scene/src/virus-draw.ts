@@ -33,6 +33,7 @@ import {
   stretch,
   strokes,
 } from "./cell-geom.ts";
+import { helical } from "./virus-helix.ts";
 import type { Spikes, VirusBuild } from "./virus-types.ts";
 
 /** Shapes of one color that lie at one depth, in the part they belong to. */
@@ -49,6 +50,8 @@ export interface Layer {
   readonly rings?: readonly (readonly Vec[])[];
   readonly dots?: readonly (readonly [number, number, number])[];
   readonly width?: number;
+  /** How much its facets hide, 1 unless given. */
+  readonly opacity?: number;
 }
 
 /** How one virus stands at a moment of its life. */
@@ -108,6 +111,7 @@ export function stood(
           }),
         }),
     ...(l.width === undefined ? {} : { width: l.width * k }),
+    ...(l.opacity === undefined ? {} : { opacity: l.opacity }),
   }));
 }
 
@@ -165,7 +169,14 @@ function some<T>(shapes: readonly T[] | undefined): shapes is readonly T[] {
 /** Layers as elements, each part a group of its own, or unnamed. */
 export function laid(layers: readonly Layer[], name = true): Element[] {
   const shapes = (l: Layer, i = 1): Element[] => [
-    ...(some(l.facets) ? [facets(l.facets, l.color, outer(l, i))] : []),
+    ...(some(l.facets)
+      ? [
+          facets(l.facets, l.color, {
+            ...outer(l, i),
+            ...(l.opacity === undefined ? {} : { opacity: l.opacity }),
+          }),
+        ]
+      : []),
     ...(some(l.loops) ? [soft(l.loops, l.color, outer(l, i))] : []),
     ...(some(l.rings) ? [rings(l.rings, l.color, l.width ?? 0.02)] : []),
     ...(some(l.lines) ? [strokes(l.lines, l.color, l.width ?? 0.02)] : []),
@@ -1703,6 +1714,8 @@ export function layersOf(b: VirusBuild, s: State, cut = true): Layer[] {
       return enveloped(b, s, cut);
     case "phage":
       return phage(b, s, cut);
+    case "helical":
+      return helical(b, cut);
   }
 }
 

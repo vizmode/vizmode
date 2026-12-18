@@ -5,7 +5,12 @@
  * any of these forms is data.
  */
 
-export const VIRUS_FORMS = ["icosahedral", "enveloped", "phage"] as const;
+export const VIRUS_FORMS = [
+  "icosahedral",
+  "enveloped",
+  "phage",
+  "helical",
+] as const;
 export type VirusForm = (typeof VIRUS_FORMS)[number];
 
 /** What each form is called in words. */
@@ -13,6 +18,7 @@ export const FORMED: Readonly<Record<VirusForm, string>> = {
   icosahedral: "a virus with a bare icosahedral capsid",
   enveloped: "an enveloped virus",
   phage: "a tailed bacteriophage",
+  helical: "a virus with a helical capsid",
 };
 
 /** What a spike may be shaped as: a club, a rod, a mushroom or a knob. */
@@ -100,6 +106,21 @@ export interface Tailed {
   readonly short: number;
 }
 
+/**
+ * A helical capsid's measures, in nanometers: its width, its channel's,
+ * how far one turn is from the next, and how far its RNA lies from the
+ * middle; with how many proteins go to a turn, and letters of RNA to a
+ * protein.
+ */
+export interface Helical {
+  readonly width: number;
+  readonly channel: number;
+  readonly pitch: number;
+  readonly rna: number;
+  readonly perTurn: number;
+  readonly letters: number;
+}
+
 export const PAINTED = [
   "capsid",
   "hexons",
@@ -142,7 +163,7 @@ export interface VirusBuild {
   readonly form: VirusForm;
   /**
    * In nanometers: its capsid's or its envelope's diameter, its spikes
-   * and fibers apart, or a phage's head's width.
+   * and fibers apart, a phage's head's width, or a helical one's length.
    */
   readonly size: number;
   /** What its genome is made of. */
@@ -160,6 +181,9 @@ export interface VirusBuild {
   readonly cone: readonly [number, number];
   readonly tail: (typeof TAILS)[number];
   readonly tailed: Tailed;
+  readonly helix: Helical;
+  /** How far a helical one has been built, 0 to 1. */
+  readonly assemble: number | undefined;
   readonly life: Life;
   readonly host: Host;
   readonly whole: boolean;

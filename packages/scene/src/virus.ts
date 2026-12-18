@@ -4,9 +4,9 @@
  *
  * A virus is no cell, and no form of Cell's: it has no organelles, only a
  * genome in a shell of protein, bare or in an envelope taken from a cell.
- * Its forms are the three ways that shell is built: an icosahedron, an
- * envelope with spikes, and a phage's head on a tail. What tells one
- * virus of a form from another is data.
+ * Its forms are the four ways that shell is built: an icosahedron, an
+ * envelope with spikes, a phage's head on a tail, and a helix. What tells
+ * one virus of a form from another is data.
  *
  * Alone it is drawn 2 across its capsid or envelope, or 2 long, its
  * measures to scale; `infect` draws it small beside the cell it infects,
@@ -20,6 +20,7 @@ import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import { lined } from "./cell-draw.ts";
 import { WHOLE, laid, layersOf, neckOf, stood } from "./virus-draw.ts";
+import { helixAnchors, helixBounds } from "./virus-helix.ts";
 import type { Infection } from "./virus-infect.ts";
 import {
   drawInfection,
@@ -29,6 +30,7 @@ import {
 } from "./virus-infect.ts";
 import { drawLysogeny } from "./virus-lysogeny.ts";
 import type {
+  Helical,
   Host,
   Life,
   Spikes,
@@ -116,6 +118,30 @@ const SHAPED: Readonly<
     spikes: [],
     studs: [],
   },
+  // Its life in a plant's cell isn't drawn, so this one is never read.
+  helical: {
+    size: 300,
+    genome: "RNA",
+    life: {
+      enter: "endocytosis",
+      copy: "cytoplasm",
+      leave: "bursting",
+      reverse: false,
+      lysogenic: false,
+    },
+    host: { form: "round", size: 50, width: 0.93, nucleus: 0.3 },
+    spikes: [],
+    studs: [],
+  },
+};
+
+const HELICAL: Helical = {
+  width: 18,
+  channel: 4,
+  pitch: 2.3,
+  rna: 4,
+  perTurn: 49 / 3,
+  letters: 3,
 };
 
 const TAILED: Tailed = {
@@ -191,6 +217,9 @@ const props = z.object({
   tailed: z
     .strictObject(numbers(Object.keys(TAILED) as (keyof Tailed)[]))
     .prefault({}),
+  helix: z
+    .strictObject(numbers(Object.keys(HELICAL) as (keyof Helical)[]))
+    .optional(),
   life: z
     .strictObject({
       enter: z.enum(ENTERS).optional(),
@@ -210,6 +239,7 @@ const props = z.object({
     .prefault({}),
   whole: z.boolean().default(false),
   infect: z.number().optional(),
+  assemble: z.number().optional(),
   colors: z
     .strictObject(
       Object.fromEntries(
@@ -243,6 +273,8 @@ const ONLY: readonly (readonly [keyof Props, VirusForm, string])[] = [
   ["segments", "enveloped", "its genome's"],
   ["cone", "enveloped", "its capsid's"],
   ["tail", "phage", "a phage's"],
+  ["helix", "helical", "a helical capsid's"],
+  ["assemble", "helical", "a helical capsid's, built round its RNA"],
 ];
 
 function buildOf(p: Props): VirusBuild {
@@ -257,6 +289,29 @@ function buildOf(p: Props): VirusBuild {
     }
   }
   const infect = p.infect;
+  if (form === "helical") {
+    for (const k of ["infect", "life", "host"] as const) {
+      const v = p[k];
+      if (typeof v === "object" ? Object.keys(v).length > 0 : v !== undefined) {
+        refuse(
+          `"${k}" is for a virus drawn in the cell it infects, and ${FORMED[form]} is drawn only alone: leave it out, and for how it is put together give "assemble", 0 to 1`,
+          k,
+        );
+      }
+    }
+    if (p.assemble !== undefined && (p.assemble < 0 || p.assemble > 1)) {
+      refuse(
+        `"assemble" runs from 0, its first turns on its RNA, to 1, the whole of it, not ${p.assemble}`,
+        "assemble",
+      );
+    }
+    if (p.assemble !== undefined && p.whole) {
+      refuse(
+        `"whole" draws it uncut, and "assemble" draws it cut, to show its RNA go in: give one or the other`,
+        "whole",
+      );
+    }
+  }
   const life = given(shape.life, p.life);
   if (life.lysogenic && form !== "phage") {
     refuse(
@@ -323,6 +378,7 @@ function buildOf(p: Props): VirusBuild {
   }
   if (
     form !== "enveloped" &&
+    form !== "helical" &&
     (life.enter === "fusion" || life.leave !== "bursting")
   ) {
     refuse(
@@ -344,6 +400,8 @@ function buildOf(p: Props): VirusBuild {
     cone: p.cone ?? [119, 60],
     tail: p.tail ?? "contractile",
     tailed: given(p.tail === "flexible" ? FLEXIBLE : TAILED, p.tailed),
+    helix: given(HELICAL, p.helix ?? {}),
+    assemble: p.assemble,
     life,
     host,
     whole: p.whole,
@@ -408,6 +466,9 @@ export function virusAnchors(b: VirusBuild): Record<string, Vec> {
   if (b.infect !== undefined) {
     return { ...infection(b).anchors };
   }
+  if (b.form === "helical") {
+    return helixAnchors(b);
+  }
   if (b.form !== "phage") {
     return { center: [0, 0] };
   }
@@ -425,6 +486,9 @@ export function virusBounds(
 ): readonly [number, number, number, number] {
   if (b.infect !== undefined) {
     return infectBounds(b);
+  }
+  if (b.form === "helical") {
+    return helixBounds(b);
   }
   const pad = 0.04;
   if (b.form === "phage") {
@@ -467,7 +531,15 @@ function absentOf(b: VirusBuild): Record<string, string> {
         ? `is inside it, and this one is whole: leave "whole" out`
         : `is too small to draw beside the cell: leave "infect" out, for the virus alone`,
     ],
-    ...steps
+    ...(b.form === "helical"
+      ? [
+          [
+            { ...alone, infect: undefined, whole: false, assemble: 0.5 },
+            `is drawn while it is put together: give "assemble", between 0 and 1`,
+          ] as const,
+        ]
+      : []),
+    ...(b.form === "helical" ? [] : steps)
       .slice(0, -1)
       .flatMap((_s, i) =>
         [i, i + 0.5].map(
@@ -478,10 +550,14 @@ function absentOf(b: VirusBuild): Record<string, string> {
             ] as const,
         ),
       ),
-    [
-      { ...b, whole: false, infect: steps.length - 1 },
-      `is drawn at "infect" ${steps.length - 1}, ${steps.at(-1)!}, and ${b.infect === undefined ? "this is the virus alone" : `"infect" is ${b.infect}`}`,
-    ],
+    ...(b.form === "helical"
+      ? []
+      : [
+          [
+            { ...b, whole: false, infect: steps.length - 1 },
+            `is drawn at "infect" ${steps.length - 1}, ${steps.at(-1)!}, and ${b.infect === undefined ? "this is the virus alone" : `"infect" is ${b.infect}`}`,
+          ] as const,
+        ]),
   ];
   for (const [look, why] of looks) {
     for (const k of keysOf(drawVirus(look))) {

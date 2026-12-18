@@ -1778,6 +1778,28 @@ export const QUESTIONS: readonly Question[] = [
     "tobacco_mosaic_virus",
     "capsid rna",
   ),
+  q(
+    "biology",
+    "viruses",
+    "helical capsid",
+    "tobacco_mosaic_virus",
+    "capsid rna",
+  ),
+  q(
+    "school",
+    "viruses",
+    "what was the first virus discovered",
+    "tobacco_mosaic_virus",
+    "capsid",
+  ),
+  q(
+    "school",
+    "viruses",
+    "how does a virus put itself together",
+    "tobacco_mosaic_virus",
+    "capsid rna",
+    "assemble",
+  ),
 
   // ----- Long ago
   q(
@@ -3046,6 +3068,30 @@ export const HELD_OUT: readonly Question[] = [
     "bacteriophage with a long flexible tail",
     "bacteriophage_lambda",
     "tail",
+  ),
+
+  // ----- A virus in a helix
+  q(
+    "school",
+    "viruses",
+    "mosaic disease on tomato leaves",
+    "tobacco_mosaic_virus",
+    "capsid",
+  ),
+  q(
+    "biology",
+    "viruses",
+    "where the RNA lies in a rod-shaped virus",
+    "tobacco_mosaic_virus",
+    "rna capsid",
+  ),
+  q(
+    "biology",
+    "viruses",
+    "self-assembly of a viral capsid",
+    "tobacco_mosaic_virus adenovirus bacteriophage_t4",
+    "capsid",
+    "assemble|infect",
   ),
   // ----- A cow's stomachs, written before they were drawn
   q(

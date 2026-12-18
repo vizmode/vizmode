@@ -1,0 +1,84 @@
+{
+  "name": "tobacco_mosaic_virus",
+  "title": "Tobacco mosaic virus",
+  "plan": "Virus",
+  "build": {
+    "form": "helical",
+    "size": 300,
+    "genome": "RNA",
+    "helix": {
+      "width": 18,
+      "channel": 4,
+      "pitch": 2.3,
+      "rna": 4,
+      "perTurn": 16.3333,
+      "letters": 3
+    }
+  },
+  "terms": {
+    "common": [
+      "tobacco mosaic virus",
+      "TMV",
+      "plant virus",
+      "rod-shaped virus",
+      "helical virus",
+      "helical capsid",
+      "first virus discovered"
+    ],
+    "scientific": ["Tobamovirus"],
+    "ncbitaxon": ["NCBITaxon:12242"]
+  },
+  "sources": [
+    "tmv_pdb101",
+    "namba_1989",
+    "sachse_2007",
+    "butler_lomonossoff_1980",
+    "lebeurier_1977",
+    "butler_1999",
+    "wikipedia"
+  ],
+  "cites": [
+    {
+      "source": "tmv_pdb101",
+      "url": "https://pdb101.rcsb.org/motm/109",
+      "facts": "300 nanometers long; about 2,130 copies of one protein round one strand of RNA, 16 1/3 to a turn, with three letters of RNA to each; a two-ring disk of 17 to a ring takes up the RNA's starting place in its middle and becomes the first of the helix; the first proteins come off in a cell, and ribosomes push off the rest"
+    },
+    {
+      "source": "namba_1989",
+      "url": "https://files.rcsb.org/header/2TMV.pdb",
+      "facts": "its proteins form a right-handed helix, 23 angstroms to a turn, 49 of them in three turns, with a single strand of RNA along it (the entry in the Protein Data Bank)"
+    },
+    {
+      "source": "sachse_2007",
+      "url": "https://www.ebi.ac.uk/emdb/EMD-1316",
+      "facts": "a section of 69 angstroms holds 49 proteins, three turns, so 2.3 nanometers to a turn (the map's record)"
+    },
+    {
+      "source": "butler_lomonossoff_1980",
+      "url": "https://www.osti.gov/biblio/6856880",
+      "facts": "the loop it begins at is about five-sixths along the RNA, so it must grow both ways (the abstract)"
+    },
+    {
+      "source": "lebeurier_1977",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC393215",
+      "facts": "as the rod grows both ends of the RNA hang from the same end of it, one of them run back through the rod's channel, and the RNA goes in under the proteins as they come (the abstract)"
+    },
+    {
+      "source": "butler_1999",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1692534",
+      "facts": "it begins as a stem and loop of the RNA binds in the central hole of a two-ring disk of protein (the abstract)"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Tobacco_mosaic_virus",
+      "facts": "about 300 nanometers long and 18 across, its channel 2 in radius and its RNA 4 from the middle; 6,395 letters of single-stranded RNA; 2,130 coat proteins, 16.3 to a turn; Ivanovsky in 1892 and Beijerinck in 1898, the first virus known; crystallized by Stanley in 1935; found by Franklin to be hollow, with one strand of RNA, in 1958; carried from plant to plant by touch, not by insects; a mottled, mosaic pattern in leaves"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Virus at story size, cut and whole, and at each stage of its assembly and between, in both themes, with every part labeled and with none, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

@@ -498,6 +498,11 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       words:
         "infect infects infecting infection attach attachment enter entry replicate replication reproduce copy copies copying assembly release",
     },
+    // A helical capsid builds itself round its RNA.
+    {
+      set: { assemble: 0.5 },
+      words: "assemble assembles assembling assembly build builds itself",
+    },
     // Each with an envelope takes it from a membrane, budding through it.
     {
       set: { infect: 3 },
