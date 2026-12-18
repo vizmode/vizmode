@@ -25,7 +25,7 @@ export interface Question {
   readonly together?: true;
 }
 
-const q = (
+export const q = (
   by: Asker,
   region: string,
   ask: string,
@@ -1332,14 +1332,7 @@ export const QUESTIONS: readonly Question[] = [
     "uterus_inside female_reproductive female_reproductive_side",
     "body_of_uterus|uterus",
   ),
-];
-
-/**
- * More, written after the search was tuned on the questions above and
- * never used to tune it, so what they say of it isn't flattered: the
- * same kinds of asker, in other words and of other things.
- */
-export const HELD_OUT: readonly Question[] = [
+  // ----- Held out from the tuning until 2026-12-18, and in the open since
   q(
     "student",
     "chest",

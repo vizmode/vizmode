@@ -1272,7 +1272,7 @@ The figures were chosen system by system. `core/test/anatomy-questions.ts` measu
 | drawn, but without a part the explanation points at |     24 |    21 |
 | not drawn                                           |     21 |    10 |
 
-**How far to trust the 101.** The search was tuned on these questions, and which figures to draw was chosen from them, so they flatter it. 45 more (`HELD_OUT`) were written afterward and not tuned on:
+**How far to trust the 101.** The search was tuned on these questions, and which figures to draw was chosen from them, so they flatter it. 45 more were written afterward and not tuned on (they are in the open set since: "new questions held out", below):
 
 | first answer         | before | after |
 | -------------------- | -----: | ----: |
@@ -2106,4 +2106,21 @@ Hip replacement, colonoscopy and vasectomy were there already. Two sites say mor
 | drawn, but without a part the explanation points at |      5 |     5 |                2 |     2 |
 | not drawn                                           |      7 |     7 |                1 |     1 |
 
-**Two held-out questions have been seen:** their wording, the pupil's and the heart stent's, while looking for side effects of the eye and before the stent was filed. Nothing was changed for either, and no name was added for the stent to meet one. They stay where they are, and count for a little less as a test.
+**Two held-out questions have been seen:** their wording, the pupil's and the heart stent's, while looking for side effects of the eye and before the stent was filed. Nothing was changed for either, and no name was added for the stent to meet one. All 45 have been seen since, and are replaced: "new questions held out", below.
+
+## 2026-12-18: new questions held out (#240)
+
+The 45 questions held out from the tuning were in the same file as the open ones, and whoever edits that file to add a figure's questions reads them sooner or later. That has happened: all 45 have been seen by the hand that draws the figures. So they are spent as a test, and their misses may be worked on like any others. They are in `QUESTIONS` now.
+
+In their place are 48 new ones, in a file of their own, `packages/core/test/anatomy-held-out.ts`, so that editing the open ones shows none of them. They were written by someone else, from the figures' names and part keys and never from what the search answers, and before any was searched for. Four ask for what no figure draws.
+
+| first answer                                        | open, 187 | open with the old 45, 232 | the old 45 held out | the new 48 held out |
+| --------------------------------------------------- | --------: | ------------------------: | ------------------: | ------------------: |
+| found: the figure, with every part                  |       165 |                       194 |                  29 |                  25 |
+| found, but another figure came first                |        10 |                        23 |                  13 |                  18 |
+| drawn, but without a part the explanation points at |         5 |                         7 |                   2 |                   1 |
+| not drawn                                           |         7 |                         8 |                   1 |                   4 |
+
+**What it says.** Of the questions the search was tuned on, 88% are found. Of the old held-out ones it was 64%, and of these it is 52%. So the open score says what has been mended and not how the next question will fare, which is found about half the time. Most of the rest have the right figure and don't put it first (18 of 23), so ranking is where the next gain is, and it has to come from a rule for any question, not from a name added for one.
+
+**To keep it blind.** Only the score is read, never which of them miss. Whoever draws figures or tunes the search doesn't open the file. A question that has been seen moves to the open set, and someone else writes another.

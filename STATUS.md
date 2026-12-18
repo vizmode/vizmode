@@ -577,6 +577,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 - **Meninges:** BodyParts3D has one mesh, the tentorium cerebelli; the Atlas's catalog lists none, and no open mesh was found elsewhere.
 - **Ear ossicles and the muscles of mastication:** neither source has a mesh. OpenEar (CC BY 4.0) has the ossicles; the muscles still need a source.
 
+**New questions held out, 2026-12-18** (#240; notebooks/anatomy.md): the 45 held out from the anatomy search's tuning had been seen, so they joined the open questions, and 48 new ones are in a file of their own, `packages/core/test/anatomy-held-out.ts`, which no one who draws figures or tunes the search opens. The library's first answer shows the thing for 194 of the 232 open ones and 25 of the 48 held out.
+
 **Known:** E2E's MCP job on main twice got no macOS runner for 15 minutes and was cancelled (not a test failure); a rerun passed each time. The census test is flaky under load (once "no explainer of yours is named…"). Callouts and Bubble don't see each other's labels (the lint warns).
 
 ## Tree

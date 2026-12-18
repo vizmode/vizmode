@@ -14,7 +14,8 @@ import {
 } from "../src/catalog.ts";
 import type { Question } from "./anatomy-questions.ts";
 import { MOTION_SEARCH } from "@vizmode/scene/fold";
-import { HELD_OUT, QUESTIONS } from "./anatomy-questions.ts";
+import { HELD_OUT } from "./anatomy-held-out.ts";
+import { QUESTIONS } from "./anatomy-questions.ts";
 
 /**
  * How the library's first answer serves a question (notebooks/anatomy.md,
@@ -108,16 +109,16 @@ void suite("what people ask of the anatomy figures", () => {
   // in the notebook's table.
   void test("answers them as the notebook's table says", async () => {
     assert.deepEqual(await table(QUESTIONS), {
-      found: 165,
-      "other first": 10,
-      "no part": 5,
-      "not drawn": 7,
+      found: 194,
+      "other first": 23,
+      "no part": 7,
+      "not drawn": 8,
     });
     assert.deepEqual(await table(HELD_OUT), {
-      found: 29,
-      "other first": 13,
-      "no part": 2,
-      "not drawn": 1,
+      found: 25,
+      "other first": 18,
+      "no part": 1,
+      "not drawn": 4,
     });
   });
 
