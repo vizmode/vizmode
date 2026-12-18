@@ -127,6 +127,6 @@
   },
   "lacks": [
     "the aortic and pulmonary valves (heart_valves draws them)",
-    "the sinoatrial and atrioventricular nodes and the rest of the conduction system"
+    "the conduction system, with the sinoatrial and atrioventricular nodes (heart_conduction draws it)"
   ]
 }

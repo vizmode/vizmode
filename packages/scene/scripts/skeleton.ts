@@ -808,7 +808,7 @@ export const FIGURES: readonly FigureDef[] = [
         within: 5,
       },
       lacks: [
-        "the ankle's ligaments, which a sprain tears",
+        "the ankle's ligaments, which a sprain tears (ankle_ligaments draws them)",
         "the Achilles tendon (achilles_tendon draws it)",
       ],
     },

@@ -1035,6 +1035,14 @@ function conditionsMet(
   // Two words together are also one, as "why noses bleed" asks of a
   // nosebleed.
   const asked = new Map(q.said.flatMap(stems).map((w) => [w, [w]]));
+  // What a structure has is said of it too: a sprained ankle has an ankle
+  // sprain.
+  for (const w of asked.keys()) {
+    const had = w.length > 5 && w.endsWith("ed") ? w.slice(0, -2) : undefined;
+    if (had !== undefined && !asked.has(had)) {
+      asked.set(had, [w]);
+    }
+  }
   for (const [i, w] of q.said.slice(1).entries()) {
     for (const a of stems(q.said[i]!)) {
       for (const b of stems(w)) {

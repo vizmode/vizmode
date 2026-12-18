@@ -6,7 +6,8 @@
  */
 
 import type { Course, CourseRun, Landmark, V } from "../course.ts";
-import { underPedicle } from "./courses-leg.ts";
+import { vagusLeaves } from "./courses-head.ts";
+import { foramen, underPedicle } from "./courses-leg.ts";
 import type { Body } from "./landmarks.ts";
 import { mark, mid } from "./landmarks.ts";
 
@@ -130,6 +131,72 @@ export function cordEnd(body: Body): Course {
   };
 }
 
+const SPINE = [
+  "atlas",
+  "axis",
+  ...["third", "fourth", "fifth", "sixth", "seventh"].map(
+    (n) => `${n} cervical vertebra`,
+  ),
+  ...[
+    "first",
+    "second",
+    "third",
+    "fourth",
+    "fifth",
+    "sixth",
+    "seventh",
+    "eighth",
+    "ninth",
+    "tenth",
+    "eleventh",
+    "twelfth",
+  ].map((n) => `${n} thoracic vertebra`),
+];
+
+/**
+ * The whole spinal cord: from the medulla down the canal, its last
+ * stretch as `cordEnd` lays it.
+ */
+export function cord(body: Body): Course {
+  const end = cordEnd(body);
+  const stem = body.solid("medulla oblongata").lo;
+  // The atlas's ring holds the axis's peg too, so each is asked with the
+  // ones beside it.
+  const down = SPINE.slice(0, 17).map((name, i) =>
+    mark(
+      body,
+      `down the canal of the ${name}`,
+      body.off(
+        body.canal(SPINE.slice(Math.max(0, i - 1), i + 2), [
+          MIDDLE,
+          0,
+          body.up(name, 0.6),
+        ]),
+        { behind: 7.5 },
+      ),
+    ),
+  );
+  return {
+    after: end.after,
+    runs: [
+      {
+        through: [
+          mark(body, "from the medulla, at the skull's great opening", [
+            MIDDLE,
+            body.center("medulla oblongata", "z", stem[2] + 18)[1],
+            stem[2] + 18,
+          ]),
+          ...down,
+          end.runs[0]!.through[0]!,
+        ],
+        width: 11,
+        end: 9,
+      },
+      ...end.runs,
+    ],
+  };
+}
+
 /**
  * One side's root of a lumbar nerve, or the first sacral (6): from the
  * cord's end down the canal, outermost behind the disk above its own
@@ -243,6 +310,80 @@ export function lastRoots(body: Body): Course {
         width: 4,
         end: 3,
       },
+    ],
+  };
+}
+
+/**
+ * One side's second to fourth lumbar nerves, from where their roots come
+ * out beside the spine to where they make the femoral nerve, in the
+ * psoas.
+ */
+export function femoralRoots(body: Body, femoral: Course): Course {
+  const psoas = "{side} psoas major";
+  const z = body.up("fifth lumbar vertebra", 0.2);
+  const meet = mark(
+    body,
+    "in the psoas, where the second to the fourth lumbar nerves join",
+    mid(body.center(psoas, "z", z), body.edge(psoas, "z", z, "lateral"), 0.3),
+  );
+  return {
+    after: [`${TMA}/lower-limb/nerves/lumbar-plexus/`, `${WIKI}/Femoral_nerve`],
+    runs: [
+      ...([2, 3, 4] as const).map((n) => ({
+        through: [lumbarRoot(body, n).runs[0]!.through.at(-1)!, meet],
+        width: n === 2 ? 3.2 : 4,
+      })),
+      {
+        through: [meet, femoral.runs[0]!.through[0]!],
+        width: 7,
+        end: 8,
+        flat: 0.6,
+      },
+    ],
+  };
+}
+
+/**
+ * One side's first to third sacral nerves, from where their roots enter
+ * the sacrum's canal to the front foramina they come out of. The source's
+ * sacrum is solid where its canal is, so they run inside the bone.
+ */
+export function sacralRoots(body: Body): Course {
+  const down = (z: number, out: number, n: string) =>
+    mark(
+      body,
+      `down the sacrum's canal, to the ${n} foramen`,
+      body.off(
+        body.face("sacrum", body.off([MIDDLE, 0, z], { lateral: 3 }), "behind"),
+        { before: 6, lateral: out },
+      ),
+    );
+  const to = (
+    n: 1 | 2 | 3,
+    from: Landmark,
+    way: readonly Landmark[],
+    width: number,
+  ): CourseRun => ({
+    through: [from, ...way, foramen(body, n)],
+    width,
+    inside: ["sacrum"],
+  });
+  const first = lumbarRoot(body, 6).runs[0]!.through.at(-1)!;
+  const rest = lastRoots(body).runs[0]!.through.at(-1)!;
+  const two = foramen(body, 2).at[2];
+  const three = foramen(body, 3).at[2];
+  return {
+    after: [`${TMA}/lower-limb/nerves/sacral-plexus/`, `${WIKI}/Sacral_plexus`],
+    runs: [
+      to(1, first, [], 3.6),
+      to(2, rest, [down(two + 14, 2, "second")], 2.8),
+      to(
+        3,
+        rest,
+        [down(three + 26, 0, "third"), down(three + 10, 2, "third")],
+        2.2,
+      ),
     ],
   };
 }
@@ -405,7 +546,7 @@ export function vagus(body: Body): Course {
     runs: [
       {
         through: [
-          high(0.6, "out of the skull, behind the internal carotid artery"),
+          vagusLeaves(body),
           high(0.12, "down the neck, behind the internal carotid artery"),
           mark(
             body,

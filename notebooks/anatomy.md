@@ -1336,23 +1336,20 @@ Each is a rule over the words of any question:
 
 ### To find a source for
 
-No source on this computer has these. Where a figure is near one, its `lacks` says so. The sources named are ones known to be openly licensed; none was downloaded, and that each holds the structure, in a form the pipeline can take, is to be checked.
+No source on this computer has these. What was here and is a line or a band is laid by landmark now ("the questions no figure answered", below). Where a figure is near one, its `lacks` says so. The sources named are ones known to be openly licensed; none was downloaded, and that each holds the structure, in a form the pipeline can take, is to be checked.
 
-| missing                                                                                   | asked for by                                                       | where to look                                                                             |
-| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| the inner and middle ear, the eardrum                                                     | how we hear, ear infections                                        | Z-Anatomy; OpenStax Anatomy and Physiology (CC BY 4.0, flat pictures)                      |
-| the skin's layers                                                                         | the layers of the skin                                             | the Human Reference Atlas's skin organ and its skin tissue units (CC BY 4.0)              |
-| the lymph nodes, the tonsils                                                              | where they are                                                     | the Atlas's lymph node and palatine tonsil (CC BY 4.0), each alone, not in place          |
-| a tooth's inside, the wisdom teeth                                                        | root canals, wisdom teeth                                          | OpenStax                                                                                  |
-| the thyroid and parotid glands                                                            | where they are                                                     | Z-Anatomy                                                                                 |
-| the sinuses, the meninges, the pleura                                                     | sinusitis, the brain's coverings, a collapsed lung                 | Z-Anatomy                                                                                 |
-| a neuron and its synapse                                                                  | how nerves carry signals                                           | OpenStax; or drawn as a diagram, as it is no one's anatomy                                |
-| the heart's conduction system                                                             | atrial fibrillation, the heart's electricity                       | none known                                                                                |
-| the rectus abdominis, the inguinal canal                                                  | the abs, hernias                                                   | Z-Anatomy for the muscle; none known for the canal                                        |
-| the ankle's ligaments, the plantar fascia, the shoulder's capsule                         | sprains, plantar fasciitis, frozen shoulder                        | Z-Anatomy                                                                                 |
-| the twelve cranial nerves                                                                 | their names                                                        | Z-Anatomy                                                                                 |
-| the pancreas's islets, the villus's capillaries, the anal canal                           | insulin, absorption, hemorrhoids                                   | the Atlas's pancreas tissue units for the islet (CC BY 4.0); none known for the others     |
-| the jugular vein above the collarbone, whole                                              | where it is                                                        | Z-Anatomy                                                                                 |
+| missing                                                  | asked for by                                              | where to look                                                                         |
+| -------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| the inner and middle ear, the eardrum                    | how we hear, ear infections                               | Z-Anatomy; OpenStax Anatomy and Physiology (CC BY 4.0, flat pictures)                  |
+| the skin's layers                                        | the layers of the skin                                    | the Human Reference Atlas's skin organ and its skin tissue units (CC BY 4.0)          |
+| the lymph nodes, the tonsils                             | where they are                                            | the Atlas's lymph node and palatine tonsil (CC BY 4.0), each alone, not in place      |
+| a tooth's inside, the wisdom teeth                       | root canals, wisdom teeth                                 | OpenStax                                                                              |
+| the thyroid and parotid glands                           | where they are                                            | Z-Anatomy                                                                             |
+| the sinuses, the meninges, the pleura                    | sinusitis, the brain's coverings, a collapsed lung        | Z-Anatomy                                                                             |
+| a neuron and its synapse                                 | how nerves carry signals                                  | OpenStax; or drawn as a diagram, as it is no one's anatomy                            |
+| the rectus abdominis                                     | the abs                                                   | Z-Anatomy                                                                             |
+| the shoulder's capsule                                   | frozen shoulder                                           | Z-Anatomy                                                                             |
+| the pancreas's islets, the anal canal                    | insulin, hemorrhoids                                      | the Atlas's pancreas tissue units for the islet (CC BY 4.0); none known for the canal |
 
 The nerves came first: four questions about pain point at one, and no figure here could. They are laid by landmark now ("the nerves, laid by landmark", below). Z-Anatomy's would be modeled, at the price of its terms.
 
@@ -1490,4 +1487,112 @@ Ranking gives nine of the eleven, and the wider list two. Only the held-out ques
 
 ### `hand_muscles`, with every part named
 
-At a story's size its 27 labels fit the frame. Drawn 8 wide they ran out of its top and bottom. Three of the labels named the index, middle and ring fingers' bones next to the hand, which the frame cuts to slivers and no muscle here reaches. They are drawn still, keep their keys, and are no longer offered as parts (`"offered": false`; `ends` in `muscles.ts`). The other 24 fit, 6 to 8 wide, though the lowest reaches into the captions' room at 8; 7 wide and a little above the middle has no fault at all. The little finger's stays, since two muscles end on it. `hand` and the forearm's figures have as many long names and still overflow at that size. Smaller text (0.26) or numbered labels is the answer there, and the check says so.
+At a story's size its 27 labels fit the frame. Drawn 8 wide they ran out of its top and bottom. Three of the labels named the index, middle and ring fingers' bones next to the hand, which the frame cuts to slivers and no muscle here reaches. They are drawn still, keep their keys, and are no longer offered as parts (`"offered": false`; `ends` in `muscles.ts`). The other 24 fit, 6 to 8 wide, though the lowest reaches into the captions' room at 8; 7 wide and a little above the middle has no fault at all. The little finger's stays, since two muscles end on it. `hand` and the forearm's figures have as many long names and still overflowed at that size (measured again below: numbered labels, which this section first named as an answer, don't fit them either).
+
+## 2026-12-18: the questions no figure answered (#240)
+
+27 of the 161 had no figure, or none with a part the explanation points at. By cause:
+
+| cause                                                             | questions | now                        |
+| ----------------------------------------------------------------- | --------: | -------------------------- |
+| no source has it, and it is a line or a band between landmarks     |         8 | laid                       |
+| a source has it, and the figure left it out                        |         1 | drawn                      |
+| no source has it, and it has a shape of its own                    |        17 | left for a source          |
+| two sources each have half                                         |         1 | left as two figures        |
+
+**What may be laid.** The shape of a nerve, a vessel, a ligament, a passage or the heart's wiring is its course: from here, past that, to there, so wide. Texts give all of it, and the meshes give the places. A gland, a sac or a sheet has a shape that no such words give, and drawing one would be inventing it. That is the whole rule, and it decides every row below.
+
+### Laid
+
+| figure             | what it answers                                            | what is laid                                                                                                   |
+| ------------------ | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `heart_conduction` | atrial fibrillation, the heart's electricity               | both nodes, the bundle of His, its two branches, and three runs of the Purkinje fibers                         |
+| `nervous_system`   | the nervous system                                         | the cord, and the main nerves of both sides, behind them the body's outline                                    |
+| `cranial_nerves`   | the twelve cranial nerves                                  | ten pairs to the opening each leaves the skull by; the optic and trochlear nerves are the source's             |
+| `ankle_ligaments`  | a sprained ankle                                           | the anterior talofibular and the calcaneofibular                                                               |
+| `foot_sole`        | plantar fasciitis                                          | the fascia's middle band and its five slips                                                                    |
+| `inguinal_canal`   | a hernia                                                   | the canal along the testicular vessels, and the inguinal ligament                                              |
+| `neck_veins`       | where the jugular vein is                                  | both internal jugulars, from the skull to the source's own brachiocephalic veins                               |
+
+`intestinal_villus` has its capillaries as a part now. The Atlas's drawing had four, with red cells in them, under no name our importer read.
+
+- **Each passes the nerves' checks:** two texts from different publishers, every side a landmark claims measured on the meshes, and no bone run through. The cranial nerves first ran through the sphenoid, the temporal and the occipital bone; each now stops at its opening's inner mouth.
+- **Sizes are the texts'.** The sinoatrial node 15 mm long, the bundle of His about 20, the ankle's two ligaments about 21 by 7.6 and 27.5 by 5.6 mm, the inguinal canal 3 to 5 cm (laid 48 mm).
+- **A part laid bare** (`bare` in a spec) is drawn over what is in front of it. The conduction system runs inside the walls the cut takes away, and the inguinal canal behind the external oblique, and a textbook draws both on top. The heart's outline before the cut stands faint behind, since the sinoatrial node is on a wall the cut removed.
+- **`nervous_system` has both sides.** The left leg's nerves are laid on the left leg. The left arm's are the right's, mirrored, since the source's left hand lacks some of the arteries the median and ulnar nerves are laid beside, and those two stop at the hand on both sides. The figure's `lacks` says both. A first drawing mirrored the legs as well, and the check found the left common fibular nerve 9 mm inside the left fibula, which stands a little otherwise than the right.
+- **Its check knows sides.** A part that is a pair's has runs on both, and each is now asked about on the side it lies.
+- **The credit is wider.** The source `nerve_courses` keeps its id, since published figures name it, and reads "Parts laid by landmark, not modeled from a body".
+
+### Left for a source
+
+Each was looked for in both sources before it was left.
+
+- **The sinuses:** the maxilla and the frontal bone are solid meshes. Cut across, they have no hollow, and the sphenoid only a small one.
+- **The wisdom teeth:** this body has 28 teeth. **A tooth's inside:** each tooth is one shell.
+- **The anal canal:** the model's rectum ends at the external sphincter, which leaves the canal no length.
+- **The meninges:** of them, only the fold between the cerebrum and the cerebellum has a mesh.
+- **The skin's layers and the islets:** the Atlas has tissue drawings of both, which are not on this computer.
+- **The rectus abdominis:** the model has the line it meets at and the external oblique.
+- The pleura, the tonsils, the lymph nodes, the thyroid, the parotid, the shoulder's capsule, the ear past its outside and a neuron have nothing at all.
+
+### The measure again
+
+| first answer                                        | before | after | held out, before | after |
+| --------------------------------------------------- | -----: | ----: | ---------------: | ----: |
+| found: the figure, with every part                  |    115 |   123 |               29 |    29 |
+| found, but another figure came first                |     19 |    20 |               13 |    13 |
+| drawn, but without a part the explanation points at |     18 |    10 |                2 |     2 |
+| not drawn                                           |      9 |     8 |                1 |     1 |
+
+Eight of the nine are found. Atrial fibrillation is the ninth: `heart_chambers`, which shows the atria and not the node, comes before `heart_conduction`, because a condition is filed at its site and the site is the atria. The held-out questions were read once, when everything else was done, and their score did not move. Only the score was read, so which of them miss, and why, isn't known here.
+
+Two first drawings took answers from others, and were changed, not the ranking:
+
+- `heart_conduction` came first for "how the heart's valves open": its title had the heart "cut open".
+- `ankle_ligaments` and `foot_sole` came first for flat feet and bunions, having every bone of the foot in two or three parts. The bones the sole's muscles are drawn on are not its subject, as in every muscle figure, and the ankle's draws the forefoot faint.
+
+Search changed in one place. "Ankle sprain" is a condition now, filed at the two ligaments (its term's definition names no structure, so it is marked `t` with the 25 others), and a condition's word is met by what is said of the structure: a sprained ankle has an ankle sprain. The list had one key that was a guess at a part nobody had drawn, `lateral_ankle_ligaments`; it names the two that are.
+
+**"How a herniated disk pinches a nerve"** still wants the disk's soft center and the root in one figure. The center is the Atlas's, from one body, and the roots are laid on another's bones. They are not put together; `disk_inside` and `disk_nerves` serve it side by side.
+
+### How a nerve ends
+
+**An end inside the picture.** Every end that met no other run was cut square. That is right where the frame cuts a nerve, and wrong where the nerve goes into a muscle or its course is laid no farther: the axillary nerve's end stood on the humerus like a peg. `stopped` in `course.ts` now tells them apart from the frame. An end whose point and dome both show in the picture stops there, so it ends in a dome, and a nerve that has been narrowing narrows on to its tip over eight widths. Any other is cut. No spec says which.
+
+**The ragged edge** where the median and ulnar nerves start had three causes:
+
+- Two nerves that lie against each other cross at a grazing angle, so a tube's straight facets, and the millimeter between its rings, showed as teeth many times their own depth. Rings are a quarter of a millimeter apart now, with 96 sides.
+- An outline was traced through pixels' corners. Along a slanting edge, simplifying it left an odd two-pixel stair as a notch. In a figure with a laid part it is traced through the middles of the pixels' edges.
+- A cord ends in a dome inside the branches it divides into. The branches were thinner than it, so the dome showed through them. They start as thick as it now.
+
+### How a ligament fastens
+
+A ligament was drawn as a nerve is, one width from end to end, and cut square. The ankle's two read as metal pegs standing on the bone. A run that is a ligament or a fascia says so now (`band`), and `course.ts` gives it the shape:
+
+- **Flat,** no thicker than 0.3 of its width.
+- **Spread where it fastens.** It is wider there by 0.6 of its width, or by 4 mm for a broad one, half as thick, and its edge rounds off and thins to nothing, so there is no end face.
+- **On the bone.** `fastened` in `landmarks.ts` walks it along the bone's own surface from its end until the way to its other end is clear of the bone. At each step it finds where the band's two edges lie on the bone, so the band bends as the bone does.
+
+All that are laid have it: the ankle's two, the plantar fascia and its slips, and the inguinal ligament, which now runs on the front of the external oblique's lower edge, where before the muscle hid most of it. The knee's six bands, swept between the Atlas's attachment sites, had the same fault and take the same shape. They are sunk into the bone at each end, as they were, so four more figures are new versions: `knee_joint`, `knee_joint_side`, `knee_menisci` and `knee_cruciates`. A nerve's ends are as they were.
+
+### The whole nervous system, joined
+
+`nervous_system` had no nerve that reached the cord. Its sciatic and femoral nerves began beside the lumbar roots with a gap, the arm's plexus began outside the neck's vertebrae, and the vagus began below the skull. What was missing is laid:
+
+- **The lumbosacral plexus.** The second to the fourth lumbar nerves join in the psoas and leave it as the femoral nerve. The fourth and fifth go on into the sciatic. The first three sacral roots go down the sacrum's canal and out of its front foramina.
+- **The brachial plexus's five roots,** from the cord out between the vertebrae, each as straight as the way out is clear of bone on both sides, and from as high up the cord. Three of them bend 2 to 4 mm in the canal for it.
+- **The vagus,** from the side of the medulla to the jugular foramen. Its course down the neck started 2 cm in front of that foramen, and starts at it now, so `vagus_nerves` is a new version.
+
+Laid, the arm's roots still didn't look joined. The rule that gives a nerve's chips to what surrounds them had filled the gaps between the roots, so that they were one yellow slab, and then, with the gaps back, had taken the short stretches between the cord and the vagus, which crosses in front. Neither is a chip seen through a hole in a bone. What is drawn behind all the rest is the gap between two nerves and is kept, and what a thin nerve crosses is measured with what it is on the far side. That redrew eleven of the figures with nerves, all of which were new versions already.
+
+A test walks the figure's 126 runs by the meetings `joined` finds, and each reaches the cord or the medulla. The sacral roots run inside bone on purpose: the source's sacrum is solid where its canal is, below the first segment. Their runs name the bone they are inside of (`inside`), and any other bone run through is still refused. A second test finds all five of the arm's roots drawn up to the cord, on each side.
+
+### `hand` and the forearm's figures, with every part named
+
+Measured with each part's whole name, at the sizes the figure itself fits the frame:
+
+- **`hand` fits by half of each name.** Its 29 labels ran 2.6 past the bottom at 5.5 wide. Nineteen of the names say a bone twice, "Ring finger's tip bone (distal phalanx)", and each takes two lines. By the everyday half alone no label runs out or crosses at any size the hand fits, 5 to 5.5 wide. No bone in it is cut to a sliver, so all 29 stay offered. The guide now says to label by the half the viewer uses.
+- **`forearm_muscles` and `forearm_muscles_back` fit by their muscles and three long bones,** whole names and all. With the hand's 27 bones too, 47 and 49 labels, they don't, at any text size down to 0.22 or numbered. The frame cuts none of those bones, so none is held back. They are whole bones, small: a finger's bone is about 0.1 wide at a story's size. To name the hand's bones, use `hand`.
+- Some muscles there show as slivers, because others cover them: from the front the extensor digitorum shows 0.01 wide. The label check names each one it can't point at. Whether a part covered that far should still be offered is open, and it is a rule for every figure and not for these two.
+
+**What was checked.** Drawing every figure again changes no file. 25 figures are new versions with every key kept: 15 of them for how a nerve ends and the seams, six for a part or for saying which figure has what they lack, and the knee's four for how a ligament fastens. The seven new figures and all the laid ones were looked at as scenes in both themes.

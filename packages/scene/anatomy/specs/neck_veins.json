@@ -1,0 +1,253 @@
+{
+  "title": "The internal jugular veins, from the skull to the heart's great vein, from the front",
+  "view": "front",
+  "height": 1600,
+  "regions": ["neck", "head", "thorax"],
+  "systems": ["cardiovascular"],
+  "clip": {
+    "parts": [
+      "right_internal_jugular_vein",
+      "left_internal_jugular_vein",
+      "subclavian_veins",
+      "superior_vena_cava"
+    ],
+    "margin": 22
+  },
+  "parts": [
+    {
+      "key": "right_internal_jugular_vein",
+      "name": "Right internal jugular vein",
+      "system": "deoxygenated",
+      "fma": ["FMA4754"],
+      "course": {
+        "after": [
+          "https://teachmeanatomy.info/neck/vessels/venous-drainage/",
+          "https://www.elsevier.com/resources/anatomy/cardiovascular-system/veins/internal-jugular-vein/18458"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "out of the jugular foramen, between the temporal bone and the back of the skull",
+                "at": [-31.4, -73, 1497]
+              },
+              {
+                "is": "down behind the internal carotid artery",
+                "at": [-32, -85.3, 1474]
+              },
+              {
+                "is": "down the outer side of the internal carotid artery, in the same sheath",
+                "at": [-44.3, -95.5, 1440]
+              },
+              {
+                "is": "down the outer side of the common carotid artery",
+                "at": [-25.4, -116.9, 1380.1]
+              },
+              {
+                "is": "down the outer side of the common carotid artery",
+                "at": [-26.2, -116.9, 1361.1]
+              },
+              {
+                "is": "into the great vein, behind the inner end of the collarbone",
+                "at": [-26.6, -118.1, 1342.1]
+              }
+            ],
+            "width": 10
+          }
+        ]
+      }
+    },
+    {
+      "key": "left_internal_jugular_vein",
+      "name": "Left internal jugular vein",
+      "system": "deoxygenated",
+      "fma": ["FMA4762"],
+      "course": {
+        "after": [
+          "https://teachmeanatomy.info/neck/vessels/venous-drainage/",
+          "https://www.elsevier.com/resources/anatomy/cardiovascular-system/veins/internal-jugular-vein/18458"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "out of the jugular foramen, between the temporal bone and the back of the skull",
+                "at": [29.9, -73, 1497]
+              },
+              {
+                "is": "down behind the internal carotid artery",
+                "at": [32, -85.3, 1474]
+              },
+              {
+                "is": "down the outer side of the internal carotid artery, in the same sheath",
+                "at": [44.3, -95.5, 1440]
+              },
+              {
+                "is": "down the outer side of the common carotid artery",
+                "at": [26.5, -116.7, 1378.7]
+              },
+              {
+                "is": "down the outer side of the common carotid artery",
+                "at": [25.7, -116.5, 1358.9]
+              },
+              {
+                "is": "into the great vein, behind the inner end of the collarbone",
+                "at": [22.4, -117.4, 1339.1]
+              }
+            ],
+            "width": 10
+          }
+        ]
+      }
+    },
+    {
+      "key": "subclavian_veins",
+      "name": "Subclavian veins",
+      "system": "deoxygenated",
+      "elements": ["FJ3486", "FJ3587"],
+      "fma": ["FMA4763", "FMA4755"]
+    },
+    {
+      "key": "brachiocephalic_veins",
+      "name": "Brachiocephalic veins",
+      "system": "deoxygenated",
+      "elements": ["FJ3482", "FJ3583"],
+      "fma": ["FMA4761", "FMA4751"]
+    },
+    {
+      "key": "superior_vena_cava",
+      "name": "Superior vena cava",
+      "system": "deoxygenated",
+      "elements": ["FJ3645"],
+      "fma": ["FMA4720"]
+    },
+    {
+      "key": "skeleton",
+      "name": "Skeleton",
+      "system": "context",
+      "elements": [
+        "FJ1282",
+        "FJ1285",
+        "FJ1286",
+        "FJ1289",
+        "FJ1297",
+        "FJ1299",
+        "FJ1305",
+        "FJ1317",
+        "FJ1320",
+        "FJ1331",
+        "FJ1336",
+        "FJ1337",
+        "FJ1340",
+        "FJ1348",
+        "FJ1350",
+        "FJ1356",
+        "FJ1368",
+        "FJ1371",
+        "FJ1382",
+        "FJ2772",
+        "FJ3201",
+        "FJ3161",
+        "FJ3164",
+        "FJ3167",
+        "FJ3170",
+        "FJ3172",
+        "FJ3176",
+        "FJ3177",
+        "FJ3199",
+        "FJ3200",
+        "FJ3202",
+        "FJ3213",
+        "FJ3218",
+        "FJ3219",
+        "FJ3220",
+        "FJ3221",
+        "FJ3237",
+        "FJ3263",
+        "FJ3265",
+        "FJ3269",
+        "FJ3272",
+        "FJ3273",
+        "FJ3274",
+        "FJ3281",
+        "FJ3287",
+        "FJ3289",
+        "FJ3309",
+        "FJ3362",
+        "FJ3369",
+        "FJ3371",
+        "FJ3375",
+        "FJ3378",
+        "FJ3379",
+        "FJ3380",
+        "FJ3386",
+        "FJ3392",
+        "FJ3394",
+        "FJ3395"
+      ],
+      "fma": [
+        "FMA58082",
+        "FMA58300",
+        "FMA58240",
+        "FMA58237",
+        "FMA59103",
+        "FMA58243",
+        "FMA58272",
+        "FMA58840",
+        "FMA58829",
+        "FMA58299",
+        "FMA58239",
+        "FMA58236",
+        "FMA59102",
+        "FMA58242",
+        "FMA58271",
+        "FMA58839",
+        "FMA58828",
+        "FMA52749",
+        "FMA12521",
+        "FMA12522",
+        "FMA12523",
+        "FMA12524",
+        "FMA12525",
+        "FMA12519",
+        "FMA12520",
+        "FMA52740",
+        "FMA52734",
+        "FMA25058",
+        "FMA13896",
+        "FMA13897",
+        "FMA13898",
+        "FMA13899",
+        "FMA13900",
+        "FMA13323",
+        "FMA54738",
+        "FMA53646",
+        "FMA53650",
+        "FMA53648",
+        "FMA53656",
+        "FMA52789",
+        "FMA52739",
+        "FMA52893",
+        "FMA52748",
+        "FMA52735",
+        "FMA13322",
+        "FMA54737",
+        "FMA53645",
+        "FMA53649",
+        "FMA53647",
+        "FMA53655",
+        "FMA52788",
+        "FMA52738",
+        "FMA52892",
+        "FMA52736",
+        "FMA9710"
+      ],
+      "behind": true
+    }
+  ],
+  "lacks": [
+    "the external jugular vein, which runs under the skin",
+    "the neck's muscles, which cover the vein",
+    "the carotid artery, which runs beside the vein (neck_arteries draws it)"
+  ]
+}

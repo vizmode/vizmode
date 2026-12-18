@@ -444,10 +444,12 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **The questions another figure answered first, 2026-12-18** (#240; notebooks/anatomy.md): 30 of the 161, sorted by cause. Six rules of search, each over any query, and a condition filed on both sides of the body where FMA had it on one, bring the first answers that show the thing to 115 of 161 (two of them by a wider list) and 29 of the 45 held out. Of the 19 left, nine draw the place a condition happens from a side that doesn't show it, and seven use a word no entry has.
 
+**The questions no figure answered, 2026-12-18** (#240; notebooks/anatomy.md): of the 27, eight wanted a structure whose shape is its course, so it is laid by landmark as the nerves are, in seven new figures: `heart_conduction`, `nervous_system`, `cranial_nerves`, `ankle_ligaments`, `foot_sole`, `inguinal_canal` and `neck_veins`. The villus has its capillaries. The other 18 wait for a source, each looked for in both of ours first. A nerve that stops inside a picture ends as a nerve does, and only the frame cuts one square. A ligament is a flat band that spreads onto the bone it fastens to, the knee's among them, and every nerve of `nervous_system` is joined to the cord or the brainstem. The measure finds 123 of 161, and 29 of the 45 held out, as before.
+
 **Next on #240,** the body's other gaps, the most asked first (the notebook lists them all, with where to look):
 
 - **Conditions of the nerves** beyond sciatica and carpal tunnel syndrome (cubital tunnel, foot drop, a pinched root): their terms are to be checked against their ontologies.
-- **The sites of 25 conditions** rest on textbook knowledge, not their term's definition (marked `t` in `scripts/conditions.ts`): a clinician should read them.
+- **The sites of 26 conditions** rest on textbook knowledge, not their term's definition (marked `t` in `scripts/conditions.ts`): a clinician should read them.
 - **Lymphatic organs:** BodyParts3D has the thymus and the spleen, both drawn. The Human Reference Atlas lists a lymph node, the palatine tonsils, the thymus and the spleen, not downloaded yet. Neither has the body's lymph vessels or its nodes in place.
 - **Meninges:** BodyParts3D has one mesh, the tentorium cerebelli; the Atlas's catalog lists none.
 - **Ear ossicles and the muscles of mastication:** neither source has a mesh, so they need another source.

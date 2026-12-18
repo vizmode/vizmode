@@ -5,11 +5,12 @@
  * Each course is a line through points found on BodyParts3D's own
  * meshes, as two anatomy texts describe it: out of a foramen, between
  * two muscles, beside an artery. The courses are in courses-leg.ts,
- * courses-arm.ts and courses-trunk.ts, each with the pages it was taken
- * from; landmarks.ts finds the points. What a landmark says the nerve
- * lies behind, or beside, is measured as it is laid, and no course may
- * run through a bone: `wrongIn` says where one does, and the figures
- * are not made until none does (notebooks/anatomy.md).
+ * courses-arm.ts, courses-trunk.ts and courses-head.ts, each with the
+ * pages it was taken from; landmarks.ts finds the points. What a
+ * landmark says the nerve lies behind, or beside, is measured as it is
+ * laid, and no course may run through a bone: `wrongIn` says where one
+ * does, and the figures are not made until none does
+ * (notebooks/anatomy.md).
  *
  * A nerve's figure leaves out what would cover it in a body, as a
  * textbook's plate does, and says what in `lacks`.
@@ -18,25 +19,23 @@
 import type { FigureSpec, PartSpec } from "../anatomy.ts";
 import type { Side } from "../bodyparts3d.ts";
 import { fmaByLabel } from "../bodyparts3d.ts";
-import type { Course } from "../course.ts";
-import { joined } from "../course.ts";
+import type { Course, CourseRun } from "../course.ts";
+import { joined, mirrored } from "../course.ts";
 import type { Context, Figure, System } from "./common.ts";
-import { partOf, structuresUnder } from "./common.ts";
+import { MIDLINE, partOf, structuresUnder } from "./common.ts";
 import * as Arm from "./courses-arm.ts";
+import * as Head from "./courses-head.ts";
 import * as Leg from "./courses-leg.ts";
 import * as Trunk from "./courses-trunk.ts";
 import { Body, bones, wrongIn } from "./landmarks.ts";
 
-/** What lays each course, by the key of the part it is; right-sided limbs. */
+/** What lays each course, by the key of the part it is; the right limbs' unless it says. */
 type Laying = Record<string, Course>;
 
-function limbs(body: Body): Laying {
+function legs(body: Body): Laying {
   const sciatic = Leg.sciatic(body);
   const common = Leg.commonFibular(body, sciatic);
   const femoral = Leg.femoral(body);
-  const cords = Arm.plexus(body);
-  const radial = Arm.radial(body, cords);
-  const ends = Arm.radialEnds(body, radial);
   return {
     sciatic_nerve: sciatic,
     ...Leg.sciaticRoots(body, sciatic),
@@ -46,6 +45,14 @@ function limbs(body: Body): Laying {
     superficial_fibular_nerve: Leg.superficialFibular(body, common),
     femoral_nerve: femoral,
     saphenous_nerve: Leg.saphenous(body, femoral),
+  };
+}
+
+function arms(body: Body): Laying {
+  const cords = Arm.plexus(body);
+  const radial = Arm.radial(body, cords);
+  const ends = Arm.radialEnds(body, radial);
+  return {
     ...cords,
     median_nerve: Arm.median(body, cords),
     ulnar_nerve: Arm.ulnar(body, cords),
@@ -66,19 +73,52 @@ function trunkSide(body: Body): Laying {
         Trunk.lumbarRoot(body, n),
       ]),
     ),
+    femoral_roots: Trunk.femoralRoots(body, Leg.femoral(body)),
+    sacral_roots: Trunk.sacralRoots(body),
     vagus_nerve: Trunk.vagus(body),
     phrenic_nerve: Trunk.phrenic(body),
   };
 }
 
+/** Both sides' runs of each course, as one part draws a pair. */
+const pairs = (right: Laying, left: Laying): Laying =>
+  Object.fromEntries(
+    Object.entries(right).map(([k, c]) => [
+      k,
+      { after: c.after, runs: [...c.runs, ...left[k]!.runs] },
+    ]),
+  );
+
+/**
+ * A nerve as far as its first run goes, without what it divides into
+ * there and past there: the median and the ulnar to the hand, without
+ * the fingers' branches, which at a whole body's size are threads.
+ */
+function beforeHand(course: Course): Course {
+  const past = new Set([course.runs[0]!.through.at(-1)!.at.join()]);
+  const runs = course.runs.filter((r) => {
+    if (!past.has(r.through[0]!.at.join())) {
+      return true;
+    }
+    past.add(r.through.at(-1)!.at.join());
+    return false;
+  });
+  return { after: course.after, runs };
+}
+
 /** Every course laid, each key's, and what is wrong with any. */
 export function layAll(ctx: Context): {
   readonly limb: Laying;
+  /** The left leg's, by the right's keys. */
+  readonly leftLeg: Laying;
   readonly trunk: Laying;
+  /** The cranial nerves at the brain's base, each both sides'. */
+  readonly head: Laying;
   readonly wrong: readonly string[];
 } {
   const body = { right: new Body(ctx, "right"), left: new Body(ctx, "left") };
-  const limb = limbs(body.right);
+  const limb = { ...legs(body.right), ...arms(body.right) };
+  const leftLeg = legs(body.left);
   const sides = (["right", "left"] as const).map(
     (side) =>
       [
@@ -91,7 +131,13 @@ export function layAll(ctx: Context): {
         ),
       ] as const,
   );
+  const heads = {
+    right: Head.cranial(body.right),
+    left: Head.cranial(body.left),
+  };
   const middle = {
+    spinal_cord: Trunk.cord(body.right),
+    brachial_roots: Arm.cordRoots(body.right, Trunk.cord(body.right)),
     spinal_cord_end: Trunk.cordEnd(body.right),
     last_sacral_roots: Trunk.lastRoots(body.right),
   };
@@ -102,13 +148,29 @@ export function layAll(ctx: Context): {
       runs[i]!.flatMap((r) => wrongIn(body[side], key, r, bone)),
     );
   };
+  const ends = {
+    spinal_cord_end: middle.spinal_cord_end,
+    last_sacral_roots: middle.last_sacral_roots,
+  };
   return {
     limb,
+    leftLeg,
+    head: pairs(heads.right, heads.left),
     trunk: { ...sides[0]![1], ...sides[1]![1], ...middle },
     wrong: [
       ...wrong(limb, "right"),
       ...sides.flatMap(([side, laying]) => wrong(laying, side)),
-      ...wrong(middle, "right"),
+      ...wrong(leftLeg, "left"),
+      ...wrong(heads.right, "right"),
+      ...wrong(heads.left, "left"),
+      ...wrong(
+        {
+          spinal_cord: middle.spinal_cord,
+          brachial_roots: middle.brachial_roots,
+        },
+        "right",
+      ),
+      ...wrong(ends, "right"),
     ],
   };
 }
@@ -176,6 +238,41 @@ const NAMES: Readonly<Record<string, readonly [string, string?]>> = {
   left_vagus_nerve: ["Left vagus nerve", "Left vagus nerve"],
   right_phrenic_nerve: ["Right phrenic nerve", "Right phrenic nerve"],
   left_phrenic_nerve: ["Left phrenic nerve", "Left phrenic nerve"],
+  spinal_cord: ["Spinal cord", "Spinal cord"],
+  olfactory_nerve: ["Olfactory nerve (I), for smell", "Olfactory nerve"],
+  oculomotor_nerve: [
+    "Oculomotor nerve (III), which moves the eye and lifts the lid",
+    "Oculomotor nerve",
+  ],
+  trigeminal_nerve: [
+    "Trigeminal nerve (V), for the face's feeling and chewing",
+    "Trigeminal nerve",
+  ],
+  abducens_nerve: [
+    "Abducens nerve (VI), which turns the eye out",
+    "Abducens nerve",
+  ],
+  facial_nerve: ["Facial nerve (VII), which moves the face", "Facial nerve"],
+  vestibulocochlear_nerve: [
+    "Vestibulocochlear nerve (VIII), for hearing and balance",
+    "Vestibulocochlear nerve",
+  ],
+  glossopharyngeal_nerve: [
+    "Glossopharyngeal nerve (IX), for the throat and taste",
+    "Glossopharyngeal nerve",
+  ],
+  vagus_nerve: [
+    "Vagus nerve (X), to the throat, heart, lungs and gut",
+    "Vagus nerve",
+  ],
+  accessory_nerve: [
+    "Accessory nerve (XI), which turns the head and lifts the shoulder",
+    "Spinal accessory nerve",
+  ],
+  hypoglossal_nerve: [
+    "Hypoglossal nerve (XII), which moves the tongue",
+    "Hypoglossal nerve",
+  ],
 };
 
 /** The spinal nerve a root is of: "right_l5_root" is the right fifth lumbar's. */
@@ -224,8 +321,12 @@ const PLEXUS = [
   "medial_cord",
 ];
 
-/** A nerve as a part, by its key. */
-export type Nerve = (key: string) => PartSpec;
+/** A nerve as a part, by its key; and the left leg's courses, by the right's keys. */
+export type Nerve = ((key: string) => PartSpec) & {
+  readonly leftLeg: Laying;
+  /** Every course by its key, those that are no part alone among them. */
+  readonly laid: Laying;
+};
 
 const laid = new WeakMap<Context, Promise<Nerve>>();
 
@@ -243,13 +344,14 @@ export function nervesOf(ctx: Context): Promise<Nerve> {
 }
 
 async function layParts(ctx: Context): Promise<Nerve> {
-  const { limb, trunk, wrong } = layAll(ctx);
+  const { limb, leftLeg, trunk, head, wrong } = layAll(ctx);
   if (wrong.length > 0) {
     throw new Error(`a nerve is laid wrong:\n  ${wrong.join("\n  ")}`);
   }
   const all: Laying = {
     ...limb,
     ...trunk,
+    ...head,
     brachial_plexus: {
       after: limb["upper_trunk"]!.after,
       runs: PLEXUS.flatMap((k) => limb[k]!.runs),
@@ -260,7 +362,7 @@ async function layParts(ctx: Context): Promise<Nerve> {
     ctx.data,
     Object.keys(all).flatMap((k) => labelOf(k) ?? []),
   );
-  return (key) => {
+  const part = (key: string): PartSpec => {
     const course = all[key];
     if (course === undefined) {
       throw new Error(`no nerve is laid as ${key}`);
@@ -274,6 +376,7 @@ async function layParts(ctx: Context): Promise<Nerve> {
       course,
     };
   };
+  return Object.assign(part, { leftLeg, laid: all });
 }
 
 async function figuresOf(ctx: Context): Promise<Figure[]> {
@@ -382,9 +485,215 @@ async function figuresOf(ctx: Context): Promise<Figure[]> {
   const rootKeys = (["right", "left"] as const).flatMap((s) =>
     ["l1", "l2", "l3", "l4", "l5", "s1"].map((r) => `${s}_${r}_root`),
   );
+  // Both limbs'. The left leg's are its own; the left arm's the right's
+  // mirror, as the source's left hand lacks some of the arteries they are
+  // laid beside.
+  const both = (
+    key: string,
+    name: string,
+    of = [key],
+    as = (c: Course) => c,
+  ): PartSpec => {
+    const { after } = nerve.laid[of[0]!]!;
+    const runs = of.flatMap((k) => as(nerve.laid[k]!).runs);
+    const own = of.every((k) => k in nerve.leftLeg);
+    const left = own
+      ? of.flatMap((k) => nerve.leftLeg[k]!.runs)
+      : mirrored({ after, runs }, MIDLINE).runs;
+    return {
+      ...nerve(key),
+      name,
+      course: { after, runs: [...runs, ...left] },
+    };
+  };
+  const femoralPair = both("femoral_nerve", "Femoral nerve", [
+    "femoral_nerve",
+    "saphenous_nerve",
+  ]);
+  // Where the sciatic nerve is drawn, the fifth lumbar root goes on into
+  // it from under its vertebra's pedicle, so its own stretch past there
+  // would double it.
+  const onward = new Set(
+    [nerve("l5_root").course!, nerve.leftLeg["l5_root"]!].map((c) =>
+      c.runs[0]!.through[0]!.at.join(),
+    ),
+  );
+  const goesOn = (run: CourseRun): CourseRun => {
+    const i = run.through.findIndex((l) => onward.has(l.at.join()));
+    return i < 0 ? run : { ...run, through: run.through.slice(0, i + 1) };
+  };
   const leg = { regions: regions("lower limb"), systems: ["nervous"] };
   const armPlace = { regions: regions("upper limb"), systems: ["nervous"] };
+  const brain = (...names: string[]) =>
+    names.flatMap((n) => [`left ${n}`, `right ${n}`]);
   const specs: Record<string, FigureSpec> = {
+    nervous_system: {
+      title:
+        "The nervous system, from the front: the brain, the spinal cord and the body's main nerves",
+      view: "front",
+      height: 2400,
+      regions: regions(
+        "head",
+        "neck",
+        "back",
+        "thorax",
+        "abdomen",
+        "pelvis",
+        "upper limb",
+        "lower limb",
+      ),
+      systems: ["nervous"],
+      parts: [
+        of("brain", "Brain", "organ", [
+          ...brain("frontal lobe", "parietal lobe", "temporal lobe"),
+          ...brain("occipital lobe"),
+          "cerebellum",
+        ]),
+        of("brainstem", "Brainstem", "brainstem", [
+          "midbrain",
+          "pons",
+          "medulla oblongata",
+        ]),
+        nerve("spinal_cord"),
+        both(
+          "brachial_plexus",
+          "Brachial plexus, the arm's nerves leaving the neck",
+          ["brachial_plexus", "brachial_roots"],
+        ),
+        both("median_nerve", "Median nerve", ["median_nerve"], beforeHand),
+        both("ulnar_nerve", "Ulnar nerve", ["ulnar_nerve"], beforeHand),
+        both("radial_nerve", "Radial nerve", [
+          "radial_nerve",
+          "superficial_radial_nerve",
+          "deep_radial_nerve",
+        ]),
+        both("musculocutaneous_nerve", "Musculocutaneous nerve"),
+        both("axillary_nerve", "Axillary nerve"),
+        {
+          ...nerve("right_vagus_nerve"),
+          key: "vagus_nerve",
+          name: "Vagus nerves",
+          fma: nerve("vagus_nerve").fma ?? [],
+          course: {
+            after: nerve("right_vagus_nerve").course!.after,
+            runs: [
+              ...nerve("vagus_nerve").course!.runs,
+              ...nerve("right_vagus_nerve").course!.runs,
+              ...nerve("left_vagus_nerve").course!.runs,
+            ],
+          },
+        },
+        {
+          ...nerve("last_sacral_roots"),
+          key: "lumbar_roots",
+          name: "Nerve roots of the lower back (cauda equina)",
+          course: {
+            after: nerve("last_sacral_roots").course!.after,
+            runs: [
+              ...rootKeys.flatMap((k) => nerve(k).course!.runs.map(goesOn)),
+              ...nerve("last_sacral_roots").course!.runs,
+              ...(["right", "left"] as const).flatMap(
+                (s) => nerve.laid[`${s}_sacral_roots`]!.runs,
+              ),
+            ],
+          },
+        },
+        {
+          ...femoralPair,
+          course: {
+            after: femoralPair.course!.after,
+            runs: [
+              ...(["right", "left"] as const).flatMap(
+                (s) => nerve.laid[`${s}_femoral_roots`]!.runs,
+              ),
+              ...femoralPair.course!.runs,
+            ],
+          },
+        },
+        both("sciatic_nerve", "Sciatic nerve", [
+          "l4_root",
+          "l5_root",
+          "s1_root",
+          "s2_root",
+          "s3_root",
+          "sciatic_nerve",
+        ]),
+        both("tibial_nerve", "Tibial nerve"),
+        both("common_fibular_nerve", "Common fibular (peroneal) nerve", [
+          "common_fibular_nerve",
+          "deep_fibular_nerve",
+          "superficial_fibular_nerve",
+        ]),
+        {
+          key: "body",
+          name: "Body",
+          system: "context",
+          behind: true,
+          elements: ["FJ2810"],
+          fma: ["FMA7163"],
+        },
+      ],
+      lacks: [
+        "the nerves between the ribs, and the smaller branches",
+        "where the first lumbar nerve goes on to the groin, and the last sacral nerves in the pelvis",
+        "the nerves of the skin",
+        "the median and ulnar nerves' branches in the hand (arm_nerves draws them)",
+        "the left arm's own nerves: they are the right's, mirrored",
+      ],
+    },
+    cranial_nerves: {
+      title:
+        "The twelve pairs of cranial nerves at the base of the brain, from below",
+      view: "bottom",
+      width: 1400,
+      regions: regions("head"),
+      systems: ["nervous"],
+      clip: {
+        parts: ["olfactory_nerve", "trigeminal_nerve", "accessory_nerve"],
+        margin: 9,
+      },
+      parts: [
+        nerve("olfactory_nerve"),
+        of("optic_nerve", "Optic nerve (II), for sight", "nerve", [
+          "left optic nerve",
+          "right optic nerve",
+          "optic chiasm",
+        ]),
+        nerve("oculomotor_nerve"),
+        of(
+          "trochlear_nerve",
+          "Trochlear nerve (IV), which turns the eye down",
+          "nerve",
+          ["left trochlear nerve", "right trochlear nerve"],
+        ),
+        ...[
+          "trigeminal_nerve",
+          "abducens_nerve",
+          "facial_nerve",
+          "vestibulocochlear_nerve",
+          "glossopharyngeal_nerve",
+          "vagus_nerve",
+          "accessory_nerve",
+          "hypoglossal_nerve",
+        ].map((k) => nerve(k)),
+        of("pituitary_gland", "Pituitary gland", "gland", ["pituitary gland"]),
+        of("pons", "Pons", "brainstem", ["pons"]),
+        of("medulla_oblongata", "Medulla", "brainstem", ["medulla oblongata"]),
+        of("cerebellum", "Cerebellum", "cerebellum", ["cerebellum"]),
+        of("frontal_lobes", "Frontal lobes", "frontal", brain("frontal lobe")),
+        of(
+          "temporal_lobes",
+          "Temporal lobes",
+          "temporal",
+          brain("temporal lobe"),
+        ),
+      ],
+      lacks: [
+        "the nerves past the skull: each is drawn to the opening it leaves by",
+        "the skull itself, and the arteries between the nerves",
+        "the small roots each nerve gathers from",
+      ],
+    },
     sciatic_nerve: {
       title:
         "The right sciatic nerve, from under the piriformis to its division behind the knee, from behind",

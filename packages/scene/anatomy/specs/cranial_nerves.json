@@ -1,0 +1,654 @@
+{
+  "title": "The twelve pairs of cranial nerves at the base of the brain, from below",
+  "view": "bottom",
+  "width": 1400,
+  "regions": ["head"],
+  "systems": ["nervous"],
+  "clip": {
+    "parts": ["olfactory_nerve", "trigeminal_nerve", "accessory_nerve"],
+    "margin": 9
+  },
+  "parts": [
+    {
+      "key": "olfactory_nerve",
+      "name": "Olfactory nerve (I), for smell",
+      "system": "nerve",
+      "fma": ["FMA46787"],
+      "course": {
+        "after": [
+          "https://teachmeanatomy.info/head/cranial-nerves/summary/",
+          "https://en.wikipedia.org/wiki/Cranial_nerves"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "from under the frontal lobe, in front of the optic chiasm",
+                "at": [-9.7, -114, 1547]
+              },
+              {
+                "is": "forward along the frontal lobe's underside",
+                "at": [-7.7, -130, 1546]
+              },
+              {
+                "is": "to its bulb, over the sieve of bone in the nose's roof",
+                "at": [-5.2, -148, 1541]
+              }
+            ],
+            "width": 2,
+            "end": 4
+          },
+          {
+            "through": [
+              {
+                "is": "from under the frontal lobe, in front of the optic chiasm",
+                "at": [8.3, -114, 1547]
+              },
+              {
+                "is": "forward along the frontal lobe's underside",
+                "at": [6.3, -130, 1546]
+              },
+              {
+                "is": "to its bulb, over the sieve of bone in the nose's roof",
+                "at": [3.8, -148, 1541]
+              }
+            ],
+            "width": 2,
+            "end": 4
+          }
+        ]
+      }
+    },
+    {
+      "key": "optic_nerve",
+      "name": "Optic nerve (II), for sight",
+      "system": "nerve",
+      "elements": ["FJ1313", "FJ1772", "FJ1364", "FJ1819", "FJ1771", "FJ1818"],
+      "fma": ["FMA50878", "FMA50875", "FMA62045"]
+    },
+    {
+      "key": "oculomotor_nerve",
+      "name": "Oculomotor nerve (III), which moves the eye and lifts the lid",
+      "system": "nerve",
+      "fma": ["FMA50864"],
+      "course": {
+        "after": [
+          "https://teachmeanatomy.info/head/cranial-nerves/summary/",
+          "https://en.wikipedia.org/wiki/Cranial_nerves"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "from between the midbrain's two stalks",
+                "at": [-4.7, -92, 1531]
+              },
+              {
+                "is": "forward beside the pituitary gland",
+                "at": [-16.2, -108, 1527]
+              },
+              {
+                "is": "toward the superior orbital fissure, the way to the eye",
+                "at": [-17.2, -118, 1526]
+              }
+            ],
+            "width": 2.4
+          },
+          {
+            "through": [
+              {
+                "is": "from between the midbrain's two stalks",
+                "at": [3.3, -92, 1531]
+              },
+              {
+                "is": "forward beside the pituitary gland",
+                "at": [14.8, -108, 1527]
+              },
+              {
+                "is": "toward the superior orbital fissure, the way to the eye",
+                "at": [15.8, -118, 1526]
+              }
+            ],
+            "width": 2.4
+          }
+        ]
+      }
+    },
+    {
+      "key": "trochlear_nerve",
+      "name": "Trochlear nerve (IV), which turns the eye down",
+      "system": "nerve",
+      "elements": ["FJ1330", "FJ1381"],
+      "fma": ["FMA50882", "FMA50881"]
+    },
+    {
+      "key": "trigeminal_nerve",
+      "name": "Trigeminal nerve (V), for the face's feeling and chewing",
+      "system": "nerve",
+      "fma": ["FMA50866"],
+      "course": {
+        "after": [
+          "https://teachmeanatomy.info/head/cranial-nerves/summary/",
+          "https://en.wikipedia.org/wiki/Cranial_nerves"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "from the side of the pons",
+                "at": [-20.7, -80, 1517]
+              },
+              {
+                "is": "over the tip of the temporal bone's ridge, where it parts in three",
+                "at": [-20.3, -93.5, 1518]
+              }
+            ],
+            "width": 5
+          },
+          {
+            "through": [
+              {
+                "is": "over the tip of the temporal bone's ridge, where it parts in three",
+                "at": [-20.3, -93.5, 1518]
+              },
+              {
+                "is": "toward the superior orbital fissure, the way to the eye",
+                "at": [-20.5, -109.8, 1526.5]
+              }
+            ],
+            "width": 2.4
+          },
+          {
+            "through": [
+              {
+                "is": "over the tip of the temporal bone's ridge, where it parts in three",
+                "at": [-20.3, -93.5, 1518]
+              },
+              {
+                "is": "toward the foramen rotundum, for the upper jaw",
+                "at": [-18.2, -112, 1519]
+              }
+            ],
+            "width": 2.6
+          },
+          {
+            "through": [
+              {
+                "is": "over the tip of the temporal bone's ridge, where it parts in three",
+                "at": [-20.3, -93.5, 1518]
+              },
+              {
+                "is": "toward the foramen ovale, for the lower jaw",
+                "at": [-24.7, -100.5, 1509]
+              }
+            ],
+            "width": 3
+          },
+          {
+            "through": [
+              {
+                "is": "from the side of the pons",
+                "at": [19.3, -80, 1517]
+              },
+              {
+                "is": "over the tip of the temporal bone's ridge, where it parts in three",
+                "at": [19, -93.5, 1518]
+              }
+            ],
+            "width": 5
+          },
+          {
+            "through": [
+              {
+                "is": "over the tip of the temporal bone's ridge, where it parts in three",
+                "at": [19, -93.5, 1518]
+              },
+              {
+                "is": "toward the superior orbital fissure, the way to the eye",
+                "at": [19.2, -109.8, 1526.5]
+              }
+            ],
+            "width": 2.4
+          },
+          {
+            "through": [
+              {
+                "is": "over the tip of the temporal bone's ridge, where it parts in three",
+                "at": [19, -93.5, 1518]
+              },
+              {
+                "is": "toward the foramen rotundum, for the upper jaw",
+                "at": [16.8, -112, 1519]
+              }
+            ],
+            "width": 2.6
+          },
+          {
+            "through": [
+              {
+                "is": "over the tip of the temporal bone's ridge, where it parts in three",
+                "at": [19, -93.5, 1518]
+              },
+              {
+                "is": "toward the foramen ovale, for the lower jaw",
+                "at": [23.3, -100.5, 1509]
+              }
+            ],
+            "width": 3
+          }
+        ]
+      }
+    },
+    {
+      "key": "abducens_nerve",
+      "name": "Abducens nerve (VI), which turns the eye out",
+      "system": "nerve",
+      "fma": ["FMA50867"],
+      "course": {
+        "after": [
+          "https://teachmeanatomy.info/head/cranial-nerves/summary/",
+          "https://en.wikipedia.org/wiki/Cranial_nerves"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "from between the pons and the medulla",
+                "at": [-6.7, -81.4, 1503]
+              },
+              {
+                "is": "up beside the slope of bone before the pons",
+                "at": [-11.7, -86, 1508]
+              },
+              {
+                "is": "over the tip of the temporal bone's ridge",
+                "at": [-15.2, -95, 1515.5]
+              },
+              {
+                "is": "forward beside the pituitary gland",
+                "at": [-17.7, -106, 1521]
+              },
+              {
+                "is": "toward the superior orbital fissure, the way to the eye",
+                "at": [-17.2, -117, 1525]
+              }
+            ],
+            "width": 1.6
+          },
+          {
+            "through": [
+              {
+                "is": "from between the pons and the medulla",
+                "at": [5.3, -81.4, 1503]
+              },
+              {
+                "is": "up beside the slope of bone before the pons",
+                "at": [10.3, -86, 1508]
+              },
+              {
+                "is": "over the tip of the temporal bone's ridge",
+                "at": [13.8, -95, 1515.5]
+              },
+              {
+                "is": "forward beside the pituitary gland",
+                "at": [16.3, -106, 1521]
+              },
+              {
+                "is": "toward the superior orbital fissure, the way to the eye",
+                "at": [15.8, -117, 1525]
+              }
+            ],
+            "width": 1.6
+          }
+        ]
+      }
+    },
+    {
+      "key": "facial_nerve",
+      "name": "Facial nerve (VII), which moves the face",
+      "system": "nerve",
+      "fma": ["FMA50868"],
+      "course": {
+        "after": [
+          "https://teachmeanatomy.info/head/cranial-nerves/summary/",
+          "https://en.wikipedia.org/wiki/Cranial_nerves"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "from the corner between the pons, the medulla and the cerebellum",
+                "at": [-11.6, -73, 1504.5]
+              },
+              {
+                "is": "toward the internal acoustic meatus, in the temporal bone",
+                "at": [-23.2, -78.5, 1508]
+              }
+            ],
+            "width": 2
+          },
+          {
+            "through": [
+              {
+                "is": "from the corner between the pons, the medulla and the cerebellum",
+                "at": [10.3, -73, 1504.5]
+              },
+              {
+                "is": "toward the internal acoustic meatus, in the temporal bone",
+                "at": [21.8, -78.5, 1508]
+              }
+            ],
+            "width": 2
+          }
+        ]
+      }
+    },
+    {
+      "key": "vestibulocochlear_nerve",
+      "name": "Vestibulocochlear nerve (VIII), for hearing and balance",
+      "system": "nerve",
+      "fma": ["FMA50869"],
+      "course": {
+        "after": [
+          "https://teachmeanatomy.info/head/cranial-nerves/summary/",
+          "https://en.wikipedia.org/wiki/Cranial_nerves"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "from the same corner, just outside the facial nerve",
+                "at": [-13.7, -70, 1504]
+              },
+              {
+                "is": "toward the internal acoustic meatus, in the temporal bone",
+                "at": [-23.2, -75.5, 1508]
+              }
+            ],
+            "width": 2.6
+          },
+          {
+            "through": [
+              {
+                "is": "from the same corner, just outside the facial nerve",
+                "at": [12.4, -70, 1504]
+              },
+              {
+                "is": "toward the internal acoustic meatus, in the temporal bone",
+                "at": [21.8, -75.5, 1508]
+              }
+            ],
+            "width": 2.6
+          }
+        ]
+      }
+    },
+    {
+      "key": "glossopharyngeal_nerve",
+      "name": "Glossopharyngeal nerve (IX), for the throat and taste",
+      "system": "nerve",
+      "fma": ["FMA50870"],
+      "course": {
+        "after": [
+          "https://teachmeanatomy.info/head/cranial-nerves/summary/",
+          "https://en.wikipedia.org/wiki/Cranial_nerves"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "from the side of the medulla, behind the olive",
+                "at": [-12.6, -70, 1499.5]
+              },
+              {
+                "is": "out through the jugular foramen",
+                "at": [-31.4, -76, 1497]
+              }
+            ],
+            "width": 1.8
+          },
+          {
+            "through": [
+              {
+                "is": "from the side of the medulla, behind the olive",
+                "at": [11.3, -70, 1499.5]
+              },
+              {
+                "is": "out through the jugular foramen",
+                "at": [29.9, -76, 1497]
+              }
+            ],
+            "width": 1.8
+          }
+        ]
+      }
+    },
+    {
+      "key": "vagus_nerve",
+      "name": "Vagus nerve (X), to the throat, heart, lungs and gut",
+      "system": "nerve",
+      "fma": ["FMA5731"],
+      "course": {
+        "after": [
+          "https://teachmeanatomy.info/head/cranial-nerves/summary/",
+          "https://en.wikipedia.org/wiki/Cranial_nerves"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "from the side of the medulla, behind the olive",
+                "at": [-11.5, -68, 1495.5]
+              },
+              {
+                "is": "over the edge of the skull's great opening",
+                "at": [-19.7, -70, 1500.5]
+              },
+              {
+                "is": "out through the jugular foramen",
+                "at": [-31.4, -73.5, 1497]
+              }
+            ],
+            "width": 2.4
+          },
+          {
+            "through": [
+              {
+                "is": "from the side of the medulla, behind the olive",
+                "at": [10.2, -68, 1495.5]
+              },
+              {
+                "is": "over the edge of the skull's great opening",
+                "at": [18.3, -70, 1500.5]
+              },
+              {
+                "is": "out through the jugular foramen",
+                "at": [29.9, -73.5, 1497]
+              }
+            ],
+            "width": 2.4
+          }
+        ]
+      }
+    },
+    {
+      "key": "accessory_nerve",
+      "name": "Accessory nerve (XI), which turns the head and lifts the shoulder",
+      "system": "nerve",
+      "fma": ["FMA6720"],
+      "course": {
+        "after": [
+          "https://teachmeanatomy.info/head/cranial-nerves/summary/",
+          "https://en.wikipedia.org/wiki/Cranial_nerves"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "from the upper end of the spinal cord",
+                "at": [-12.7, -60, 1468]
+              },
+              {
+                "is": "up beside the medulla, into the skull",
+                "at": [-13.7, -63, 1487]
+              },
+              {
+                "is": "over the edge of the skull's great opening",
+                "at": [-19.7, -67, 1501]
+              },
+              {
+                "is": "out through the jugular foramen",
+                "at": [-31.4, -71, 1497]
+              }
+            ],
+            "width": 1.8
+          },
+          {
+            "through": [
+              {
+                "is": "from the upper end of the spinal cord",
+                "at": [11.3, -60, 1468]
+              },
+              {
+                "is": "up beside the medulla, into the skull",
+                "at": [12.3, -63, 1487]
+              },
+              {
+                "is": "over the edge of the skull's great opening",
+                "at": [18.3, -67, 1501]
+              },
+              {
+                "is": "out through the jugular foramen",
+                "at": [29.9, -71, 1497]
+              }
+            ],
+            "width": 1.8
+          }
+        ]
+      }
+    },
+    {
+      "key": "hypoglossal_nerve",
+      "name": "Hypoglossal nerve (XII), which moves the tongue",
+      "system": "nerve",
+      "fma": ["FMA50871"],
+      "course": {
+        "after": [
+          "https://teachmeanatomy.info/head/cranial-nerves/summary/",
+          "https://en.wikipedia.org/wiki/Cranial_nerves"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "from the front of the medulla, inside the olive",
+                "at": [-7.7, -76.1, 1492]
+              },
+              {
+                "is": "toward the hypoglossal canal, in the edge of the skull's great opening",
+                "at": [-12.2, -74, 1491]
+              }
+            ],
+            "width": 1.8
+          },
+          {
+            "through": [
+              {
+                "is": "from the front of the medulla, inside the olive",
+                "at": [6.3, -76.1, 1492]
+              },
+              {
+                "is": "toward the hypoglossal canal, in the edge of the skull's great opening",
+                "at": [10.8, -74, 1491]
+              }
+            ],
+            "width": 1.8
+          }
+        ]
+      }
+    },
+    {
+      "key": "pituitary_gland",
+      "name": "Pituitary gland",
+      "system": "gland",
+      "elements": ["FJ1796"],
+      "fma": ["FMA13889"]
+    },
+    {
+      "key": "pons",
+      "name": "Pons",
+      "system": "brainstem",
+      "elements": ["FJ1775", "FJ1822"],
+      "fma": ["FMA67943"]
+    },
+    {
+      "key": "medulla_oblongata",
+      "name": "Medulla",
+      "system": "brainstem",
+      "elements": ["FJ1769", "FJ1831"],
+      "fma": ["FMA62004"]
+    },
+    {
+      "key": "cerebellum",
+      "name": "Cerebellum",
+      "system": "cerebellum",
+      "elements": ["FJ1781", "FJ1830"],
+      "fma": ["FMA67944"]
+    },
+    {
+      "key": "frontal_lobes",
+      "name": "Frontal lobes",
+      "system": "frontal",
+      "elements": [
+        "FJ1744",
+        "FJ1745",
+        "FJ1787",
+        "FJ1788",
+        "FJ1800",
+        "FJ1801",
+        "FJ1833",
+        "FJ1834"
+      ],
+      "fma": [
+        "FMA72658",
+        "FMA72657",
+        "FMA72656",
+        "FMA72655",
+        "FMA72662",
+        "FMA72661",
+        "FMA72654",
+        "FMA72653"
+      ]
+    },
+    {
+      "key": "temporal_lobes",
+      "name": "Temporal lobes",
+      "system": "temporal",
+      "elements": [
+        "FJ1746",
+        "FJ1747",
+        "FJ1783",
+        "FJ1784",
+        "FJ1785",
+        "FJ1786",
+        "FJ1789",
+        "FJ1790"
+      ],
+      "fma": [
+        "FMA72688",
+        "FMA72687",
+        "FMA72690",
+        "FMA72689",
+        "FMA72706",
+        "FMA72705",
+        "FMA72686",
+        "FMA72685"
+      ]
+    }
+  ],
+  "lacks": [
+    "the nerves past the skull: each is drawn to the opening it leaves by",
+    "the skull itself, and the arteries between the nerves",
+    "the small roots each nerve gathers from"
+  ]
+}

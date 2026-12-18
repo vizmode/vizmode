@@ -445,7 +445,7 @@ function heart(of: Draw): Figure[] {
         cut: { parts: walls.map((p) => p.key), at: 0 },
         parts: walls,
         lacks: [
-          "the sinoatrial and atrioventricular nodes and the rest of the conduction system",
+          "the conduction system, with the sinoatrial and atrioventricular nodes (heart_conduction draws it)",
           "the wall between the atria, which the model has in theirs",
           "the aortic and pulmonary valves, which the cut passes by (heart_valves draws all four)",
           "the great vessels",

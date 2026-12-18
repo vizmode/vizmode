@@ -1,0 +1,219 @@
+{
+  "title": "The outer ankle's ligaments, the ones a sprain tears, from the outer side",
+  "view": "right",
+  "width": 1000,
+  "regions": ["lower limb"],
+  "systems": ["skeletal"],
+  "clip": {
+    "parts": [
+      "anterior_talofibular_ligament",
+      "calcaneofibular_ligament",
+      "talus",
+      "calcaneus"
+    ],
+    "margin": 12,
+    "clear": ["bottom"]
+  },
+  "parts": [
+    {
+      "key": "anterior_talofibular_ligament",
+      "name": "Anterior talofibular ligament, the one most sprains tear",
+      "system": "ligament",
+      "fma": ["FMA44085"],
+      "course": {
+        "after": [
+          "https://teachmeanatomy.info/lower-limb/joints/ankle-joint/",
+          "https://pmc.ncbi.nlm.nih.gov/articles/PMC10924277/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "from the front edge of the fibula's lower end",
+                "at": [-102.6, -68, -13.5],
+                "edges": [
+                  [-101.3, -67.3, -16.9],
+                  [-103.5, -68.3, -9.8]
+                ]
+              },
+              {
+                "is": "from the front edge of the fibula's lower end, along the bone",
+                "at": [-101, -70.4, -13.2],
+                "edges": [
+                  [-99.5, -69.5, -16.5],
+                  [-102.1, -71.2, -9.8]
+                ]
+              },
+              {
+                "is": "from the front edge of the fibula's lower end, along the bone",
+                "at": [-98.9, -72.5, -12.8],
+                "edges": [
+                  [-97.2, -71.2, -15.9],
+                  [-100.2, -73, -9.4]
+                ]
+              },
+              {
+                "is": "to the talus's neck, in front of its joint with the fibula, along the bone",
+                "at": [-85.1, -86.9, -12.3],
+                "edges": [
+                  [-84.9, -86.5, -9.2],
+                  [-83.7, -87.3, -15.6]
+                ]
+              },
+              {
+                "is": "to the talus's neck, in front of its joint with the fibula, along the bone",
+                "at": [-86.3, -89.7, -12.2],
+                "edges": [
+                  [-85.8, -89.8, -8.7],
+                  [-85.3, -90.2, -15.5]
+                ]
+              },
+              {
+                "is": "to the talus's neck, in front of its joint with the fibula",
+                "at": [-87.6, -92.4, -12.3],
+                "edges": [
+                  [-86.9, -92.6, -8.9],
+                  [-86.9, -93, -15.5]
+                ]
+              }
+            ],
+            "width": 7.5,
+            "flat": 0.28,
+            "band": true
+          }
+        ]
+      }
+    },
+    {
+      "key": "calcaneofibular_ligament",
+      "name": "Calcaneofibular ligament",
+      "system": "ligament",
+      "fma": ["FMA44090"],
+      "course": {
+        "after": [
+          "https://teachmeanatomy.info/lower-limb/joints/ankle-joint/",
+          "https://pmc.ncbi.nlm.nih.gov/articles/PMC10924277/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "from the front of the fibula's tip",
+                "at": [-102.8, -60.5, -19.4],
+                "edges": [
+                  [-103.3, -58, -18.6],
+                  [-102, -63.1, -20.2]
+                ]
+              },
+              {
+                "is": "from the front of the fibula's tip, along the bone",
+                "at": [-101.7, -59.6, -21.8],
+                "edges": [
+                  [-102.4, -57, -21],
+                  [-100.7, -62.1, -22.4]
+                ]
+              },
+              {
+                "is": "from the front of the fibula's tip, along the bone",
+                "at": [-100.1, -58.4, -24.1],
+                "edges": [
+                  [-100.7, -56, -23.5],
+                  [-98.6, -60.6, -23.9]
+                ]
+              },
+              {
+                "is": "down and back to the side of the heel bone, along the bone",
+                "at": [-85, -49, -43],
+                "edges": [
+                  [-86.3, -50.7, -44.7],
+                  [-83.6, -47.5, -41.3]
+                ]
+              },
+              {
+                "is": "down and back to the side of the heel bone, along the bone",
+                "at": [-84.5, -48.1, -44.1],
+                "edges": [
+                  [-85.5, -50, -45.7],
+                  [-83.1, -46.6, -42.5]
+                ]
+              },
+              {
+                "is": "down and back to the side of the heel bone",
+                "at": [-83.2, -46.7, -46.4],
+                "edges": [
+                  [-84, -48.8, -48.1],
+                  [-82, -44.9, -44.8]
+                ]
+              }
+            ],
+            "width": 5.5,
+            "flat": 0.28,
+            "band": true
+          }
+        ]
+      }
+    },
+    {
+      "key": "tibia",
+      "name": "Shin bone (tibia)",
+      "system": "bone",
+      "elements": ["FJ3387"],
+      "fma": ["FMA24477"]
+    },
+    {
+      "key": "fibula",
+      "name": "Fibula",
+      "system": "bone",
+      "elements": ["FJ3366"],
+      "fma": ["FMA24480"]
+    },
+    {
+      "key": "talus",
+      "name": "Talus",
+      "system": "bone",
+      "elements": ["FJ3385"],
+      "fma": ["FMA24482"]
+    },
+    {
+      "key": "calcaneus",
+      "name": "Heel bone (calcaneus)",
+      "system": "bone",
+      "elements": ["FJ3360"],
+      "fma": ["FMA24497"]
+    },
+    {
+      "key": "foot_bones",
+      "name": "The rest of the foot's bones",
+      "system": "context",
+      "elements": [
+        "FJ3308",
+        "FJ3351",
+        "FJ3353",
+        "FJ3355",
+        "FJ3357",
+        "FJ3359",
+        "FJ3364",
+        "FJ3370",
+        "FJ3373",
+        "FJ3377"
+      ],
+      "fma": [
+        "FMA24500",
+        "FMA24507",
+        "FMA24509",
+        "FMA24511",
+        "FMA24513",
+        "FMA24515",
+        "FMA24528",
+        "FMA24523",
+        "FMA24525",
+        "FMA24521"
+      ]
+    }
+  ],
+  "lacks": [
+    "the third ligament of the outer side (posterior talofibular), which the fibula hides from here",
+    "the ligaments between the shin bone and the fibula, and the inner side's",
+    "the tendons that pass behind the fibula"
+  ]
+}

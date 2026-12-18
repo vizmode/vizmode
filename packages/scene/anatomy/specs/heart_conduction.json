@@ -1,0 +1,357 @@
+{
+  "title": "The heart's electrical conduction system, on the heart cut from top to tip",
+  "view": "front",
+  "width": 1200,
+  "regions": ["thorax"],
+  "systems": ["cardiovascular"],
+  "clip": {
+    "parts": ["ventricles", "left_atrium", "right_atrium"],
+    "margin": 14
+  },
+  "section": {
+    "through": ["mitral_valve", "tricuspid_valve", "ventricles"]
+  },
+  "cut": {
+    "parts": [
+      "ventricles",
+      "left_atrium",
+      "right_atrium",
+      "mitral_valve",
+      "tricuspid_valve"
+    ],
+    "at": 0
+  },
+  "parts": [
+    {
+      "key": "sinoatrial_node",
+      "name": "Sinoatrial node, the heart's pacemaker",
+      "system": "nerve",
+      "fma": ["FMA9477"],
+      "course": {
+        "after": [
+          "https://teachmeanatomy.info/thorax/organs/heart/conducting-system/",
+          "https://my.clevelandclinic.org/health/body/21648-heart-conduction-system",
+          "https://www.vhlab.umn.edu/atlas/conduction-system-tutorial/overview-of-cardiac-conduction.shtml"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "where the superior vena cava enters the right atrium, at its outer side",
+                "at": [-28.9, -114.4, 1273.8]
+              },
+              {
+                "is": "down the ridge inside the right atrium's outer wall",
+                "at": [-29.9, -114.5, 1266.8]
+              },
+              {
+                "is": "its tail, on the same ridge",
+                "at": [-30.9, -114, 1259.8]
+              }
+            ],
+            "width": 4.5,
+            "end": 2.5
+          }
+        ]
+      },
+      "bare": true
+    },
+    {
+      "key": "atrioventricular_node",
+      "name": "Atrioventricular node, which holds the beat a moment",
+      "system": "nerve",
+      "fma": ["FMA9478"],
+      "course": {
+        "after": [
+          "https://teachmeanatomy.info/thorax/organs/heart/conducting-system/",
+          "https://my.clevelandclinic.org/health/body/21648-heart-conduction-system",
+          "https://www.vhlab.umn.edu/atlas/conduction-system-tutorial/overview-of-cardiac-conduction.shtml"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "beside the opening of the coronary sinus",
+                "at": [-4.7, -112.6, 1214.2]
+              },
+              {
+                "is": "in the floor of the right atrium, between the coronary sinus's opening and the tricuspid valve's septal leaflet",
+                "at": [-8, -117.6, 1215.7]
+              },
+              {
+                "is": "through the fibrous wall between the atria and the ventricles",
+                "at": [2.2, -122.2, 1221.2]
+              }
+            ],
+            "width": 4.5,
+            "end": 3
+          }
+        ]
+      },
+      "bare": true
+    },
+    {
+      "key": "atrioventricular_bundle",
+      "name": "Bundle of His",
+      "system": "nerve",
+      "fma": ["FMA9484"],
+      "course": {
+        "after": [
+          "https://teachmeanatomy.info/thorax/organs/heart/conducting-system/",
+          "https://my.clevelandclinic.org/health/body/21648-heart-conduction-system",
+          "https://www.vhlab.umn.edu/atlas/conduction-system-tutorial/overview-of-cardiac-conduction.shtml"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "through the fibrous wall between the atria and the ventricles",
+                "at": [2.2, -122.2, 1221.2]
+              },
+              {
+                "is": "on the crest of the wall between the ventricles, where it divides",
+                "at": [17.5, -129, 1229.5]
+              }
+            ],
+            "width": 3
+          }
+        ]
+      },
+      "bare": true
+    },
+    {
+      "key": "right_bundle_branch",
+      "name": "Right bundle branch",
+      "system": "nerve",
+      "fma": ["FMA9486"],
+      "course": {
+        "after": [
+          "https://teachmeanatomy.info/thorax/organs/heart/conducting-system/",
+          "https://my.clevelandclinic.org/health/body/21648-heart-conduction-system",
+          "https://www.vhlab.umn.edu/atlas/conduction-system-tutorial/overview-of-cardiac-conduction.shtml"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "on the crest of the wall between the ventricles, where it divides",
+                "at": [17.5, -129, 1229.5]
+              },
+              {
+                "is": "down the right side of the wall between the ventricles",
+                "at": [25.1, -137, 1215]
+              },
+              {
+                "is": "down the right side of the wall between the ventricles",
+                "at": [37.1, -147, 1202]
+              },
+              {
+                "is": "to the foot of the right ventricle's front papillary muscle",
+                "at": [29.6, -165.9, 1184.8]
+              }
+            ],
+            "width": 2,
+            "end": 1.6
+          }
+        ]
+      },
+      "bare": true
+    },
+    {
+      "key": "left_bundle_branch",
+      "name": "Left bundle branch",
+      "system": "nerve",
+      "fma": ["FMA9487"],
+      "course": {
+        "after": [
+          "https://teachmeanatomy.info/thorax/organs/heart/conducting-system/",
+          "https://my.clevelandclinic.org/health/body/21648-heart-conduction-system",
+          "https://www.vhlab.umn.edu/atlas/conduction-system-tutorial/overview-of-cardiac-conduction.shtml"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "on the crest of the wall between the ventricles, where it divides",
+                "at": [17.5, -129, 1229.5]
+              },
+              {
+                "is": "down the left side of the wall between the ventricles",
+                "at": [30, -134, 1219]
+              },
+              {
+                "is": "down the left side of the wall between the ventricles, where it divides",
+                "at": [38.9, -143, 1211]
+              }
+            ],
+            "width": 2.6
+          },
+          {
+            "through": [
+              {
+                "is": "down the left side of the wall between the ventricles, where it divides",
+                "at": [38.9, -143, 1211]
+              },
+              {
+                "is": "its front branch, toward the tip",
+                "at": [54.8, -155, 1196]
+              }
+            ],
+            "width": 1.8,
+            "end": 1.6
+          },
+          {
+            "through": [
+              {
+                "is": "down the left side of the wall between the ventricles, where it divides",
+                "at": [38.9, -143, 1211]
+              },
+              {
+                "is": "its back branch, toward the tip",
+                "at": [33, -128, 1199]
+              }
+            ],
+            "width": 1.8,
+            "end": 1.6
+          }
+        ]
+      },
+      "bare": true
+    },
+    {
+      "key": "purkinje_fibers",
+      "name": "Purkinje fibers",
+      "system": "nerve",
+      "fma": ["FMA9492"],
+      "course": {
+        "after": [
+          "https://teachmeanatomy.info/thorax/organs/heart/conducting-system/",
+          "https://my.clevelandclinic.org/health/body/21648-heart-conduction-system",
+          "https://www.vhlab.umn.edu/atlas/conduction-system-tutorial/overview-of-cardiac-conduction.shtml"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "to the foot of the right ventricle's front papillary muscle",
+                "at": [29.6, -165.9, 1184.8]
+              },
+              {
+                "is": "up the outer wall of the right ventricle, under its lining",
+                "at": [-8.1, -150, 1197]
+              },
+              {
+                "is": "up the outer wall of the right ventricle, under its lining",
+                "at": [-18.2, -145, 1209]
+              },
+              {
+                "is": "up the outer wall of the right ventricle, under its lining",
+                "at": [-16.9, -142, 1220]
+              }
+            ],
+            "width": 1.6,
+            "end": 1
+          },
+          {
+            "through": [
+              {
+                "is": "its front branch, toward the tip",
+                "at": [54.8, -155, 1196]
+              },
+              {
+                "is": "round the tip of the left ventricle, under its lining",
+                "at": [63.5, -151.2, 1189.6]
+              },
+              {
+                "is": "up the outer wall of the left ventricle, under its lining",
+                "at": [70.1, -145, 1201]
+              },
+              {
+                "is": "up the outer wall of the left ventricle, under its lining",
+                "at": [70.3, -135, 1212]
+              },
+              {
+                "is": "up the outer wall of the left ventricle, under its lining",
+                "at": [67.6, -128, 1222]
+              }
+            ],
+            "width": 1.6,
+            "end": 1
+          },
+          {
+            "through": [
+              {
+                "is": "its back branch, toward the tip",
+                "at": [33, -128, 1199]
+              },
+              {
+                "is": "across the floor of the left ventricle, under its lining",
+                "at": [48, -122, 1183.3]
+              },
+              {
+                "is": "up the outer wall of the left ventricle, under its lining",
+                "at": [65.1, -116, 1198]
+              },
+              {
+                "is": "up the outer wall of the left ventricle, under its lining",
+                "at": [63.7, -110, 1212]
+              }
+            ],
+            "width": 1.6,
+            "end": 1
+          }
+        ]
+      },
+      "bare": true
+    },
+    {
+      "key": "ventricles",
+      "name": "Ventricles",
+      "system": "heart",
+      "elements": ["FJ2428"],
+      "fma": ["FMA13884"]
+    },
+    {
+      "key": "left_atrium",
+      "name": "Left atrium",
+      "system": "heart",
+      "elements": ["FJ2438"],
+      "fma": ["FMA9531"]
+    },
+    {
+      "key": "right_atrium",
+      "name": "Right atrium",
+      "system": "heart",
+      "elements": ["FJ2439"],
+      "fma": ["FMA9457"]
+    },
+    {
+      "key": "whole_heart",
+      "name": "The heart's outline before the cut",
+      "system": "context",
+      "elements": ["FJ2428", "FJ2438", "FJ2439", "FJ3645"],
+      "fma": ["FMA13884", "FMA9531", "FMA9457", "FMA4720"],
+      "behind": true
+    },
+    {
+      "key": "mitral_valve",
+      "name": "Mitral valve",
+      "system": "valve",
+      "elements": ["FJ2420", "FJ2432"],
+      "fma": ["FMA7242", "FMA7243"]
+    },
+    {
+      "key": "tricuspid_valve",
+      "name": "Tricuspid valve",
+      "system": "valve",
+      "elements": ["FJ2421", "FJ2433", "FJ2436"],
+      "fma": ["FMA7238", "FMA7239", "FMA7240"]
+    }
+  ],
+  "lacks": [
+    "the wall over each part of it, taken away",
+    "the way from the first node to the second, which is the atrium's own muscle",
+    "most of the Purkinje fibers, which spread all over the ventricles' lining",
+    "the papillary muscles, the aortic and pulmonary valves and the great vessels"
+  ]
+}

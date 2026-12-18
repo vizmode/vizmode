@@ -1,7 +1,8 @@
 /**
- * A structure laid by landmark (scripts/body/nerves.ts): a nerve no
- * source has a mesh for, drawn as a tube along a smooth course through
- * named points of the meshes around it, as anatomy texts describe it.
+ * A structure laid by landmark (scripts/body/nerves.ts and laid.ts): a
+ * nerve, a vessel or a ligament no source has a mesh for, drawn as a tube
+ * along a smooth course through named points of the meshes around it, as
+ * anatomy texts describe it.
  *
  * A spec holds the points it was laid through, each with the words for
  * the landmark it is and what the texts say it lies behind, in front of
@@ -37,6 +38,11 @@ export interface Landmark {
    * point straight behind that muscle.
    */
   readonly lies?: { readonly [W in Where]?: readonly string[] };
+  /**
+   * Where a band's two edges lie there, on the bone's own surface, so
+   * that the band lies on it too and bends as it does.
+   */
+  readonly edges?: readonly [V, V];
 }
 
 /** One run of a course, from its first landmark to its last. */
@@ -47,12 +53,24 @@ export interface CourseRun {
   readonly end?: number;
   /** How thick, as a share of its width; 1, round, unless said. */
   readonly flat?: number;
+  /** The way its width lies, for a flat one: across the body unless said. */
+  readonly across?: V;
+  /**
+   * A ligament or a fascia, not a nerve or a vessel: where it fastens it
+   * spreads and thins onto the bone (`tubeOf`).
+   */
+  readonly band?: true;
+  /**
+   * The bones it runs inside of, in a canal of theirs the source has
+   * filled in, as its sacrum's is below the first segment.
+   */
+  readonly inside?: readonly string[];
 }
 
 /**
  * How a run meets the others at one of its ends, found as a figure is
  * drawn (`joined`), so a spec never holds it. An end that meets nothing
- * drawn is a clean cut.
+ * drawn goes on past the picture or stops in it (`stopped`).
  */
 export interface Meeting {
   /** The way it leaves the point they meet at. */
@@ -64,12 +82,16 @@ export interface Meeting {
   readonly thick: number;
   /** How far it lies off the point, to its place among those beside it. */
   readonly aside: V;
+  /** The runs it meets there. */
+  readonly with: readonly CourseRun[];
 }
 
 /** A run with what it meets at its start and its finish. */
 export interface JoinedRun extends CourseRun {
   readonly start?: Meeting;
   readonly finish?: Meeting;
+  /** The ends that meet nothing and show, where the course stops (`stopped`). */
+  readonly stops?: { readonly start: boolean; readonly finish: boolean };
 }
 
 export interface Course {
@@ -105,6 +127,14 @@ function square(a: V, t: V): P {
 
 /** How far apart a course's points are, at most (mm). */
 const STEP = 1;
+
+/**
+ * And a tube's rings, which are closer: where two nerves lie against each
+ * other their surfaces cross at a slant, so a ring's straight sides and
+ * the gap to the next show as teeth along the line between them, many
+ * times the depth of either.
+ */
+const RING = 0.25;
 
 /** Over how many widths a run comes from a meeting's width to its own. */
 const EASE = 3;
@@ -167,7 +197,7 @@ function goneTo(points: readonly V[], far: number): V {
  *   leaves the spinal cord.
  *
  * Ask it of all that a figure draws, and of no more: an end whose other
- * run isn't drawn is a cut.
+ * run isn't drawn meets nothing.
  */
 export function joined(
   courses: readonly Course[],
@@ -215,6 +245,7 @@ export function joined(
   const beside = (
     e: End,
     of: { along: V; wide: number; thick: number },
+    others: readonly CourseRun[],
     off: V = [0, 0, 0],
   ) => {
     const across = square(Math.hypot(...off) < 0.1 ? e.goes : off, of.along);
@@ -226,10 +257,11 @@ export function joined(
       wide,
       thick,
       aside: sub(times(across, Math.max(0, (of.thick - wide) / 2)), off),
+      with: others,
     });
   };
   for (const [key, here] of ends) {
-    const passing = runs
+    const through = runs
       .flatMap((run) => {
         const at = run.through.map((l) => l.at);
         const i = at.findIndex(
@@ -241,16 +273,20 @@ export function joined(
         const line = curveOf(run);
         const on = line.findIndex((p) => name(p) === key);
         const wide = widthAt(run, on / (line.length - 1));
-        return [
-          { along: unit(slopeAt(at, i)), thick: wide * (run.flat ?? 1), wide },
-        ];
+        const along = unit(slopeAt(at, i));
+        return [{ run, along, thick: wide * (run.flat ?? 1), wide }];
       })
-      .sort((a, b) => b.wide - a.wide)[0];
+      .sort((a, b) => b.wide - a.wide);
+    const [passing] = through;
+    const others = (e: End) => [
+      ...through.map((t) => t.run),
+      ...here.flatMap((o) => (o === e ? [] : [o.run])),
+    ];
     if (here.length + (passing === undefined ? 0 : 1) < 2) {
       const [e] = here;
       const inside = within(runs, e!.run, e!.first);
       if (inside !== undefined) {
-        beside(e!, inside, inside.off);
+        beside(e!, inside, [inside.run], inside.off);
       }
       continue;
     }
@@ -266,7 +302,7 @@ export function joined(
       );
     if (passing !== undefined) {
       for (const e of here) {
-        beside(e, passing);
+        beside(e, passing, others(e));
       }
       continue;
     }
@@ -311,6 +347,7 @@ export function joined(
           wide,
           thick,
           aside: [0, 0, 0],
+          with: others(e!),
         });
         continue;
       }
@@ -321,12 +358,14 @@ export function joined(
       const over = (sum(order) - wide) / Math.max(1, order.length - 1);
       let edge = -wide / 2;
       for (const e of order) {
+        // As thick as what they make, or its end shows over a thinner one.
         set(e, {
           away: away(e, along),
           across,
           wide: e.wide,
-          thick: e.thick,
+          thick,
           aside: times(across, edge + e.wide / 2),
+          with: others(e),
         });
         edge += e.wide - over;
       }
@@ -346,7 +385,15 @@ function within(
   runs: readonly CourseRun[],
   run: CourseRun,
   first: boolean,
-): { along: V; wide: number; thick: number; off: V } | undefined {
+):
+  | {
+      run: CourseRun;
+      along: V;
+      wide: number;
+      thick: number;
+      off: V;
+    }
+  | undefined {
   const p = run.through.at(first ? 0 : -1)!.at;
   let best: ReturnType<typeof within>;
   for (const of of runs) {
@@ -363,6 +410,7 @@ function within(
         far < Math.hypot(...(best?.off ?? [Infinity, 0, 0]))
       ) {
         best = {
+          run: of,
           along: unit(
             sub(
               line[Math.min(i + 1, line.length - 1)]!,
@@ -379,17 +427,45 @@ function within(
   return best;
 }
 
+/** A course on the body's other side: each point as far across its midline, `at`. */
+export function mirrored(course: Course, at: number): Course {
+  const over = ([x, y, z]: V): V => [Math.round((2 * at - x) * 10) / 10, y, z];
+  return {
+    after: course.after,
+    runs: course.runs.map((run) => ({
+      ...run,
+      ...(run.across === undefined
+        ? {}
+        : { across: [-run.across[0], run.across[1], run.across[2]] as const }),
+      through: run.through.map((l) => ({
+        is: l.is,
+        at: over(l.at),
+        ...(l.edges === undefined
+          ? {}
+          : { edges: [over(l.edges[0]), over(l.edges[1])] as const }),
+      })),
+    })),
+  };
+}
+
 /** One, at an end, to none, `over` from it, with no corner at either. */
 function fade(d: number, over: number): number {
   const t = Math.min(1, Math.max(0, d / over));
   return 1 - t * t * (3 - 2 * t);
 }
 
-/** A run's line: its points, how far along each lies, and its meetings' reach. */
-function lineOf(run: JoinedRun): {
+/**
+ * A run's line: its points, how far along each lies, its meetings' reach,
+ * and which of the points its landmarks are.
+ */
+function lineOf(
+  run: JoinedRun,
+  step: number,
+): {
   at: P[];
   along: number[];
   near: (i: number) => { start: number; finish: number };
+  marks: number[];
 } {
   const points = run.through.map((l) => l.at);
   const n = points.length;
@@ -397,7 +473,9 @@ function lineOf(run: JoinedRun): {
     throw new Error("a course needs two landmarks");
   }
   const at: P[] = [];
+  const marks: number[] = [];
   for (let i = 0; i < n - 1; i++) {
+    marks.push(at.length);
     const [p, q] = [points[i]!, points[i + 1]!];
     const far = Math.hypot(...sub(q, p));
     const reach = Math.sqrt(far);
@@ -411,7 +489,7 @@ function lineOf(run: JoinedRun): {
       i === n - 2 && run.finish !== undefined
         ? times(run.finish.away, -Math.min(far, KEEP * run.finish.wide))
         : times(slopeAt(points, i + 1), reach);
-    const steps = Math.max(2, Math.ceil(far / STEP));
+    const steps = Math.max(2, Math.ceil(far / step));
     for (let s = 0; s < steps; s++) {
       const t = s / steps;
       const [t2, t3] = [t * t, t * t * t];
@@ -428,6 +506,7 @@ function lineOf(run: JoinedRun): {
       );
     }
   }
+  marks.push(at.length);
   at.push([...points[n - 1]!] as P);
   const along = [0];
   for (let i = 1; i < at.length; i++) {
@@ -449,7 +528,7 @@ function lineOf(run: JoinedRun): {
       finish,
     );
   });
-  return { at: placed, along, near };
+  return { at: placed, along, near, marks };
 }
 
 /**
@@ -459,20 +538,139 @@ function lineOf(run: JoinedRun): {
  * others it takes its place beside them.
  */
 export function curveOf(run: JoinedRun): P[] {
-  return lineOf(run).at;
+  return lineOf(run, STEP).at;
 }
 
-/** Points round a run: every 15 degrees. */
-const ROUND = 24;
+/** Points round a run, a quarter of them to each quarter turn. */
+export const ROUND = 96;
+const QUARTER = ROUND / 4;
+
+/** The rings of a dome (degrees from its run's end to its tip). */
+const DOME = [75, 60, 45, 30, 15].map((d) => (d * Math.PI) / 180);
+export const DOME_RINGS = DOME.length;
+
+/** The points a tube has its rings round, between its domes: curveOf's line, closer. */
+export function ringsOf(run: JoinedRun): P[] {
+  return lineOf(run, RING).at;
+}
+
+/** A run's thickness at one end, where it meets nothing. */
+const thickAt = (run: CourseRun, first: boolean) =>
+  widthAt(run, first ? 0 : 1) * Math.min(1, run.flat ?? 1);
+
+/**
+ * A run with its ends told apart by what shows of them in a picture. One
+ * the picture's edge cuts goes on past it, and is cut square. One that
+ * stops inside it, where a nerve goes into a muscle or its course is laid
+ * no farther, ends there: in a dome, and where the run has been narrowing
+ * it narrows on to it. `shows` says whether a point is in the picture.
+ */
+export function stopped(run: JoinedRun, shows: (p: V) => boolean): JoinedRun {
+  const at = run.through.map((l) => l.at);
+  const inside = (first: boolean) => {
+    const [p, q] = first ? [at[0]!, at[1]!] : [at.at(-1)!, at.at(-2)!];
+    const tip = add(p, unit(sub(p, q)), thickAt(run, first) / 2);
+    return shows(p) && shows(tip);
+  };
+  return {
+    ...run,
+    stops: {
+      start: run.start === undefined && inside(true),
+      finish: run.finish === undefined && inside(false),
+    },
+  };
+}
+
+/** Over how many widths a narrowing run comes to its tip, and how wide that is. */
+const TIP = { over: 8, share: 0.4 };
+
+/**
+ * How a band fastens. Its fibers fan out onto the bone: it comes to be
+ * wider by `wide` of its width, or by `most` mm for a broad one, and to be
+ * `thin` as thick, over `over` times as far as it widens. Over the last
+ * `round` of that width its edge rounds off and thins to nothing, so that
+ * it has no end face to stand on the bone.
+ */
+export const HOLD = { wide: 0.6, most: 4, thin: 0.5, over: 4, round: 0.3 };
+
+/** A band's width and thickness where it fastens, as shares of its own. */
+function holding(run: CourseRun, from: number, first: boolean) {
+  const own = widthAt(run, first ? 0 : 1);
+  const more = Math.min(HOLD.wide * own, HOLD.most);
+  const t = fade(from, HOLD.over * more);
+  const rim = Math.min(1, from / (HOLD.round * (own + more)));
+  const edge = Math.max(0.02, Math.sqrt(1 - (1 - rim) ** 2));
+  return {
+    wide: (1 + (more / own) * t) * edge,
+    thick: (1 + (HOLD.thin - 1) * t) * edge,
+  };
+}
+
+/**
+ * How a band lies at each ring: how far it has turned from `broad`, and
+ * how it bends across its width (per mm), both as its landmarks' edges
+ * say and eased between them.
+ */
+function lying(
+  run: CourseRun,
+  marks: readonly number[],
+  along: readonly number[],
+  heading: readonly V[],
+  broad: readonly V[],
+): (i: number) => { turned: number; bend: number } {
+  let last = 0;
+  const marked = run.through.map((l, k) => {
+    const i = marks[k]!;
+    if (l.edges === undefined) {
+      return { at: along[i]!, turned: undefined, bend: 0 };
+    }
+    const [p, q] = l.edges;
+    const t = heading[i]!;
+    const a = square(sub(q, p), t);
+    const angle = Math.atan2(dot(a, cross(t, broad[i]!)), dot(a, broad[i]!));
+    // By the shorter turn from the one before: a band has no front edge.
+    const turned = angle - Math.PI * Math.round((angle - last) / Math.PI);
+    last = turned;
+    const A = add(
+      times(broad[i]!, Math.cos(turned)),
+      cross(t, broad[i]!),
+      Math.sin(turned),
+    );
+    const fall = sub(times(add(p, q), 1 / 2), l.at);
+    const half = Math.hypot(...sub(q, p)) / 2;
+    return { at: along[i]!, turned, bend: dot(fall, cross(t, A)) / half ** 2 };
+  });
+  /** What the landmarks say, eased between each and the next. */
+  const eased = (said: readonly { at: number; is: number }[], at: number) => {
+    const after = said.findIndex((h) => h.at >= at);
+    const b = said[after] ?? said.at(-1);
+    const a = after > 0 ? said[after - 1]! : b;
+    if (a === undefined || b === undefined || a === b) {
+      return b?.is ?? 0;
+    }
+    return a.is + (b.is - a.is) * fade(b.at - at, b.at - a.at);
+  };
+  const turns = marked.flatMap(({ at, turned }) =>
+    turned === undefined ? [] : [{ at, is: turned }],
+  );
+  const bends = marked.map(({ at, bend }) => ({ at, is: bend }));
+  return (i) => ({
+    turned: eased(turns, along[i]!),
+    bend: eased(bends, along[i]!),
+  });
+}
 
 /**
  * A run as a closed solid round its line: a band with round edges, its
  * broad side across the body where it is flat, and round where it isn't.
  * An end that meets others has their width, and goes on into them as a
- * dome, so that no flat face shows; an end that meets none is cut square.
+ * dome, so that no flat face shows; one that stops in the picture ends in
+ * a dome, or narrows to one; any other is cut square. A ligament's or a
+ * fascia's end that stops has fastened: it spreads and thins onto the
+ * bone, along the bone's surface (`HOLD`).
  */
 export function tubeOf(run: JoinedRun): Mesh {
-  const { at: line, near } = lineOf(run);
+  const { at: line, along: far, near, marks } = lineOf(run, RING);
   const last = line.length - 1;
   const heading = line.map((_, i) =>
     i === 0 && run.start !== undefined
@@ -483,11 +681,21 @@ export function tubeOf(run: JoinedRun): Mesh {
   );
   // Its broad side's way, turned no more than the line turns.
   const broad: V[] = [];
-  let way: V = [1, 0, 0];
+  let way: V = run.across ?? [1, 0, 0];
   for (const t of heading) {
     way = square(way, t);
     broad.push(way);
   }
+  const lies = lying(run, marks, far, heading, broad);
+  broad.forEach((a, i) => {
+    const { turned } = lies(i);
+    if (turned !== 0) {
+      const side = cross(heading[i]!, a);
+      broad[i] = add(times(a, Math.cos(turned)), side, Math.sin(turned));
+    }
+  });
+  const fastens = (first: boolean) =>
+    run.band === true && run.stops?.[first ? "start" : "finish"] === true;
   // How far that is from the way a meeting lies, by the shorter turn.
   const turn = (m: Meeting | undefined, i: number) => {
     if (m === undefined) {
@@ -500,18 +708,34 @@ export function tubeOf(run: JoinedRun): Mesh {
     return a - Math.PI * Math.round(a / Math.PI);
   };
   const [first, final] = [turn(run.start, 0), turn(run.finish, last)];
+  // A run that has been narrowing narrows on to the tip it stops at.
+  const tip = (() => {
+    const end = run.end ?? run.width;
+    if (run.stops?.finish !== true || fastens(false) || end >= run.width) {
+      return () => 1;
+    }
+    return (i: number) =>
+      1 - (1 - TIP.share) * fade(far.at(-1)! - far[i]!, TIP.over * end);
+  })();
   const pos: number[] = [];
   const idx: number[] = [];
   const ring = (i: number, on: number, scale: number) => {
     const { start, finish } = near(i);
     const t = heading[i]!;
-    const own = widthAt(run, i / last);
+    const own = widthAt(run, i / last) * tip(i);
     const size = (wide: number, of: "wide" | "thick") =>
       (wide +
         ((run.start?.[of] ?? 0) - wide) * start +
         ((run.finish?.[of] ?? 0) - wide) * finish) *
       scale;
-    const [w, h] = [size(own, "wide"), size(own * (run.flat ?? 1), "thick")];
+    const [a, b] = [
+      fastens(true) ? holding(run, far[i]!, true) : undefined,
+      fastens(false) ? holding(run, far.at(-1)! - far[i]!, false) : undefined,
+    ];
+    const w = size(own, "wide") * (a?.wide ?? 1) * (b?.wide ?? 1);
+    const h =
+      size(own * (run.flat ?? 1), "thick") * (a?.thick ?? 1) * (b?.thick ?? 1);
+    const { bend } = lies(i);
     const by = first * start + final * finish;
     const side = cross(t, broad[i]!);
     const A = add(times(broad[i]!, Math.cos(by)), side, Math.sin(by));
@@ -521,28 +745,36 @@ export function tubeOf(run: JoinedRun): Mesh {
     for (let r = 0; r < ROUND; r++) {
       const th = (2 * Math.PI * r) / ROUND;
       // The way along each side it lies; on neither, at a quarter turn.
-      const u = r % 12 === 6 ? 0 : r < 6 || r > 18 ? 1 : -1;
-      const v = r % 12 === 0 ? 0 : r < 12 ? 1 : -1;
-      pos.push(
-        ...add(
-          add(c, A, u * Math.max(0, w / 2 - round) + Math.cos(th) * round),
-          B,
-          v * Math.max(0, h / 2 - round) + Math.sin(th) * round,
-        ),
-      );
+      const u =
+        r % (2 * QUARTER) === QUARTER
+          ? 0
+          : r < QUARTER || r > 3 * QUARTER
+            ? 1
+            : -1;
+      const v = r % (2 * QUARTER) === 0 ? 0 : r < 2 * QUARTER ? 1 : -1;
+      const x = u * Math.max(0, w / 2 - round) + Math.cos(th) * round;
+      const y = v * Math.max(0, h / 2 - round) + Math.sin(th) * round;
+      pos.push(...add(add(c, A, x), B, y + bend * x * x));
     }
   };
-  const DOME = [60, 30].map((d) => (d * Math.PI) / 180);
-  const deep = (m: Meeting) => Math.min(m.wide, m.thick) / 2;
-  if (run.start !== undefined) {
+  // How far a dome goes on from an end; a square cut, none.
+  const deep = (first: boolean) => {
+    const m = first ? run.start : run.finish;
+    return m !== undefined
+      ? Math.min(m.wide, m.thick) / 2
+      : run.stops?.[first ? "start" : "finish"] === true && !fastens(first)
+        ? (thickAt(run, first) / 2) * (first ? 1 : tip(last))
+        : 0;
+  };
+  if (deep(true) > 0) {
     for (const a of DOME) {
-      ring(0, -deep(run.start) * Math.sin(a), Math.cos(a));
+      ring(0, -deep(true) * Math.sin(a), Math.cos(a));
     }
   }
   line.forEach((_, i) => ring(i, 0, 1));
-  if (run.finish !== undefined) {
-    for (const a of [...DOME].reverse()) {
-      ring(last, deep(run.finish) * Math.sin(a), Math.cos(a));
+  if (deep(false) > 0) {
+    for (const a of DOME.toReversed()) {
+      ring(last, deep(false) * Math.sin(a), Math.cos(a));
     }
   }
   const rings = pos.length / 3 / ROUND;
@@ -554,12 +786,12 @@ export function tubeOf(run: JoinedRun): Mesh {
       idx.push(o + r, o + ROUND + s, o + s);
     }
   }
-  for (const [i, m, end] of [
-    [0, run.start, 0],
-    [rings - 1, run.finish, last],
+  for (const [i, end] of [
+    [0, 0],
+    [rings - 1, last],
   ] as const) {
     const c = pos.length / 3;
-    const on = m === undefined ? 0 : (i === 0 ? -1 : 1) * deep(m);
+    const on = i === 0 ? -deep(true) : deep(false);
     pos.push(...add(line[end]!, heading[end]!, on));
     for (let r = 0; r < ROUND; r++) {
       idx.push(c, i * ROUND + r, i * ROUND + ((r + 1) % ROUND));

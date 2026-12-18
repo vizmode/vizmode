@@ -39,8 +39,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Course } from "./course.ts";
-import { joined, tubeOf } from "./course.ts";
+import type { Course, JoinedRun } from "./course.ts";
+import { joined, stopped, tubeOf } from "./course.ts";
 import { assetBytes, figureAsset, isAsset } from "./figure-asset.ts";
 import {
   artCells,
@@ -130,9 +130,16 @@ export interface PartSpec {
   /**
    * A structure the source has no mesh for, laid through landmarks of
    * the meshes it has, as anatomy texts describe its course
-   * (scripts/course.ts): a nerve. Its asset says it is laid.
+   * (scripts/course.ts): a nerve, a vessel, a ligament. Its asset says
+   * it is laid.
    */
   readonly course?: Course;
+  /**
+   * Laid bare: drawn over whatever is in front of it, for what runs
+   * inside the walls a figure cuts, as a textbook draws the heart's
+   * conduction system on the cut heart.
+   */
+  readonly bare?: boolean;
   /** False for a part drawn and not offered (src/catalog.ts's AssetPart). */
   readonly offered?: false;
   /**
@@ -966,94 +973,21 @@ export function pieceOf(
 }
 
 /**
- * A band swept along its path (PartSpec's `band`): the path's corners
- * rounded (Catmull–Rom, eight steps a stretch), an ellipse of sixteen
- * points at each step, and its ends closed, so it is a solid a cut can
- * find the inside of.
+ * A band along its path (PartSpec's `band`), in the one shape a laid
+ * ligament has (course.ts's `tubeOf`): flat, and spread on the bone at
+ * each end it attaches by.
  */
 export function bandMesh(band: Band): Mesh {
-  type V = [number, number, number];
-  const P = band.path.map((p) => [...p] as V);
-  if (P.length < 2) {
-    throw new Error("a band's path needs two points");
-  }
-  const at = (i: number) => P[Math.max(0, Math.min(P.length - 1, i))]!;
-  const pts: V[] = [];
-  for (let i = 0; i < P.length - 1; i++) {
-    const [p0, p1, p2, p3] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
-    for (let s = 0; s < 8; s++) {
-      const t = s / 8;
-      const t2 = t * t;
-      const t3 = t2 * t;
-      pts.push(
-        [0, 1, 2].map(
-          (c) =>
-            0.5 *
-            (2 * p1[c]! +
-              (-p0[c]! + p2[c]!) * t +
-              (2 * p0[c]! - 5 * p1[c]! + 4 * p2[c]! - p3[c]!) * t2 +
-              (-p0[c]! + 3 * p1[c]! - 3 * p2[c]! + p3[c]!) * t3),
-        ) as V,
-      );
-    }
-  }
-  pts.push(at(P.length - 1));
-  const unit = (v: V): V => {
-    const n = Math.hypot(...v) || 1;
-    return [v[0] / n, v[1] / n, v[2] / n];
-  };
-  const R = 16;
-  const pos: number[] = [];
-  const idx: number[] = [];
-  pts.forEach((p, i) => {
-    const a = pts[Math.max(0, i - 1)]!;
-    const b = pts[Math.min(pts.length - 1, i + 1)]!;
-    const T = unit([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
-    const k =
-      band.across[0] * T[0] + band.across[1] * T[1] + band.across[2] * T[2];
-    const A = unit([
-      band.across[0] - k * T[0],
-      band.across[1] - k * T[1],
-      band.across[2] - k * T[2],
-    ]);
-    const B: V = [
-      T[1] * A[2] - T[2] * A[1],
-      T[2] * A[0] - T[0] * A[2],
-      T[0] * A[1] - T[1] * A[0],
-    ];
-    const width =
-      band.width +
-      ((band.end ?? band.width) - band.width) * (i / (pts.length - 1));
-    for (let r = 0; r < R; r++) {
-      const th = (2 * Math.PI * r) / R;
-      const u = (Math.cos(th) * width) / 2;
-      const v = (Math.sin(th) * band.thickness) / 2;
-      pos.push(
-        p[0] + u * A[0] + v * B[0],
-        p[1] + u * A[1] + v * B[1],
-        p[2] + u * A[2] + v * B[2],
-      );
-    }
-    if (i > 0) {
-      const o = (i - 1) * R;
-      for (let r = 0; r < R; r++) {
-        const r1 = (r + 1) % R;
-        idx.push(o + r, o + R + r, o + R + r1, o + r, o + R + r1, o + r1);
-      }
-    }
+  const held = (end: 0 | 1) => (band.ends?.[end].length ?? 0) > 0;
+  return tubeOf({
+    through: band.path.map((at) => ({ is: "", at })),
+    width: band.width,
+    ...(band.end === undefined ? {} : { end: band.end }),
+    flat: band.thickness / band.width,
+    across: band.across,
+    band: true,
+    stops: { start: held(0), finish: held(1) },
   });
-  // The ends' caps, each a fan about its middle.
-  for (const [i, end] of [
-    [0, pts[0]!],
-    [pts.length - 1, pts[pts.length - 1]!],
-  ] as const) {
-    const c = pos.length / 3;
-    pos.push(...end);
-    for (let r = 0; r < R; r++) {
-      idx.push(c, i * R + r, i * R + ((r + 1) % R));
-    }
-  }
-  return { pos: Float64Array.from(pos), idx: Uint32Array.from(idx) };
 }
 
 /**
@@ -1340,6 +1274,7 @@ function traced(
   corners?: number | ((loop: Pt[]) => Pt[]),
 ): string[] {
   return contours(mask, W, H)
+    .map((l) => (typeof corners === "function" ? midways(l) : l))
     .map((l) => l.map(([x, y]): Pt => [x + at[0], y + at[1]]))
     .filter((l) => area(l) >= minArea)
     .map((l) => simplifyClosed(l, 1.2))
@@ -1355,6 +1290,17 @@ function traced(
 }
 
 /**
+ * A contour through the middle of each pixel's edge, not its corners:
+ * along a slanting edge the corners stand in and out by up to a pixel,
+ * and simplifying keeps one now and then, a notch in a smooth line.
+ */
+const midways = (loop: readonly Pt[]): Pt[] =>
+  loop.map(([x, y], i) => {
+    const [u, v] = loop[(i + 1) % loop.length]!;
+    return [(x + u) / 2, (y + v) / 2];
+  });
+
+/**
  * The least a piece of a part may show and be drawn, in a figure with
  * nerves laid by landmark: a share of the picture, or a fifth of all
  * that shows of the part, whichever is less. A nerve winds behind bones
@@ -1366,12 +1312,16 @@ const LEAST_PIECE = { ofPicture: 1 / 64 ** 2, ofPart: 0.2 };
 /**
  * Gives each piece of a part too small to be made out (LEAST_PIECE) to
  * what it lies against most, its surface drawn over the place. A part's
- * largest piece is never one.
+ * largest piece is never one, nor is a piece of what is drawn `behind`
+ * the rest: that is the gap between two nerves, which tells them apart.
+ * What a thin laid part crosses goes on past it, so its pieces on the two
+ * sides are measured as one.
  */
 function withoutChips(
   { label, depth, face }: Raster,
   W: number,
   H: number,
+  { behind, laid }: Record<"behind" | "laid", ReadonlySet<number>>,
 ): void {
   const piece = new Int32Array(W * H).fill(-1);
   const pieces: number[][] = [];
@@ -1406,12 +1356,59 @@ function withoutChips(
     }
     pieces.push(all);
   }
+  // Across a laid part no wider than the least piece is, if it is square.
+  const least = W * H * LEAST_PIECE.ofPicture;
+  const one = pieces.map((_, i) => i);
+  const root = (i: number): number => (one[i] === i ? i : root(one[i]!));
+  const across = Math.sqrt(least);
+  for (let k = 0; k < W * H; k++) {
+    const own = label[k]!;
+    if (own < 0 || behind.has(own)) {
+      continue;
+    }
+    // Right, down, and the two ways aslant: each pair is met from one side.
+    for (const [dx, dy] of [
+      [1, 0],
+      [0, 1],
+      [1, 1],
+      [-1, 1],
+    ] as const) {
+      const over = label[k + dy * W + dx];
+      if (over === undefined || over === own || !laid.has(over)) {
+        continue;
+      }
+      let [x, y] = [(k % W) + dx, Math.floor(k / W) + dy];
+      let far = 0;
+      while (
+        x >= 0 &&
+        x < W &&
+        y < H &&
+        label[y * W + x] === over &&
+        far <= across
+      ) {
+        x += dx;
+        y += dy;
+        far += Math.hypot(dx, dy);
+      }
+      if (x >= 0 && x < W && y < H && label[y * W + x] === own) {
+        one[root(piece[y * W + x]!)] = root(piece[k]!);
+      }
+    }
+  }
+  const sizes = new Map<number, number>();
+  for (const [i, all] of pieces.entries()) {
+    sizes.set(root(i), (sizes.get(root(i)) ?? 0) + all.length);
+  }
   const chips = pieces
-    .filter(
-      (all) =>
-        all.length < W * H * LEAST_PIECE.ofPicture &&
-        all.length < shows.get(label[all[0]!]!)! * LEAST_PIECE.ofPart,
-    )
+    .filter((all, i) => {
+      const id = label[all[0]!]!;
+      const size = sizes.get(root(i))!;
+      return (
+        !behind.has(id) &&
+        size < least &&
+        size < shows.get(id)! * LEAST_PIECE.ofPart
+      );
+    })
     .sort((a, b) => a.length - b.length);
   for (const chip of chips) {
     const own = label[chip[0]!]!;
@@ -1446,6 +1443,10 @@ function withoutChips(
       }
       left = left.filter((k) => label[k] === own);
     }
+  }
+  // One given away may have held another of its own apart from the rest.
+  if (chips.length > 0) {
+    withoutChips({ label, depth, face }, W, H, { behind, laid });
   }
 }
 
@@ -1731,6 +1732,8 @@ export interface PartMeshes {
   readonly spec: PartSpec;
   readonly meshes: readonly Mesh[];
   readonly fma: string[];
+  /** A laid course's runs, which its meshes are drawn round (course.ts). */
+  readonly runs?: readonly JoinedRun[];
 }
 
 /**
@@ -1819,7 +1822,7 @@ export function partsOf(
     }
   }
   // Nerves meet where they are drawn together: a run whose other isn't
-  // in the figure ends in a cut (course.ts).
+  // in the figure meets nothing there (course.ts).
   const runs = joined(
     spec.parts.map((p) => p.course ?? { after: [], runs: [] }),
   );
@@ -1835,6 +1838,7 @@ export function partsOf(
       return {
         spec: p,
         meshes: runs[i]!.map(tubeOf),
+        runs: runs[i]!,
         fma: [...((p.fma ?? []) as string[])],
       };
     }
@@ -1942,7 +1946,8 @@ export function partsOf(
 }
 
 function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
-  const { parts, framing } = partsOf(name, spec, data);
+  const { parts: found, framing } = partsOf(name, spec, data);
+  let parts: readonly PartMeshes[] = found;
 
   // A section's view: its plane's frame, from the meshes themselves.
   type V = [number, number, number];
@@ -2210,6 +2215,18 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
     (maxY - v) / unit,
   ];
 
+  // Now the frame is known, so is which of a laid course's ends it cuts,
+  // and which stop in the picture.
+  const shows = (p: readonly [number, number, number]) => {
+    const [u, v] = project(...p);
+    return u > minX && u < maxX && v > minY && v < maxY;
+  };
+  parts = parts.map((part) =>
+    part.runs === undefined
+      ? part
+      : { ...part, meshes: part.runs.map((r) => tubeOf(stopped(r, shows))) },
+  );
+
   // The cutaway's plane, as a depth: `at` of the way from the front of
   // the cut parts to their back.
   const cutKeys = new Set(spec.cut?.parts ?? []);
@@ -2246,10 +2263,14 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
   // laid where nothing else is.
   const backDepth = new Float64Array(W * H).fill(-Infinity);
   const backLabel = new Int16Array(W * H).fill(-1);
+  // And those laid bare among themselves, then over all the rest.
+  const bareDepth = new Float64Array(W * H).fill(-Infinity);
+  const bareLabel = new Int16Array(W * H).fill(-1);
   parts.forEach((part, id) => {
     const back = part.spec.behind === true;
-    const depth_ = back ? backDepth : depth;
-    const label_ = back ? backLabel : label;
+    const bare = part.spec.bare === true;
+    const depth_ = back ? backDepth : bare ? bareDepth : depth;
+    const label_ = back ? backLabel : bare ? bareLabel : label;
     const cut = cutKeys.has(part.spec.key);
     const dropped = dropKeys.has(part.spec.key);
     const edged = edgeKeys.has(part.spec.key);
@@ -2298,7 +2319,12 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
             const k = y * W + x;
             // In a section, nothing in front of its plane is drawn; a cut
             // part shows its cut face there.
-            if ((parity !== null || dropped || frame !== null) && dz > cutAt) {
+            if (
+              !bare &&
+              !back &&
+              (parity !== null || dropped || frame !== null) &&
+              dz > cutAt
+            ) {
               if (parity !== null) {
                 parity[k] = parity[k]! ^ 1;
               }
@@ -2307,7 +2333,7 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
             if (!edged && dz > depth_[k]!) {
               depth_[k] = dz;
               label_[k] = id;
-              if (!back) {
+              if (!back && !bare) {
                 face[k] = 0;
               }
             }
@@ -2337,6 +2363,11 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
   });
 
   for (let k = 0; k < W * H; k++) {
+    if (bareLabel[k] !== -1) {
+      label[k] = bareLabel[k]!;
+      depth[k] = bareDepth[k]!;
+      face[k] = 0;
+    }
     if (label[k] === -1 && backLabel[k] !== -1) {
       label[k] = backLabel[k]!;
       depth[k] = backDepth[k]!;
@@ -2400,7 +2431,12 @@ function drawSide(name: string, spec: FigureSpec, data: string): FigureFile {
   // drawn again exactly.
   const laid = spec.parts.some((p) => p.course !== undefined);
   if (laid) {
-    withoutChips({ label, depth, face }, W, H);
+    const where = (is: (p: PartSpec) => boolean) =>
+      new Set(spec.parts.flatMap((p, i) => (is(p) ? [i] : [])));
+    withoutChips({ label, depth, face }, W, H, {
+      behind: where((p) => p.behind === true),
+      laid: where((p) => p.course !== undefined),
+    });
   }
   const edge = laid ? (l: Pt[]) => crisp(l, W, H, CORNER) : undefined;
 

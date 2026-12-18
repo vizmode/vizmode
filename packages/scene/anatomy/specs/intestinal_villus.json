@@ -41,6 +41,12 @@
       "cl": ["CL:0000163"]
     },
     {
+      "key": "capillaries",
+      "name": "Capillaries, with red blood cells in them",
+      "system": "capillary",
+      "fills": ["#f9c7dc", "#cd5257"]
+    },
+    {
       "key": "myofibroblasts",
       "name": "Myofibroblasts, which move and shorten the villus",
       "system": "myofibroblast",

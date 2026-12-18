@@ -373,7 +373,9 @@ const REGIONS: readonly {
     title: "The right foot's muscles",
     views: [["", "bottom", "from the sole"]],
     draws: ["foot"],
-    lacks: ["the plantar fascia, which lies over them along the sole"],
+    lacks: [
+      "the plantar fascia, which lies over them along the sole (foot_sole draws it)",
+    ],
     on: [LEG, FOOT],
     clear: ["left", "right", "top", "bottom"],
     filed: ["lower limb"],

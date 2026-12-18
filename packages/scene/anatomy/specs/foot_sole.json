@@ -1,0 +1,318 @@
+{
+  "title": "The sole of the right foot: the plantar fascia, from the heel bone to the toes",
+  "view": "bottom",
+  "height": 1500,
+  "regions": ["lower limb"],
+  "systems": ["muscular"],
+  "parts": [
+    {
+      "key": "plantar_fascia",
+      "name": "Plantar fascia",
+      "system": "ligament",
+      "fma": ["FMA45172"],
+      "course": {
+        "after": [
+          "https://www.elsevier.com/resources/anatomy/connective-tissue/fasciae/plantar-aponeurosis/21470",
+          "https://www.physio-pedia.com/index.php/Plantarfasciitis"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "from under the heel bone, the inner side of its knob",
+                "at": [-65, -44, -68.6],
+                "edges": [
+                  [-58.2, -47.9, -68.7],
+                  [-72, -40.4, -67.4]
+                ]
+              },
+              {
+                "is": "from under the heel bone, the inner side of its knob, along the bone",
+                "at": [-66.4, -46.5, -68.6],
+                "edges": [
+                  [-59.6, -50.3, -68.8],
+                  [-73.3, -42.6, -67.6]
+                ]
+              },
+              {
+                "is": "from under the heel bone, the inner side of its knob, along the bone",
+                "at": [-67.5, -48.9, -67.4],
+                "edges": [
+                  [-60.5, -52.8, -68.5],
+                  [-74.7, -45.2, -67.1]
+                ]
+              },
+              {
+                "is": "forward along the sole, under the short toe flexor",
+                "at": [-70.6, -54, -69.2],
+                "lies": {
+                  "below": ["right flexor digitorum brevis"]
+                }
+              },
+              {
+                "is": "forward along the sole, under the short toe flexor",
+                "at": [-78.7, -75, -68.3],
+                "lies": {
+                  "below": ["right flexor digitorum brevis"]
+                }
+              },
+              {
+                "is": "forward along the sole, under the short toe flexor",
+                "at": [-92.6, -105, -67.7],
+                "lies": {
+                  "below": ["right flexor digitorum brevis"]
+                }
+              },
+              {
+                "is": "along the sole, where it parts for the toes",
+                "at": [-111.8, -140, -71.9],
+                "lies": {
+                  "below": ["right flexor digitorum brevis"]
+                }
+              }
+            ],
+            "width": 16,
+            "end": 26,
+            "flat": 0.15,
+            "band": true
+          },
+          {
+            "through": [
+              {
+                "is": "along the sole, where it parts for the toes",
+                "at": [-111.8, -140, -71.9],
+                "lies": {
+                  "below": ["right flexor digitorum brevis"]
+                }
+              },
+              {
+                "is": "under the ball of the foot, to the big toe",
+                "at": [-94.2, -186.2, -66.9],
+                "lies": {
+                  "below": ["right first metatarsal bone"]
+                }
+              },
+              {
+                "is": "to the base of the big toe, under its tendon",
+                "at": [-97.5, -194.1, -69.9],
+                "lies": {
+                  "below": ["proximal phalanx of right big toe"]
+                }
+              }
+            ],
+            "width": 7,
+            "end": 5,
+            "flat": 0.3,
+            "band": true
+          },
+          {
+            "through": [
+              {
+                "is": "along the sole, where it parts for the toes",
+                "at": [-111.8, -140, -71.9],
+                "lies": {
+                  "below": ["right flexor digitorum brevis"]
+                }
+              },
+              {
+                "is": "under the ball of the foot, to the second toe",
+                "at": [-114.6, -181.4, -72.9],
+                "lies": {
+                  "below": ["right second metatarsal bone"]
+                }
+              },
+              {
+                "is": "to the base of the second toe, under its tendon",
+                "at": [-119.4, -191.6, -70.8],
+                "lies": {
+                  "below": ["proximal phalanx of right second toe"]
+                }
+              }
+            ],
+            "width": 7,
+            "end": 5,
+            "flat": 0.3,
+            "band": true
+          },
+          {
+            "through": [
+              {
+                "is": "along the sole, where it parts for the toes",
+                "at": [-111.8, -140, -71.9],
+                "lies": {
+                  "below": ["right flexor digitorum brevis"]
+                }
+              },
+              {
+                "is": "under the ball of the foot, to the third toe",
+                "at": [-127.3, -174.9, -75.3],
+                "lies": {
+                  "below": ["right third metatarsal bone"]
+                }
+              },
+              {
+                "is": "to the base of the third toe, under its tendon",
+                "at": [-131, -182.4, -74],
+                "lies": {
+                  "below": ["proximal phalanx of right third toe"]
+                }
+              }
+            ],
+            "width": 7,
+            "end": 5,
+            "flat": 0.3,
+            "band": true
+          },
+          {
+            "through": [
+              {
+                "is": "along the sole, where it parts for the toes",
+                "at": [-111.8, -140, -71.9],
+                "lies": {
+                  "below": ["right flexor digitorum brevis"]
+                }
+              },
+              {
+                "is": "under the ball of the foot, to the fourth toe",
+                "at": [-136.1, -163.7, -74.2],
+                "lies": {
+                  "below": ["right fourth metatarsal bone"]
+                }
+              },
+              {
+                "is": "to the base of the fourth toe, under its tendon",
+                "at": [-142, -172.4, -74],
+                "lies": {
+                  "below": ["proximal phalanx of right fourth toe"]
+                }
+              }
+            ],
+            "width": 7,
+            "end": 5,
+            "flat": 0.3,
+            "band": true
+          },
+          {
+            "through": [
+              {
+                "is": "along the sole, where it parts for the toes",
+                "at": [-111.8, -140, -71.9],
+                "lies": {
+                  "below": ["right flexor digitorum brevis"]
+                }
+              },
+              {
+                "is": "under the ball of the foot, to the little toe",
+                "at": [-144.8, -149.1, -71.5],
+                "lies": {
+                  "below": ["right fifth metatarsal bone"]
+                }
+              },
+              {
+                "is": "to the base of the little toe, under its tendon",
+                "at": [-149.6, -156.7, -71.6],
+                "lies": {
+                  "below": ["proximal phalanx of right little toe"]
+                }
+              }
+            ],
+            "width": 7,
+            "end": 5,
+            "flat": 0.3,
+            "band": true
+          }
+        ]
+      }
+    },
+    {
+      "key": "flexor_digitorum_brevis",
+      "name": "Short toe flexor (flexor digitorum brevis)",
+      "system": "muscle",
+      "elements": ["FJ1413"],
+      "fma": ["FMA37461"]
+    },
+    {
+      "key": "abductor_hallucis",
+      "name": "Abductor hallucis, along the inner edge",
+      "system": "muscle",
+      "elements": ["FJ1400"],
+      "fma": ["FMA37459"]
+    },
+    {
+      "key": "abductor_digiti_minimi",
+      "name": "Abductor digiti minimi, along the outer edge",
+      "system": "muscle",
+      "elements": ["FJ1390"],
+      "fma": ["FMA37463"]
+    },
+    {
+      "key": "calcaneus",
+      "name": "Heel bone (calcaneus)",
+      "system": "bone",
+      "elements": ["FJ3360"],
+      "fma": ["FMA24497"]
+    },
+    {
+      "key": "midfoot_bones",
+      "name": "Midfoot bones",
+      "system": "bone",
+      "elements": ["FJ3308", "FJ3364", "FJ3370", "FJ3373", "FJ3377", "FJ3385"],
+      "fma": [
+        "FMA24500",
+        "FMA24528",
+        "FMA24523",
+        "FMA24525",
+        "FMA24521",
+        "FMA24482"
+      ]
+    },
+    {
+      "key": "metatarsals",
+      "name": "Metatarsals (foot bones)",
+      "system": "bone",
+      "elements": ["FJ3351", "FJ3353", "FJ3355", "FJ3357", "FJ3359"],
+      "fma": ["FMA24507", "FMA24509", "FMA24511", "FMA24513", "FMA24515"]
+    },
+    {
+      "key": "toe_bones",
+      "name": "Toe bones",
+      "system": "bone",
+      "elements": [
+        "FJ3189",
+        "FJ3190",
+        "FJ3191",
+        "FJ3192",
+        "FJ3195",
+        "FJ3300",
+        "FJ3301",
+        "FJ3302",
+        "FJ3305",
+        "FJ3310",
+        "FJ3319",
+        "FJ3320",
+        "FJ3321",
+        "FJ3324"
+      ],
+      "fma": [
+        "FMA32652",
+        "FMA32654",
+        "FMA32656",
+        "FMA32650",
+        "FMA32658",
+        "FMA32642",
+        "FMA32644",
+        "FMA32646",
+        "FMA230986",
+        "FMA43253",
+        "FMA32634",
+        "FMA32636",
+        "FMA32638",
+        "FMA32640"
+      ]
+    }
+  ],
+  "lacks": [
+    "the fascia's thinner side bands, over the two muscles at the edges",
+    "the deeper muscles (foot_muscles draws them), the heel's fat pad and the skin"
+  ]
+}

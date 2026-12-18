@@ -47,6 +47,7 @@ import { SYSTEM as HEART } from "./body/heart.ts";
 import { SYSTEM as KNEE } from "./body/knee.ts";
 import { SYSTEM as LUNGS } from "./body/lungs.ts";
 import { SYSTEM as MUSCLES } from "./body/muscles.ts";
+import { SYSTEM as LAID } from "./body/laid.ts";
 import { SYSTEM as NERVES } from "./body/nerves.ts";
 import { SYSTEM as NERVOUS } from "./body/nervous.ts";
 import { SYSTEM as REPRODUCTIVE } from "./body/reproductive.ts";
@@ -69,6 +70,7 @@ const SYSTEMS: readonly System[] = [
   KNEE,
   ASKED,
   NERVES,
+  LAID,
 ];
 
 const run = runOf(process.argv.slice(2));
@@ -179,7 +181,7 @@ if (flags.has("--check")) {
     checkSides(ctx, ours),
   );
   report(
-    "the nerves laid by landmark",
+    "what is laid by landmark",
     "each passes its landmarks, on the side it says, and through no bone",
     checkCourses(ctx, ours),
   );

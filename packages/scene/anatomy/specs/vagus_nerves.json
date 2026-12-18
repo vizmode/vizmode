@@ -19,11 +19,8 @@
           {
             "through": [
               {
-                "is": "out of the skull, behind the internal carotid artery",
-                "at": [-19, -94.5, 1496.4],
-                "lies": {
-                  "behind": ["right internal carotid artery"]
-                }
+                "is": "out through the jugular foramen",
+                "at": [-31.4, -73.5, 1497]
               },
               {
                 "is": "down the neck, behind the internal carotid artery",
@@ -135,11 +132,8 @@
           {
             "through": [
               {
-                "is": "out of the skull, behind the internal carotid artery",
-                "at": [19, -94.5, 1496.4],
-                "lies": {
-                  "behind": ["left internal carotid artery"]
-                }
+                "is": "out through the jugular foramen",
+                "at": [29.9, -73.5, 1497]
               },
               {
                 "is": "down the neck, behind the internal carotid artery",

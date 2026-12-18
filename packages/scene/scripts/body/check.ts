@@ -10,6 +10,8 @@ import { toTriangle } from "../anatomy.ts";
 import { checkTerms, fmaByLabel, meshOf, sided } from "../bodyparts3d.ts";
 import { bothSides, readSpecs } from "../specs.ts";
 import type { Context, Found, Structure, System } from "./common.ts";
+import { MIDLINE } from "./common.ts";
+import type { JoinedRun } from "../course.ts";
 import { joined } from "../course.ts";
 import { Body, bones, wrongIn } from "./landmarks.ts";
 import { boxOf } from "./strays.ts";
@@ -91,7 +93,7 @@ export async function checkAtlas(
 }
 
 /**
- * Every course a figure's nerve was laid through that its landmarks no
+ * Every course a figure's part was laid through that its landmarks no
  * longer bear out: a point not on the side of a thing it says, a line
  * through a bone, or fewer than two texts behind it, in words.
  */
@@ -102,7 +104,16 @@ export function checkCourses(
   const right = new Body(ctx, "right");
   const left = new Body(ctx, "left");
   const bone = bones(ctx);
-  // A nerve is checked once for each way the figures join it to others.
+  // A part that is a pair's has runs on both sides, each with the words of
+  // its own: a name's side, or the side the run lies on.
+  const sideOf = (key: string, run: JoinedRun) => {
+    const x =
+      run.through.reduce((sum, l) => sum + l.at[0], 0) / run.through.length;
+    return key.startsWith("left_") || (!key.startsWith("right_") && x > MIDLINE)
+      ? left
+      : right;
+  };
+  // A part is checked once for each way the figures join it to others.
   const seen = new Map<string, string[]>();
   return figures.flatMap(({ name, spec }) => {
     const runs = joined(
@@ -121,12 +132,7 @@ export function checkCourses(
             ? [`${part.key} rests on one text`]
             : []),
           ...runs[i]!.flatMap((run) =>
-            wrongIn(
-              part.key.startsWith("left_") ? left : right,
-              part.key,
-              run,
-              bone,
-            ),
+            wrongIn(sideOf(part.key, run), part.key, run, bone),
           ),
         ];
         seen.set(laid, wrong);

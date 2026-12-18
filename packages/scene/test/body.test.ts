@@ -20,7 +20,15 @@ import { wholeOf } from "../scripts/body/muscles.ts";
 import { cordLevel } from "../scripts/body/nervous.ts";
 import { CONDITIONS } from "../scripts/conditions.ts";
 import type { Course, CourseRun, JoinedRun, V } from "../scripts/course.ts";
-import { curveOf, joined, tubeOf } from "../scripts/course.ts";
+import {
+  DOME_RINGS,
+  ROUND,
+  curveOf,
+  joined,
+  ringsOf,
+  stopped,
+  tubeOf,
+} from "../scripts/course.ts";
 import { readSpecs } from "../scripts/specs.ts";
 import { LAID, assetProblems } from "../src/catalog.ts";
 import type { Figure, FigureDrawing } from "../src/atlas.ts";
@@ -39,6 +47,21 @@ function asset(name: string): Figure {
 /** A figure's drawing. */
 function read(name: string): FigureDrawing {
   return asset(name).body;
+}
+
+/** Whether a point lies on what is drawn of a part. */
+function within(part: FigureDrawing["parts"][0], x: number, y: number) {
+  let inside = false;
+  for (const d of part.d) {
+    const loop = decodeLoop(d);
+    loop.forEach(([x1, y1], i) => {
+      const [x2, y2] = loop[(i + 1) % loop.length]!;
+      if (y1 > y !== y2 > y && x < ((x2 - x1) * (y - y1)) / (y2 - y1) + x1) {
+        inside = !inside;
+      }
+    });
+  }
+  return inside;
 }
 
 /** The figures whose parts scripts/body/'s systems list; keyed.test.ts has the others. */
@@ -868,6 +891,167 @@ void suite("the nerves laid by landmark", () => {
     assert.ok(tubeOf(alone!).pos.every((c, i) => i % 3 !== 2 || c >= 50));
   });
 
+  void test("an end that shows is a nerve's end, and one the frame cuts is a cut", () => {
+    // Down from 100 to 0, four wide, narrowing to three.
+    const nerve: JoinedRun = {
+      ...run([0, 0, 100], [0, 0, 50], [0, 0, 0]),
+      width: 4,
+      end: 3,
+    };
+    const wide = (r: JoinedRun, z: number) => {
+      const { pos } = tubeOf(r);
+      const near = [...pos].flatMap((x, i) =>
+        i % 3 === 0 && Math.abs(pos[i + 2]! - z) < 0.2 ? [Math.abs(x)] : [],
+      );
+      return 2 * Math.max(0, ...near);
+    };
+    const low = (r: JoinedRun) =>
+      Math.min(...[...tubeOf(r).pos].filter((_, i) => i % 3 === 2));
+    // The frame above its lower end: a square cut, as wide as it is there.
+    const cut = stopped(nerve, ([, , z]) => z > 20);
+    assert.deepEqual(cut.stops, { start: true, finish: false });
+    assert.ok(Math.abs(low(cut)) < 1e-6);
+    assert.ok(Math.abs(wide(cut, 0) - 3) < 1e-6);
+    // All of it in the picture: it narrows on, to a tip past the point.
+    const whole = stopped(nerve, () => true);
+    assert.deepEqual(whole.stops, { start: true, finish: true });
+    assert.ok(low(whole) < 0);
+    assert.ok(wide(whole, 0) < 1.5, `${wide(whole, 0)}`);
+    assert.ok(wide(whole, 50) > 3);
+    // One that keeps its width ends in a dome as wide.
+    const even = stopped({ ...nerve, end: 4 }, () => true);
+    assert.ok(Math.abs(wide(even, 0) - 4) < 0.1);
+    assert.ok(Math.abs(low(even) + 2) < 1e-6);
+    // An end that barely shows, its dome cut by the frame, is a cut too.
+    const edge = stopped({ ...nerve, end: 4 }, ([, , z]) => z > -1);
+    assert.equal(edge.stops!.finish, false);
+    // And one that meets another is neither: it goes on into it.
+    const [[met]] = joined([
+      { after: [], runs: [nerve] },
+      { after: [], runs: [run([0, 0, 0], [30, 0, -30])] },
+    ]) as [JoinedRun[], JoinedRun[]];
+    assert.equal(stopped(met!, () => true).stops!.finish, false);
+  });
+
+  void test("each side of a pair's part is laid on its own side", () => {
+    const { spec } = readSpecs().find((s) => s.name === "nervous_system")!;
+    for (const key of ["sciatic_nerve", "median_nerve", "vagus_nerve"]) {
+      const xs = spec.parts
+        .find((p) => p.key === key)!
+        .course!.runs.map((r) => r.through[0]!.at[0]);
+      assert.ok(xs.some((x) => x > 0) && xs.some((x) => x < 0), key);
+    }
+  });
+
+  void test("every nerve of the whole system reaches the cord or the brainstem", () => {
+    const { spec } = readSpecs().find((s) => s.name === "nervous_system")!;
+    const parts = spec.parts.filter((p) => p.course !== undefined);
+    const runs = parts.flatMap((p) =>
+      p.course!.runs.map((run) => ({ key: p.key, run })),
+    );
+    const met = joined(parts.map((p) => p.course!)).flat();
+    // What each meets at its ends, both ways.
+    const beside = new Map<CourseRun, Set<CourseRun>>(
+      runs.map(({ run }) => [run, new Set()]),
+    );
+    met.forEach((m, i) => {
+      for (const other of [m.start, m.finish].flatMap((e) => e?.with ?? [])) {
+        beside.get(runs[i]!.run)!.add(other);
+        beside.get(other)!.add(runs[i]!.run);
+      }
+    });
+    const reached = new Set(
+      runs
+        .filter(
+          ({ key, run }) =>
+            key === "spinal_cord" ||
+            /from the side of the medulla/.test(run.through[0]!.is),
+        )
+        .map(({ run }) => run),
+    );
+    for (const run of reached) {
+      for (const other of beside.get(run)!) {
+        reached.add(other);
+      }
+    }
+    assert.deepEqual(
+      runs
+        .filter(({ run }) => !reached.has(run))
+        .map(({ key, run }) => `${key}, ${run.through[0]!.is}`),
+      [],
+    );
+    assert.ok(runs.length > 100);
+  });
+
+  void test("a band fastens spread, thin and flat on the bone", () => {
+    // Down 60 mm, its upper end held on a bone that falls away 1 mm at
+    // each of its edges, facing forward there.
+    const band: CourseRun = {
+      ...run([0, 0, 60], [0, 0, 0]),
+      width: 6,
+      flat: 0.3,
+      band: true,
+    };
+    const held: CourseRun = {
+      ...band,
+      through: [
+        {
+          ...band.through[0]!,
+          edges: [
+            [-3, 1, 60],
+            [3, 1, 60],
+          ],
+        },
+        band.through[1]!,
+      ],
+    };
+    const size = (r: CourseRun, z: number) => {
+      const { pos } = tubeOf(stopped(r, () => true));
+      const at = Array.from({ length: pos.length / 3 }, (_, i) => i).filter(
+        (i) => Math.abs(pos[3 * i + 2]! - z) < 0.13,
+      );
+      const over = (k: 0 | 1) => {
+        const on = at.map((i) => pos[3 * i + k]!);
+        return Math.max(...on) - Math.min(...on);
+      };
+      return { wide: over(0), thick: over(1) };
+    };
+    const middle = size(band, 30);
+    assert.ok(Math.abs(middle.wide - 6) < 1e-6);
+    assert.ok(Math.abs(middle.thick - 1.8) < 1e-6);
+    for (const z of [57, 3]) {
+      const end = size(band, z);
+      assert.ok(end.wide > 1.4 * middle.wide, `${end.wide}`);
+      assert.ok(end.thick < 0.7 * middle.thick, `${end.thick}`);
+    }
+    // And has no face at its very end to stand on the bone.
+    assert.ok(size(band, 0).thick < 0.3);
+    // On a bone that curves, it curves.
+    assert.ok(size(held, 57).thick > 1.5);
+    assert.ok(Math.abs(size(held, 1).thick - size(band, 1).thick) < 0.01);
+    // A nerve that stops is as it was: it does not spread.
+    const { band: _, ...nerve } = band;
+    assert.ok(size(nerve, 57).wide <= 6);
+  });
+
+  void test("every ligament and fascia laid is a band", () => {
+    let bands = 0;
+    for (const { name, part, course } of laid) {
+      for (const r of course.runs) {
+        assert.equal(
+          r.band === true,
+          part.system === "ligament",
+          `${name}.${part.key}`,
+        );
+        if (r.band === true) {
+          bands++;
+          assert.ok(r.flat! <= 0.3, `${name}.${part.key}`);
+        }
+      }
+    }
+    assert.ok(bands > 5);
+  });
+
   void test("a root leaves the cord from within it", () => {
     const [, [root]] = joined([
       { after: [], runs: [{ ...run([0, 0, 100], [0, 0, 0]), width: 10 }] },
@@ -912,8 +1096,11 @@ void suite("the nerves laid by landmark", () => {
         // Without its domes, which lie in what it meets and would hide a
         // step there.
         const n = pos.length / 3 - 2;
-        const dome = [r.start, r.finish].map((m) => (m === undefined ? 0 : 2));
-        const per = n / (curveOf(r).length + dome[0]! + dome[1]!);
+        const dome = [r.start, r.finish].map((m) =>
+          m === undefined ? 0 : DOME_RINGS,
+        );
+        const per = n / (ringsOf(r).length + dome[0]! + dome[1]!);
+        assert.equal(per, ROUND);
         const own = (v: number) =>
           v >= dome[0]! * per && v < n - dome[1]! * per;
         const idx = [...all].filter((_, e) => {
@@ -996,13 +1183,10 @@ void suite("the nerves laid by landmark", () => {
       // And each comes to its own width a little at a time.
       for (const r of runs) {
         const { pos } = tubeOf(r);
-        const line = curveOf(r);
-        const round = pos.length / 3 - 2;
-        const per =
-          round / (line.length + (r.start ? 2 : 0) + (r.finish ? 2 : 0));
-        assert.equal(per, Math.round(per));
+        const line = ringsOf(r);
+        const per = ROUND;
         const wide = line.map((_, i) => {
-          const o = (i + (r.start ? 2 : 0)) * per;
+          const o = (i + (r.start ? DOME_RINGS : 0)) * per;
           const at = (k: number): V => [
             pos[3 * (o + k)]!,
             pos[3 * (o + k) + 1]!,
@@ -1024,33 +1208,69 @@ void suite("the nerves laid by landmark", () => {
   });
 
   void test("every nerve drawn shows as more than a chip", () => {
-    for (const name of new Set(laid.map((l) => l.name))) {
+    const area = (loop: readonly (readonly [number, number])[]) =>
+      loop.reduce((sum, [x, y], i) => {
+        const [u, v] = loop[(i + 1) % loop.length]!;
+        return sum + (x * v - u * y) / 2;
+      }, 0);
+    for (const { name, spec } of readSpecs()) {
+      if (!laid.some((l) => l.name === name)) {
+        continue;
+      }
       const f = read(name);
       const least = (f.width * f.height) / 64 ** 2;
+      const specOf = (key: string) => spec.parts.find((p) => p.key === key)!;
+      const nerves = f.parts.filter((p) => specOf(p.key).course !== undefined);
       for (const part of f.parts) {
+        // The gap between two nerves shows what is drawn behind them all.
+        if (specOf(part.key).behind === true) {
+          continue;
+        }
         // A loop round a piece turns one way, and round a hole the other.
-        const turned = part.d.map((d) => {
-          const loop = decodeLoop(d);
-          return loop.reduce((sum, [x, y], i) => {
-            const [u, v] = loop[(i + 1) % loop.length]!;
-            return sum + (x * v - u * y) / 2;
-          }, 0);
-        });
-        const most = turned.reduce((a, b) =>
-          Math.abs(b) > Math.abs(a) ? b : a,
-        );
-        const pieces = turned
-          .filter((a) => a * most > 0)
-          .map((a) => Math.abs(a));
-        const all = pieces.reduce((a, b) => a + b, 0);
+        const loops = part.d.map((d) => decodeLoop(d));
+        const most = loops
+          .map(area)
+          .reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a));
+        const pieces = loops.filter((l) => area(l) * most > 0);
+        // What a nerve crosses is one piece with what it is past it.
+        const crossed = (a: (typeof pieces)[0], b: (typeof pieces)[0]) =>
+          a.some(([x, y]) =>
+            b.some(
+              ([u, v]) =>
+                Math.hypot(u - x, v - y) < 1.2 * Math.sqrt(least) &&
+                nerves.some(
+                  (n) => n !== part && within(n, (x + u) / 2, (y + v) / 2),
+                ),
+            ),
+          );
+        const all = pieces.reduce((sum, l) => sum + Math.abs(area(l)), 0);
         for (const piece of pieces) {
+          const one = new Set([piece]);
+          for (const a of one) {
+            pieces.filter((b) => crossed(a, b)).forEach((b) => one.add(b));
+          }
+          const size = [...one].reduce((sum, l) => sum + Math.abs(area(l)), 0);
           // Tracing smooths a little off an edge.
           assert.ok(
-            piece > 0.7 * Math.min(least, 0.2 * all),
-            `${name}.${part.key} shows a chip of ${piece} px`,
+            size > 0.7 * Math.min(least, 0.2 * all),
+            `${name}.${part.key} shows a chip of ${size} px`,
           );
         }
       }
+    }
+  });
+
+  void test("the arm's five roots are drawn up to the cord, each side", () => {
+    const f = read("nervous_system");
+    const loops = (key: string) =>
+      f.parts.find((p) => p.key === key)!.d.map((d) => decodeLoop(d));
+    const xs = loops("spinal_cord").flatMap((l) => l.map(([x]) => x));
+    const middle = (Math.min(...xs) + Math.max(...xs)) / 2;
+    for (const side of [-1, 1]) {
+      const roots = loops("brachial_plexus").filter((l) =>
+        l.some(([x]) => (x - middle) * side > 0 && (x - middle) * side < 12),
+      );
+      assert.equal(roots.length, 5, side < 0 ? "its right" : "its left");
     }
   });
 
@@ -1160,22 +1380,12 @@ void suite("the nerves laid by landmark", () => {
 
   void test("what lies over a nerve covers it", () => {
     // Whether a point of a figure is drawn as this part.
-    const on = (f: FigureDrawing, key: string, x: number, y: number) => {
-      let inside = false;
-      for (const d of f.parts.find((p) => p.key === key)!.d) {
-        const loop = decodeLoop(d);
-        loop.forEach(([x1, y1], i) => {
-          const [x2, y2] = loop[(i + 1) % loop.length]!;
-          if (
-            y1 > y !== y2 > y &&
-            x < ((x2 - x1) * (y - y1)) / (y2 - y1) + x1
-          ) {
-            inside = !inside;
-          }
-        });
-      }
-      return inside;
-    };
+    const on = (f: FigureDrawing, key: string, x: number, y: number) =>
+      within(
+        f.parts.find((p) => p.key === key)!,
+        x,
+        y,
+      );
     // The median nerve passes under the retinaculum: seen above it and
     // below it, and nowhere on it.
     const wrist = read("carpal_tunnel");

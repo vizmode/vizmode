@@ -1,0 +1,3936 @@
+{
+  "title": "The nervous system, from the front: the brain, the spinal cord and the body's main nerves",
+  "view": "front",
+  "height": 2400,
+  "regions": [
+    "head",
+    "neck",
+    "back",
+    "thorax",
+    "abdomen",
+    "pelvis",
+    "upper limb",
+    "lower limb"
+  ],
+  "systems": ["nervous"],
+  "parts": [
+    {
+      "key": "brain",
+      "name": "Brain",
+      "system": "organ",
+      "elements": [
+        "FJ1732",
+        "FJ1733",
+        "FJ1744",
+        "FJ1745",
+        "FJ1746",
+        "FJ1747",
+        "FJ1781",
+        "FJ1783",
+        "FJ1784",
+        "FJ1785",
+        "FJ1786",
+        "FJ1787",
+        "FJ1788",
+        "FJ1789",
+        "FJ1790",
+        "FJ1791",
+        "FJ1792",
+        "FJ1797",
+        "FJ1798",
+        "FJ1800",
+        "FJ1801",
+        "FJ1830",
+        "FJ1833",
+        "FJ1834",
+        "FJ1835",
+        "FJ1836",
+        "FJ1841",
+        "FJ1842"
+      ],
+      "fma": [
+        "FMA72670",
+        "FMA72669",
+        "FMA72658",
+        "FMA72657",
+        "FMA72688",
+        "FMA72687",
+        "FMA67944",
+        "FMA72690",
+        "FMA72689",
+        "FMA72706",
+        "FMA72705",
+        "FMA72656",
+        "FMA72655",
+        "FMA72686",
+        "FMA72685",
+        "FMA72976",
+        "FMA72975",
+        "FMA72666",
+        "FMA72665",
+        "FMA72662",
+        "FMA72661",
+        "FMA72654",
+        "FMA72653",
+        "FMA72672",
+        "FMA72671",
+        "FMA72668",
+        "FMA72667"
+      ]
+    },
+    {
+      "key": "brainstem",
+      "name": "Brainstem",
+      "system": "brainstem",
+      "elements": [
+        "FJ1738",
+        "FJ1762",
+        "FJ1769",
+        "FJ1770",
+        "FJ1775",
+        "FJ1779",
+        "FJ1810",
+        "FJ1817",
+        "FJ1822",
+        "FJ1826",
+        "FJ1831"
+      ],
+      "fma": [
+        "FMA78467",
+        "FMA73435",
+        "FMA62004",
+        "FMA61993",
+        "FMA67943",
+        "FMA73423",
+        "FMA73434",
+        "FMA73422"
+      ]
+    },
+    {
+      "key": "spinal_cord",
+      "name": "Spinal cord",
+      "system": "nerve",
+      "fma": ["FMA7647"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Conus_medullaris",
+          "https://teachmeanatomy.info/neuro/structures/spinal-cord/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "from the medulla, at the skull's great opening",
+                "at": [-0.7, -63, 1482.5]
+              },
+              {
+                "is": "down the canal of the atlas",
+                "at": [-0.7, -61.8, 1473.7]
+              },
+              {
+                "is": "down the canal of the axis",
+                "at": [-0.7, -63.8, 1460.3]
+              },
+              {
+                "is": "down the canal of the third cervical vertebra",
+                "at": [-0.7, -66.1, 1434.2]
+              },
+              {
+                "is": "down the canal of the fourth cervical vertebra",
+                "at": [-0.7, -67.1, 1421.1]
+              },
+              {
+                "is": "down the canal of the fifth cervical vertebra",
+                "at": [-0.7, -69.2, 1408.3]
+              },
+              {
+                "is": "down the canal of the sixth cervical vertebra",
+                "at": [-0.7, -70.2, 1395.5]
+              },
+              {
+                "is": "down the canal of the seventh cervical vertebra",
+                "at": [-0.7, -67, 1381]
+              },
+              {
+                "is": "down the canal of the first thoracic vertebra",
+                "at": [-0.7, -62.7, 1365]
+              },
+              {
+                "is": "down the canal of the second thoracic vertebra",
+                "at": [-0.7, -57.4, 1346.9]
+              },
+              {
+                "is": "down the canal of the third thoracic vertebra",
+                "at": [-0.7, -48.8, 1326]
+              },
+              {
+                "is": "down the canal of the fourth thoracic vertebra",
+                "at": [-0.7, -40.6, 1303.9]
+              },
+              {
+                "is": "down the canal of the fifth thoracic vertebra",
+                "at": [-0.7, -33.4, 1274.3]
+              },
+              {
+                "is": "down the canal of the sixth thoracic vertebra",
+                "at": [-0.7, -30.6, 1245.2]
+              },
+              {
+                "is": "down the canal of the seventh thoracic vertebra",
+                "at": [-0.7, -29.6, 1216.8]
+              },
+              {
+                "is": "down the canal of the eighth thoracic vertebra",
+                "at": [-0.7, -32.4, 1189.3]
+              },
+              {
+                "is": "down the canal of the ninth thoracic vertebra",
+                "at": [-0.7, -36.6, 1161.6]
+              },
+              {
+                "is": "down the canal of the tenth thoracic vertebra",
+                "at": [-0.7, -42, 1134.2]
+              },
+              {
+                "is": "in the canal, behind the disk under the eleventh thoracic vertebra",
+                "at": [-0.7, -52.4, 1095.3],
+                "lies": {
+                  "behind": [
+                    "intervertebral disk of eleventh thoracic vertebra"
+                  ]
+                }
+              }
+            ],
+            "width": 11,
+            "end": 9
+          },
+          {
+            "through": [
+              {
+                "is": "in the canal, behind the disk under the eleventh thoracic vertebra",
+                "at": [-0.7, -52.4, 1095.3],
+                "lies": {
+                  "behind": [
+                    "intervertebral disk of eleventh thoracic vertebra"
+                  ]
+                }
+              },
+              {
+                "is": "in the canal, behind the last thoracic vertebra",
+                "at": [-0.7, -58.5, 1080.7]
+              },
+              {
+                "is": "in the canal, behind the disk under the last rib's vertebra",
+                "at": [-0.7, -61.5, 1066.2],
+                "lies": {
+                  "behind": ["FJ3211"]
+                }
+              }
+            ],
+            "width": 9
+          },
+          {
+            "through": [
+              {
+                "is": "in the canal, behind the disk under the last rib's vertebra",
+                "at": [-0.7, -61.5, 1066.2],
+                "lies": {
+                  "behind": ["FJ3211"]
+                }
+              },
+              {
+                "is": "in the canal, behind the first lumbar vertebra",
+                "at": [-0.7, -66.9, 1051.7]
+              },
+              {
+                "is": "its tip, behind the disk between the first and second lumbar vertebrae",
+                "at": [-0.7, -69.2, 1037.2],
+                "lies": {
+                  "behind": ["intervertebral disk of first lumbar vertebra"]
+                }
+              }
+            ],
+            "width": 9,
+            "end": 2.5
+          }
+        ]
+      }
+    },
+    {
+      "key": "brachial_plexus",
+      "name": "Brachial plexus, the arm's nerves leaving the neck",
+      "system": "nerve",
+      "fma": ["FMA45244"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Brachial_plexus",
+          "https://teachmeanatomy.info/upper-limb/nerves/brachial-plexus/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "out between the fourth cervical vertebra and the fifth cervical vertebra",
+                "at": [-24.7, -78.1, 1417],
+                "lies": {
+                  "below": ["fourth cervical vertebra"]
+                }
+              },
+              {
+                "is": "between the scalenus anterior and the scalenus medius",
+                "at": [-38, -85.5, 1395]
+              },
+              {
+                "is": "the upper trunk, over the first rib, clear of the scalenes",
+                "at": [-56.7, -86.1, 1361.9],
+                "lies": {
+                  "above": ["right first rib"]
+                }
+              }
+            ],
+            "width": 4
+          },
+          {
+            "through": [
+              {
+                "is": "out between the fifth cervical vertebra and the sixth cervical vertebra",
+                "at": [-20.7, -75.1, 1404.8],
+                "lies": {
+                  "below": ["fifth cervical vertebra"]
+                }
+              },
+              {
+                "is": "between the scalenus anterior and the scalenus medius",
+                "at": [-36.1, -86.5, 1386.3],
+                "lies": {
+                  "behind": ["right scalenus anterior"]
+                }
+              },
+              {
+                "is": "the upper trunk, over the first rib, clear of the scalenes",
+                "at": [-56.7, -86.1, 1361.9],
+                "lies": {
+                  "above": ["right first rib"]
+                }
+              }
+            ],
+            "width": 4
+          },
+          {
+            "through": [
+              {
+                "is": "out between the sixth cervical vertebra and the seventh cervical vertebra",
+                "at": [-20.7, -72.5, 1391.5],
+                "lies": {
+                  "below": ["sixth cervical vertebra"]
+                }
+              },
+              {
+                "is": "between the scalenus anterior and the scalenus medius",
+                "at": [-36.4, -84.5, 1375.1],
+                "lies": {
+                  "behind": ["right scalenus anterior"]
+                }
+              },
+              {
+                "is": "the middle trunk, over the first rib, clear of the scalenes",
+                "at": [-56.7, -87.6, 1355.4],
+                "lies": {
+                  "above": ["right first rib"]
+                }
+              }
+            ],
+            "width": 4
+          },
+          {
+            "through": [
+              {
+                "is": "out between the seventh cervical vertebra and the first thoracic vertebra",
+                "at": [-20.7, -68.5, 1377.9],
+                "lies": {
+                  "below": ["seventh cervical vertebra"]
+                }
+              },
+              {
+                "is": "between the scalenus anterior and the scalenus medius",
+                "at": [-43.8, -88.5, 1363.8],
+                "lies": {
+                  "behind": ["right scalenus anterior"]
+                }
+              },
+              {
+                "is": "the lower trunk, on the first rib, clear of the scalenes",
+                "at": [-56.7, -89.1, 1348.9],
+                "lies": {
+                  "above": ["right first rib"]
+                }
+              }
+            ],
+            "width": 4
+          },
+          {
+            "through": [
+              {
+                "is": "out between the first thoracic vertebra and the second thoracic vertebra",
+                "at": [-20.7, -55, 1355.9],
+                "lies": {
+                  "below": ["first thoracic vertebra"]
+                }
+              },
+              {
+                "is": "up in front of the neck of the first rib",
+                "at": [-34.7, -82.4, 1355.7],
+                "lies": {
+                  "before": ["right first rib"]
+                }
+              },
+              {
+                "is": "between the scalenus anterior and the scalenus medius",
+                "at": [-47.8, -89.1, 1353.4],
+                "lies": {
+                  "behind": ["right scalenus anterior"]
+                }
+              },
+              {
+                "is": "the lower trunk, on the first rib, clear of the scalenes",
+                "at": [-56.7, -89.1, 1348.9],
+                "lies": {
+                  "above": ["right first rib"]
+                }
+              }
+            ],
+            "width": 4
+          },
+          {
+            "through": [
+              {
+                "is": "the upper trunk, over the first rib, clear of the scalenes",
+                "at": [-56.7, -86.1, 1361.9],
+                "lies": {
+                  "above": ["right first rib"]
+                }
+              },
+              {
+                "is": "behind the subclavian artery, toward the collarbone",
+                "at": [-70.7, -90.8, 1358.5]
+              }
+            ],
+            "width": 5.5
+          },
+          {
+            "through": [
+              {
+                "is": "the middle trunk, over the first rib, clear of the scalenes",
+                "at": [-56.7, -87.6, 1355.4],
+                "lies": {
+                  "above": ["right first rib"]
+                }
+              },
+              {
+                "is": "behind the subclavian artery, toward the collarbone",
+                "at": [-70.7, -92.3, 1352]
+              }
+            ],
+            "width": 5.5
+          },
+          {
+            "through": [
+              {
+                "is": "the lower trunk, on the first rib, clear of the scalenes",
+                "at": [-56.7, -89.1, 1348.9],
+                "lies": {
+                  "above": ["right first rib"]
+                }
+              },
+              {
+                "is": "behind the subclavian artery, toward the collarbone",
+                "at": [-70.7, -93.8, 1345.5]
+              }
+            ],
+            "width": 5.5
+          },
+          {
+            "through": [
+              {
+                "is": "above the axillary artery, on its outer side",
+                "at": [-98.7, -99.9, 1332.9]
+              },
+              {
+                "is": "above the axillary artery, on its outer side",
+                "at": [-122.7, -98.9, 1322.9]
+              }
+            ],
+            "width": 5
+          },
+          {
+            "through": [
+              {
+                "is": "behind the subclavian artery, toward the collarbone",
+                "at": [-70.7, -90.8, 1358.5]
+              },
+              {
+                "is": "under the collarbone, behind the artery",
+                "at": [-87.7, -91.4, 1333.9],
+                "lies": {
+                  "below": ["right clavicle"]
+                }
+              },
+              {
+                "is": "above the axillary artery, on its outer side",
+                "at": [-98.7, -99.9, 1332.9]
+              }
+            ],
+            "width": 3.5
+          },
+          {
+            "through": [
+              {
+                "is": "behind the subclavian artery, toward the collarbone",
+                "at": [-70.7, -92.3, 1352]
+              },
+              {
+                "is": "under the collarbone, behind the artery",
+                "at": [-87.7, -91.4, 1333.9],
+                "lies": {
+                  "below": ["right clavicle"]
+                }
+              },
+              {
+                "is": "above the axillary artery, on its outer side",
+                "at": [-98.7, -99.9, 1332.9]
+              }
+            ],
+            "width": 3.5
+          },
+          {
+            "through": [
+              {
+                "is": "behind the axillary artery",
+                "at": [-98.7, -86.9, 1327.9]
+              },
+              {
+                "is": "behind the axillary artery",
+                "at": [-124.7, -86, 1316.6]
+              }
+            ],
+            "width": 5.5
+          },
+          {
+            "through": [
+              {
+                "is": "behind the subclavian artery, toward the collarbone",
+                "at": [-70.7, -90.8, 1358.5]
+              },
+              {
+                "is": "under the collarbone, behind the artery",
+                "at": [-87.7, -88.4, 1330.9],
+                "lies": {
+                  "below": ["right clavicle"]
+                }
+              },
+              {
+                "is": "behind the axillary artery",
+                "at": [-98.7, -86.9, 1327.9]
+              }
+            ],
+            "width": 3.5
+          },
+          {
+            "through": [
+              {
+                "is": "behind the subclavian artery, toward the collarbone",
+                "at": [-70.7, -92.3, 1352]
+              },
+              {
+                "is": "under the collarbone, behind the artery",
+                "at": [-87.7, -88.4, 1330.7],
+                "lies": {
+                  "below": ["right clavicle"]
+                }
+              },
+              {
+                "is": "behind the axillary artery",
+                "at": [-98.7, -86.9, 1327.9]
+              }
+            ],
+            "width": 3.5
+          },
+          {
+            "through": [
+              {
+                "is": "behind the subclavian artery, toward the collarbone",
+                "at": [-70.7, -93.8, 1345.5]
+              },
+              {
+                "is": "under the collarbone, behind the artery",
+                "at": [-87.7, -88.4, 1330.5],
+                "lies": {
+                  "below": ["right clavicle"]
+                }
+              },
+              {
+                "is": "behind the axillary artery",
+                "at": [-98.7, -86.9, 1327.9]
+              }
+            ],
+            "width": 3.5
+          },
+          {
+            "through": [
+              {
+                "is": "below the axillary artery, on its inner side",
+                "at": [-98.7, -92.9, 1319.9]
+              },
+              {
+                "is": "below the axillary artery, on its inner side",
+                "at": [-122.7, -91.9, 1309.9]
+              }
+            ],
+            "width": 5
+          },
+          {
+            "through": [
+              {
+                "is": "behind the subclavian artery, toward the collarbone",
+                "at": [-70.7, -93.8, 1345.5]
+              },
+              {
+                "is": "under the collarbone, behind the artery",
+                "at": [-87.7, -94.4, 1327.4],
+                "lies": {
+                  "below": ["right clavicle"]
+                }
+              },
+              {
+                "is": "below the axillary artery, on its inner side",
+                "at": [-98.7, -92.9, 1319.9]
+              }
+            ],
+            "width": 3.5
+          },
+          {
+            "through": [
+              {
+                "is": "off the cord, the C5 root",
+                "at": [-0.7, -66.8, 1425]
+              },
+              {
+                "is": "out between the fourth cervical vertebra and the fifth cervical vertebra",
+                "at": [-24.7, -78.1, 1417],
+                "lies": {
+                  "below": ["fourth cervical vertebra"]
+                }
+              }
+            ],
+            "width": 4
+          },
+          {
+            "through": [
+              {
+                "is": "off the cord, the C6 root",
+                "at": [-0.7, -69.6, 1402.8]
+              },
+              {
+                "is": "in the canal, the C6 root",
+                "at": [-10.7, -73.8, 1405.2]
+              },
+              {
+                "is": "out between the fifth cervical vertebra and the sixth cervical vertebra",
+                "at": [-20.7, -75.1, 1404.8],
+                "lies": {
+                  "below": ["fifth cervical vertebra"]
+                }
+              }
+            ],
+            "width": 4
+          },
+          {
+            "through": [
+              {
+                "is": "off the cord, the C7 root",
+                "at": [-0.7, -67.6, 1383.5]
+              },
+              {
+                "is": "in the canal, the C7 root",
+                "at": [-10.7, -72, 1387.5]
+              },
+              {
+                "is": "out between the sixth cervical vertebra and the seventh cervical vertebra",
+                "at": [-20.7, -72.5, 1391.5],
+                "lies": {
+                  "below": ["sixth cervical vertebra"]
+                }
+              }
+            ],
+            "width": 4
+          },
+          {
+            "through": [
+              {
+                "is": "off the cord, the C8 root",
+                "at": [-0.7, -66.7, 1379.9]
+              },
+              {
+                "is": "in the canal, the C8 root",
+                "at": [-10.7, -70.4, 1376.1]
+              },
+              {
+                "is": "out between the seventh cervical vertebra and the first thoracic vertebra",
+                "at": [-20.7, -68.5, 1377.9],
+                "lies": {
+                  "below": ["seventh cervical vertebra"]
+                }
+              }
+            ],
+            "width": 4
+          },
+          {
+            "through": [
+              {
+                "is": "off the cord, the T1 root",
+                "at": [-0.7, -62.9, 1365.9]
+              },
+              {
+                "is": "out between the first thoracic vertebra and the second thoracic vertebra",
+                "at": [-20.7, -55, 1355.9],
+                "lies": {
+                  "below": ["first thoracic vertebra"]
+                }
+              }
+            ],
+            "width": 4
+          },
+          {
+            "through": [
+              {
+                "is": "out between the fourth cervical vertebra and the fifth cervical vertebra",
+                "at": [23.4, -78.1, 1417]
+              },
+              {
+                "is": "between the scalenus anterior and the scalenus medius",
+                "at": [36.7, -85.5, 1395]
+              },
+              {
+                "is": "the upper trunk, over the first rib, clear of the scalenes",
+                "at": [55.4, -86.1, 1361.9]
+              }
+            ],
+            "width": 4
+          },
+          {
+            "through": [
+              {
+                "is": "out between the fifth cervical vertebra and the sixth cervical vertebra",
+                "at": [19.4, -75.1, 1404.8]
+              },
+              {
+                "is": "between the scalenus anterior and the scalenus medius",
+                "at": [34.8, -86.5, 1386.3]
+              },
+              {
+                "is": "the upper trunk, over the first rib, clear of the scalenes",
+                "at": [55.4, -86.1, 1361.9]
+              }
+            ],
+            "width": 4
+          },
+          {
+            "through": [
+              {
+                "is": "out between the sixth cervical vertebra and the seventh cervical vertebra",
+                "at": [19.4, -72.5, 1391.5]
+              },
+              {
+                "is": "between the scalenus anterior and the scalenus medius",
+                "at": [35.1, -84.5, 1375.1]
+              },
+              {
+                "is": "the middle trunk, over the first rib, clear of the scalenes",
+                "at": [55.4, -87.6, 1355.4]
+              }
+            ],
+            "width": 4
+          },
+          {
+            "through": [
+              {
+                "is": "out between the seventh cervical vertebra and the first thoracic vertebra",
+                "at": [19.4, -68.5, 1377.9]
+              },
+              {
+                "is": "between the scalenus anterior and the scalenus medius",
+                "at": [42.5, -88.5, 1363.8]
+              },
+              {
+                "is": "the lower trunk, on the first rib, clear of the scalenes",
+                "at": [55.4, -89.1, 1348.9]
+              }
+            ],
+            "width": 4
+          },
+          {
+            "through": [
+              {
+                "is": "out between the first thoracic vertebra and the second thoracic vertebra",
+                "at": [19.4, -55, 1355.9]
+              },
+              {
+                "is": "up in front of the neck of the first rib",
+                "at": [33.4, -82.4, 1355.7]
+              },
+              {
+                "is": "between the scalenus anterior and the scalenus medius",
+                "at": [46.5, -89.1, 1353.4]
+              },
+              {
+                "is": "the lower trunk, on the first rib, clear of the scalenes",
+                "at": [55.4, -89.1, 1348.9]
+              }
+            ],
+            "width": 4
+          },
+          {
+            "through": [
+              {
+                "is": "the upper trunk, over the first rib, clear of the scalenes",
+                "at": [55.4, -86.1, 1361.9]
+              },
+              {
+                "is": "behind the subclavian artery, toward the collarbone",
+                "at": [69.4, -90.8, 1358.5]
+              }
+            ],
+            "width": 5.5
+          },
+          {
+            "through": [
+              {
+                "is": "the middle trunk, over the first rib, clear of the scalenes",
+                "at": [55.4, -87.6, 1355.4]
+              },
+              {
+                "is": "behind the subclavian artery, toward the collarbone",
+                "at": [69.4, -92.3, 1352]
+              }
+            ],
+            "width": 5.5
+          },
+          {
+            "through": [
+              {
+                "is": "the lower trunk, on the first rib, clear of the scalenes",
+                "at": [55.4, -89.1, 1348.9]
+              },
+              {
+                "is": "behind the subclavian artery, toward the collarbone",
+                "at": [69.4, -93.8, 1345.5]
+              }
+            ],
+            "width": 5.5
+          },
+          {
+            "through": [
+              {
+                "is": "above the axillary artery, on its outer side",
+                "at": [97.4, -99.9, 1332.9]
+              },
+              {
+                "is": "above the axillary artery, on its outer side",
+                "at": [121.4, -98.9, 1322.9]
+              }
+            ],
+            "width": 5
+          },
+          {
+            "through": [
+              {
+                "is": "behind the subclavian artery, toward the collarbone",
+                "at": [69.4, -90.8, 1358.5]
+              },
+              {
+                "is": "under the collarbone, behind the artery",
+                "at": [86.4, -91.4, 1333.9]
+              },
+              {
+                "is": "above the axillary artery, on its outer side",
+                "at": [97.4, -99.9, 1332.9]
+              }
+            ],
+            "width": 3.5
+          },
+          {
+            "through": [
+              {
+                "is": "behind the subclavian artery, toward the collarbone",
+                "at": [69.4, -92.3, 1352]
+              },
+              {
+                "is": "under the collarbone, behind the artery",
+                "at": [86.4, -91.4, 1333.9]
+              },
+              {
+                "is": "above the axillary artery, on its outer side",
+                "at": [97.4, -99.9, 1332.9]
+              }
+            ],
+            "width": 3.5
+          },
+          {
+            "through": [
+              {
+                "is": "behind the axillary artery",
+                "at": [97.4, -86.9, 1327.9]
+              },
+              {
+                "is": "behind the axillary artery",
+                "at": [123.4, -86, 1316.6]
+              }
+            ],
+            "width": 5.5
+          },
+          {
+            "through": [
+              {
+                "is": "behind the subclavian artery, toward the collarbone",
+                "at": [69.4, -90.8, 1358.5]
+              },
+              {
+                "is": "under the collarbone, behind the artery",
+                "at": [86.4, -88.4, 1330.9]
+              },
+              {
+                "is": "behind the axillary artery",
+                "at": [97.4, -86.9, 1327.9]
+              }
+            ],
+            "width": 3.5
+          },
+          {
+            "through": [
+              {
+                "is": "behind the subclavian artery, toward the collarbone",
+                "at": [69.4, -92.3, 1352]
+              },
+              {
+                "is": "under the collarbone, behind the artery",
+                "at": [86.4, -88.4, 1330.7]
+              },
+              {
+                "is": "behind the axillary artery",
+                "at": [97.4, -86.9, 1327.9]
+              }
+            ],
+            "width": 3.5
+          },
+          {
+            "through": [
+              {
+                "is": "behind the subclavian artery, toward the collarbone",
+                "at": [69.4, -93.8, 1345.5]
+              },
+              {
+                "is": "under the collarbone, behind the artery",
+                "at": [86.4, -88.4, 1330.5]
+              },
+              {
+                "is": "behind the axillary artery",
+                "at": [97.4, -86.9, 1327.9]
+              }
+            ],
+            "width": 3.5
+          },
+          {
+            "through": [
+              {
+                "is": "below the axillary artery, on its inner side",
+                "at": [97.4, -92.9, 1319.9]
+              },
+              {
+                "is": "below the axillary artery, on its inner side",
+                "at": [121.4, -91.9, 1309.9]
+              }
+            ],
+            "width": 5
+          },
+          {
+            "through": [
+              {
+                "is": "behind the subclavian artery, toward the collarbone",
+                "at": [69.4, -93.8, 1345.5]
+              },
+              {
+                "is": "under the collarbone, behind the artery",
+                "at": [86.4, -94.4, 1327.4]
+              },
+              {
+                "is": "below the axillary artery, on its inner side",
+                "at": [97.4, -92.9, 1319.9]
+              }
+            ],
+            "width": 3.5
+          },
+          {
+            "through": [
+              {
+                "is": "off the cord, the C5 root",
+                "at": [-0.6, -66.8, 1425]
+              },
+              {
+                "is": "out between the fourth cervical vertebra and the fifth cervical vertebra",
+                "at": [23.4, -78.1, 1417]
+              }
+            ],
+            "width": 4
+          },
+          {
+            "through": [
+              {
+                "is": "off the cord, the C6 root",
+                "at": [-0.6, -69.6, 1402.8]
+              },
+              {
+                "is": "in the canal, the C6 root",
+                "at": [9.4, -73.8, 1405.2]
+              },
+              {
+                "is": "out between the fifth cervical vertebra and the sixth cervical vertebra",
+                "at": [19.4, -75.1, 1404.8]
+              }
+            ],
+            "width": 4
+          },
+          {
+            "through": [
+              {
+                "is": "off the cord, the C7 root",
+                "at": [-0.6, -67.6, 1383.5]
+              },
+              {
+                "is": "in the canal, the C7 root",
+                "at": [9.4, -72, 1387.5]
+              },
+              {
+                "is": "out between the sixth cervical vertebra and the seventh cervical vertebra",
+                "at": [19.4, -72.5, 1391.5]
+              }
+            ],
+            "width": 4
+          },
+          {
+            "through": [
+              {
+                "is": "off the cord, the C8 root",
+                "at": [-0.6, -66.7, 1379.9]
+              },
+              {
+                "is": "in the canal, the C8 root",
+                "at": [9.4, -70.4, 1376.1]
+              },
+              {
+                "is": "out between the seventh cervical vertebra and the first thoracic vertebra",
+                "at": [19.4, -68.5, 1377.9]
+              }
+            ],
+            "width": 4
+          },
+          {
+            "through": [
+              {
+                "is": "off the cord, the T1 root",
+                "at": [-0.6, -62.9, 1365.9]
+              },
+              {
+                "is": "out between the first thoracic vertebra and the second thoracic vertebra",
+                "at": [19.4, -55, 1355.9]
+              }
+            ],
+            "width": 4
+          }
+        ]
+      }
+    },
+    {
+      "key": "median_nerve",
+      "name": "Median nerve",
+      "system": "nerve",
+      "fma": ["FMA37067"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Median_nerve",
+          "https://teachmeanatomy.info/upper-limb/nerves/median-nerve/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "where its two roots meet, in front of the axillary artery",
+                "at": [-143.4, -89.2, 1281],
+                "lies": {
+                  "before": ["right axillary artery"]
+                }
+              },
+              {
+                "is": "down the arm, to the outer side of the brachial artery",
+                "at": [-160.5, -79.3, 1232],
+                "lies": {
+                  "lateral": ["right brachial artery"]
+                }
+              },
+              {
+                "is": "across the front of the artery, halfway down the arm",
+                "at": [-178.4, -80.9, 1173.6],
+                "lies": {
+                  "before": ["right brachial artery"]
+                }
+              },
+              {
+                "is": "to the inner side of the artery, above the elbow",
+                "at": [-189.1, -86.5, 1081.4],
+                "lies": {
+                  "medial": ["right brachial artery"]
+                }
+              },
+              {
+                "is": "in the crook of the elbow, to the inner side of the artery",
+                "at": [-200.6, -86.2, 1045],
+                "lies": {
+                  "medial": ["right brachial artery"]
+                }
+              },
+              {
+                "is": "between the two heads of the pronator teres",
+                "at": [-228.2, -89.9, 1003],
+                "lies": {
+                  "behind": ["humeral head of right pronator teres"]
+                }
+              },
+              {
+                "is": "halfway down the forearm, between the flexor digitorum superficialis and profundus",
+                "at": [-242.6, -97.4, 928.8],
+                "lies": {
+                  "behind": ["right flexor digitorum superficialis"],
+                  "before": ["right flexor digitorum profundus"]
+                }
+              },
+              {
+                "is": "low in the forearm, between the flexor digitorum superficialis and profundus",
+                "at": [-232.6, -114.1, 871.9],
+                "lies": {
+                  "behind": ["right flexor digitorum superficialis"],
+                  "before": ["right flexor digitorum profundus"]
+                }
+              },
+              {
+                "is": "above the wrist, between the tendons of the flexor carpi radialis and the flexor digitorum superficialis",
+                "at": [-249.6, -129.8, 827.4],
+                "lies": {
+                  "before": ["right pronator quadratus"]
+                }
+              },
+              {
+                "is": "through the carpal tunnel, under its roof and in front of the fingers' tendons",
+                "at": [-253.9, -137.3, 788.9],
+                "lies": {
+                  "behind": ["flexor retinaculum of right wrist"],
+                  "before": ["right capitate"]
+                }
+              },
+              {
+                "is": "in the palm, past the tunnel, where it divides",
+                "at": [-258.3, -138, 774.5]
+              }
+            ],
+            "width": 6,
+            "end": 5,
+            "flat": 0.6
+          },
+          {
+            "through": [
+              {
+                "is": "above the axillary artery, on its outer side",
+                "at": [-122.7, -98.9, 1322.9]
+              },
+              {
+                "is": "where its two roots meet, in front of the axillary artery",
+                "at": [-143.4, -89.2, 1281],
+                "lies": {
+                  "before": ["right axillary artery"]
+                }
+              }
+            ],
+            "width": 4
+          },
+          {
+            "through": [
+              {
+                "is": "below the axillary artery, on its inner side",
+                "at": [-122.7, -91.9, 1309.9]
+              },
+              {
+                "is": "where its two roots meet, in front of the axillary artery",
+                "at": [-143.4, -89.2, 1281],
+                "lies": {
+                  "before": ["right axillary artery"]
+                }
+              }
+            ],
+            "width": 4
+          },
+          {
+            "through": [
+              {
+                "is": "where its two roots meet, in front of the axillary artery",
+                "at": [142.1, -89.2, 1281]
+              },
+              {
+                "is": "down the arm, to the outer side of the brachial artery",
+                "at": [159.2, -79.3, 1232]
+              },
+              {
+                "is": "across the front of the artery, halfway down the arm",
+                "at": [177.1, -80.9, 1173.6]
+              },
+              {
+                "is": "to the inner side of the artery, above the elbow",
+                "at": [187.8, -86.5, 1081.4]
+              },
+              {
+                "is": "in the crook of the elbow, to the inner side of the artery",
+                "at": [199.3, -86.2, 1045]
+              },
+              {
+                "is": "between the two heads of the pronator teres",
+                "at": [226.9, -89.9, 1003]
+              },
+              {
+                "is": "halfway down the forearm, between the flexor digitorum superficialis and profundus",
+                "at": [241.3, -97.4, 928.8]
+              },
+              {
+                "is": "low in the forearm, between the flexor digitorum superficialis and profundus",
+                "at": [231.3, -114.1, 871.9]
+              },
+              {
+                "is": "above the wrist, between the tendons of the flexor carpi radialis and the flexor digitorum superficialis",
+                "at": [248.3, -129.8, 827.4]
+              },
+              {
+                "is": "through the carpal tunnel, under its roof and in front of the fingers' tendons",
+                "at": [252.6, -137.3, 788.9]
+              },
+              {
+                "is": "in the palm, past the tunnel, where it divides",
+                "at": [257, -138, 774.5]
+              }
+            ],
+            "width": 6,
+            "end": 5,
+            "flat": 0.6
+          },
+          {
+            "through": [
+              {
+                "is": "above the axillary artery, on its outer side",
+                "at": [121.4, -98.9, 1322.9]
+              },
+              {
+                "is": "where its two roots meet, in front of the axillary artery",
+                "at": [142.1, -89.2, 1281]
+              }
+            ],
+            "width": 4
+          },
+          {
+            "through": [
+              {
+                "is": "below the axillary artery, on its inner side",
+                "at": [121.4, -91.9, 1309.9]
+              },
+              {
+                "is": "where its two roots meet, in front of the axillary artery",
+                "at": [142.1, -89.2, 1281]
+              }
+            ],
+            "width": 4
+          }
+        ]
+      }
+    },
+    {
+      "key": "ulnar_nerve",
+      "name": "Ulnar nerve",
+      "system": "nerve",
+      "fma": ["FMA37320"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Ulnar_nerve",
+          "https://teachmeanatomy.info/upper-limb/nerves/ulnar-nerve/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "below the axillary artery, on its inner side",
+                "at": [-122.7, -91.9, 1309.9]
+              },
+              {
+                "is": "to the inner side of the axillary artery",
+                "at": [-137.1, -83.4, 1274.5],
+                "lies": {
+                  "medial": ["right axillary artery"]
+                }
+              },
+              {
+                "is": "down the arm, to the inner side of the brachial artery",
+                "at": [-149.5, -79.3, 1232],
+                "lies": {
+                  "medial": ["right brachial artery"]
+                }
+              },
+              {
+                "is": "through to the back of the arm, with the superior ulnar collateral artery",
+                "at": [-184.8, -70.7, 1112.2],
+                "lies": {
+                  "behind": ["right superior ulnar collateral artery"]
+                }
+              },
+              {
+                "is": "down the inner side of the triceps",
+                "at": [-182.1, -62.2, 1075.3],
+                "lies": {
+                  "behind": ["right superior ulnar collateral artery"]
+                }
+              },
+              {
+                "is": "behind the inner knob of the elbow, the medial epicondyle, in the cubital tunnel",
+                "at": [-185.1, -59.2, 1050.7],
+                "lies": {
+                  "behind": ["right humerus"]
+                }
+              },
+              {
+                "is": "past the elbow joint, with the posterior ulnar recurrent artery",
+                "at": [-188.8, -58.7, 1032.3],
+                "lies": {
+                  "before": ["right posterior ulnar recurrent artery"]
+                }
+              },
+              {
+                "is": "between the two heads of the flexor carpi ulnaris",
+                "at": [-189.1, -63, 1020.3],
+                "lies": {
+                  "medial": ["right ulna"]
+                }
+              },
+              {
+                "is": "halfway down the forearm, under the flexor carpi ulnaris and on the flexor digitorum profundus",
+                "at": [-208.2, -93.8, 928.8],
+                "lies": {
+                  "medial": ["right flexor digitorum profundus"]
+                }
+              },
+              {
+                "is": "low in the forearm, under the flexor carpi ulnaris and on the flexor digitorum profundus",
+                "at": [-225.5, -106.8, 871.9],
+                "lies": {
+                  "medial": ["right flexor digitorum profundus"]
+                }
+              },
+              {
+                "is": "above the wrist, to the little-finger side of the ulnar artery",
+                "at": [-234.3, -126.2, 829.9],
+                "lies": {
+                  "medial": ["right ulnar artery"]
+                }
+              },
+              {
+                "is": "over the retinaculum, beside the pisiform, into the hand",
+                "at": [-242.7, -134.9, 794.3],
+                "lies": {
+                  "lateral": ["right pisiform"]
+                }
+              }
+            ],
+            "width": 5.5,
+            "end": 4
+          },
+          {
+            "through": [
+              {
+                "is": "below the axillary artery, on its inner side",
+                "at": [121.4, -91.9, 1309.9]
+              },
+              {
+                "is": "to the inner side of the axillary artery",
+                "at": [135.8, -83.4, 1274.5]
+              },
+              {
+                "is": "down the arm, to the inner side of the brachial artery",
+                "at": [148.2, -79.3, 1232]
+              },
+              {
+                "is": "through to the back of the arm, with the superior ulnar collateral artery",
+                "at": [183.5, -70.7, 1112.2]
+              },
+              {
+                "is": "down the inner side of the triceps",
+                "at": [180.8, -62.2, 1075.3]
+              },
+              {
+                "is": "behind the inner knob of the elbow, the medial epicondyle, in the cubital tunnel",
+                "at": [183.8, -59.2, 1050.7]
+              },
+              {
+                "is": "past the elbow joint, with the posterior ulnar recurrent artery",
+                "at": [187.5, -58.7, 1032.3]
+              },
+              {
+                "is": "between the two heads of the flexor carpi ulnaris",
+                "at": [187.8, -63, 1020.3]
+              },
+              {
+                "is": "halfway down the forearm, under the flexor carpi ulnaris and on the flexor digitorum profundus",
+                "at": [206.9, -93.8, 928.8]
+              },
+              {
+                "is": "low in the forearm, under the flexor carpi ulnaris and on the flexor digitorum profundus",
+                "at": [224.2, -106.8, 871.9]
+              },
+              {
+                "is": "above the wrist, to the little-finger side of the ulnar artery",
+                "at": [233, -126.2, 829.9]
+              },
+              {
+                "is": "over the retinaculum, beside the pisiform, into the hand",
+                "at": [241.4, -134.9, 794.3]
+              }
+            ],
+            "width": 5.5,
+            "end": 4
+          }
+        ]
+      }
+    },
+    {
+      "key": "radial_nerve",
+      "name": "Radial nerve",
+      "system": "nerve",
+      "fma": ["FMA37070"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Radial_nerve",
+          "https://teachmeanatomy.info/upper-limb/nerves/radial-nerve/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "behind the axillary artery",
+                "at": [-124.7, -86, 1316.6]
+              },
+              {
+                "is": "behind the axillary artery, in front of the teres major",
+                "at": [-146.1, -76.2, 1270.4],
+                "lies": {
+                  "behind": ["right axillary artery"]
+                }
+              },
+              {
+                "is": "back between the long and the medial heads of the triceps",
+                "at": [-172.4, -59.8, 1232],
+                "lies": {
+                  "before": ["long head of right triceps brachii"]
+                }
+              },
+              {
+                "is": "in the groove on the back of the humerus",
+                "at": [-193.3, -57.1, 1189],
+                "lies": {
+                  "behind": ["right humerus"],
+                  "before": ["lateral head of right triceps brachii"]
+                }
+              },
+              {
+                "is": "down the groove, toward the outer side",
+                "at": [-204.4, -54, 1152.1],
+                "lies": {
+                  "behind": ["right humerus"],
+                  "before": ["lateral head of right triceps brachii"]
+                }
+              },
+              {
+                "is": "through to the front, with the radial collateral artery",
+                "at": [-214.3, -52.5, 1103],
+                "lies": {
+                  "lateral": [
+                    "radial collateral branch of right deep brachial artery"
+                  ]
+                }
+              },
+              {
+                "is": "round the outer edge of the humerus",
+                "at": [-232.5, -53.8, 1081.4],
+                "lies": {
+                  "lateral": ["right humerus"]
+                }
+              },
+              {
+                "is": "in front of the outer knob of the elbow, between the brachialis and the brachioradialis",
+                "at": [-229.8, -80.7, 1056.9],
+                "lies": {
+                  "before": ["right humerus"]
+                }
+              },
+              {
+                "is": "where it divides, in front of the radius's head",
+                "at": [-227.4, -85.1, 1029.2]
+              }
+            ],
+            "width": 6,
+            "end": 4.5
+          },
+          {
+            "through": [
+              {
+                "is": "where it divides, in front of the radius's head",
+                "at": [-227.4, -85.1, 1029.2]
+              },
+              {
+                "is": "under the brachioradialis, to the thumb side of the radial artery",
+                "at": [-245.1, -93.8, 990.6],
+                "lies": {
+                  "lateral": ["right radial artery"]
+                }
+              },
+              {
+                "is": "under the brachioradialis, to the thumb side of the radial artery",
+                "at": [-260.8, -85.5, 928.8],
+                "lies": {
+                  "lateral": ["right radial artery"]
+                }
+              },
+              {
+                "is": "under the brachioradialis, to the thumb side of the radial artery",
+                "at": [-266.6, -99.7, 879.4],
+                "lies": {
+                  "lateral": ["right radial artery"]
+                }
+              },
+              {
+                "is": "out round the thumb side of the radius",
+                "at": [-274.4, -108.9, 839.8],
+                "lies": {
+                  "lateral": ["right radius"]
+                }
+              },
+              {
+                "is": "over the back of the wrist's thumb side, with the cephalic vein",
+                "at": [-276.1, -102.7, 805.2]
+              },
+              {
+                "is": "over the back of the wrist's thumb side, with the cephalic vein",
+                "at": [-277.3, -110.5, 780.4]
+              }
+            ],
+            "width": 3,
+            "end": 2
+          },
+          {
+            "through": [
+              {
+                "is": "where it divides, in front of the radius's head",
+                "at": [-227.4, -85.1, 1029.2]
+              },
+              {
+                "is": "through the supinator, round the neck of the radius",
+                "at": [-243.4, -76.6, 1010.4],
+                "lies": {
+                  "lateral": ["right radius"]
+                }
+              },
+              {
+                "is": "behind the radius, out of the supinator",
+                "at": [-236.7, -69.2, 988.2],
+                "lies": {
+                  "behind": ["right radius"],
+                  "before": ["right extensor digitorum"]
+                }
+              },
+              {
+                "is": "between the long muscles of the back of the forearm and the deep ones",
+                "at": [-242.6, -72, 928.8],
+                "lies": {
+                  "before": ["right extensor digitorum"]
+                }
+              },
+              {
+                "is": "low in the forearm, under the extensor digitorum",
+                "at": [-241, -86.8, 871.9]
+              },
+              {
+                "is": "to the back of the wrist",
+                "at": [-263.6, -101.5, 820],
+                "lies": {
+                  "behind": ["right radius"]
+                }
+              }
+            ],
+            "width": 3.5,
+            "end": 1.8
+          },
+          {
+            "through": [
+              {
+                "is": "behind the axillary artery",
+                "at": [123.4, -86, 1316.6]
+              },
+              {
+                "is": "behind the axillary artery, in front of the teres major",
+                "at": [144.8, -76.2, 1270.4]
+              },
+              {
+                "is": "back between the long and the medial heads of the triceps",
+                "at": [171.1, -59.8, 1232]
+              },
+              {
+                "is": "in the groove on the back of the humerus",
+                "at": [192, -57.1, 1189]
+              },
+              {
+                "is": "down the groove, toward the outer side",
+                "at": [203.1, -54, 1152.1]
+              },
+              {
+                "is": "through to the front, with the radial collateral artery",
+                "at": [213, -52.5, 1103]
+              },
+              {
+                "is": "round the outer edge of the humerus",
+                "at": [231.2, -53.8, 1081.4]
+              },
+              {
+                "is": "in front of the outer knob of the elbow, between the brachialis and the brachioradialis",
+                "at": [228.5, -80.7, 1056.9]
+              },
+              {
+                "is": "where it divides, in front of the radius's head",
+                "at": [226.1, -85.1, 1029.2]
+              }
+            ],
+            "width": 6,
+            "end": 4.5
+          },
+          {
+            "through": [
+              {
+                "is": "where it divides, in front of the radius's head",
+                "at": [226.1, -85.1, 1029.2]
+              },
+              {
+                "is": "under the brachioradialis, to the thumb side of the radial artery",
+                "at": [243.8, -93.8, 990.6]
+              },
+              {
+                "is": "under the brachioradialis, to the thumb side of the radial artery",
+                "at": [259.5, -85.5, 928.8]
+              },
+              {
+                "is": "under the brachioradialis, to the thumb side of the radial artery",
+                "at": [265.3, -99.7, 879.4]
+              },
+              {
+                "is": "out round the thumb side of the radius",
+                "at": [273.1, -108.9, 839.8]
+              },
+              {
+                "is": "over the back of the wrist's thumb side, with the cephalic vein",
+                "at": [274.8, -102.7, 805.2]
+              },
+              {
+                "is": "over the back of the wrist's thumb side, with the cephalic vein",
+                "at": [276, -110.5, 780.4]
+              }
+            ],
+            "width": 3,
+            "end": 2
+          },
+          {
+            "through": [
+              {
+                "is": "where it divides, in front of the radius's head",
+                "at": [226.1, -85.1, 1029.2]
+              },
+              {
+                "is": "through the supinator, round the neck of the radius",
+                "at": [242.1, -76.6, 1010.4]
+              },
+              {
+                "is": "behind the radius, out of the supinator",
+                "at": [235.4, -69.2, 988.2]
+              },
+              {
+                "is": "between the long muscles of the back of the forearm and the deep ones",
+                "at": [241.3, -72, 928.8]
+              },
+              {
+                "is": "low in the forearm, under the extensor digitorum",
+                "at": [239.7, -86.8, 871.9]
+              },
+              {
+                "is": "to the back of the wrist",
+                "at": [262.3, -101.5, 820]
+              }
+            ],
+            "width": 3.5,
+            "end": 1.8
+          }
+        ]
+      }
+    },
+    {
+      "key": "musculocutaneous_nerve",
+      "name": "Musculocutaneous nerve",
+      "system": "nerve",
+      "fma": ["FMA37065"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Musculocutaneous_nerve",
+          "https://teachmeanatomy.info/upper-limb/nerves/musculocutaneous-nerve/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "above the axillary artery, on its outer side",
+                "at": [-122.7, -98.9, 1322.9]
+              },
+              {
+                "is": "outward, into the coracobrachialis",
+                "at": [-147, -96.1, 1293.5]
+              },
+              {
+                "is": "through the coracobrachialis",
+                "at": [-161.6, -83.2, 1250.5]
+              },
+              {
+                "is": "between the biceps and the brachialis",
+                "at": [-189.8, -80.9, 1173.6],
+                "lies": {
+                  "behind": ["short head of right biceps brachii"]
+                }
+              },
+              {
+                "is": "lower, between the biceps and the brachialis",
+                "at": [-223.1, -81.1, 1115.3],
+                "lies": {
+                  "behind": ["long head of right biceps brachii"],
+                  "before": ["right brachialis"]
+                }
+              },
+              {
+                "is": "out beside the biceps's tendon, to the skin of the forearm",
+                "at": [-222.7, -85.7, 1050.7],
+                "lies": {
+                  "lateral": ["long head of right biceps brachii"]
+                }
+              }
+            ],
+            "width": 4,
+            "end": 2.5
+          },
+          {
+            "through": [
+              {
+                "is": "above the axillary artery, on its outer side",
+                "at": [121.4, -98.9, 1322.9]
+              },
+              {
+                "is": "outward, into the coracobrachialis",
+                "at": [145.7, -96.1, 1293.5]
+              },
+              {
+                "is": "through the coracobrachialis",
+                "at": [160.3, -83.2, 1250.5]
+              },
+              {
+                "is": "between the biceps and the brachialis",
+                "at": [188.5, -80.9, 1173.6]
+              },
+              {
+                "is": "lower, between the biceps and the brachialis",
+                "at": [221.8, -81.1, 1115.3]
+              },
+              {
+                "is": "out beside the biceps's tendon, to the skin of the forearm",
+                "at": [221.4, -85.7, 1050.7]
+              }
+            ],
+            "width": 4,
+            "end": 2.5
+          }
+        ]
+      }
+    },
+    {
+      "key": "axillary_nerve",
+      "name": "Axillary nerve",
+      "system": "nerve",
+      "fma": ["FMA37073"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Axillary_nerve",
+          "https://teachmeanatomy.info/upper-limb/nerves/axillary-nerve/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "behind the axillary artery",
+                "at": [-124.7, -86, 1316.6]
+              },
+              {
+                "is": "back through the quadrangular space, with the posterior circumflex humeral artery",
+                "at": [-152.7, -77.3, 1290.5]
+              },
+              {
+                "is": "out of the space, behind the humerus",
+                "at": [-157, -63.8, 1292.2]
+              },
+              {
+                "is": "behind the neck of the humerus",
+                "at": [-172.9, -60.9, 1292.2],
+                "lies": {
+                  "behind": ["right humerus"],
+                  "before": ["spinal part of right deltoid"]
+                }
+              },
+              {
+                "is": "on round it, under the deltoid",
+                "at": [-186.5, -64.3, 1292.2],
+                "lies": {
+                  "behind": ["right humerus"]
+                }
+              },
+              {
+                "is": "round to the deltoid, on the outer side of the humerus",
+                "at": [-193.5, -81, 1292.2],
+                "lies": {
+                  "lateral": ["right humerus"]
+                }
+              },
+              {
+                "is": "round the front of the neck of the humerus, under the deltoid",
+                "at": [-185.5, -90.9, 1292.2],
+                "lies": {
+                  "before": ["right humerus"]
+                }
+              },
+              {
+                "is": "on toward the deltoid's front edge",
+                "at": [-173.5, -92.6, 1292.2],
+                "lies": {
+                  "before": ["right humerus"],
+                  "behind": ["clavicular part of right deltoid"]
+                }
+              }
+            ],
+            "width": 4.5,
+            "end": 3
+          },
+          {
+            "through": [
+              {
+                "is": "behind the axillary artery",
+                "at": [123.4, -86, 1316.6]
+              },
+              {
+                "is": "back through the quadrangular space, with the posterior circumflex humeral artery",
+                "at": [151.4, -77.3, 1290.5]
+              },
+              {
+                "is": "out of the space, behind the humerus",
+                "at": [155.7, -63.8, 1292.2]
+              },
+              {
+                "is": "behind the neck of the humerus",
+                "at": [171.6, -60.9, 1292.2]
+              },
+              {
+                "is": "on round it, under the deltoid",
+                "at": [185.2, -64.3, 1292.2]
+              },
+              {
+                "is": "round to the deltoid, on the outer side of the humerus",
+                "at": [192.2, -81, 1292.2]
+              },
+              {
+                "is": "round the front of the neck of the humerus, under the deltoid",
+                "at": [184.2, -90.9, 1292.2]
+              },
+              {
+                "is": "on toward the deltoid's front edge",
+                "at": [172.2, -92.6, 1292.2]
+              }
+            ],
+            "width": 4.5,
+            "end": 3
+          }
+        ]
+      }
+    },
+    {
+      "key": "vagus_nerve",
+      "name": "Vagus nerves",
+      "system": "nerve",
+      "fma": ["FMA5731"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Vagus_nerve",
+          "https://teachmeanatomy.info/head/cranial-nerves/vagus-nerve-cn-x/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "from the side of the medulla, behind the olive",
+                "at": [-11.5, -68, 1495.5]
+              },
+              {
+                "is": "over the edge of the skull's great opening",
+                "at": [-19.7, -70, 1500.5]
+              },
+              {
+                "is": "out through the jugular foramen",
+                "at": [-31.4, -73.5, 1497]
+              }
+            ],
+            "width": 2.4
+          },
+          {
+            "through": [
+              {
+                "is": "from the side of the medulla, behind the olive",
+                "at": [10.2, -68, 1495.5]
+              },
+              {
+                "is": "over the edge of the skull's great opening",
+                "at": [18.3, -70, 1500.5]
+              },
+              {
+                "is": "out through the jugular foramen",
+                "at": [29.9, -73.5, 1497]
+              }
+            ],
+            "width": 2.4
+          },
+          {
+            "through": [
+              {
+                "is": "out through the jugular foramen",
+                "at": [-31.4, -73.5, 1497]
+              },
+              {
+                "is": "down the neck, behind the internal carotid artery",
+                "at": [-34.6, -100.5, 1446.9],
+                "lies": {
+                  "behind": ["right internal carotid artery"]
+                }
+              },
+              {
+                "is": "in the neck, between the common carotid artery and the jugular vein, behind both",
+                "at": [-21.4, -109.1, 1369]
+              },
+              {
+                "is": "across the front of the subclavian artery",
+                "at": [-25, -105.2, 1347],
+                "lies": {
+                  "before": ["right subclavian artery"]
+                }
+              },
+              {
+                "is": "down the side of the windpipe, behind the great vein",
+                "at": [-15.3, -82, 1299.3],
+                "lies": {
+                  "lateral": ["trachea"]
+                }
+              },
+              {
+                "is": "behind the root of the right lung",
+                "at": [-21.4, -70, 1268],
+                "lies": {
+                  "behind": ["right main bronchus proper"]
+                }
+              },
+              {
+                "is": "down the back of the gullet",
+                "at": [0.8, -67, 1225],
+                "lies": {
+                  "behind": ["esophagus"]
+                }
+              },
+              {
+                "is": "down the back of the gullet",
+                "at": [2, -74.5, 1190],
+                "lies": {
+                  "behind": ["esophagus"]
+                }
+              },
+              {
+                "is": "down the back of the gullet",
+                "at": [5, -86.1, 1160],
+                "lies": {
+                  "behind": ["esophagus"]
+                }
+              },
+              {
+                "is": "through the diaphragm's opening for the gullet, to the stomach's back",
+                "at": [13.6, -104.1, 1130]
+              },
+              {
+                "is": "onto the back of the stomach",
+                "at": [60.1, -80.6, 1112]
+              }
+            ],
+            "width": 4,
+            "end": 2.2
+          },
+          {
+            "through": [
+              {
+                "is": "across the front of the subclavian artery",
+                "at": [-25, -105.2, 1347],
+                "lies": {
+                  "before": ["right subclavian artery"]
+                }
+              },
+              {
+                "is": "its recurrent branch, under the subclavian artery",
+                "at": [-22, -99.8, 1335.6],
+                "lies": {
+                  "below": ["right subclavian artery"]
+                }
+              },
+              {
+                "is": "up the groove between the windpipe and the gullet",
+                "at": [-10.3, -90.8, 1362]
+              },
+              {
+                "is": "up the groove between the windpipe and the gullet",
+                "at": [-10.2, -94.6, 1388]
+              }
+            ],
+            "width": 2.2,
+            "end": 1.8
+          },
+          {
+            "through": [
+              {
+                "is": "out through the jugular foramen",
+                "at": [29.9, -73.5, 1497]
+              },
+              {
+                "is": "down the neck, behind the internal carotid artery",
+                "at": [34.6, -100.5, 1446.9],
+                "lies": {
+                  "behind": ["left internal carotid artery"]
+                }
+              },
+              {
+                "is": "in the neck, between the common carotid artery and the jugular vein, behind both",
+                "at": [22.6, -107.3, 1367.1]
+              },
+              {
+                "is": "down between the left common carotid and subclavian arteries",
+                "at": [22, -97.6, 1330.6]
+              },
+              {
+                "is": "over the left side of the aorta's arch",
+                "at": [37.5, -76, 1301.3],
+                "lies": {
+                  "lateral": ["arch of aorta"]
+                }
+              },
+              {
+                "is": "behind the root of the left lung, in front of the aorta",
+                "at": [25.9, -68.1, 1262],
+                "lies": {
+                  "behind": ["left main bronchus"]
+                }
+              },
+              {
+                "is": "down the front of the gullet",
+                "at": [0.8, -79.8, 1225],
+                "lies": {
+                  "before": ["esophagus"]
+                }
+              },
+              {
+                "is": "down the front of the gullet",
+                "at": [2, -87.9, 1190],
+                "lies": {
+                  "before": ["esophagus"]
+                }
+              },
+              {
+                "is": "down the front of the gullet",
+                "at": [5, -101.2, 1160],
+                "lies": {
+                  "before": ["esophagus"]
+                }
+              },
+              {
+                "is": "through the diaphragm's opening for the gullet, to the stomach's front",
+                "at": [13.6, -121.9, 1130]
+              },
+              {
+                "is": "onto the front of the stomach",
+                "at": [60.1, -183.9, 1112]
+              }
+            ],
+            "width": 4,
+            "end": 2.2
+          },
+          {
+            "through": [
+              {
+                "is": "over the left side of the aorta's arch",
+                "at": [37.5, -76, 1301.3],
+                "lies": {
+                  "lateral": ["arch of aorta"]
+                }
+              },
+              {
+                "is": "its recurrent branch, under the aorta's arch",
+                "at": [14.9, -94.7, 1292.1],
+                "lies": {
+                  "below": ["arch of aorta"]
+                }
+              },
+              {
+                "is": "up the groove between the windpipe and the gullet",
+                "at": [10.7, -83.1, 1318]
+              },
+              {
+                "is": "up the groove between the windpipe and the gullet",
+                "at": [10.5, -90.2, 1355]
+              },
+              {
+                "is": "up the groove between the windpipe and the gullet",
+                "at": [10.1, -94.6, 1388]
+              }
+            ],
+            "width": 2.2,
+            "end": 1.8
+          }
+        ]
+      }
+    },
+    {
+      "key": "lumbar_roots",
+      "name": "Nerve roots of the lower back (cauda equina)",
+      "system": "nerve",
+      "fma": ["FMA52590"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Cauda_equina",
+          "https://teachmeanatomy.info/neuro/structures/spinal-cord/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "off the end of the cord",
+                "at": [-3.9, -60.6, 1066.2]
+              },
+              {
+                "is": "down the canal's side, inside the first lumbar vertebra's pedicle",
+                "at": [-9.7, -69.5, 1041.2]
+              },
+              {
+                "is": "the foramen under the first lumbar vertebra's pedicle",
+                "at": [-16.7, -72.9, 1041.2]
+              },
+              {
+                "is": "out of the foramen, forward and down",
+                "at": [-29.7, -76.9, 1032.2]
+              }
+            ],
+            "width": 3.2
+          },
+          {
+            "through": [
+              {
+                "is": "off the end of the cord",
+                "at": [-3.6, -61.9, 1061.8]
+              },
+              {
+                "is": "behind the disk under the first lumbar vertebra, at its outer corner",
+                "at": [-10.2, -71.3, 1037.2],
+                "lies": {
+                  "behind": ["intervertebral disk of first lumbar vertebra"]
+                }
+              },
+              {
+                "is": "down the canal's side, inside the second lumbar vertebra's pedicle",
+                "at": [-9.7, -73.1, 1013.2]
+              },
+              {
+                "is": "the foramen under the second lumbar vertebra's pedicle",
+                "at": [-16.7, -77.6, 1013.2]
+              },
+              {
+                "is": "out of the foramen, forward and down",
+                "at": [-29.7, -81.6, 1004.2]
+              }
+            ],
+            "width": 3.2
+          },
+          {
+            "through": [
+              {
+                "is": "off the end of the cord",
+                "at": [-3.4, -63.1, 1057.5]
+              },
+              {
+                "is": "down the canal, behind the disk under the first lumbar vertebra",
+                "at": [-7.8, -70.6, 1037.2],
+                "lies": {
+                  "behind": ["intervertebral disk of first lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the second lumbar vertebra",
+                "at": [-6.5, -75.1, 1022.2]
+              },
+              {
+                "is": "behind the disk under the second lumbar vertebra, at its outer corner",
+                "at": [-10.2, -75.3, 1007.2],
+                "lies": {
+                  "behind": ["intervertebral disk of second lumbar vertebra"]
+                }
+              },
+              {
+                "is": "down the canal's side, inside the third lumbar vertebra's pedicle",
+                "at": [-9.7, -71.7, 982.3]
+              },
+              {
+                "is": "the foramen under the third lumbar vertebra's pedicle",
+                "at": [-16.7, -75.3, 982.3]
+              },
+              {
+                "is": "out of the foramen, forward and down",
+                "at": [-29.7, -79.3, 973.3]
+              }
+            ],
+            "width": 3.2
+          },
+          {
+            "through": [
+              {
+                "is": "off the end of the cord",
+                "at": [-3.1, -64.4, 1053.1]
+              },
+              {
+                "is": "down the canal, behind the disk under the first lumbar vertebra",
+                "at": [-5.4, -70.1, 1037.2],
+                "lies": {
+                  "behind": ["intervertebral disk of first lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the second lumbar vertebra",
+                "at": [-4.3, -74.9, 1022.2]
+              },
+              {
+                "is": "down the canal, behind the disk under the second lumbar vertebra",
+                "at": [-7.8, -74.6, 1007.2],
+                "lies": {
+                  "behind": ["intervertebral disk of second lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the third lumbar vertebra",
+                "at": [-6.5, -74.8, 991.7]
+              },
+              {
+                "is": "behind the disk under the third lumbar vertebra, at its outer corner",
+                "at": [-10.2, -71.6, 976.2],
+                "lies": {
+                  "behind": ["intervertebral disk of third lumbar vertebra"]
+                }
+              },
+              {
+                "is": "down the canal's side, inside the fourth lumbar vertebra's pedicle",
+                "at": [-9.7, -62.3, 951.1]
+              },
+              {
+                "is": "the foramen under the fourth lumbar vertebra's pedicle",
+                "at": [-20.7, -68.9, 951.1]
+              },
+              {
+                "is": "out of the foramen, forward and down",
+                "at": [-33.7, -72.9, 942.1]
+              }
+            ],
+            "width": 3.6
+          },
+          {
+            "through": [
+              {
+                "is": "off the end of the cord",
+                "at": [-2.9, -65.7, 1048.8]
+              },
+              {
+                "is": "down the canal, behind the disk under the first lumbar vertebra",
+                "at": [-3, -69.7, 1037.2],
+                "lies": {
+                  "behind": ["intervertebral disk of first lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the second lumbar vertebra",
+                "at": [-2.2, -74, 1022.2]
+              },
+              {
+                "is": "down the canal, behind the disk under the second lumbar vertebra",
+                "at": [-5.4, -74, 1007.2],
+                "lies": {
+                  "behind": ["intervertebral disk of second lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the third lumbar vertebra",
+                "at": [-4.3, -74.1, 991.7]
+              },
+              {
+                "is": "down the canal, behind the disk under the third lumbar vertebra",
+                "at": [-7.8, -70.8, 976.2],
+                "lies": {
+                  "behind": ["intervertebral disk of third lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the fourth lumbar vertebra",
+                "at": [-6.5, -68.6, 962.1]
+              },
+              {
+                "is": "behind the disk under the fourth lumbar vertebra, at its outer corner",
+                "at": [-10.2, -62.2, 948],
+                "lies": {
+                  "behind": ["intervertebral disk of fourth lumbar vertebra"]
+                }
+              },
+              {
+                "is": "down the canal's side, inside the fifth lumbar vertebra's pedicle",
+                "at": [-9.7, -50.5, 921.1]
+              },
+              {
+                "is": "the foramen under the fifth lumbar vertebra's pedicle",
+                "at": [-20.7, -59.2, 921.1]
+              }
+            ],
+            "width": 3.6
+          },
+          {
+            "through": [
+              {
+                "is": "off the end of the cord",
+                "at": [-2.7, -66.9, 1044.4]
+              },
+              {
+                "is": "down the canal, behind the disk under the first lumbar vertebra",
+                "at": [-2.2, -68.7, 1037.2],
+                "lies": {
+                  "behind": ["intervertebral disk of first lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the second lumbar vertebra",
+                "at": [-2.2, -72.8, 1022.2]
+              },
+              {
+                "is": "down the canal, behind the disk under the second lumbar vertebra",
+                "at": [-3, -73.5, 1007.2],
+                "lies": {
+                  "behind": ["intervertebral disk of second lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the third lumbar vertebra",
+                "at": [-2.2, -73.3, 991.7]
+              },
+              {
+                "is": "down the canal, behind the disk under the third lumbar vertebra",
+                "at": [-5.4, -70.1, 976.2],
+                "lies": {
+                  "behind": ["intervertebral disk of third lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the fourth lumbar vertebra",
+                "at": [-4.3, -67.7, 962.1]
+              },
+              {
+                "is": "down the canal, behind the disk under the fourth lumbar vertebra",
+                "at": [-7.8, -61, 948],
+                "lies": {
+                  "behind": ["intervertebral disk of fourth lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the fifth lumbar vertebra",
+                "at": [-6.5, -55.7, 931.7]
+              },
+              {
+                "is": "behind the disk under the fifth lumbar vertebra, at its outer corner",
+                "at": [-10.2, -50.9, 915.3],
+                "lies": {
+                  "behind": ["intervertebral disk of fifth lumbar vertebra"]
+                }
+              },
+              {
+                "is": "on into the sacrum's canal",
+                "at": [-8.7, -42.4, 905.5]
+              }
+            ],
+            "width": 3.6
+          },
+          {
+            "through": [
+              {
+                "is": "off the end of the cord",
+                "at": [2.5, -60.6, 1066.2]
+              },
+              {
+                "is": "down the canal's side, inside the first lumbar vertebra's pedicle",
+                "at": [8.3, -69.4, 1041.4]
+              },
+              {
+                "is": "the foramen under the first lumbar vertebra's pedicle",
+                "at": [15.3, -72.9, 1041.4]
+              },
+              {
+                "is": "out of the foramen, forward and down",
+                "at": [28.3, -76.9, 1032.4]
+              }
+            ],
+            "width": 3.2
+          },
+          {
+            "through": [
+              {
+                "is": "off the end of the cord",
+                "at": [2.3, -61.9, 1061.8]
+              },
+              {
+                "is": "behind the disk under the first lumbar vertebra, at its outer corner",
+                "at": [8.8, -71.3, 1037.2],
+                "lies": {
+                  "behind": ["intervertebral disk of first lumbar vertebra"]
+                }
+              },
+              {
+                "is": "down the canal's side, inside the second lumbar vertebra's pedicle",
+                "at": [8.3, -73.1, 1013.3]
+              },
+              {
+                "is": "the foramen under the second lumbar vertebra's pedicle",
+                "at": [15.3, -77.8, 1013.3]
+              },
+              {
+                "is": "out of the foramen, forward and down",
+                "at": [28.3, -81.8, 1004.3]
+              }
+            ],
+            "width": 3.2
+          },
+          {
+            "through": [
+              {
+                "is": "off the end of the cord",
+                "at": [2.1, -63.1, 1057.5]
+              },
+              {
+                "is": "down the canal, behind the disk under the first lumbar vertebra",
+                "at": [6.4, -70.6, 1037.2],
+                "lies": {
+                  "behind": ["intervertebral disk of first lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the second lumbar vertebra",
+                "at": [5.1, -75.2, 1022.2]
+              },
+              {
+                "is": "behind the disk under the second lumbar vertebra, at its outer corner",
+                "at": [8.8, -75.3, 1007.2],
+                "lies": {
+                  "behind": ["intervertebral disk of second lumbar vertebra"]
+                }
+              },
+              {
+                "is": "down the canal's side, inside the third lumbar vertebra's pedicle",
+                "at": [8.3, -71.8, 982.2]
+              },
+              {
+                "is": "the foramen under the third lumbar vertebra's pedicle",
+                "at": [15.3, -75.2, 982.2]
+              },
+              {
+                "is": "out of the foramen, forward and down",
+                "at": [28.3, -79.2, 973.2]
+              }
+            ],
+            "width": 3.2
+          },
+          {
+            "through": [
+              {
+                "is": "off the end of the cord",
+                "at": [1.8, -64.4, 1053.1]
+              },
+              {
+                "is": "down the canal, behind the disk under the first lumbar vertebra",
+                "at": [4, -70.1, 1037.2],
+                "lies": {
+                  "behind": ["intervertebral disk of first lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the second lumbar vertebra",
+                "at": [2.9, -74.9, 1022.2]
+              },
+              {
+                "is": "down the canal, behind the disk under the second lumbar vertebra",
+                "at": [6.4, -74.5, 1007.2],
+                "lies": {
+                  "behind": ["intervertebral disk of second lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the third lumbar vertebra",
+                "at": [5.1, -74.9, 991.7]
+              },
+              {
+                "is": "behind the disk under the third lumbar vertebra, at its outer corner",
+                "at": [8.8, -71.5, 976.2],
+                "lies": {
+                  "behind": ["intervertebral disk of third lumbar vertebra"]
+                }
+              },
+              {
+                "is": "down the canal's side, inside the fourth lumbar vertebra's pedicle",
+                "at": [8.3, -62.1, 950.8]
+              },
+              {
+                "is": "the foramen under the fourth lumbar vertebra's pedicle",
+                "at": [19.3, -68.6, 950.8]
+              },
+              {
+                "is": "out of the foramen, forward and down",
+                "at": [32.3, -72.6, 941.8]
+              }
+            ],
+            "width": 3.6
+          },
+          {
+            "through": [
+              {
+                "is": "off the end of the cord",
+                "at": [1.6, -65.6, 1048.8]
+              },
+              {
+                "is": "down the canal, behind the disk under the first lumbar vertebra",
+                "at": [1.6, -69.7, 1037.2],
+                "lies": {
+                  "behind": ["intervertebral disk of first lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the second lumbar vertebra",
+                "at": [0.8, -74, 1022.2]
+              },
+              {
+                "is": "down the canal, behind the disk under the second lumbar vertebra",
+                "at": [4, -74, 1007.2],
+                "lies": {
+                  "behind": ["intervertebral disk of second lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the third lumbar vertebra",
+                "at": [2.9, -74.2, 991.7]
+              },
+              {
+                "is": "down the canal, behind the disk under the third lumbar vertebra",
+                "at": [6.4, -70.8, 976.2],
+                "lies": {
+                  "behind": ["intervertebral disk of third lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the fourth lumbar vertebra",
+                "at": [5.1, -68.5, 962.1]
+              },
+              {
+                "is": "behind the disk under the fourth lumbar vertebra, at its outer corner",
+                "at": [8.8, -62.3, 948],
+                "lies": {
+                  "behind": ["intervertebral disk of fourth lumbar vertebra"]
+                }
+              },
+              {
+                "is": "down the canal's side, inside the fifth lumbar vertebra's pedicle",
+                "at": [8.3, -50.5, 921.1]
+              },
+              {
+                "is": "the foramen under the fifth lumbar vertebra's pedicle",
+                "at": [19.3, -59.3, 921.1]
+              }
+            ],
+            "width": 3.6
+          },
+          {
+            "through": [
+              {
+                "is": "off the end of the cord",
+                "at": [1.3, -66.9, 1044.4]
+              },
+              {
+                "is": "down the canal, behind the disk under the first lumbar vertebra",
+                "at": [0.8, -68.7, 1037.2],
+                "lies": {
+                  "behind": ["intervertebral disk of first lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the second lumbar vertebra",
+                "at": [0.8, -72.8, 1022.2]
+              },
+              {
+                "is": "down the canal, behind the disk under the second lumbar vertebra",
+                "at": [1.6, -73.5, 1007.2],
+                "lies": {
+                  "behind": ["intervertebral disk of second lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the third lumbar vertebra",
+                "at": [0.8, -73.4, 991.7]
+              },
+              {
+                "is": "down the canal, behind the disk under the third lumbar vertebra",
+                "at": [4, -70.1, 976.2],
+                "lies": {
+                  "behind": ["intervertebral disk of third lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the fourth lumbar vertebra",
+                "at": [2.9, -67.8, 962.1]
+              },
+              {
+                "is": "down the canal, behind the disk under the fourth lumbar vertebra",
+                "at": [6.4, -61, 948],
+                "lies": {
+                  "behind": ["intervertebral disk of fourth lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the fifth lumbar vertebra",
+                "at": [5.1, -56.1, 931.7]
+              },
+              {
+                "is": "behind the disk under the fifth lumbar vertebra, at its outer corner",
+                "at": [8.8, -50.9, 915.3],
+                "lies": {
+                  "behind": ["intervertebral disk of fifth lumbar vertebra"]
+                }
+              },
+              {
+                "is": "on into the sacrum's canal",
+                "at": [7.3, -42.4, 905.5]
+              }
+            ],
+            "width": 3.6
+          },
+          {
+            "through": [
+              {
+                "is": "off the cord's tip",
+                "at": [-0.7, -69.2, 1037.2]
+              },
+              {
+                "is": "in the canal, behind the second lumbar vertebra",
+                "at": [-0.7, -72.4, 1022.2]
+              },
+              {
+                "is": "down the middle of the canal, behind the disk under the second lumbar vertebra",
+                "at": [-0.7, -73.1, 1007.2],
+                "lies": {
+                  "behind": ["intervertebral disk of second lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the third lumbar vertebra",
+                "at": [-0.7, -71.9, 991.7]
+              },
+              {
+                "is": "down the middle of the canal, behind the disk under the third lumbar vertebra",
+                "at": [-0.7, -69.2, 976.2],
+                "lies": {
+                  "behind": ["intervertebral disk of third lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the fourth lumbar vertebra",
+                "at": [-0.7, -65, 962.1]
+              },
+              {
+                "is": "down the middle of the canal, behind the disk under the fourth lumbar vertebra",
+                "at": [-0.7, -58.2, 948],
+                "lies": {
+                  "behind": ["intervertebral disk of fourth lumbar vertebra"]
+                }
+              },
+              {
+                "is": "in the canal, behind the fifth lumbar vertebra",
+                "at": [-0.7, -51.5, 931.7]
+              },
+              {
+                "is": "down the middle of the canal, behind the disk under the fifth lumbar vertebra",
+                "at": [-0.7, -46.4, 915.3],
+                "lies": {
+                  "behind": ["intervertebral disk of fifth lumbar vertebra"]
+                }
+              },
+              {
+                "is": "into the sacrum's canal",
+                "at": [0.8, -44.6, 905.5]
+              }
+            ],
+            "width": 4,
+            "end": 3
+          },
+          {
+            "through": [
+              {
+                "is": "on into the sacrum's canal",
+                "at": [-8.7, -42.4, 905.5]
+              },
+              {
+                "is": "out of the sacrum's first front foramen",
+                "at": [-20.6, -49.2, 881]
+              }
+            ],
+            "width": 3.6,
+            "inside": ["sacrum"]
+          },
+          {
+            "through": [
+              {
+                "is": "into the sacrum's canal",
+                "at": [0.8, -44.6, 905.5]
+              },
+              {
+                "is": "down the sacrum's canal, to the second foramen",
+                "at": [-5.7, -17.3, 883.5]
+              },
+              {
+                "is": "out of the sacrum's second front foramen",
+                "at": [-18.3, -24.8, 869.5]
+              }
+            ],
+            "width": 2.8,
+            "inside": ["sacrum"]
+          },
+          {
+            "through": [
+              {
+                "is": "into the sacrum's canal",
+                "at": [0.8, -44.6, 905.5]
+              },
+              {
+                "is": "down the sacrum's canal, to the third foramen",
+                "at": [-3.7, -16.1, 881]
+              },
+              {
+                "is": "down the sacrum's canal, to the third foramen",
+                "at": [-5.7, -3.9, 865]
+              },
+              {
+                "is": "out of the sacrum's third front foramen",
+                "at": [-15.8, -11, 855]
+              }
+            ],
+            "width": 2.2,
+            "inside": ["sacrum"]
+          },
+          {
+            "through": [
+              {
+                "is": "on into the sacrum's canal",
+                "at": [7.3, -42.4, 905.5]
+              },
+              {
+                "is": "out of the sacrum's first front foramen",
+                "at": [19.4, -49.2, 881]
+              }
+            ],
+            "width": 3.6,
+            "inside": ["sacrum"]
+          },
+          {
+            "through": [
+              {
+                "is": "into the sacrum's canal",
+                "at": [0.8, -44.6, 905.5]
+              },
+              {
+                "is": "down the sacrum's canal, to the second foramen",
+                "at": [4.3, -17.3, 883.5]
+              },
+              {
+                "is": "out of the sacrum's second front foramen",
+                "at": [17.1, -24.8, 869.5]
+              }
+            ],
+            "width": 2.8,
+            "inside": ["sacrum"]
+          },
+          {
+            "through": [
+              {
+                "is": "into the sacrum's canal",
+                "at": [0.8, -44.6, 905.5]
+              },
+              {
+                "is": "down the sacrum's canal, to the third foramen",
+                "at": [2.3, -16.2, 881]
+              },
+              {
+                "is": "down the sacrum's canal, to the third foramen",
+                "at": [4.3, -3.6, 865]
+              },
+              {
+                "is": "out of the sacrum's third front foramen",
+                "at": [14.7, -11, 855]
+              }
+            ],
+            "width": 2.2,
+            "inside": ["sacrum"]
+          }
+        ]
+      }
+    },
+    {
+      "key": "femoral_nerve",
+      "name": "Femoral nerve",
+      "system": "nerve",
+      "fma": ["FMA16499"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Femoral_nerve",
+          "https://teachmeanatomy.info/lower-limb/nerves/femoral-nerve/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "out of the foramen, forward and down",
+                "at": [-29.7, -81.6, 1004.2]
+              },
+              {
+                "is": "in the psoas, where the second to the fourth lumbar nerves join",
+                "at": [-66.1, -86.6, 914.6]
+              }
+            ],
+            "width": 3.2
+          },
+          {
+            "through": [
+              {
+                "is": "out of the foramen, forward and down",
+                "at": [-29.7, -79.3, 973.3]
+              },
+              {
+                "is": "in the psoas, where the second to the fourth lumbar nerves join",
+                "at": [-66.1, -86.6, 914.6]
+              }
+            ],
+            "width": 4
+          },
+          {
+            "through": [
+              {
+                "is": "out of the foramen, forward and down",
+                "at": [-33.7, -72.9, 942.1]
+              },
+              {
+                "is": "in the psoas, where the second to the fourth lumbar nerves join",
+                "at": [-66.1, -86.6, 914.6]
+              }
+            ],
+            "width": 4
+          },
+          {
+            "through": [
+              {
+                "is": "in the psoas, where the second to the fourth lumbar nerves join",
+                "at": [-66.1, -86.6, 914.6]
+              },
+              {
+                "is": "out from the psoas's outer border",
+                "at": [-83.7, -93.1, 887.9],
+                "lies": {
+                  "lateral": ["right psoas major"]
+                }
+              }
+            ],
+            "width": 7,
+            "end": 8,
+            "flat": 0.6
+          },
+          {
+            "through": [
+              {
+                "is": "out of the foramen, forward and down",
+                "at": [28.3, -81.8, 1004.3]
+              },
+              {
+                "is": "in the psoas, where the second to the fourth lumbar nerves join",
+                "at": [66.1, -86.6, 914.6]
+              }
+            ],
+            "width": 3.2
+          },
+          {
+            "through": [
+              {
+                "is": "out of the foramen, forward and down",
+                "at": [28.3, -79.2, 973.2]
+              },
+              {
+                "is": "in the psoas, where the second to the fourth lumbar nerves join",
+                "at": [66.1, -86.6, 914.6]
+              }
+            ],
+            "width": 4
+          },
+          {
+            "through": [
+              {
+                "is": "out of the foramen, forward and down",
+                "at": [32.3, -72.6, 941.8]
+              },
+              {
+                "is": "in the psoas, where the second to the fourth lumbar nerves join",
+                "at": [66.1, -86.6, 914.6]
+              }
+            ],
+            "width": 4
+          },
+          {
+            "through": [
+              {
+                "is": "in the psoas, where the second to the fourth lumbar nerves join",
+                "at": [66.1, -86.6, 914.6]
+              },
+              {
+                "is": "out from the psoas's outer border",
+                "at": [83.8, -93.5, 888],
+                "lies": {
+                  "lateral": ["left psoas major"]
+                }
+              }
+            ],
+            "width": 7,
+            "end": 8,
+            "flat": 0.6
+          },
+          {
+            "through": [
+              {
+                "is": "out from the psoas's outer border",
+                "at": [-83.7, -93.1, 887.9],
+                "lies": {
+                  "lateral": ["right psoas major"]
+                }
+              },
+              {
+                "is": "down the groove between the psoas and the iliacus",
+                "at": [-75.5, -104.9, 855],
+                "lies": {
+                  "lateral": ["right psoas major"],
+                  "medial": ["right iliacus"]
+                }
+              },
+              {
+                "is": "under the inguinal ligament, in front of the two muscles' groove",
+                "at": [-75.2, -120.2, 826.2],
+                "lies": {
+                  "lateral": ["right external iliac artery"]
+                }
+              },
+              {
+                "is": "where it divides, 4 cm into the thigh, to the outer side of the femoral artery",
+                "at": [-61.6, -133.8, 781],
+                "lies": {
+                  "lateral": ["right femoral artery"]
+                }
+              }
+            ],
+            "width": 8,
+            "end": 7,
+            "flat": 0.6
+          },
+          {
+            "through": [
+              {
+                "is": "where it divides, 4 cm into the thigh, to the outer side of the femoral artery",
+                "at": [-61.6, -133.8, 781],
+                "lies": {
+                  "lateral": ["right femoral artery"]
+                }
+              },
+              {
+                "is": "to the rectus femoris",
+                "at": [-90.7, -116.6, 731.7]
+              }
+            ],
+            "width": 3.5,
+            "end": 2
+          },
+          {
+            "through": [
+              {
+                "is": "where it divides, 4 cm into the thigh, to the outer side of the femoral artery",
+                "at": [-61.6, -133.8, 781],
+                "lies": {
+                  "lateral": ["right femoral artery"]
+                }
+              },
+              {
+                "is": "to the vastus medialis",
+                "at": [-78.3, -123.2, 657.1]
+              }
+            ],
+            "width": 3.5,
+            "end": 2
+          },
+          {
+            "through": [
+              {
+                "is": "where it divides, 4 cm into the thigh, to the outer side of the femoral artery",
+                "at": [-61.6, -133.8, 781],
+                "lies": {
+                  "lateral": ["right femoral artery"]
+                }
+              },
+              {
+                "is": "down the thigh beside the femoral artery",
+                "at": [-53.3, -137.2, 694.4]
+              },
+              {
+                "is": "across the front of the artery, in the adductor canal",
+                "at": [-43.6, -123.8, 577.9]
+              },
+              {
+                "is": "out under the sartorius, on the inner side of the knee",
+                "at": [-26, -69.7, 400.8],
+                "lies": {
+                  "medial": ["right femur"]
+                }
+              },
+              {
+                "is": "down the inner side of the leg with the great saphenous vein",
+                "at": [-32.3, -72.4, 297.9]
+              },
+              {
+                "is": "halfway down the leg, with the vein",
+                "at": [-54.8, -94.9, 145.9]
+              },
+              {
+                "is": "in front of the inner ankle, with the vein",
+                "at": [-60.2, -99.6, 24.4]
+              }
+            ],
+            "width": 3,
+            "end": 2
+          },
+          {
+            "through": [
+              {
+                "is": "out from the psoas's outer border",
+                "at": [83.8, -93.5, 888],
+                "lies": {
+                  "lateral": ["left psoas major"]
+                }
+              },
+              {
+                "is": "down the groove between the psoas and the iliacus",
+                "at": [76.9, -109.4, 855],
+                "lies": {
+                  "lateral": ["left psoas major"],
+                  "medial": ["left iliacus"]
+                }
+              },
+              {
+                "is": "under the inguinal ligament, in front of the two muscles' groove",
+                "at": [75.2, -120.3, 826.2],
+                "lies": {
+                  "lateral": ["left external iliac artery"]
+                }
+              },
+              {
+                "is": "where it divides, 4 cm into the thigh, to the outer side of the femoral artery",
+                "at": [61.7, -134.1, 780.8],
+                "lies": {
+                  "lateral": ["left femoral artery"]
+                }
+              }
+            ],
+            "width": 8,
+            "end": 7,
+            "flat": 0.6
+          },
+          {
+            "through": [
+              {
+                "is": "where it divides, 4 cm into the thigh, to the outer side of the femoral artery",
+                "at": [61.7, -134.1, 780.8],
+                "lies": {
+                  "lateral": ["left femoral artery"]
+                }
+              },
+              {
+                "is": "to the rectus femoris",
+                "at": [90.7, -116.6, 731.7]
+              }
+            ],
+            "width": 3.5,
+            "end": 2
+          },
+          {
+            "through": [
+              {
+                "is": "where it divides, 4 cm into the thigh, to the outer side of the femoral artery",
+                "at": [61.7, -134.1, 780.8],
+                "lies": {
+                  "lateral": ["left femoral artery"]
+                }
+              },
+              {
+                "is": "to the vastus medialis",
+                "at": [78.3, -123.2, 657.1]
+              }
+            ],
+            "width": 3.5,
+            "end": 2
+          },
+          {
+            "through": [
+              {
+                "is": "where it divides, 4 cm into the thigh, to the outer side of the femoral artery",
+                "at": [61.7, -134.1, 780.8],
+                "lies": {
+                  "lateral": ["left femoral artery"]
+                }
+              },
+              {
+                "is": "down the thigh beside the femoral artery",
+                "at": [53.2, -137.2, 694.4]
+              },
+              {
+                "is": "across the front of the artery, in the adductor canal",
+                "at": [43.6, -123.8, 577.8]
+              },
+              {
+                "is": "out under the sartorius, on the inner side of the knee",
+                "at": [26.2, -70.7, 400.7],
+                "lies": {
+                  "medial": ["left femur"]
+                }
+              },
+              {
+                "is": "down the inner side of the leg with the great saphenous vein",
+                "at": [32.3, -72.4, 297.9]
+              },
+              {
+                "is": "halfway down the leg, with the vein",
+                "at": [54.8, -94.9, 145.9]
+              },
+              {
+                "is": "in front of the inner ankle, with the vein",
+                "at": [60.2, -99.6, 24.3]
+              }
+            ],
+            "width": 3,
+            "end": 2
+          }
+        ]
+      }
+    },
+    {
+      "key": "sciatic_nerve",
+      "name": "Sciatic nerve",
+      "system": "nerve",
+      "fma": ["FMA22111"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Sciatic_nerve",
+          "https://teachmeanatomy.info/lower-limb/nerves/sciatic-nerve/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "the foramen under the fourth lumbar vertebra's pedicle",
+                "at": [-20.7, -68.9, 951.1]
+              },
+              {
+                "is": "in front of the fifth lumbar vertebra's transverse process",
+                "at": [-36.7, -69.1, 934.7],
+                "lies": {
+                  "before": ["fifth lumbar vertebra"]
+                }
+              },
+              {
+                "is": "the lumbosacral trunk, over the sacrum's wing",
+                "at": [-40.7, -66.1, 895.4],
+                "lies": {
+                  "before": ["sacrum"]
+                }
+              }
+            ],
+            "width": 4
+          },
+          {
+            "through": [
+              {
+                "is": "the foramen under the fifth lumbar vertebra's pedicle",
+                "at": [-20.7, -59.2, 921.1]
+              },
+              {
+                "is": "down in front of the sacrum, at the root of its wing",
+                "at": [-28.7, -63.7, 907],
+                "lies": {
+                  "before": ["sacrum"]
+                }
+              },
+              {
+                "is": "the lumbosacral trunk, over the sacrum's wing",
+                "at": [-40.7, -66.1, 895.4],
+                "lies": {
+                  "before": ["sacrum"]
+                }
+              },
+              {
+                "is": "over the brim of the pelvis, down the front of the sacrum",
+                "at": [-40.7, -63, 879.6],
+                "lies": {
+                  "before": ["sacrum"]
+                }
+              },
+              {
+                "is": "where its roots meet, on the front of the piriformis",
+                "at": [-44.7, -44.8, 849.8],
+                "lies": {
+                  "before": ["right piriformis"]
+                }
+              }
+            ],
+            "width": 6
+          },
+          {
+            "through": [
+              {
+                "is": "out of the sacrum's first front foramen",
+                "at": [-20.6, -49.2, 881]
+              },
+              {
+                "is": "where its roots meet, on the front of the piriformis",
+                "at": [-44.7, -44.8, 849.8],
+                "lies": {
+                  "before": ["right piriformis"]
+                }
+              }
+            ],
+            "width": 6
+          },
+          {
+            "through": [
+              {
+                "is": "out of the sacrum's second front foramen",
+                "at": [-18.3, -24.8, 869.5]
+              },
+              {
+                "is": "where its roots meet, on the front of the piriformis",
+                "at": [-44.7, -44.8, 849.8],
+                "lies": {
+                  "before": ["right piriformis"]
+                }
+              }
+            ],
+            "width": 4.5
+          },
+          {
+            "through": [
+              {
+                "is": "out of the sacrum's third front foramen",
+                "at": [-15.8, -11, 855]
+              },
+              {
+                "is": "where its roots meet, on the front of the piriformis",
+                "at": [-44.7, -44.8, 849.8],
+                "lies": {
+                  "before": ["right piriformis"]
+                }
+              }
+            ],
+            "width": 3.5
+          },
+          {
+            "through": [
+              {
+                "is": "where its roots meet, on the front of the piriformis",
+                "at": [-44.7, -44.8, 849.8],
+                "lies": {
+                  "before": ["right piriformis"]
+                }
+              },
+              {
+                "is": "out through the greater sciatic foramen, under the piriformis and over the superior gemellus",
+                "at": [-63.7, -36.8, 821.9],
+                "lies": {
+                  "below": ["right piriformis"],
+                  "above": ["right gemellus superior"]
+                }
+              },
+              {
+                "is": "on the back of the gemelli and the obturator internus",
+                "at": [-77.4, -32.5, 804.9],
+                "lies": {
+                  "before": ["right gluteus maximus"]
+                }
+              },
+              {
+                "is": "on the back of the quadratus femoris, between the sitting bone and the greater trochanter",
+                "at": [-94.1, -40, 766.8],
+                "lies": {
+                  "behind": ["right quadratus femoris"],
+                  "before": ["right gluteus maximus"],
+                  "lateral": ["right hip bone"]
+                }
+              },
+              {
+                "is": "high in the thigh, between the adductor magnus and the long head of the biceps",
+                "at": [-75.8, -67, 699.1],
+                "lies": {
+                  "before": ["long head of right biceps femoris"],
+                  "behind": ["right adductor magnus"]
+                }
+              },
+              {
+                "is": "halfway down in the thigh, between the adductor magnus and the long head of the biceps",
+                "at": [-77.6, -70.2, 601.2],
+                "lies": {
+                  "before": ["long head of right biceps femoris"],
+                  "behind": ["right adductor magnus"]
+                }
+              },
+              {
+                "is": "where it divides, at the top of the hollow behind the knee, between the biceps and the semimembranosus",
+                "at": [-75.8, -63.7, 484.7],
+                "lies": {
+                  "before": ["long head of right biceps femoris"],
+                  "lateral": ["right semimembranosus"]
+                }
+              }
+            ],
+            "width": 14,
+            "end": 11,
+            "flat": 0.45
+          },
+          {
+            "through": [
+              {
+                "is": "the foramen under the fourth lumbar vertebra's pedicle",
+                "at": [19.3, -68.6, 950.8]
+              },
+              {
+                "is": "in front of the fifth lumbar vertebra's transverse process",
+                "at": [35.3, -69.1, 934.7],
+                "lies": {
+                  "before": ["fifth lumbar vertebra"]
+                }
+              },
+              {
+                "is": "the lumbosacral trunk, over the sacrum's wing",
+                "at": [39.3, -66.1, 895.4],
+                "lies": {
+                  "before": ["sacrum"]
+                }
+              }
+            ],
+            "width": 4
+          },
+          {
+            "through": [
+              {
+                "is": "the foramen under the fifth lumbar vertebra's pedicle",
+                "at": [19.3, -59.3, 921.1]
+              },
+              {
+                "is": "down in front of the sacrum, at the root of its wing",
+                "at": [27.3, -63.7, 907],
+                "lies": {
+                  "before": ["sacrum"]
+                }
+              },
+              {
+                "is": "the lumbosacral trunk, over the sacrum's wing",
+                "at": [39.3, -66.1, 895.4],
+                "lies": {
+                  "before": ["sacrum"]
+                }
+              },
+              {
+                "is": "over the brim of the pelvis, down the front of the sacrum",
+                "at": [39.3, -62.8, 879.6],
+                "lies": {
+                  "before": ["sacrum"]
+                }
+              },
+              {
+                "is": "where its roots meet, on the front of the piriformis",
+                "at": [43.3, -43.7, 849.8],
+                "lies": {
+                  "before": ["left piriformis"]
+                }
+              }
+            ],
+            "width": 6
+          },
+          {
+            "through": [
+              {
+                "is": "out of the sacrum's first front foramen",
+                "at": [19.4, -49.2, 881]
+              },
+              {
+                "is": "where its roots meet, on the front of the piriformis",
+                "at": [43.3, -43.7, 849.8],
+                "lies": {
+                  "before": ["left piriformis"]
+                }
+              }
+            ],
+            "width": 6
+          },
+          {
+            "through": [
+              {
+                "is": "out of the sacrum's second front foramen",
+                "at": [17.1, -24.8, 869.5]
+              },
+              {
+                "is": "where its roots meet, on the front of the piriformis",
+                "at": [43.3, -43.7, 849.8],
+                "lies": {
+                  "before": ["left piriformis"]
+                }
+              }
+            ],
+            "width": 4.5
+          },
+          {
+            "through": [
+              {
+                "is": "out of the sacrum's third front foramen",
+                "at": [14.7, -11, 855]
+              },
+              {
+                "is": "where its roots meet, on the front of the piriformis",
+                "at": [43.3, -43.7, 849.8],
+                "lies": {
+                  "before": ["left piriformis"]
+                }
+              }
+            ],
+            "width": 3.5
+          },
+          {
+            "through": [
+              {
+                "is": "where its roots meet, on the front of the piriformis",
+                "at": [43.3, -43.7, 849.8],
+                "lies": {
+                  "before": ["left piriformis"]
+                }
+              },
+              {
+                "is": "out through the greater sciatic foramen, under the piriformis and over the superior gemellus",
+                "at": [62.3, -36.7, 822.3],
+                "lies": {
+                  "below": ["left piriformis"],
+                  "above": ["left gemellus superior"]
+                }
+              },
+              {
+                "is": "on the back of the gemelli and the obturator internus",
+                "at": [76.7, -32, 804.9],
+                "lies": {
+                  "before": ["left gluteus maximus"]
+                }
+              },
+              {
+                "is": "on the back of the quadratus femoris, between the sitting bone and the greater trochanter",
+                "at": [94.2, -40, 766.8],
+                "lies": {
+                  "behind": ["left quadratus femoris"],
+                  "before": ["left gluteus maximus"],
+                  "lateral": ["left hip bone"]
+                }
+              },
+              {
+                "is": "high in the thigh, between the adductor magnus and the long head of the biceps",
+                "at": [76.2, -66.9, 699],
+                "lies": {
+                  "before": ["long head of left biceps femoris"],
+                  "behind": ["left adductor magnus"]
+                }
+              },
+              {
+                "is": "halfway down in the thigh, between the adductor magnus and the long head of the biceps",
+                "at": [83, -71.2, 601.1],
+                "lies": {
+                  "before": ["long head of left biceps femoris"],
+                  "behind": ["left adductor magnus"]
+                }
+              },
+              {
+                "is": "where it divides, at the top of the hollow behind the knee, between the biceps and the semimembranosus",
+                "at": [75.8, -63.7, 484.6],
+                "lies": {
+                  "before": ["long head of left biceps femoris"],
+                  "lateral": ["left semimembranosus"]
+                }
+              }
+            ],
+            "width": 14,
+            "end": 11,
+            "flat": 0.45
+          }
+        ]
+      }
+    },
+    {
+      "key": "tibial_nerve",
+      "name": "Tibial nerve",
+      "system": "nerve",
+      "fma": ["FMA22109"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Tibial_nerve",
+          "https://teachmeanatomy.info/lower-limb/nerves/tibial-nerve/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "where it divides, at the top of the hollow behind the knee, between the biceps and the semimembranosus",
+                "at": [-75.8, -63.7, 484.7],
+                "lies": {
+                  "before": ["long head of right biceps femoris"],
+                  "lateral": ["right semimembranosus"]
+                }
+              },
+              {
+                "is": "in the hollow behind the knee, behind the popliteal vessels",
+                "at": [-77.2, -64, 440.4],
+                "lies": {
+                  "behind": ["right popliteal vein", "right femur"]
+                }
+              },
+              {
+                "is": "behind the knee joint, between the two heads of the gastrocnemius",
+                "at": [-72.6, -53.2, 362.5],
+                "lies": {
+                  "behind": ["right tibia"]
+                }
+              },
+              {
+                "is": "behind the popliteus, in front of the soleus's arch",
+                "at": [-79.4, -54.4, 320.7],
+                "lies": {
+                  "behind": ["right popliteus"]
+                }
+              },
+              {
+                "is": "deep to the soleus, to the outer side of the posterior tibial artery",
+                "at": [-78.3, -60.3, 248.5],
+                "lies": {
+                  "lateral": ["right posterior tibial artery"]
+                }
+              },
+              {
+                "is": "halfway down the calf, beside the artery",
+                "at": [-65.3, -62.7, 130.7],
+                "lies": {
+                  "lateral": ["right posterior tibial artery"]
+                }
+              },
+              {
+                "is": "above the ankle, beside the artery",
+                "at": [-58, -51.5, 39.6],
+                "lies": {
+                  "lateral": ["right posterior tibial artery"]
+                }
+              },
+              {
+                "is": "behind the inner ankle, between the artery and the flexor hallucis longus",
+                "at": [-57.4, -59.2, -4.1],
+                "lies": {
+                  "behind": ["right talus"]
+                }
+              }
+            ],
+            "width": 8,
+            "end": 4.5
+          },
+          {
+            "through": [
+              {
+                "is": "where it divides, at the top of the hollow behind the knee, between the biceps and the semimembranosus",
+                "at": [75.8, -63.7, 484.6],
+                "lies": {
+                  "before": ["long head of left biceps femoris"],
+                  "lateral": ["left semimembranosus"]
+                }
+              },
+              {
+                "is": "in the hollow behind the knee, behind the popliteal vessels",
+                "at": [77.2, -64, 440.3],
+                "lies": {
+                  "behind": ["left popliteal vein", "left femur"]
+                }
+              },
+              {
+                "is": "behind the knee joint, between the two heads of the gastrocnemius",
+                "at": [72.6, -53.2, 362.5],
+                "lies": {
+                  "behind": ["left tibia"]
+                }
+              },
+              {
+                "is": "behind the popliteus, in front of the soleus's arch",
+                "at": [79.3, -54.4, 320.7],
+                "lies": {
+                  "behind": ["left popliteus"]
+                }
+              },
+              {
+                "is": "deep to the soleus, to the outer side of the posterior tibial artery",
+                "at": [78.3, -60.3, 248.5],
+                "lies": {
+                  "lateral": ["left posterior tibial artery"]
+                }
+              },
+              {
+                "is": "halfway down the calf, beside the artery",
+                "at": [65.3, -62.7, 130.7],
+                "lies": {
+                  "lateral": ["left posterior tibial artery"]
+                }
+              },
+              {
+                "is": "above the ankle, beside the artery",
+                "at": [58, -51.5, 39.5],
+                "lies": {
+                  "lateral": ["left posterior tibial artery"]
+                }
+              },
+              {
+                "is": "behind the inner ankle, between the artery and the flexor hallucis longus",
+                "at": [57.4, -59.2, -4.2],
+                "lies": {
+                  "behind": ["left talus"]
+                }
+              }
+            ],
+            "width": 8,
+            "end": 4.5
+          }
+        ]
+      }
+    },
+    {
+      "key": "common_fibular_nerve",
+      "name": "Common fibular (peroneal) nerve",
+      "system": "nerve",
+      "fma": ["FMA45357"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Common_fibular_nerve",
+          "https://teachmeanatomy.info/lower-limb/nerves/common-fibular-nerve/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "where it divides, at the top of the hollow behind the knee, between the biceps and the semimembranosus",
+                "at": [-75.8, -63.7, 484.7],
+                "lies": {
+                  "before": ["long head of right biceps femoris"],
+                  "lateral": ["right semimembranosus"]
+                }
+              },
+              {
+                "is": "down the inner edge of the biceps",
+                "at": [-82.4, -53.3, 428.7],
+                "lies": {
+                  "medial": ["long head of right biceps femoris"]
+                }
+              },
+              {
+                "is": "over the outer head of the gastrocnemius, beside the biceps's tendon",
+                "at": [-110.2, -48.4, 370.1]
+              },
+              {
+                "is": "behind the fibula's head",
+                "at": [-109, -50.1, 341.9],
+                "lies": {
+                  "behind": ["right fibula"]
+                }
+              },
+              {
+                "is": "turning outward round the fibula's neck",
+                "at": [-116.5, -56.9, 332.2]
+              },
+              {
+                "is": "around the outer side of the fibula's neck",
+                "at": [-114.5, -61.6, 322.6],
+                "lies": {
+                  "lateral": ["right fibula"]
+                }
+              }
+            ],
+            "width": 6,
+            "end": 5,
+            "flat": 0.7
+          },
+          {
+            "through": [
+              {
+                "is": "around the outer side of the fibula's neck",
+                "at": [-114.5, -61.6, 322.6],
+                "lies": {
+                  "lateral": ["right fibula"]
+                }
+              },
+              {
+                "is": "forward, in front of the fibula",
+                "at": [-101.9, -71, 305.3],
+                "lies": {
+                  "before": ["right fibula"]
+                }
+              },
+              {
+                "is": "to the outer side of the anterior tibial artery",
+                "at": [-96.8, -95.5, 248.5],
+                "lies": {
+                  "lateral": ["right anterior tibial artery"]
+                }
+              },
+              {
+                "is": "down the shin, in front of the artery",
+                "at": [-90.2, -95, 130.7],
+                "lies": {
+                  "before": ["right anterior tibial artery"]
+                }
+              },
+              {
+                "is": "to the front of the ankle, with the artery",
+                "at": [-72.1, -97.4, 13],
+                "lies": {
+                  "before": ["right anterior tibial artery"]
+                }
+              }
+            ],
+            "width": 3.5,
+            "end": 2.5
+          },
+          {
+            "through": [
+              {
+                "is": "around the outer side of the fibula's neck",
+                "at": [-114.5, -61.6, 322.6],
+                "lies": {
+                  "lateral": ["right fibula"]
+                }
+              },
+              {
+                "is": "between the fibularis longus and the extensor digitorum longus",
+                "at": [-120.2, -69.6, 248.5],
+                "lies": {
+                  "lateral": ["right extensor digitorum longus"]
+                }
+              },
+              {
+                "is": "between the fibularis brevis and the extensor digitorum longus",
+                "at": [-108.3, -59.3, 145.9],
+                "lies": {
+                  "lateral": ["right extensor digitorum longus"]
+                }
+              },
+              {
+                "is": "under the skin, in front of the outer ankle",
+                "at": [-93.1, -91, 24.4],
+                "lies": {
+                  "before": ["right extensor digitorum longus"]
+                }
+              }
+            ],
+            "width": 3.5,
+            "end": 2.5
+          },
+          {
+            "through": [
+              {
+                "is": "where it divides, at the top of the hollow behind the knee, between the biceps and the semimembranosus",
+                "at": [75.8, -63.7, 484.6],
+                "lies": {
+                  "before": ["long head of left biceps femoris"],
+                  "lateral": ["left semimembranosus"]
+                }
+              },
+              {
+                "is": "down the inner edge of the biceps",
+                "at": [82.5, -53.4, 428.7],
+                "lies": {
+                  "medial": ["long head of left biceps femoris"]
+                }
+              },
+              {
+                "is": "over the outer head of the gastrocnemius, beside the biceps's tendon",
+                "at": [110.2, -48.4, 370.1]
+              },
+              {
+                "is": "behind the fibula's head",
+                "at": [109.2, -50.2, 341.8],
+                "lies": {
+                  "behind": ["left fibula"]
+                }
+              },
+              {
+                "is": "turning outward round the fibula's neck",
+                "at": [116.7, -56.9, 332.2]
+              },
+              {
+                "is": "around the outer side of the fibula's neck",
+                "at": [114.5, -60.9, 322.6],
+                "lies": {
+                  "lateral": ["left fibula"]
+                }
+              }
+            ],
+            "width": 6,
+            "end": 5,
+            "flat": 0.7
+          },
+          {
+            "through": [
+              {
+                "is": "around the outer side of the fibula's neck",
+                "at": [114.5, -60.9, 322.6],
+                "lies": {
+                  "lateral": ["left fibula"]
+                }
+              },
+              {
+                "is": "forward, in front of the fibula",
+                "at": [102.7, -70.9, 305.3],
+                "lies": {
+                  "before": ["left fibula"]
+                }
+              },
+              {
+                "is": "to the outer side of the anterior tibial artery",
+                "at": [96.8, -95.5, 248.5],
+                "lies": {
+                  "lateral": ["left anterior tibial artery"]
+                }
+              },
+              {
+                "is": "down the shin, in front of the artery",
+                "at": [90.2, -94.9, 130.7],
+                "lies": {
+                  "before": ["left anterior tibial artery"]
+                }
+              },
+              {
+                "is": "to the front of the ankle, with the artery",
+                "at": [72, -97.3, 12.9],
+                "lies": {
+                  "before": ["left anterior tibial artery"]
+                }
+              }
+            ],
+            "width": 3.5,
+            "end": 2.5
+          },
+          {
+            "through": [
+              {
+                "is": "around the outer side of the fibula's neck",
+                "at": [114.5, -60.9, 322.6],
+                "lies": {
+                  "lateral": ["left fibula"]
+                }
+              },
+              {
+                "is": "between the fibularis longus and the extensor digitorum longus",
+                "at": [120.2, -69.6, 248.5],
+                "lies": {
+                  "lateral": ["left extensor digitorum longus"]
+                }
+              },
+              {
+                "is": "between the fibularis brevis and the extensor digitorum longus",
+                "at": [108.1, -59.2, 145.9],
+                "lies": {
+                  "lateral": ["left extensor digitorum longus"]
+                }
+              },
+              {
+                "is": "under the skin, in front of the outer ankle",
+                "at": [93.1, -91, 24.3],
+                "lies": {
+                  "before": ["left extensor digitorum longus"]
+                }
+              }
+            ],
+            "width": 3.5,
+            "end": 2.5
+          }
+        ]
+      }
+    },
+    {
+      "key": "body",
+      "name": "Body",
+      "system": "context",
+      "behind": true,
+      "elements": ["FJ2810"],
+      "fma": ["FMA7163"]
+    }
+  ],
+  "lacks": [
+    "the nerves between the ribs, and the smaller branches",
+    "where the first lumbar nerve goes on to the groin, and the last sacral nerves in the pelvis",
+    "the nerves of the skin",
+    "the median and ulnar nerves' branches in the hand (arm_nerves draws them)",
+    "the left arm's own nerves: they are the right's, mirrored"
+  ]
+}

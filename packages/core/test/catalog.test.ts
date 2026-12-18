@@ -353,9 +353,10 @@ void suite("the catalog", () => {
     assert.equal(await first("hamstrings"), "thigh_muscles_back");
     assert.equal(await first("chambers of the heart"), "heart_chambers");
     assert.equal(await first("lobes of the brain"), "brain_lobes");
-    // The figure that draws the most cranial nerves, by FMA's tree: a
-    // branch of the oculomotor nerve is a cranial nerve's.
-    assert.equal(await first("cranial nerves"), "eye_nerves");
+    // The figure that draws the most cranial nerves, all twelve pairs,
+    // before the eye's, which draws branches of three.
+    assert.equal(await first("cranial nerves"), "cranial_nerves");
+    assert.ok((await names("cranial nerves", 3)).includes("eye_nerves"));
   });
 
   void test("has the classes of every FMA concept the figures name", () => {
@@ -416,7 +417,7 @@ void suite("the catalog", () => {
       [["cerebral artery"], /^(brain|neck)_arteries$/],
       [["heart valves", "heart valve"], /^heart_valves$/],
       [["lobes of the lung", "lobe of the lung"], /^lungs/],
-      [["cranial nerves", "cranial nerve"], /^eye_nerves$/],
+      [["cranial nerves", "cranial nerve"], /^cranial_nerves$/],
       [["veins of the leg"], /^leg_veins$/],
       [["epiglottis"], /^larynx(_back)?$/],
       [

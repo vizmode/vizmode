@@ -47,6 +47,58 @@ function nearestOn([a, b]: Stretch, p: V): V {
   return plus(a, d, Math.max(0, Math.min(1, t)));
 }
 
+const crossed = (a: V, b: V): V => [
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0],
+];
+
+/** The point of a triangle nearest p. */
+function nearestIn([a, b, c]: Tri, p: V): V {
+  const [u, v, w] = [plus(b, a, -1), plus(c, a, -1), plus(p, a, -1)];
+  const dot = (m: V, n: V) => m[0] * n[0] + m[1] * n[1] + m[2] * n[2];
+  const [uu, uv, vv, wu, wv] = [
+    dot(u, u),
+    dot(u, v),
+    dot(v, v),
+    dot(w, u),
+    dot(w, v),
+  ];
+  const det = uu * vv - uv * uv;
+  if (det > 1e-12) {
+    const [s, t] = [(vv * wu - uv * wv) / det, (uu * wv - uv * wu) / det];
+    if (s >= 0 && t >= 0 && s + t <= 1) {
+      return plus(plus(a, u, s), v, t);
+    }
+  }
+  const on = [nearestOn([a, b], p), nearestOn([b, c], p), nearestOn([c, a], p)];
+  return on.reduce((m, q) => (far(q, p) < far(m, p) ? q : m));
+}
+
+/**
+ * The point of a surface nearest p, and the way the surface faces about
+ * it, `within` mm round.
+ */
+function nearestOf(tris: readonly Tri[], p: V, within = 3): { at: V; out: V } {
+  let at: V = p;
+  let best = Infinity;
+  for (const t of tris) {
+    const q = nearestIn(t, p);
+    const d = far(p, q);
+    if (d < best) {
+      [best, at] = [d, q];
+    }
+  }
+  let out: V = [0, 0, 0];
+  for (const t of tris) {
+    if (far(nearestIn(t, at), at) < within) {
+      // As long as twice its area, so a large one counts for more.
+      out = plus(out, crossed(plus(t[1], t[0], -1), plus(t[2], t[0], -1)));
+    }
+  }
+  return { at, out: plus([0, 0, 0], out, 1 / Math.hypot(...out)) };
+}
+
 /** One body's structures, by BodyParts3D's names, "{side}" the side asked of. */
 export class Body {
   private readonly solids = new Map<string, Solid>();
@@ -278,6 +330,14 @@ export class Body {
   }
 
   /**
+   * The point of a structure's surface nearest p, and the way the surface
+   * faces about it, `within` mm round.
+   */
+  onto(term: string, p: V, within = 3): { at: V; out: V } {
+    return nearestOf(this.solid(term).tris, p, within);
+  }
+
+  /**
    * The middle of the widest hollow a structure leaves on the line
    * through p: a vertebra's canal, from front to back, or, `beyond` p
    * alone, a foramen out from the middle.
@@ -422,6 +482,9 @@ export function wrongIn(
     }
   }
   for (const [b, n] of through) {
+    if (run.inside?.some((t) => body.name(t) === b) === true) {
+      continue;
+    }
     out.push(`${key} runs through the ${b}, for about ${Math.ceil(n)} mm`);
   }
   return out;
@@ -449,4 +512,57 @@ export function mark(
           ),
         }),
   };
+}
+
+/**
+ * Where a band fastens to a bone, from its end on: from the point of the
+ * bone's surface nearest `at`, along the surface toward `to`, until the
+ * way there is clear of the bone, each point with the band's two edges on
+ * the bone as well. It lies half a millimeter off it.
+ */
+export function fastened(
+  body: Body,
+  bone: string,
+  at: V,
+  to: V,
+  width: number,
+  is: string,
+): readonly Landmark[] {
+  const OFF = 0.5;
+  const STEP = 1.5;
+  const on = (p: V) => {
+    const { at: q, out } = body.onto(bone, p);
+    return { at: plus(q, out, OFF), out };
+  };
+  const points: Landmark[] = [];
+  let here = on(at);
+  // The way its width lies, which turns only as the bone under it does.
+  let side = crossed(here.out, plus(to, here.at, -1));
+  for (let gone = 0; gone < 4 * width; gone += STEP) {
+    const { at: q, out } = here;
+    const way = plus(to, q, -1);
+    const flat = crossed(crossed(out, side), out);
+    side = plus([0, 0, 0], flat, width / 2 / Math.hypot(...flat));
+    const along = crossed(side, out);
+    // It lies on the bone for most of its width, at the least, or 6 mm.
+    const clear =
+      gone >= Math.min(0.8 * width, 6) &&
+      (way[0] * out[0] + way[1] * out[1] + way[2] * out[2]) /
+        Math.hypot(...way) >
+        0.05;
+    if (clear || Math.round(gone / STEP) % 2 === 0) {
+      points.push({
+        ...mark(body, gone === 0 ? is : `${is}, along the bone`, q),
+        edges: [
+          mark(body, "", on(plus(q, side, -1)).at).at,
+          mark(body, "", on(plus(q, side)).at).at,
+        ],
+      });
+    }
+    if (clear) {
+      return points;
+    }
+    here = on(plus(q, along, STEP / Math.hypot(...along)));
+  }
+  throw new Error(`a band never leaves the ${body.name(bone)}: ${is}`);
 }

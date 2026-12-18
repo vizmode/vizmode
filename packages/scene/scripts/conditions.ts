@@ -339,6 +339,13 @@ export const CONDITIONS: readonly Condition[] = [
     "Articular cartilage of distal epiphysis of femur",
     "Knee joint",
   ),
+  t(
+    "MONDO:0043895",
+    ["ankle sprain"],
+    "Anterior talofibular ligament",
+    "Calcaneofibular ligament",
+    "Posterior talofibular ligament",
+  ),
   t("DOID:14284", ["patellofemoral pain syndrome"], "Patella"),
   t("DOID:9600", ["plantar fasciitis"], "Plantar aponeurosis"),
   t(

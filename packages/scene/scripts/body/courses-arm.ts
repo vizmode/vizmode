@@ -5,8 +5,10 @@
  */
 
 import type { Course, CourseRun, Landmark, V, Where } from "../course.ts";
+import { curveOf, joined, mirrored } from "../course.ts";
+import { MIDLINE } from "./common.ts";
 import type { Body } from "./landmarks.ts";
-import { mark } from "./landmarks.ts";
+import { mark, mid } from "./landmarks.ts";
 
 const WIKI = "https://en.wikipedia.org/wiki";
 const TMA = "https://teachmeanatomy.info/upper-limb/nerves";
@@ -51,6 +53,70 @@ const CORD: Readonly<Record<string, { by: By; is: string }>> = {
     is: "below the axillary artery, on its inner side",
   },
 };
+
+/**
+ * Ways to bend a root between the cord and where it comes out, in mm back
+ * and up, the least first.
+ */
+const BENDS: readonly (readonly [number, number])[] = [0, 2, 4, 6].flatMap(
+  (r) =>
+    Array.from({ length: r === 0 ? 1 : 8 }, (_, i) => {
+      const turn = (i * Math.PI) / 4;
+      return [r * Math.cos(turn), r * Math.sin(turn)] as const;
+    }),
+);
+
+/**
+ * The brachial plexus's roots from the spinal cord to where they come out
+ * between the vertebrae: each as straight as the way out is clear of
+ * bone, and from as high up the cord.
+ */
+export function cordRoots(body: Body, cord: Course): Course {
+  const line = cord.runs[0]!.through.map((l) => l.at);
+  const laid = plexus(body);
+  // Both sides' as they are drawn, along the cord's side and on into the
+  // plexus.
+  const clear = (run: CourseRun, onward: Course): boolean => {
+    const leaves: Course = { after: [], runs: [run] };
+    const other = [leaves, onward].map((c) => mirrored(c, MIDLINE));
+    const [, ...drawn] = joined([cord, leaves, onward, ...other]);
+    return drawn
+      .flat()
+      .every((r) =>
+        curveOf(r).every((p) => VERTEBRAE.every((v) => !body.holds(v, p))),
+      );
+  };
+  const root = (key: string): CourseRun => {
+    const onward = laid[`${key}_root`]!;
+    const out = onward.runs[0]!.through[0]!;
+    const n = key.toUpperCase();
+    for (const [back, above] of BENDS) {
+      for (let up = 10; up >= -10; up -= 2) {
+        const z = out.at[2] + up;
+        const k = line.findIndex((p) => p[2] < z);
+        const [a, b] = [line[k - 1]!, line[k]!];
+        const from = mid(a, b, (a[2] - z) / (a[2] - b[2]));
+        const [x, y, half] = mid(from, out.at);
+        const bend: V = [x, y + back, half + above];
+        const run: CourseRun = {
+          through: [
+            mark(body, `off the cord, the ${n} root`, from),
+            ...(back === 0 && above === 0
+              ? []
+              : [mark(body, `in the canal, the ${n} root`, bend)]),
+            out,
+          ],
+          width: 4,
+        };
+        if (clear(run, onward)) {
+          return run;
+        }
+      }
+    }
+    throw new Error(`the vertebrae leave no way out for ${n}`);
+  };
+  return { after: PLEXUS, runs: ROOTS.map(root) };
+}
 
 /** The brachial plexus, each root, trunk and cord by its key. */
 export function plexus(body: Body): Record<string, Course> {

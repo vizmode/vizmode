@@ -1094,8 +1094,8 @@ export const QUESTIONS: readonly Question[] = [
     "patient",
     "ankle",
     "what a sprained ankle is",
-    "ankle_side ankle",
-    "lateral_ankle_ligaments fibula talus",
+    "ankle_ligaments ankle_side ankle",
+    "anterior_talofibular_ligament calcaneofibular_ligament fibula talus",
   ),
   q(
     "patient",

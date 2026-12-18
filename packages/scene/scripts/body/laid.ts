@@ -1,0 +1,406 @@
+/**
+ * What else no source has a mesh for and its course says whole
+ * (scripts/body.ts): the heart's conduction system, the jugular vein, the
+ * ankle's outer ligaments, the plantar fascia and the inguinal canal,
+ * each laid by landmark as the nerves are (nerves.ts).
+ *
+ * Only a structure that is a line or a band between landmarks is laid: a
+ * vessel, a ligament, a passage. One that has a shape of its own, a gland,
+ * a sac or a muscle's sheet, would be invented, and is left to a source
+ * (notebooks/anatomy.md).
+ */
+
+import type { FigureSpec, PartSpec } from "../anatomy.ts";
+import { fmaByLabel } from "../bodyparts3d.ts";
+import type { Course } from "../course.ts";
+import { joined } from "../course.ts";
+import type { Context, Figure, System } from "./common.ts";
+import { partOf, structuresUnder } from "./common.ts";
+import * as Bands from "./courses-bands.ts";
+import * as Head from "./courses-head.ts";
+import { conduction } from "./courses-heart.ts";
+import { Body, bones, wrongIn } from "./landmarks.ts";
+
+/** What each is called, how it is drawn, and its concepts' labels in FMA. */
+const NAMES: Readonly<
+  Record<string, readonly [name: string, system: string, ...fma: string[]]>
+> = {
+  sinoatrial_node: [
+    "Sinoatrial node, the heart's pacemaker",
+    "nerve",
+    "Sinuatrial node",
+  ],
+  atrioventricular_node: [
+    "Atrioventricular node, which holds the beat a moment",
+    "nerve",
+    "Atrioventricular node",
+  ],
+  atrioventricular_bundle: [
+    "Bundle of His",
+    "nerve",
+    "Atrioventricular bundle",
+  ],
+  right_bundle_branch: [
+    "Right bundle branch",
+    "nerve",
+    "Right branch of atrioventricular bundle",
+  ],
+  left_bundle_branch: [
+    "Left bundle branch",
+    "nerve",
+    "Left branch of atrioventricular bundle",
+  ],
+  purkinje_fibers: ["Purkinje fibers", "nerve", "Purkinje fiber"],
+  right_internal_jugular_vein: [
+    "Right internal jugular vein",
+    "deoxygenated",
+    "Right internal jugular vein",
+  ],
+  left_internal_jugular_vein: [
+    "Left internal jugular vein",
+    "deoxygenated",
+    "Left internal jugular vein",
+  ],
+  anterior_talofibular_ligament: [
+    "Anterior talofibular ligament, the one most sprains tear",
+    "ligament",
+    "Right anterior talofibular ligament",
+  ],
+  calcaneofibular_ligament: [
+    "Calcaneofibular ligament",
+    "ligament",
+    "Right calcaneofibular ligament",
+  ],
+  plantar_fascia: ["Plantar fascia", "ligament", "Right plantar aponeurosis"],
+  inguinal_ligament: [
+    "Inguinal ligament",
+    "ligament",
+    "Right inguinal ligament",
+  ],
+  inguinal_canal: ["Inguinal canal", "tube", "Right inguinal canal"],
+};
+
+/** Each as a part, by its key, once none is laid wrong. */
+async function layParts(ctx: Context): Promise<(key: string) => PartSpec> {
+  const right = new Body(ctx, "right");
+  const left = new Body(ctx, "left");
+  const laid: readonly (readonly [Body, Record<string, Course>])[] = [
+    [left, conduction(left)],
+    [right, { right_internal_jugular_vein: Head.jugular(right) }],
+    [left, { left_internal_jugular_vein: Head.jugular(left) }],
+    [right, Bands.ankle(right)],
+    [right, { plantar_fascia: Bands.plantarFascia(right) }],
+    [right, Bands.inguinal(right)],
+  ];
+  const bone = bones(ctx);
+  const wrong = laid.flatMap(([body, courses]) => {
+    const runs = joined(Object.values(courses));
+    return Object.keys(courses).flatMap((key, i) =>
+      runs[i]!.flatMap((r) => wrongIn(body, key, r, bone)),
+    );
+  });
+  if (wrong.length > 0) {
+    throw new Error(`a course is laid wrong:\n  ${wrong.join("\n  ")}`);
+  }
+  const all = Object.assign({}, ...laid.map(([, c]) => c)) as Record<
+    string,
+    Course
+  >;
+  const ids = await fmaByLabel(
+    ctx.data,
+    Object.values(NAMES).flatMap(([, , ...labels]) => labels),
+  );
+  return (key) => {
+    const course = all[key];
+    const named = NAMES[key];
+    if (course === undefined || named === undefined) {
+      throw new Error(`nothing is laid as ${key}`);
+    }
+    const [name, system, ...labels] = named;
+    const fma = labels.flatMap((l) => ids.get(l) ?? []);
+    return { key, name, system, ...(fma.length > 0 ? { fma } : {}), course };
+  };
+}
+
+async function figuresOf(ctx: Context): Promise<Figure[]> {
+  const laid = await layParts(ctx);
+  const of = (
+    key: string,
+    name: string,
+    system: string,
+    terms: readonly string[],
+    more?: Partial<PartSpec>,
+  ): PartSpec => partOf(key, name, system, structuresUnder(ctx, terms), more);
+  const bone = (key: string, name: string, ...terms: string[]) =>
+    of(key, name, "bone", terms);
+  const hip = bone("hip_bone", "Hip bone", "right hip bone");
+  const tibia = bone("tibia", "Shin bone (tibia)", "right tibia");
+  const fibula = bone("fibula", "Fibula", "right fibula");
+  const talus = bone("talus", "Talus", "right talus");
+  const heel = bone("calcaneus", "Heel bone (calcaneus)", "right calcaneus");
+  const NTH = ["first", "second", "third", "fourth", "fifth"];
+  const TOES = ["big", "second", "third", "fourth", "little"];
+  const midfoot = [
+    "navicular bone of right foot",
+    "right cuboid bone",
+    "right medial cuneiform bone",
+    "right intermediate cuneiform bone",
+    "right lateral cuneiform bone",
+  ];
+  const metatarsals = NTH.map((n) => `right ${n} metatarsal bone`);
+  const specs: Record<string, FigureSpec> = {
+    heart_conduction: {
+      title:
+        "The heart's electrical conduction system, on the heart cut from top to tip",
+      view: "front",
+      width: 1200,
+      regions: ["thorax"],
+      systems: ["cardiovascular"],
+      clip: {
+        parts: ["ventricles", "left_atrium", "right_atrium"],
+        margin: 14,
+      },
+      section: { through: ["mitral_valve", "tricuspid_valve", "ventricles"] },
+      cut: {
+        parts: [
+          "ventricles",
+          "left_atrium",
+          "right_atrium",
+          "mitral_valve",
+          "tricuspid_valve",
+        ],
+        at: 0,
+      },
+      parts: [
+        ...[
+          "sinoatrial_node",
+          "atrioventricular_node",
+          "atrioventricular_bundle",
+          "right_bundle_branch",
+          "left_bundle_branch",
+          "purkinje_fibers",
+        ].map((k) => ({ ...laid(k), bare: true })),
+        of("ventricles", "Ventricles", "heart", ["wall of ventricle"]),
+        of("left_atrium", "Left atrium", "heart", ["wall of left atrium"]),
+        of("right_atrium", "Right atrium", "heart", ["wall of right atrium"]),
+        of(
+          "whole_heart",
+          "The heart's outline before the cut",
+          "context",
+          [
+            "wall of ventricle",
+            "wall of left atrium",
+            "wall of right atrium",
+            "superior vena cava",
+          ],
+          { behind: true },
+        ),
+        of("mitral_valve", "Mitral valve", "valve", [
+          "anterior leaflet of mitral valve",
+          "posterior leaflet of mitral valve",
+        ]),
+        of("tricuspid_valve", "Tricuspid valve", "valve", [
+          "anterior leaflet of tricuspid valve",
+          "posterior leaflet of tricuspid valve",
+          "septal leaflet of tricuspid valve",
+        ]),
+      ],
+      lacks: [
+        "the wall over each part of it, taken away",
+        "the way from the first node to the second, which is the atrium's own muscle",
+        "most of the Purkinje fibers, which spread all over the ventricles' lining",
+        "the papillary muscles, the aortic and pulmonary valves and the great vessels",
+      ],
+    },
+    neck_veins: {
+      title:
+        "The internal jugular veins, from the skull to the heart's great vein, from the front",
+      view: "front",
+      height: 1600,
+      regions: ["neck", "head", "thorax"],
+      systems: ["cardiovascular"],
+      clip: {
+        parts: [
+          "right_internal_jugular_vein",
+          "left_internal_jugular_vein",
+          "subclavian_veins",
+          "superior_vena_cava",
+        ],
+        margin: 22,
+      },
+      parts: [
+        laid("right_internal_jugular_vein"),
+        laid("left_internal_jugular_vein"),
+        of("subclavian_veins", "Subclavian veins", "deoxygenated", [
+          "left subclavian vein",
+          "right subclavian vein",
+        ]),
+        {
+          // Their own stretches, without the veins that join them.
+          key: "brachiocephalic_veins",
+          name: "Brachiocephalic veins",
+          system: "deoxygenated",
+          elements: ["FJ3482", "FJ3583"],
+          fma: ["FMA4761", "FMA4751"],
+        },
+        of("superior_vena_cava", "Superior vena cava", "deoxygenated", [
+          "superior vena cava",
+        ]),
+        {
+          ...of("skeleton", "Skeleton", "context", [
+            "skull",
+            "cervical vertebral column",
+            "hyoid bone",
+            "left clavicle",
+            "right clavicle",
+          ]),
+          behind: true,
+        },
+      ],
+      lacks: [
+        "the external jugular vein, which runs under the skin",
+        "the neck's muscles, which cover the vein",
+        "the carotid artery, which runs beside the vein (neck_arteries draws it)",
+      ],
+    },
+    ankle_ligaments: {
+      title:
+        "The outer ankle's ligaments, the ones a sprain tears, from the outer side",
+      view: "right",
+      width: 1000,
+      regions: ["lower limb"],
+      systems: ["skeletal"],
+      clip: {
+        parts: [
+          "anterior_talofibular_ligament",
+          "calcaneofibular_ligament",
+          "talus",
+          "calcaneus",
+        ],
+        margin: 12,
+        clear: ["bottom"],
+      },
+      parts: [
+        laid("anterior_talofibular_ligament"),
+        laid("calcaneofibular_ligament"),
+        tibia,
+        fibula,
+        talus,
+        heel,
+        of("foot_bones", "The rest of the foot's bones", "context", [
+          ...midfoot,
+          ...metatarsals,
+        ]),
+      ],
+      lacks: [
+        "the third ligament of the outer side (posterior talofibular), which the fibula hides from here",
+        "the ligaments between the shin bone and the fibula, and the inner side's",
+        "the tendons that pass behind the fibula",
+      ],
+    },
+    foot_sole: {
+      title:
+        "The sole of the right foot: the plantar fascia, from the heel bone to the toes",
+      view: "bottom",
+      height: 1500,
+      regions: ["lower limb"],
+      systems: ["muscular"],
+      parts: [
+        laid("plantar_fascia"),
+        of(
+          "flexor_digitorum_brevis",
+          "Short toe flexor (flexor digitorum brevis)",
+          "muscle",
+          ["right flexor digitorum brevis"],
+        ),
+        of(
+          "abductor_hallucis",
+          "Abductor hallucis, along the inner edge",
+          "muscle",
+          ["right abductor hallucis"],
+        ),
+        of(
+          "abductor_digiti_minimi",
+          "Abductor digiti minimi, along the outer edge",
+          "muscle",
+          ["abductor digiti minimi of right foot"],
+        ),
+        heel,
+        bone("midfoot_bones", "Midfoot bones", "right talus", ...midfoot),
+        bone("metatarsals", "Metatarsals (foot bones)", ...metatarsals),
+        bone(
+          "toe_bones",
+          "Toe bones",
+          ...TOES.flatMap((t) =>
+            (t === "big"
+              ? ["proximal", "distal"]
+              : ["proximal", "middle", "distal"]
+            ).map((p) => `${p} phalanx of right ${t} toe`),
+          ),
+        ),
+      ],
+      lacks: [
+        "the fascia's thinner side bands, over the two muscles at the edges",
+        "the deeper muscles (foot_muscles draws them), the heel's fat pad and the skin",
+      ],
+    },
+    inguinal_canal: {
+      title:
+        "The right inguinal canal, above the inguinal ligament, where most groin hernias come through, from the front",
+      view: "front",
+      width: 1200,
+      regions: ["pelvis", "abdomen"],
+      systems: ["muscular", "reproductive"],
+      clip: {
+        parts: ["inguinal_ligament", "inguinal_canal", "testis"],
+        margin: 24,
+      },
+      parts: [
+        { ...laid("inguinal_canal"), bare: true },
+        laid("inguinal_ligament"),
+        of(
+          "testicular_vessels",
+          "Testicular artery and vein, in the spermatic cord",
+          "artery",
+          ["right testicular artery", "right testicular vein"],
+        ),
+        {
+          key: "femoral_artery",
+          name: "Femoral artery",
+          system: "artery",
+          elements: ["FJ2143"],
+          fma: ["FMA70249"],
+        },
+        of("femoral_vein", "Femoral vein", "deoxygenated", [
+          "right femoral vein",
+        ]),
+        of("testis", "Testis", "gonad", ["right testis"]),
+        of(
+          "external_oblique",
+          "External oblique, the belly wall's outer muscle",
+          "muscle",
+          ["right external oblique"],
+        ),
+        hip,
+        bone("sacrum", "Sacrum", "sacrum"),
+      ],
+      lacks: [
+        "the belly wall's two inner muscles and its front sheet, which the canal passes through: it is drawn over the outer one to show it",
+        "the spermatic cord's other parts, the vas deferens among them; in a woman the round ligament runs here",
+        "a hernia: this groin is healthy",
+      ],
+    },
+  };
+  return Object.entries(specs).map(([name, spec]) => ({ name, spec }));
+}
+
+export const SYSTEM: System = {
+  name: "laid",
+  title: "Vessels, ligaments and passages laid by landmark",
+  regions: [],
+  systems: [],
+  // No source names them, so none is counted: these are the figures' own.
+  census: () => [],
+  figures: (ctx) => figuresOf(ctx),
+  leftOut: [],
+};
