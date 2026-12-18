@@ -517,6 +517,12 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     target: "over the stretch that is copied",
     thermometer: "the top of what is in the thermometer",
   },
+  Telomere: {
+    tip: "the end of the strand that is built on",
+    overhang: "the single strand past its partner",
+    telomerase: "the middle of telomerase, or where it comes to",
+    repeat: "over one repeat of TTAGGG",
+  },
   Ribosome: {
     ribosome: "the ribosome, wherever it is along the RNA",
     exit: "where the protein leaves it",
@@ -627,6 +633,7 @@ const VIEWS: Readonly<
   Dna: ["side"],
   Ribosome: ["side"],
   Pcr: ["section"],
+  Telomere: ["section"],
   // Its nucleus is a slice, as a cell is.
   Chromatin: ["side", "section"],
   Antibody: ["side"],

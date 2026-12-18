@@ -405,6 +405,22 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       words: "condense condenses condensed condensing",
     },
   ],
+  Telomere: [
+    {
+      set: { copy: 3 },
+      words: "copy copies copied copying replicate replication lose loses lost",
+    },
+    {
+      set: { extend: 2 },
+      words:
+        "extend extends extension lengthen lengthens telomerase rebuild restore",
+    },
+    {
+      set: { divisions: 50 },
+      words:
+        "shorten shortens shortening shorter short divide divides divisions age ages aging ageing",
+    },
+  ],
   Antibody: [
     { set: { bind: 1 }, words: "bind binds binding neutralize attach hold" },
     { set: { class: "IgM" }, words: "IgM pentamer" },

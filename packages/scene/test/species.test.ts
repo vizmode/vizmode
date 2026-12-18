@@ -232,6 +232,7 @@ void suite("species", () => {
             "Ribosome",
             "Pcr",
             "Chromatin",
+            "Telomere",
             "Antibody",
             "ImmuneResponse",
             "KillerTCell",

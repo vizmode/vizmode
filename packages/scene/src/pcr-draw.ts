@@ -15,19 +15,12 @@ import type { Vec } from "./geometry.ts";
 import { clamp, lerp } from "./kit.ts";
 import * as libm from "./libm.ts";
 import * as P from "./path.ts";
-import {
-  TAU,
-  facets,
-  lighter,
-  mid,
-  put,
-  ramp,
-  soft,
-  strokes,
-} from "./cell-geom.ts";
+import { TAU, lighter, mid, put, ramp, soft, strokes } from "./cell-geom.ts";
 import { part } from "./cell-draw.ts";
 import type { Base } from "./genetics.ts";
-import { isLarge, pairOf } from "./genetics.ts";
+import { pairOf } from "./genetics.ts";
+import type { Grid, Rungs } from "./strand-draw.ts";
+import { layLetters, letterMarks } from "./strand-draw.ts";
 
 export interface PcrColors {
   readonly dna: string;
@@ -184,14 +177,6 @@ export const ROOM: readonly [number, number, number, number] = [
 const yOf = (cycle: number, i: number): number =>
   (((1 << cycle) - 1) / 2 - i) * APART[cycle]!;
 
-const KEYS = {
-  A: "adenine",
-  T: "thymine",
-  U: "thymine",
-  G: "guanine",
-  C: "cytosine",
-} as const;
-
 export interface Drawing {
   readonly els: Element[];
   readonly anchors: Readonly<Record<string, Vec>>;
@@ -210,23 +195,14 @@ export function drawPcr(b: PcrBuild): Drawing {
     newStrands: [],
     primers: [],
   };
-  const rungs = new Map<Base, Vec[][]>();
+  const rungs: Rungs = new Map();
+  const grid: Grid = { from: -HALF, wide, half: H };
   /** A strand from letter `from` up to `to`, at a height, its 3' end barbed. */
   const lay = (s: Strand, from: number, to: number, y: number): void => {
     const out = s.side === "a" ? 1 : -1;
-    for (let i = Math.ceil(from - 0.001); i + 1 <= to + 0.001; i++) {
-      const base = s.side === "a" ? b.bases[i]! : pairOf(b.bases[i]!);
-      const long = (2 * H - 0.012) * (isLarge(base) ? 0.57 : 0.43);
-      const x = xOf(i + 0.5);
-      const w = wide * 0.29;
-      const bar: Vec[] = [
-        [x - w, y],
-        [x + w, y],
-        [x + w, y - out * long],
-        [x - w, y - out * long],
-      ];
-      rungs.set(base, [...(rungs.get(base) ?? []), bar]);
-    }
+    const letter = (i: number): Base =>
+      s.side === "a" ? b.bases[i]! : pairOf(b.bases[i]!);
+    layLetters(rungs, grid, letter, from, to, y, out);
     const run = (key: keyof typeof lines, i: number, j: number): void => {
       if (j - i > 0.01) {
         lines[key].push([
@@ -359,12 +335,7 @@ export function drawPcr(b: PcrBuild): Drawing {
           lighter(c.polymerase, 0.06),
         ),
       ]),
-      ...part(
-        "basePairs",
-        (["A", "T", "G", "C"] as const).flatMap((l) =>
-          rungs.has(l) ? [facets(rungs.get(l)!, c[KEYS[l]])] : [],
-        ),
-      ),
+      ...part("basePairs", letterMarks(rungs, c)),
       ...part("dna", [strokes(lines.dna, c.dna, PEN)]),
       ...part(
         "newStrands",

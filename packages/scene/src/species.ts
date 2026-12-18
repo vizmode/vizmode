@@ -45,6 +45,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Ribosome: "cell",
   Pcr: "cell",
   Chromatin: "cell",
+  Telomere: "cell",
   Antibody: "cell",
   ImmuneResponse: "cell",
   KillerTCell: "cell",
@@ -76,7 +77,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Virus", "Feather", "Gill" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Virus", "Feather", "Gill" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -762,6 +763,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Ribosome: ["sequence", "colors"],
   Pcr: ["colors"],
   Chromatin: ["scaleBar", "colors"],
+  Telomere: ["colors"],
   Antibody: ["class", "colors"],
   ImmuneResponse: ["first", "curve", "colors"],
   KillerTCell: ["colors"],
@@ -2855,6 +2857,19 @@ export const PLAN_PARTS: Readonly<
     ["centromere", "centromere"],
     ["scaleBar", "scale bar"],
   ],
+  Telomere: [
+    ["chromosome", "chromosome"],
+    ["telomeres", "telomeres (the caps at its four ends)"],
+    ["repeats", "repeats (six letters, over and over)"],
+    ["dna", "DNA there before"],
+    ["newStrands", "new DNA"],
+    ["primers", "RNA primers"],
+    ["gap", "where the last primer was (nothing replaces it)"],
+    ["lost", "lost in copying"],
+    ["telomerase", "telomerase"],
+    ["templateRna", "its RNA template"],
+    ["basePairs", "base pairs"],
+  ],
   Antibody: [
     ["bindingSites", "binding sites"],
     ["heavyChains", "heavy chains"],
@@ -3373,6 +3388,13 @@ export const PLAN_SHOWS: Readonly<
   Pcr: [{ step: 2 }, { step: 3 }, { step: 9 }],
   Ribosome: [{ translate: 2.25 }, { translate: 8.5 }],
   Chromatin: [1, 2, 3, 4, 5, 6, 7].map((pack) => ({ pack })),
+  Telomere: [
+    { copy: 1 },
+    { copy: 3 },
+    { extend: 1 },
+    { extend: 3 },
+    { divisions: 50 },
+  ],
   Antibody: [{ bind: 0.5 }, { class: "IgM" }],
   ImmuneResponse: [{ respond: 1 }, { respond: 3 }],
   KillerTCell: [2, 3, 4].map((kill) => ({ kill })),

@@ -1,0 +1,47 @@
+{
+  "name": "telomere",
+  "title": "Telomere (the end of a chromosome)",
+  "plan": "Telomere",
+  "build": {},
+  "terms": {
+    "common": [
+      "telomere",
+      "telomeres",
+      "end of a chromosome",
+      "telomerase",
+      "end replication problem",
+      "Hayflick limit"
+    ],
+    "go": ["GO:0000781"]
+  },
+  "sources": ["overhangs2012", "openstax_biology", "wikipedia"],
+  "cites": [
+    {
+      "source": "openstax_biology",
+      "url": "https://openstax.org/books/biology-2e/pages/14-5-dna-replication-in-eukaryotes",
+      "facts": "TTAGGG repeated 100 to 1,000 times at each end; no way to replace the last primer; telomerase has a catalytic part and an RNA template of its own; active in germ cells and adult stem cells, and not in most body cells; their shortening goes with aging"
+    },
+    {
+      "source": "overhangs2012",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3371406",
+      "facts": "the daughter built on the shorter strand is blunt at first, and is then trimmed; the last primer of the other lies 70 to 100 letters from the end and not at it, and where it lies, more than its size, is what shortens the telomere (read in the abstract)"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Telomere",
+      "facts": "an overhang of 75 to 300 letters at the 3' end; 50 to 100 base pairs lost at each division of human cells in culture; about 50 to 70 divisions before a cell stops; the end tucked into a loop held by six proteins, shelterin"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Telomerase",
+      "facts": "the template of its RNA is 3'-CAAUCCCAAUC-5'; it adds TTAGGG; absent from most body cells and active in about 90% of tumors"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Telomere at story size and alone, at rest at each step of its counts and between them, in both themes, with every part labeled and with none, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

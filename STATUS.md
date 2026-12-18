@@ -397,7 +397,7 @@ The other eight species still run in the long trot or pace they had.
 - `scene_library` says what is known of a species and what is inferred, in `notes`, and that birds are the living dinosaurs. The extinct species that were here say it too.
 - Not drawn: Archaeopteryx and Diplodocus.
 
-**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 373 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 306 find the right species first with every part and motion asked of it, from 74; 32 ask for something not drawn, from 224. On 106 questions held out it is 78, from 23.
+**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 377 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 311 find the right species first with every part and motion asked of it, from 74; 32 ask for something not drawn, from 228. On 109 questions held out it is 80, from 23.
 - Each four-legged species walks in the true order of its feet, the fore after the hind of its own side, with its own timing (`walks`). Older versions keep the walk they had.
 - 26 species are new, among them the panda, the parrot, the peacock and the bumblebee, and four that are extinct, which say what is known and what is inferred.
 - A furry insect has a pile of hair over its body, a tail can be a plume, an animal with paws sits up to eat (pose `upright`), and a pale belly narrows away behind the legs.
@@ -533,6 +533,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 **The lysogenic cycle, 2026-12-18** (#240 step 7; notebooks/assets.md): `bacteriophage_lambda`, a sixth virus on `Virus`, with a tail that bends and never contracts (`tail`) and a life that can wait (`life.lysogenic`). Its `infect` runs to 7: its DNA closes to a ring, joins the cell's as a prophage, is copied as the cell divides into two that both have it, and comes out again in the one whose DNA is damaged, which bursts. The guide is figures/viruses. A malaria parasite's label is now "parasite", its stage left to the story.
 
 **PCR, 2026-12-18** (#240 step 7; notebooks/assets.md): a new component, `Pcr`, and a drawing on it, `pcr`. One count, `step`, through three cycles of heat, cool and warm, with the tube's temperature beside it: 2, 4 and 8 pairs. How long each strand is follows from what it was built on, so the target alone first comes of the third cycle, 2 pairs of the 8, and the same polymerases work again after each heating. The guide is figures/genes.
+
+**The end of a chromosome, 2026-12-18** (#240 step 7; notebooks/assets.md): a new component, `Telomere`, and a drawing on it, `telomere`: a chromosome with its four ends capped, and one of them opened out letter by letter. `copy` shows why it shortens, with the last primer's place left empty and one of the two copies shorter; `extend` shows telomerase building repeats from the RNA it carries; `divisions` shortens the caps. The guide is figures/packing.
 
 **Where the missing structures could come from, 2026-12-18** (#240; notebooks/anatomy.md): a table of open sources, their licenses and sizes, for the structures no figure can draw yet. Nothing is downloaded. The islet and the skin's drawings come first, by the importer we have; then the tonsils, the thyroid and an ear, as meshes.
 

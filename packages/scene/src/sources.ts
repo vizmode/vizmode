@@ -3310,6 +3310,15 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "CC BY 4.0",
     note: "the days of a first and a second response, and what a vaccine leaves",
   },
+  overhangs2012: {
+    id: "overhangs2012",
+    title:
+      "Early and late steps in telomere overhang processing in normal human cells: the position of the final RNA primer drives telomere shortening",
+    by: "T. T. Chow, Y. Zhao, S. S. Mak, J. W. Shay and W. E. Wright, Genes & Development 26, 2012",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3371406",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "how the two new ends of a chromosome are finished",
+  },
   pcr_rounds: {
     id: "pcr_rounds",
     title: "PCR in detail",

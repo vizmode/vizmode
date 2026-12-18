@@ -3606,29 +3606,29 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 373 things a child (136), a school student (146), a biology student (55), a farmer (23) and a pet owner (13) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 377 things a child (136), a school student (148), a biology student (57), a farmer (23) and a pet owner (13) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 74 | 306 |
+| found first, with every part and motion | 74 | 311 |
 | found, but not first | 22 | 12 |
 | drawn, but not found | 16 | 10 |
-| drawn, but without a part or a motion asked of it | 37 | 13 |
-| not drawn | 224 | 32 |
+| drawn, but without a part or a motion asked of it | 37 | 12 |
+| not drawn | 228 | 32 |
 
-Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), five for the garden plants ("Five garden plants", below), five for pollen and seed ("From pollen to seed", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below), eleven for how DNA is packed ("how DNA fits in a nucleus", below), eight for a cell in salt water and in fresh ("a whole cell in salt water and in fresh", below), eight for killer T cells ("a killer T cell and an infected cell", below), six for malaria ("a malaria parasite in a red cell", below), five for a phage that waits ("the lysogenic cycle", below) and four for PCR ("PCR, three cycles of it", below), each before what it asks for was drawn. One of the 306 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
+Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, four for the beetles ("Beetles", below), four for the jumpers ("Jumpers and singers", below), four for a cow's stomachs ("A cow's four stomachs", below), four for a feather ("A feather, and how it zips", below), four for a gill ("A fish's gill", below), five for the garden plants ("Five garden plants", below), five for pollen and seed ("From pollen to seed", below), twenty-five for the viruses ("viruses, and how one infects a cell", below), fifteen for the membrane ("a cell's membrane, and what crosses it", below), nineteen for genes ("DNA, and what is done with it", below), fourteen for antibodies ("antibodies, and a second meeting", below), eleven for how DNA is packed ("how DNA fits in a nucleus", below), eight for a cell in salt water and in fresh ("a whole cell in salt water and in fresh", below), eight for killer T cells ("a killer T cell and an infected cell", below), six for malaria ("a malaria parasite in a red cell", below), five for a phage that waits ("the lysogenic cycle", below), four for PCR ("PCR, three cycles of it", below) and four for telomeres ("the end of a chromosome", below), each before what it asks for was drawn. One of the 311 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 306.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 106 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, two about garden plants, two about pollen and seed, seven about viruses, four about the membrane, five about genes, four about antibodies, four about how DNA is packed, four about a cell in salt water and in fresh, four about killer T cells, three about malaria, three about a phage that waits and three about PCR, each written before what it asks for was drawn:
+**How far to trust the 311.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 109 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi, two about beetles, two about jumpers, two about a cow's stomachs, two about a feather, two about a gill, two about garden plants, two about pollen and seed, seven about viruses, four about the membrane, five about genes, four about antibodies, four about how DNA is packed, four about a cell in salt water and in fresh, four about killer T cells, three about malaria, three about a phage that waits, three about PCR and three about telomeres, each written before what it asks for was drawn:
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 23 | 78 |
-| found, but not first | 5 | 15 |
+| found first, with every part and motion | 23 | 80 |
+| found, but not first | 5 | 16 |
 | drawn, but not found | 2 | 5 |
 | drawn, but without a part or a motion asked of it | 16 | 8 |
-| not drawn | 60 | 0 |
+| not drawn | 63 | 0 |
 
-That is 74% found first, against 82% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 55 in 106, against 232 in 373. (One of the 55 came by the same later change to the search.)
+That is 73% found first, against 82% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 57 in 109, against 237 in 377. (One of the 57 came by the same later change to the search.)
 
 **Search.** Most of what was drawn and not found was said in words no entry held.
 
@@ -4988,3 +4988,49 @@ _Judged:_ 55 °C for the cool step, between the sources' 50 and 65; where the po
 **Measured.** All five are found first. Of the three held out, two are. "How to make millions of copies of one piece of DNA" finds `dna` first and not this, since it has none of PCR's own words. Nothing was changed for it.
 
 **Left out.** Reverse transcription, with which a test for a virus of RNA begins. Real-time PCR, where the copies are counted as they come. The running out of primers that ends the doubling. What is done with the copies.
+
+## 2026-12-18: the end of a chromosome (#240 step 7)
+
+`Telomere` (`scene/src/telomere.ts`, drawn in `telomere-draw.ts`) is the end of a chromosome: why it shortens each time a cell divides, and how telomerase makes it longer. It has one asset, `telomere`.
+
+**What chose it.** "What is a telomere" was asked with how DNA is packed, and `chromatin` has none. It now asks for this. Four questions were added to the measure and three to those held out before it was drawn: why they shorten, the end replication problem, what telomerase does, and telomeres and aging.
+
+**Two views at once.** The whole chromosome stands at the left with its four ends capped, and one of them is opened out letter by letter. The small view is what a telomere is, and the large one is what happens to it.
+
+| count | |
+|---|---|
+| `copy` 1 | both strands copied, one in pieces that each begin with RNA |
+| `copy` 2 | the RNA taken out and filled in, but for the last piece's |
+| `copy` 3 | the other copy trimmed, so one strand again reaches past the other |
+| `extend` 1, 2 | telomerase adds a repeat, moves along, and adds another |
+| `extend` 3 | it has gone, and the other strand is filled in |
+| `divisions` 0 to 50 | the four caps, shorter and shorter |
+
+**Two things happen at an end, and both are drawn.** Schoolbooks give the last primer, which nothing can replace, and its place is left marked. The old end already had one strand longer than the other, and this copy ends the same. The copy that comes out shorter is the other one. It is built to the tip of the shorter strand, so it is even at first, and is then trimmed. The measured account agrees: one copy starts even, and where the last primer lies matters more than its size. So of the two, one end is as it was and the other is shorter by the overhang, and a test holds both by counting letters.
+
+**What telomerase adds is read from its RNA.** The eleven letters it carries are worked out from the end they pair with, and a test finds them to be the ones measured, 3'-CAAUCCCAAUC-5'. Five hold the end and six are copied.
+
+**Letters laid flat are shared.** PCR's bars are drawn by the same code now (`strand-draw.ts`), and PCR draws as it did, mark for mark, at 901 moments.
+
+**Cited.**
+
+| what | source |
+|---|---|
+| TTAGGG, 100 to 1,000 times; no way to replace the last primer; telomerase's two parts; active in germ cells and adult stem cells and not in most body cells; shortening goes with aging | OpenStax, _Biology 2e_, 14.5 |
+| one copy even at first, then trimmed; the last primer 70 to 100 letters from the end; its place more than its size shortens the telomere | Chow et al., _Genes & Development_, 2012 (the abstract) |
+| an overhang of 75 to 300 letters; 50 to 100 base pairs lost at each division in culture; 50 to 70 divisions; a loop held by six proteins | Wikipedia, "Telomere" |
+| the RNA's template; about 90% of tumors | Wikipedia, "Telomerase" |
+
+**Out of scale,** and the guide says so. The caps are hundreds of times too long. The overhang is 12 letters, the primers 3, the pieces 9, and the end opened out has 30 letters of some thousands. At each copying it loses 12, nearly half of what is shown.
+
+_Judged:_ how fast the caps shorten over 50 divisions, and that some is left at the end; telomerase's shape, and the tail of its RNA; that the two copies lie one over the other; that the other strand is filled in by one piece; and every color.
+
+**What read wrong, and the fix.**
+
+- _Telomerase's RNA changed its letters_ as it moved along. It carries one piece of RNA, and that is what is drawn.
+- _The place of the last primer was bare,_ and the point of it went unseen. It is outlined.
+- _The letters were too small._ The end has 30 and not 36.
+
+**Measured.** All five are found first. Of the three held out, two are. "Why can't cells divide forever" finds whole cells first and this fifth. Nothing was changed for it.
+
+**Left out.** The loop the end is tucked into, and the proteins that hold it, which keep it from being taken for a break. What a cell does once its telomeres are short.

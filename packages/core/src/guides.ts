@@ -458,10 +458,10 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "packing",
-    when: "how DNA fits in a nucleus: wound on histones, strung like beads, folded, held in loops, each chromosome in its own place, and drawn up into a chromosome when the cell divides",
-    holds: "how DNA is packed, from a helix to a chromosome",
+    when: "how DNA fits in a nucleus: wound on histones, strung like beads, folded, held in loops, each chromosome in its own place, and drawn up into a chromosome when the cell divides; telomeres, why they shorten at each division, and telomerase",
+    holds: "how DNA is packed, and telomeres",
     sections: ["PACKING"],
-    components: ["Chromatin"],
+    components: ["Chromatin", "Telomere"],
   },
   {
     name: "immunity",
@@ -1548,6 +1548,7 @@ PITFALLS
       "Ribosome",
       "Pcr",
       "Chromatin",
+      "Telomere",
       "Antibody",
       "ImmuneResponse",
       "KillerTCell",
@@ -1881,6 +1882,15 @@ One step a line, and give 0 to 1 a line of its own: there the DNA is seen to win
 Don't say that the string coils into a regular fiber 30 nanometers thick. Older books do, and it can be made in a test tube; looked for inside human cells in 2017, 2023 and 2026 it was not found. What is seen is uneven: a chain 5 to 24 nanometers wide, a loose zigzag, packed closely in some places and loosely in others. Whether some cells have it is still argued. The steps are ways of seeing, not stages a cell goes through: 1 to 5 are all true at once, and only 6 and 7 wait for division.
 Scale: each stop is to scale in itself, but its loops hold far less DNA than in life, hundreds of thousands of letters each; condensin and cohesin are shown as plain dots and rings; a slice of the nucleus shows 19 of its 46 chromosomes, in colors that mean nothing but which is which. The chromosome is the largest, 7 micrometers long.
 Parts, by stop: "ch.dna", "ch.histones", "ch.linkerHistone" (0.8 to 1); "ch.nucleosomes", "ch.linkerDna" (2); "ch.chain" (3); "ch.loops", "ch.cohesin" (4); "ch.nucleus", "ch.territories" (5); "ch.scaffoldLoops", "ch.condensin" (6); "ch.chromatids", "ch.centromere" (7); "ch.scaleBar". Anchors "middle", "top", "bar". Genes being read are in looser stretches and silent ones in closer, which it does not draw.
+Telomere draws the end of a chromosome: the whole one at the left, its four caps in gold, and one tip letter by letter. It is TTAGGG over and over and no gene, 100 to 1,000 times at each end in a person, and one strand reaches past the other. Three counts; "copy" and "extend" are shown one at a time:
+- "copy", 0 to 3, is why it shortens. DNA polymerase can only add on to a strand, so each new piece starts from a primer of RNA. 1 both strands copied; 2 the primers taken out and filled in from the piece next to them, except the last, which has no next piece ("gap"); 3 the other copy, which came out even, trimmed to leave one strand longer, as before. One copy is as it was and the other is shorter ("lost").
+- "extend", 0 to 3, is telomerase: an enzyme that carries its own RNA. The RNA pairs with the end and one repeat is built along it, at 1; it moves along and builds another, 2; it leaves, and the other strand is filled in, 3.
+- "divisions", 0 to 50, shortens the four caps. Cells grown in a dish lose 50 to 100 letter pairs at each division, and most stop after 50 to 70.
+  {"add": {"id": "t", "use": "Telomere", "props": {"asset": "telomere", "copy": {"$": "c"}}}}
+  {"animate": "c", "from": 0, "to": 1, "at": "copied", "over": "line"}
+Say what is missed: what is lost has no genes in it, which is what telomeres are for. Most body cells have little or no telomerase; cells that make eggs and sperm, and some stem cells, have it, and so do about 9 in 10 tumors, which is part of how they go on dividing. Short telomeres go with age; don't say they are its cause.
+Scale: the caps are drawn far too long, since a telomere is less than a ten-thousandth of its chromosome. The long strand reaches 12 letters past the other and in life 75 to 300; a primer is drawn 3 letters, and the last lies 70 to 100 from the end. Left out, so say it if it matters: in life the end is tucked back in a loop and held by proteins, so that it isn't taken for a break.
+Parts: "t.chromosome", "t.telomeres", "t.repeats", "t.dna", "t.basePairs"; copying "t.newStrands", "t.primers", "t.gap" (2), "t.lost" (3); "t.telomerase", "t.templateRna". Anchors "tip", "overhang", "telomerase", "repeat".
 
 IMMUNITY
 Three drawings: Antibody is one antibody up close; ImmuneResponse is how the body comes to make them, and why it is ready the second time; KillerTCell is a killer T cell finding an infected cell and killing it. To explain a vaccine, show the response; to say how an antibody knows its germ, show the antibody.

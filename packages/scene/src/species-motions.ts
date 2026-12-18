@@ -286,6 +286,20 @@ export const MOTION_WORDS: Readonly<
     ],
     ["pack", "condense condenses condensed condensing"],
   ],
+  Telomere: [
+    [
+      "copy",
+      "copy copies copied copying replicate replication lose loses lost",
+    ],
+    [
+      "extend",
+      "extend extends extension lengthen lengthens telomerase rebuild restore",
+    ],
+    [
+      "divisions",
+      "shorten shortens shortening shorter short divide divides divisions age ages aging ageing",
+    ],
+  ],
   Antibody: [
     ["bind", "bind binds binding neutralize attach hold"],
     ['class "IgM"', "IgM pentamer"],
@@ -584,6 +598,7 @@ export const SPECIES_MOTIONS: Readonly<
   sycon_ciliatum: ["Sponge", 0],
   synapse: ["Cell", 8],
   table_coral: ["Coral", 0, 1],
+  telomere: ["Telomere", 0, 1, 2],
   tiger: ["Quadruped", 0, 1, 3, 6, 7, 8],
   toco_toucan: ["Avian", 0, 1, 2, 4, 5],
   tokay_gecko: ["Reptile", 0],

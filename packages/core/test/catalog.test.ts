@@ -1418,6 +1418,7 @@ void suite("the catalog", () => {
       "sodium_glucose_symporter",
       "sodium_potassium_pump",
       "synapse",
+      "telomere",
     ];
     // Parts of a cell up close, with no organelle in them.
     const close = [
@@ -1430,6 +1431,7 @@ void suite("the catalog", () => {
       "pcr",
       "sodium_glucose_symporter",
       "sodium_potassium_pump",
+      "telomere",
     ];
     const first = async (query: string, limit: number): Promise<string[]> =>
       (await both.search(query, { limit })).map((c) => c.name);
@@ -1569,6 +1571,8 @@ void suite("the catalog", () => {
       ["merozoites", "plasmodium_falciparum"],
       ["schizont", "plasmodium_falciparum"],
       ["PCR", "pcr"],
+      ["telomere", "telomere"],
+      ["telomerase", "telomere"],
       ["polymerase chain reaction", "pcr"],
     ]) {
       assert.deepEqual(await first(query!, 1), [name], query);
