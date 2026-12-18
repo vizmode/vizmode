@@ -1,0 +1,53 @@
+{
+  "name": "black_bread_mold",
+  "title": "Black bread mold",
+  "plan": "Fungus",
+  "build": {
+    "form": "mold",
+    "count": 3,
+    "septa": false,
+    "spore": {
+      "length": 11,
+      "width": 8
+    },
+    "colors": {
+      "mycelium": "#f2ecdf",
+      "sporangium": "#3f3a36",
+      "spore": "#5c5148"
+    }
+  },
+  "notes": [
+    "What shows on the bread is its stalks and their sporangia: its threads run through the bread under them",
+    "A fungus is not a plant: it makes no food from light, its walls are chitin, and it is nearer kin to animals"
+  ],
+  "terms": {
+    "common": ["black bread mold", "bread mold", "mold", "mould", "pin mold"],
+    "scientific": ["Rhizopus stolonifer"],
+    "ncbitaxon": ["NCBITaxon:4846"]
+  },
+  "sources": ["wikipedia", "openstax_fungi"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Rhizopus_stolonifer",
+      "facts": "often the first mold on stale bread; stolons run over the surface, and rhizoids anchor them where they touch down; from there rise unbranched sporangiophores, up to 2.5 mm long and about 20 µm across, each tipped with a black sporangium packed with spores"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Sporangium",
+      "facts": "a columella, a sterile structure, extends into the sporangium of some species and supports it"
+    },
+    {
+      "source": "openstax_fungi",
+      "url": "https://openstax.org/books/biology-2e/pages/24-1-characteristics-of-fungi",
+      "facts": "the hyphae of bread molds have no septa: one long cell with many nuclei; enzymes go out into the food, and the small molecules they free are absorbed"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Fungus with its parts labeled, at each stage of its growth, cut open and up close, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

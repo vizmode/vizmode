@@ -445,6 +445,21 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     ridge: "a ridge",
     groove: "a groove",
   },
+  Fungus: {
+    cap: "cap",
+    top: "top",
+    stipe: "stalk",
+    gills: "gills",
+    pores: "pores",
+    mycelium: "mycelium",
+    root: "tree root",
+    stolons: "a stolon",
+    rhizoids: "rhizoids",
+    sporangia: "a sporangium",
+    sporangiophores: "a sporangium's stalk",
+    lobes: "a lobe at the edge",
+    apothecia: "a cup",
+  },
   Plant: {
     base: "base of the stem",
     stem: "the stem",
@@ -521,6 +536,8 @@ const VIEWS: Readonly<
   Coral: ["lateral", "top", "section"],
   Plant: ["lateral", "section"],
   Cell: ["section"],
+  Fungus: (build) =>
+    build.form === "lichen" ? ["top", "section"] : ["lateral", "section"],
 };
 
 function viewsOf(

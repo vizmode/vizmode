@@ -1424,6 +1424,31 @@ void suite("the catalog", () => {
         query,
       );
     }
+    // The fungi are a kingdom of their own: "fungi" finds them and no
+    // plant, and "plants" finds none of them.
+    const fungi = [
+      "black_bread_mold",
+      "common_orange_lichen",
+      "common_puffball",
+      "field_mushroom",
+      "fly_agaric",
+      "penny_bun",
+      "turkey_tail",
+    ];
+    for (const query of ["fungi", "fungus"]) {
+      assert.deepEqual(await sorted(query), fungi, query);
+    }
+    // The yeast is one too, filed as a cell.
+    assert.ok(
+      (await both.search("fungi", { limit: 12 })).some(
+        (c) => c.name === "budding_yeast",
+      ),
+    );
+    assert.ok(
+      (await both.search("plants", { limit: 20 })).every(
+        (c) => !fungi.includes(c.name),
+      ),
+    );
     // "Sea" finds every animal of the sea, the sea stars first.
     for (const query of ["sea star", "sea stars"]) {
       const found = (await both.search(query, { limit: 2 })).map((c) => c.name);
@@ -1498,6 +1523,15 @@ void suite("the catalog", () => {
       ["horned dinosaur", "triceratops"],
       ["plated dinosaur", "stegosaurus"],
       ["long-necked dinosaur", "brachiosaurus"],
+      ["mushroom", "field_mushroom"],
+      ["Agaricus campestris", "field_mushroom"],
+      ["toadstool", "fly_agaric"],
+      ["Amanita muscaria", "fly_agaric"],
+      ["porcini", "penny_bun"],
+      ["bracket fungus", "turkey_tail"],
+      ["puffball", "common_puffball"],
+      ["bread mold", "black_bread_mold"],
+      ["lichen", "common_orange_lichen"],
       ["platypus", "platypus"],
       ["duck-billed platypus", "platypus"],
       ["Ornithorhynchus anatinus", "platypus"],
@@ -1847,6 +1881,63 @@ void suite("the catalog", () => {
       searchAnswer("bird", await both.search("animal", { limit: 12 })),
       /each with the component its line names/,
     );
+  });
+
+  void test("weighs what only qualifies a part below what an entry or a part is", async () => {
+    const species = figures(SPECIES);
+    const both = sqlCatalog(index([...figures(), ...species]));
+    const first = async (query: string) =>
+      (await both.search(query, { limit: 1 }))[0]?.name;
+    const score = (name: string, query: string) =>
+      scoreOf(
+        species.find((e) => e.name === name)!,
+        parseQuery(query),
+      );
+    // A mushroom that has a "tree root" is no tree, and answers for one
+    // less than what has a tree; asked for the root, both words count.
+    assert.ok(score("fly_agaric", "tree") < score("koala", "tree"));
+    assert.ok(
+      score("fly_agaric", "tree") < score("fly_agaric", "tree roots") - 1,
+    );
+    // So the animal a question names comes before it.
+    for (const [query, name] of [
+      ["how monkeys swing through trees", "black_handed_spider_monkey"],
+      ["how squirrels climb trees", "eastern_gray_squirrel"],
+      [
+        "how a starfish moves with its water vascular system",
+        "common_starfish",
+      ],
+    ] as const) {
+      assert.equal(await first(query), name, query);
+    }
+    // Every species, for the word before the noun of any of its parts,
+    // answers no better than for the two together, but where the noun asks
+    // for one of the body's systems or a view, and so for no part.
+    const asksElse = /^(bones?|muscles?|vessels|base)$/;
+    for (const e of species) {
+      for (const p of e.parts) {
+        const [word, noun, more] = p.name.split(" ");
+        if (noun !== undefined && more === undefined && !asksElse.test(noun)) {
+          assert.ok(
+            scoreOf(e, parseQuery(`${word} rainbow`)) <=
+              scoreOf(e, parseQuery(`${p.name} rainbow`)),
+            `${e.name}: ${p.name}`,
+          );
+        }
+      }
+    }
+  });
+
+  void test("asks for a cut through one thing, never through many", () => {
+    for (const [query, inside] of [
+      ["how blood flows through the heart", true],
+      ["how light passes through a leaf", true],
+      ["how the eye works", true],
+      ["how monkeys swing through trees", undefined],
+      ["how food moves through the digestive system", undefined],
+    ] as const) {
+      assert.equal(parseQuery(query).inside, inside, query);
+    }
   });
 
   void test("finds a species by what its drawing can do", async () => {

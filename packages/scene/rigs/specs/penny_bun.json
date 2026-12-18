@@ -1,0 +1,78 @@
+{
+  "name": "penny_bun",
+  "title": "Penny bun",
+  "plan": "Fungus",
+  "build": {
+    "form": "mushroom",
+    "cap": {
+      "width": 16,
+      "height": 6,
+      "flat": 0.5
+    },
+    "stipe": {
+      "height": 13.5,
+      "width": 4.4,
+      "bulb": 1.35,
+      "net": true
+    },
+    "under": {
+      "type": "pores",
+      "depth": 1.8
+    },
+    "count": 3,
+    "spore": {
+      "length": 14.5,
+      "width": 6
+    },
+    "partner": true,
+    "colors": {
+      "cap": "#8f5a30",
+      "flesh": "#f3ecdb",
+      "stipe": "#d8c19a",
+      "under": "#d8cd8f",
+      "spore": "#6f6a3a"
+    }
+  },
+  "notes": [
+    "Never use this drawing to decide whether a wild mushroom is safe to eat: no drawing can tell. The penny bun is eaten, and poisonous boletes such as Satan's bolete have pores under their caps too",
+    "It lives joined with the roots of trees: the tree gives sugar, the fungus water and minerals",
+    "A fungus is not a plant: it makes no food from light, its walls are chitin, and it is nearer kin to animals"
+  ],
+  "terms": {
+    "common": [
+      "penny bun",
+      "porcini",
+      "cep",
+      "king bolete",
+      "bolete",
+      "mushroom"
+    ],
+    "scientific": ["Boletus edulis"],
+    "ncbitaxon": ["NCBITaxon:36056"]
+  },
+  "sources": ["wikipedia", "openstax_fungi"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Boletus_edulis",
+      "facts": "cap 8 to 30 cm, brown; pores under it in place of gills, two to three a millimeter, the mouths of tubes 1 to 2 cm deep, white, then greenish yellow; stipe 8 to 25 cm by 2 to 7 cm, with a raised pale network; spores 12-17 by 5-7 µm, olive brown; basidia bearing four spores line the tubes; its hyphae sheathe the roots of trees; like it: Rubroboletus satanas, Satan's bolete, poisonous, and Tylopilus felleus, bitter"
+    },
+    {
+      "source": "openstax_fungi",
+      "url": "https://openstax.org/books/biology-2e/pages/24-1-characteristics-of-fungi",
+      "facts": "hyphae divided by septa with pores in them; enzymes go out into the food, and the small molecules they free are absorbed"
+    },
+    {
+      "source": "openstax_fungi",
+      "url": "https://openstax.org/books/biology-2e/pages/24-3-ecology-of-fungi",
+      "facts": "in an ectomycorrhiza a mantle of hyphae sheathes the root, and a Hartig net runs between its cortex's cells; the plant gives carbohydrates and gets minerals and water"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Fungus with its parts labeled, at each stage of its growth, cut open and up close, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

@@ -145,9 +145,9 @@ void suite("guide pages", () => {
     const under = new Map<string, string>();
     let page = "";
     for (const line of index.split("\n").slice(2)) {
-      // The one entry for every animal and plant, which the next test reads.
+      // The one entry for every animal, plant, fungus and cell, which the next test reads.
       if (
-        /^animals, plants and cells \(|^ {2}Any animal, plant or cell /.test(
+        /^animals, plants, fungi and cells \(|^ {2}Any animal, plant, fungus or cell /.test(
           line,
         )
       ) {
@@ -175,15 +175,15 @@ void suite("guide pages", () => {
     assert.equal(under.get("Plot"), "math");
   });
 
-  void test("the manual has one entry for every animal, plant and cell, whose length no body plan adds to, and which leads to each plan's page", () => {
+  void test("the manual has one entry for every animal, plant, fungus and cell, whose length no body plan adds to, and which leads to each plan's page", () => {
     const m = manual(STANDARD_COMPONENTS);
     const entry =
-      /\nanimals, plants and cells \((.*)\):\n {2}(Any animal, plant or cell .*)\n/.exec(
+      /\nanimals, plants, fungi and cells \((.*)\):\n {2}(Any animal, plant, fungus or cell .*)\n/.exec(
         m,
       );
     assert.ok(
       entry !== null,
-      "the manual's entry for animals, plants and cells",
+      "the manual's entry for animals, plants, fungi and cells",
     );
     assert.ok(m.indexOf(entry[0]) > m.indexOf("\nfigures/people:"));
     assert.ok(m.indexOf(entry[0]) < m.indexOf("\nfigures/things:"));
@@ -206,14 +206,18 @@ void suite("guide pages", () => {
       const shape = (props as unknown as { shape: Record<string, unknown> })
         .shape;
       assert.ok("asset" in shape, name);
-      // A mood is an animal's and a plant's: a cell has its counts.
-      assert.ok("mood" in shape || "divide" in shape, name);
+      // A mood is an animal's and a plant's: a cell has its counts, and a
+      // fungus has its own.
+      assert.ok(
+        "mood" in shape || "divide" in shape || "release" in shape,
+        name,
+      );
     }
     // One plan in the library or all of them, the entry is the same.
     const one = new Map(
       [...STANDARD_COMPONENTS].filter(([n]) => !isBodyPlan(n)),
     );
-    assert.doesNotMatch(manual(one), /\nanimals, plants and cells \(/);
+    assert.doesNotMatch(manual(one), /\nanimals, plants, fungi and cells \(/);
     one.set("Quadruped", STANDARD_COMPONENTS.get("Quadruped")!);
     assert.equal(manual(one).length, m.length);
   });

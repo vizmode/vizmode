@@ -265,6 +265,21 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
         "release releasing neurotransmission synaptic transmission transmit communicate exocytosis",
     },
   ],
+  Fungus: [
+    { set: { grow: 2 }, words: "grow growing growth" },
+    {
+      set: { release: 0.4 },
+      words: "release releasing dispersal reproduction",
+    },
+    {
+      set: { feed: 0.5 },
+      words: `${FEED} digest digesting digestion decompose decomposing decomposition`,
+    },
+    {
+      set: { exchange: 0.4 },
+      words: "exchange exchanging trade trading symbiosis",
+    },
+  ],
 };
 
 /**

@@ -473,6 +473,15 @@ void suite("bodies", () => {
       "triceratops",
       "stegosaurus",
       "brachiosaurus",
+      // Nor a fungus species: "mushroom", "bracket", "puffball", "mold" and
+      // "lichen" are Fungus's forms.
+      "field mushroom",
+      "fly agaric",
+      "penny bun",
+      "turkey tail",
+      "gem-studded",
+      "bread mold",
+      "xanthoria",
       // Nor a monotreme species: "platypus" and "echidna" are Monotreme's forms.
       "duck-billed",
       "ornithorhynchus",

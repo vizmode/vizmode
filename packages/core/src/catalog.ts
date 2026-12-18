@@ -895,8 +895,11 @@ export function parseQuery(text: string): Query {
   let ofParts = false;
   for (const [i, w] of all.entries()) {
     if (INSIDE_HINTS.has(w) && all.length > 1) {
-      // Through a whole system is from organ to organ, inside none.
-      inside = !all.includes("system");
+      // Through a whole system is from organ to organ, inside none, and
+      // through many of a thing is among them: monkeys swing through trees.
+      inside =
+        !all.includes("system") &&
+        !(w === "through" && plural(all[i + 1] ?? ""));
       continue;
     }
     if (w === "left" || w === "right") {
@@ -1221,6 +1224,35 @@ function namedParts(
 function ownWords(p: CatalogEntry["parts"][number]): string[] {
   const name = nameAndClause(p.name)[0].replace(/\S+ side\b/g, " ");
   return wordsOf(`${p.key.replace(/_/g, " ")} ${name}`);
+}
+
+/**
+ * The nouns that say what a part is, in its name and in what its name
+ * gives in parentheses: the last word, or the one before "of". A "tree
+ * root" is a root, and "hyphae of the gill" are hyphae.
+ */
+function nounsOf(p: CatalogEntry["parts"][number]): string[] {
+  return nameAndClause(p.name)[0]
+    .split(/[(),]/)
+    .flatMap((phrase) => wordsOf(phrase.split(/ of /)[0]!).slice(-1));
+}
+
+/**
+ * Whether a word of a query is, in a species, only what some part's noun
+ * is qualified by, with the noun not asked for: a mushroom that has a
+ * "tree root" is no tree, though it answers "tree roots". In a figure of
+ * the body the word before the noun is a place in that body, the "radial"
+ * of an artery, and asks for it as much as its noun does.
+ */
+function onlyQualifies(e: CatalogEntry, q: Query, word: string): boolean {
+  return (
+    e.kind === "species" &&
+    !e.parts.some(
+      (p) =>
+        ownWords(p).some((w) => whole(w, word)) &&
+        nounsOf(p).some((n) => q.said.some((a) => whole(n, a))),
+    )
+  );
 }
 
 /**
@@ -1610,11 +1642,14 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
         if (altWords.every((a) => words[col].some((w) => meet(w, a)))) {
           // A word met only as the start of another answers less than
           // one met whole anywhere: "carp" is the goldfish's kind, and
-          // only the start of the forearm's "carpi".
+          // only the start of the forearm's "carpi". So does one that only
+          // qualifies a part's noun.
           const met =
             altWords.every((a) =>
               words[col].some((w) => meet(w, a) && whole(w, a)),
-            ) && !(whose && NAMED_IN.has(col));
+            ) &&
+            !(whose && NAMED_IN.has(col)) &&
+            !(col === "parts" && altWords.every((a) => onlyQualifies(e, q, a)));
           best = Math.max(best, met ? weight : weight * PREFIX_SHARE);
           wholly ||= met;
         }

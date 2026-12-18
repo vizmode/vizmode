@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { suite, test } from "node:test";
-import { testShaper } from "./fixtures.ts";
+import { misnamed, testShaper } from "./fixtures.ts";
 import type { Asset, AssetTable } from "../src/catalog.ts";
 import { encodeAsset } from "../src/catalog.ts";
 import {
@@ -338,6 +338,73 @@ void suite("dinosaur", () => {
         );
       }
     }
+  });
+
+  void test("a bone's label ends where that bone shows, whatever lies over it", () => {
+    const bones = [
+      "skull",
+      "vertebrae",
+      "ribs",
+      "scapula",
+      "pelvis",
+      "ilium",
+      "pubis",
+      "ischium",
+      "humerus",
+      "radius",
+      "femur",
+      "tibia",
+      "metatarsals",
+    ];
+    const sides = ["left", "right", "above", "below"];
+    const found: string[] = [];
+    for (const name of SPECIES) {
+      for (const [k, look] of [{}, { mood: "walking" }].entries()) {
+        for (const [j, facing] of ["right", "left"].entries()) {
+          // Together, as a story labels them, then each alone, where its
+          // label goes of itself and on a side asked for.
+          const sets: [readonly string[], string | undefined][] = [
+            [
+              ["skull", "vertebrae", "ribs", "pelvis", "femur", "tibia"],
+              undefined,
+            ],
+            ...bones.flatMap((bone, i): [string[], string | undefined][] => [
+              [[bone], undefined],
+              [[bone], sides[(i + j + 2 * k) % 4]],
+            ]),
+          ];
+          for (const [parts, side] of sets) {
+            const f = draw([
+              {
+                id: "n",
+                use: "Dinosaur",
+                props: { asset: name, bones: true, facing, ...look },
+                place: [{ scale: 1.9 }, { center: [0, 0] }],
+              },
+              {
+                id: "c",
+                use: "Callouts",
+                props: {
+                  labels: parts.map((p) => ({
+                    to: `n.${p}`,
+                    text: p,
+                    ...(side === undefined ? {} : { side }),
+                  })),
+                },
+              },
+            ]);
+            assert.deepEqual(errors(f), [], `${name} ${parts.join()}`);
+            found.push(
+              ...misnamed(f, "c", "n", parts).map(
+                (m) =>
+                  `${name} ${JSON.stringify(look)} ${facing} ${side ?? ""} ${m}`,
+              ),
+            );
+          }
+        }
+      }
+    }
+    assert.deepEqual(found, []);
   });
 
   void test("feeding takes every mouth to its food", () => {

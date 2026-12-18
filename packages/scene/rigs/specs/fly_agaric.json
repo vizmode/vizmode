@@ -1,0 +1,81 @@
+{
+  "name": "fly_agaric",
+  "title": "Fly agaric",
+  "plan": "Fungus",
+  "build": {
+    "form": "mushroom",
+    "cap": {
+      "width": 13,
+      "height": 4.2,
+      "flat": 0.62,
+      "warts": 46
+    },
+    "stipe": {
+      "height": 13,
+      "width": 1.8,
+      "bulb": 1.75,
+      "ring": true,
+      "volva": true
+    },
+    "under": {
+      "type": "gills",
+      "count": 84,
+      "depth": 1.1
+    },
+    "count": 3,
+    "spore": {
+      "length": 11,
+      "width": 7.7
+    },
+    "partner": true,
+    "colors": {
+      "cap": "#c8321f",
+      "flesh": "#f5efe2",
+      "stipe": "#efe7d6",
+      "under": "#eee6d4",
+      "ring": "#f2ebdb",
+      "wart": "#f3ecdd",
+      "spore": "#f0ebdf"
+    }
+  },
+  "notes": [
+    "Poisonous. Never use this drawing to decide whether a wild mushroom is safe to eat: no drawing can tell. Its young caps, still in their white veil, look like puffballs people eat",
+    "It lives joined with the roots of trees, birch and pine among them: the tree gives sugar, the fungus water and minerals",
+    "A fungus is not a plant: it makes no food from light, its walls are chitin, and it is nearer kin to animals"
+  ],
+  "terms": {
+    "common": ["fly agaric", "fly amanita", "toadstool", "mushroom"],
+    "scientific": ["Amanita muscaria"],
+    "ncbitaxon": ["NCBITaxon:41956"]
+  },
+  "sources": ["wikipedia", "openstax_fungi"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Amanita_muscaria",
+      "facts": "cap 5 to 30 cm, bright red, with white warts, remnants of the veil that do not change size as the cap spreads; it comes up like a white egg, its cap a globe, then a hemisphere, then flat; gills free and white; stipe white, 5 to 20 cm by 1 to 2 cm, its bulb with two to four rings of veil, a ring hanging above; spores 9-13 by 6.5-9 µm, white; joined with the roots of pine, oak, spruce, fir, birch and cedar; poisonous; its buttons resemble puffballs"
+    },
+    {
+      "source": "openstax_fungi",
+      "url": "https://openstax.org/books/biology-2e/pages/24-1-characteristics-of-fungi",
+      "facts": "hyphae divided by septa with pores in them; enzymes go out into the food, and the small molecules they free are absorbed"
+    },
+    {
+      "source": "openstax_fungi",
+      "url": "https://openstax.org/books/biology-2e/pages/24-2-classifications-of-fungi",
+      "facts": "the basidium bears four spores on small stalks, sterigmata; compatible mycelia of one nucleus a cell join into one of two, which puts up the fruiting body"
+    },
+    {
+      "source": "openstax_fungi",
+      "url": "https://openstax.org/books/biology-2e/pages/24-3-ecology-of-fungi",
+      "facts": "in an ectomycorrhiza a mantle of hyphae sheathes the root, and a Hartig net runs between its cortex's cells; the plant gives carbohydrates and gets minerals and water"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Fungus with its parts labeled, at each stage of its growth, cut open and up close, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

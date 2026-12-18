@@ -3606,29 +3606,29 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 216 things a child (105), a school student (70), a farmer (16), a biology student (14) and a pet owner (11) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 228 things a child (111), a school student (76), a farmer (16), a biology student (14) and a pet owner (11) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 74 | 147 |
-| found, but not first | 21 | 7 |
-| drawn, but not found | 15 | 4 |
+| found first, with every part and motion | 74 | 164 |
+| found, but not first | 21 | 8 |
+| drawn, but not found | 15 | 3 |
 | drawn, but without a part or a motion asked of it | 29 | 14 |
-| not drawn | 77 | 44 |
+| not drawn | 89 | 39 |
 
-Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. One of the 147 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby.
+Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. Twelve were added for the fungi, before any was drawn; without the fungi, 150 of the 228 are found first. One of the 164 came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below).
 
-**How far to trust the 147.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 45 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name:
+**How far to trust the 164.** The search was tuned on these questions and the drawings chosen from them, so they flatter it. 51 more (`HELD_OUT`) were written afterward and nothing was changed for them, beyond three whose motion was first written under the wrong name. Six of them are about fungi and were written before any was drawn:
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 21 | 30 |
-| found, but not first | 5 | 4 |
+| found first, with every part and motion | 21 | 35 |
+| found, but not first | 5 | 6 |
 | drawn, but not found | 2 | 1 |
 | drawn, but without a part or a motion asked of it | 11 | 8 |
-| not drawn | 6 | 2 |
+| not drawn | 12 | 1 |
 
-That is 67% found first against 68%, so the rate holds, but the gain on new questions is smaller: 9 in 45, against 73 in 216. (One of the 9 came by the same later change.)
+That is 69% found first, against 72% on the questions it was tuned on, so the rate holds, but the gain on new questions is smaller: 14 in 51, against 90 in 228. (One of the 14 came by the same later change to the search.)
 
 **Search.** Most of what was drawn and not found was said in words no entry held.
 
@@ -3702,7 +3702,6 @@ Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach 
 | Needs | Would draw | Asked of it |
 | --- | --- | --- |
 | A bird's wing on a body with a long bony tail, teeth and clawed hands | Archaeopteryx | 1 |
-| A fruiting body's form: cap, gills, stalk, veil and the threads below; threads alone; a crust | mushroom and its life cycle, bread mold, lichen, mycorrhiza | 5 |
 | A virus's form; two cells more on Cell's (below) | virus; euglena, plasmodium | 4 |
 | A beetle's form (pronotum, broad covers), a jumper's (the great hind leg), a mantis's raised foreleg | stag beetle, firefly, cockroach; grasshopper, cricket; mantis | 6 |
 | A small round body: a flea, side to side flat; a tick, all one piece; an aphid | flea, tick, aphid | 3 |
@@ -3715,9 +3714,9 @@ Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach 
 
 **Drawn, and still without what is asked:** a cow's four stomachs; a feather's parts; a hen laying; a pigeon's head held still as it walks; a young sea turtle and a young salmon; an axolotl's leg growing again; the insides of a frog, a bony fish and a squid; the filaments of a fish's gill; a jellyfish's stinging cells and its polyp; an amoeba taking in its food.
 
-**Drawn, and not found:** a starfish's water vessels, how a leaf makes food, how roots take up water. Each is asked by what happens, in words no part has, and the section that shows where it happens doesn't show it happening, so the index of what each drawing can do (under the cell form, below) has no motion for it. "Parts of a flower" is the fourth: every flowering plant answers it alike, and the five given name no part a pistil.
+**Drawn, and not found:** a starfish's water vessels, how a leaf makes food, how roots take up water, monkeys swinging through trees. Each is asked by what happens, in words no part has, and the section that shows where it happens doesn't show it happening, so the index of what each drawing can do (under the cell form, below) has no motion for it. "Parts of a flower" is the fifth: every flowering plant answers it alike, and the five given name no part a pistil.
 
-**Found, and not first:** eight, mostly a neighbor of the same kind ahead of the one meant ("how birds fly" gives the pigeon first, which flies).
+**Found, and not first:** nine, mostly a neighbor of the same kind ahead of the one meant ("how birds fly" gives the pigeon first, which flies).
 
 ## 2026-12-17: a cell form (#240 step 7)
 
@@ -3842,13 +3841,14 @@ _Velociraptor_'s feathers are the subtle case. The 14 quill knobs so often quote
 ### What read wrong, and was put right
 
 - _A neck lowered to feed folded through its own throat._ The underside is no deeper than the bend is round.
-- _Stegosaurus carried its head too high,_ 0.28 of its length up, where its source puts it near 1 m on 5.8 m. It is just under 0.20.
+- _Stegosaurus carried its head too high,_ 0.28 of its length up, where its source puts it near 1 m on 5.8 m. It is just under 0.20. Its neck's posture, the curve up to the skull included, is judged: the source gives the vertebrae's lengths and how high the head was held.
 - _Stegosaurus had no head to speak of,_ only the end of a cone running from its shoulders to its snout. The flesh was eased in one slope from chest to skull, on all five, and most of it showed here, where the skull is smallest. The neck now has a thickness of its own, less than the skull's, over its vertebrae's measured lengths, and curves up a little to the skull. T. rex's nape and jaw stand out by the same change.
 - _Its plates were graded evenly from the neck._ On the skeleton the first six are small, under 130 mm, and the thirteenth is far the tallest. They follow the measured heights and widths.
 - _The skeleton washed out on the light page._ The flesh was half clear, so it took the page's color and the ivory bones hardly parted from it. It has a dark color of its own now, and the skull, horns, plates and spikes lie inside their skin or sheath. Every bone is at least 3 to 1 against the flesh on either page.
 - _Brachiosaurus feeding looked like Brachiosaurus standing._ It reaches its neck out before it now, its mouth from 0.58 of its length up to 0.40, near 9 m on 22 m. It is thought to have fed mostly above 5 m.
 - _A far limb's parts had the near one's keys,_ so "shin" and "humerus" could end on the far leg. A far limb's pieces now end in "Far".
 - _"Sickle claw" ended on the toe's root._ The claw alone has the key.
+- _"Ribs" ended on the shoulder blade,_ which lies over the first of them, so the reader was told the shoulder was a rib. Callouts read only a part's fills as its ink, and the ribs are strokes; it reads both now (notebooks/callouts.md, "a leader's dot stands on its own part"). A test labels 13 bones of all five, standing and walking, facing both ways, 1,420 labels in all, and asks what is drawn on top where each ends. With Callouts as it was it names 31 that end on another bone, the Tyrannosaurus's ribs among them, and now none. Half a dot may lie on what covers its bone only where no more than a sliver of that bone shows, as of a walking Brachiosaurus's pubis behind its thigh.
 - _An outline ringed every piece of a leg._ It is drawn under the leg, so only its edge shows. With `bones` it goes round the skeleton.
 - _The theropods' claws were lost on the dark ground,_ and are paler.
 - The first drawings had kinks at the shoulders and hips, a frill standing straight up, horns with flat bases, a blunt tail, and arms that came away from a tipped trunk.
@@ -3867,6 +3867,90 @@ _Velociraptor_'s feathers are the subtle case. The 14 quill knobs so often quote
 - **The crow's and the ground finch's eyes** are cited to the labels of two museum specimens, read in GBIF: "iris brown" and "iris dark".
 
 **What changed of what was there.** 1,621 drawings (every species and kept version of eleven plans as they were on main, plain builds and two by hand, in up to eleven looks each) were drawn by the code before and by this: every shape and box is the same to a millionth. Only anchors differ, `held` and the two furred bees'. Eight species have new versions, for their notes, cites or anchors' names, and the ones they replace are kept.
+
+## 2026-12-18: Fungus, from a spore to a mushroom, a bracket, a puffball, a mold and a lichen (#240)
+
+Fungus (`scene/src/fungus.ts`, its close views in `fungus-close.ts`) draws seven species: the field mushroom, the fly agaric, the penny bun, turkey tail, the common puffball, black bread mold and the common orange lichen.
+
+**What chose them.** The questions came first: twelve people ask about fungi were added to the six that were there, and six more to the questions held out, before anything was drawn. They ask what a mushroom is, whether it is a plant, how fungi eat, how spores spread, why puffballs puff, what grows in shelves on a dead tree, why bread goes moldy, what lives in a lichen and how fungi help trees. The seven are the fewest that answer them.
+
+### One form, with kinds
+
+**Why one.** A fungus is threads, hyphae, and their mass, the mycelium, spreads through what it feeds on. What people call the fungus is only what it puts up to make its spores. So every drawing has the same frame: soil, wood or bread cut open to show the mycelium, and the fruiting body on its surface. `form` says which: `mushroom` (gills or pores under a cap), `bracket`, `puffball`, `mold` or `lichen`. A lichen is seen from above on its rock, and its threads show when it is cut across.
+
+**Growth is one number.** `grow` means the same for all five: 0 a spore and 1 its first threads, both in a lens, 2 the mycelium spread, 3 a young fruiting body, 4 ripe. A mushroom's lens has two spores, whose threads meet, as two compatible mycelia must before most mushrooms can form; a mold's spore grows alone; a lichen's reaches its alga. The cap opens from a button, and its veil tears to a ring. Warts keep their size as the cap spreads, as the fly agaric's do. The frame holds still throughout.
+
+**Where the spores form.** `section` cuts the body open and puts a lens on the place: basidia on a gill or in a tube, each with four spores on prongs; a mold's sporangium round its columella; a lichen's layers with the sacs in its cup. A ripe puffball's lens shows loose spores among threads, because the basidia are gone by then; a young one's shows the basidia.
+
+**Counts.** `release` lets spores go, a puffball's when a raindrop strikes. `feed` shows a thread's tip in a lens: enzymes go out, the food is cut up, and the small pieces come in. `exchange` shows a root's tip sheathed by the fungus, sugar going out to it and water and minerals coming in, or a lichen's alga feeding its fungus. Each is the same at rest on every whole number. `organ` draws one close view alone. The lens opens beside the drawing, which does not change.
+
+**What was reused.** Plant's strokes, curves, seeded scatter and soil color. Its lens, its ground and its sections are tied to a plant's build and were not.
+
+**Yeast is left to the cells' form,** which draws it budding. It is a fungus filed as a cell, so "fungi" finds it after these seven.
+
+### Safety
+
+Edible and deadly mushrooms look alike. Every mushroom's `notes`, the bracket's and the puffball's among them, say that no drawing can tell whether one is safe to eat, and name what it is mistaken for where a source does: the field mushroom for the deadly destroying angel, a young puffball for a young amanita. `scene_library` prints them as "to say", so the model is told each time it looks one up. The component's description and the guide page (figures/fungi) say it too. A test holds every one of them to it.
+
+### The species and their sources
+
+| | From a source read | Judged |
+| --- | --- | --- |
+| Field mushroom | Cap 3 to 10 cm (First Nature); stalk 3 to 10 by 1 to 2 cm, one thin ring, gills pink, then brown, spores 5.5–8 by 4–5 µm (Wikipedia) | The cap's height, how many gills, how deep |
+| Fly agaric | Cap 5 to 30 cm, red with white warts; stalk 5 to 20 by 1 to 2 cm, two to four rings of veil at its bulb; white gills; spores 9–13 by 6.5–9 µm; joined with birch, pine and other trees (Wikipedia) | The same, and the number of warts |
+| Penny bun | Cap 8 to 30 cm; stalk 8 to 25 by 2 to 7 cm with a pale network; tubes 1 to 2 cm deep; spores 12–17 by 5–7 µm (Wikipedia) | The cap's height; its pores are drawn larger than the two or three a millimeter they are |
+| Turkey tail | Caps 2 to 8 by 1 to 4 cm, 1 to 2 mm thick, zoned, in overlapping clusters; tubes to 1.5 mm; spores 4.5–5.5 by 1.5–2 µm (MushroomExpert); the margin the lightest (Wikipedia) | How many shelves; the order of the zones but for the margin |
+| Common puffball | 1.5 to 6 cm wide, 3 to 10 cm tall, spines, a sterile base, a hole at the top; a raindrop puffs out over a million spores (Wikipedia, the puff measured on a near relative) | The puff's shape |
+| Black bread mold | Stolons, rhizoids, unbranched stalks to 2.5 mm, black sporangia (Wikipedia); no cross-walls in its threads (OpenStax) | Three stalks at a node; sporangia drawn far larger than their stalks' length makes them |
+| Common orange lichen | A rosette under 8 cm, lobes 1 to 4 mm, cups 1.5 to 2.6 mm (Wikipedia) | How many lobes and cups |
+
+How fungi feed, grow and join with roots is from OpenStax's _Biology 2e_, chapter 24, and Wikipedia's articles on the parts. That trees feed or warn one another through a shared mycelium is disputed, and the guide says so. No close view is to scale with the body.
+
+### Found under their own kingdom
+
+NCBI's lineage files them under the fungi, with "gill mushrooms", "bracket fungi", "pin molds" and "common lichens" among the names it gives, so no plain name had to be added. "Fungi" finds the seven, the yeast and no plant, and "plants" finds none of them. A test says both.
+
+**What each can do** is in the index of motions: growing, releasing spores, feeding and, for the three joined with a tree or an alga, trading with it.
+
+**Measured.** Of the 228 questions, 164 are found first, against 150 without these seven, and 35 of the 51 held out, against 30. Sixteen of the eighteen about fungi are found first, the two about yeast by the yeast cell. "How do fungi eat" gives the lichen first: "eat" is said of any living thing and counts for nothing, so all seven tie. "What are the shelves growing on a dead tree" gives an oak first and the turkey tail second. None of the other questions lost its first answer to them.
+
+### A root is no tree
+
+"How monkeys swing through trees" had a monkey fourth, and two mushrooms whose part is a "tree root" came to stand before it. Two things were wrong, and each is a rule over any query now:
+
+1. _What only qualifies a part's noun is not the part._ In a species, a word before the noun of a part's name counts as a word only begun does, less than one met whole, unless the query asks for the noun too. "Tree" is little of a mushroom with a tree root, and "tree roots" is all of it.
+2. _Through many is among them, and through one is inside it._ "Through" asks for a figure cut open, as "how blood flows through the heart" does, so every species with a cut view gained by "through trees", the mushrooms and the oak alike. Before a plural with no "the" it asks for none now.
+
+| first answer shows it | before | rule 1 | rule 2 | both |
+| --- | ---: | ---: | ---: | ---: |
+| of the animals, plants and fungi, of 228 | 162 | 163 | 163 | 164 |
+| of the body's figures, of 161 | 131 | 131 | 131 | 131 |
+
+The second puts the spider monkey first. The first finds "how a starfish moves with its water vascular system", where a water lily and other plants had stood before any starfish. No other first answer of the 389 changed. The questions held out were read once, after both were settled: 35 of 51 and 29 of the body's 45, as they were before the rules, so the gain is in the questions they were made for.
+
+**Tried and left.** The first rule over the body's figures as well: three of theirs lost, "where to feel the radial pulse" among them, since the word before the noun there is a place in the body, which is what is asked about. And that only the thing gone through gains by its cut view: no better than the second rule, alone or with it.
+
+**Still wrong.** The held-out questions have one whose first answer the fungi take from a plant: "how do trees drink water" gives the penny bun a hair before the oak, for its "tree root" and its "water and minerals". The oak does not answer it either, having no part that carries water up, so no count moves. Nothing was changed for it, since a question held out stops being one when the search is fitted to it.
+
+The part keeps its plain name: without the word, "how do fungi help trees" and "how mycorrhizal fungi connect trees" both lose their answer.
+
+### What read wrong, and was put right
+
+- _Four spores on a basidium ran into one bar._ They are smaller, and stand apart.
+- _A ripe puffball's lens showed basidia._ They are gone by the time it is powder.
+- _Dark spores were lost on the dark page and white ones on the light._ Grains in the air are drawn in their own color brought toward the middle, at least 2.4 to 1 on either page.
+- _The puff was a neat disk of dots floating over the hole._ It leaves as a cloud on a stalk.
+- _Warts ran together into a white cap._ They are smaller, and cover a young cap almost whole, as the veil does.
+- _Soil spread to fill the frame when a lens opened._ The soil stays as it is, and the frame alone widens.
+- _Shapes with corners were rounded,_ so a lichen cut across had the keel of a boat. They are drawn straight.
+- _A fly agaric's pale gills vanished against its pale flesh,_ cut open. They are a step darker.
+- _Labels ended beside what they name._ The same test as the dinosaurs' bones asks what is drawn on top where the label of each part ends, whole, cut, half grown and up close, over 700 labels. "Basidia" ended between two basidia, "sterigmata" on a spore, "rhizoids" on bare bread, "food" on the sugars cut from it, "spores" where they had been before they flew, and a puffball had a "cap". Most of these anchors are gone, and Callouts finds where the part shows; the rest lie on their part. A mold's broken wall is no longer named.
+
+### Left out
+
+- Penicillium, morels, stinkhorns, cup fungi, rusts and the fungi that infect people.
+- A fairy ring, which is seen from above and over years.
+- Where two nuclei meet and fuse in a basidium, which the cells' form is nearer to.
 
 ## 2026-12-18: an entry's conditions (#240)
 

@@ -1,0 +1,61 @@
+{
+  "name": "common_puffball",
+  "title": "Common puffball",
+  "plan": "Fungus",
+  "build": {
+    "form": "puffball",
+    "cap": {
+      "width": 4.2,
+      "height": 6
+    },
+    "count": 3,
+    "spore": {
+      "length": 4,
+      "width": 4
+    },
+    "colors": {
+      "cap": "#b59a74",
+      "flesh": "#f2ebdd",
+      "spore": "#7a6a3c"
+    }
+  },
+  "notes": [
+    "Never use this drawing to decide whether a wild puffball is safe to eat: no drawing can tell. Young ones are eaten, and the young of deadly amanitas, still in their veil, look like them",
+    "A fungus is not a plant: it makes no food from light, its walls are chitin, and it is nearer kin to animals"
+  ],
+  "terms": {
+    "common": [
+      "common puffball",
+      "gem-studded puffball",
+      "puffball",
+      "warted puffball"
+    ],
+    "scientific": ["Lycoperdon perlatum"],
+    "ncbitaxon": ["NCBITaxon:90686"]
+  },
+  "sources": ["wikipedia", "first_nature", "openstax_fungi"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Lycoperdon_perlatum",
+      "facts": "a pear-shaped body 1.5 to 6 cm wide by 3 to 10 cm tall, on a sterile base, covered in small cone-shaped spines; inside, the gleba, white and firm, turns to brown powder; a hole, the ostiole, opens at the top; raindrops of 1 mm or more are enough to puff the spores out, at about a meter a second and more than a million a puff (measured on Lycoperdon pyriforme); spores 3.5-4.5 µm; the young are eaten, and are confused with young Amanita"
+    },
+    {
+      "source": "first_nature",
+      "url": "https://www.first-nature.com/fungi/lycoperdon-perlatum.php",
+      "facts": "typically pear-shaped, 3 to 6 cm across and 4 to 9 cm tall; spores round, 3.5-4.5 µm"
+    },
+    {
+      "source": "openstax_fungi",
+      "url": "https://openstax.org/books/biology-2e/pages/24-1-characteristics-of-fungi",
+      "facts": "hyphae divided by septa with pores in them; enzymes go out into the food, and the small molecules they free are absorbed"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Fungus with its parts labeled, at each stage of its growth, cut open and up close, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

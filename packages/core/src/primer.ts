@@ -150,8 +150,8 @@ A first beat: the thing drawn, its parts named as they appear, what it does, and
  * nothing here, and what each draws is in the figures guide's contents
  * and scene_library's list (guide-pages.test.ts holds them to it).
  */
-const ANIMALS = String.raw`animals, plants and cells (scene_guide {"topic": "figures"} lists their components and pages):
-  Any animal, plant or cell by its name, posed, moving and labeled. scene_library {"assets": "horse"} finds one by everyday name or kind ("big cats", "insects", "plants"), and says which component draws it, its guide page and its parts: {"use": "Quadruped", "props": {"asset": "horse", "mood": "alert"}}. A prop beside "asset" changes only what it names; "mood", "pose" and counts of steps, strokes or beats, those its page lists, bring it to life. An animal it lacks is built from parts on the nearest component.`;
+const ANIMALS = String.raw`animals, plants, fungi and cells (scene_guide {"topic": "figures"} lists their components and pages):
+  Any animal, plant, fungus or cell by its name, posed, moving and labeled. scene_library {"assets": "horse"} finds one by everyday name or kind ("big cats", "insects", "plants"), and says which component draws it, its guide page and its parts: {"use": "Quadruped", "props": {"asset": "horse", "mood": "alert"}}. A prop beside "asset" changes only what it names; "mood", "pose" and counts of steps, strokes or beats, those its page lists, bring it to life. An animal it lacks is built from parts on the nearest component.`;
 
 /** Components every scene uses: their full props are always at hand. */
 export const CORE = ["Text", "Box", "Dot", "Line", "Arrow"];

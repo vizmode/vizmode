@@ -1,0 +1,56 @@
+{
+  "name": "common_orange_lichen",
+  "title": "Common orange lichen",
+  "plan": "Fungus",
+  "build": {
+    "form": "lichen",
+    "cap": {
+      "width": 7
+    },
+    "count": 30,
+    "spore": {
+      "length": 14.5,
+      "width": 8
+    },
+    "colors": {
+      "cap": "#d99a24",
+      "mycelium": "#f0e8d4",
+      "cups": "#c65a14",
+      "algae": "#5c9a36"
+    }
+  },
+  "notes": [
+    "A lichen is two living things in one body, a fungus and an alga: the fungus houses the alga, and the alga feeds the fungus",
+    "It is not a moss, nor any plant"
+  ],
+  "terms": {
+    "common": [
+      "common orange lichen",
+      "lichen",
+      "sunburst lichen",
+      "orange wall lichen"
+    ],
+    "scientific": ["Xanthoria parietina"],
+    "ncbitaxon": ["NCBITaxon:107463"]
+  },
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Xanthoria_parietina",
+      "facts": "a rosette under 8 cm across, yellow to orange, of lobes 1 to 4 mm wide; apothecia, cups 1.5 to 2.6 mm across, stand 2 to 4 mm back from its edge; under its upper skin a green alga, Trebouxia; its orange pigment, parietin, shields it from strong light; white below, with sparse rhizines; spores 13-16 by 7-9 µm; a germinating spore must meet its alga"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Lichen",
+      "facts": "layers: an upper cortex of packed hyphae, the algae wrapped in hyphae, a medulla of loose hyphae, a lower cortex, and rhizines that hold it to the rock; the alga makes sugars by photosynthesis, which feed the fungus; lichens are not plants"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Fungus with its parts labeled, at each stage of its growth, cut open and up close, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}
