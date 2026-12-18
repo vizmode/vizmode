@@ -54,6 +54,7 @@ export interface SpecFacts {
   readonly parts?: readonly {
     readonly key: string;
     readonly course?: unknown;
+    readonly offered?: false;
   }[];
   /** Who checked the figure, when and how. */
   readonly checked?: Provenance["checked"];
@@ -126,6 +127,9 @@ export function figureAsset(
   const laid = new Set(
     (spec?.parts ?? []).filter((p) => p.course !== undefined).map((p) => p.key),
   );
+  const held = new Set(
+    (spec?.parts ?? []).filter((p) => p.offered === false).map((p) => p.key),
+  );
   const lays = fig.parts.some((p) => laid.has(p.key));
   return {
     format: ASSET_FORMAT,
@@ -140,6 +144,7 @@ export function figureAsset(
     ...(spec?.lacks === undefined ? {} : { lacks: spec.lacks }),
     parts: [...parts.values()].map(({ fma, cl, ...p }) => ({
       ...p,
+      ...(held.has(p.key) ? { offered: false as const } : {}),
       ...(laid.has(p.key) ? { laid: true as const } : {}),
       ...(fma.length === 0 && cl.length === 0
         ? {}

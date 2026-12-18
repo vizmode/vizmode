@@ -878,6 +878,19 @@ void suite("the nerves laid by landmark", () => {
     assert.deepEqual(root!.start!.away.map(Math.round), [0, 0, -1]);
   });
 
+  void test("a bone cut to an end is drawn and kept, and not offered", () => {
+    const { parts, body } = asset("hand_muscles");
+    const held = parts.filter((p) => p.offered === false);
+    assert.deepEqual(held.map((p) => p.key).sort(), [
+      "proximal_phalanx_of_index_finger",
+      "proximal_phalanx_of_middle_finger",
+      "proximal_phalanx_of_ring_finger",
+    ]);
+    for (const { key } of held) {
+      assert.ok(body.parts.some((p) => p.key === key && p.d.length > 0));
+    }
+  });
+
   /**
    * The most a join's width may step, as a share of it: what is left
    * between a flat nerve's outline and that of the round ones it divides

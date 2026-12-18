@@ -127,21 +127,24 @@
       "name": "Ring finger's bone nearest the hand (proximal phalanx)",
       "system": "bone",
       "elements": ["FJ3326"],
-      "fma": ["FMA24453"]
+      "fma": ["FMA24453"],
+      "offered": false
     },
     {
       "key": "proximal_phalanx_of_middle_finger",
       "name": "Middle finger's bone nearest the hand (proximal phalanx)",
       "system": "bone",
       "elements": ["FJ3325"],
-      "fma": ["FMA24452"]
+      "fma": ["FMA24452"],
+      "offered": false
     },
     {
       "key": "proximal_phalanx_of_index_finger",
       "name": "Index finger's bone nearest the hand (proximal phalanx)",
       "system": "bone",
       "elements": ["FJ3322"],
-      "fma": ["FMA24451"]
+      "fma": ["FMA24451"],
+      "offered": false
     },
     {
       "key": "distal_phalanx_of_thumb",
@@ -213,11 +216,6 @@
     {
       "by": "VizMode's maintainers",
       "at": "2026-12-14",
-      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
-    },
-    {
-      "by": "VizMode's maintainers",
-      "at": "2026-12-18",
       "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
     },
     {

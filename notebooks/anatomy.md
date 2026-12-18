@@ -1332,7 +1332,7 @@ Each is a rule over the words of any question:
 - "Left" or "lower" that is part of a name asks for no side or view: "left anterior descending artery".
 - A part's other FMA names are among its words, so "vocal cords" finds the vocal folds.
 
-**What still comes out wrong.** In 19 of the 30 the right figure is second or third. The other 11 have words no entry has ("whiplash"), or words that mean something else here: "tears" is the tear ducts before the ACL's, "the opposite side" is read as a view, "bend" and "filter" are nowhere. Among the held-out, the same: "snore", "IUD" and "stent" are in no entry. An author who asks in anatomy's words ("anterior cruciate ligament") finds them. Synonyms by meaning need more than words, and no list of ours should stand in for that.
+**What still came out wrong,** before the rules below ("the questions another figure answered first"). In 19 of the 30 the right figure is second or third. The other 11 have words no entry has ("whiplash"), or words that mean something else here: "tears" is the tear ducts before the ACL's, "the opposite side" is read as a view, "bend" and "filter" are nowhere. Among the held-out, the same: "snore", "IUD" and "stent" are in no entry. An author who asks in anatomy's words ("anterior cruciate ligament") finds them. Synonyms by meaning need more than words, and no list of ours should stand in for that.
 
 ### To find a source for
 
@@ -1447,3 +1447,47 @@ Carpal tunnel, piriformis syndrome and the brachial plexus are found with their 
 And FMA's "tree", a nerve or vessel with its branches, is no longer a word of a part's classes. "How monkeys swing through trees" had begun to find the lumbar roots, a "peripheral nerve tree", before the spider monkey. The bronchial tree is found by its own name, as before.
 
 **Still to do:** conditions of the nerves beyond sciatica and carpal tunnel (cubital tunnel syndrome, foot drop, a pinched root) want their terms checked against their ontologies, and EBI's lookup service was not answering. The FMA ids of the nerves were read from FMA's own file instead, the one `fma-classes.ts` reads. The posterior branches of the neck's roots, the sacral plexus's other nerves, the sural nerve and the nerves of the sole are not laid, and each figure near one says so.
+
+## 2026-12-18: the questions another figure answered first (#240)
+
+30 of the 161 had a figure that shows the thing, with every part, and the search put another before it. (It was 31 until the animals' questions had "moves" find nothing, which mended "how food moves through the digestive system".) By cause:
+
+| cause                                                         | questions | now right |
+| ------------------------------------------------------------- | --------: | --------: |
+| the words were read for something they don't ask              |         4 |         4 |
+| several figures draw a condition's site, the wrong one first  |        14 |         5 |
+| the list was narrower than a doctor would be                  |         3 |         2 |
+| no entry has the question's word, or has it for another thing |         7 |         0 |
+| another figure fits the words as well                         |         2 |         0 |
+
+| first answer                                        | before | after | held out, before | after |
+| --------------------------------------------------- | -----: | ----: | ---------------: | ----: |
+| found: the figure, with every part                  |    104 |   115 |               27 |    29 |
+| found, but another figure came first                |     30 |    19 |               15 |    13 |
+| drawn, but without a part the explanation points at |     18 |    18 |                2 |     2 |
+| not drawn                                           |      9 |     9 |                1 |     1 |
+
+Ranking gives nine of the eleven, and the wider list two. Only the held-out questions' score was read, never which of them miss, but it was read at each step, so it is a little less of a test than it was. The weights were chosen on the 161 alone. The held-out gain is 2 in 45, about what the 9 in 161 would lead one to expect.
+
+**The rules,** each over any query:
+
+- **A figure named for how it is seen is of the same thing.** `heart_inside` was no figure of "heart", so "how blood flows through the heart" found the whole one. It is now, a little after `heart` itself (`ASIDE`), and before it when the query asks what goes on inside.
+- **"The opposite side" says which of two,** as "the other side" and "each side" do, and asks for no view.
+- **A system asked for by name is wanted.** "Which muscles hurt in lower back pain" found the lumbar bones. A figure of no such system now loses as much as a figure of the thing gains (`SUBJECT`). "Blood" is left out of this: it names what the vessels carry, and every organ has it. So is an animal the query names, which is filed under no system and has them all: "how whales breathe".
+- **"Flow" is "go":** said of anything, it finds nothing.
+- **A condition's figure is better for being about its site.** Until now only how much of the drawing the site fills counted, so the liver's vessels, with a large gallbladder, came before the bile ducts for gallstones. What share of a figure's kinds of part the site is now counts too (`ABOUT`), and none of it where the figure is named for another of its parts: the diaphragm's draws the stomach and is not about it. So does a figure's name that the query has (`NAMED`): the brain's arteries for a brain aneurysm.
+- **A condition has no side.** FMA says more of one side's structure than of the other's: the right middle cerebral artery is one, the left is not. So a stroke was filed on the right alone, and cirrhosis on one liver vein of two. `fma-classes.ts` now gives each concept what its other side has.
+
+**The list is wider in three places.** A concussion is of the whole brain, so the lobes from above show it as well as from the side. Sciatica is shown by the leg's nerves from behind, which follow the nerve to the foot, and by its roots, where it is most often pinched. The thumb's arthritis, at the joint of its hand bone with the trapezium, is seen from the thumb's side; the forearm from that side still comes first. Near misses that a doctor would not accept stay misses: scoliosis needed a view from the front or back, and trigger finger is in the finger and not in the wrist.
+
+**The 19 that remain:**
+
+- _The site is shown, and not as the question needs_ (9): an aortic aneurysm, sleep apnea, a detached retina, spinal stenosis, trigger finger, cirrhosis, a vasectomy, knee osteoarthritis, a bunion. Each first answer draws the site as large or larger, from a side that doesn't show what goes wrong. A condition knows its place and not its best view. Adding one per condition would mend them, and would be a list of our own judgments, 94 long.
+- _No entry has the word_ (7): a hole in the heart, memories, whiplash, how fingers bend, how kidneys filter, where cerebrospinal fluid flows, why the ACL tears.
+- _As good by the words_ (3): how we breathe, arteries and veins, the thumb's arthritis.
+
+**What else moved.** Over 1,684 queries, the name of every figure and animal and of every part, three first answers change: "brain" finds the brain cut open and not its ventricles, "uterus" the uterus cut open and not the pelvis, and "fourth cervical vertebra" the figure of that vertebra and the next, and not the whole neck. The questions asked of the animals, with their held-out ones, count as they did.
+
+### `hand_muscles`, with every part named
+
+At a story's size its 27 labels fit the frame. Drawn 8 wide they ran out of its top and bottom. Three of the labels named the index, middle and ring fingers' bones next to the hand, which the frame cuts to slivers and no muscle here reaches. They are drawn still, keep their keys, and are no longer offered as parts (`"offered": false`; `ends` in `muscles.ts`). The other 24 fit, 6 to 8 wide, though the lowest reaches into the captions' room at 8; 7 wide and a little above the middle has no fault at all. The little finger's stays, since two muscles end on it. `hand` and the forearm's figures have as many long names and still overflow at that size. Smaller text (0.26) or numbered labels is the answer there, and the check says so.

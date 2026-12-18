@@ -505,8 +505,8 @@ export const QUESTIONS: readonly Question[] = [
     "patient",
     "brain",
     "what a concussion is",
-    "brain_lobes brain_inside brain_in_skull",
-    "frontal_lobe",
+    "brain_lobes brain_top brain_inside brain_in_skull",
+    "frontal_lobe|right_frontal_lobe",
   ),
   q(
     "medical",
@@ -583,7 +583,7 @@ export const QUESTIONS: readonly Question[] = [
     "patient",
     "back",
     "what sciatica is",
-    "sciatic_nerve hip_muscles_deep",
+    "sciatic_nerve sciatic_roots leg_nerves_back hip_muscles_deep",
     "sciatic_nerve",
   ),
   q(
@@ -711,7 +711,7 @@ export const QUESTIONS: readonly Question[] = [
     "patient",
     "hand",
     "what arthritis in the thumb is",
-    "wrist hand",
+    "wrist wrist_side hand",
     "trapezium metacarpal_1",
   ),
   q(

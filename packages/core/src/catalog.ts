@@ -490,6 +490,8 @@ const STOP = new Set([
   "you",
   "your",
   // Where a thing lies, and what a verb says of any organ.
+  "flow",
+  "flows",
   "go",
   "goes",
   "lie",
@@ -498,6 +500,9 @@ const STOP = new Set([
   "makes",
   "run",
   "runs",
+  // Which of two, "the opposite side", and not where either is seen from.
+  "opposite",
+  "other",
   // A count says how many, not which: "the four quadriceps muscles" asks
   // for no fourth toe.
   "two",
@@ -644,6 +649,16 @@ const VIEW_ASKED: Readonly<Record<string, string>> = {
   cross: "section",
 };
 
+/** Words before "side" that say which of two, and ask for no view. */
+const WHICH_SIDE: ReadonlySet<string> = new Set([
+  "both",
+  "each",
+  "one",
+  "opposite",
+  "other",
+  "same",
+]);
+
 /**
  * Words that ask what goes on inside a thing, as "how blood flows through
  * the heart" and "how the eye works" do: a cut shows it best, though a
@@ -670,6 +685,12 @@ const BODY_SYSTEMS: ReadonlySet<string> = new Set([
   "urinary",
 ]);
 
+/**
+ * Words for a system that name what it carries: every organ has blood, so
+ * asking what one does with it asks for no figure of the vessels.
+ */
+const CARRIED: ReadonlySet<string> = new Set(["blood"]);
+
 /** The views' words that are also regions of the body. */
 const PLACE_VIEWS: ReadonlySet<string> = new Set(["back"]);
 
@@ -692,9 +713,13 @@ const ALSO: Readonly<Record<string, readonly string[]>> = {
   blood: ["cardiovascular"],
   breathing: ["respiratory"],
   breathe: ["respiratory"],
+  breathes: ["respiratory"],
   hear: ["ear"],
+  hears: ["ear"],
   hearing: ["ear"],
   see: ["eye"],
+  sees: ["eye"],
+  seeing: ["eye"],
   pulse: ["artery"],
   pulses: ["artery"],
   gut: ["digestive"],
@@ -827,6 +852,10 @@ export function parseQuery(text: string): Query {
       (before === "of" || all[i + 1] === "s" || all.length === 1);
     if (VIEW_ASKED[w] !== undefined && place) {
       places.push(w);
+      continue;
+    }
+    // "The opposite side" is of the thing, and no view of it.
+    if (w === "side" && WHICH_SIDE.has(all[i - 1] ?? "")) {
       continue;
     }
     if (VIEW_ASKED[w] !== undefined && all.length > 1) {
@@ -1182,6 +1211,33 @@ function sideIsName(e: CatalogEntry, q: Query): boolean {
 }
 
 /**
+ * The words of a figure's name that say what it is of: not those for how
+ * it is seen, so the "heart_inside" is a figure of the heart as the
+ * "heart" is, nor "system", which its system's own word says. One with
+ * no others, as the back's "back", keeps them.
+ */
+function ownNameWords(e: CatalogEntry): readonly string[] {
+  const all = wordsOf(e.name.replace(/_/g, " "));
+  const own = all.filter((w) => VIEW_ASKED[w] === undefined && !STOP.has(w));
+  return own.length === 0 ? all : own;
+}
+
+/** Whether a figure's name says how it is seen: "heart_inside". */
+function namedByView(e: CatalogEntry): boolean {
+  return wordsOf(e.name.replace(/_/g, " ")).some(
+    (w) => VIEW_ASKED[w] !== undefined,
+  );
+}
+
+/**
+ * How much of what a query names a figure named for how it is seen is:
+ * a little less than the one of the same name alone, as "heart" is the
+ * heart's before "heart_inside", and the more the more of it the parts
+ * asked for are.
+ */
+const ASIDE = 0.9;
+
+/**
  * How much of an entry's drawing the parts a query names are, 0 to 1:
  * the wrist's, for "carpal bones", over the hand's, which has them too.
  * A query that names the figure itself, as "heart" the heart's, names
@@ -1201,7 +1257,7 @@ function namedShare(
   if (e.parts.every((p) => p.share === undefined)) {
     return 0;
   }
-  const own = wordsOf(e.name.replace(/_/g, " "));
+  const own = ownNameWords(e);
   // Its own words only: an alternate, as "skeleton" for "bones", names
   // no figure.
   const asked = [
@@ -1225,25 +1281,31 @@ function namedShare(
       ),
     );
   // A joint's figure is of the two regions it joins, and no more.
-  return which && regions.length > 2
-    ? Math.max(1 / regions.length, partsShare(e, some))
-    : 1;
+  if (which && regions.length > 2) {
+    return Math.max(1 / regions.length, partsShare(e, some));
+  }
+  return namedByView(e) ? ASIDE + (1 - ASIDE) * partsShare(e, named) : 1;
 }
 
 /**
- * How much of an entry's drawing some of its parts are, 0 to 1. A figure
- * of another system draws bones and teeth to set it on, and is no figure
- * of them: the skull, for "mandible", comes over the mouth's floor,
- * which hangs from that bone.
+ * Whether a part is what its figure is set on. A figure of another system
+ * draws bones and teeth to set it on, and is no figure of them: the
+ * skull, for "mandible", comes over the mouth's floor, which hangs from
+ * that bone.
  */
+function isSetting(e: CatalogEntry, part: number): boolean {
+  const { system } = e.parts[part]!;
+  return (
+    e.systems?.includes("skeletal") === false &&
+    (system === "bone" || system === "tooth")
+  );
+}
+
+/** How much of an entry's drawing some of its parts are, 0 to 1. */
 function partsShare(e: CatalogEntry, parts: readonly number[]): number {
-  const setting = e.systems?.includes("skeletal") === false;
   let share = 0;
   for (const i of parts) {
-    const { system, share: own = 0 } = e.parts[i]!;
-    if (!(setting && (system === "bone" || system === "tooth"))) {
-      share += own;
-    }
+    share += isSetting(e, i) ? 0 : (e.parts[i]!.share ?? 0);
   }
   return Math.min(share, 1);
 }
@@ -1269,6 +1331,51 @@ const MANY_PARTS = 24;
 const SITE = 8;
 
 const HALF_SITE = 8;
+
+/**
+ * What a figure gains for being about a condition's site: ABOUT for one
+ * of nothing else, as the bile ducts' is for gallstones before the liver's
+ * vessels, which draw the gallbladder among much else. And NAMED for one
+ * whose name the query has, as the brain's arteries for a brain aneurysm.
+ */
+const ABOUT = 4;
+
+const NAMED = 2;
+
+/**
+ * How much of what a figure is of some of its parts are, 0 to 1: how many
+ * kinds of part they are among all it draws, however large each is. None
+ * of it where the figure is named for another of its parts: the
+ * diaphragm's shows the stomach under it, and is no figure of the stomach.
+ */
+function aboutShare(e: CatalogEntry, parts: readonly number[]): number {
+  const own = [...e.parts.keys()].filter(
+    (i) => e.parts[i]!.share !== undefined && !isSetting(e, i),
+  );
+  const name = ownNameWords(e);
+  const subject = own.filter((i) => {
+    const key = wordsOf(
+      e.parts[i]!.key.replace(/^(right|left)_/, "").replace(/_/g, " "),
+    );
+    return (
+      key.length === name.length && key.every((w, at) => whole(w, name[at]!))
+    );
+  });
+  if (
+    own.length === 0 ||
+    (subject.length > 0 && !subject.some((i) => parts.includes(i)))
+  ) {
+    return 0;
+  }
+  return Math.min(1, kindsOf(e, parts) / kindsOf(e, own));
+}
+
+/** How much of a figure's own name a query has, less for one named for a view. */
+function nameShare(e: CatalogEntry, q: Query): number {
+  const own = ownNameWords(e);
+  const asked = own.filter((o) => q.said.some((a) => names(o, a)));
+  return (asked.length / own.length) * (namedByView(e) ? ASIDE : 1);
+}
 
 /**
  * How many kinds of part some parts are. A pair is one kind drawn twice:
@@ -1348,6 +1455,11 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
   ) as Record<keyof typeof WEIGHTS, string[]>;
   let matched = 0;
   let found = 0;
+  // The systems asked for by name that it is no figure of. An animal is
+  // filed under none, and one the query names has them all: "how whales
+  // breathe".
+  const animal = e.kind === "species" && speciesShare(e, q) > 0;
+  let missed = 0;
   const systems = (e.systems ?? []).flatMap(wordsOf);
   const byName = namesPart(e, q);
   const conditions = conditionsMet(e, q);
@@ -1376,6 +1488,8 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
       ) {
         matched += 1;
         found += WEIGHTS.places;
+      } else if (!animal && !CARRIED.has(group[0]!)) {
+        missed += 1;
       }
       continue;
     }
@@ -1432,7 +1546,9 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
     const many = conditions.parts.length;
     score +=
       SUBJECT * (1 + share) +
-      (SITE * Math.min(1, 2 * share) * many) / (many + HALF_SITE);
+      (SITE * Math.min(1, 2 * share) * many) / (many + HALF_SITE) +
+      ABOUT * aboutShare(e, conditions.parts) +
+      NAMED * nameShare(e, q);
   } else {
     score += SUBJECT * namedShare(e, q, namedParts(e, q.words, true));
     if (q.many === true) {
@@ -1447,6 +1563,7 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
       MANY_PARTS;
   }
   score += wholeSystem(e, q);
+  score -= SUBJECT * missed;
   if (q.asName === e.name) {
     score += 50;
   }

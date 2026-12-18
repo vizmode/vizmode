@@ -435,6 +435,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **The nerves, laid by landmark, 2026-12-18** (#240; notebooks/anatomy.md): no source has them beyond the eye's, so each is a tube along the course two anatomy texts describe, through named points of BodyParts3D's meshes, checked to lie on the side of things the texts say and to run through no bone. Twelve figures: the sciatic nerve and its roots, the lumbar roots with the cord's end, the L4-L5 disk with the roots beside it, the ulnar nerve at the elbow, the brachial plexus, the arm's and the leg's nerves, the vagus and the phrenic. The median nerve joins the carpal tunnel's two figures and the sciatic the hip's deep muscles. Every such part is marked `laid` and credited as not modeled from a body, and search says so. The measure finds 104 of 161; the held-out 45 stay at 27.
 
+**The questions another figure answered first, 2026-12-18** (#240; notebooks/anatomy.md): 30 of the 161, sorted by cause. Six rules of search, each over any query, and a condition filed on both sides of the body where FMA had it on one, bring the first answers that show the thing to 115 of 161 (two of them by a wider list) and 29 of the 45 held out. Of the 19 left, nine draw the place a condition happens from a side that doesn't show it, and seven use a word no entry has.
+
 **Next on #240,** the body's other gaps, the most asked first (the notebook lists them all, with where to look):
 
 - **Conditions of the nerves** beyond sciatica and carpal tunnel syndrome (cubital tunnel, foot drop, a pinched root): their terms are to be checked against their ontologies.

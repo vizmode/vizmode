@@ -133,6 +133,8 @@ export interface PartSpec {
    * (scripts/course.ts): a nerve. Its asset says it is laid.
    */
   readonly course?: Course;
+  /** False for a part drawn and not offered (src/catalog.ts's AssetPart). */
+  readonly offered?: false;
   /**
    * A sheet over part `of`'s surface where it lies within `within` mm
    * of `nodes`' meshes, or where it faces `toward` (a direction, the

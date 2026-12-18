@@ -291,6 +291,13 @@ function plain(label: string): string {
     .trim();
 }
 
+/** A label in lower case with its side changed for the other. */
+function otherSide(label: string): string {
+  return label
+    .toLowerCase()
+    .replace(/\b(right|left)\b/g, (w) => (w === "left" ? "right" : "left"));
+}
+
 /**
  * Whether a concept is at a condition's site (scripts/conditions.ts), by
  * the site's label with no side: it, a kind of it, or a part of either,
@@ -355,10 +362,22 @@ function writeConditions(
       }
     }
   }
+  // A condition has no side, and FMA says more of one side's than of the
+  // other's: that the right middle cerebral artery is one, and not the
+  // left. So what is at either is at both.
+  const byLabel = new Map(
+    [...concepts].map(([id, c]) => [c.label.toLowerCase(), id]),
+  );
   const at = new Map<string, number[]>();
   const found = new Set<number>();
   for (const id of ids) {
-    const sites = sitesOf(concepts, wholes, id);
+    const label = concepts.get(id)?.label;
+    const twin = label === undefined ? label : byLabel.get(otherSide(label));
+    const sites = new Set(
+      [id, ...(twin === undefined ? [] : [twin])].flatMap((x) => [
+        ...sitesOf(concepts, wholes, x),
+      ]),
+    );
     const has = CONDITIONS.flatMap((c, i) =>
       c.at.some((a) => sites.has(plain(a))) ? [i] : [],
     );

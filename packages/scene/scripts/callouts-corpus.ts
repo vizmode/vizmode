@@ -237,7 +237,9 @@ async function corpus(): Promise<Case[]> {
     };
     if (file.startsWith(FIGURES)) {
       const parts = evenly(
-        asset.parts.map((p) => [p.key, p.name] as const),
+        asset.parts
+          .filter((p) => p.offered !== false)
+          .map((p) => [p.key, p.name] as const),
         LOTS,
       );
       const figure = await storySized(

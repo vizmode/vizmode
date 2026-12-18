@@ -94,14 +94,14 @@ void suite("what people ask of the anatomy figures", () => {
   // in the notebook's table.
   void test("answers them as the notebook's table says", async () => {
     assert.deepEqual(await table(QUESTIONS), {
-      found: 104,
-      "other first": 30,
+      found: 115,
+      "other first": 19,
       "no part": 18,
       "not drawn": 9,
     });
     assert.deepEqual(await table(HELD_OUT), {
-      found: 27,
-      "other first": 15,
+      found: 29,
+      "other first": 13,
       "no part": 2,
       "not drawn": 1,
     });
@@ -135,5 +135,82 @@ void suite("what people ask of the anatomy figures", () => {
     const bones = forearm.parts.filter((p) => p.system === "bone");
     assert.ok(bones.length > 0);
     assert.ok(bones.every((p) => p.conditions === undefined));
+  });
+
+  void test("reads a word by what it asks for, not only where it is found", async () => {
+    const first = async (query: string) =>
+      (await catalog.search(query, { limit: 1 }))[0]?.name ?? "";
+    // A figure named for how it is seen is of the same thing, after the
+    // one named for the thing alone, unless the query asks to see it so.
+    assert.equal(await first("heart"), "heart");
+    assert.equal(
+      await first("how blood flows through the heart"),
+      "heart_inside",
+    );
+    // Which of two sides is no view.
+    assert.equal(parseQuery("the opposite side of the brain").view, undefined);
+    assert.equal(parseQuery("the brain from the side").view, "lateral");
+    // A system asked for by name: no figure without it comes first.
+    for (const [query, system] of [
+      ["muscles for lower back pain", "muscular"],
+      ["where a breathing tube goes", "respiratory"],
+    ] as const) {
+      const name = await first(query);
+      assert.ok(
+        entries.get(name)?.systems?.includes(system) === true,
+        `${query}: ${name}`,
+      );
+    }
+  });
+
+  void test("puts a figure about where a condition happens before one that has it too", () => {
+    const score = (name: string, query: string) =>
+      scoreOf(entries.get(name)!, parseQuery(query));
+    assert.ok(
+      score("bile_ducts", "gallstones") > score("liver_vessels", "gallstones"),
+    );
+    assert.ok(
+      score("digestive", "stomach ulcer") > score("diaphragm", "stomach ulcer"),
+    );
+    assert.ok(
+      score("brain_arteries", "brain aneurysm") >
+        score("arteries", "brain aneurysm"),
+    );
+  });
+
+  void test("files a condition on both sides, or on neither", () => {
+    // FMA says more of one side than of the other, and gives parts drawn
+    // together, or in lobes, terms that are no pair: one term each alone.
+    const uneven: string[] = [];
+    for (const dir of fs.readdirSync(
+      new URL("../../scene/anatomy/figures/", import.meta.url),
+    )) {
+      const asset = JSON.parse(
+        fs.readFileSync(
+          new URL(`../../scene/anatomy/figures/${dir}`, import.meta.url),
+          "utf8",
+        ),
+      ) as Asset;
+      const terms = new Map(
+        asset.parts.map((p) => [p.key, p.terms?.fma?.length ?? 0]),
+      );
+      const parts = entries.get(asset.name)!.parts;
+      for (const p of parts) {
+        const twin = parts.find(
+          (x) =>
+            p.key.startsWith("left_") && x.key === `right_${p.key.slice(5)}`,
+        );
+        if (
+          twin !== undefined &&
+          terms.get(p.key) === 1 &&
+          terms.get(twin.key) === 1 &&
+          [...(p.conditions ?? [])].sort().join() !==
+            [...(twin.conditions ?? [])].sort().join()
+        ) {
+          uneven.push(`${asset.name}.${p.key}`);
+        }
+      }
+    }
+    assert.deepEqual(uneven, []);
   });
 });

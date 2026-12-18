@@ -259,6 +259,12 @@ const REGIONS: readonly {
   /** The bones it draws its muscles on; any other would stand in front of them. */
   readonly on: readonly RegExp[];
   /**
+   * Of those, the ones its frame cuts to an end and no muscle here reaches:
+   * drawn, and not offered as parts, so that naming every part names what
+   * a reader can see.
+   */
+  readonly ends?: readonly string[];
+  /**
    * The tendons and bands of its muscles that the source models apart.
    * None where one would hide a part the figure had, as it would in the
    * whole body's and the forearm's: a figure's next version keeps every
@@ -317,6 +323,11 @@ const REGIONS: readonly {
     views: [["", "front", "from the palm"]],
     draws: ["hand"],
     on: [FOREARM, HAND],
+    ends: [
+      "proximal_phalanx_of_index_finger",
+      "proximal_phalanx_of_middle_finger",
+      "proximal_phalanx_of_ring_finger",
+    ],
     bands: [WRIST_BAND],
     clear: ["left", "right"],
     filed: ["upper limb"],
@@ -569,9 +580,13 @@ export const SYSTEM: System = {
             parts: [
               ...parts,
               ...bandParts(r.bands ?? []),
-              ...skeleton.filter((b) =>
-                r.on.some((re) => re.test(kindOf.get(b.key)!)),
-              ),
+              ...skeleton
+                .filter((b) => r.on.some((re) => re.test(kindOf.get(b.key)!)))
+                .map((b) =>
+                  r.ends?.includes(b.key) === true
+                    ? { ...b, offered: false as const }
+                    : b,
+                ),
             ],
             regions: r.filed,
             ...(r.lacks === undefined ? {} : { lacks: r.lacks }),
