@@ -148,7 +148,7 @@ Playback merges each beat's table into the player and starts fetching each pinne
 
 **Local.** `host-local/src/catalog.ts`'s `LocalCatalog` uses the same contract and the same SQL.
 
-- Its index is the seed's figures with the site's index over them, `<site>/catalog/index.json`, kept for a day in `$VIZMODE_HOME/catalog/index.json`, in SQLite kept on disk (see the startup entry below).
+- Its index is the seed's figures with the site's index over them, `<site>/catalog/index.json`, kept for a day in `$VIZMODE_HOME/catalog/index.json`, in SQLite kept on disk (see the startup entry below). The site's entry wins only with a version the checkout has never had. One the seed has, or keeps as replaced, gives way to the seed's, so an index kept from before a checkout was updated never brings the old drawing back.
 - Objects come from the seed, then the cache `$VIZMODE_HOME/catalog/objects/<name>/<version>.json`, then the site, checked against the digest and the contract before they are kept.
 - `resolve` fetches each version it pins into the cache, and a copied story fetches its pins (`forkInto`), so the engine's process, which never reaches the network, finds them on disk.
 - Only `vizmode serve` and the CLI make a catalog that reaches the site (`catalogFromEnv`, VIZMODE_SITE as scene_new uses it). `localHost` without one gets the seed's alone, so no test reaches the network. A site out of reach leaves the seed and the cache: it works offline.

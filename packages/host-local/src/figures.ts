@@ -77,6 +77,13 @@ export function seedFiles(): {
   return out.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 }
 
+/** Whether the seed keeps a version as one that another replaced. */
+export function isKept(name: string, version: string): boolean {
+  return KEPT_DIRS.some((dir) =>
+    fs.existsSync(path.join(dir, assetFile(name, version))),
+  );
+}
+
 /** The catalog's folder in VizMode's home. */
 export function catalogDir(env: NodeJS.ProcessEnv = process.env): string {
   return path.join(

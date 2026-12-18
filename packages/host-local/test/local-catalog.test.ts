@@ -14,6 +14,7 @@ import path from "node:path";
 import { suite, test } from "node:test";
 import type { CatalogEntry } from "@vizmode/core";
 import { LocalCatalog, seedEntries } from "../src/catalog.ts";
+import { SPECIES_DIR } from "../src/figures.ts";
 import { tempDir } from "./temp.ts";
 
 /** A site no request reaches: the kept index is fresh. */
@@ -69,6 +70,30 @@ void suite("the catalog on this computer", () => {
     const now = indexes(dir);
     assert.equal(now.length, 1);
     assert.notEqual(now[0], was);
+  });
+
+  void test("the newer of the seed's version and the site's is the current one", async () => {
+    const seed = seedEntries().find((e) => e.name === "cheetah")!;
+    const { follows } = JSON.parse(
+      fs.readFileSync(path.join(SPECIES_DIR, "cheetah.json"), "utf8"),
+    ) as { follows: string };
+    const current = async (version: string): Promise<CatalogEntry> => {
+      const dir = await tempDir("vizmode-catalog-");
+      keep(dir, [{ ...seed, version, title: "The site's cheetah" }]);
+      const c = new LocalCatalog({ site: SITE, dir });
+      return (await c.search("cheetah"))[0]!;
+    };
+    // A site not yet deployed, or its index kept from before this
+    // checkout was updated: the seed has replaced its version.
+    const behind = await current(follows);
+    assert.equal(behind.version, seed.version);
+    assert.equal(behind.title, seed.title);
+    // The same version: the entry this code makes of it.
+    assert.equal((await current(seed.version)).title, seed.title);
+    // A version this checkout has never had is one published since.
+    const ahead = await current("0123456789abcdef");
+    assert.equal(ahead.version, "0123456789abcdef");
+    assert.equal(ahead.title, "The site's cheetah");
   });
 
   void test("of the seed alone, it writes nothing in VizMode's home", async () => {

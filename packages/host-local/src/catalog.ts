@@ -4,7 +4,7 @@
  *
  * The index is the seed's assets, with the site's index
  * (`<site>/catalog/index.json`, kept for a day) over them where there
- * is a site, in SQLite, ranked by core's catalog.ts as the hosted
+ * is a site and it has a version newer than the seed's, in SQLite, ranked by core's catalog.ts as the hosted
  * service's D1 is. It is kept on disk, `index-<key>.sqlite`, named by
  * a digest of what it is built from: the index's format, the seed's
  * files (seedDigest) and the site's index as kept. A process opens the one that
@@ -42,7 +42,13 @@ import {
   assetProblems,
 } from "@vizmode/scene/catalog";
 import { TAXA, TAXON_NAMES } from "@vizmode/scene/taxa";
-import { assetVersion, catalogDir, localObject, seedFiles } from "./figures.ts";
+import {
+  assetVersion,
+  catalogDir,
+  isKept,
+  localObject,
+  seedFiles,
+} from "./figures.ts";
 import { siteOrigin } from "./fork.ts";
 
 /**
@@ -83,9 +89,10 @@ const SITE_LIMIT = 10_000;
  * taxa (scene's taxa.ts, in the key as well) and the component that
  * draws it. 5: no classes for the bones other systems are drawn on.
  * 6: what commonly goes wrong with each part (scene's conditions.ts, in
- * the key too).
+ * the key too). 7: the seed's own entry over the site's for a version
+ * the seed has, or has replaced.
  */
-const INDEX_FORMAT = 6;
+const INDEX_FORMAT = 7;
 
 /** The seed's current assets, as the index holds them. */
 export function seedEntries(): CatalogEntry[] {
@@ -384,22 +391,26 @@ function siteEntries(text: string): CatalogEntry[] | undefined {
 }
 
 /**
- * Writes the index: the site's entries are the current ones; the
- * seed's stand for assets the site has not got, or where there is no
- * site.
+ * Writes the index: the newer of the seed's entry and the site's for
+ * each asset. A version the seed has, or keeps as one it replaced, is no
+ * newer than the seed's own, so the seed's stands, its words made by
+ * this code; any other the site has is one published since.
  */
 function fill(db: DatabaseSync, site: string | undefined): void {
-  const fromSite = site === undefined ? [] : (siteEntries(site) ?? []);
+  const seed = seedEntries();
+  const has = new Map(seed.map((e) => [e.name, e.version]));
+  const fromSite = (site === undefined ? [] : (siteEntries(site) ?? [])).filter(
+    (e) =>
+      !has.has(e.name) ||
+      (has.get(e.name) !== e.version && !isKept(e.name, e.version)),
+  );
   const on = new Set(fromSite.map((e) => e.name));
   db.exec("BEGIN");
   try {
     for (const sql of schemaStatements()) {
       db.exec(sql);
     }
-    for (const e of [
-      ...seedEntries().filter((e) => !on.has(e.name)),
-      ...fromSite,
-    ]) {
+    for (const e of [...seed.filter((e) => !on.has(e.name)), ...fromSite]) {
       for (const { sql, params } of publishStatements(e, "")) {
         db.prepare(sql).run(...params);
       }
