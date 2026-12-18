@@ -31,7 +31,7 @@ import {
 } from "../../mcp/test/stack.ts";
 import { autoplayPolicy } from "./autoplay.ts";
 import { launchChromium, launchWebkit } from "./launch.ts";
-import { lengthOf, outlasting, playOnFromNear } from "./outlast.ts";
+import { endOfOutlasting, outlasting, playOnFromNear } from "./outlast.ts";
 import { SCRIPTS_BEAT, SCRIPT_CHUNKS, SCRIPT_LINES } from "./scripts-story.ts";
 import { stop } from "./stop.ts";
 import { settled } from "./settled.ts";
@@ -1853,7 +1853,7 @@ export default component({
       await app.until("c never started", (log) =>
         plays(log).includes("play b3"),
       );
-      const cEnds = await lengthOf(one);
+      const cEnds = await endOfOutlasting(one);
       await settled(one);
       await frameOne.screenshot({ path: app.shot("reply-playing-dark.png") });
       await app.theme("reply-1", "light");
@@ -2387,7 +2387,7 @@ for (const [where, open] of [
           // b1 talks on until b2 has come.
           await b.beat(longBeat("a", -5));
           await b.until("play b1");
-          const b1Ends = await lengthOf(one);
+          const b1Ends = await endOfOutlasting(one);
           // Away and back while b1 plays: it plays on.
           await leaveAndReturn(one);
           await b.beat(dotBeat("b", -2, 6));
@@ -2533,7 +2533,7 @@ for (const [where, open] of [
           // b1 talks on for as long as the pause takes to be made and seen.
           await b.beat(longBeat("a", -3));
           await b.until("play b1");
-          const b1Ends = await lengthOf(one);
+          const b1Ends = await endOfOutlasting(one);
           await one.waitForSelector(
             '.transport button[aria-label="Pause (space)"]',
           );

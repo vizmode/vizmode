@@ -1341,6 +1341,7 @@ The last is the child now (`rasterizer-child.ts`): it holds about one picture, h
 
 **The races, and the same shape elsewhere.** Each test did something while a turn played, then asserted that it still played or was still captioned, so it passed only while the machine got through the steps before a sentence ended. No wait was made longer and nothing is retried; the state each needs now holds by construction, in one of two ways:
 - **The turn outlasts the test** (`e2e/outlast.ts`): its line is said over and over for longer than the runner lets a test run (300 s, `--test-timeout`). Many lines, not one long one, so each caption is as it would be. A test that needs the turn's end goes near it itself, on the scrubber, and the turn plays to its end from there; had the test's step paused it, it would rest there and the test would fail.
+- **Its end is read once the view shows it** (`endOfOutlasting`): the server hears "play b1" before the view has drawn its scrubber again, so a length read on that word could be the story's without the turn, or 0. Main's run 50219195174 failed so: the view went on from 1.42 s to 1.45 s, as it should, and the test had the turn, 300 s long, end before 3 s.
 - **What was captioned is kept** (export.e2e.ts's `keepCaptions`): where the test asks which lines were captioned, the page records them as they show, and the test reads the record.
 
 In `app.e2e.ts`, by a turn that outlasts the test:

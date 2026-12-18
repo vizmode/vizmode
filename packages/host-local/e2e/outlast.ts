@@ -53,8 +53,29 @@ export async function playOnFromNear(view: Frame, end: number): Promise<void> {
   });
 }
 
+/**
+ * Where an `outlasting` turn, the story's last, ends, in seconds into
+ * it, once the view shows it. The server hears that a turn plays before
+ * the view has drawn its scrubber again, which until then shows the
+ * story without it, or none.
+ */
+export async function endOfOutlasting(view: Frame): Promise<number> {
+  await view.waitForFunction(
+    (least) =>
+      Number(
+        document
+          .querySelector(".scrubber [role=slider]")
+          ?.getAttribute("aria-valuemax"),
+      ) > least,
+    // Far longer than any other turn, and short of this one whatever its
+    // voice makes of the pace.
+    TEST_SECONDS / 2,
+  );
+  return lengthOf(view);
+}
+
 /** How long the story a view shows is, in seconds. */
-export function lengthOf(view: Frame): Promise<number> {
+function lengthOf(view: Frame): Promise<number> {
   return view.evaluate(() =>
     Number(
       document
