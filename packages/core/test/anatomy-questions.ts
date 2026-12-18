@@ -1386,7 +1386,7 @@ export const QUESTIONS: readonly Question[] = [
     "student",
     "head",
     "what the pupil does",
-    "eye_front_inside eye_inside eye_angle",
+    "eye_pupil eye_front_inside eye_inside eye_angle",
     "iris",
   ),
   q("medical", "head", "the circle of Willis", "brain_arteries", ""),

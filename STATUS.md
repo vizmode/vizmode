@@ -593,6 +593,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **Breathing at the alveolus, 2026-12-18** (#240; notebooks/anatomy.md): a new component, `GasExchange`, and a drawing on it, `gas_exchange`: the wall between an alveolus's air and a capillary's blood, to scale. `exchange` takes one red cell past it, from blue to red, as oxygen goes in and carbon dioxide comes out. Every dot is the same amount of gas, so both can be counted: the blood comes with 6 of 8 oxygens and 21 carbon dioxides and leaves with 8 and 19. The guide is figures/membranes, which says that nothing pumps them. "Heart stent" finds the coronary arteries. The measure finds 197 of 238.
 
+**The conditions no question had asked for, 2026-12-18** (#240; notebooks/anatomy.md): what goes wrong and what is done are now filed from MedlinePlus's own lists, system by system, 310 in all from 109, so "hiccups" finds the diaphragm and "hepatitis" the liver. The measure finds 200 of 238 open questions, from 197, and 28 of the 48 held out, from 25. Six rules of ranking raised only the open count, so they were taken out; the notebook has them.
+
 **Known:** E2E's MCP job on main twice got no macOS runner for 15 minutes and was cancelled (not a test failure); a rerun passed each time. The census test is flaky under load (once "no explainer of yours is named…"). Callouts and Bubble don't see each other's labels (the lint warns).
 
 ## Tree

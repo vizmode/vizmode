@@ -2161,3 +2161,43 @@ _Judged:_ how fast the crossing falls off along the stretch drawn, every color, 
 | found, but another figure came first                |     26 |    26 |               18 |    18 |
 | drawn, but without a part the explanation points at |      7 |     7 |                1 |     1 |
 | not drawn                                           |     11 |     8 |                4 |     4 |
+
+## 2026-12-18: the conditions no question had asked for (#240)
+
+The search found 197 of the 238 open questions, with another figure first for 26, and 25 of the 48 held out. The 26 by cause:
+
+| cause | questions | now right |
+| --- | ---: | ---: |
+| what goes wrong, or is done, was never filed | 7 | 2 |
+| the question's list was older than the figure that answers it | 1 | 1 |
+| a word read in a sense the question doesn't have | 2 | 0 |
+| a drawing's own name, or a region's, not looked for | 2 | 0 |
+| the plain figure of a place after a finer one | 2 | 0 |
+| another drawing answers as well by the words | 4 | 0 |
+| the site is shown, and not as the question needs | 8 | 0 |
+
+**Conditions were filed as questions asked for them,** so the ones nobody had yet asked for weren't there: hiccups, hepatitis, an IUD. They are now filed from a list that isn't ours. MedlinePlus, the U.S. National Library of Medicine's site for patients, lists its health topics under each of the body's systems. Eleven of those lists were read (bones and muscles; blood and heart; lungs; digestion; kidneys; brain and nerves; eyes; ear, nose and throat; mouth; the female and the male reproductive systems). What they name or cover that happens in one structure or a few, and has a term in one of the four ontologies, is filed at that structure: 201 more, 310 in all. Each was then looked up in MedlinePlus's own search of its topics and in its encyclopedia's index, and 25 that neither names were taken out again, a heel spur among them, which is in the open questions; so was ovulation, which is neither a condition nor a procedure. Left out from the start are what is of the whole body, what is of no one place, and an infection by its germ. Each name was checked against its term (`conditions.ts`), and each site is the one the term's definition names, or is marked as ours (`t`). A site no figure draws is filed all the same: 23 wait for a figure, five of them for the thyroid and the parathyroids.
+
+| first answer                                        | before | after | held out, before | after |
+| --------------------------------------------------- | -----: | ----: | ---------------: | ----: |
+| found: the figure, with every part                  |    197 |   200 |               25 |    28 |
+| found, but another figure came first                |     26 |    23 |               18 |    15 |
+| drawn, but without a part the explanation points at |      7 |     7 |                1 |     1 |
+| not drawn                                           |      8 |     8 |                4 |     4 |
+
+One of the three open gains is no gain: "what the pupil does" is shown best by `eye_pupil`, drawn after the question was written, and its list of answers now has it.
+
+**Six rules of ranking were written, and taken out.** Each was said so as to hold for any query:
+
+- "leaves" before "the" is a verb, and no plant's;
+- "to the body" says where a thing goes, and "back to" is no view from behind;
+- a query that is the whole of a drawing's other name is met by it, with a system's word in it or "the" before it;
+- a drawing of cells, filed under no system, is asked for by a system's word as by any other;
+- "arm" names the `upper_limb`'s figure;
+- the figure named for a condition's place, and all of it, comes before a finer one: the liver, for cirrhosis, before its segments.
+
+With them the open questions went from 197 to 203 (the pupil's apart), and the held-out ones stayed at 25, 18, 1 and 4. A rule that mends six of the questions it was written from and none of the others was fitted to them, however it reads, so none is in the code. Six in 26 was also all the open misses gave: what is left there is mostly a judgment of which view shows a thing best, and a rule about words doesn't make it. Three more were tried and gave nothing on the open ones alone: a figure that draws every place of a condition before one that draws some, a figure named by the words of its site, and a figure of a thing's zones counted as named for the thing.
+
+The two rules that came with the alveolus stay. Each was written because a new drawing had taken another's first place, and neither moves a question of either set.
+
+The held-out score was read three times, and only its counts: with the rules, with the conditions, and once more when the list was cut to what MedlinePlus names, which took it from 29 to 28. The cut stands: the list is what makes the filing no choice of ours.

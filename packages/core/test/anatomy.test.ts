@@ -109,14 +109,14 @@ void suite("what people ask of the anatomy figures", () => {
   // in the notebook's table.
   void test("answers them as the notebook's table says", async () => {
     assert.deepEqual(await table(QUESTIONS), {
-      found: 197,
-      "other first": 26,
+      found: 200,
+      "other first": 23,
       "no part": 7,
       "not drawn": 8,
     });
     assert.deepEqual(await table(HELD_OUT), {
-      found: 25,
-      "other first": 18,
+      found: 28,
+      "other first": 15,
       "no part": 1,
       "not drawn": 4,
     });
@@ -150,6 +150,11 @@ void suite("what people ask of the anatomy figures", () => {
     assert.equal(await first("what a tracheostomy is"), "larynx");
     assert.equal(await first("where a chest tube goes"), "lungs_inside");
     assert.equal(await first("spinal tap"), "lumbar_vertebra");
+    // And what a library of health lists, whether or not it was ever asked.
+    assert.equal(await first("Achilles tendonitis"), "achilles_tendon");
+    assert.equal(await first("why do we get hiccups"), "diaphragm");
+    assert.equal(await first("what an IUD is"), "uterus_inside");
+    assert.equal(await first("what strabismus is"), "eye_muscles_side");
     // Part of a condition's name is none of it.
     const elbow = parseQuery("tennis");
     const whole = parseQuery("tennis elbow");
