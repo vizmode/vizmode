@@ -37,19 +37,21 @@
       "eyes": 1.25,
       "rise": 52,
       "tilt": 4,
-      "carriage": 14
+      "carriage": 14,
+      "flex": 1.1
     },
     "color": "#9a8b78",
     "accent": "#4a3f35",
     "belly": "#d9cfc0",
-    "muzzleColor": "#e6dccd"
+    "muzzleColor": "#e6dccd",
+    "runs": "rotary"
   },
   "terms": {
     "common": ["cat", "domestic cat", "house cat"],
     "scientific": ["Felis catus"],
     "ncbitaxon": ["NCBITaxon:9685"]
   },
-  "sources": ["adw", "wikipedia"],
+  "sources": ["adw", "wikipedia", "biancardi_2012"],
   "cites": [
     {
       "source": "adw",
@@ -60,6 +62,11 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Cat",
       "facts": "a short face, upright pointed ears, whiskers, a slender tail; the striped tabby the commonest coat"
+    },
+    {
+      "source": "biancardi_2012",
+      "url": "https://doi.org/10.1242/jeb.073031",
+      "facts": "a rotary gallop, as every cat studied"
     }
   ],
   "checked": [

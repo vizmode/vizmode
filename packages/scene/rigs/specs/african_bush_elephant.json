@@ -38,7 +38,8 @@
       "tilt": 8
     },
     "color": "#8d8983",
-    "accent": "#4a4744"
+    "accent": "#4a4744",
+    "runs": "singlefoot"
   },
   "terms": {
     "common": [
@@ -50,7 +51,7 @@
     "scientific": ["Loxodonta africana"],
     "ncbitaxon": ["NCBITaxon:9785"]
   },
-  "sources": ["adw", "wikipedia"],
+  "sources": ["adw", "wikipedia", "hutchinson_2006", "ren_2007"],
   "cites": [
     {
       "source": "adw",
@@ -61,6 +62,16 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/African_bush_elephant",
       "facts": "grey skin with scanty hairs; large ears cover the whole shoulder; sturdy tusks curved out and pointing forward; a trunk ending in two finger-like tips; the back markedly concave"
+    },
+    {
+      "source": "hutchinson_2006",
+      "url": "https://doi.org/10.1242/jeb.02443",
+      "facts": "the same order of feet at every speed, each hind foot then the fore foot of its side, nearer a quarter of a stride apart as it speeds up; the forefeet down for more of the stride than the hind; never all four off the ground"
+    },
+    {
+      "source": "ren_2007",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2705974/",
+      "facts": "at least one foot on the ground over its whole range of speed"
     }
   ],
   "checked": [

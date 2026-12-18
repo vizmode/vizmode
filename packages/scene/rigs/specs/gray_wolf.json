@@ -36,20 +36,22 @@
       "eyes": 0.8,
       "rise": 40,
       "tilt": 12,
-      "carriage": 0
+      "carriage": 0,
+      "flex": 0.85
     },
     "color": "#8b8580",
     "belly": "#e5e0d8",
     "accent": "#3a3633",
     "muzzleColor": "#d9d3c9",
-    "tailTip": "#2a2725"
+    "tailTip": "#2a2725",
+    "runs": "rotary"
   },
   "terms": {
     "common": ["gray wolf", "grey wolf", "wolf", "timber wolf"],
     "scientific": ["Canis lupus"],
     "ncbitaxon": ["NCBITaxon:9612"]
   },
-  "sources": ["adw", "wikipedia"],
+  "sources": ["adw", "wikipedia", "biancardi_2012"],
   "cites": [
     {
       "source": "adw",
@@ -60,6 +62,11 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Wolf",
       "facts": "slender and powerfully built, a sloping back and a heavily muscled neck; a long, blunt muzzle; small pointed ears; 80 to 85 cm at the shoulder; tail 29 to 50 cm; generally mottled grey"
+    },
+    {
+      "source": "biancardi_2012",
+      "url": "https://doi.org/10.1242/jeb.073031",
+      "facts": "a rotary gallop at high speed, a transverse one at low"
     }
   ],
   "checked": [

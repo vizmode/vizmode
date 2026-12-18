@@ -100,6 +100,9 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "pupil",
     // The order its legs swing in: a camel paces, a hippopotamus trots.
     "gait",
+    // The gait it runs in, and how its front comes down.
+    "runs",
+    "forelegs",
     "proportions",
     "color",
     "belly",
@@ -2369,6 +2372,31 @@ function keysIn(tree: unknown, out: Set<string>): Set<string> {
 }
 
 /**
+ * Parts a plan draws by name that a species does not offer, where
+ * labeling them beside the rest would say something false: a whole whose
+ * pieces are offered in its place, kept for the stories that name it, and
+ * a part that another covers.
+ */
+const NOT_OFFERED: Readonly<
+  Record<
+    string,
+    readonly {
+      readonly key: string;
+      readonly where: (
+        build: Readonly<Record<string, unknown>>,
+        drawn: ReadonlySet<string>,
+      ) => boolean;
+    }[]
+  >
+> = {
+  Quadruped: [
+    { key: "legsFar", where: (_, drawn) => drawn.has("legFrontFar") },
+    // A fan ear hangs over the neck.
+    { key: "neck", where: (build) => build["ears"] === "fan" },
+  ],
+};
+
+/**
  * The parts a build's drawing keys, as its asset lists them: the plan's
  * parts (PLAN_PARTS) its component draws for it, standing, at rest.
  * `ctx` is what the component's render reads of a context; a body plan
@@ -2392,7 +2420,13 @@ export function speciesParts(
     }
   }
   return (PLAN_PARTS[plan] ?? [])
-    .filter(([key]) => drawn.has(key))
+    .filter(
+      ([key]) =>
+        drawn.has(key) &&
+        !(NOT_OFFERED[plan] ?? []).some(
+          (n) => n.key === key && n.where(build, drawn),
+        ),
+    )
     .map(([key, name, beside = {}]) => ({
       key,
       name:

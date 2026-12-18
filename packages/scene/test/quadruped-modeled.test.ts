@@ -13,11 +13,14 @@ import type { Asset, AssetTable } from "../src/catalog.ts";
 import { encodeAsset } from "../src/catalog.ts";
 import { setAssetLoader } from "../src/catalog-load.ts";
 import { evaluateScene } from "../src/evaluate.ts";
+import type { Vec } from "../src/geometry.ts";
 import type { Frame } from "../src/mark.ts";
 import { formatIssue, exactMarkBox } from "../src/mark.ts";
 import type { Scene } from "../src/scene.ts";
 import type { SpeciesBody } from "../src/species.ts";
 import { BUILD_PROPS, speciesProblems } from "../src/species.ts";
+import { FAST_GAITS, footfalls, strideCovers } from "../src/quadruped-gaits.ts";
+import { markLines } from "../src/region.ts";
 import { STANDARD_COMPONENTS } from "../src/std.ts";
 import { TAXA } from "../src/taxa.ts";
 
@@ -268,6 +271,182 @@ void suite("quadruped, modeled", () => {
     assert.ok(tf * tb < 0, `${tf} ${tb}`);
   });
 
+  /** The lowest point of each foot over a stride of a gait in a run. */
+  const FEET = ["legFront", "legFrontFar", "legBack", "legBackFar"] as const;
+  const PAWS = {
+    legFront: "pawFront",
+    legFrontFar: "pawFrontFar",
+    legBack: "pawBack",
+    legBackFar: "pawBackFar",
+  } as const;
+
+  /** What runs in each fast gait. */
+  const RUNNERS = {
+    gallop: ["horse", "plains_zebra", "polar_bear"],
+    rotary: [
+      "cat",
+      "cheetah",
+      "dog",
+      "giraffe",
+      "gray_wolf",
+      "lion",
+      "red_fox",
+      "tiger",
+    ],
+    bound: ["house_mouse"],
+    hop: ["rabbit"],
+    singlefoot: ["african_bush_elephant"],
+  } as const;
+
+  void test("a whole count of a fast gait is what none is, standing and running", async () => {
+    const shape = (f: Frame): string =>
+      JSON.stringify(f.marks.map((m) => [m.key, exactMarkBox(m)]));
+    for (const gait of FAST_GAITS) {
+      for (const asset of RUNNERS[gait]) {
+        for (const pose of ["stand", "run", "sit"]) {
+          const at = async (stride: number): Promise<string> =>
+            shape(await drawn({ asset, gait, pose, stride }));
+          const rest = await at(0);
+          assert.equal(await at(1), rest, `${asset} ${gait} ${pose} 1`);
+          assert.equal(await at(3), rest, `${asset} ${gait} ${pose} 3`);
+          assert.notEqual(await at(0.5), rest, `${asset} ${gait} ${pose}`);
+        }
+        // A leap begins and ends at rest, the fast gait not seen in it.
+        assert.equal(
+          shape(await drawn({ asset, gait })),
+          shape(await drawn({ asset })),
+          `${asset} ${gait}`,
+        );
+      }
+    }
+  });
+
+  void test("each species runs in its own gait, all feet off the ground when they should be", async () => {
+    // How many flights a stride has.
+    const flights = { gallop: 1, rotary: 2, bound: 1, hop: 2, singlefoot: 0 };
+    const n = 48;
+    for (const gait of FAST_GAITS) {
+      for (const asset of RUNNERS[gait]) {
+        const ground = f0(await drawn({ asset }));
+        const air: boolean[] = [];
+        const down = new Map<string, boolean[]>();
+        for (let i = 0; i < n; i += 1) {
+          const f = await drawn({ asset, pose: "run", stride: i / n });
+          assert.deepEqual(errors(f), [], asset);
+          let any = false;
+          for (const leg of FEET) {
+            const { y0 } = partBox(f, leg);
+            assert.ok(
+              y0 > ground - 0.015,
+              `${asset} ${leg} ${i}: ${ground - y0} under the ground`,
+            );
+            const on = y0 < ground + 0.004;
+            any ||= on;
+            down.set(leg, [...(down.get(leg) ?? []), on]);
+          }
+          air.push(!any);
+        }
+        const leaves = air.filter(
+          (a, i) => a && air.at(i - 1) === false,
+        ).length;
+        assert.equal(leaves, flights[gait], `${asset} ${gait} flights`);
+        // The feet come down in the order and for the time the gait says.
+        for (const leg of FEET) {
+          const { duty } = footfalls(gait)[PAWS[leg]];
+          const on = down.get(leg)!.filter(Boolean).length / n;
+          assert.ok(
+            Math.abs(on - duty) < 0.08,
+            `${asset} ${leg} ${on} ${duty}`,
+          );
+        }
+        const fell = (leg: string): number =>
+          down.get(leg)!.findIndex((d, i, all) => d && all.at(i - 1) === false);
+        const lag = (a: string, b: string): number =>
+          ((((fell(b) - fell(a)) / n) % 1) + 1) % 1;
+        for (const leg of FEET) {
+          const want =
+            footfalls(gait)[PAWS[leg]].down - footfalls(gait).pawFront.down;
+          const off = lag("legFront", leg) - (want - Math.floor(want));
+          assert.ok(
+            Math.abs(off - Math.round(off)) < 0.07,
+            `${asset} ${leg} comes down ${off} of a stride from its time`,
+          );
+        }
+      }
+    }
+  });
+
+  void test("a hop lands the hind feet ahead of the fore", () => {
+    const falls = footfalls("hop");
+    // Where a foot prints, over the height of the legs: the middle of its
+    // time down is when it is under its root, the hind a trunk behind.
+    const print = (paw: "pawFront" | "pawFrontFar" | "pawBack"): number =>
+      (falls[paw].down + falls[paw].duty / 2) * strideCovers("hop", true);
+    const build = buildOf("rabbit");
+    assert.equal(build.gait, "hop");
+    const c = STANDARD_COMPONENTS.get("Quadruped")!;
+    const a = c.anchors!(c.props.parse(build), {} as never);
+    const [front, back] = [a.paw as Vec, a.rump as Vec];
+    const tall = (a.saddle as Vec)[1] - front[1];
+    assert.ok(
+      print("pawBack") - (front[0] - back[0]) / tall > print("pawFront"),
+    );
+  });
+
+  void test("a supple back bends through its run, and a heavy one does not", async () => {
+    // How much the length of the body changes in a stride.
+    const range = async (asset: string): Promise<number> => {
+      const long = [];
+      for (let i = 0; i < 12; i += 1) {
+        const f = await drawn({ asset, pose: "run", stride: i / 12 });
+        const b = partBox(f, "body");
+        long.push(b.x1 - b.x0);
+      }
+      return Math.max(...long) / Math.min(...long) - 1;
+    };
+    const supple = await range("cheetah");
+    assert.ok(supple > 0.1, `${supple}`);
+    assert.ok((await range("horse")) < supple / 2);
+    assert.ok((await range("african_bush_elephant")) < 0.02);
+  });
+
+  void test("what an ear or an older name stands for is pointed at where it shows, and not offered", () => {
+    const c = STANDARD_COMPONENTS.get("Quadruped")!;
+    for (const [asset, key, anchor] of [
+      ["house_mouse", "legsFar", "legsFar"],
+      ["brown_rat", "legsFar", "legsFar"],
+      ["african_bush_elephant", "neck", "neck"],
+    ] as const) {
+      const s = JSON.parse(text(asset)) as Asset<SpeciesBody> & {
+        parts: readonly { key: string }[];
+      };
+      assert.ok(!s.parts.some((p) => p.key === key), `${asset} offers ${key}`);
+      const at = c.anchors!(c.props.parse(buildOf(asset)), {} as never)[anchor];
+      assert.ok(at !== undefined, `${asset} ${anchor}`);
+      const top = topAt(draw({ asset }), at);
+      const shows = key === "legsFar" ? /legFrontFar|legsFar/ : /body|neck/;
+      assert.match(top ?? "", shows, `${asset} ${key} ends on ${top}`);
+    }
+  });
+
+  void test("forelegs splay to graze and lie ahead to bow", async () => {
+    const spread = async (p: object): Promise<number> => {
+      const f = await drawn({ modeled: true, feet: "hooves", ...p });
+      const [a, b] = [partBox(f, "legFront"), partBox(f, "legFrontFar")];
+      return Math.max(a.x1, b.x1) - Math.min(a.x0, b.x0);
+    };
+    const graze = { pose: "graze" };
+    assert.ok(
+      (await spread({ ...graze, forelegs: "splayed" })) >
+        1.5 * (await spread(graze)),
+    );
+    const stands = await drawn({ asset: "hippopotamus" });
+    const bows = await drawn({ asset: "hippopotamus", pose: "bow" });
+    const foot = partBox(bows, "legFront");
+    assert.ok(Math.abs(foot.y0 - f0(stands)) < 0.03);
+    assert.ok(foot.x1 > partBox(stands, "legFront").x1, "its feet lie ahead");
+  });
+
   void test("mouth opens the jaw as wide as gape, a hippopotamus's the widest", async () => {
     const open = async (asset: string): Promise<number> => {
       // How far the jaw turns about its hinge, in degrees.
@@ -301,6 +480,9 @@ void suite("quadruped, modeled", () => {
       [{ noseColor: "pink" }, "noseColor", /give "modeled": true too/],
       [{ modeled: true, head: "pointed" }, "head", /has a round head/],
       [{ pose: "graze" }, "pose", /modeled/],
+      [{ gait: "gallop" }, "gait", /modeled/],
+      [{ runs: "rotary" }, "runs", /give "modeled": true too/],
+      [{ forelegs: "splayed" }, "forelegs", /give "modeled": true too/],
     ] as const) {
       const said = errors(draw(props));
       assert.equal(said.length, 1, JSON.stringify(props));
@@ -309,6 +491,31 @@ void suite("quadruped, modeled", () => {
     }
   });
 });
+
+function within(b: Edges, x: number, y: number): boolean {
+  return x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1;
+}
+
+/** The key of the topmost fill drawn at a point, if any. */
+function topAt(f: Frame, [x, y]: Vec): string | undefined {
+  return f.marks.findLast(
+    (m) =>
+      m.fill !== null &&
+      within(exactMarkBox(m), x, y) &&
+      markLines(m).reduce((odd, r) => {
+        for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
+          const [xi, yi, xj, yj] = [r[i]!, r[i + 1]!, r[j]!, r[j + 1]!];
+          if (
+            yi > y !== yj > y &&
+            x < ((xj - xi) * (y - yi)) / (yj - yi) + xi
+          ) {
+            odd = !odd;
+          }
+        }
+        return odd;
+      }, false),
+  )?.key;
+}
 
 /** How low the legs reach: the ground. */
 function f0(f: Frame): number {

@@ -38,19 +38,22 @@
       "ears": 0.95,
       "rise": 58,
       "tilt": 30,
-      "horns": 1
+      "horns": 1,
+      "flex": 0.2
     },
     "color": "#f1dfb8",
     "accent": "#a5592b",
     "muzzleColor": "#e2cba0",
-    "tailTip": "#3a2a20"
+    "tailTip": "#3a2a20",
+    "runs": "rotary",
+    "forelegs": "splayed"
   },
   "terms": {
     "common": ["giraffe", "northern giraffe"],
     "scientific": ["Giraffa camelopardalis"],
     "ncbitaxon": ["NCBITaxon:9894"]
   },
-  "sources": ["adw", "wikipedia"],
+  "sources": ["adw", "wikipedia", "biancardi_2012"],
   "cites": [
     {
       "source": "adw",
@@ -60,7 +63,12 @@
     {
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Giraffe",
-      "facts": "4.3 to 5.7 m tall; despite its long neck and legs, its body is relatively short; a tail with a long, dark tuft; blotches orange, chestnut, brown or nearly black, surrounded by light hair, usually white or cream; ossicones; the neck held at an angle of 50 to 60 degrees"
+      "facts": "4.3 to 5.7 m tall; despite its long neck and legs, its body is relatively short; a tail with a long, dark tuft; blotches orange, chestnut, brown or nearly black, surrounded by light hair, usually white or cream; ossicones; the neck held at an angle of 50 to 60 degrees; to reach down to drink it spreads its front legs or bends its knees"
+    },
+    {
+      "source": "biancardi_2012",
+      "url": "https://doi.org/10.1242/jeb.073031",
+      "facts": "a rotary gallop"
     }
   ],
   "checked": [

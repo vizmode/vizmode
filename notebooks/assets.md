@@ -3503,13 +3503,15 @@ A modeled head is still never `pointed`, and says so.
 | Species | Length to height, drawn | From the sources |
 | --- | --- | --- |
 | Cat | 1.95 | 1.8 to 2.0 (46 cm, 23 to 25 cm) |
-| Lion | 1.67 | 1.5 to 1.7 for a male (184 to 208 cm, 1.2 m) |
+| Lion | 1.67 | 1.5 to 1.7 for a male (184 to 208 cm, and an average height of 1.2 m, which the source does not say is the shoulder's) |
 | Cheetah | 1.47 | about 1.6 (1.1 to 1.5 m, 67 to 94 cm) |
 | Tiger | 1.82 | 1.3 to 3.5 (1.4 to 2.8 m, 0.8 to 1.1 m) |
 | Horse | 1.54 | 1.3 to 2.0 (220 to 280 cm, 142 to 163 cm) |
 | Polar bear | 1.68 | 1.3 to 1.9 for a male (200 to 250 cm, 130 to 160 cm) |
-| Red fox | 2.08 | 0.9 to 2.6 (45 to 90 cm, 35 to 50 cm) |
+| Red fox | 2.08, and 1.80 since the next entry | 0.9 to 2.6 (45 to 90 cm, 35 to 50 cm) |
 | Giraffe, its top to its shoulder | 1.59 | 1.7 (5.7 m, 3.3 m) |
+
+Every figure in the right column was read again in its page's own words, not a summary of it, on 2026-12-17. The ratios are worked from them, and which end of a range an animal is drawn at is judged.
 
 **What read wrong, and the fix.**
 
@@ -3534,6 +3536,66 @@ A query word was cut to its singular and then matched as the start of a word, so
 
 **Left out.**
 
-- A walking lion's shoulder blades, a horse's gallop with all four feet off the ground, and a rabbit's hop: a run is still the long trot it was.
+- A walking lion's shoulder blades. Gallops and hops came in the next entry.
 - Other breeds and sexes: a lioness, a polled cow, a dog that is not this tan one with hanging ears.
 - A peer of the plain body's `boxy` and `hock` is not needed: the modeled trunk and hind leg have their shapes already, and leave those two without effect.
+
+## 2026-12-17: gaits that leave the ground, and labels that are true (encyclopedia)
+
+**Why.** `run` was a long trot for every animal: no horse gathered its legs in the air, no cheetah bent its back, and a rabbit walked. Labels also missed. "Far legs" ended on a mouse's near haunch, and an elephant's neck and foreleg were pointed at through the ear that covers them.
+
+### Five fast gaits
+
+`quadruped-gaits.ts` holds them, each open to any modeled build: when each foot comes down and for how long, and how the body heaves, pitches, bends and stretches over the feet. `gait` takes one to leap out of any pose and back, a count at a time. `runs` names the one that pose `run` holds and strides in, while standing the animal still walks. `flex`, a proportion, is how far the back bends. A plain build refuses all three in words.
+
+| Gait | Feet in order, as each comes down in a stride | Down for | Flights | Who runs in it |
+| --- | --- | --- | --- | --- |
+| `gallop` | near hind 0, far hind 0.13, near fore 0.34, far fore 0.50 | 0.29 | one, gathered | horse, zebra, polar bear |
+| `rotary` | near fore 0, far fore 0.135, far hind 0.50, near hind 0.63 | 0.19 to 0.22 | two, gathered and stretched | cheetah, cat, lion, tiger, dog, wolf, fox, giraffe |
+| `bound` | both hind 0, both fore 0.66 | 0.34 | one, stretched | house mouse |
+| `hop` | near fore 0, far fore 0.09, both hind 0.48 | 0.20 fore, 0.27 hind | two, gathered and stretched | rabbit |
+| `singlefoot` | near hind 0, near fore 0.25, far hind 0.50, far fore 0.75 | 0.52 fore, 0.44 hind | none | African bush elephant |
+
+**Measured, and by whom.**
+
+- _Rotary._ The times of all four feet are those measured of cheetahs galloping straight: the fore feet down 18.8 and 20.2% of the stride and the hind 22.2 and 21.0%, the second fore foot 13.3% after the first and the second hind foot 12.8% after the first (Ichikawa and others 2018). Greyhounds are within 2% of each. The two flights are there and in Bertram and Gutmann 2009.
+- _The cheetah's back._ Its bend ranges over 0.47 ± 0.029 radians in a stride (Kamimura and others 2022), arched in the gathered flight and hollowed in the stretched one. Drawn, with `flex` 1.3, it ranges over 0.47.
+- _Gallop._ The order of the feet and the one gathered flight are Bertram and Gutmann's, and the 29% of a stride a foot is down is the mean of every transverse galloper Biancardi and Minetti 2012 studied.
+- _Who gallops which way_ is Biancardi and Minetti's: cats and the giraffe rotary; horses, zebras and the polar bear transverse; the dog, wolf and fox transverse when slow and rotary at speed, which is what a run draws.
+- _Bound._ Both feet of a pair together, down 34% of the stride, with one flight after the hind feet push off (Bellardita and Kiehn 2015). They put a fore foot 0.57 ± 0.1 of a stride after the hind foot of its side. Drawn it is 0.66, the far end of that, which leaves the one flight and no second.
+- _Hop._ The half bound's order, the hind feet landing nearly together under an arched back, is Bertram and Gutmann's.
+- _Singlefoot._ An elephant keeps one order of feet at every speed and nears an even quarter of a stride between them; its forefeet stay down longer than its hind, and its whole body is never in the air (Hutchinson and others 2006). It keeps at least one foot down at every speed (Ren and Hutchinson 2007).
+
+**Judged by looking,** no source read giving them: when the horse's feet fall between the first and the last; every time in the hop; how long the elephant's feet are down, beyond the fore being the longer; how high a foot swings; how far a stride carries the body; how the body heaves, pitches and stretches; and `flex` for every animal but the cheetah.
+
+A test draws a stride in 48 steps and counts: each foot is down in its turn and for its time, no part sinks under the ground, the flights are as many as the table says, and an elephant always has a foot on the ground. Another draws whole counts of each gait, standing, sitting and running, and finds them the same to the digit as none.
+
+A run draws in place, as a walk does, so a story moves the node: two to three times the height of the legs a stride.
+
+**What read wrong, and the fix.**
+
+- _A long hind foot dug into the ground_ as its heel rose: it rolls off its toes now, turned no farther than its height leaves room for. The polar bear's and the elephant's ankles sank the same way, and are held as high as they stand.
+- _The rabbit's and the mouse's knees went through the ground_, their legs being folded at rest. In the air the legs of a low body unfold.
+- _The far hind foot swung as high as the fore_ and ran into the near one. A hind foot skims.
+- _The dog galloped with its tail upright._ Every carried tail now streams level.
+- _The giraffe's tail left its rump_ as the trunk stretched and thinned. Its root moves in with it.
+
+### A label is true
+
+An anchor is where a label ends, so a name whose shape is covered is given an anchor where it shows: `legsFar` on the far forefoot, the skin folds on the fold, and the neck of a fan-eared build on the throat below the ear. A foreleg ends on the foot.
+
+A part kept only so that older stories' names resolve is no longer listed among a species' parts, so labeling every part does not name one thing twice. `legsFar` is not offered beside the far foreleg and far hind leg that replaced it, nor a neck under a fan ear. Both still draw, resolve and point at what they name. The test of kept versions now holds that the version after draws every part an older one listed, whether or not it offers it.
+
+### Smaller
+
+- A giraffe splays its forelegs to graze, one forward and one back, which lowers its shoulders (`forelegs: "splayed"`), and a hippopotamus bows with its forefeet laid out before it (`"ahead"`), where its chest hid them.
+- The zebra's tail tuft is a lighter charcoal, which reads on the dark background.
+- The red fox stands taller on a shorter back, 1.80 long to high, near the middle of its recorded 0.9 to 2.6.
+
+**What changed of what was there.** 720 drawings (Quadruped's 22 species and 16 kept versions as they were, and seven builds by hand, in 16 looks each) were drawn by the code before and by this: every shape, bound and message is the same to a millionth. Only anchors differ, the three above.
+
+**Left out.**
+
+- Cow, sheep, goat, pig, rhinoceros, hippopotamus, camel and rat run as they did, in a long trot or a pace: the studies read do not say how each gallops. Any of them takes `runs`.
+- Changing from a trot to a gallop, or from one lead to the other, and the slower transverse gallop of the dog, wolf and fox.
+- The older `walk` brings the feet down near hind, far fore, far hind, near fore, where an elephant, at least, walks near hind, near fore, far hind, far fore (Hutchinson and others 2006). Putting it right would redraw stories that have a walk in them.

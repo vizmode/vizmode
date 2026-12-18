@@ -2604,6 +2604,69 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "a hippopotamus's footfalls on land: it trots at every speed",
   },
+  bertram_2009: {
+    id: "bertram_2009",
+    title:
+      "Motions of the running horse and cheetah revisited: fundamental mechanics of the transverse and rotary gallop",
+    by: "Bertram and Gutmann, Journal of the Royal Society Interface 6, 2009",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC2696142/",
+    license: "facts cited",
+    note: "the order of the feet and the flights of the transverse gallop, the rotary gallop and the half bound, and how far the back bends in each",
+  },
+  ichikawa_2018: {
+    id: "ichikawa_2018",
+    title:
+      "Gait characteristics of cheetahs (Acinonyx jubatus) and greyhounds (Canis lupus familiaris) running on curves",
+    by: "Ichikawa, Matsuo, Haiya, Higurashi and Wada, Mammal Study 43, 2018",
+    url: "https://doi.org/10.3106/ms2017-0089",
+    license: "facts cited",
+    note: "when each foot of a galloping cheetah and a greyhound comes down, and how long it stays, as shares of the stride",
+  },
+  biancardi_2012: {
+    id: "biancardi_2012",
+    title:
+      "Biomechanical determinants of transverse and rotary gallop in cursorial mammals",
+    by: "Biancardi and Minetti, Journal of Experimental Biology 215, 2012",
+    url: "https://doi.org/10.1242/jeb.073031",
+    license: "facts cited",
+    note: "which mammals gallop transversely and which rotate, and how long their feet are down in each",
+  },
+  kamimura_2022: {
+    id: "kamimura_2022",
+    title:
+      "Three Characteristics of Cheetah Galloping Improve Running Performance Through Spinal Movement: A Modeling Study",
+    by: "Kamimura, Sato, Aoi, Higurashi, Wada, Tsuchiya, Sano and Matsuno, Frontiers in Bioengineering and Biotechnology 10, 2022",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9049215/",
+    license: "facts cited",
+    note: "how far a galloping cheetah's back bends, measured over eight strides",
+  },
+  hutchinson_2006: {
+    id: "hutchinson_2006",
+    title:
+      "The locomotor kinematics of Asian and African elephants: changes with speed and size",
+    by: "Hutchinson, Schwerda, Famini, Dale, Fischer and Kram, Journal of Experimental Biology 209, 2006",
+    url: "https://doi.org/10.1242/jeb.02443",
+    license: "facts cited",
+    note: "an elephant's footfalls from a walk to its fastest, never all four off the ground",
+  },
+  ren_2007: {
+    id: "ren_2007",
+    title:
+      "The three-dimensional locomotor dynamics of African (Loxodonta africana) and Asian (Elephas maximus) elephants reveal a smooth gait transition at moderate speed",
+    by: "Ren and Hutchinson, Journal of the Royal Society Interface 5, 2007",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC2705974/",
+    license: "facts cited",
+    note: "an elephant keeps at least one foot on the ground at every speed",
+  },
+  bellardita_2015: {
+    id: "bellardita_2015",
+    title:
+      "Phenotypic Characterization of Speed-Associated Gait Changes in Mice Reveals Modular Organization of Locomotor Networks",
+    by: "Bellardita and Kiehn, Current Biology 25, 2015",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4469368/",
+    license: "facts cited",
+    note: "a mouse's gaits, and the times of its feet in a bound",
+  },
   fm_raffles_pitcher_plant: {
     id: "fm_raffles_pitcher_plant",
     title:

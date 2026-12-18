@@ -37,14 +37,15 @@
       "tilt": 14
     },
     "color": "#efe9da",
-    "skin": "#2a2624"
+    "skin": "#2a2624",
+    "runs": "gallop"
   },
   "terms": {
     "common": ["polar bear", "white bear", "bear"],
     "scientific": ["Ursus maritimus"],
     "ncbitaxon": ["NCBITaxon:29073"]
   },
-  "sources": ["adw", "wikipedia"],
+  "sources": ["adw", "wikipedia", "biancardi_2012"],
   "cites": [
     {
       "source": "adw",
@@ -55,6 +56,11 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Polar_bear",
       "facts": "a narrower, flatter and smaller skull than a brown bear's, and a longer neck; the skin, including the nose and lips, black; small eyes; small ears; tail 76 to 126 mm"
+    },
+    {
+      "source": "biancardi_2012",
+      "url": "https://doi.org/10.1242/jeb.073031",
+      "facts": "a transverse gallop"
     }
   ],
   "checked": [

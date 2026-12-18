@@ -331,6 +331,14 @@ Taught on two new pages, figures/hoofed and figures/pinnipeds. The manual did no
 - On hooves and heavy feet, `sit` lies on folded legs.
 - A test holds every species' asset to its spec, to the byte. A plural in an asset search meets its own word only.
 
+**Gaits that leave the ground, 2026-12-17** (#240 encyclopedia; notebooks/assets.md). A modeled Quadruped runs as its species does.
+- `gait` takes five fast gaits, their footfalls read from studies: gallop, rotary, bound, hop and singlefoot. Each count leaps out of a pose and back to rest. `runs` names the one pose "run" strides in, and `flex` how far the back bends.
+- Fourteen species have a gait of their own. The horse gathers once in the air, the cheetah twice with its back bending, the rabbit hops, the mouse bounds, and the elephant always has a foot down.
+- A part kept for older stories' names points at what it names and is not listed beside the parts that replaced it.
+- `forelegs` splays a grazing giraffe's and lays a bowing hippopotamus's ahead.
+
+The other eight species still run in the long trot or pace they had.
+
 **Monotreme, 2026-12-17** (#240 encyclopedia; notebooks/assets.md). A new plan draws a platypus or an echidna, the mammals that lay eggs, low on short sprawled legs, from the side or above. Both feel for prey with electroreceptors in the skin of the snout.
 
 - The platypus's bill is broad, flat and soft, its electroreceptors in rows from front to back. Its eyes and ears lie in a groove behind it.

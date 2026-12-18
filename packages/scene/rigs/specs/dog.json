@@ -32,19 +32,21 @@
       "ears": 1.05,
       "rise": 58,
       "tilt": 6,
-      "carriage": 78
+      "carriage": 78,
+      "flex": 0.85
     },
     "color": "tan",
     "accent": "tan",
     "muzzleColor": "#f0dcc0",
-    "belly": "#eed3ae"
+    "belly": "#eed3ae",
+    "runs": "rotary"
   },
   "terms": {
     "common": ["dog", "domestic dog"],
     "scientific": ["Canis lupus familiaris"],
     "ncbitaxon": ["NCBITaxon:9615"]
   },
-  "sources": ["adw", "wikipedia"],
+  "sources": ["adw", "wikipedia", "ichikawa_2018", "biancardi_2012"],
   "cites": [
     {
       "source": "adw",
@@ -55,6 +57,16 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Dog",
       "facts": "coats from black through white, tan among the commonest; ears erect or drooping"
+    },
+    {
+      "source": "ichikawa_2018",
+      "url": "https://doi.org/10.3106/ms2017-0089",
+      "facts": "a greyhound at speed gallops rotary, a foot down for 19 to 20% of the stride, with a gathered and an extended flight"
+    },
+    {
+      "source": "biancardi_2012",
+      "url": "https://doi.org/10.1242/jeb.073031",
+      "facts": "dogs gallop transversely at slow speed and rotary at high"
     }
   ],
   "checked": [

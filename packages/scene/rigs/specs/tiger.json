@@ -38,20 +38,22 @@
       "eyes": 0.8,
       "rise": 40,
       "tilt": 10,
-      "carriage": 12
+      "carriage": 12,
+      "flex": 0.85
     },
     "color": "#d9772a",
     "accent": "#1d1612",
     "belly": "#f3ece0",
     "muzzleColor": "#f3ece0",
-    "tailTip": "#1d1612"
+    "tailTip": "#1d1612",
+    "runs": "rotary"
   },
   "terms": {
     "common": ["tiger"],
     "scientific": ["Panthera tigris"],
     "ncbitaxon": ["NCBITaxon:9694"]
   },
-  "sources": ["adw", "wikipedia"],
+  "sources": ["adw", "wikipedia", "biancardi_2012"],
   "cites": [
     {
       "source": "adw",
@@ -62,6 +64,11 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Tiger",
       "facts": "a muscular body, shortened legs, strong forelimbs, a large head and a tail about half the length of the rest of its body; orange colouration; stripes mostly vertical; tail stripes are thick bands and a black tip"
+    },
+    {
+      "source": "biancardi_2012",
+      "url": "https://doi.org/10.1242/jeb.073031",
+      "facts": "a rotary gallop, as every cat studied"
     }
   ],
   "checked": [

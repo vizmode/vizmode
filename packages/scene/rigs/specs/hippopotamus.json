@@ -41,7 +41,8 @@
     },
     "color": "#85757b",
     "skin": "#c98f8d",
-    "muzzleColor": "#957e81"
+    "muzzleColor": "#957e81",
+    "forelegs": "ahead"
   },
   "terms": {
     "common": [

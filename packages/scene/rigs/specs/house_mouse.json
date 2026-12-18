@@ -43,19 +43,25 @@
     },
     "color": "#8f867c",
     "belly": "#cfc7bd",
-    "accent": "#8f867c"
+    "accent": "#8f867c",
+    "runs": "bound"
   },
   "terms": {
     "common": ["house mouse", "mouse"],
     "scientific": ["Mus musculus"],
     "ncbitaxon": ["NCBITaxon:10090"]
   },
-  "sources": ["adw"],
+  "sources": ["adw", "bellardita_2015"],
   "cites": [
     {
       "source": "adw",
       "url": "https://animaldiversity.org/accounts/Mus_musculus/",
       "facts": "head and body 65 to 95 mm, tail 60 to 105 mm, about as long, nearly bare and ringed with scales; fur light brown to black, belly white or buff; 12 to 30 g; the build of the retired Rodent's mouse"
+    },
+    {
+      "source": "bellardita_2015",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4469368/",
+      "facts": "at its fastest it bounds, both hind feet together and both forefeet together, a foot down for about 34% of the stride, with one flight after the hind feet push off"
     }
   ],
   "checked": [

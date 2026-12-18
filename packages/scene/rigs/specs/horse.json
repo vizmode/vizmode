@@ -34,19 +34,21 @@
       "profile": -0.05,
       "ears": 0.75,
       "rise": 52,
-      "tilt": 38
+      "tilt": 38,
+      "flex": 0.6
     },
     "color": "#8a4a24",
     "accent": "#33251d",
     "socks": "#33251d",
-    "muzzleColor": "#5a3220"
+    "muzzleColor": "#5a3220",
+    "runs": "gallop"
   },
   "terms": {
     "common": ["horse", "domestic horse"],
     "scientific": ["Equus caballus"],
     "ncbitaxon": ["NCBITaxon:9796"]
   },
-  "sources": ["adw", "wikipedia"],
+  "sources": ["adw", "wikipedia", "bertram_2009", "biancardi_2012"],
   "cites": [
     {
       "source": "adw",
@@ -62,6 +64,16 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Horse",
       "facts": "a long head carried on a long, heavy neck; single-toed hooves; the hock of the hind leg"
+    },
+    {
+      "source": "bertram_2009",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2696142/",
+      "facts": "a transverse gallop, the near hind foot, the far hind, the near fore and the far fore, then a flight with the legs gathered; the back bends little, mostly at the loins"
+    },
+    {
+      "source": "biancardi_2012",
+      "url": "https://doi.org/10.1242/jeb.073031",
+      "facts": "a transverse gallop, as every horse, ass and zebra studied, a foot down for about 29% of the stride"
     }
   ],
   "checked": [

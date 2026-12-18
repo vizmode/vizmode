@@ -87,6 +87,13 @@ export const TEETH = ["canines", "incisors"] as const;
  */
 export const PUPILS = ["round", "bar", "slit"] as const;
 
+/**
+ * Where the forelegs go as the front comes down: folded under it to
+ * kneel; out ahead along the ground, where a body too deep for its legs
+ * would hide them; or splayed, to bring down a head its neck cannot.
+ */
+export const FORELEGS = ["folded", "ahead", "splayed"] as const;
+
 /** What a modeled build adds to a plain one, resolved. */
 export interface Modeled {
   readonly muzzleEnd: (typeof MUZZLE_ENDS)[number];
@@ -133,6 +140,8 @@ export interface Modeled {
   readonly carriage: number;
   /** How far the jaw is open, in degrees. */
   readonly open: number;
+  /** How the forelegs come down; folded, or for paws ahead, unless given. */
+  readonly forelegs?: (typeof FORELEGS)[number];
 }
 
 /** What of a Quadruped's build the modeled body reads. */
@@ -192,10 +201,17 @@ export interface ModeledRig {
     readonly rx: number;
     readonly ry: number;
     readonly tilt: number;
+    /**
+     * How far the back bends, in radians from its middle to each end:
+     * above 0 arched, below 0 hollowed; straight unless given.
+     */
+    readonly bend?: number;
   };
   /** A fore and a hind leg's length from its root to the foot, standing. */
   readonly fore: number;
   readonly hind: number;
+  /** Under way in a fast gait, its feet swinging clear of the ground. */
+  readonly airborne?: boolean;
   /** How far the fore and hind legs are folded under, lying or sitting. */
   readonly foldFore: number;
   readonly foldHind: number;
@@ -207,8 +223,34 @@ export interface ModeledRig {
 
 /** A point of the trunk, in shares of its half length and half depth. */
 function onTrunk(r: ModeledRig, x: number, y: number): Vec {
-  const { mid, rx, ry, tilt } = r.trunk;
-  return add(mid, turn([x * rx, y * ry], tilt));
+  return trunkPoint(r.trunk, x, y);
+}
+
+/** The same, of the trunk alone: bent, its middle line is an arc. */
+export function trunkPoint(
+  trunk: ModeledRig["trunk"],
+  x: number,
+  y: number,
+): Vec {
+  const { mid, rx, ry, tilt, bend = 0 } = trunk;
+  if (bend === 0) {
+    return add(mid, turn([x * rx, y * ry], tilt));
+  }
+  const a = bend * x;
+  const [s, c] = [libm.sin(a), libm.cos(a)];
+  return add(
+    mid,
+    turn(
+      [(rx * s) / bend + y * ry * s, (-rx * (1 - c)) / bend + y * ry * c],
+      tilt,
+    ),
+  );
+}
+
+/** How the trunk tilts at a share of its half length, in degrees. */
+export function trunkTilt(trunk: ModeledRig["trunk"], x: number): number {
+  const { tilt, bend = 0 } = trunk;
+  return bend === 0 ? tilt : tilt - (bend * x * 180) / Math.PI;
 }
 
 /** The top of the back, from the tail to the shoulders, in trunk shares. */
@@ -1965,6 +2007,26 @@ function toeReach(b: ModeledBuild, near: number): number {
       : 0.13 * w;
 }
 
+/**
+ * A foot's turn, toes down less than 0, held to what its height over the
+ * ground leaves room for: it rolls off its toes as it leaves.
+ */
+function rolled(
+  b: ModeledBuild,
+  r: ModeledRig,
+  paw: { at: Vec; home: Vec },
+  near: number,
+  long: number,
+  turned: number,
+): number {
+  if (r.airborne !== true || turned >= 0) {
+    return turned;
+  }
+  const toe = 1.3 * long * toeReach(b, near);
+  const room = clamp((paw.at[1] - paw.home[1]) / toe);
+  return Math.max(turned, (-libm.asin(room) * 180) / Math.PI);
+}
+
 /** How far above its foot a lower leg of radius `near` ends. */
 function ankleOf(near: number): number {
   return Math.max(0.05, near - 0.055);
@@ -1997,21 +2059,36 @@ function foreleg(
   const down = r.foldFore > 0;
   // Stretched out along the ground, as a lying cat's, or a dog's in its
   // bow, the forearm lies on it.
-  const flat = !down && root[1] - r.ground < 0.5 * r.fore;
+  const laid = b.modeled.forelegs === "ahead" ? 1 : 0.5;
+  const flat =
+    !down && r.airborne !== true && root[1] - r.ground < laid * r.fore;
   const leg = flat
-    ? { joint: above(r, bones.joint, knee), end: bones.end }
+    ? {
+        joint: above(r, bones.joint, knee),
+        // Laid ahead, the foot is on the ground however deep the chest is.
+        end: b.modeled.forelegs === "ahead" ? paw.at : bones.end,
+      }
     : down
       ? {
           joint: above(r, bones.joint, knee),
           end: above(r, bones.end, toeReach(b, near) * r.foldFore),
         }
-      : bones;
+      : r.airborne === true
+        ? { joint: above(r, bones.joint, knee), end: bones.end }
+        : bones;
   const lift = clamp((paw.at[1] - paw.home[1]) / (0.1 * r.fore + 0.02));
   const turned = angleTo(leg.joint, leg.end) + 90;
   // A thick leg's end is round, and stops short of the ground it would
   // swell into.
-  const ankle = lerpVec(leg.joint, leg.end, 1 - ankleOf(near) / lower);
-  const top = add(root, turn([0.02, 0.3 * r.trunk.ry], r.trunk.tilt));
+  const end = lerpVec(leg.joint, leg.end, 1 - ankleOf(near) / lower);
+  const ankle =
+    r.airborne === true
+      ? above(r, end, Math.min(near, paw.home[1] - r.ground + ankleOf(near)))
+      : end;
+  const top = add(
+    root,
+    turn([0.02, 0.3 * r.trunk.ry], trunkTilt(r.trunk, 0.6)),
+  );
   const shoulderBy = (o: number): P.Path =>
     capsule(
       top,
@@ -2059,7 +2136,7 @@ function foreleg(
       b,
       key,
       leg.end,
-      turned * Math.max(r.foldFore, 0.75 * lift),
+      rolled(b, r, paw, near, 1, turned * Math.max(r.foldFore, 0.75 * lift)),
       near,
       t.sock ?? t.fur,
       hoof,
@@ -2101,7 +2178,13 @@ function hindleg(
     paw.at[0] - short * libm.cos((a * Math.PI) / 180),
     paw.at[1] - short * libm.sin((a * Math.PI) / 180),
   ];
-  const ankle = foldedUnder ? above(r, end, near) : end;
+  // As far off the ground as it stands, however the leg leans.
+  const stood = paw.home[1] - r.ground + short * libm.sin((80 * Math.PI) / 180);
+  const ankle = foldedUnder
+    ? above(r, end, near)
+    : r.airborne === true
+      ? above(r, end, Math.min(near, stood))
+      : end;
   const heel: Vec = [
     paw.at[0] - cannon * libm.cos((a * Math.PI) / 180),
     paw.at[1] - cannon * libm.sin((a * Math.PI) / 180),
@@ -2119,8 +2202,13 @@ function hindleg(
         joint: above(r, bones.joint, stifle + 0.02),
         end: above(r, bones.end, hockR),
       }
-    : bones;
-  const top = add(root, turn([0.0, 0.26 * r.trunk.ry], r.trunk.tilt));
+    : r.airborne === true
+      ? { joint: above(r, bones.joint, stifle + 0.02), end: bones.end }
+      : bones;
+  const top = add(
+    root,
+    turn([0.0, 0.26 * r.trunk.ry], trunkTilt(r.trunk, -0.6)),
+  );
   const wide = Math.sqrt(b.limbs);
   const haunchBy = (o: number): P.Path =>
     capsule(
@@ -2182,7 +2270,14 @@ function hindleg(
       b,
       key,
       paw.at,
-      lerp((standing + 80) * up, 3, r.foldHind),
+      rolled(
+        b,
+        r,
+        paw,
+        near,
+        b.modeled.low ? 1.75 : 1,
+        lerp((standing + 80) * up, 3, r.foldHind),
+      ),
       near,
       t.sock ?? t.fur,
       hoof,
@@ -2298,20 +2393,37 @@ export function drawModeled(
     );
   }
   const inside: Element[] = [];
-  const { mid, rx, ry, tilt } = r.trunk;
+  const { mid, rx, ry, tilt, bend = 0 } = r.trunk;
   const body: TrunkFrame = { on: (x, y) => onTrunk(r, x, y), rx, ry, tilt };
   if (marked) {
     inside.push(group({ key: "marks" }, bodyMarks(b, body)));
   }
   if (b.belly !== null) {
+    const fill = tonesOf(b.belly).base;
     inside.push(
-      ellipse(rx * 0.86, ry * 0.46, {
-        key: "underside",
-        at: add(mid, turn([-0.02 * rx, -(0.98 + m.belly) * ry], tilt)),
-        rotate: tilt,
-        fill: tonesOf(b.belly).base,
-        stroke: null,
-      }),
+      bend === 0
+        ? ellipse(rx * 0.86, ry * 0.46, {
+            key: "underside",
+            at: add(mid, turn([-0.02 * rx, -(0.98 + m.belly) * ry], tilt)),
+            rotate: tilt,
+            fill,
+            stroke: null,
+          })
+        : // The same, following the bend of the back.
+          path(
+            P.smooth(
+              Array.from({ length: 16 }, (_, i): Vec => {
+                const a = (2 * Math.PI * i) / 16;
+                return onTrunk(
+                  r,
+                  -0.02 + 0.86 * libm.cos(a),
+                  -(0.98 + m.belly) + 0.46 * libm.sin(a),
+                );
+              }),
+              true,
+            ),
+            { key: "underside", fill, stroke: null },
+          ),
     );
   }
   if (b.markings === "dorsal") {
@@ -2635,7 +2747,22 @@ export function modeledAnchors(
       f.c + 0.3 * f.m,
     ]),
     lowerJaw: jaw,
-    neck: neck[Math.round(0.72 * (neck.length - 1))]!,
+    neck:
+      b.ears === "fan"
+        ? // Under a fan ear only the throat shows, where it meets the chest.
+          onTrunk(r, 0.945, -0.57)
+        : neck[Math.round(0.72 * (neck.length - 1))]!,
+    // On the crease before the haunch, which no ear hangs over.
+    ...(m.folds ? { folds: onTrunk(r, -0.215, -0.34) } : {}),
+    // The toes of the far forefoot, ahead of the near one.
+    ...(m.low
+      ? {
+          legsFar: add(r.paws.pawFrontFar!.at, [
+            toeReach(b, shankOf(b)) * 0.8,
+            0,
+          ]),
+        }
+      : {}),
     // Where a rider sits: behind the withers, or on a hump.
     saddle:
       m.humps === 1

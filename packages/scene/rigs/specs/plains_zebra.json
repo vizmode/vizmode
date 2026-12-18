@@ -35,18 +35,21 @@
       "profile": 0,
       "ears": 0.95,
       "rise": 50,
-      "tilt": 36
+      "tilt": 36,
+      "flex": 0.6
     },
     "color": "#f3f0ea",
     "accent": "#1c1c1c",
-    "muzzleColor": "#2b2725"
+    "muzzleColor": "#2b2725",
+    "runs": "gallop",
+    "tailTip": "#5a5350"
   },
   "terms": {
     "common": ["plains zebra", "common zebra", "zebra"],
     "scientific": ["Equus quagga"],
     "ncbitaxon": ["NCBITaxon:89248"]
   },
-  "sources": ["adw", "wikipedia"],
+  "sources": ["adw", "wikipedia", "biancardi_2012"],
   "cites": [
     {
       "source": "adw",
@@ -57,6 +60,11 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Plains_zebra",
       "facts": "127 to 140 cm tall; stocky with relatively short legs; upright ears with rounded tips; an erect mane along the neck and a tuft of hair at the end of the tail; broad stripes, vertical on the fore part of the body, tending toward the horizontal on the hindquarters"
+    },
+    {
+      "source": "biancardi_2012",
+      "url": "https://doi.org/10.1242/jeb.073031",
+      "facts": "a transverse gallop, as every horse, ass and zebra studied"
     }
   ],
   "checked": [

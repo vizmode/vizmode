@@ -13,8 +13,8 @@
     "iris": "#c58b34",
     "gape": 32,
     "proportions": {
-      "height": 0.84,
-      "length": 1.08,
+      "height": 1.0,
+      "length": 0.95,
       "girth": 0.8,
       "neck": 0.8,
       "neckWidth": 0.9,
@@ -33,21 +33,23 @@
       "ears": 1.2,
       "rise": 48,
       "tilt": 12,
-      "carriage": 22
+      "carriage": 22,
+      "flex": 0.9
     },
     "color": "#c8622a",
     "belly": "#f2ece2",
     "accent": "#2b211d",
     "muzzleColor": "#f2ece2",
     "socks": "#2b211d",
-    "tailTip": "#efe7da"
+    "tailTip": "#efe7da",
+    "runs": "rotary"
   },
   "terms": {
     "common": ["red fox", "fox"],
     "scientific": ["Vulpes vulpes"],
     "ncbitaxon": ["NCBITaxon:9627"]
   },
-  "sources": ["adw", "wikipedia"],
+  "sources": ["adw", "wikipedia", "biancardi_2012"],
   "cites": [
     {
       "source": "adw",
@@ -58,6 +60,11 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Red_fox",
       "facts": "a pointed muzzle, large erect pointed ears, a long bushy tail; slenderer and shorter-legged than a dog of its length"
+    },
+    {
+      "source": "biancardi_2012",
+      "url": "https://doi.org/10.1242/jeb.073031",
+      "facts": "a rotary gallop at high speed, a transverse one at low"
     }
   ],
   "checked": [
