@@ -40,6 +40,18 @@ import {
 } from "./draw.ts";
 import type { Vec } from "./geometry.ts";
 import { ribbon } from "./growth.ts";
+import type { TrunkFrame } from "./quadruped-coat.ts";
+import {
+  bent,
+  bodyMarks,
+  crestMane,
+  faceMarks,
+  limbMarks,
+  markedAllOver,
+  neckMarks,
+  ruffMane,
+  uprightMane,
+} from "./quadruped-coat.ts";
 import { clamp, cycle, lerp, smoothstep } from "./kit.ts";
 import * as P from "./path.ts";
 import { capsule, dense, tube, woolly } from "./limb.ts";
@@ -51,6 +63,7 @@ const MOUTH = "#6d2f33";
 const TONGUE = "#d9737f";
 const SCLERA = "#fbfaf7";
 const HORN = "#b9a98a";
+const NOSE = "#2a201c";
 const IVORY = "#efe6cf";
 const HOOF = "#3b302a";
 
@@ -61,9 +74,18 @@ export const MUZZLE_ENDS = [
   "square",
   "split",
   "broad",
+  "pad",
 ] as const;
-/** A pupil: round, or a level bar, as a goat's or a sheep's. */
-export const PUPILS = ["round", "bar"] as const;
+/**
+ * The teeth that show in a pad muzzle's open mouth: the long canines of
+ * a hunter, or the front pair of a gnawer, which has no canines.
+ */
+export const TEETH = ["canines", "incisors"] as const;
+/**
+ * A pupil: round, a level bar, as a goat's or a sheep's, or an upright
+ * slit, as a cat's or a fox's.
+ */
+export const PUPILS = ["round", "bar", "slit"] as const;
 
 /** What a modeled build adds to a plain one, resolved. */
 export interface Modeled {
@@ -101,6 +123,14 @@ export interface Modeled {
   /** Degrees the neck rises above level, and the face tips below it. */
   readonly rise: number;
   readonly tilt: number;
+  /** Short legs tucked under it, its far ones drawn as one part. */
+  readonly low: boolean;
+  /** The color of a pad nose; null for near black. */
+  readonly nose: string | null;
+  /** The teeth a pad muzzle shows as its mouth opens. */
+  readonly teeth: (typeof TEETH)[number];
+  /** Degrees a furred tail is carried above hanging. */
+  readonly carriage: number;
   /** How far the jaw is open, in degrees. */
   readonly open: number;
 }
@@ -112,8 +142,12 @@ export interface ModeledBuild {
   readonly horns: string;
   readonly feet: string;
   readonly mane: string;
+  /** A trunk in place of the muzzle, and tusks: beside it, or in the jaw. */
+  readonly trunk?: boolean;
   readonly tusks?: boolean;
   readonly tears?: boolean;
+  readonly tail?: string;
+  readonly tailTip?: string;
   readonly whiskers: boolean;
   readonly udder: boolean;
   readonly neckWidth: number;
@@ -167,20 +201,6 @@ export interface ModeledRig {
   readonly foldHind: number;
   /** Each foot, and where it stands when it is not stepping. */
   readonly paws: Readonly<Record<string, { at: Vec; home: Vec }>>;
-}
-
-// ----- Shapes ---------------------------------------------------------------
-
-/** Points along a quadratic Bézier. */
-function bent(a: Vec, c: Vec, z: Vec, n = 12): Vec[] {
-  return Array.from({ length: n + 1 }, (_, i) => {
-    const t = i / n;
-    const s = 1 - t;
-    return [
-      s * s * a[0] + 2 * s * t * c[0] + t * t * z[0],
-      s * s * a[1] + 2 * s * t * c[1] + t * t * z[1],
-    ] as Vec;
-  });
 }
 
 // ----- The trunk and neck ---------------------------------------------------
@@ -286,7 +306,8 @@ interface Face {
 function faceOf(b: ModeledBuild): Face {
   const high = b.modeled.muzzleEnd === "broad";
   return {
-    F: 0.14 + 0.5 * b.snout,
+    // Under a trunk the face is short, and "snout" is the trunk's.
+    F: b.trunk === true ? 0.36 : 0.14 + 0.5 * b.snout,
     c: high ? -0.04 : -0.07,
     m: 0.14 * b.muzzle,
     J: b.jaw,
@@ -314,6 +335,21 @@ function lipAt(f: Face, x: number): number {
 /** The skull and upper jaw, the mouth's line its lower edge. */
 function skullPoints(b: ModeledBuild, f: Face): Vec[] {
   const { F, c, m, J } = f;
+  if (b.trunk === true) {
+    // A high domed skull, its brow running down into the trunk.
+    return [
+      [-0.31, -0.02],
+      [-0.29, 0.2],
+      [-0.13, 0.35],
+      [0.07, 0.35],
+      [0.22, 0.22],
+      [0.33, 0.06],
+      [0.4, -0.12],
+      [0.3, -0.22],
+      [0.12, -0.2],
+      [-0.14, -0.2 - 0.08 * J],
+    ];
+  }
   const end = b.modeled.muzzleEnd;
   const top = (x: number): Vec => [x, noseAt(b, f, x)];
   const tip: Vec[] =
@@ -347,12 +383,20 @@ function skullPoints(b: ModeledBuild, f: Face): Vec[] {
                 [F + 0.07, c - 0.62 * m],
                 [F - 0.04, c - 0.74 * m],
               ]
-            : [
-                [F - 0.03, c + 0.94 * m],
-                [F + 0.05, c + 0.42 * m],
-                [F + 0.06, c - 0.1 * m],
-                [F + 0.02, c - 0.42 * m],
-              ];
+            : end === "pad"
+              ? [
+                  [F - 0.05, c + 0.98 * m],
+                  [F + 0.04, c + 0.86 * m],
+                  [F + 0.065, c + 0.4 * m],
+                  [F + 0.05, c - 0.2 * m],
+                  [F + 0.005, c - 0.56 * m],
+                ]
+              : [
+                  [F - 0.03, c + 0.94 * m],
+                  [F + 0.05, c + 0.42 * m],
+                  [F + 0.06, c - 0.1 * m],
+                  [F + 0.02, c - 0.42 * m],
+                ];
   return [
     [-0.29, 0.02],
     [-0.23, 0.2],
@@ -374,6 +418,19 @@ const HINGE: Vec = [-0.06, -0.08];
 /** The lower jaw, shut, its upper edge the mouth's line. */
 function jawPoints(b: ModeledBuild, f: Face): Vec[] {
   const { F, c, m, J } = f;
+  if (b.trunk === true) {
+    // Short and pointed, hanging behind the trunk.
+    return [
+      [-0.16, -0.06],
+      [0.1, -0.12],
+      [0.24, -0.2],
+      [0.31, -0.34],
+      [0.24, -0.4],
+      [0.1, -0.34],
+      [-0.04, -0.25 - 0.06 * J],
+      [-0.18, -0.14],
+    ];
+  }
   const end = b.modeled.muzzleEnd;
   // The lower lip stops short of the upper one; a camel's hangs.
   const L = end === "disc" ? F - 0.1 : end === "split" ? F + 0.02 : F - 0.01;
@@ -468,10 +525,20 @@ function drawEye(
       );
     }
     const bar = m.pupil === "bar";
+    const slit = m.pupil === "slit";
     parts.push(
       ellipse(
-        (bar ? 0.042 : m.iris === null ? 0.054 : 0.034) * s,
-        (bar ? 0.017 : m.iris === null ? 0.054 : 0.034) * s * tall,
+        // A slit opens round as the animal is alert or afraid.
+        (bar
+          ? 0.042
+          : slit
+            ? lerp(0.014, 0.034, Math.max(r.al, r.u))
+            : m.iris === null
+              ? 0.054
+              : 0.034) * s,
+        (bar ? 0.017 : slit ? 0.05 : m.iris === null ? 0.054 : 0.034) *
+          s *
+          tall,
         {
           key: "ball",
           at: [away, 0],
@@ -529,7 +596,7 @@ function drawEye(
 
 /** Whether horns stand where ears would, which then point out under them. */
 function underHorns(b: ModeledBuild): boolean {
-  return b.horns === "spiral" || b.horns === "scimitar";
+  return ["spiral", "scimitar", "short", "curved"].includes(b.horns);
 }
 
 /** An ear's root in the figure's frame, and the way it points from upright. */
@@ -554,11 +621,14 @@ function earPlace(
   const angle =
     b.ears === "floppy"
       ? -(168 - (far ? 14 : 0)) + 12 * r.al - 0.2 * r.earsBack + 0.4 * h.look
-      : (far ? -4 : 14) +
-        (under ? 44 : 0) +
-        (under ? 0.4 : 0.8) * r.earsBack +
-        (b.ears === "round" ? 4 : 0) +
-        h.look;
+      : b.ears === "long"
+        ? // Tall ears lean back over the neck, the far one ahead of it.
+          (far ? 2 : 16) + 0.7 * r.earsBack + 0.6 * h.look
+        : (far ? -4 : 14) +
+          (under ? (b.horns === "short" ? 58 : 44) : 0) +
+          (under ? 0.4 : 0.8) * r.earsBack +
+          (b.ears === "round" ? 4 : 0) +
+          h.look;
   return { at: headPoint(h, root), angle };
 }
 
@@ -576,32 +646,64 @@ function drawEar(
   const e = 0.34 * h.k * b.ear * (far ? 0.92 : 1);
   const hangs = b.ears === "floppy";
   const round = b.ears === "round";
-  const shape: Vec[] = round
-    ? [
-        [-0.14, 0],
-        [-0.36, 0.42],
-        [-0.28, 0.86],
-        [0.04, 1],
-        [0.32, 0.78],
-        [0.34, 0.36],
-        [0.13, 0],
-      ]
-    : [
-        [-0.15, 0],
-        [-0.27, 0.36],
-        [-0.17, 0.76],
-        [0.02, 1.02],
-        [0.2, 0.72],
-        [0.27, 0.34],
-        [0.14, 0],
-      ];
+  if (b.ears === "fan") {
+    return fanEar(b, r, h, key, fur);
+  }
+  const shape: Vec[] =
+    b.ears === "long"
+      ? [
+          [-0.12, 0],
+          [-0.21, 0.5],
+          [-0.2, 1.2],
+          [-0.02, 1.82],
+          [0.16, 1.25],
+          [0.2, 0.55],
+          [0.12, 0],
+        ]
+      : b.modeled.muzzleEnd === "pad" && !round && !hangs
+        ? // A hunter's: an upright triangle, broad at the base.
+          [
+            [-0.26, 0],
+            [-0.24, 0.34],
+            [-0.06, 0.9],
+            [0.02, 0.95],
+            [0.18, 0.5],
+            [0.25, 0],
+          ]
+        : round
+          ? [
+              [-0.14, 0],
+              [-0.36, 0.42],
+              [-0.28, 0.86],
+              [0.04, 1],
+              [0.32, 0.78],
+              [0.34, 0.36],
+              [0.13, 0],
+            ]
+          : [
+              [-0.15, 0],
+              [-0.27, 0.36],
+              [-0.17, 0.76],
+              [0.02, 1.02],
+              [0.2, 0.72],
+              [0.27, 0.34],
+              [0.14, 0],
+            ];
   const pts = shape.map(([x, y]): Vec => [x * e, y * e]);
   const { at, angle } = earPlace(b, r, h, f, far);
   const tone = tonesOf(fur);
   return group({ key, at, rotate: angle }, [
     path(P.smooth(pts, true), {
       key: "outer",
-      ...filled(far || hangs || round ? tone.shade : tone.base),
+      ...filled(
+        far || hangs
+          ? tone.shade
+          : round && b.modeled.muzzleEnd === "pad"
+            ? mix(tone.base, tone.shade, 0.55)
+            : round
+              ? tone.shade
+              : tone.base,
+      ),
     }),
     ...(far || hangs
       ? []
@@ -622,6 +724,190 @@ function drawEar(
           ),
         ]),
   ]);
+}
+
+/**
+ * A great flap of an ear over the neck and shoulder, as an elephant's:
+ * its front edge behind the eye, its top folded over, coming to a point
+ * below; pressed back when afraid, held out wider when alert. Of the far
+ * one, what shows past the brow when it is held out.
+ */
+function fanEar(
+  b: ModeledBuild,
+  r: ModeledRig,
+  h: HeadFrame,
+  key: "ear" | "earFar",
+  fur: string,
+): Element {
+  const far = key === "earFar";
+  const filled = painted(b.outline);
+  const e = h.k * b.ear;
+  const tone = tonesOf(fur);
+  const wide = 1 + 0.16 * r.al - 0.14 * r.u;
+  const shape: Vec[] = [
+    [0.06, 0.04],
+    [-0.1, 0.17],
+    [-0.4, 0.2],
+    [-0.72, 0.04],
+    [-0.86, -0.28],
+    [-0.76, -0.62],
+    [-0.52, -0.94],
+    [-0.36, -1.12],
+    [-0.22, -0.98],
+    [-0.12, -0.62],
+    [0.04, -0.26],
+  ];
+  const at = headPoint(h, far ? [0.14, 0.2] : [-0.06, 0.16]);
+  // It hangs, however far the face is tipped.
+  const rotate = 0.3 * h.look - 0.14 * r.earsBack;
+  // What reaches the ground lies along it.
+  const lain = (v: Vec): Vec => {
+    const p = add(at, turn(v, rotate));
+    const under = Math.max(0, r.ground + 0.02 - p[1]);
+    return under === 0
+      ? v
+      : turn([p[0] - 0.4 * under - at[0], p[1] + under - at[1]], -rotate);
+  };
+  const pts = shape.map(([x, y]): Vec => [x * e * wide, y * e]);
+  if (far) {
+    return group({ key, at, rotate: -12 - rotate }, [
+      path(
+        P.smooth(
+          pts.map(([x, y]): Vec => [-0.5 * r.al * x, 0.8 * y]),
+          true,
+        ),
+        { key: "outer", ...filled(tone.shade) },
+      ),
+    ]);
+  }
+  return group({ key, at, rotate }, [
+    path(P.smooth(pts.map(lain), true), {
+      key: "outer",
+      ...filled(tone.shade),
+    }),
+    path(
+      P.smooth(
+        pts.map((v): Vec => {
+          const [x, y] = lain(v);
+          return [0.86 * x - 0.03 * e, 0.87 * y - 0.02 * e];
+        }),
+        true,
+      ),
+      { key: "inner", fill: mix(tone.shade, tone.base, 0.55), stroke: null },
+    ),
+    // The fold along its top, and veins running down it.
+    curve(
+      [
+        [-0.08 * e * wide, 0.08 * e],
+        [-0.4 * e * wide, 0.1 * e],
+        [-0.68 * e * wide, -0.04 * e],
+      ],
+      { key: "fold", color: tone.lit, width: 0.035 * e },
+    ),
+  ]);
+}
+
+/** A trunk's middle line from the brow to its tip. */
+function trunkLine(b: ModeledBuild, r: ModeledRig, h: HeadFrame): Vec[] {
+  const k = h.k;
+  const from = headPoint(h, [0.14, 0.04]);
+  const root = headPoint(h, [0.3, -0.12]);
+  // At 1 its tip hangs a little above the ground.
+  const drop = Math.max(0.2 * k, (h.at[1] - r.ground) * 0.9 * b.snout - 0.08);
+  const fall = Math.max(0.1, drop - (h.at[1] - root[1]));
+  const swing = 58 * r.al - 24 * r.u + 6 * r.twitch;
+  const floor = r.ground + 0.07 * k;
+  const hang = (
+    [
+      [0.1, 0.22],
+      [0.12, 0.5],
+      [0.08, 0.78],
+      [0.16, 0.98],
+    ] as const
+  ).map(([x, y], i): Vec => {
+    // Alert, it curls up at the end as it reaches forward.
+    const v = add(root, turn([x * k, -y * fall], swing * (0.7 + 0.2 * i)));
+    const under = Math.max(0, floor - v[1]);
+    return [v[0] + 1.2 * under, v[1] + under];
+  });
+  return alongCurve([from, root, ...hang]);
+}
+
+/** Points along a smooth curve through a few. */
+function alongCurve(pts: readonly Vec[]): Vec[] {
+  return [...dense(pts, 6).slice(0, (pts.length - 1) * 6), pts.at(-1)!];
+}
+
+/** A trunk over the face, and the tusks that stand beside its root. */
+function trunkOver(
+  b: ModeledBuild,
+  r: ModeledRig,
+  h: HeadFrame,
+  fur: string,
+): { behind: Element[]; over: Element[] } {
+  const filled = painted(b.outline);
+  const k = h.k;
+  const tone = tonesOf(fur);
+  const line = trunkLine(b, r, h);
+  const widths = [0.36, 0.33, 0.25, 0.19, 0.15, 0.115].map((w) => w * k);
+  const at = (t: number): number => {
+    const x = t * (widths.length - 1);
+    const i = Math.min(Math.floor(x), widths.length - 2);
+    return lerp(widths[i]!, widths[i + 1]!, x - i);
+  };
+  const tusk = (key: string, dx: number, color: string): Element => {
+    const hp = (v: Vec): Vec => headPoint(h, v);
+    const base: Vec = [0.2 + dx, -0.2];
+    return path(
+      P.smooth(
+        ribbon(
+          bent(
+            hp(base),
+            hp([base[0] + 0.22, base[1] - 0.36]),
+            hp([base[0] + 0.5, base[1] - 0.22]),
+            12,
+          ),
+          [0.1 * k, 0.092 * k, 0.07 * k, 0.012 * k],
+        ),
+        true,
+      ),
+      { key, ...filled(color) },
+    );
+  };
+  const creases: P.Path[number][] = [];
+  const n = line.length - 1;
+  for (let i = 9; i < n; i += 2) {
+    const a = line[i - 1]!;
+    const z = line[i + 1]!;
+    const d = Math.hypot(z[0] - a[0], z[1] - a[1]) || 1;
+    const w = 0.4 * at(i / n);
+    const nx = -(z[1] - a[1]) / d;
+    const ny = (z[0] - a[0]) / d;
+    const c = line[i]!;
+    creases.push(
+      ...P.smooth([
+        [c[0] + nx * w, c[1] + ny * w],
+        [c[0] + (0.02 * k * (z[0] - a[0])) / d, c[1] - 0.02 * k],
+        [c[0] - nx * 0.3 * w, c[1] - ny * 0.3 * w],
+      ]),
+    );
+  }
+  return {
+    behind:
+      b.tusks === true ? [tusk("tuskFar", 0.12, tonesOf(IVORY).shade)] : [],
+    over: [
+      path(tube(line, widths), { key: "trunk", ...filled(fur) }),
+      path(creases, {
+        key: "trunkCreases",
+        color: mix(tone.base, tone.shade, 0.85),
+        width: 0.018 * k,
+        cap: "round",
+      }),
+      ...(b.tusks === true
+        ? [group({ key: "tusks" }, [tusk("tusk", 0, IVORY)])]
+        : []),
+    ],
+  };
 }
 
 /** Rings across a horn, following its line and width. */
@@ -656,7 +942,10 @@ function rings(
  * head's frame to the figure's: "spiral", a ram's, back from the crown,
  * down and round beside the cheek; "scimitar", a goat's, up and swept
  * back; "nasal" and "nasals", one or two in a line on the nose, a
- * rhinoceros's, the front one the longer.
+ * rhinoceros's, the front one the longer; "short", a cow's, out from the
+ * poll and up, dark at the tip; "curved", wound once round beside the
+ * ear; "ossicones", a giraffe's two blunt columns of the coat's own
+ * skin, `skin`, each tufted in `tuft`.
  */
 export function drawHorns(
   kind: string,
@@ -665,6 +954,8 @@ export function drawHorns(
   length: number,
   nose: (t: number) => Vec,
   outline: string | undefined,
+  skin = HORN,
+  tuft = DARK,
 ): { behind: Element[]; over: Element[] } {
   const filled = painted(outline);
   const horn = tonesOf(HORN);
@@ -739,6 +1030,72 @@ export function drawHorns(
       over: [one("horn", sweep([-0.02, 0.24], length), widths, dark.base, 9)],
     };
   }
+  if (kind === "short") {
+    const pale = tonesOf(mix(HORN, IVORY, 0.6));
+    const up = (key: string, base: Vec, color: string, l: number): Element => {
+      const line = bent(
+        hp(base),
+        hp([base[0] - 0.12 * l, base[1] + 0.2 * l]),
+        hp([base[0] + 0.1 * l, base[1] + 0.38 * l]),
+        14,
+      );
+      const widths = [0.11 * k, 0.1 * k, 0.07 * k, 0.014 * k];
+      return group({ key }, [
+        path(P.smooth(ribbon(line, widths), true), {
+          key: "sheath",
+          ...filled(color),
+        }),
+        path(
+          P.smooth(
+            ribbon(line.slice(9), [0.064 * k, 0.045 * k, 0.014 * k]),
+            true,
+          ),
+          { key: "point", fill: mix(color, DARK, 0.62), stroke: null },
+        ),
+      ]);
+    };
+    return {
+      behind: [up("hornFar", [0.06, 0.25], pale.shade, 0.95 * length)],
+      over: [up("horn", [-0.07, 0.25], pale.base, length)],
+    };
+  }
+  if (kind === "curved") {
+    const wound = (c: Vec, size: number): Vec[] =>
+      Array.from({ length: 25 }, (_, i) => {
+        const t = i / 24;
+        const a = ((100 + 330 * t) * Math.PI) / 180;
+        const rad = 0.24 * size * length * (1 - 0.55 * t);
+        return hp([c[0] + rad * libm.cos(a), c[1] + rad * libm.sin(a)]);
+      });
+    const widths = [0.14 * k, 0.11 * k, 0.03 * k];
+    return {
+      behind: [one("hornFar", wound([0, 0.08], 0.9), widths, horn.shade, 0)],
+      over: [one("horn", wound([-0.12, 0.06], 1), widths, horn.base, 7)],
+    };
+  }
+  if (kind === "ossicones") {
+    const column = (key: string, base: Vec, lean: number, far: boolean) => {
+      const l = 0.3 * length;
+      const top: Vec = [base[0] + lean * l, base[1] + l];
+      const own = tonesOf(skin);
+      const tip = tonesOf(tuft);
+      return group({ key }, [
+        path(
+          P.smooth(ribbon([hp(base), hp(top)], [0.095 * k, 0.075 * k]), true),
+          { key: "column", ...filled(far ? own.shade : own.base) },
+        ),
+        ellipse(0.055 * k, 0.05 * k, {
+          key: "tuft",
+          at: hp(top),
+          ...filled(far ? tip.shade : tip.base),
+        }),
+      ]);
+    };
+    return {
+      behind: [column("hornFar", [0.05, 0.24], -0.1, true)],
+      over: [column("horn", [-0.05, 0.25], -0.28, false)],
+    };
+  }
   // On the nose: the front one over the nostrils, curving back.
   const stand = (t: number, l: number, w: number, key: string): Element => {
     const base = nose(t);
@@ -797,6 +1154,82 @@ function muzzleMarks(
   const own = b.muzzleColor ?? fur;
   const out: Element[] = [];
   const start = end === "disc" ? F - 0.06 : F - (end === "broad" ? 0.3 : 0.22);
+  if (end === "pad") {
+    // The lips and cheeks in the muzzle's color, under the nose's line.
+    const back = 0.3 * F;
+    const up = (x: number, v: number): Vec =>
+      hp([x, lerp(lipAt(f, x), noseAt(b, f, x), v)]);
+    const nose = add([F, c], [0, 0.012 * twitch]);
+    // The pad sits at the top of the muzzle's end, however deep that is.
+    const pad = (x: number, y: number): Vec => [
+      nose[0] + x,
+      nose[1] + 1.04 * m - (1.04 - y) * Math.min(m, 0.155),
+    ];
+    out.push(
+      ...(b.muzzleColor === null
+        ? []
+        : [
+            group({ key: "snout", clip: skull }, [
+              path(
+                P.smooth(
+                  [
+                    hp([-0.2, -0.16]),
+                    up(back, 0.12),
+                    up(lerp(back, F, 0.4), 0.5),
+                    up(F - 0.04, 0.72),
+                    hp([F + 0.2, c + 0.4 * m]),
+                    hp([F + 0.2, -0.5]),
+                    hp([0, -0.5]),
+                  ],
+                  true,
+                ),
+                { key: "muzzle", fill: own, stroke: null },
+              ),
+            ]),
+          ]),
+      ...(b.muzzleColor === null
+        ? [
+            group({ key: "snout", clip: skull }, [
+              ellipse(0.2 * k, 0.13 * k, {
+                key: "muzzle",
+                at: hp([F - 0.06, c - 0.1 * m]),
+                rotate: h.look,
+                fill: tonesOf(fur).lit,
+                stroke: null,
+              }),
+            ]),
+          ]
+        : []),
+      // The bare pad of the nose, its nostril, and the line from it that
+      // parts the lip.
+      path(
+        P.smooth(
+          [
+            hp(pad(-0.055, 1.04)),
+            hp(pad(0.035, 1.02)),
+            hp(pad(0.088, 0.66)),
+            hp(pad(0.07, 0.24)),
+            hp(pad(0.01, 0.3)),
+            hp(pad(-0.035, 0.68)),
+          ],
+          true,
+        ),
+        {
+          key: "nose",
+          ...painted(b.outline)(b.modeled.nose ?? tonesOf(NOSE).base),
+        },
+      ),
+      curve(
+        [
+          hp(pad(0.052, 0.26)),
+          hp(pad(0.044, -0.12)),
+          hp([F + 0.0, lipAt(f, F)]),
+        ],
+        { key: "philtrum", color: mix(own, DARK, 0.72), width: 0.014 * k },
+      ),
+    );
+    return out;
+  }
   out.push(
     group({ key: "snout", clip: skull }, [
       path(
@@ -924,14 +1357,20 @@ function drawHead(
   const filled = painted(b.outline);
   const hp = (v: Vec): Vec => headPoint(h, v);
   const fur = m.face === null ? c.fur : tonesOf(m.face).base;
-  const horned = ["spiral", "scimitar", "nasal", "nasals"].includes(b.horns)
-    ? drawHorns(b.horns, hp, k, m.horn, noseOf(b), b.outline)
-    : { behind: [], over: [] };
+  const horned =
+    b.horns === "none"
+      ? { behind: [], over: [] }
+      : drawHorns(b.horns, hp, k, m.horn, noseOf(b), b.outline, fur, b.accent);
+  const proboscis =
+    b.trunk === true
+      ? trunkOver(b, r, h, fur)
+      : { behind: [] as Element[], over: [] as Element[] };
   const behind: Element[] = [
     ...horned.behind,
     drawEar(b, r, h, f, "earFar", fur),
   ];
-  const face: Element[] = [];
+  const face: Element[] = [...proboscis.behind];
+  const pad = m.muzzleEnd === "pad" && b.trunk !== true;
   // The lower jaw, turned down about its hinge, and what the open mouth
   // shows between it and the skull.
   const hinge = hp(HINGE);
@@ -993,7 +1432,34 @@ function drawHead(
       ),
     );
   }
-  if (b.tusks === true && m.open > 2) {
+  const jawTusks = b.tusks === true && b.trunk !== true;
+  if (pad && m.teeth === "incisors" && m.open > 6) {
+    inJaw.push(
+      polygon(
+        [
+          own([0.86 * f.F, lipAt(f, 0.86 * f.F) - 0.02]),
+          own([0.94 * f.F, lipAt(f, 0.94 * f.F) - 0.02]),
+          own([0.95 * f.F, lipAt(f, 0.95 * f.F) + 0.12]),
+          own([0.9 * f.F, lipAt(f, 0.9 * f.F) + 0.11]),
+        ],
+        { key: "incisorLow", fill: IVORY, stroke: null, join: "round" },
+      ),
+    );
+  }
+  if (pad && m.teeth === "canines" && m.open > 6) {
+    // The lower canine, behind the upper as the jaws close.
+    inJaw.push(
+      polygon(
+        [
+          own([0.8 * f.F, lipAt(f, 0.8 * f.F) - 0.01]),
+          own([0.9 * f.F, lipAt(f, 0.9 * f.F) - 0.01]),
+          own([0.87 * f.F, lipAt(f, 0.87 * f.F) + 0.1]),
+        ],
+        { key: "fangLow", fill: IVORY, stroke: null, join: "round" },
+      ),
+    );
+  }
+  if (jawTusks && m.open > 2) {
     // Tusks of the lower jaw: the great curved canine at its corner,
     // and an incisor lying forward before it.
     const base: Vec = [0.8 * f.F, lipAt(f, 0.8 * f.F) - 0.03];
@@ -1056,14 +1522,46 @@ function drawHead(
   inJaw.push(
     path(P.smooth(jaw.map(own), true), {
       key: "jaw",
-      ...filled(fur),
+      ...filled(
+        pad && b.muzzleColor !== null ? tonesOf(b.muzzleColor).base : fur,
+      ),
     }),
   );
   face.push(
     group({ key: "lowerJaw", at: hinge, rotate: h.look + drop }, inJaw),
   );
   const skull = P.smooth(skullPoints(b, f).map(hp), true);
-  if (b.tusks === true && m.open > 2) {
+  if (pad && m.teeth === "incisors" && m.open > 6) {
+    // Long and square-ended, at the very front.
+    face.push(
+      group({ key: "incisors" }, [
+        polygon(
+          [
+            hp([0.9 * f.F, lipAt(f, 0.9 * f.F) + 0.04]),
+            hp([0.99 * f.F, lipAt(f, 0.99 * f.F) + 0.04]),
+            hp([0.97 * f.F, lipAt(f, 0.97 * f.F) - 0.15]),
+            hp([0.91 * f.F, lipAt(f, 0.91 * f.F) - 0.16]),
+          ],
+          { key: "incisor", fill: IVORY, stroke: null, join: "round" },
+        ),
+      ]),
+    );
+  }
+  if (pad && m.teeth === "canines" && m.open > 6) {
+    face.push(
+      group({ key: "fangs" }, [
+        polygon(
+          [
+            hp([0.86 * f.F, lipAt(f, 0.86 * f.F) + 0.04]),
+            hp([0.98 * f.F, lipAt(f, 0.98 * f.F) + 0.04]),
+            hp([0.93 * f.F, lipAt(f, 0.93 * f.F) - 0.12]),
+          ],
+          { key: "fang", fill: IVORY, stroke: null, join: "round" },
+        ),
+      ]),
+    );
+  }
+  if (jawTusks && m.open > 2) {
     // The shorter upper canines, down from the skull's edge.
     face.push(
       path(
@@ -1089,8 +1587,37 @@ function drawHead(
     ...(nasal ? horned.over : []),
     path(skull, { key: "head", ...filled(fur) }),
   );
-  face.push(...muzzleMarks(b, h, f, fur, skull, r.twitch));
-  if (b.tears === true) {
+  if (markedAllOver(b)) {
+    const marks = faceMarks(b, hp, f.F);
+    if (marks.length > 0) {
+      face.push(group({ key: "faceMarkings", clip: skull }, marks));
+    }
+  }
+  face.push(
+    ...(b.trunk === true
+      ? proboscis.over
+      : muzzleMarks(b, h, f, fur, skull, r.twitch)),
+  );
+  if (b.tears === true && pad) {
+    // From the eye's front corner down beside the muzzle to the mouth.
+    const eye = eyePlace(f);
+    face.push(
+      path(
+        P.smooth(
+          ribbon(
+            [
+              hp([eye[0] + 0.05, eye[1] - 0.02]),
+              hp([lerp(eye[0], f.F, 0.5), lerp(eye[1], f.c, 0.5) - 0.02]),
+              hp([0.66 * f.F, lipAt(f, 0.66 * f.F)]),
+            ],
+            [0.035 * k, 0.045 * k, 0.025 * k],
+          ),
+          true,
+        ),
+        { key: "tears", fill: tonesOf(b.accent).base, stroke: null },
+      ),
+    );
+  } else if (b.tears === true) {
     // A dark band from over the eye down to the muzzle.
     face.push(
       group({ key: "faceStripe", clip: skull }, [
@@ -1115,7 +1642,7 @@ function drawHead(
   if (m.open <= 2) {
     // The lips' line, its corner turned up at ease.
     const soft = (b.content ?? 0) * (1 - r.u);
-    const back = f.high ? 0.28 : 0.58;
+    const back = f.high ? 0.28 : pad ? 0.36 : b.trunk === true ? 0.2 : 0.58;
     const tip = b.modeled.muzzleEnd === "disc" ? f.F - 0.08 : f.F - 0.01;
     face.push(
       curve(
@@ -1138,7 +1665,7 @@ function drawHead(
   const { phase } = cycle(b.lick);
   const flick =
     b.lick > 0 && phase < 0.4 ? libm.sin((Math.PI * phase) / 0.4) : 0;
-  if (flick > 0.03) {
+  if (flick > 0.03 && b.trunk !== true) {
     // The tongue out over the upper lip and back.
     const tip = f.F + 0.02;
     face.push(
@@ -1153,7 +1680,7 @@ function drawHead(
     );
   }
   if (b.whiskers) {
-    const root = hp([f.F - 0.06, f.c - 0.1 * f.m]);
+    const root = hp([f.F - (pad ? 0.1 : 0.06), f.c - 0.1 * f.m]);
     face.push(
       group(
         { key: "whiskers" },
@@ -1161,12 +1688,20 @@ function drawHead(
           curve(
             [
               root,
-              add(root, turn([0.14 * k, 0], h.look + a + 6 * r.twitch)),
-              add(root, turn([0.26 * k, -0.015 * k], h.look + a)),
+              add(
+                root,
+                turn([(pad ? 0.17 : 0.14) * k, 0], h.look + a + 6 * r.twitch),
+              ),
+              add(
+                root,
+                turn([(pad ? 0.34 : 0.26) * k, -0.015 * k], h.look + a),
+              ),
             ],
             {
               key: `w${i}`,
-              color: mix(fur, "#7d7672", 0.6),
+              color: isDark(fur)
+                ? mix(fur, "#e8e0d4", 0.6)
+                : mix(fur, "#7d7672", 0.6),
               width: 0,
               pen: 0.014,
             },
@@ -1175,7 +1710,7 @@ function drawHead(
       ),
     );
   }
-  face.push(...drawEye(b, r, h, f, b.tears === true ? b.accent : fur));
+  face.push(...drawEye(b, r, h, f, b.tears === true && !pad ? b.accent : fur));
   const over: Element[] = [];
   if (b.modeled.fleece !== null) {
     // The wool comes over the crown, between the ears, to the brow.
@@ -1222,6 +1757,10 @@ function drawFoot(
   fur: string,
   hoof: Tones,
   shaded: boolean,
+  /** How far it is folded back under the leg, its sole turned away. */
+  folded = 0,
+  /** How long a paw is, against a forepaw. */
+  long = 1,
 ): Element {
   const filled = painted(b.outline);
   const w = Math.max(0.62, radius / 0.075);
@@ -1291,9 +1830,19 @@ function drawFoot(
     );
     return group({ key: "footPad", at, rotate }, out);
   }
-  if (b.feet === "toes") {
+  if (b.feet === "toes" || b.feet === "columns") {
     // A broad foot standing on several toes, each ending in a nail.
     const R = radius;
+    if (folded > 0.6) {
+      // Folded under, its toes are beneath it, out of sight.
+      return group({ key: "toes", at, rotate }, [
+        ellipse(R, 0.9 * R, {
+          key: "sole",
+          at: [-0.1 * R, 0.5 * R],
+          ...filled(fur),
+        }),
+      ]);
+    }
     const n = Math.max(2, Math.min(5, b.modeled.toes));
     out.push(
       path(
@@ -1327,8 +1876,38 @@ function drawFoot(
     return group({ key: "toes", at, rotate }, out);
   }
   if (b.feet === "paws") {
+    // Four toes side by side over their pads, the near two parted.
+    const cleft = mix(fur, DARK, 0.42);
+    const ahead = 0.12 * (long - 1);
+    const part = (x: number, key: string): Element =>
+      curve(
+        [
+          [(x + ahead - 0.012) * w, 0.018 / long],
+          [(x + ahead + 0.012) * w, -0.014],
+          [(x + ahead + 0.008) * w, -0.052],
+        ],
+        { key, color: cleft, width: 0.012 * Math.sqrt(w) },
+      );
     return group({ key: "paw", at, rotate }, [
-      ellipse(0.13 * w, 0.065, { key: "pad", at: [0.06, 0], ...filled(fur) }),
+      path(
+        P.smooth(
+          [
+            [-0.075 * w, -0.05],
+            [-0.078 * w, 0.02],
+            [-0.04 * w, 0.072],
+            [0.045 * w, 0.075],
+            [(0.13 + ahead) * w, 0.046 / long],
+            [(0.182 + ahead) * w, -0.006],
+            [(0.17 + ahead) * w, -0.052],
+            [(0.12 + ahead) * w, -0.065],
+            [-0.04 * w, -0.065],
+          ],
+          true,
+        ),
+        { key: "pad", ...filled(fur) },
+      ),
+      part(0.075, "toe0"),
+      part(0.128, "toe1"),
     ]);
   }
   return group({ key: "hoof", at, rotate }, [
@@ -1344,6 +1923,30 @@ function above(r: ModeledRig, v: Vec, rad: number): Vec {
 /** The degrees from +x of the way from `a` to `c`. */
 function angleTo(a: Vec, c: Vec): number {
   return (libm.atan2(c[1] - a[1], c[0] - a[0]) * 180) / Math.PI;
+}
+
+/** The coat's marks over the muscles a near leg is drawn with. */
+interface MarkedBy {
+  readonly body: TrunkFrame;
+}
+
+/**
+ * How far past a muscle's edge its marks run, over the trunk's own, so
+ * no line of bare coat shows where the two meet.
+ */
+const OVERLAP = 0.008;
+
+/** The trunk's own marks again where a leg's muscle lies over them. */
+function muscleMarks(
+  b: ModeledBuild,
+  by: MarkedBy,
+  key: string,
+  clip: P.Path,
+  from: number,
+  to: number,
+): Element[] {
+  const marks = bodyMarks(b, by.body, from, to);
+  return marks.length === 0 ? [] : [group({ key, clip }, marks)];
 }
 
 interface LegTone {
@@ -1382,6 +1985,7 @@ function foreleg(
   t: LegTone,
   hoof: Tones,
   muscle: boolean,
+  by: MarkedBy | null,
 ): Element {
   const filled = painted(b.outline);
   const near = shankOf(b);
@@ -1391,42 +1995,60 @@ function foreleg(
   // Folded under, the knee and the foot's front lie on the ground.
   const bones = twoBone(root, paw.at, upper, lower, 1);
   const down = r.foldFore > 0;
-  const leg = down
-    ? {
-        joint: above(r, bones.joint, knee),
-        end: above(r, bones.end, toeReach(b, near) * r.foldFore),
-      }
-    : bones;
+  // Stretched out along the ground, as a lying cat's, or a dog's in its
+  // bow, the forearm lies on it.
+  const flat = !down && root[1] - r.ground < 0.5 * r.fore;
+  const leg = flat
+    ? { joint: above(r, bones.joint, knee), end: bones.end }
+    : down
+      ? {
+          joint: above(r, bones.joint, knee),
+          end: above(r, bones.end, toeReach(b, near) * r.foldFore),
+        }
+      : bones;
   const lift = clamp((paw.at[1] - paw.home[1]) / (0.1 * r.fore + 0.02));
   const turned = angleTo(leg.joint, leg.end) + 90;
   // A thick leg's end is round, and stops short of the ground it would
   // swell into.
   const ankle = lerpVec(leg.joint, leg.end, 1 - ankleOf(near) / lower);
   const top = add(root, turn([0.02, 0.3 * r.trunk.ry], r.trunk.tilt));
+  const shoulderBy = (o: number): P.Path =>
+    capsule(
+      top,
+      lerpVec(root, leg.joint, 0.45),
+      0.4 * r.trunk.ry + o,
+      1.25 * knee + o,
+    );
+  const high = 0.125 * b.limbs + 0.02;
+  const upperBy = (o: number): P.Path =>
+    capsule(root, leg.joint, high + o, knee + o);
+  const marked = markedAllOver(b);
   return group({ key }, [
     ...(muscle
-      ? [
-          path(
-            capsule(
-              top,
-              lerpVec(root, leg.joint, 0.45),
-              0.4 * r.trunk.ry,
-              1.25 * knee,
-            ),
-            { key: "shoulder", ...filled(t.fur) },
-          ),
-        ]
+      ? [path(shoulderBy(0), { key: "shoulder", ...filled(t.fur) })]
       : []),
-    path(capsule(root, leg.joint, 0.125 * b.limbs + 0.02, knee), {
-      key: "upper",
-      ...filled(t.fur),
-    }),
+    path(upperBy(0), { key: "upper", ...filled(t.fur) }),
+    ...(by === null
+      ? []
+      : muscleMarks(
+          b,
+          by,
+          "shoulderMarkings",
+          [...shoulderBy(OVERLAP), ...upperBy(OVERLAP)],
+          0.05,
+          1.1,
+        )),
+    ...(marked
+      ? limbMarks(b, root, leg.joint, high, knee, "upperMark", t.shaded, 0.6)
+      : []),
     path(capsule(leg.joint, ankle, knee, near), {
       key: "cannon",
       ...filled(t.fur),
     }),
-    ...(t.sock === undefined
-      ? []
+    ...(t.sock === undefined || b.modeled.low
+      ? marked && b.markings !== "patches"
+        ? limbMarks(b, leg.joint, ankle, knee, near, "lowerMark", t.shaded)
+        : []
       : [
           path(
             capsule(lerpVec(leg.joint, ankle, 0.16), ankle, knee * 0.98, near),
@@ -1442,6 +2064,7 @@ function foreleg(
       t.sock ?? t.fur,
       hoof,
       t.shaded,
+      r.foldFore,
     ),
   ]);
 }
@@ -1460,6 +2083,7 @@ function hindleg(
   t: LegTone,
   hoof: Tones,
   muscle: boolean,
+  by: MarkedBy | null,
 ): Element {
   const filled = painted(b.outline);
   const near = shankOf(b);
@@ -1497,39 +2121,54 @@ function hindleg(
       }
     : bones;
   const top = add(root, turn([0.0, 0.26 * r.trunk.ry], r.trunk.tilt));
+  const wide = Math.sqrt(b.limbs);
+  const haunchBy = (o: number): P.Path =>
+    capsule(
+      top,
+      lerpVec(root, leg.joint, 0.8),
+      0.6 * r.trunk.ry + o,
+      0.15 * wide + 0.02 + o,
+    );
+  const thighBy = (o: number): P.Path =>
+    capsule(root, leg.joint, 0.19 * wide + o, 0.14 * wide + o);
+  const marked = markedAllOver(b);
   return group({ key }, [
-    ...(muscle
-      ? [
-          path(
-            capsule(
-              top,
-              lerpVec(root, leg.joint, 0.8),
-              0.6 * r.trunk.ry,
-              0.15 * Math.sqrt(b.limbs) + 0.02,
-            ),
-            { key: "haunch", ...filled(t.fur) },
-          ),
-        ]
-      : []),
-    path(
-      capsule(
-        root,
-        leg.joint,
-        0.19 * Math.sqrt(b.limbs),
-        0.14 * Math.sqrt(b.limbs),
-      ),
-      { key: "thigh", ...filled(t.fur) },
-    ),
-    path(capsule(leg.joint, leg.end, 0.135 * Math.sqrt(b.limbs), hockR), {
+    ...(muscle ? [path(haunchBy(0), { key: "haunch", ...filled(t.fur) })] : []),
+    path(thighBy(0), { key: "thigh", ...filled(t.fur) }),
+    ...(by === null
+      ? []
+      : muscleMarks(
+          b,
+          by,
+          "haunchMarkings",
+          [...haunchBy(OVERLAP), ...thighBy(OVERLAP)],
+          -1.6,
+          -0.1,
+        )),
+    path(capsule(leg.joint, leg.end, 0.135 * wide, hockR), {
       key: "gaskin",
       ...filled(t.fur),
     }),
+    ...(marked
+      ? limbMarks(
+          b,
+          leg.joint,
+          leg.end,
+          0.135 * wide,
+          hockR,
+          "gaskinMark",
+          t.shaded,
+          b.markings === "patches" ? 0.2 : undefined,
+        )
+      : []),
     path(capsule(leg.end, ankle, hockR, near), {
       key: "cannon",
       ...filled(t.fur),
     }),
-    ...(t.sock === undefined
-      ? []
+    ...(t.sock === undefined || b.modeled.low
+      ? marked && b.markings !== "patches"
+        ? limbMarks(b, leg.end, ankle, hockR, near, "lowerMark", t.shaded)
+        : []
       : [
           path(
             capsule(lerpVec(leg.end, ankle, 0.1), ankle, hockR * 0.98, near),
@@ -1548,16 +2187,18 @@ function hindleg(
       t.sock ?? t.fur,
       hoof,
       t.shaded,
+      0,
+      // A low animal stands on the whole length of its hind feet.
+      b.modeled.low ? 1.75 : 1,
     ),
   ]);
 }
 
 // ----- The whole ------------------------------------------------------------
 
-/** What quadruped.ts draws for it: the tail, and a coat's marks on a patch. */
+/** What quadruped.ts draws for it: the tail. */
 export interface ModeledDrawn {
   readonly tail: Element;
-  readonly marks: (rx: number, ry: number) => Element[];
 }
 
 /** The animal, back to front, in the figure's frame facing right. */
@@ -1585,7 +2226,7 @@ export function drawModeled(
     shaded: true,
   };
   const nearTone: LegTone = { fur: nearLeg, sock: socks?.lit, shaded: false };
-  out.push(
+  const far = [
     hindleg(
       b,
       r,
@@ -1595,6 +2236,7 @@ export function drawModeled(
       farTone,
       hoof,
       false,
+      null,
     ),
     foreleg(
       b,
@@ -1605,8 +2247,10 @@ export function drawModeled(
       farTone,
       hoof,
       false,
+      null,
     ),
-  );
+  ];
+  out.push(...(m.low ? [group({ key: "legsFar" }, far)] : far));
   if (m.humps > 0) {
     out.push(drawHumps(b, r, trunk));
   }
@@ -1619,9 +2263,12 @@ export function drawModeled(
   if (b.mane === "throat") {
     out.push(throatHair(b, r.ground, line, widths));
   }
-  if (b.mane === "crest" || b.mane === "upright") {
-    out.push(crestHair(b, line, widths));
+  const onHead = (v: Vec): Vec => headPoint(headFrame(b, r), v);
+  if (b.mane === "upright") {
+    out.push(uprightMane(b, line, widths, onHead));
   }
+  const marked = !["none", "dorsal"].includes(b.markings);
+  const onNeck = marked ? neckMarks(b, line, widths) : [];
   const wool = m.fleece !== null;
   const neckPath = tube(line, widths);
   const puff = 0.15;
@@ -1640,6 +2287,9 @@ export function drawModeled(
         : neckPath,
       { key: "neck", fill: trunk.base, stroke: null },
     ),
+    ...(onNeck.length === 0
+      ? []
+      : [group({ key: "neckMarkings", clip: neckPath }, onNeck)]),
     path(trunkPath, { key: "body", ...filled(trunk.base) }),
   );
   if (b.outline === undefined && isDark(bodyFill)) {
@@ -1649,6 +2299,10 @@ export function drawModeled(
   }
   const inside: Element[] = [];
   const { mid, rx, ry, tilt } = r.trunk;
+  const body: TrunkFrame = { on: (x, y) => onTrunk(r, x, y), rx, ry, tilt };
+  if (marked) {
+    inside.push(group({ key: "marks" }, bodyMarks(b, body)));
+  }
   if (b.belly !== null) {
     inside.push(
       ellipse(rx * 0.86, ry * 0.46, {
@@ -1676,16 +2330,14 @@ export function drawModeled(
         },
       ),
     );
-  } else if (b.markings !== "none") {
-    inside.push(
-      group({ key: "marks", at: mid, rotate: tilt }, drawn.marks(rx, ry)),
-    );
   }
   if (inside.length > 0) {
     out.push(group({ key: "markings", clip: trunkPath }, inside));
   }
   if (b.udder) {
-    const at = onTrunk(r, -0.44, -0.98 - 0.8 * m.belly);
+    const under = onTrunk(r, -0.44, -0.98 - 0.8 * m.belly);
+    // Lying, it rests on the ground beside the flank.
+    const at: Vec = [under[0], Math.max(under[1], r.ground + 0.2)];
     out.push(
       group({ key: "udder", at, rotate: tilt }, [
         ...[-0.05, 0.06].map((x, i) =>
@@ -1702,18 +2354,19 @@ export function drawModeled(
   if (m.folds) {
     out.push(skinFolds(r, line, widths, trunk));
   }
-  const legTone = wool ? { ...nearTone } : nearTone;
+  const by = marked && !wool ? { body } : null;
   out.push(
-    hindleg(b, r, "legBack", r.hip, r.paws.pawBack!, legTone, hoof, !wool),
+    hindleg(b, r, "legBack", r.hip, r.paws.pawBack!, nearTone, hoof, !wool, by),
     foreleg(
       b,
       r,
       "legFront",
       r.shoulder,
       r.paws.pawFront!,
-      legTone,
+      nearTone,
       hoof,
       !wool,
+      by,
     ),
   );
   if (wool) {
@@ -1747,7 +2400,13 @@ export function drawModeled(
   if (wool) {
     out.push(woolCurls(r, trunk));
   }
+  if (b.mane === "ruff") {
+    out.push(ruffMane(b, onHead, body.on, r.ground));
+  }
   out.push(...head.face, ...head.over);
+  if (b.mane === "crest") {
+    out.push(crestMane(b, line, widths, onHead));
+  }
   return out;
 }
 
@@ -1813,37 +2472,6 @@ function throatHair(
     key: "throatHair",
     ...painted(b.outline)(tonesOf(b.accent).base),
   });
-}
-
-/** The top edge of the neck, a little inside it. */
-function neckTop(line: readonly Vec[], widths: readonly number[]): Vec[] {
-  const n = line.length - 1;
-  return line.map((c, i): Vec => {
-    const a = line[Math.max(0, i - 1)]!;
-    const z = line[Math.min(n, i + 1)]!;
-    const d = Math.hypot(z[0] - a[0], z[1] - a[1]) || 1;
-    const w = 0.46 * lerp(widths[1]!, widths[3]!, i / n);
-    return [c[0] - ((z[1] - a[1]) / d) * w, c[1] + ((z[0] - a[0]) / d) * w];
-  });
-}
-
-/** A mane along the top of the neck. */
-function crestHair(
-  b: ModeledBuild,
-  line: readonly Vec[],
-  widths: readonly number[],
-): Element {
-  const top = neckTop(line, widths);
-  return path(
-    P.smooth(
-      ribbon(
-        top,
-        [0.06, 0.16, 0.14, 0.05].map((w) => w * b.headSize),
-      ),
-      true,
-    ),
-    { key: "mane", ...painted(b.outline)(tonesOf(b.accent).base) },
-  );
 }
 
 /** Curls of wool over the trunk, in its shade. */
@@ -1936,6 +2564,13 @@ export function headDepth(b: ModeledBuild, look: number): number {
   const held = look + raised(b.modeled);
   const low = (v: Vec, a: number): number => turn(scaled(v, b.headSize), a)[1];
   const chin: Vec = [f.F - 0.05, f.c - 1.1 * f.m];
+  if (b.trunk === true) {
+    // Its tusks are lowest, or its chin, and its trunk bends out ahead.
+    return Math.min(
+      low([0.26, -0.44], held),
+      b.tusks === true ? low([0.5, -0.5], held) : 0,
+    );
+  }
   return Math.min(
     low([f.F + 0.08, f.c - 0.6 * f.m], held),
     low([0.05, -0.22 - 0.1 * f.J], held),
@@ -1964,13 +2599,36 @@ export function modeledAnchors(
   const neck = neckLine(b, r);
   return {
     mouth: hp([0.86 * f.F, lipAt(f, 0.86 * f.F)]),
-    nose: hp(
-      m.muzzleEnd === "broad"
-        ? [f.F - 0.045, f.c + 1.02 * f.m]
-        : [f.F + (m.muzzleEnd === "disc" ? 0.05 : 0.015), f.c + 0.34 * f.m],
-    ),
+    nose:
+      b.trunk === true
+        ? trunkLine(b, r, h).at(-1)!
+        : hp(
+            m.muzzleEnd === "broad"
+              ? [f.F - 0.045, f.c + 1.02 * f.m]
+              : m.muzzleEnd === "pad"
+                ? [f.F + 0.03, f.c + 0.66 * f.m]
+                : [
+                    f.F + (m.muzzleEnd === "disc" ? 0.05 : 0.015),
+                    f.c + 0.34 * f.m,
+                  ],
+          ),
     eye: hp(eyePlace(f)),
-    ear: add(ear.at, turn([0, 0.17 * h.k * b.ear], ear.angle)),
+    ear:
+      b.ears === "fan"
+        ? add(
+            headPoint(h, [-0.06, 0.16]),
+            turn(
+              [-0.42 * h.k * b.ear, -0.4 * h.k * b.ear],
+              0.3 * h.look - 0.14 * r.earsBack,
+            ),
+          )
+        : add(
+            ear.at,
+            turn(
+              [0, (b.ears === "long" ? 0.3 : 0.17) * h.k * b.ear],
+              ear.angle,
+            ),
+          ),
     head: hp([-0.02, 0.28]),
     snout: hp([
       lerp(0.14, f.F, m.muzzleEnd === "disc" ? 0.6 : 0.78),

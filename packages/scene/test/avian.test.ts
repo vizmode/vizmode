@@ -15,13 +15,16 @@ import { encodeAsset } from "../src/catalog.ts";
 import { setAssetLoader } from "../src/catalog-load.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import type { Box, Vec } from "../src/geometry.ts";
+import { AVIAN_POSES } from "../src/avian.ts";
 import type { Frame } from "../src/mark.ts";
 import { formatIssue, markBox } from "../src/mark.ts";
+import { transformPath } from "../src/path.ts";
 import type { Scene } from "../src/scene.ts";
 import type { SpeciesBody } from "../src/species.ts";
 import { BUILD_PROPS, overBuild, speciesProblems } from "../src/species.ts";
 import { STANDARD_COMPONENTS } from "../src/std.ts";
 import { TAXA } from "../src/taxa.ts";
+import { insidePolygon } from "../src/tube.ts";
 
 const shaper = await testShaper();
 
@@ -228,6 +231,80 @@ void suite("Avian's penguins and waders", () => {
     const heron = draw({ asset: "great_blue_heron", pose: "peck" });
     assert.ok(anchor(heron, "beak")[1] < anchor(heron, "eye")[1]);
     assert.ok(boxOf(heron, "head").x0 > boxOf(heron, "body").x1, "out ahead");
+  });
+
+  void test("a long neck grows out of the body: its base always lies inside the outline", async () => {
+    // A part's outline as drawn, in the scene, eight points to a curve. The neck's
+    // ribbon starts at one side of its base and ends at the other.
+    const outline = (f: Frame, part: string): Vec[] => {
+      const marks = f.marks.filter((m) => m.key.split("/").at(-1) === part);
+      assert.equal(marks.length, 1, part);
+      const { pts } = transformPath(marks[0]!.path, marks[0]!.matrix)[0]!;
+      const out: Vec[] = [];
+      const steps = 8;
+      for (let i = 0; i + 7 < pts.length; i += 6) {
+        for (let k = 0; k < steps; k++) {
+          const t = k / steps;
+          const at = (c: number): number =>
+            (1 - t) ** 3 * pts[i + c]! +
+            3 * (1 - t) ** 2 * t * pts[i + 2 + c]! +
+            3 * (1 - t) * t ** 2 * pts[i + 4 + c]! +
+            t ** 3 * pts[i + 6 + c]!;
+          out.push([at(0), at(1)]);
+        }
+      }
+      return out;
+    };
+    const built = {
+      legs: "long",
+      beak: "long",
+      posture: 35,
+      proportions: { neck: 12, girth: 0.7 },
+    };
+    const birds: Record<string, unknown>[] = [
+      ...WADERS.map((asset) => ({ asset })),
+      { asset: "common_ostrich" },
+      { ...built, proportions: { neck: 2 } },
+      built,
+      { ...built, proportions: { neck: 20, head: 1.4 } },
+    ];
+    const shown: Record<string, unknown>[] = [];
+    for (const facing of ["right", "left"]) {
+      // Sliding on the belly is a penguin's.
+      for (const pose of AVIAN_POSES.filter((p) => p !== "toboggan")) {
+        for (const amount of [0.5, 1]) {
+          shown.push({ facing, pose, amount });
+        }
+      }
+      for (const mood of ["calm", "alert", "stalking", "display"]) {
+        shown.push({ facing, mood });
+        shown.push({ facing, mood, pose: "peck" });
+      }
+      for (const stride of [0.25, 0.5, 1.5]) {
+        shown.push({ facing, stride });
+        shown.push({ facing, stride, pose: "run" });
+      }
+      shown.push({ facing, neck: 0 }, { facing, neck: 1 });
+    }
+    await draw({ asset: "common_ostrich" }).pending;
+    for (const bird of birds) {
+      for (const props of shown) {
+        if (
+          bird.asset === "common_ostrich" &&
+          ["fly", "swim", "rest"].includes(String(props.pose))
+        ) {
+          continue;
+        }
+        const f = draw({ ...bird, ...props });
+        const says = `${JSON.stringify({ ...bird, ...props })} ${errors(f).join()}`;
+        assert.deepEqual(errors(f), [], says);
+        const body = outline(f, "body");
+        const neck = outline(f, "neck");
+        for (const side of [neck[0]!, neck.at(-8)!]) {
+          assert.ok(insidePolygon(body, side), `${says} ${side.join(" ")}`);
+        }
+      }
+    }
   });
 
   void test("a wader's tucked leg folds back at the ankle, its foot under the belly", () => {

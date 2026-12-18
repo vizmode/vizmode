@@ -795,18 +795,13 @@ void suite("the catalog", () => {
     for (const query of ["crustacean", "crustaceans"]) {
       assert.deepEqual(await sorted(query), crustaceans, query);
     }
-    // Ten-armed squid are NCBI's Decapodiformes, so these find them too.
-    for (const query of ["decapod", "decapods"]) {
-      assert.deepEqual(
-        await sorted(query),
-        [
-          ...crustaceans,
-          "common_cuttlefish",
-          "longfin_inshore_squid",
-        ].toSorted(),
-        query,
-      );
-    }
+    // Ten-armed squid are NCBI's Decapodiformes, which "decapod" may be
+    // the start of; the plural is a word whole, the crustaceans' own.
+    assert.deepEqual(
+      await sorted("decapod"),
+      [...crustaceans, "common_cuttlefish", "longfin_inshore_squid"].toSorted(),
+    );
+    assert.deepEqual(await sorted("decapods"), crustaceans);
     for (const query of ["crab", "crabs"]) {
       assert.deepEqual(await sorted(query), crabs, query);
     }
@@ -1261,17 +1256,11 @@ void suite("the catalog", () => {
       ["billy goat", "goat"],
       ["Capra hircus", "goat"],
       ["camel", "dromedary"],
-      // Over the ostrich's camelus and the giraffe's camelopardalis.
-      ["camels", "dromedary"],
       ["dromedary", "dromedary"],
       ["Camelus dromedarius", "dromedary"],
       ["hippo", "hippopotamus"],
-      // Over the seahorse's Hippocampus.
-      ["hippos", "hippopotamus"],
       ["hippopotamus", "hippopotamus"],
       ["rhino", "white_rhinoceros"],
-      // Over a sea lemon's rhinophores.
-      ["rhinos", "white_rhinoceros"],
       ["rhinoceros", "white_rhinoceros"],
       ["Ceratotherium simum", "white_rhinoceros"],
       ["ostrich", "common_ostrich"],
@@ -1537,11 +1526,17 @@ void suite("the catalog", () => {
       ["lion", "tiger"],
     );
     assert.deepEqual(await found("felid"), ["cat", "cheetah", "lion", "tiger"]);
-    // Over the goat, which has a beard.
-    assert.equal(
-      (await both.search("bears", { limit: 1 }))[0]?.name,
-      "polar_bear",
-    );
+    // A plural meets its own word, not the start of another: no goat for
+    // its beard, no giraffe for camelopardalis, no seahorse for its
+    // Hippocampus, no sea lemon for its rhinophores.
+    for (const [query, name] of [
+      ["bears", "polar_bear"],
+      ["camels", "dromedary"],
+      ["hippos", "hippopotamus"],
+      ["rhinos", "white_rhinoceros"],
+    ] as const) {
+      assert.deepEqual(await found(query), [name], query);
+    }
     assert.deepEqual(await found("tunas"), ["atlantic_bluefin_tuna"]);
     assert.deepEqual(await found("mosquitoes"), ["yellow_fever_mosquito"]);
     assert.deepEqual(await found("mosquitos"), ["yellow_fever_mosquito"]);
@@ -1556,11 +1551,11 @@ void suite("the catalog", () => {
       "yellow_fever_mosquito",
     ]);
     assert.deepEqual(await found("songbirds"), ["american_robin"]);
-    // "Ducks" begins "duckweed" too, which answers after the duck itself,
-    // and the duck-billed platypus between them.
+    // The duck itself, then the duck-billed platypus; not duckweed, which
+    // "ducks" is no start of.
     assert.deepEqual(
       (await both.search("ducks", { limit: 5 })).map((c) => c.name),
-      ["mallard", "platypus", "common_duckweed"],
+      ["mallard", "platypus"],
     );
     assert.deepEqual(await found("penguin"), [
       "adelie_penguin",

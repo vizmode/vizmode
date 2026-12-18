@@ -454,8 +454,11 @@ function solve(b: AvianBuild, who = "Avian") {
   // Underwater the head lies on the body's line, streamlined.
   const headBase = front
     ? add(at(b.along * 0.7, 0), [0, -b.head * 0.05])
-    : b.loose === true
-      ? at(b.along * 0.74, b.across * 0.3)
+    : long
+      ? // A long neck grows out of the breast, its root inside the body.
+        b.loose === true
+        ? at(b.along * 0.74, b.across * 0.3)
+        : at(b.along * 0.6, b.across * 0.08)
       : pose.under === undefined
         ? at(b.along * 0.78, b.across * 0.78)
         : at(
@@ -2179,7 +2182,14 @@ function drawLongNeck(r: Rig, plumage: Plumage): Element {
   const widths =
     b.loose === true
       ? [b.head * 2.1, b.head * 1.15, b.head * 0.95, b.head * 0.85]
-      : [b.head * 1.05, b.head * 0.78, b.head * 0.72];
+      : // Its root no wider than the body has room for round it.
+        [
+          Math.min(b.head * 1.7, b.across * 0.76),
+          b.head * 1.15,
+          b.head * 0.82,
+          b.head * 0.76,
+          b.head * 0.72,
+        ];
   return path(P.smooth(ribbon(r.neck!, widths), true), {
     key: "neck",
     ...filledFor(b)(
@@ -2285,8 +2295,8 @@ export function drawAvian(
           ),
         ]),
   );
-  if (r.neck !== null && b.loose === true) {
-    // It comes up out of the loose feathers of the breast.
+  if (r.neck !== null) {
+    // It comes up out of the feathers of the breast, which cover its root.
     out.push(drawLongNeck(r, plumage));
   }
   // The body, its breast paler, kept inside its outline if it has one.
@@ -2355,9 +2365,6 @@ export function drawAvian(
   out.push(drawWing(r, "wing", wingTones.lit, false));
   if (b.bones === true) {
     out.push(drawBones(r));
-  }
-  if (r.neck !== null && b.loose !== true) {
-    out.push(drawLongNeck(r, plumage));
   }
   // A stretched neck, from the shoulders up into the head, fading in
   // as it starts to stretch rather than appearing at once.

@@ -1,7 +1,7 @@
 /**
- * Quadruped's modeled body: the hoofed and the heavy mammals drawn as
- * one outline, the parts each option draws, its gaits, its refusals,
- * and its species' contract. The plain body is in rigs.test.ts.
+ * Quadruped's modeled body: every four-legged species drawn as one
+ * outline, the parts each option draws, its poses and gaits, its
+ * refusals, and its species' contract. The plain body is in rigs.test.ts.
  */
 
 import assert from "node:assert/strict";
@@ -14,7 +14,7 @@ import { encodeAsset } from "../src/catalog.ts";
 import { setAssetLoader } from "../src/catalog-load.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import type { Frame } from "../src/mark.ts";
-import { formatIssue, markBox } from "../src/mark.ts";
+import { formatIssue, exactMarkBox } from "../src/mark.ts";
 import type { Scene } from "../src/scene.ts";
 import type { SpeciesBody } from "../src/species.ts";
 import { BUILD_PROPS, speciesProblems } from "../src/species.ts";
@@ -29,14 +29,19 @@ const versionOf = (text: string): string =>
 const text = (name: string): string =>
   fs.readFileSync(new URL(`${name}.json`, DIR), "utf8");
 
-const SPECIES = [
-  "pig",
-  "sheep",
-  "goat",
-  "dromedary",
-  "hippopotamus",
-  "white_rhinoceros",
-];
+/** Every species Quadruped draws. */
+const SPECIES = fs
+  .readdirSync(DIR)
+  .filter((f) => f.endsWith(".json"))
+  .map((f) => f.replace(/\.json$/, ""))
+  .filter(
+    (n) =>
+      (JSON.parse(text(n)) as Asset<SpeciesBody>).body.plan === "Quadruped",
+  )
+  .sort();
+
+const buildOf = (name: string): Record<string, unknown> =>
+  (JSON.parse(text(name)) as Asset<SpeciesBody>).body.build;
 
 const PINS: AssetTable = Object.fromEntries(
   SPECIES.map((n) => [
@@ -85,7 +90,7 @@ interface Edges {
 function partBox(f: Frame, part: string): Edges {
   const bs = f.marks
     .filter((m) => m.key.split("/").includes(part))
-    .map(markBox);
+    .map(exactMarkBox);
   assert.ok(bs.length > 0, part);
   return {
     x0: Math.min(...bs.map((b) => b.x0)),
@@ -99,7 +104,9 @@ const POSES = ["stand", "sit", "lie", "bow", "run", "graze"];
 
 void suite("quadruped, modeled", () => {
   void test("each species is an asset that keeps the contract, its body all build", async () => {
+    assert.ok(SPECIES.length >= 22, `${SPECIES.length}`);
     for (const name of SPECIES) {
+      assert.equal(buildOf(name).modeled, true, name);
       const t = text(name);
       const s = JSON.parse(t) as Asset<SpeciesBody>;
       assert.equal(s.body.plan, "Quadruped");
@@ -133,6 +140,19 @@ void suite("quadruped, modeled", () => {
       [{ horns: "nasal" }, ["hornNose"]],
       [{ horns: "nasals" }, ["hornFront", "hornRear"]],
       [{ tusks: true, mouth: 1 }, ["tusks"]],
+      [{ muzzleEnd: "pad", mouth: 1 }, ["fangs"]],
+      [{ muzzleEnd: "pad", teeth: "incisors", mouth: 1 }, ["incisors"]],
+      [{ trunk: true }, ["trunk"]],
+      [{ mane: "crest" }, ["mane"]],
+      [{ mane: "upright" }, ["mane"]],
+      [{ mane: "ruff" }, ["mane"]],
+      [{ horns: "short" }, ["horns"]],
+      [{ horns: "curved" }, ["horns"]],
+      [{ horns: "ossicones" }, ["horns"]],
+      [{ whiskers: true }, ["whiskers"]],
+      [{ muzzleEnd: "pad", tears: true }, ["tears"]],
+      [{ udder: true }, ["udder"]],
+      [{ markings: "stripes" }, ["markings"]],
     ] as const) {
       const f = await drawn({ modeled: true, ...props });
       assert.deepEqual(errors(f), [], JSON.stringify(props));
@@ -151,6 +171,14 @@ void suite("quadruped, modeled", () => {
       ["dromedary", ["hump", "footPad", "lashes", "throatHair"], ["cloven"]],
       ["hippopotamus", ["toes", "folds", "tusks"], ["hornFront", "cloven"]],
       ["white_rhinoceros", ["hornFront", "hornRear", "toes"], ["hornNose"]],
+      ["horse", ["mane"], ["horns", "cloven"]],
+      ["cow", ["horns", "udder", "cloven"], ["mane", "fleece"]],
+      ["lion", ["mane", "whiskers", "nose"], ["horns"]],
+      ["african_bush_elephant", ["trunk", "tusks", "toes"], ["horns"]],
+      ["giraffe", ["horns", "cloven"], ["udder"]],
+      ["cheetah", ["tears", "whiskers", "fangs"], ["mane"]],
+      ["house_mouse", ["incisors", "whiskers"], ["fangs"]],
+      ["rabbit", ["incisors", "whiskers"], ["fangs"]],
     ] as const) {
       const named = (JSON.parse(text(name)) as Asset).parts.map((p) => p.key);
       for (const part of has) {
@@ -169,7 +197,7 @@ void suite("quadruped, modeled", () => {
         for (const mood of ["calm", "alert", "afraid"]) {
           const f = await drawn({ asset, pose, mood });
           assert.deepEqual(errors(f), [], `${asset} ${pose} ${mood}`);
-          for (const part of ["body", "head", "tail"]) {
+          for (const part of ["body", "head", "tail", "ear"]) {
             const low = partBox(f, part).y0;
             assert.ok(
               low > ground - 0.06,
@@ -178,9 +206,44 @@ void suite("quadruped, modeled", () => {
           }
         }
       }
-      // Grazing brings the mouth down to the ground.
-      const down = partBox(await drawn({ asset, pose: "graze" }), "head").y0;
+      // Grazing brings the mouth down to the ground, or a trunk.
+      const down = partBox(
+        await drawn({ asset, pose: "graze" }),
+        buildOf(asset).trunk === true ? "trunk" : "head",
+      ).y0;
       assert.ok(down < ground + 0.2, `${asset} ${down} ${ground}`);
+    }
+  });
+
+  void test("a tail grows out of the body in every pose and mood", async () => {
+    for (const asset of SPECIES) {
+      for (const look of [
+        ...POSES.map((pose) => ({ pose })),
+        { mood: "alert" },
+        { mood: "afraid" },
+        { age: "young" },
+      ]) {
+        const f = await drawn({ asset, ...look });
+        const body = partBox(f, "body");
+        const tail = partBox(f, "tail");
+        assert.ok(
+          tail.x1 > body.x0 && tail.y1 > body.y0 && tail.y0 < body.y1,
+          `${asset} ${JSON.stringify(look)}`,
+        );
+      }
+    }
+  });
+
+  void test("on hooves and heavy feet, sitting is lying on folded legs", async () => {
+    for (const asset of SPECIES) {
+      const folds = buildOf(asset).feet !== "paws";
+      const tops = [];
+      for (const pose of ["stand", "sit", "lie"]) {
+        tops.push(partBox(await drawn({ asset, pose }), "head").y1);
+      }
+      const [stand, sit, lie] = tops as [number, number, number];
+      assert.ok(lie < stand, `${asset} lies lower than it stands`);
+      assert.equal(Math.abs(sit - lie) < 1e-6, folds, `${asset} ${sit} ${lie}`);
     }
   });
 
@@ -207,9 +270,13 @@ void suite("quadruped, modeled", () => {
 
   void test("mouth opens the jaw as wide as gape, a hippopotamus's the widest", async () => {
     const open = async (asset: string): Promise<number> => {
-      const b = partBox(await drawn({ asset, mouth: 1 }), "lowerJaw");
-      const shut = partBox(await drawn({ asset, mouth: 0 }), "lowerJaw");
-      return shut.y0 - b.y0;
+      // How far the jaw turns about its hinge, in degrees.
+      const at = async (mouth: number): Promise<number> => {
+        const f = await drawn({ asset, mouth });
+        const jaw = f.marks.find((m) => m.key.endsWith("/lowerJaw/jaw"))!;
+        return (Math.atan2(jaw.matrix[1], jaw.matrix[0]) * 180) / Math.PI;
+      };
+      return (await at(0)) - (await at(1));
     };
     const hippo = await open("hippopotamus");
     for (const asset of ["pig", "sheep", "goat", "white_rhinoceros"]) {
@@ -231,9 +298,8 @@ void suite("quadruped, modeled", () => {
     for (const [props, prop, says] of [
       [{ humps: 1 }, "humps", /drawn on a modeled body: give "modeled": true/],
       [{ feet: "cloven" }, "feet", /give "modeled": true too/],
-      [{ modeled: true, trunk: true }, "trunk", /on a plain body/],
-      [{ modeled: true, legs: "short" }, "legs", /long legs/],
-      [{ modeled: true, horns: "short" }, "horns", /spiral, scimitar, nasal/],
+      [{ noseColor: "pink" }, "noseColor", /give "modeled": true too/],
+      [{ modeled: true, head: "pointed" }, "head", /has a round head/],
       [{ pose: "graze" }, "pose", /modeled/],
     ] as const) {
       const said = errors(draw(props));

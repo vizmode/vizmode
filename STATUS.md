@@ -323,6 +323,13 @@ Two species are vetted in both themes: the red kangaroo (grey as a female) and t
 
 Taught on two new pages, figures/hoofed and figures/pinnipeds. The manual did not change.
 
+**The older animals raised, 2026-12-17** (#240 encyclopedia; notebooks/assets.md). Every four-legged species is now drawn on Quadruped's modeled body.
+- The horse, cow, dog, cat, lion, elephant, giraffe, zebra, tiger, cheetah, wolf, fox, polar bear, rabbit, rat and mouse have new versions. The modeled body grew a nose pad, coats whose stripes and spots follow the body, manes of locks, a trunk, fan and long ears, short legs and a carried tail. The replaced versions are kept and draw as they did.
+- The plain body stays for stories that pinned it. The guides and Quadruped's description teach `"modeled": true` for a build by hand.
+- A long-necked wader's neck grows out of its breast.
+- On hooves and heavy feet, `sit` lies on folded legs.
+- A test holds every species' asset to its spec, to the byte. A plural in an asset search meets its own word only.
+
 **Monotreme, 2026-12-17** (#240 encyclopedia; notebooks/assets.md). A new plan draws a platypus or an echidna, the mammals that lay eggs, low on short sprawled legs, from the side or above. Both feel for prey with electroreceptors in the skin of the snout.
 - The platypus's bill is broad, flat and soft, its electroreceptors in rows from front to back. Its eyes and ears lie in a groove behind it.
 - Its forefeet are webbed. Mood "swimming" spreads the web past the claws, and `swim` rows the forefeet by turns. On land the web folds back and it walks on its knuckles. `sweep` swings the bill from side to side as it hunts.

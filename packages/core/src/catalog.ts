@@ -666,12 +666,15 @@ function stems(w: string): readonly string[] {
 
 /**
  * Whether a word of an entry meets a word of a query: the same, but for
- * a plural, or begun by it, as the full-text index's prefixes are.
+ * a plural, or begun by it as it is written, as the full-text index's
+ * prefixes are. A plural is a finished word, and only its own: "bears"
+ * is "bear", never the start of "beard", where "bear", which may be the
+ * start of a word still being typed, is both.
  */
 function meets(entryWord: string, queryWord: string): boolean {
-  const qs = stems(queryWord);
-  return stems(entryWord).some((e) =>
-    qs.some((q) => e === q || (q.length >= 3 && e.startsWith(q))),
+  return (
+    whole(entryWord, queryWord) ||
+    (queryWord.length >= 3 && entryWord.startsWith(queryWord))
   );
 }
 

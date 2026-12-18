@@ -3459,11 +3459,11 @@ Colors are judged from the sources' words, which give none by value.
 
 **Labels.** The callouts corpus gains these ten in two layouts each, every listed part labeled. Nine of the twenty layouts have no warning, and the rest have 19. Eighteen are a leader that crosses another part on its way out: round a ram's horn to the head, ear and neck inside it (six of them), across a seal's spots to its foreflipper, over a hippopotamus's brow to its eye, past a rhinoceros's front horn to its muzzle. The other is two leaders crossing under a walrus's chin.
 
-**Search.** Each is found by its plain names ("hog", "swine", "ram", "ewe", "camel", "hippo", "rhino", "seal", "harbour seal", "sea lion") and its scientific one, and the groups by theirs ("pigs", "goats", "ostriches", "pinnipeds", "walruses"). taxa.ts names six more groups plainly, 175 taxa. Where a plural also starts another animal's name, the right one comes first: "camels" over the ostrich's _camelus_, "hippos" over the seahorse's _Hippocampus_, "rhinos" over a sea lemon's rhinophores. "bears" now finds the goat after the polar bear, for its beard.
+**Search.** Each is found by its plain names ("hog", "swine", "ram", "ewe", "camel", "hippo", "rhino", "seal", "harbour seal", "sea lion") and its scientific one, and the groups by theirs ("pigs", "goats", "ostriches", "pinnipeds", "walruses"). taxa.ts names six more groups plainly, 175 taxa. Where a plural also starts another animal's name, the right one comes first: "camels" over the ostrich's _camelus_, "hippos" over the seahorse's _Hippocampus_, "rhinos" over a sea lemon's rhinophores. "bears" found the goat after the polar bear, for its beard, until a plural met only its own word (the next entry).
 
 **What changed of what was there.** Nothing drawn. 1,917 drawings and refusals (every species on main in its plan's moods, poses, views and strides, Quadruped builds no species has, and every component bare) give the same `drawingDigest` at 1f092a81 and here; 286 of them are refusals, alike in both.
 
-Running `scripts/species.ts` also rewrites twelve species assets no one here touched (breadcrumb_sponge, common_brittle_star, common_duckweed, common_sunflower, dog_rose, english_oak, garden_pea, garden_tulip, highbush_blueberry, purple_sea_urchin, scots_pine, venus_flytrap). They differ from their specs on main already, and are left as they were.
+Running `scripts/species.ts` also rewrites twelve species assets no one here touched (breadcrumb_sponge, common_brittle_star, common_duckweed, common_sunflower, dog_rose, english_oak, garden_pea, garden_tulip, highbush_blueberry, purple_sea_urchin, scots_pine, venus_flytrap). They differed from their specs on main already; the next entry says why, and brings them together.
 
 **Guides.** Two new pages, figures/hoofed and figures/pinnipeds. The manual did not change.
 
@@ -3474,4 +3474,66 @@ Running `scripts/species.ts` also rewrites twelve species assets no one here tou
 - A hippopotamus swimming or walking on a riverbed; a pig wallowing.
 - A source for the pig's curled tail: none read says it, and it is drawn because a pig is known by it.
 - A true seal resting upright in the water, and porpoising.
-- The horse, the cow and the elephant keep the plain body beside the modeled ones.
+- The horse, the cow and the elephant kept the plain body beside the modeled ones, until the next entry.
+
+## 2026-12-17: the older animals raised, and the waders' necks (encyclopedia)
+
+**Why.** Beside the ten mammals and birds of the last entry, the older animals showed faults. The flamingo's, heron's and stork's necks ended in the air above the body. The sixteen older quadrupeds were the plain body: torn spikes at the throat of the horse, cow and elephant, a gap under the horse's crest, feet sinking below the hooves, and heads like balls on blocks.
+
+### Avian: a long neck's root
+
+The neck started at 0.78 of the body's half depth, which on a deep, tilted body lies outside its outline, and it was drawn over the body, so its open end showed. It now starts inside the breast, no wider there than the body has room for, and is drawn before the body, whose feathers cover its root, as the ostrich's already were. A test holds the root of every long-necked species inside the body's outline through each pose and mood.
+
+### Quadruped: sixteen species on the modeled body
+
+The horse, cow, dog, cat, lion, African bush elephant, giraffe, plains zebra, tiger, cheetah, gray wolf, red fox, polar bear, rabbit, brown rat and house mouse are now modeled builds, each a new version of its asset. The modeled body grew what they need, each named for the feature and open to any build:
+
+- _A pad muzzle_ (`muzzleEnd: "pad"`): a nose pad of `noseColor`, whiskers in rows, and `teeth` in the open mouth: a hunter's `canines`, or a gnawer's `incisors`. Rodents have no canines (Wikipedia, "Rodent"), and rodents and lagomorphs both have a gap behind the incisors ("Lagomorpha"). `pupil` takes `slit`.
+- _Markings that follow the body_ (`quadruped-coat.ts`): stripes and bands bend with the ribs, fan over the haunch and ring the legs, spots lie across the trunk and its muscles together, and a giraffe's patches keep one width of gap.
+- _Manes_: a crest of locks lying on the neck with a forelock, an upright mane banded as the neck is, and a ruff of locks all round the head and down the chest.
+- _Trunk, tusks beside it, and fan or long ears_; horns short, curved and ossicones; a cheetah's tears.
+- _Short legs_: the modeled body stands low on folded hind legs, sits up on its haunches and holds its forepaws, its far legs one part, `legsFar`.
+- _Tails_: `carriage` holds a tail up by degrees, as a dog carries its own. Every tail grows from inside the rump, however steeply the trunk is held.
+- _Poses_: on hooves and heavy feet `sit` is lying on folded legs, as a hoofed animal rests; on paws `lie` and `bow` stretch the forelegs ahead.
+
+A modeled head is still never `pointed`, and says so.
+
+**Drawn against the sources.** Height is the back's above the ground; length is nose to rump; both are measured on the drawing at rest. The measurements are from each species' Wikipedia page, read 2026-12-17, with the horse's length, the lion's height and the giraffe's from the sources its spec already cites.
+
+| Species | Length to height, drawn | From the sources |
+| --- | --- | --- |
+| Cat | 1.95 | 1.8 to 2.0 (46 cm, 23 to 25 cm) |
+| Lion | 1.67 | 1.5 to 1.7 for a male (184 to 208 cm, 1.2 m) |
+| Cheetah | 1.47 | about 1.6 (1.1 to 1.5 m, 67 to 94 cm) |
+| Tiger | 1.82 | 1.3 to 3.5 (1.4 to 2.8 m, 0.8 to 1.1 m) |
+| Horse | 1.54 | 1.3 to 2.0 (220 to 280 cm, 142 to 163 cm) |
+| Polar bear | 1.68 | 1.3 to 1.9 for a male (200 to 250 cm, 130 to 160 cm) |
+| Red fox | 2.08 | 0.9 to 2.6 (45 to 90 cm, 35 to 50 cm) |
+| Giraffe, its top to its shoulder | 1.59 | 1.7 (5.7 m, 3.3 m) |
+
+**What read wrong, and the fix.**
+
+- _Stripes slid off the body as bars._ They are drawn along the trunk's own ribs and clipped to one outline of trunk and muscles.
+- _The hippopotamus's toenails ran up its foreleg_ in `lie` and `bow`: nails were placed along a foot that had folded under. A folded foot shows its sole.
+- _A sheep sat like a dog._ It lies now, on folded legs.
+- _The tail came off the rump in `sit`_: its root was turned about the hip while the trunk was not.
+- _The sitting fox's brush sank 0.07 below the ground_: a bush is laid by its own width now.
+- _The mouse and the rat showed canine teeth_, which rodents do not have, and the rabbit did too. They show incisors.
+
+**Old versions hold.** Each replaced version is kept in `rigs/kept/<name>/<version>.json`, its plain build drawn by the plain body. 681 drawings (Quadruped's 22 species as main had them and 20 builds by hand, in 16 looks each, and the three retired names in three moods) were drawn by main's code and by this, their shapes, anchors and bounds compared to a millionth: every plain one is the same, and the only modeled ones that differ are the `sit` of the hoofed and heavy and the `bow` of the hippopotamus and rhinoceros, both meant. Tests hold that each kept version draws, that it still has every part it listed, that the version after it has them too, and that a story that pinned the old dog, mouse or rat draws what the retired Dog and Rodent do.
+
+**The plain body stays, and is no longer what is taught.** Every species is modeled, so the plain body now draws only the versions stories pinned, the retired names, and a Quadruped composed by hand without `modeled`. By hand it is the worse animal: the same torn throat and gapped crest. But a component's default has no version here. Assets are pinned by a beat, a session's own components are versioned, and the standard library's defaults are neither, so making `modeled` the default would redraw committed stories that never said. The default therefore stays, and what a new story is given changed: the guide's examples and Quadruped's own description give `"modeled": true`, and say what it is for. One plain use is kept in the guide, the small prey a bird swallows, whose pointed wedge slides down the gullet better than a modeled body does. Changing the default honestly needs a mark of the library's era on each beat, in the session's format, and is a change of its own.
+
+### Specs and assets agree
+
+The twelve assets `scripts/species.ts` rewrote had not drifted by hand. An asset's list of parts is made from what its plan draws, and their plans had since learned parts that were never written into the species already there. They are written again, each following the version it replaces, and the replaced one is kept. The script now keeps what it replaces by itself, reading the version on the main branch. A test makes every species from its spec and compares it with its asset to the byte.
+
+### Search: a plural meets its own word
+
+A query word was cut to its singular and then matched as the start of a word, so "bears" met "beard". A word still being typed may be the start of another; a plural is finished, and now meets only its own word. "bear" still finds both.
+
+**Left out.**
+
+- A walking lion's shoulder blades, a horse's gallop with all four feet off the ground, and a rabbit's hop: a run is still the long trot it was.
+- Other breeds and sexes: a lioness, a polled cow, a dog that is not this tan one with hanging ears.
+- A peer of the plain body's `boxy` and `hock` is not needed: the modeled trunk and hind leg have their shapes already, and leave those two without effect.

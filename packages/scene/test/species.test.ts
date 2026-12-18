@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { suite, test } from "node:test";
 import { testShaper } from "./fixtures.ts";
+import type { SpeciesSpec } from "../scripts/species.ts";
+import { speciesAsset } from "../scripts/species.ts";
 import type { Asset, AssetTable } from "../src/catalog.ts";
 import {
   ASSET_PROPS,
@@ -46,6 +48,20 @@ const NAMES = fs
 const text = (name: string): string =>
   fs.readFileSync(new URL(`${name}.json`, DIR), "utf8");
 
+/** Replaced versions, kept for the stories that pin them. */
+const KEPT_DIR = new URL("../rigs/kept/", import.meta.url);
+
+const KEPT = fs
+  .readdirSync(KEPT_DIR)
+  .flatMap((name) =>
+    fs
+      .readdirSync(new URL(`${name}/`, KEPT_DIR))
+      .map((f) => ({ name, version: f.replace(/\.json$/, "") })),
+  );
+
+const keptText = (name: string, version: string): string =>
+  fs.readFileSync(new URL(`${name}/${version}.json`, KEPT_DIR), "utf8");
+
 /** Versions a test made, by name and version, beside the repository's. */
 const made = new Map<string, Asset>();
 
@@ -57,7 +73,9 @@ function read(name: string, version: string): Asset | undefined {
   if (!NAMES.includes(name)) {
     return undefined;
   }
-  const t = text(name);
+  const t = KEPT.some((k) => k.name === name && k.version === version)
+    ? keptText(name, version)
+    : text(name);
   return versionOf(t) === version ? (JSON.parse(t) as Asset) : undefined;
 }
 
@@ -122,26 +140,59 @@ function unrooted(marks: readonly Mark[]): unknown {
 }
 
 void suite("species", () => {
-  void test("every species is what its spec says, written again after the spec last changed", () => {
+  void test("every species is what its spec and its plan make now, to the byte", () => {
     const specs = new URL("../rigs/specs/", import.meta.url);
+    const files = fs.readdirSync(specs).filter((f) => f.endsWith(".json"));
+    assert.deepEqual(files.map((f) => f.slice(0, -5)).sort(), NAMES);
     for (const name of NAMES) {
       const spec = JSON.parse(
         fs.readFileSync(new URL(`${name}.json`, specs), "utf8"),
-      ) as SpeciesBody & Pick<Species, "title" | "terms">;
+      ) as SpeciesSpec;
       const s = JSON.parse(text(name)) as Species;
-      const { plan, build, sexes, cites } = s.body;
-      assert.deepEqual(
-        { title: s.title, terms: s.terms, plan, build, sexes, cites },
-        {
-          title: spec.title,
-          terms: spec.terms,
-          plan: spec.plan,
-          build: spec.build,
-          sexes: spec.sexes,
-          cites: spec.cites,
-        },
+      // Its making and the version it follows are the asset's own; all
+      // else is the spec's, or follows from what the plan draws for it.
+      const now = {
+        ...speciesAsset(spec, s.provenance.made),
+        ...(s.follows === undefined ? {} : { follows: s.follows }),
+      };
+      assert.equal(
+        encodeAsset(now),
+        text(name),
         `${name}: run node packages/scene/scripts/species.ts ${name}`,
       );
+    }
+  });
+
+  void test("a replaced version is kept, and draws with all the parts it listed", async () => {
+    assert.ok(KEPT.length > 0);
+    setAssetLoader(read);
+    for (const k of KEPT) {
+      const t = keptText(k.name, k.version);
+      assert.equal(versionOf(t), k.version, k.name);
+      assert.notEqual(versionOf(text(k.name)), k.version, k.name);
+      const s = JSON.parse(t) as Species;
+      const pins: AssetTable = {
+        [k.name]: { version: k.version, sources: s.sources.map((x) => x.id) },
+      };
+      const keys = new Set<string>();
+      for (const shown of [{}, ...(PLAN_SHOWS[s.body.plan] ?? [])]) {
+        const f = await drawn(s.body.plan, { asset: k.name, ...shown }, pins);
+        if (Object.keys(shown).length === 0) {
+          assert.deepEqual(errors(f), [], k.name);
+        }
+        for (const key of f.marks.flatMap((m) => m.key.split("/"))) {
+          keys.add(key);
+        }
+      }
+      // What a story pointed at in it is there still, in it and in the
+      // version that follows it.
+      const now = new Set(
+        (JSON.parse(text(k.name)) as Species).parts.map((p) => p.key),
+      );
+      for (const p of s.parts) {
+        assert.ok(keys.has(p.key), `${k.name}@${k.version} draws ${p.key}`);
+        assert.ok(now.has(p.key), `${k.name} still has ${p.key}`);
+      }
     }
   });
 
@@ -211,8 +262,18 @@ void suite("species", () => {
     }
   });
 
-  void test("the species the retired aliases drew draw as the aliases do", async () => {
+  void test("the species the retired aliases drew, as they were, draw as the aliases do", async () => {
     setAssetLoader(read);
+    // The versions before these were drawn as one outline, which the
+    // stories that pinned them draw still.
+    const plain: AssetTable = Object.fromEntries(
+      KEPT.flatMap(({ name, version }) => {
+        const s = JSON.parse(keptText(name, version)) as Species;
+        return s.body.plan === "Quadruped" && s.body.build.modeled !== true
+          ? [[name, { version, sources: s.sources.map((x) => x.id) }]]
+          : [];
+      }),
+    );
     const pairs: [
       string,
       Record<string, unknown>,
@@ -231,7 +292,7 @@ void suite("species", () => {
     ];
     for (const [alias, given, species, props] of pairs) {
       const a = draw(alias, given);
-      const b = await drawn("Quadruped", { asset: species, ...props });
+      const b = await drawn("Quadruped", { asset: species, ...props }, plain);
       assert.deepEqual(errors(b), []);
       assert.deepEqual(unrooted(b.marks), unrooted(a.marks), species);
     }
