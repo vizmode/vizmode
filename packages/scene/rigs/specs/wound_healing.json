@@ -5,6 +5,7 @@
   "build": {},
   "notes": [
     "The cells are drawn hundreds of times too large beside the skin",
+    "The epidermis is drawn thicker than it is, so that what happens in it shows; skin_layers has it true",
     "The times are a small cut's; a large or infected wound takes longer",
     "The scar's strength between three weeks and a year is judged"
   ],

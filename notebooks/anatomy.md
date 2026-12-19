@@ -2596,7 +2596,7 @@ The hair's depth and width, its muscle's, the ridges under the epidermis, the pi
 | `Healing` | 0.13 | fat a fifth as deep as the dermis |
 | `Fever` | 0.23 | the muscle, with no fat between |
 
-They enlarge the epidermis to show what happens in it, a new layer creeping under a scab and a drop of sweat leaving its pore, and nothing said so. The guide to `Skin` now does, for a story that goes from one to the other. The two drawings are as they were.
+They enlarge the epidermis to show what happens in it, a new layer creeping under a scab and a drop of sweat leaving its pore, and nothing said so. Now the guide to `Skin` does, for a story that goes from one to the other, and so do theirs and their assets' notes, for one that never does: the epidermis is drawn thicker than it is, so that what happens in it shows, and `skin_layers` has it true. The two drawings are as they were, since at its true thickness nothing in it could be seen; the versions without the note are kept.
 
 **Filed as.** Its kind is "integument". Filed as "skin", it came first for a snake shedding its skin, for a shark's, and for how a tick holds on to yours: a kind's word counts as a figure's own name, and a person's skin is not every animal's, as one molar is not the teeth. "Skin cells" among its names put it before the membrane for "what is the skin of a cell made of", and was taken out. "Fish skin" still finds it first, before the fishes.
 
