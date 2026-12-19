@@ -3606,19 +3606,19 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 714 things a child (245), a school student (277), a biology student (136), a farmer (35) and a pet or plant owner (21) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 717 things a child (246), a school student (278), a biology student (137), a farmer (35) and a pet or plant owner (21) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 106 | 641 |
+| found first, with every part and motion | 106 | 645 |
 | found, but not first | 31 | 35 |
 | drawn, but not found | 23 | 14 |
 | drawn, but without a part or a motion asked of it | 67 | 16 |
-| not drawn | 476 | 8 |
+| not drawn | 476 | 7 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 641.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 645.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
@@ -3710,7 +3710,7 @@ Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach 
 | A small round body, all one piece (drawn since: "A tick", below) | tick | 1 |
 | A mammal afloat on its back, a stone on its chest | sea otter | 1 |
 | A flat worm's form (drawn since: "Flatworms", below) | tapeworm, planarian | 2 |
-| Jointed plates that roll up; a soft body in a borrowed shell; a jointed body under three lobes; a coiled shell with arms; a winged reptile | pill bug, hermit crab, trilobite, ammonite, Pteranodon | 5 |
+| Jointed plates that roll up (drawn since: "A pill bug", below); a soft body in a borrowed shell; a jointed body under three lobes; a coiled shell with arms; a winged reptile | pill bug, hermit crab, trilobite, ammonite, Pteranodon | 5 |
 | A pearl in an oyster's mantle (drawn since: "A pearl oyster", below); a lizard whose tail comes off (drawn since: "A lizard's tail", below) | pearl oyster; a gecko | 2 |
 
 **Drawn, and still without what is asked:** a hen laying; a pigeon's head held still as it walks; a young sea turtle and a young salmon; an axolotl's leg growing again; the insides of a frog, a bony fish and a squid; a jellyfish's stinging cells and its polyp; DNA copied by PCR and cut by CRISPR; a chromosome's telomeres, and its heterochromatin.
@@ -6142,3 +6142,25 @@ _Judged, with no source found:_ the height, 0.95 of the length for "subcircular"
 - _Its scutum was drawn smaller_ than half its back, from the general account that a female's is small; the deer tick's own source says close to half, and it is drawn so.
 
 **Measured.** All five questions about it are found first. Of 714 questions, 641 are found first and 8 ask for something not drawn; the blind counts of the species and of the body's figures are as they were. The deer tick joins the answers to "deer antlers", "how fleas bite a dog" and "how mosquitoes bite", after what is first.
+
+## 2026-12-19: A pill bug rolls into a ball (#240)
+
+**Why.** "Pill bug rolling into a ball", asked by a child, was not drawn: nothing in the library had jointed plates that roll up. Three questions were added before drawing: by a school student ("why do roly-polies roll into a ball"), a biology student ("woodlouse body segments") and a child ("is a pill bug an insect").
+
+**A plan of its own.** Crustacean draws a crab, a lobster or a shrimp, a carapace over head and thorax; Myriapod coils a millipede flat, as a spiral. A pill bug's back is a row of plates that bends round into a ball, so `Isopod` (`scene/src/isopod.ts`) draws it, from above (the default) or from the side.
+
+**The common pill woodlouse,** _Armadillidium vulgare_ (NCBITaxon:13347; Wikipedia, "Armadillidium vulgare" and "Woodlouse"): 8.5 to 18 mm long; its plates dark grey or brown with faint cream or yellow spots; the head, one segment; the pereon, seven segments, each with a pair of legs, fourteen in all; the pleon, five; the pleotelson at the end with small uropods; its first antennae tiny stubs between the large second ones. It rolls into a ball when disturbed, its thick cuticle outside and its soft underside protected, and draws its antennae in as it rolls. It breathes through its pleopods. A pill millipede, which looks alike, has 17 or 19 pairs of legs and 12 segments.
+
+_Judged:_ each plate's share of the length (the first of the pereon the longest, the pleon's each under a third of a pereon's); the breadth from above, half the length, the head narrower; the depth from the side; the spots' places, in rows. From above only the tips of its legs show past its plates: neither page says how much of a leg shows, and rolling "can protect against predators by covering the soft underside" (Woodlouse), so its plates reach past its legs.
+
+**What it does.** `curl`, 0 to 1, rolls it. Its back is an arc that turns from a dome walking to near a whole circle rolled, keeping its length. Walking, its belly is flat under the dome; as it bends, by 0.4, its body becomes a band of one depth along the arc, the belly and legs on the inside of the curve, and it keeps that depth as it rolls. The depth is the ball's radius, the back's length over its turn at the end (0.18 of the length, near the fifth its side view is deep), so when head meets tail the band fills the circle and the ball is whole. Its legs fold in toward the middle and are inside by 0.9; its antennae draw in by 0.7. Rolling is drawn from the side; `curl` with no view draws it so, and `curl` from above is refused in words. _Judged:_ the curve's shape between, the order (antennae first, then legs) and the timings.
+
+**What read wrong, and the fix.**
+
+- _Half rolled, its plates were wedges reaching to the curve's middle,_ its body deeper the more it bent, a fan. Its depth had been set walking and its belly then folded to the middle. It is a band of one depth now, its legs inside the band's inner edge, and the ball closes because its radius is that depth, not by filling the middle.
+- _From above its legs stood well out past its plates._ Only their tips show.
+- _From the side its antenna hung to the ground,_ the head's slope carrying it down. It points ahead and a little up, its flagellum turned up.
+- _The plates' edges were near black, and a light line along the back read as a rail._ The edges are a little darker than the plates, and the sheen fainter.
+
+**Measured.** All four questions about it are found first, and "how a hedgehog rolls into a ball" answers with it after the hedgehog. Of 717 questions, 645 are found first and 7 ask for something not drawn.
+

@@ -1299,6 +1299,28 @@ export const QUESTIONS: readonly Question[] = [
     "segments|tergites",
     "curl",
   ),
+  q(
+    "school",
+    "crabs",
+    "why do roly-polies roll into a ball",
+    "common_pill_woodlouse",
+    "tergites",
+    "curl",
+  ),
+  q(
+    "biology",
+    "crabs",
+    "woodlouse body segments",
+    "common_pill_woodlouse",
+    "tergites pleotelson uropods",
+  ),
+  q(
+    "child",
+    "crabs",
+    "is a pill bug an insect",
+    "common_pill_woodlouse",
+    "legs antennae",
+  ),
 
   // ----- Soft bodies
   q(

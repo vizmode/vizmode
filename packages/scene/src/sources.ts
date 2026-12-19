@@ -4205,6 +4205,14 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "a deer tick female unfed and full, its color full, questing on low plants, and how to take one off",
   },
+  wikipedia_woodlouse: {
+    id: "wikipedia_woodlouse",
+    title: "Woodlouse",
+    by: "Wikipedia contributors",
+    url: "https://en.wikipedia.org/wiki/Woodlouse",
+    license: "facts cited",
+    note: "a woodlouse's plates, legs and antennae, how a pill bug rolls, and the pill millipede it is mistaken for",
+  },
   umaine_blacklegged_tick: {
     id: "umaine_blacklegged_tick",
     title: "Blacklegged Tick or Deer Tick",

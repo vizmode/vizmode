@@ -190,6 +190,12 @@ export const MOTION_WORDS: Readonly<
     ["remove", "remove removes removing pull pulls pulling tweezers"],
     ['mood "questing"', "quest quests questing grab grabs"],
   ],
+  Isopod: [
+    [
+      "curl",
+      "curl curls curling roll rolls rolling rolled ball conglobate conglobation",
+    ],
+  ],
   Marsupial: [
     ["hop", "hop hopping jump jumping leap leaping"],
     ["walk", "walk walking gait"],
@@ -629,6 +635,7 @@ export const SPECIES_MOTIONS: Readonly<
   common_octopus: ["Cephalopod", 0, 1, 4, 5],
   common_orange_lichen: ["Fungus", 0, 3],
   common_ostrich: ["Avian", 0, 4, 5],
+  common_pill_woodlouse: ["Isopod", 0],
   common_puffball: ["Fungus", 0, 1, 2],
   common_starfish: ["Echinoderm", 0, 3],
   common_sunflower: ["Plant", 0, 1, 2, 9, 10],

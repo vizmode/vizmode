@@ -295,6 +295,13 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       words: "quest quests questing grab grabs",
     },
   ],
+  Isopod: [
+    {
+      set: { curl: 1 },
+      words:
+        "curl curls curling roll rolls rolling rolled ball conglobate conglobation",
+    },
+  ],
   Marsupial: [
     {
       set: { hop: 0.5, mood: "hopping" },

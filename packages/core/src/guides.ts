@@ -401,10 +401,10 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "crustaceans",
-    when: "crabs, lobsters, crayfish and shrimp from their build, walking, sidling, swimming, waving a claw and flipping away, whose claws and bodies show how they feel",
-    holds: "crabs, lobsters, shrimp",
-    sections: ["CRABS AND LOBSTERS"],
-    components: ["Crustacean"],
+    when: "crabs, lobsters, crayfish and shrimp from their build, walking, sidling, swimming, waving a claw and flipping away, whose claws and bodies show how they feel; a pill bug, a woodlouse, rolling into a ball",
+    holds: "crabs, lobsters, shrimp, pill bugs",
+    sections: ["CRABS AND LOBSTERS", "PILL BUGS"],
+    components: ["Crustacean", "Isopod"],
   },
   {
     name: "jellyfish",
@@ -1607,6 +1607,7 @@ PITFALLS
       "Tardigrade",
       "Flatworm",
       "Tick",
+      "Isopod",
       "Marsupial",
       "Pinniped",
       "Syngnathid",
@@ -1887,6 +1888,14 @@ Crustacean draws a crab, a lobster or a crayfish, or a shrimp ("form") from its 
   {"add": {"id": "lobster", "use": "Crustacean", "props": {"form": "lobster", "flip": {"$": "f"}}, "place": [{"origin": [{"$": "3 - 4 * f"}, -1]}]}}
   {"animate": "f", "from": 0, "to": 2, "at": "flees", "over": "line", "ease": "linear"}
 Parts: "lobster.crusher", "lobster.cutter", "lobster.carapace", "lobster.abdomen", "lobster.tail", "lobster.antenna"; on a crab "crab.claw", "crab.movableFinger", "crab.leg2"; with "paddles": true "crab.leg4" is its swimming leg and "crab.paddle" that leg's flat end; "crab.foot" points at its first walking leg's foot, which no claw covers.
+
+PILL BUGS
+Isopod draws a woodlouse that rolls into a ball, a pill bug (asset common_pill_woodlouse), from "above" (the default) or the "side". Its back is a row of hard plates, the tergites: the head, then the seven of the pereon, each over a pair of legs, then the five smaller ones of the pleon, and the pleotelson at the end with small uropods either side. Its second antennae are long; its first are tiny stubs between them.
+"curl", 0 to 1, rolls it into a ball, drawn from the side: its back bends round, the plates outside, its legs fold in and its antennae are drawn in, until head meets tail.
+  {"add": {"id": "bug", "use": "Isopod", "props": {"asset": "common_pill_woodlouse", "curl": {"$": "c"}}}}
+  {"animate": "c", "from": 0, "to": 1, "at": "touched", "over": "line"}
+Say what people get wrong. A pill bug is not an insect: it is a crustacean, kin to crabs and shrimp, with fourteen legs, not six, and it breathes through its pleopods, the limbs under its pleon. A pill millipede rolls up the same way but has 17 or 19 pairs of legs and 12 plates.
+Parts: "bug.head", "bug.eyes", "bug.antennae", "bug.tergites", "bug.pleotelson", "bug.legs"; from above "bug.antennules" and "bug.uropods"; from the side "bug.legsFar" and "bug.seams", the plates' edges.
 
 JELLYFISH AND ANEMONES
 Cnidarian draws a jellyfish, a box jellyfish, a sea anemone or a hydra ("form") from its parts. The first two are medusae, a bell hanging mouth down that swims; the others are polyps, a column standing mouth up, fixed by its foot: one body plan turned over, so the two side by side explain each other. A bell is see-through, as far as "clarity" says: a clear one shows its stomach, gonads and canals, and a deeply colored one hides them, so label those where it is cut in half. A jellyfish has four oral arms round its mouth and tentacles round its margin, or under it in "clusters"; a box jellyfish has none of the arms, its tentacles on four pedalia and its eyes on the bell's flat sides. "tentacles" is how many to draw, fewer than some have: say the real number in words. "view": "above" shows the four gonads of a jellyfish, or an anemone's disc. "section": true cuts any of them in half, to show the jelly between its two skins, the stomach and the one opening to it.

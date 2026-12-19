@@ -982,8 +982,13 @@ void suite("the catalog", () => {
       "giant_tiger_prawn",
       "red_swamp_crayfish",
     ].toSorted();
+    // A pill bug is a crustacean, an isopod, and no decapod.
     for (const query of ["crustacean", "crustaceans"]) {
-      assert.deepEqual(await sorted(query), crustaceans, query);
+      assert.deepEqual(
+        await sorted(query),
+        [...crustaceans, "common_pill_woodlouse"].toSorted(),
+        query,
+      );
     }
     // Ten-armed squid are NCBI's Decapodiformes, which "decapod" may be
     // the start of; the plural is a word whole, the crustaceans' own.
@@ -2099,6 +2104,15 @@ void suite("the catalog", () => {
     assert.deepEqual(await found("tick"), ["deer_tick"]);
     assert.deepEqual(await found("blacklegged tick"), ["deer_tick"]);
     assert.deepEqual(await found("Ixodes scapularis"), ["deer_tick"]);
+    // "bug" also finds the insects called bugs, after it.
+    assert.equal(
+      (await both.search("pill bug", { limit: 1 }))[0]?.name,
+      "common_pill_woodlouse",
+    );
+    assert.deepEqual(await found("roly-poly"), ["common_pill_woodlouse"]);
+    assert.deepEqual(await found("Armadillidium vulgare"), [
+      "common_pill_woodlouse",
+    ]);
     // The species fleet: model organisms, big mammals, birds and the
     // rest, by their own names and by the kinds a lesson asks for.
     for (const [query, name] of [

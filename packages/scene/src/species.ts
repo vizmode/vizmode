@@ -129,7 +129,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -754,6 +754,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Tardigrade: ["colors"],
   Flatworm: ["form", "width", "segments", "branches", "hooks", "colors"],
   Tick: ["engorged", "colors"],
+  Isopod: ["spots", "colors"],
   Salamander: [
     "fin",
     "wavy",
@@ -2106,6 +2107,18 @@ export const PLAN_PARTS: Readonly<
     ["dermis", "dermis"],
     ["tweezers", "tweezers"],
     ["biteMark", "bite mark"],
+  ],
+  Isopod: [
+    ["head", "head"],
+    ["eyes", "eyes"],
+    ["antennae", "antennae"],
+    ["antennules", "first antennae"],
+    ["tergites", "segments (tergites)"],
+    ["seams", "plates' edges"],
+    ["pleotelson", "pleotelson"],
+    ["uropods", "uropods"],
+    ["legs", "legs"],
+    ["legsFar", "far legs"],
   ],
   Salamander: [
     ["head", "head"],
@@ -4027,6 +4040,7 @@ export const PLAN_SHOWS: Readonly<
     { view: "bite", remove: 1 },
     { view: "bite", remove: 0.3 },
   ],
+  Isopod: [{ view: "side" }, { curl: 0.5 }, { curl: 1 }],
   Marsupial: [
     { sex: "female", joey: 2, section: true },
     { sex: "female", joey: 4 },

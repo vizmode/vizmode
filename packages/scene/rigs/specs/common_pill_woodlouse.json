@@ -1,0 +1,44 @@
+{
+  "name": "common_pill_woodlouse",
+  "title": "Common pill woodlouse (pill bug)",
+  "plan": "Isopod",
+  "build": {
+    "spots": true
+  },
+  "terms": {
+    "common": [
+      "common pill woodlouse",
+      "common pill-bug",
+      "pill bug",
+      "pillbug",
+      "roly-poly",
+      "roly poly",
+      "potato bug",
+      "doodle bug",
+      "woodlouse",
+      "pill woodlouse"
+    ],
+    "scientific": ["Armadillidium vulgare"],
+    "ncbitaxon": ["NCBITaxon:13347"]
+  },
+  "sources": ["wikipedia", "wikipedia_woodlouse"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Armadillidium_vulgare",
+      "facts": "called the common pill-bug, common pill woodlouse, roly-poly, potato bug and doodle bug; 8.5 to 18 mm long; its plates dark grey or brown, with faint cream or yellow spots; a head, a thorax of seven segments each with a pair of legs, and an abdomen with two tail appendages; it rolls into a sphere when touched or shaken, its thick cuticle outside and its soft underside protected; its pleopods breathe air"
+    },
+    {
+      "source": "wikipedia_woodlouse",
+      "url": "https://en.wikipedia.org/wiki/Woodlouse",
+      "facts": "the head is one segment; the pereon seven segments with fourteen legs; the pleon five segments, and the pleotelson at its end with small uropods; the first antennae are tiny stubs between the large second antennae; Armadillidium draws its antennae in when it rolls; a pill millipede, which looks alike, has 17 or 19 pairs of legs and 12 segments. Judged: each plate's length, its breadth half its length, its depth, and the curve of its back as it rolls"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-19",
+      "how": "drawn by Isopod from above and from the side, walking and rolling into a ball, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}
