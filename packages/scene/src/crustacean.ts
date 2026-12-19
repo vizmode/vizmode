@@ -35,8 +35,10 @@ import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element } from "./draw.ts";
 import { group, mix, named, path, polygon } from "./draw.ts";
+import { unnamed } from "./cell-draw.ts";
 import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
+import { placeMatrix, transformBox } from "./geometry.ts";
 import { clamp, cycle, lerp, smoothstep } from "./kit.ts";
 import * as P from "./path.ts";
 import { turning } from "./posing.ts";
@@ -216,6 +218,8 @@ export interface CrustaceanBuild {
   readonly flip: number;
   readonly pinch: number;
   readonly wave: number;
+  /** How far through a molt a crab is, or undefined when it makes none. */
+  readonly molt?: number;
   readonly view: CrustaceanView;
   readonly facing: Facing;
   readonly turn?: {
@@ -2879,6 +2883,417 @@ function drawCrab(pen: Pen, g: Solved): Element[] {
 
 const deep = (s: Sight, l: Leg): number => s.depth(l.joints[2]!);
 
+// ----- A crab's molt ----------------------------------------------------------------------
+
+/** How much longer a crab is after a molt: a quarter to a third. */
+const GROWN = 1.3;
+
+/** A molt at a moment of it: what is drawn, and the animal coming out. */
+export interface Molt {
+  readonly els: Element[];
+  /** The animal, in its own frame. */
+  readonly g: Solved;
+  /** Where the drawing puts a point of its frame. */
+  readonly place: (p: Vec) => Vec;
+  /** The top of the old shell's carapace. */
+  readonly oldShell: Vec;
+  /** Its legs' joints in the old shell's frame, on their way out of it. */
+  readonly limbs: readonly (readonly V3[])[];
+}
+
+/** The steps of a crab's molt at a moment of it. */
+function molting(b: CrustaceanBuild, m: number) {
+  const L = CRAB * b.q.length;
+  const out = smoothstep((m - 0.16) / 0.46);
+  return {
+    /** How far the old shell's back edge has lifted. */
+    lift: smoothstep((m - 0.04) / 0.2),
+    /** How far back the crab has come. */
+    back: L * (2.5 * out + 0.45 * smoothstep((m - 0.6) / 0.14)),
+    /** Its legs under it again. */
+    stands: smoothstep((m - 0.6) / 0.14),
+    grown: lerp(1, GROWN, smoothstep((m - 0.64) / 0.18)),
+    hard: smoothstep((m - 0.84) / 0.16),
+  };
+}
+
+/** The place `far` along a line of points from its first. */
+function alongLine(pts: readonly V3[], far: number): V3 {
+  let left = far;
+  for (let i = 1; i < pts.length; i++) {
+    const n = len3(sub3(pts[i]!, pts[i - 1]!));
+    if (left <= n) {
+      return lerp3(pts[i - 1]!, pts[i]!, n === 0 ? 0 : left / n);
+    }
+    left -= n;
+  }
+  return pts[pts.length - 1]!;
+}
+
+/**
+ * A limb drawn back out of its old shell, which is a sheath: it lies
+ * along the line from its root, wherever the body has taken it, to the
+ * old root and on down the old limb. `old` is the old limb's joints,
+ * root first, in the old shell's place; `root` where its root is now.
+ */
+function sheathed(old: readonly V3[], root: V3): V3[] {
+  const line = [root, ...old];
+  let far = 0;
+  return old.map((p, i) => {
+    far += i === 0 ? 0 : len3(sub3(p, old[i - 1]!));
+    return alongLine(line, far);
+  });
+}
+
+/** A point turned about a side to side line through `o`, up ahead for a positive angle. */
+function pitched(p: V3, o: V3, degrees: number): V3 {
+  const a = (degrees * Math.PI) / 180;
+  const [x, z] = [p[0] - o[0], p[2] - o[2]];
+  return [
+    o[0] + x * libm.cos(a) - z * libm.sin(a),
+    p[1],
+    o[2] + x * libm.sin(a) + z * libm.cos(a),
+  ];
+}
+
+/** How much longer a lobster is after a molt. */
+const GROWN_LONG = 1.14;
+
+/**
+ * A lobster's way out: its shell opens at the joint behind the carapace,
+ * it folds nearly in half, draws its thorax back and up out of the
+ * front of it, then flips its tail free of the rest.
+ */
+function moltLong(b: CrustaceanBuild, s: Sight, m: number): Molt {
+  const still: CrustaceanBuild = { ...b, feeling: CALM };
+  const old = solveLong(still, s);
+  const CL = old.long!.cara.plate.len;
+  const lift = smoothstep((m - 0.04) / 0.16);
+  const draws = smoothstep((m - 0.14) / 0.34);
+  const frees = smoothstep((m - 0.46) / 0.2);
+  const opens = smoothstep((m - 0.56) / 0.16);
+  const stands = smoothstep((m - 0.6) / 0.14);
+  const grown = lerp(1, GROWN_LONG, smoothstep((m - 0.66) / 0.16));
+  const hard = smoothstep((m - 0.84) / 0.16);
+  const now: CrustaceanBuild = {
+    ...b,
+    colors: softened(b.colors, smoothstep(m / 0.05) * (1 - hard)),
+    q: {
+      ...b.q,
+      length: b.q.length * grown,
+      antennae: b.q.antennae * lerp(0.1, 1, stands),
+    },
+    flip: opens > 0 ? lerp(0.5, 1, opens) % 1 : 0.42 * draws,
+  };
+  const g = solveLong(now, s);
+  // Its joint between carapace and abdomen, now and in the old shell.
+  const jointOf = (l: Long): V3 => onPlate(l.cara, 1);
+  const own = jointOf(g.long!);
+  const was = jointOf(old.long!);
+  // It backs out before it tips, or its head would come through its belly.
+  const pitch = -70 * draws * draws * (1 - opens);
+  const to: V3 = [
+    was[0] - CL * (0.3 * draws + 0.87 * frees),
+    was[1],
+    was[2] + CL * (0.84 * draws + 0.82 * frees),
+  ];
+  const world = (p: V3): V3 => add3(pitched(p, own, pitch), sub3(to, own));
+  const body = (p: V3): V3 => pitched(sub3(p, sub3(to, own)), own, -pitch);
+  const legs = g.legs.map((l, i): Leg => {
+    const drawn = sheathed(old.legs[i]!.joints, world(l.joints[0]!)).map(body);
+    return {
+      ...l,
+      joints: l.joints.map((p, j) => lerp3(drawn[j]!, p, stands)),
+    };
+  });
+  const claws = g.claws.map((c, i): Claw => {
+    const o = old.claws[i]!;
+    const tip = add3(o.joints[2], scale3(o.A, o.len));
+    const [hip, elbow, wrist, end] = sheathed(
+      [...o.joints, tip],
+      world(c.joints[0]),
+    ).map(body) as [V3, V3, V3, V3];
+    const A = norm3(lerp3(norm3(sub3(end, wrist)), c.A, stands));
+    const V = norm3(sub3(c.V, scale3(A, dot3(c.V, A))), c.V);
+    return {
+      ...c,
+      joints: [
+        lerp3(hip, c.joints[0], stands),
+        lerp3(elbow, c.joints[1], stands),
+        lerp3(wrist, c.joints[2], stands),
+      ],
+      A,
+      V,
+      N: cross3(A, V),
+      open: c.open * stands,
+      len: c.len * lerp(1, 0.5, smoothstep(draws / 0.5) * (1 - stands)),
+    };
+  });
+  // The tail slides out of the old one as the limbs do, over the fold,
+  // until it flips free.
+  const gl = g.long!;
+  const ol = old.long!;
+  const ends = (l: Long): V3[] => [
+    ...l.abd.map((p) => p.front),
+    l.fan.front,
+    onPlate(l.fan, 1),
+  ];
+  const free = ends(gl);
+  const sheath = ends(ol);
+  const from = world(free[0]!);
+  const back = norm3(
+    sub3(world(onPlate(gl.cara, 1)), world(onPlate(gl.cara, 0))),
+  );
+  const c1 = add3(
+    from,
+    add3(scale3(back, 0.62 * CL * draws), [-0.5 * CL * draws, 0, 0]),
+  );
+  const c2 = add3(sheath[0]!, [-0.72 * CL * draws, 0, 0.72 * CL * draws]);
+  const over = Array.from({ length: 24 }, (_, i): V3 => {
+    const u = i / 24;
+    return lerp3(
+      lerp3(lerp3(from, c1, u), lerp3(c1, c2, u), u),
+      lerp3(lerp3(c1, c2, u), lerp3(c2, sheath[0]!, u), u),
+      u,
+    );
+  });
+  const track = [...over, ...sheath];
+  let run = 0;
+  const joints = free.map((p, i): V3 => {
+    run += i === 0 ? 0 : len3(sub3(p, free[i - 1]!));
+    return lerp3(body(alongLine(track, run)), p, frees);
+  });
+  const laid = (p: Placed, i: number): Placed => {
+    const dir = norm3(sub3(joints[i + 1]!, joints[i]!));
+    return {
+      ...p,
+      front: joints[i]!,
+      dir,
+      up: [dir[2], 0, -dir[0]],
+      pitch: (libm.atan2(-dir[2], -dir[0]) * 180) / Math.PI,
+    };
+  };
+  const long: Long = {
+    ...gl,
+    abd: gl.abd.map(laid),
+    fan: laid(gl.fan, gl.abd.length),
+  };
+  const pen = penOf(now, s);
+  const p0 = s.at(own);
+  const p1 = s.at(to);
+  const shellPen = penOf(still, s);
+  const l = old.long!;
+  const on = <U extends { readonly side: Side }>(
+    of: readonly U[],
+    side: Side,
+    draw: (pen: Pen, x: U) => Element,
+  ): Element[] =>
+    of.filter((x) => x.side === side).map((x) => draw(shellPen, x));
+  const hinge = s.at(onPlate(l.cara, 0.04, -0.6 * radiiAt(l.cara, 0.04)[1]));
+  const moved = (key: string, els: Element[]): Element =>
+    group(
+      { key, at: [p1[0] - p0[0], p1[1] - p0[1]], rotate: pitch, pivot: p0 },
+      els,
+    );
+  const husk: Pen = {
+    ...shellPen,
+    b: {
+      ...still,
+      colors: {
+        ...b.colors,
+        eye: mix(b.colors.eye, b.colors.underside, 0.7 * lift),
+      },
+    },
+  };
+  const isFar = (x: { readonly side: Side }): boolean => x.side === 1;
+  const els = [
+    path(shellOf(s, l.cara, [0, 0.12, 0.35, 0.65, 0.92, 1]), {
+      key: "hollow",
+      fill: shellPen.tone(b.colors.underside, -0.5),
+      stroke: null,
+    }),
+    moved("farLimbs", [
+      ...legs.filter(isFar).map((x) => drawLeg(pen, x)),
+      ...claws.filter(isFar).map((x) => drawClaw(pen, x)),
+    ]),
+    ...on(old.legs, 1, drawLeg),
+    ...on(old.claws, 1, drawClaw),
+    moved(
+      "animal",
+      drawLong(pen, {
+        ...g,
+        long,
+        legs: legs.filter((x) => !isFar(x)),
+        claws: claws.filter((x) => !isFar(x)),
+      }),
+    ),
+    group(
+      { key: "oldShell" },
+      unnamed([
+        ...on(old.legs, -1, drawLeg),
+        drawFan(shellPen, l),
+        group(
+          { key: "oldAbdomen" },
+          l.abd
+            .map((p, i) =>
+              drawSegment(shellPen, p, i === 0 ? l.cara : l.abd[i - 1]!, 0, i),
+            )
+            .toReversed(),
+        ),
+        group({ key: "lid", pivot: hinge, rotate: -34 * lift }, [
+          ...old.whiskers.filter(isFar).map((w) => drawWhisker(husk, w)),
+          drawRostrum(shellPen, l),
+          drawCara(shellPen, l),
+          ...old.whiskers
+            .filter((w) => !isFar(w))
+            .map((w) => drawWhisker(husk, w)),
+          ...old.eyes.filter((e) => !isFar(e)).map((e) => drawEye(husk, e)),
+        ]),
+        ...on(old.claws, -1, drawClaw),
+      ]),
+    ),
+  ];
+  return {
+    els,
+    g: { ...g, long, legs, claws },
+    place: (p) => {
+      const [x, y] = turnAbout(p, p0, pitch);
+      return [x + p1[0] - p0[0], y + p1[1] - p0[1]];
+    },
+    oldShell: turnAbout(s.at(skinAt(l.cara, 0.6, -20)), hinge, -34 * lift),
+    limbs: legs.map((x) => x.joints.map(world)),
+  };
+}
+
+/** A crab's, lobster's or crayfish's molt at a moment of it, the way its form gets out. */
+export const moltOf = (b: CrustaceanBuild, m: number): Molt => {
+  const s = sightOf(b.view, b.facing);
+  return b.form === "crab" ? moltCrab(b, s, m) : moltLong(b, s, m);
+};
+
+/** The colors of a shell just shed into, before it hardens. */
+function softened(c: CrustaceanColors, k: number): CrustaceanColors {
+  const soft = (x: string): string => mix(x, "#efe3d3", 0.5 * k);
+  return {
+    ...c,
+    carapace: soft(c.carapace),
+    claws: soft(c.claws),
+    legs: soft(c.legs),
+    tail: soft(c.tail),
+    antennae: soft(c.antennae),
+    ...(c.fingers === undefined ? {} : { fingers: soft(c.fingers) }),
+    ...(c.tips === undefined ? {} : { tips: soft(c.tips) }),
+    accent: soft(c.accent),
+  };
+}
+
+function moltCrab(b: CrustaceanBuild, s: Sight, m: number): Molt {
+  const at = molting(b, m);
+  const still: CrustaceanBuild = { ...b, feeling: CALM };
+  const old = solveCrab(still, s);
+  const now: CrustaceanBuild = {
+    ...b,
+    colors: softened(b.colors, 1 - at.hard),
+    q: { ...b.q, length: b.q.length * at.grown },
+  };
+  const g = solveCrab(now, s);
+  const shift: V3 = [-at.back, 0, 0];
+  const pen = penOf(now, s);
+  const legs = g.legs.map((l, i): Leg => {
+    const was = old.legs[i]!;
+    const drawn = sheathed(was.joints, add3(was.joints[0]!, shift)).map((p) =>
+      sub3(p, shift),
+    );
+    return {
+      ...l,
+      joints: l.joints.map((p, j) => lerp3(drawn[j]!, p, at.stands)),
+    };
+  });
+  const claws = g.claws.map((c, i): Claw => {
+    const was = old.claws[i]!;
+    const tip = add3(was.joints[2], scale3(was.A, was.len));
+    const line = [...was.joints, tip];
+    const [hip, elbow, wrist, end] = sheathed(line, add3(line[0]!, shift)).map(
+      (p) => sub3(p, shift),
+    ) as [V3, V3, V3, V3];
+    const A = norm3(lerp3(norm3(sub3(end, wrist)), c.A, at.stands));
+    const V = norm3(sub3(c.V, scale3(A, dot3(c.V, A))), c.V);
+    const drawnIn = smoothstep(at.back / (0.5 * CRAB)) * (1 - at.stands);
+    return {
+      ...c,
+      joints: [
+        lerp3(hip, c.joints[0], at.stands),
+        lerp3(elbow, c.joints[1], at.stands),
+        lerp3(wrist, c.joints[2], at.stands),
+      ],
+      A,
+      V,
+      N: cross3(A, V),
+      open: c.open * at.stands,
+      len: c.len * lerp(1, 0.6, drawnIn),
+    };
+  });
+  const [x0, y0] = s.at([0, 0, 0]);
+  const [x1, y1] = s.at(shift);
+  const by: Vec = [x1 - x0, y1 - y0];
+  const moved = (key: string, els: Element[]): Element =>
+    group({ key, at: by }, els);
+  const shellPen = penOf(still, s);
+  const c = old.crab!;
+  // The old carapace turns up about its front edge, so from above it is
+  // seen shorter and shorter from its back.
+  const tilt = (at.lift * 58 * Math.PI) / 180;
+  const hinge = c.front * 0.7;
+  const lid: Sight = {
+    ...s,
+    at: ([x, y, z]) =>
+      s.at([
+        hinge + (x - hinge) * libm.cos(tilt) + (z - c.z) * libm.sin(tilt) * 0.4,
+        y,
+        z,
+      ]),
+  };
+  const hollow = path(
+    P.polyline(
+      ccw(c.rim.map(([x, y]) => s.at([x * 0.97, y * 0.97, c.z]))),
+      true,
+    ),
+    {
+      key: "hollow",
+      fill: shellPen.tone(b.colors.underside, -0.5),
+      stroke: null,
+    },
+  );
+  // The crab lies between the layers of its old shell, so each layer is
+  // a group of its own and all of them are the one part, "oldShell".
+  const shed = (key: string, els: Element[]): Element =>
+    group({ key }, [group({ key: "oldShell" }, unnamed(els))]);
+  const els = [
+    shed("oldFloor", [hollow]),
+    moved("limbs", [
+      ...legs.map((l) => drawLeg(pen, l)),
+      ...claws.map((x) => drawClaw(pen, x)),
+    ]),
+    shed("oldLimbs", [
+      ...old.legs.map((l) => drawLeg(shellPen, l)),
+      ...old.claws.map((x) => drawClaw(shellPen, x)),
+    ]),
+    moved("animal", [
+      ...g.whiskers.map((w) => drawWhisker(pen, w)),
+      drawShell(pen, g.crab!),
+      ...g.eyes.map((e) => drawEye(pen, e)),
+    ]),
+    shed("oldLid", [drawShell({ ...shellPen, s: lid }, c)]),
+  ];
+  return {
+    els,
+    g: { ...g, legs, claws },
+    place: ([x, y]) => [x + by[0], y + by[1]],
+    oldShell: lid.at([hinge * 0.6, 0, c.z + c.H]),
+    limbs: legs.map((x) => x.joints.map((p) => add3(p, shift))),
+  };
+}
+
 // ----- Drawing a long body --------------------------------------------------------------------
 
 /** A plate's whole outline: the hull of the rings along it. */
@@ -3602,7 +4017,12 @@ export function drawCrustacean(
 ): Element[] {
   const g = solve(b);
   const pen = penOf(b, g.s);
-  const out = b.form === "crab" ? drawCrab(pen, g) : drawLong(pen, g);
+  const out =
+    b.molt !== undefined
+      ? moltOf(b, b.molt).els
+      : b.form === "crab"
+        ? drawCrab(pen, g)
+        : drawLong(pen, g);
   const flip = b.facing === "left" ? -1 : 1;
   const q = b.turn?.squash ?? 1;
   return [
@@ -3629,7 +4049,8 @@ function turnedX(
 // ----- Anchors and the box ---------------------------------------------------------------------
 
 export function crustaceanAnchors(b: CrustaceanBuild): Record<string, Vec> {
-  const g = solve(b);
+  const molt = b.molt === undefined ? undefined : moltOf(b, b.molt);
+  const g = molt?.g ?? solve(b);
   const { s } = g;
   const near = <T extends { readonly side: Side }>(of: readonly T[]): T =>
     of.find((x) => x.side === -1)!;
@@ -3678,9 +4099,17 @@ export function crustaceanAnchors(b: CrustaceanBuild): Record<string, Vec> {
   }
   const flip = b.facing === "left" ? -1 : 1;
   const q = b.turn?.squash ?? 1;
+  const seen: Record<string, Vec> = Object.fromEntries(
+    Object.entries(at).map(([k, p]) => [
+      k,
+      molt === undefined ? s.at(p) : molt.place(s.at(p)),
+    ]),
+  );
+  if (molt !== undefined) {
+    seen.oldShell = molt.oldShell;
+  }
   return Object.fromEntries(
-    Object.entries(at).map(([k, p]) => {
-      const [x, y] = s.at(p);
+    Object.entries(seen).map(([k, [x, y]]) => {
       const fx = flip * x * q;
       return [
         k,
@@ -3694,7 +4123,15 @@ export function crustaceanAnchors(b: CrustaceanBuild): Record<string, Vec> {
 function reach(els: readonly Element[], out: Vec[]): void {
   for (const e of els) {
     if (e.kind === "group") {
-      reach(e.children, out);
+      // What a group moves is where it moves it: a molting animal's.
+      const m = placeMatrix(e.at, e.pivot, e.rotate, e.scale);
+      const inner: Vec[] = [];
+      reach(e.children, inner);
+      for (let i = 0; i + 1 < inner.length; i += 2) {
+        const [[x0, y0], [x1, y1]] = [inner[i]!, inner[i + 1]!];
+        const b = transformBox(m, { x0, y0, x1, y1 });
+        out.push([b.x0, b.y0], [b.x1, b.y1]);
+      }
     } else if (e.kind === "path" && typeof e.d !== "string") {
       const box = P.pathBounds(e.d);
       const w = (e.width ?? 0) / 2;
@@ -3759,12 +4196,25 @@ export function crustaceanBounds(
     flip: 0,
     pinch: 0,
     wave: 0,
+    ...(b.molt === undefined ? {} : { molt: 0 }),
   };
   const key = JSON.stringify(base);
   let box = BOUNDS.get(key);
   if (box === undefined) {
     const pts: Vec[] = [];
-    for (const mood of moodsOf(b)) {
+    if (b.molt !== undefined) {
+      for (let i = 0; i <= 24; i++) {
+        reach(
+          drawCrustacean({
+            ...base,
+            facing: b.facing === "left" ? "right" : b.facing,
+            molt: i / 24,
+          }).flatMap((e) => (e.kind === "group" ? e.children : [])),
+          pts,
+        );
+      }
+    }
+    for (const mood of b.molt === undefined ? moodsOf(b) : []) {
       for (const m of samples(b)) {
         const g = { ...base, feeling: CRUSTACEAN_MOOD_TABLE[mood]!, ...m };
         for (const e of drawCrustacean(g)) {
@@ -3852,6 +4302,7 @@ const props = z.object({
   flip: z.number().default(0),
   pinch: z.number().default(0),
   wave: z.number().default(0),
+  molt: z.number().optional(),
   view: z.enum(CRUSTACEAN_VIEWS).default("side"),
   facing: z.enum(CRUSTACEAN_FACINGS).optional(),
 });
@@ -3886,6 +4337,8 @@ function crustaceanFeeling(p: Props): CrustaceanFeeling {
     float: number("float"),
   };
 }
+
+const COUNTS = ["stride", "sidle", "swim", "flip", "pinch", "wave"] as const;
 
 /** What this animal cannot be or do, in the author's words. */
 function refuse(p: Props): void {
@@ -3990,6 +4443,43 @@ function refuse(p: Props): void {
       }
     }
   }
+  if (p.molt !== undefined) {
+    if (p.molt < 0 || p.molt > 1) {
+      no(
+        `"molt" goes from the old shell whole, 0, to the new one hard, 1, not ${p.molt}`,
+        "molt",
+      );
+    }
+    if (p.form === "shrimp") {
+      no(
+        `a shrimp's molt is not drawn: "molt" is a crab's, or a lobster's or crayfish's`,
+        "molt",
+      );
+    }
+    if (crab && p.view !== "above") {
+      no(
+        `a crab backs out of its old shell, which is seen from above: give "view": "above" with it`,
+        "molt",
+      );
+    }
+    if (!crab && p.view !== "side") {
+      no(
+        `${a} folds up out of its old shell, which is seen from the side: give "view": "side" with it`,
+        "molt",
+      );
+    }
+    for (const k of COUNTS) {
+      if (p[k] !== 0) {
+        no(
+          `${a} that is molting does nothing else: leave "${k}" out, or animate it after the molt, with "molt" left out`,
+          k,
+        );
+      }
+    }
+    if (p.mood !== "calm") {
+      no(`${a} that is molting takes no "mood": leave it out`, "mood");
+    }
+  }
   if (p.curl !== undefined && crab) {
     no(
       `"curl" curls a long abdomen, and a crab's is folded under it already: leave "curl" out`,
@@ -4045,6 +4535,7 @@ function buildOf(p: Props): CrustaceanBuild {
     flip: p.flip,
     pinch: p.pinch,
     wave: p.wave,
+    ...(p.molt === undefined ? {} : { molt: p.molt }),
     view: p.view,
     facing: facingFor(p),
   };
@@ -4079,7 +4570,7 @@ export const crustaceanBuild = (
 
 export const Crustacean = component({
   describe:
-    "A crab, lobster, crayfish or shrimp. Built from its parts, from the side or straight above (\"view\": \"above\"), a crab also from below, its abdomen folded under it, narrow in a male and broad in a female, its third maxillipeds closed over the mouth: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. form: crab (a carapace wider than long, facing the front unless told), lobster (a crayfish too: a jointed abdomen and a tail fan behind a carapace with a rostrum, two large claws) or shrimp (a toothed rostrum, long antennae, small pincers, five pairs of pleopods that swim). shell, a crab's carapace: oval, spined or square. claws: stout, slender or fiddler (a male's one huge claw, a female's two small ones) on a crab; crusher (a blunt crusher and a toothed cutter) or long on a lobster; small on a shrimp. major: the side of the body the larger claw is on, right or left. sex: male or female. paddles: true gives a swimming crab's flat last legs. markings: none, bands or stripe (a long body), mottled (a crab). proportions, each times its form's own: length, width, depth, carapace, rostrum, abdomen, tail, claws, minor (the smaller claw over the larger), legs, thick, eye, stalks, gap (between the eyes), antennae. color, underside, clawColor, fingers and tips (of the claws, over clawColor), legs, tail, antennae, accent (markings), eye. mood: calm, resting (low, tail curled, eyes in), alert (high on its legs, eyes and antennae up), threatened (claws raised wide and open), feeding (a crab's claw, or a long body's first legs, brought to its mouth) or swimming (off the bottom, legs gathered: a shrimp, or a crab with paddles); or drive rise, lift, spread, open, eyes, feed, sense, curl and float (0 to 1), each winning over the mood. Counts, each at rest on whole numbers, animated from 0 to 3 for three: stride (steps forward), sidle (a crab's steps sideways), swim (a shrimp's pleopods beating in a wave from the back one forward, or a crab's paddles sculling), flip (a long body's escape: the abdomen snaps under and throws it backward; move the node backward with it), pinch (the claws opening and closing), wave (a male fiddler beckoning with its great claw). Anchors: eye, mouth, carapace, claw (its tip, the larger one's if they differ), foot; on a crab back, and abdomen from below; on a long body rostrum, abdomen, tail. Keyed parts, the near one plain and the other with Far after it: carapace, rostrum, eye, antenna, antennule, antennalScale, maxilliped (a crab's from below in its buccalFrame, in each ischium, merus, palp and exopod), claw (or crusher and cutter, or majorClaw and minorClaw), in each merus, carpus, palm, movableFinger and fixedFinger (the smaller claw's end in Minor), leg1-leg4 (leg5 on a shrimp; with paddles leg4 is the swimming leg, its flat end paddle), sternum, abdomen, segment1-segment6, pleopods, pleopod1-pleopod5 (exopod, endopod), tail, telson, uropod, pattern, stripe.",
+    "A crab, lobster, crayfish or shrimp. Built from its parts, from the side or straight above (\"view\": \"above\"), a crab also from below, its abdomen folded under it, narrow in a male and broad in a female, its third maxillipeds closed over the mouth: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. form: crab (a carapace wider than long, facing the front unless told), lobster (a crayfish too: a jointed abdomen and a tail fan behind a carapace with a rostrum, two large claws) or shrimp (a toothed rostrum, long antennae, small pincers, five pairs of pleopods that swim). shell, a crab's carapace: oval, spined or square. claws: stout, slender or fiddler (a male's one huge claw, a female's two small ones) on a crab; crusher (a blunt crusher and a toothed cutter) or long on a lobster; small on a shrimp. major: the side of the body the larger claw is on, right or left. sex: male or female. paddles: true gives a swimming crab's flat last legs. markings: none, bands or stripe (a long body), mottled (a crab). proportions, each times its form's own: length, width, depth, carapace, rostrum, abdomen, tail, claws, minor (the smaller claw over the larger), legs, thick, eye, stalks, gap (between the eyes), antennae. color, underside, clawColor, fingers and tips (of the claws, over clawColor), legs, tail, antennae, accent (markings), eye. mood: calm, resting (low, tail curled, eyes in), alert (high on its legs, eyes and antennae up), threatened (claws raised wide and open), feeding (a crab's claw, or a long body's first legs, brought to its mouth) or swimming (off the bottom, legs gathered: a shrimp, or a crab with paddles); or drive rise, lift, spread, open, eyes, feed, sense, curl and float (0 to 1), each winning over the mood. Counts, each at rest on whole numbers, animated from 0 to 3 for three: stride (steps forward), sidle (a crab's steps sideways), swim (a shrimp's pleopods beating in a wave from the back one forward, or a crab's paddles sculling), flip (a long body's escape: the abdomen snaps under and throws it backward; move the node backward with it), pinch (the claws opening and closing), wave (a male fiddler beckoning with its great claw). molt, 0 to 1, takes a crab (with \"view\": \"above\") or a lobster or crayfish (from the side) out of its old shell, soft, and lets it swell and harden: a crab backs out under its lifted carapace, a lobster folds up out of the joint behind its. Anchors: eye, mouth, carapace, claw (its tip, the larger one's if they differ), foot; on a crab back, and abdomen from below; on a long body rostrum, abdomen, tail; with molt, oldShell. Keyed parts, the near one plain and the other with Far after it: carapace, rostrum, eye, antenna, antennule, antennalScale, maxilliped (a crab's from below in its buccalFrame, in each ischium, merus, palp and exopod), claw (or crusher and cutter, or majorClaw and minorClaw), in each merus, carpus, palm, movableFinger and fixedFinger (the smaller claw's end in Minor), leg1-leg4 (leg5 on a shrimp; with paddles leg4 is the swimming leg, its flat end paddle), sternum, abdomen, segment1-segment6, pleopods, pleopod1-pleopod5 (exopod, endopod), tail, telson, uropod, pattern, stripe.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },

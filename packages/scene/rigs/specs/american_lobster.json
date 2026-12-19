@@ -21,7 +21,7 @@
     "scientific": ["Homarus americanus"],
     "ncbitaxon": ["NCBITaxon:6706"]
   },
-  "sources": ["adw", "wikipedia"],
+  "sources": ["adw", "wikipedia", "lobster_life_cycle", "radhakrishnan_1998"],
   "cites": [
     {
       "source": "adw",
@@ -32,6 +32,16 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/American_lobster",
       "facts": "bluish green to brown with red spines; the crusher has rounded nodules and the cutter sharp inner edges, either on the right or the left"
+    },
+    {
+      "source": "lobster_life_cycle",
+      "url": "https://parl.ns.ca/lobster/lifecycle.htm",
+      "facts": "a new shell, soft and flexible, is laid down inside the old; the membrane joining carapace and abdomen stretches and splits; it throws itself into a V and lies on its side; the flesh of its claws shrivels to about a quarter of its size first; its shell takes months to harden"
+    },
+    {
+      "source": "radhakrishnan_1998",
+      "url": "https://eprints.cmfri.org.in/181",
+      "facts": "of the spiny lobster Panulirus homarus: the thorax is withdrawn gradually first, and the abdomen last by strong flapping of the tail. Judged: the pace, and how pale the soft shell is"
     }
   ],
   "checked": [

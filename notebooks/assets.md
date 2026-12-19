@@ -3606,19 +3606,19 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 747 things a child (250), a school student (294), a biology student (147), a farmer (35) and a pet or plant owner (21) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 750 things a child (251), a school student (295), a biology student (148), a farmer (35) and a pet or plant owner (21) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 106 | 674 |
-| found, but not first | 31 | 37 |
+| found first, with every part and motion | 106 | 677 |
+| found, but not first | 31 | 38 |
 | drawn, but not found | 23 | 15 |
-| drawn, but without a part or a motion asked of it | 67 | 16 |
-| not drawn | 520 | 5 |
+| drawn, but without a part or a motion asked of it | 67 | 15 |
+| not drawn | 523 | 5 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 674.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 677.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
@@ -6345,3 +6345,30 @@ _Judged:_ the shapes; the stone at 15 cm or so, the top of the 6 to 15 cm they c
 - _Its whiskers were lost on the light page,_ pale on white. They are a brown that shows on both.
 
 **Measured.** All four questions about it are found first. Of 747 questions, 674 are found first and 5 ask for something not drawn. No older answer lost first place, and the blind set and the anatomy's counts are as they were.
+
+## 2026-12-19: A crab and a lobster molt (#240)
+
+**Why.** "How do crabs grow a new shell", asked by a school student, found the crabs and no molt, and once the hermit crab was drawn it found that first, which grows no shell at all. Three questions were written before the molt was filed: by a child ("what is a soft-shell crab"), a school student ("how does a lobster get out of its old shell") and a biology student ("ecdysis in a blue crab"). The old question and the last two are now found first; the soft-shell crab finds the Dungeness crab ahead of the blue crab it names as its answer.
+
+**One count, two ways out.** `molt`, 0 to 1 on `Crustacean`, takes the animal from its old shell whole to its new one hard, and the form says how it gets out, since the sources do:
+
+- _A crab_ "pushes out the rear of the old shell" (South Carolina's Department of Natural Resources). Seen from above, the carapace lifts at its back edge and the crab backs out from under it.
+- _A lobster or crayfish_ opens at the membrane that joins its carapace and abdomen, throws itself into a V and lies on its side ("The American Lobster: Life Cycle"). It draws its thorax out first, and then frees its abdomen by flapping its tail (Radhakrishnan and Vijayakumaran, 1998, of the spiny lobster _Panulirus homarus_). Lying on its side it is seen as it is from the side, which is the view this takes. Each is refused in the other's view, in words.
+- _A shrimp's_ isn't drawn: nothing read here describes it.
+
+**A limb leaves its shell along the shell.** The old shell is a sheath. So each leg and claw lies along one line: from its root, wherever the body has taken it, to the old root and on down the old limb, every joint at its own distance along it (`sheathed`). It can't leave the old limb but by the way out. A lobster's abdomen follows the same rule over the fold, until the tail flips free. The claws are drawn narrower as they pass: a lobster's flesh there "shrivels to about a quarter of" its normal size first.
+
+**What is measured.** A blue crab grows 25 to 35% in size at a molt, so a crab ends 1.3 times as long; a lobster's carapace lengthens by 14% (Wikipedia, "American lobster"), so it ends 1.14 times. The molt itself is minutes; a crab's shell is like parchment in a few hours and hard in two or three days, a lobster's in months. The new shell is laid down under the old one before any of it.
+
+_Judged:_ the pace of each step; how pale the soft shell is; how far each stands from its old shell after; how high the carapace lifts; and the crab's order of limbs, which no source here gives.
+
+**What people get wrong,** which the guide says: it does not grow a shell around itself once it is out. The new one is there already, soft and folded under the old, and it swells with water to fill before it hardens.
+
+**What read wrong, and the fix.**
+
+- _Its new legs lay over its old ones_ before it had moved. The old limbs are in front until the new have left them.
+- _The lobster's tail rose through the back of its old tail._ It slides along it now, and bends only over the opening.
+- _Its head came out through its old belly_ as it tipped. It backs out before it tips.
+- _A label to a crab's old shell ran across its own old legs._ The crab lies between the layers of its old shell, its floor, its limbs and its carapace, so each layer is a group of its own and every one of them is the part "oldShell". A label or a light takes the whole shell.
+
+The five that molt are new versions, with one part more, the old shell, and every part they had; the versions they replace are kept. The giant tiger prawn is as it was.

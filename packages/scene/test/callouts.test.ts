@@ -3243,11 +3243,13 @@ void suite(
     });
 
     void test("the search ends no worse than the layout it found before seeing what lies over each part", () => {
-      // The red swamp crayfish with every part labeled. Searched afresh
-      // with the legs' ends moved off the carapace, the search ended at a
-      // layout the check warned of 10 times, where before #242 it drew 5
-      // and hid a leader ending on another part. It starts from that
-      // layout now, which reaches 6 and hides none.
+      // The red swamp crayfish with every part it draws at rest labeled.
+      // Searched afresh with the legs' ends moved off the carapace, the
+      // search ended at a layout the check warned of 10 times, where
+      // before #242 it drew 5 and hid a leader ending on another part. It
+      // starts from that layout now, which reaches 6 and hides none. A
+      // part drawn only in a state, the old shell of a molt, is left out:
+      // naming it at rest is an author's mistake, and is refused.
       const DIR = new URL("../rigs/species/", import.meta.url);
       const name = "red_swamp_crayfish";
       const text = fs.readFileSync(new URL(`${name}.json`, DIR), "utf8");
@@ -3265,16 +3267,27 @@ void suite(
       setAssetLoader((n, version) =>
         n === name && version === assets[name]!.version ? asset : undefined,
       );
+      const crayfish: SceneNode = {
+        id: "f",
+        use: "Crustacean",
+        props: { asset: name },
+        place: [{ center: [0, 0.4] }, { width: 6 }],
+      };
+      const atRest = new Set(
+        evaluateScene(scene([crayfish]), LIBRARY, shaper, {
+          assets,
+        }).marks.flatMap((m) => m.key.split("/").slice(1)),
+      );
+      const shown = asset.parts.filter((p) => atRest.has(p.key));
+      assert.deepEqual(
+        asset.parts.filter((p) => !atRest.has(p.key)).map((p) => p.key),
+        ["oldShell"],
+      );
       const f = evaluateScene(
         scene([
-          {
-            id: "f",
-            use: "Crustacean",
-            props: { asset: name },
-            place: [{ center: [0, 0.4] }, { width: 6 }],
-          },
+          crayfish,
           callouts(
-            asset.parts.map((p) => ({ to: `f.${p.key}`, text: p.name })),
+            shown.map((p) => ({ to: `f.${p.key}`, text: p.name })),
             { around: "f" },
           ),
         ]),

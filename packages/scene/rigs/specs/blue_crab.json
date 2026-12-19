@@ -28,7 +28,7 @@
     "scientific": ["Callinectes sapidus"],
     "ncbitaxon": ["NCBITaxon:6763"]
   },
-  "sources": ["adw", "wikipedia"],
+  "sources": ["adw", "wikipedia", "scdnr_blue_crab"],
   "cites": [
     {
       "source": "adw",
@@ -39,6 +39,11 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Callinectes_sapidus",
       "facts": "of the swimming crabs, Portunidae; a male's fixed finger blue with red tips, a female's orange with purple tips; its genus told from the others by the T shape of the male abdomen"
+    },
+    {
+      "source": "scdnr_blue_crab",
+      "url": "https://dnr.sc.gov/marine/pub/seascience/bluecrab.html",
+      "facts": "its molt lasts a few minutes as it pushes out the rear of the old shell; the soft crab swells and is usually 25 to 35% larger; its shell is like parchment after a few hours and hard in two or three days. Judged: the pace, how pale the soft shell is, and how far it backs away"
     }
   ],
   "checked": [

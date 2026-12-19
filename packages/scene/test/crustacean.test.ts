@@ -7,7 +7,12 @@ import type { Asset, AssetTable } from "../src/catalog.ts";
 import { ASSET_PROPS, assetNames, encodeAsset } from "../src/catalog.ts";
 import { setAssetLoader } from "../src/catalog-load.ts";
 import type { Leg } from "../src/crustacean.ts";
-import { CRUSTACEAN_MOODS, crustaceanBuild, solve } from "../src/crustacean.ts";
+import {
+  CRUSTACEAN_MOODS,
+  crustaceanBuild,
+  moltOf,
+  solve,
+} from "../src/crustacean.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import type { Vec } from "../src/geometry.ts";
 import type { Frame } from "../src/mark.ts";
@@ -532,6 +537,126 @@ void suite("Crustacean", () => {
     }
   });
 
+  /** A molting animal's props, in the view that shows its way out. */
+  const molting = (asset: string, molt: number): Record<string, unknown> => ({
+    asset,
+    molt,
+    ...(CRABS.includes(asset) ? { view: "above" } : {}),
+  });
+  const partBox = (
+    f: Frame,
+    part: string,
+  ): readonly [number, number, number, number] => {
+    const b = f.marks
+      .filter((m) => m.key.split("/").includes(part))
+      .map(exactMarkBox);
+    assert.ok(b.length > 0, part);
+    return [
+      Math.min(...b.map((x) => x.x0)),
+      Math.min(...b.map((x) => x.y0)),
+      Math.max(...b.map((x) => x.x1)),
+      Math.max(...b.map((x) => x.y1)),
+    ];
+  };
+
+  void test("a molt leaves the old shell where it was, and the animal out of it, larger by what its sources give", async () => {
+    for (const asset of [...CRABS, ...LOBSTERS]) {
+      const crab = CRABS.includes(asset);
+      const before = await drawn(molting(asset, 0));
+      const after = draw(molting(asset, 1));
+      assert.deepEqual([...errors(before), ...errors(after)], [], asset);
+      const [a, b] = [partBox(before, "carapace"), partBox(after, "carapace")];
+      const grown = (b[2] - b[0]) / (a[2] - a[0]);
+      assert.ok(Math.abs(grown - (crab ? 1.3 : 1.14)) < 0.01, asset);
+      const shed = crab ? "oldLimbs" : "oldShell";
+      const [o, n] = [partBox(before, shed), partBox(after, shed)];
+      assert.ok(Math.abs(o[0] - n[0]) < 0.35 && Math.abs(o[1] - n[1]) < 0.01);
+      // Clear of it: above it on the page.
+      assert.ok(b[1] > n[1] + 0.5, asset);
+      assert.ok(anchor(after, "carapace")[1] > anchor(after, "oldShell")[1]);
+    }
+  });
+
+  void test("a molting limb lies along its old one until it is out: no joint leaves the sheath but by its root", () => {
+    for (const asset of [...CRABS, ...LOBSTERS]) {
+      const was = solve(buildOf(asset, molting(asset, 0)));
+      for (const m of [0.2, 0.3, 0.4, 0.5]) {
+        const g = moltOf(buildOf(asset, molting(asset, m)), m);
+        for (const [i, l] of g.limbs.entries()) {
+          const old = was.legs[i]!.joints;
+          const line = [l[0]!, ...old];
+          for (const p of l) {
+            const off = Math.min(
+              ...line.slice(1).map((q, k) => {
+                const o = line[k]!;
+                const d = [q[0] - o[0], q[1] - o[1], q[2] - o[2]] as const;
+                const n = d[0] ** 2 + d[1] ** 2 + d[2] ** 2;
+                const t =
+                  n === 0
+                    ? 0
+                    : Math.min(
+                        1,
+                        Math.max(
+                          0,
+                          ((p[0] - o[0]) * d[0] +
+                            (p[1] - o[1]) * d[1] +
+                            (p[2] - o[2]) * d[2]) /
+                            n,
+                        ),
+                      );
+                return Math.hypot(
+                  p[0] - o[0] - t * d[0],
+                  p[1] - o[1] - t * d[1],
+                  p[2] - o[2] - t * d[2],
+                );
+              }),
+            );
+            assert.ok(off < 1e-6, `${asset} ${m} limb ${i}: ${off}`);
+          }
+        }
+      }
+    }
+  });
+
+  void test("a crab backs out behind it and a lobster folds up out of the joint, its tail the last to leave", () => {
+    const crab = (m: number): Frame => draw(molting("blue_crab", m));
+    assert.ok(
+      anchor(crab(0.4), "carapace")[1] > anchor(crab(0), "carapace")[1] + 0.5,
+    );
+    const lobster = (m: number): Frame => draw(molting("american_lobster", m));
+    const [x0, y0] = anchor(lobster(0), "carapace");
+    const [x1, y1] = anchor(lobster(0.46), "carapace");
+    assert.ok(y1 > y0 + 0.2 && x1 < x0);
+    const tail = (m: number): Vec => anchor(lobster(m), "tail");
+    const folded = Math.hypot(tail(0.46)[0] - x1, tail(0.46)[1] - y1);
+    const straight = Math.hypot(tail(0)[0] - x0, tail(0)[1] - y0);
+    assert.ok(folded < 0.75 * straight, `${folded} of ${straight}`);
+  });
+
+  void test("a molting animal stays inside its room, whatever it has come to", async () => {
+    for (const asset of [...CRABS, ...LOBSTERS]) {
+      for (const facing of CRABS.includes(asset)
+        ? ["front", "right", "left"]
+        : ["right", "left"]) {
+        await drawn({ ...molting(asset, 0), facing });
+        for (const m of [0, 0.13, 0.31, 0.47, 0.57, 0.63, 0.71, 0.83, 1]) {
+          const f = draw({ ...molting(asset, m), facing });
+          const [x0, y0, x1, y1] = box(f);
+          for (const k of f.marks) {
+            const b = exactMarkBox(k);
+            assert.ok(
+              b.x0 >= x0! - 0.03 &&
+                b.y0 >= y0! - 0.03 &&
+                b.x1 <= x1! + 0.03 &&
+                b.y1 <= y1! + 0.03,
+              `${asset} ${facing} ${m}: ${k.key}`,
+            );
+          }
+        }
+      }
+    }
+  });
+
   void test("refuses what an animal has not, in words that name the prop", () => {
     const cases: [Record<string, unknown>, string, RegExp][] = [
       [{ mood: "thretened" }, "mood", /did you mean "threatened"/],
@@ -554,6 +679,12 @@ void suite("Crustacean", () => {
       [{ form: "crab", curl: 1 }, "curl", /folded/],
       [{ form: "crab", markings: "bands" }, "markings", /"mottled"/],
       [{ form: "lobster", markings: "mottled" }, "markings", /"bands"/],
+      [{ molt: 2, view: "above" }, "molt", /goes from/],
+      [{ molt: 0.5 }, "molt", /"view": "above"/],
+      [{ form: "lobster", molt: 0.5, view: "above" }, "molt", /"side"/],
+      [{ form: "shrimp", molt: 0.5 }, "molt", /not drawn/],
+      [{ molt: 0.5, view: "above", pinch: 1 }, "pinch", /nothing else/],
+      [{ molt: 0.5, view: "above", mood: "alert" }, "mood", /no "mood"/],
     ];
     for (const [props, prop, why] of cases) {
       const said = errors(draw(props)).join("\n");

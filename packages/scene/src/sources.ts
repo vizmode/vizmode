@@ -4205,6 +4205,31 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "a deer tick female unfed and full, its color full, questing on low plants, and how to take one off",
   },
+  scdnr_blue_crab: {
+    id: "scdnr_blue_crab",
+    title: "Blue crab",
+    by: "South Carolina Department of Natural Resources",
+    url: "https://dnr.sc.gov/marine/pub/seascience/bluecrab.html",
+    license: "facts cited",
+    note: "how a blue crab molts, how much it grows and how long its shell takes to harden",
+  },
+  lobster_life_cycle: {
+    id: "lobster_life_cycle",
+    title: "The American Lobster: Life Cycle",
+    by: "parl.ns.ca",
+    url: "https://parl.ns.ca/lobster/lifecycle.htm",
+    license: "facts cited",
+    note: "how an American lobster gets out of its old shell, and what its new one is before and after",
+  },
+  radhakrishnan_1998: {
+    id: "radhakrishnan_1998",
+    title:
+      "Observations on the moulting behaviour of the spiny lobster Panulirus homarus",
+    by: "Radhakrishnan and Vijayakumaran, Indian Journal of Fisheries 45(3), 1998",
+    url: "https://eprints.cmfri.org.in/181",
+    license: "facts cited",
+    note: "the order in which a lobster leaves its old shell, thorax first and then the abdomen",
+  },
   wildlife_trusts_hermit_crab: {
     id: "wildlife_trusts_hermit_crab",
     title: "Common hermit crab",

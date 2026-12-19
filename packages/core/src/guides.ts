@@ -401,7 +401,7 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "crustaceans",
-    when: "crabs, lobsters, crayfish and shrimp from their build, walking, sidling, swimming, waving a claw and flipping away, whose claws and bodies show how they feel; a pill bug, a woodlouse, rolling into a ball; a hermit crab drawing into its shell, and changing it for a larger one",
+    when: "crabs, lobsters, crayfish and shrimp from their build, walking, sidling, swimming, waving a claw, flipping away and molting, whose claws and bodies show how they feel; a pill bug, a woodlouse, rolling into a ball; a hermit crab drawing into its shell, and changing it for a larger one",
     holds: "crabs, lobsters, shrimp, pill bugs, hermit crabs",
     sections: ["CRABS AND LOBSTERS", "PILL BUGS", "HERMIT CRABS"],
     components: ["Crustacean", "Isopod", "HermitCrab"],
@@ -1909,6 +1909,10 @@ CRABS AND LOBSTERS
 Crustacean draws a crab, a lobster or a crayfish, or a shrimp ("form") from its parts: a carapace over head and thorax, eyes on stalks, two pairs of antennae, a pair of claws each with a movable and a fixed finger, and walking legs whose planted feet stay where they stand. A crab is wide, faces the front unless told, and folds its abdomen under it, seen with "view": "below", narrow in a male and broad in a female; a long body trails a jointed abdomen with pleopods under it and a tail fan of telson and uropods, seen from the side or above. A lobster's "crusher" and "cutter" differ, "major" naming the side of its body the crusher is on; "claws": "fiddler" gives a male one huge claw. "sidle" counts a crab's sideways steps and "stride" steps forward, "swim" a shrimp's pleopod beats or a crab's "paddles", "pinch" the claws opening and closing, "wave" a fiddler's beckoning, and "flip" a long body's escape, its tail snapping under to throw it backward. A count moves the body in place, so carry the node along with it. Its "mood" (calm, resting, alert, threatened, feeding, swimming) raises it, opens and lifts its claws, or brings food to its mouth. "clawColor" colors its claws, and "fingers" and "tips" over it their fingers and tips. What a form doesn't do is refused in words. A lobster flips away:
   {"add": {"id": "lobster", "use": "Crustacean", "props": {"form": "lobster", "flip": {"$": "f"}}, "place": [{"origin": [{"$": "3 - 4 * f"}, -1]}]}}
   {"animate": "f", "from": 0, "to": 2, "at": "flees", "over": "line", "ease": "linear"}
+"molt", 0 to 1, takes it out of its old shell: the shell opens, the soft animal comes out with each limb drawn from its old one, swells to its new size by 0.82, still soft, and is hard at 1. A crab backs out under the back of its carapace, so give it "view": "above"; a lobster or crayfish folds up out of the joint behind its carapace, thorax first, and flips its tail free, seen from the side. A shrimp's is not drawn.
+  {"add": {"id": "crab", "use": "Crustacean", "props": {"asset": "blue_crab", "view": "above", "molt": {"$": "m"}}}}
+  {"animate": "m", "from": 0, "to": 1, "at": "backs", "over": "line", "ease": "linear"}
+Say what people get wrong: it does not grow a shell around itself once it is out. The new shell is already there under the old one, soft, and it swells with water before it hardens. Getting out takes a crab minutes; its shell is hard in two or three days, a lobster's in months. "crab.oldShell" is the shell it leaves, and the other parts are the animal's own.
 Parts: "lobster.crusher", "lobster.cutter", "lobster.carapace", "lobster.abdomen", "lobster.tail", "lobster.antenna"; on a crab "crab.claw", "crab.movableFinger", "crab.leg2"; with "paddles": true "crab.leg4" is its swimming leg and "crab.paddle" that leg's flat end; "crab.foot" points at its first walking leg's foot, which no claw covers.
 
 SEA OTTERS

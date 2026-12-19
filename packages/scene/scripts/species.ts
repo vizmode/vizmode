@@ -216,6 +216,7 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     abdomen: "abdomen",
     tail: "end of the telson",
     back: "hind edge of the carapace",
+    oldShell: "the old shell, with molt",
   },
   Annelid: {
     head: "tip of the prostomium",

@@ -1692,6 +1692,7 @@ export const PLAN_PARTS: Readonly<
     ["uropod", "uropod"],
     ["pattern", "markings"],
     ["stripe", "dark stripe"],
+    ["oldShell", "old shell, shed"],
   ],
   Cnidarian: [
     ["exumbrella", "bell (exumbrella)"],
@@ -4121,7 +4122,12 @@ export const PLAN_SHOWS: Readonly<
     { jet: 0.45 },
     { section: true },
   ],
-  Crustacean: [{ view: "above" }, { view: "below" }],
+  Crustacean: [
+    { view: "above" },
+    { view: "below" },
+    { molt: 0.7, view: "above" },
+    { molt: 0.7 },
+  ],
   Cnidarian: [
     { section: true },
     { feed: 0.3 },

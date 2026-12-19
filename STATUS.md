@@ -430,7 +430,7 @@ The other eight species still run in the long trot or pace they had.
 - `scene_library` says what is known of a species and what is inferred, in `notes`, and that birds are the living dinosaurs. The extinct species that were here say it too.
 - Not drawn: Archaeopteryx and Diplodocus.
 
-**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 747 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 674 find the right species first with every part and motion asked of it, from 106; 5 ask for something not drawn, from 520. On 60 questions nobody who draws or tunes has seen, in a file of their own, it is 32, from 13.
+**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 750 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 677 find the right species first with every part and motion asked of it, from 106; 5 ask for something not drawn, from 523. On 60 questions nobody who draws or tunes has seen, in a file of their own, it is 32, from 13.
 - Each four-legged species walks in the true order of its feet, the fore after the hind of its own side, with its own timing (`walks`). Older versions keep the walk they had.
 - 26 species are new, among them the panda, the parrot, the peacock and the bumblebee, and four that are extinct, which say what is known and what is inferred.
 - A furry insect has a pile of hair over its body, a tail can be a plume, an animal with paws sits up to eat (pose `upright`), and a pale belly narrows away behind the legs.
@@ -590,6 +590,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 **A hermit crab, 2026-12-19** (#240; notebooks/assets.md): `HermitCrab`, a plan of its own, with `common_hermit_crab`: from the side, in a whelk's shell drawn by the rule it grew by, its large right claw, small left one, carapace, walking legs and soft abdomen. `withdraw` draws it in, its large claw across the opening; `change` moves it out of its shell, its abdomen bare, and into a larger one. The guide is figures/crustaceans.
 
 **A sea otter, 2026-12-19** (#240; notebooks/assets.md): `SeaOtter`, a plan of its own, with `sea_otter`: from the side, afloat on its back with a stone on its chest. `crack` strikes a mussel on the stone until its shell breaks and takes it to the mouth. The guide is figures/pinnipeds.
+
+**A crab and a lobster molt, 2026-12-19** (#240; notebooks/assets.md): `molt` on `Crustacean`, 0 to 1, takes the animal out of its old shell, soft, and lets it swell and harden. A crab backs out under the back of its carapace, seen from above; a lobster or crayfish folds up out of the joint behind its, thorax first, and flips its tail free. The guide is figures/crustaceans.
 
 **Meiosis, beside mitosis, 2026-12-18** (#240 step 7; notebooks/assets.md): `germ_cell`, a round cell with `division: "meiosis"`. `divide`, 0 to 7, takes it from one cell to four: the pairs join and exchange an arm's end, line up, and part, and then the copies part. `lineup` turns a pair round, so the four come out otherwise. The same cell with `division: "mitosis"` stands beside it, in the same colors. The guide is figures/cells.
 

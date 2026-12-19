@@ -609,6 +609,8 @@ const FIGURES: [string, Record<string, unknown>][] = [
   ["Isopod", { view: "side" }],
   ["Isopod", { curl: 0.5 }],
   ["Isopod", { curl: 1 }],
+  ["Crustacean", { molt: 0.45, view: "above" }],
+  ["Crustacean", { molt: 0.45, form: "lobster" }],
   ["SeaOtter", {}],
   ["SeaOtter", { crack: 0.72 }],
   ["SeaOtter", { crack: 1, facing: "left" }],

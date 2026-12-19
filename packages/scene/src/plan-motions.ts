@@ -207,6 +207,16 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     { set: { sidle: 0.3 }, words: "walk walking sideways" },
     { set: { swim: 0.3 }, words: SWIM },
     { set: { flip: 0.3 }, words: "flip flipping escape" },
+    {
+      set: { molt: 0.5, view: "above" },
+      words:
+        "molt molts molting moult moulting shed sheds shedding ecdysis grow grows growing soft",
+    },
+    {
+      set: { molt: 0.5 },
+      words:
+        "molt molts molting moult moulting shed sheds shedding ecdysis grow grows growing soft",
+    },
     { set: { mood: "feeding" }, words: FEED },
   ],
   Cnidarian: [
