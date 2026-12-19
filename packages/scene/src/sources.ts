@@ -3631,6 +3631,15 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "CC BY; facts only, nothing of it is copied",
     note: "how deep the skin and the fat under it are, on the thigh and the belly",
   },
+  stone_burns: {
+    id: "stone_burns",
+    title:
+      "Advancements in Regenerative Strategies Through the Continuum of Burn Care",
+    by: "R. Stone II and others, Frontiers in Pharmacology, 2018",
+    url: "https://www.frontiersin.org/journals/pharmacology/articles/10.3389/fphar.2018.00672/full",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "which layers a burn of each depth takes, and what it heals from",
+  },
   wen_follicle: {
     id: "wen_follicle",
     title:

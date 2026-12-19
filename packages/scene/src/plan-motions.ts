@@ -816,6 +816,10 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       words:
         "rise rises rising renew renews renewing renewal flake flakes flaking",
     },
+    {
+      set: { burn: 4 },
+      words: "burn burns burned burnt scald scalds scalded hurt hurts",
+    },
   ],
   Balance: [
     {

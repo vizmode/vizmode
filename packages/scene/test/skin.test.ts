@@ -12,6 +12,8 @@ import type { Frame } from "../src/mark.ts";
 import { formatIssue, markBox } from "../src/mark.ts";
 import {
   APOCRINE,
+  BURN_DEPTH,
+  BURN_STEPS,
   DERMIS,
   ECCRINE,
   ENLARGED,
@@ -99,14 +101,17 @@ void suite("skin", () => {
     const [x0, y0, x1, y1] = SKIN_BOUNDS;
     const [w, h] = [(x1 - x0) / 2, (y1 - y0) / 2];
     assert.equal(RISE_STEPS.length, 3);
-    for (const rise of [0, 0.4, 0.9, 1, 1.5, 1.9, 2]) {
-      const f = draw({ rise });
+    for (const props of [
+      ...[0, 0.4, 0.9, 1, 1.5, 1.9, 2].map((rise) => ({ rise })),
+      ...[0.3, 1, 1.5, 2, 2.5, 3, 3.5, 4].map((burn) => ({ burn })),
+    ]) {
+      const f = draw(props);
       assert.deepEqual(f.issues.map(formatIssue), []);
       for (const m of f.marks) {
         const b = markBox(m);
         assert.ok(
           b.x0 >= -w && b.x1 <= w && b.y0 >= -h && b.y1 <= h,
-          `${rise} ${m.key}: ${JSON.stringify(b)}`,
+          `${JSON.stringify(props)} ${m.key}: ${JSON.stringify(b)}`,
         );
       }
     }
@@ -134,6 +139,32 @@ void suite("skin", () => {
       assert.ok(y >= last - 1e-6, `down at ${rise}`);
       last = y;
     }
+  });
+
+  void test("a burn goes a layer deeper at each count, in both drawings", () => {
+    assert.equal(BURN_STEPS.length, BURN_DEPTH.length);
+    const whole = draw({});
+    for (const key of ["burned", "burnedCells", "blister"]) {
+      assert.equal(marksOf(whole, key).length, 0, key);
+    }
+    const top = boxOf(whole, "epidermis/body").y1;
+    const floor = (burn: number) =>
+      (top - boxOf(draw({ burn }), "burned/body").y0) / MM;
+    for (const [k, depth] of BURN_DEPTH.entries()) {
+      if (k > 0) {
+        near(floor(k), depth, 0.05, BURN_STEPS[k]!);
+      }
+    }
+    // The nerve's free ends are reached at 1 and the hair's root never.
+    const dermis = boxOf(whole, "dermis/body");
+    assert.ok(floor(3) < (top - dermis.y0) / MM && floor(4) > 1.25);
+    const bulb = boxOf(whole, "hairFollicle/bulb");
+    assert.ok(boxOf(draw({ burn: 4 }), "burned/body").y0 > bulb.y1 - 0.1);
+    // The enlarged epidermis burns with it, and no more than it at 1.
+    const cells = boxOf(draw({ burn: 1 }), "burnedCells/body");
+    near(cells.y0, boxOf(whole, "basalLayer/body").y0, 0.02, "its base");
+    assert.ok(marksOf(draw({ burn: 2 }), "blister").length > 0);
+    assert.equal(marksOf(draw({ burn: 4 }), "blister").length, 0);
   });
 
   void test("keeps the names and colors Healing and Fever give skin", () => {
@@ -164,6 +195,10 @@ void suite("skin", () => {
   });
 
   void test("refuses a count there is none of, in words", () => {
+    assert.match(
+      draw({ burn: 5 }).issues.map(formatIssue).join(" "),
+      /"burn" counts how deep a burn goes, from 0/,
+    );
     assert.match(
       draw({ rise: 3 }).issues.map(formatIssue).join(" "),
       /"rise" follows one cell up the outer layer, from 0/,

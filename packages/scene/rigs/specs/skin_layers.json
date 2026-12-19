@@ -9,7 +9,8 @@
     "The fat is cut short: on a thigh or a belly it is several times deeper than the skin over it",
     "Both kinds of sweat gland are drawn in one block, though the apocrine kind is in a few places only, the armpit and the groin among them",
     "The depths of the hair's root, its oil gland and its muscle, and the pigment cell's size, are judged, not measured",
-    "Hairy skin: the touch endings of a fingertip, and the clear layer of a palm or a sole, are not in it"
+    "Hairy skin: the touch endings of a fingertip, and the clear layer of a palm or a sole, are not in it",
+    "How deep a burn goes is drawn to each layer's base; within the dermis the two depths are judged, and no burn has so even a floor"
   ],
   "terms": {
     "common": [
@@ -21,7 +22,13 @@
     ],
     "uberon": ["UBERON:0002097"]
   },
-  "sources": ["chirikhina_skin", "derraik_skin", "wen_follicle", "wikipedia"],
+  "sources": [
+    "chirikhina_skin",
+    "derraik_skin",
+    "wen_follicle",
+    "stone_burns",
+    "wikipedia"
+  ],
   "cites": [
     {
       "source": "chirikhina_skin",
@@ -67,6 +74,16 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Hair_follicle",
       "facts": "the papilla at the root's base with the matrix round it, the oil gland, and the muscle that pulls the hair upright, which makes goosebumps"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Burn",
+      "facts": "first degree, the epidermis, red and painful, 5 to 10 days; superficial second, into the papillary dermis, a clear blister, very painful, 2 to 3 weeks, typically no scar; deep second, into the reticular dermis, yellow or white, 3 to 8 weeks, scarring; third, the entire dermis, stiff and white or brown, painless; fourth, into fat, muscle and bone"
+    },
+    {
+      "source": "stone_burns",
+      "url": "https://www.frontiersin.org/journals/pharmacology/articles/10.3389/fphar.2018.00672/full",
+      "facts": "the outer layer grows back from stem cells in the hair follicles, some of which are left even in a deep second-degree burn"
     }
   ],
   "checked": [

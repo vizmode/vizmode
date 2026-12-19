@@ -3,6 +3,7 @@
  * fat, and beside it the outer layer some twenty times larger, cell by
  * cell (notebooks/anatomy.md, "the skin's layers"). "rise" follows one cell
  * from the bottom, where it is made, to the surface, where it flakes off.
+ * "burn" goes down through both, a layer a count.
  *
  * Composed from published measurements, in millimeters by `MM`, and from
  * no scan. The block's layers are at their true thickness beside one
@@ -57,6 +58,32 @@ export const RISE_STEPS: readonly string[] = [
 ];
 const LAST = RISE_STEPS.length - 1;
 
+/** The places `burn` rests at. */
+export const BURN_STEPS: readonly string[] = [
+  "whole skin",
+  "superficial (first degree): the epidermis alone, red and painful, as a sunburn",
+  "superficial partial thickness (second degree): into the top of the dermis, blistered and very painful",
+  "deep partial thickness (second degree): most of the dermis, its vessels and endings there gone",
+  "full thickness (third degree): all of the dermis to the fat, stiff, and painless",
+];
+const DEEPEST = BURN_STEPS.length - 1;
+/**
+ * How far down each count has gone, in millimeters: to the base of a
+ * layer where the burn is named for it, and between, through the fine
+ * collagen at the dermis's top and most of the coarse under it.
+ */
+export const BURN_DEPTH: readonly number[] = [
+  0,
+  EPIDERMIS,
+  0.3,
+  0.9,
+  EPIDERMIS + DERMIS + 0.08,
+];
+export function burnAt(burn: number): number {
+  const i = Math.min(DEEPEST - 1, Math.floor(burn));
+  return lerp(BURN_DEPTH[i]!, BURN_DEPTH[i + 1]!, burn - i);
+}
+
 const HUES = {
   skin: FEVER.skin,
   dermis: BLOOD.fibers,
@@ -85,10 +112,16 @@ const HUES = {
   sentry: "#5f9b8b",
   followed: "#3f78b5",
   ink: "#4b4034",
+  // Burned: red, then pale, then brown and stiff.
+  sore: "#dc4336",
+  pale: "#ecdcb4",
+  charred: "#6d5140",
+  blister: "#f6e3a6",
 } as const;
 
 export interface SkinBuild {
   readonly rise: number;
+  readonly burn: number;
   readonly scaleBar: boolean;
   readonly outline?: string | undefined;
 }
@@ -263,6 +296,29 @@ function followedAt(rise: number): {
   };
 }
 
+/** What burned tissue looks like at a count: its color, and how much it hides. */
+function burnedAs(burn: number): { color: string; opacity: number } {
+  const colors = [HUES.sore, HUES.sore, HUES.sore, HUES.pale, HUES.charred];
+  const hides = [0, 0.5, 0.45, 0.8, 0.88];
+  const i = Math.min(DEEPEST - 1, Math.floor(burn));
+  return {
+    color: mix(colors[i]!, colors[i + 1]!, burn - i),
+    opacity: lerp(hides[i]!, hides[i + 1]!, burn - i),
+  };
+}
+/** The burn's floor across the block, no straight line. */
+const floorAt = (x: number, burn: number): number =>
+  burnAt(burn) *
+  (1 +
+    0.05 * ramp(burn, 1, 2) * libm.sin(x * 5.3 + 1) * (burn < 3.5 ? 1 : 0.4));
+/** Where the blister lifts, and how high its roof is at `x`, for a count. */
+const BLISTER = { from: 0.14, to: 1.2, high: 0.26 } as const;
+function blisterAt(x: number, burn: number): number {
+  const up = ramp(burn, 1.3, 2) * (1 - ramp(burn, 2.3, 3));
+  const u = (x - BLISTER.from) / (BLISTER.to - BLISTER.from);
+  return up * BLISTER.high * libm.pow(Math.max(0, libm.sin(Math.PI * u)), 0.6);
+}
+
 interface Drawing {
   readonly els: Element[];
   readonly anchors: Readonly<Record<string, Vec>>;
@@ -337,6 +393,7 @@ function drawing(b: SkinBuild): Drawing {
       [1.13, 1.78],
     ]),
   ];
+  const singed = ramp(b.burn, 1, 2.4);
   const root = line(ROOT);
   const [bulbX, bulbDown] = ROOT.at(-1)!;
   const bulb = Array.from({ length: 24 }, (_, i): Vec => {
@@ -411,6 +468,8 @@ function drawing(b: SkinBuild): Drawing {
       ]),
     ),
   ];
+  const burnt = burnedAs(b.burn);
+  const lifted = steps(BLISTER.from, BLISTER.to, 32);
   const block = group({ key: "block" }, [
     ...part("fat", [
       facets(
@@ -568,7 +627,17 @@ function drawing(b: SkinBuild): Drawing {
       soft([bulb], HUES.bulb, { key: "bulb" }),
       soft([papilla], HUES.dermis, { key: "quick" }),
       strokes(
-        [line([[bulbX, bulbDown - 0.1], ...SHAFT.slice(1)])],
+        [
+          line([
+            [bulbX, bulbDown - 0.1],
+            // Singed down to the skin as it burns.
+            ...SHAFT.slice(1).map(([x, d]) =>
+              d < 0
+                ? ([lerp(x, ROOT[0]![0], singed), d * (1 - singed)] as const)
+                : ([x, d] as const),
+            ),
+          ]),
+        ],
         HUES.hair,
         0.07 * MM,
         {
@@ -584,6 +653,48 @@ function drawing(b: SkinBuild): Drawing {
       strokes(twigs, HUES.nerveEdge, 0.02, { key: "twigEdges", ...pen }),
       strokes(twigs, HUES.nerve, 0.012, { key: "twigs", ...pen }),
     ]),
+    ...part(
+      "burned",
+      b.burn <= 0.01
+        ? []
+        : [
+            facets(
+              [
+                [
+                  ...steps(0, ACROSS, 2).map((x) => at(x, 0)),
+                  ...steps(ACROSS, 0, 90).map((x) =>
+                    at(x, b.burn <= 1 ? baseAt(x) : floorAt(x, b.burn)),
+                  ),
+                ],
+              ],
+              burnt.color,
+              { key: "body", opacity: burnt.opacity },
+            ),
+          ],
+    ),
+    ...part(
+      "blister",
+      blisterAt(0.67, b.burn) <= 0.01
+        ? []
+        : [
+            facets(
+              [
+                [
+                  ...lifted.map((x) => at(x, -blisterAt(x, b.burn))),
+                  ...lifted.toReversed().map((x) => at(x, EPIDERMIS + 0.01)),
+                ],
+              ],
+              HUES.blister,
+              { key: "fluid" },
+            ),
+            strokes(
+              [lifted.map((x) => at(x, EPIDERMIS / 2 - blisterAt(x, b.burn)))],
+              mix(HUES.skin, HUES.sore, 0.35),
+              EPIDERMIS * MM,
+              { key: "roof", cap: "butt" },
+            ),
+          ],
+    ),
   ]);
   // ----- The outer layer, enlarged.
   const xs = steps(INSET.left, INSET.right, 40);
@@ -754,6 +865,34 @@ function drawing(b: SkinBuild): Drawing {
             }),
           ]),
     ]),
+    ...part(
+      "burnedCells",
+      b.burn <= 0.01
+        ? []
+        : [
+            facets(
+              [
+                [
+                  [INSET.left, TOP],
+                  [INSET.right, TOP],
+                  ...xs
+                    .toReversed()
+                    .map((x): Vec => [
+                      x,
+                      b.burn <= 1
+                        ? bedAt(x)
+                        : Math.max(
+                            LOW,
+                            Math.min(bedAt(x), TOP - burnAt(b.burn) * K),
+                          ),
+                    ]),
+                ],
+              ],
+              burnt.color,
+              { key: "body", opacity: burnt.opacity },
+            ),
+          ],
+    ),
   ]);
 
   // ----- What the enlarged part is of.
@@ -781,7 +920,13 @@ function drawing(b: SkinBuild): Drawing {
       { key: "lines", ...pen },
     ),
   ]);
-  const bar = (x0: number, x1: number, y: number, says: string): Element[] => [
+  const bar = (
+    x0: number,
+    x1: number,
+    y: number,
+    says: string,
+    ink: string = HUES.ink,
+  ): Element[] => [
     strokes(
       [
         [
@@ -790,7 +935,7 @@ function drawing(b: SkinBuild): Drawing {
           [x1, y],
         ],
       ],
-      HUES.ink,
+      ink,
       0.035,
       { key: `bar ${says}` },
     ),
@@ -798,7 +943,7 @@ function drawing(b: SkinBuild): Drawing {
       key: `says ${says}`,
       at: [(x0 + x1) / 2, y + 0.07],
       size: 0.2,
-      fill: HUES.ink,
+      fill: ink,
       align: "center",
     }),
   ];
@@ -815,7 +960,13 @@ function drawing(b: SkinBuild): Drawing {
               SURFACE - 2.3 * MM,
               "0.5 mm",
             ),
-            ...bar(2 - 0.01 * K, 2 + 0.01 * K, LOW + 0.1, "0.02 mm"),
+            ...bar(
+              2 - 0.01 * K,
+              2 + 0.01 * K,
+              LOW + 0.1,
+              "0.02 mm",
+              mix(HUES.ink, HUES.horny, ramp(b.burn, 3.2, 3.8)),
+            ),
           ])
         : []),
     ],
@@ -850,6 +1001,8 @@ const props = z.object({
   asset: z.string().optional(),
   /** One cell followed, from 0, made at the bottom, to 2, flaking off (RISE_STEPS). */
   rise: z.number().default(0),
+  /** How deep a burn goes, from 0, none, to 4, through to the fat (BURN_STEPS). */
+  burn: z.number().default(0),
   scaleBar: z.boolean().default(true),
   outline: z.string().optional(),
 });
@@ -862,8 +1015,15 @@ function buildOf(p: Props): SkinBuild {
       "rise",
     );
   }
+  if (p.burn < 0 || p.burn > DEEPEST) {
+    throw new RenderError(
+      `"burn" counts how deep a burn goes, from 0, whole skin, to ${DEEPEST}, through the dermis to the fat, not ${p.burn}`,
+      "burn",
+    );
+  }
   return {
     rise: p.rise,
+    burn: p.burn,
     scaleBar: p.scaleBar,
     outline: p.outline === undefined ? undefined : named(p.outline, {}),
   };
@@ -873,16 +1033,22 @@ export const skinBuild = (given: Record<string, unknown>): SkinBuild =>
 
 export const Skin = component({
   describe:
-    "Skin cut down through, composed from measurements: the thin outer layer, the dermis with its vessels, nerve endings, a hair's root with its oil gland and muscle, the two kinds of sweat gland, and the fat; beside it the outer layer about twenty times larger, cell by cell, with a cell that rises from the bottom, flattens, and flakes off.",
+    "Skin cut down through, composed from measurements: the thin outer layer, the dermis with its vessels, nerve endings, a hair's root with its oil gland and muscle, the two kinds of sweat gland, and the fat; beside it the outer layer about twenty times larger, cell by cell, with a cell that rises from the bottom, flattens, and flakes off; and a burn, as deep as it goes.",
   props,
   presets: "asset",
   render: (p: Props) => drawSkin(buildOf(p)),
   anchors: (p: Props) => drawing(buildOf(p)).anchors,
   absent: (p: Props): Record<string, string> => {
     const drawn = drawnKeys(drawing(buildOf(p)).els);
-    return drawn.has("scaleBar")
-      ? {}
-      : { scaleBar: `it is left out: give "scaleBar": true` };
+    const why: Record<string, string> = {
+      burned: `the skin is whole: give "burn": 1 or more`,
+      burnedCells: `the skin is whole: give "burn": 1 or more`,
+      blister: `there is none but in a burn into the dermis's top: give "burn": 2`,
+      scaleBar: `it is left out: give "scaleBar": true`,
+    };
+    return Object.fromEntries(
+      Object.entries(why).filter(([k]) => !drawn.has(k)),
+    );
   },
   bounds: () => SKIN_BOUNDS,
 });

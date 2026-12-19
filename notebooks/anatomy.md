@@ -2605,3 +2605,24 @@ They enlarge the epidermis to show what happens in it, a new layer creeping unde
 **The measure** finds 245 of 290 open questions first, from 236 of 279: the old question about the skin's layers, and eight of the eleven new. The other three lose by another word they hold: "what a hair grows from" finds an oak, for "grows" is what plants do; "what causes goosebumps" an antibiotic, the skin second; and "where a subcutaneous injection goes" Rh in pregnancy, whose anti-D is an injection by name, the skin second. Both sets of blind questions stay as they were.
 
 No species' question moved. "How does oxygen get into cells" did at first, between the membrane and the sodium pump, which every rule scores alike; of two such entries the one whose title says more of what is asked now comes first (notebooks/assets.md), so one more drawing can't turn it over.
+
+## 2026-12-19: how deep a burn goes (#240)
+
+A burn's degree is a depth, so it is a state of `Skin` and no new drawing: `burn`, 0 to 4, goes down through both the block and the enlarged epidermis.
+
+| `burn` | Degree | How deep | Drawn at | Looks, hurts and heals (Wikipedia, "Burn") |
+| --- | --- | --- | --- | --- |
+| 1 | first, superficial | the epidermis | its base, 0.07 mm | red, painful; 5 to 10 days |
+| 2 | second, superficial partial thickness | the papillary dermis | 0.3 mm, judged | red, a clear blister, very painful; 2 to 3 weeks, as a rule no scar |
+| 3 | second, deep partial thickness | the reticular dermis | 0.9 mm, judged | yellow or white, pressure and discomfort; 3 to 8 weeks, scars |
+| 4 | third, full thickness | all of the dermis | its base | stiff, white or brown, painless; months, scars |
+
+The source's fourth degree, into muscle and bone, is past the block's floor and isn't drawn. The color is the source's too: red, then pale, then brown.
+
+**What the depths show.** The nerve's free endings lie in what 3 takes, which is why a deeper burn may hurt less. The hair's root lies below 2 and 3, and an outer layer grows back from its stem cells (Stone and others, _Frontiers in Pharmacology_ 2018), which is why those can heal from within and a third-degree burn only from its edges. Healing itself isn't drawn. The guide says little pain doesn't mean a light burn, and that nothing in it is advice.
+
+**The blister** is the epidermis lifted off the dermis with fluid under it. How high it stands, 0.26 mm, is judged, and small for a blister, which can be centimeters across.
+
+**Conditions.** Four are filed at the layers they reach, each under its own term, all from the terms' definitions: first-, second- and third-degree burns, and a burn of the skin.
+
+**The measure** finds 250 of 295 open questions first, from 245 of 290: the five new. They were written after the states were first sketched, and before any search was tried on them. Four were found at once. "Why a deep burn doesn't hurt" found the leg's arteries, one of which is called deep, until `burn` was filed under "hurt" too, as a cavity is. No other answer moved.

@@ -3768,6 +3768,9 @@ export const PLAN_PARTS: Readonly<
     ["immuneCell", "immune cell of the skin (Langerhans cell)"],
     ["papilla", "top of the dermis, with its capillary (dermal papilla)"],
     ["risingCell", "cell followed up to the surface (keratinocyte)"],
+    ["burned", "burned skin"],
+    ["burnedCells", "burned skin, enlarged"],
+    ["blister", "blister"],
     ["scaleBar", "scale bars"],
   ],
   Balance: [
@@ -4505,7 +4508,7 @@ export const PLAN_SHOWS: Readonly<
   GasExchange: [{ exchange: 1 }],
   Ear: [{ sound: 6 }, { sound: 6, uncoil: 1 }],
   Balance: [{ spin: 1 }],
-  Skin: [{ rise: 2 }],
+  Skin: [{ rise: 2 }, { burn: 2 }],
   LooseCrystals: [{ lie: 0.5 }, { lie: 2 }],
   Tooth: [{ decay: 4 }, ...[1, 2, 3, 4].map((treat) => ({ decay: 4, treat }))],
   Gill: [{ view: "arch" }, { view: "filament" }, { view: "lamella" }],
