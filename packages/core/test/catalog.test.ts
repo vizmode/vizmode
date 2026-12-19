@@ -1499,27 +1499,31 @@ void suite("the catalog", () => {
       "organelles",
       cells.filter((c) => c !== "sarcomere" && !close.includes(c)),
     );
-    // What draws one mitochondrion, then the cells that have them.
+    // What draws one mitochondrion, then the cells that have them, as
+    // many as an answer holds. Twelve are drawn with them, the killer T
+    // cell's among them though it is drawn up close, so one is left out.
     const [one, ...having] = await first("mitochondria", 12);
     assert.equal(one, "cellular_respiration");
-    assert.deepEqual(
-      having.toSorted(),
-      cells.filter(
-        (c) =>
-          // Neither a bacterium nor a red blood cell has any, and in a
-          // sarcomere or these three single cells none is drawn.
-          ![
-            "amoeba",
-            "e_coli",
-            "paramecium",
-            "plasmodium_falciparum",
-            "red_blood_cell",
-            "sarcomere",
-            "ribosome",
-            ...close,
-          ].includes(c),
-      ),
+    assert.equal(having.length, 11);
+    const drawnWith = cells.filter(
+      (c) =>
+        // Neither a bacterium nor a red blood cell has any, and in a
+        // sarcomere or these three single cells none is drawn.
+        ![
+          "amoeba",
+          "e_coli",
+          "paramecium",
+          "plasmodium_falciparum",
+          "red_blood_cell",
+          "sarcomere",
+          "ribosome",
+          ...close.filter((x) => x !== "killer_t_cell"),
+        ].includes(c),
     );
+    assert.equal(drawnWith.length, 12);
+    for (const name of having) {
+      assert.ok(drawnWith.includes(name), name);
+    }
     for (const [query, name] of [
       ["animal cell", "animal_cell"],
       ["plant cell", "plant_cell"],
@@ -2233,6 +2237,28 @@ void suite("the catalog", () => {
     assert.equal((await first("why are leaves green")).name, "photosynthesis");
     assert.match((await first("green plants")).kinds ?? "", /plants/);
     assert.match((await first("old world monkeys")).kinds ?? "", /monkeys/);
+  });
+
+  void test("files a species' part under the parts its drawing holds it within", async () => {
+    const rose = figures(SPECIES).find((e) => e.name === "dog_rose")!;
+    const classes = (key: string): string =>
+      rose.parts.find((p) => p.key === key)?.classes ?? "";
+    assert.match(classes("ovary"), /\bflower\b/);
+    assert.match(classes("ovary"), /\bpistil\b/);
+    assert.doesNotMatch(classes("flower"), /\bflower\b/);
+    // "Parts of a flower" asks for one drawn with the parts flowers
+    // share, not with the most parts of a flower of its own.
+    const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
+    const [first] = await both.search("parts of a flower", { limit: 1 });
+    const inFlower = first!.parts
+      .filter((p) => /\bflower\b/.test(p.classes ?? ""))
+      .map((p) => p.key);
+    for (const part of [/sepal/i, /petal/i, /stamen/i, /pistil/i]) {
+      assert.ok(
+        inFlower.some((key) => part.test(key)),
+        `${first!.name}: ${String(part)}`,
+      );
+    }
   });
 
   void test("puts a still figure before one that moves something not asked about", async () => {

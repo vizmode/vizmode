@@ -3610,27 +3610,27 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 98 | 521 |
+| found first, with every part and motion | 98 | 522 |
 | found, but not first | 28 | 35 |
-| drawn, but not found | 23 | 21 |
+| drawn, but not found | 23 | 20 |
 | drawn, but without a part or a motion asked of it | 67 | 16 |
 | not drawn | 390 | 13 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 521.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 522.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
-| what the library answers | before | after, at the third reading |
+| what the library answers | before | after, at the fourth reading |
 | --- | ---: | ---: |
-| found first, with every part and motion | 13 | 36 |
-| found, but not first | 6 | 5 |
+| found first, with every part and motion | 13 | 35 |
+| found, but not first | 6 | 6 |
 | drawn, but not found | 3 | 6 |
 | drawn, but without a part or a motion asked of it | 10 | 7 |
 | not drawn | 28 | 6 |
 
-That is 60% found first, against 86% of the open ones: a new question is answered a little more than half the time, as the anatomy's blind set says of the body (52%).
+That is 58% found first, against 86% of the open ones: a new question is answered a little more than half the time, as the anatomy's blind set says of the body (52%).
 
 Two things it can't claim. It was written when the five fish were drawn, though before they were measured with it or the search was run on it, and it doesn't say which of its questions are about them. And its writer had read the words each motion is searched by, so some of its verbs may be theirs.
 
@@ -5602,7 +5602,7 @@ Of the 598 questions, 22 asked for something that is drawn and did not find it. 
 
 | Asked | What it finds, and why |
 | --- | --- |
-| parts of a flower | Every flowering plant has a flower, and all tie. The five shown have no part called a pistil: the orchid's is joined to its stamens, the others' are named by stigma, style or ovary |
+| parts of a flower | Every flowering plant has a flower, and all tied. Found first since a flower's parts are filed under it, and weighed by how many flowers have each ("Parts of a flower", below): the Venus flytrap comes first, drawn with a flower's sepals, petals, stamens and pistil |
 | why do we need oxygen; do trees make oxygen; why do plants need carbon dioxide | The alveolus, the oak and the pitcher plant. One word or two is all there is to go by, and each has it in its title or its kind. What happens to the oxygen is in no word of the question |
 | how does DNA make a protein; DNA like beads on a string; why does DNA wrap around proteins; millions of copies of one piece of DNA | DNA itself, or a virus, which has both DNA and proteins. The ribosome has no DNA, because it reads a copy of it, and the question has that wrong in the usual way |
 | how does food get into a cell; how does my body fight a cell with a virus inside | A whole cell, as "cell" asks for, the amoeba and the yeast. The amoeba is a fair answer to the first |
@@ -5636,4 +5636,20 @@ Nineteen species have one. Each has only what its source says in so many words: 
 **Measured.** Of 606 questions, 521 are found first, from 514, and 21 drawn are not found. Seven of the eight are found first. "Forests under the sea" finds the sea lion: the kelps are of the sea, and a kelp forest is the name of where they grow, which no source gives them as a keyword. "What makes pond water green" finds the duckweed and the water lily first, pond plants both, and Euglena after them. No question that came first was lost.
 
 The blind set was read for this, its third reading: 36 found first, from 35, and 5 found but not first, from 6. The rest are as they were. Which question moved isn't read.
+
+## 2026-12-18: parts of a flower (#240)
+
+"Parts of a flower" found every flowering plant alike, at 23, and the index's order chose among them. The cause was that nothing said which of a plant's parts are a flower's. The drawing does. A plant drawn with its flower close up (`organ: "flower"`) nests the flower's pieces in the flower's group, and some in theirs: the rose's ovary and stigma in its pistil, its anther and filament in its stamens, and all of them, with the petals and sepals, in the flower. Their key paths say so.
+
+**Filed under what it is within.** `scripts/within.ts` draws each species at rest and in each close-up its plan offers (`organ`, `close`), and writes which parts each part is drawn within (`src/species-within.ts`): 227 species. The index files a species' part under those parts' names, as FMA files a body's part under what it is part of. It is never in the asset, as with what a species can do, so no version changes, and the local index's format and key take the table in. For "the parts of" one of a species' parts, the species that draws the most within that part comes first, as the figure that shows the most of the brain does for "parts of the brain". A species asked for whole still gains nothing by how many parts it has.
+
+**Measured.** "Parts of a flower" is found, not first, from not found: the Venus flytrap, a whole answer, is fourth. The moth orchid comes first, as it did by the index's order, now because its flower is drawn with the most parts, five of them its lip's. Its column is its stamens and pistil grown into one, and has neither name. The banana and the aloe come next. No other question moved: 521 are found first, 36 found but not first, and 20 not found.
+
+The blind set, at its fourth reading, has 35 found first again and 6 found but not first, as before the habitats: one question it had gained went back. Which one isn't read. The parts filed under others change how the index weighs a word, and so the order of answers that tie: "mitochondria" now has the killer T cell among its twelve answers and not the neuron. Twelve cells are drawn with mitochondria and an answer holds eleven after the figure of one, so one is always left out by the order of a tie. The catalog's test had called the killer T cell a close-up with no organelle, which its drawing is not, and named the eleven. It now holds that every one of the eleven is a cell drawn with them.
+
+**What flowers share.** The orchid came first by the wrong measure. Counting the parts drawn within a flower rewards a flower cut into parts of its own, as the orchid's lip is into five, and teaches the wrong flower. Someone asking for the parts of a flower wants the ones flowers share: sepals, petals, stamens and a pistil. The table already says which those are. Of the 16 species that draw a flower, 10 draw a stigma within it, 8 stamens and an ovary, 7 petals, and one each the orchid's lip and column. So each kind of part drawn within the part asked for now counts by the share of the species drawing that part that draw it too, each part known by what it is, the last word of its key in the singular: a "dorsalSepal" is a sepal, "anthers" are anthers. The part asked for counts one besides. A part only named for a flower and not drawn within one, as the orchid's flower spike, its branches and its spent flowers, counts nothing. Where nothing is drawn within the part asked for, its kinds count as before, and a figure of the body, which nests nothing in this table, is not changed, so "parts of the brain" answers as it did.
+
+"Parts of a flower" is found first: the Venus flytrap, then the dog rose, the banana and the water lily, the flytrap ahead of the rose and the lily, which draw the same parts, by its flower's stalk. No other open question moved: 522 are found first and 35 found but not first. The blind set did not move either, at 35 and 6. The catalog's test now holds that the first answer draws within its flower a sepal, a petal, a stamen and a pistil, which the orchid did not.
+
+The fish all draw their eye, mouth and gill cover within the head, alike, so this says nothing between them for "parts of a fish". That is found first already, by the order of a tie among every fish: the plaice, which has every part asked of it, though a flatfish is not the usual fish. The only mend would be a second rule for ties, and the one tried, that the most usual species of a kind comes first, gained nothing. It is left as it is.
 

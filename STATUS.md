@@ -430,7 +430,7 @@ The other eight species still run in the long trot or pace they had.
 - `scene_library` says what is known of a species and what is inferred, in `notes`, and that birds are the living dinosaurs. The extinct species that were here say it too.
 - Not drawn: Archaeopteryx and Diplodocus.
 
-**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 606 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 521 find the right species first with every part and motion asked of it, from 98; 13 ask for something not drawn, from 390. On 60 questions nobody who draws or tunes has seen, in a file of their own, it is 36, from 13.
+**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 606 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 522 find the right species first with every part and motion asked of it, from 98; 13 ask for something not drawn, from 390. On 60 questions nobody who draws or tunes has seen, in a file of their own, it is 35, from 13.
 - Each four-legged species walks in the true order of its feet, the fore after the hind of its own side, with its own timing (`walks`). Older versions keep the walk they had.
 - 26 species are new, among them the panda, the parrot, the peacock and the bumblebee, and four that are extinct, which say what is known and what is inferred.
 - A furry insect has a pile of hair over its body, a tail can be a plume, an animal with paws sits up to eat (pose `upright`), and a pale belly narrows away behind the legs.

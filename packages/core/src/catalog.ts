@@ -35,6 +35,7 @@ import { CONDITIONS_AT, CONDITION_NAMES } from "@vizmode/scene/conditions";
 import { FMA_CLASSES, FMA_CLASS_NAMES } from "@vizmode/scene/fma-classes";
 import { GO_CLASSES } from "@vizmode/scene/go-classes";
 import { MOTION_WORDS, SPECIES_MOTIONS } from "@vizmode/scene/species-motions";
+import { SPECIES_WITHIN } from "@vizmode/scene/species-within";
 import { TAXA, TAXON_NAMES } from "@vizmode/scene/taxa";
 import { WAYS, WAY_WORDS } from "@vizmode/scene/ways";
 import { guidePageFor } from "./guides.ts";
@@ -233,7 +234,11 @@ const BRANCHES = "tree";
  * The words of the classes a part's terms belong to, beyond the words
  * of its own name: what the index finds it by besides its name. They
  * come from a table made from FMA when the index is built, never from
- * the asset, so a class added changes no asset's version. A part only
+ * the asset, so a class added changes no asset's version. A species'
+ * part is filed under the parts its drawing holds it within, as FMA files
+ * a part under what it is part of: the rose's ovary under its pistil and
+ * its flower, so "parts of a flower" finds the flower drawn with most of
+ * them (scene's species-within.ts). A part only
  * there to place another by has none (isBackdrop): the muscles of the
  * pelvic floor are drawn on the hip bones, and are no answer to "pelvic
  * girdle".
@@ -250,6 +255,14 @@ function classWords(asset: Asset, p: AssetPart): string | undefined {
         if (!own.has(w) && !STOP.has(w) && w !== BRANCHES) {
           words.add(w);
         }
+      }
+    }
+  }
+  for (const key of SPECIES_WITHIN[asset.name]?.[p.key] ?? []) {
+    const within = asset.parts.find((q) => q.key === key);
+    for (const w of wordsOf(nameAndClause(within?.name ?? key)[0])) {
+      if (!own.has(w) && !STOP.has(w)) {
+        words.add(w);
       }
     }
   }
@@ -1621,6 +1634,86 @@ function nameShare(e: CatalogEntry, q: Query): number {
  * How many kinds of part some parts are. A pair is one kind drawn twice:
  * the brain's lobes from above are four, not eight.
  */
+/**
+ * What a species' part is, by the last word of its key in the singular:
+ * a flower's "dorsalSepal" and another's "sepal" are sepals, "anthers"
+ * anthers.
+ */
+function nounOfKey(key: string): string {
+  const w = key
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .toLowerCase()
+    .split(/[ _]/)
+    .at(-1)!;
+  return singulars(w)[0] ?? (plural(w) ? w.slice(0, -1) : w);
+}
+
+/**
+ * Of the species that draw a part, the share that draw each other part
+ * within it, both by what they are (nounOfKey): of the flowers, nearly
+ * every one draws a stigma, and one a lip.
+ */
+const SHARED: ReadonlyMap<string, ReadonlyMap<string, number>> = (() => {
+  const holders = new Map<string, number>();
+  const counts = new Map<string, Map<string, number>>();
+  for (const parts of Object.values(SPECIES_WITHIN)) {
+    const seen = new Map<string, Set<string>>();
+    for (const [key, within] of Object.entries(parts)) {
+      for (const c of within) {
+        const of = nounOfKey(c);
+        seen.set(of, (seen.get(of) ?? new Set()).add(nounOfKey(key)));
+      }
+    }
+    for (const [of, nouns] of seen) {
+      holders.set(of, (holders.get(of) ?? 0) + 1);
+      const count = counts.get(of) ?? new Map<string, number>();
+      for (const n of nouns) {
+        count.set(n, (count.get(n) ?? 0) + 1);
+      }
+      counts.set(of, count);
+    }
+  }
+  return new Map(
+    [...counts].map(([of, count]) => [
+      of,
+      new Map([...count].map(([n, k]) => [n, k / holders.get(of)!])),
+    ]),
+  );
+})();
+
+/**
+ * How many kinds of part a species draws of the part a query asks the
+ * parts of: the part itself, and each kind drawn within it by the share
+ * of the species drawing that part that draw it too (SHARED). The parts
+ * flowers have in common count whole, and an orchid's lip, of one flower
+ * alone, little; a part only named for a flower, as a flower spike, not
+ * at all. Where nothing is drawn within the part, its kinds count.
+ */
+function sharedKindsOf(
+  e: CatalogEntry,
+  q: Query,
+  parts: readonly number[],
+): number {
+  const within = SPECIES_WITHIN[e.name] ?? {};
+  const asked = new Set(
+    q.words.flatMap((g) => g.flatMap(wordsOf)).map(nounOfKey),
+  );
+  const kinds = new Map<string, number>();
+  for (const i of parts) {
+    const key = e.parts[i]!.key;
+    const shares = (within[key] ?? [])
+      .filter((c) => asked.has(nounOfKey(c)))
+      .map((c) => SHARED.get(nounOfKey(c))?.get(nounOfKey(key)) ?? 0);
+    if (shares.length > 0) {
+      const kind = key.replace(/^(right|left)_/, "");
+      kinds.set(kind, Math.max(kinds.get(kind) ?? 0, ...shares));
+    }
+  }
+  return kinds.size === 0
+    ? kindsOf(e, parts)
+    : 1 + [...kinds.values()].reduce((a, b) => a + b, 0);
+}
+
 function kindsOf(e: CatalogEntry, parts: readonly number[]): number {
   return new Set(
     parts.map((i) => e.parts[i]!.key.replace(/^(right|left)_/, "")),
@@ -1851,12 +1944,17 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
   ) {
     score += WEIGHTS.places;
   }
-  if (q.ofParts === true && e.use === undefined) {
+  if (q.ofParts === true) {
     // The figure that shows the most of them, as a plural's does. A
-    // species is always drawn whole, so how many it has says nothing.
-    score +=
-      (MANY * Math.min(kindsOf(e, [...e.parts.keys()]), MANY_PARTS)) /
-      MANY_PARTS;
+    // species is always drawn whole, so how many it has says nothing;
+    // but of one of its parts asked for, "parts of a flower", the one
+    // that draws the most within that part of what such parts share
+    // shows the most of it.
+    const kinds =
+      e.use === undefined
+        ? kindsOf(e, [...e.parts.keys()])
+        : sharedKindsOf(e, q, namedParts(e, q.words, false));
+    score += (MANY * Math.min(kinds, MANY_PARTS)) / MANY_PARTS;
   }
   score += wholeSystem(e, q);
   score -= SUBJECT * missed;
