@@ -37,6 +37,17 @@ void suite("CI's shares of the unit tests", () => {
     }
   });
 
+  void test("hold every file of one package once, and no other's", () => {
+    const scene = testFiles(undefined, "scene");
+    assert.deepEqual(
+      scene,
+      files.filter((f) => f.startsWith("packages/scene/")),
+    );
+    assert.ok(scene.length > 100, `${scene.length} files`);
+    assert.deepEqual(shares(scene, 3).flat().sort(), scene);
+    assert.deepEqual(testFiles(undefined, "scen"), []);
+  });
+
   void test("name only files that are there, so a renamed slow one is noticed", () => {
     const gone = Object.keys(SECONDS).filter((f) => !files.includes(f));
     assert.deepEqual(

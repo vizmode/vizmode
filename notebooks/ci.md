@@ -298,7 +298,7 @@ The deploy waits on the fast lane, so its length is how long every deploy waits.
 **The shares** are split by measured time, not by Node's `--test-shard`.
 
 - Node deals the files out in turn by name. At 6 shares that gave 84–169 s of files a share, and at 8, 61–166 s.
-- `test-shard.ts` holds each file's seconds alone, for every file of 2 s or more. A file it doesn't name counts 0.5 s. Each file goes, longest first, to the share with the least so far, so the shares come out at 140–141 s each, and the slowest files land in different shares.
+- `test-shard.ts` holds each file's seconds, for every file of 2 s or more. A file it doesn't name counts 0.5 s. Each file goes, longest first, to the share with the least so far, so the shares came out at 140–141 s each, and the slowest files land in different shares. The table goes stale as tests are added: "the drawings outgrew one runner", below, says how it was measured again.
 - Every file is in exactly one share, whatever the table says, so a stale table only unbalances the shares; it never drops a test. `test/test-shard.test.ts` checks this for 1–10 shares. It also checks that the pattern is `pnpm test`'s, and that the table names no file that is gone, so a renamed slow file is noticed.
 - Node runs a share's files in order of name, whatever order they are given in, so a share's slowest file may start last.
 - The 6 shares ran 3,202 tests, the 3,197 before plus the splitter's 5. As before, one was skipped.
@@ -482,7 +482,7 @@ An earlier loop of the signal test alone on origin/main, without the reaper, hun
 
 **Not settled:** the engine's other floors and thresholds on computed values (about 140 in `scene/src`), such as a piece count from an arc length. One that lands exactly on its edge could still draw differently on the two machines. None did in the corpus. The CI job below would catch one that a test draws.
 
-**CI.** A job in `ci.yml`, "Drawings on x86-64" (`ubuntu-24.04`), runs the scene package's tests, so goldens and drawings are held to x86-64 as production's workerd runs them. The rest of the lane stays on Arm. Not yet run on GitHub: this branch is not pushed.
+**CI.** A job in `ci.yml`, "Drawings on x86-64" (`ubuntu-24.04`), runs the scene package's tests, so goldens and drawings are held to x86-64 as production's workerd runs them. The rest of the lane stays on Arm. It runs in three shares since 2026-12-19 ("the drawings outgrew one runner", below).
 
 **Verified:** the full scene suite (1,478 tests) passes on arm64 and on x86-64 under Rosetta, `pnpm check` and `pnpm lint` exit 0. resvg's x86-64 binary was fetched into a scratch folder for the four files that rasterize. New tests: depths equal but for a last bit draw as returned (`evaluate.test.ts`) and merge to the earlier list (`mesh.test.ts`), and a point a bit either side of a rounding edge is written the same (`path.test.ts`). Each fails against the old code.
 
@@ -1361,3 +1361,21 @@ In `export.e2e.ts`:
 - "a footnote mark, the closing card…": a long turn, then a short one.
 - "a touch on the scrubber that ends where it began…": a long story, as the second tap had to come before the turn's end to pause it.
 - "plays whole from disk…" and "muted, a play started with no gesture…": the record, in order.
+
+## 2026-12-19: the drawings outgrew one runner
+
+**What happened.** Main's run 50547204133 (02a4fce4, three changelog entries) had every test share pass and was not deployed. "Drawings on x86-64" was cancelled at 15 minutes, its limit. GitHub calls a job that runs out of time _cancelled_, not _failed_, so the run reads as if someone had stopped it. The same commit had passed on its branch in 10 minutes.
+
+**Why.** The job ran all of the scene package's tests on one runner, and every drawing added makes it longer. Its last nine runs took 9 to 15 minutes, and the same commit took 10 on one runner and over 15 on another. A longer limit would have put off the next time, and left main's deploy waiting on its slowest job.
+
+**The fix: three shares,** split by `test-shard.ts` as the unit tests are, with `--package=scene`.
+
+**The table was stale too.** It dated from 2026-12-10 and named no scene test, so the cell's tests, 236 s, counted as half a second. Share 6 had 810 s of tests and share 1 had 296.
+
+**Measured again,** from the logs of run 50542718716 and not by a probe: the time of every test and suite at the top of a file, added up by the file that has its name. All but 18 s of 2,861 found its file. These are times with other files beside them, as the shares run them, where the old table's were of each file alone.
+
+- 472 files, 2,842 s in all; 170 of them take 2 s or more.
+- The slowest: scene `cell.test.ts` 236 s, host-local `story-edits.test.ts` 134 s, scene `species.test.ts` 125 s, host-local `cli.test.ts` 111 s.
+- Six shares now have 490 s of tests each, and the drawings' three have 438 s.
+
+`cell.test.ts` is now the floor: no split of files makes a share shorter than its slowest file.

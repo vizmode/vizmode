@@ -2,11 +2,11 @@
  * Runs one share of the unit tests, for CI's parallel test jobs
  * (.github/workflows/ci.yml): `node packages/mcp/scripts/test-shard.ts 2/6`
  * runs the second of six shares with `node --test`, and any further
- * arguments go to `node --test` as they are. `--list` prints the share's
- * files instead.
+ * arguments go to `node --test` as they are. `--package=scene` shares out
+ * that package's tests alone. `--list` prints the share's files instead.
  *
  * The files are the ones `pnpm test` runs, split by how long each took
- * alone on CI's runner (SECONDS), so the shares end close together: each
+ * on CI's runner (SECONDS), so the shares end close together: each
  * file goes, longest first, to the share with the least time so far.
  * Node's own `--test-shard` deals the files out in turn by name, which
  * put 61 s of tests in one of eight shares and 166 s in another. Every
@@ -24,79 +24,184 @@ import path from "node:path";
 export const PATTERN = "packages/*/test/**/*.test.ts";
 
 /**
- * Seconds each file took alone on CI's runner (ubuntu-24.04-arm, run
- * 48706038780, 2026-12-10), for every file of 2 s or more. The daily
- * cap's test is from its own runs after it stopped waiting out a whole
- * day (48708075084): 30–33 s, where it was 50.
+ * Seconds each file's tests took on CI's runner, in its share with others
+ * beside it (ubuntu-24.04-arm, run 50542718716, 2026-12-19), for every
+ * file of 2 s or more.
  */
 export const SECONDS: Readonly<Record<string, number>> = {
-  "packages/host-local/test/mcp.test.ts": 54,
-  "packages/host-local/test/cli.test.ts": 37,
-  "packages/mcp/test/sharing.test.ts": 34,
-  "packages/mcp/test/review-daily-cap.test.ts": 32,
-  "packages/mcp/test/series-publish.test.ts": 28,
-  "packages/mcp/test/worker.test.ts": 27,
-  "packages/mcp/test/exports.test.ts": 26,
-  "packages/mcp/test/series-queue-review.test.ts": 25,
-  "packages/mcp/test/review-agent.test.ts": 22,
-  "packages/mcp/test/narration-retry.test.ts": 17,
-  "packages/mcp/test/account.test.ts": 17,
-  "packages/mcp/test/voice-gate.test.ts": 17,
-  "packages/mcp/test/census.test.ts": 17,
-  "packages/mcp/test/preparing.test.ts": 16,
-  "packages/mcp/test/fork.test.ts": 14,
-  "packages/mcp/test/promo.test.ts": 12,
-  "packages/mcp/test/after-commit.test.ts": 12,
-  "packages/mcp/test/reads.test.ts": 11,
-  "packages/mcp/test/model-text.test.ts": 11,
-  "packages/auth/test/auth.test.ts": 11,
-  "packages/mcp/test/billing.test.ts": 11,
-  "packages/mcp/test/votes.test.ts": 11,
-  "packages/mcp/test/work-account.test.ts": 11,
-  "packages/auth/test/work-session.test.ts": 11,
-  "packages/mcp/test/sandbox.test.ts": 11,
-  "packages/host-local/test/readouts.test.ts": 10,
-  "packages/mcp/test/republishing.test.ts": 10,
-  "packages/mcp/test/import.test.ts": 10,
-  "packages/mcp/test/security.test.ts": 9,
-  "packages/host-local/test/series.test.ts": 9,
-  "packages/mcp/test/series-service.test.ts": 9,
-  "packages/mcp/test/edge-cache.test.ts": 9,
-  "packages/mcp/test/posters.test.ts": 8,
-  "packages/host-local/test/engine-sandbox.test.ts": 8,
-  "packages/mcp/test/view-limit.test.ts": 8,
-  "packages/mcp/test/import-into.test.ts": 8,
-  "packages/mcp/test/deleted-grant.test.ts": 8,
-  "packages/mcp/test/deletion.test.ts": 8,
-  "packages/mcp/test/pictures.test.ts": 7,
-  "packages/mcp/test/view-sharing.test.ts": 7,
-  "packages/host-local/test/export.test.ts": 7,
-  "packages/mcp/test/clients.test.ts": 7,
-  "packages/host-local/test/fork.test.ts": 6,
-  "packages/mcp/test/renaming.test.ts": 6,
+  "packages/scene/test/cell.test.ts": 236,
+  "packages/host-local/test/story-edits.test.ts": 134,
+  "packages/scene/test/species.test.ts": 125,
+  "packages/host-local/test/cli.test.ts": 111,
+  "packages/scene/test/quadruped-modeled.test.ts": 95,
+  "packages/scene/test/flat.test.ts": 91,
+  "packages/scene/test/plant.test.ts": 70,
+  "packages/scene/test/body.test.ts": 53,
+  "packages/host-local/test/mcp.test.ts": 51,
+  "packages/scene/test/dinosaur.test.ts": 47,
+  "packages/scene/test/echinoderm.test.ts": 44,
+  "packages/mcp/test/worker.test.ts": 43,
+  "packages/mcp/test/series-publish.test.ts": 39,
+  "packages/mcp/test/review-agent.test.ts": 38,
+  "packages/scene/test/crustacean.test.ts": 36,
+  "packages/mcp/test/catalog.test.ts": 33,
+  "packages/mcp/test/exports.test.ts": 33,
+  "packages/core/test/species-questions.test.ts": 32,
+  "packages/mcp/test/series-queue-review.test.ts": 32,
+  "packages/scene/test/cephalopod.test.ts": 32,
+  "packages/scene/test/callouts.test.ts": 29,
+  "packages/scene/test/fungus.test.ts": 28,
+  "packages/mcp/test/account.test.ts": 26,
+  "packages/mcp/test/census.test.ts": 26,
+  "packages/mcp/test/work-account.test.ts": 26,
+  "packages/scene/test/bivalve.test.ts": 26,
+  "packages/host-local/test/drafts.test.ts": 24,
+  "packages/mcp/test/after-commit.test.ts": 24,
+  "packages/bench/test/bench.test.ts": 23,
+  "packages/host-local/test/category.test.ts": 22,
+  "packages/mcp/test/sharing.test.ts": 22,
+  "packages/host-local/test/session.test.ts": 21,
+  "packages/mcp/test/fork.test.ts": 21,
+  "packages/mcp/test/votes.test.ts": 21,
+  "packages/scene/test/layout-order.test.ts": 21,
+  "packages/host-local/test/naming.test.ts": 20,
+  "packages/mcp/test/republishing.test.ts": 20,
+  "packages/mcp/test/preparing.test.ts": 19,
+  "packages/mcp/test/reads.test.ts": 19,
+  "packages/mcp/test/view-limit.test.ts": 19,
+  "packages/scene/test/insect.test.ts": 19,
+  "packages/scene/test/anuran.test.ts": 18,
+  "packages/scene/test/cnidarian.test.ts": 18,
+  "packages/core/test/catalog.test.ts": 17,
+  "packages/mcp/test/deletion.test.ts": 16,
+  "packages/mcp/test/import-into.test.ts": 16,
+  "packages/mcp/test/review-daily-cap.test.ts": 16,
+  "packages/scene/test/quadruped-stomachs.test.ts": 16,
+  "packages/auth/test/auth.test.ts": 15,
+  "packages/host-local/test/engine-sandbox.test.ts": 15,
+  "packages/mcp/test/sandbox.test.ts": 15,
+  "packages/scene/test/motions.test.ts": 15,
+  "packages/mcp/test/clients.test.ts": 14,
+  "packages/mcp/test/model-text.test.ts": 14,
+  "packages/mcp/test/narration-retry.test.ts": 14,
+  "packages/mcp/test/posters.test.ts": 14,
+  "packages/mcp/test/promo.test.ts": 14,
+  "packages/mcp/test/voice-gate.test.ts": 14,
+  "packages/host-local/test/series.test.ts": 13,
+  "packages/mcp/test/narration-request.test.ts": 13,
+  "packages/mcp/test/pictures.test.ts": 13,
+  "packages/mcp/test/view-alarm.test.ts": 13,
+  "packages/scene/test/figure-motion.test.ts": 13,
+  "packages/scene/test/gastropod.test.ts": 13,
+  "packages/auth/test/work-session.test.ts": 12,
+  "packages/mcp/test/edge-cache.test.ts": 12,
+  "packages/mcp/test/import.test.ts": 12,
+  "packages/mcp/test/renaming.test.ts": 12,
+  "packages/mcp/test/series-service.test.ts": 12,
+  "packages/scene/test/membrane.test.ts": 12,
+  "packages/core/test/anatomy.test.ts": 11,
+  "packages/host-local/test/frame-cost.test.ts": 11,
+  "packages/host-local/test/pictures.test.ts": 11,
+  "packages/mcp/test/security.test.ts": 11,
+  "packages/host-local/test/export.test.ts": 10,
+  "packages/mcp/test/billing.test.ts": 10,
+  "packages/mcp/test/feedback.test.ts": 10,
+  "packages/mcp/test/open.test.ts": 10,
+  "packages/scene/test/annelid.test.ts": 10,
+  "packages/scene/test/atlas.test.ts": 10,
+  "packages/scene/test/unseen.test.ts": 10,
+  "packages/host-local/test/check-moments.test.ts": 9,
+  "packages/host-local/test/data.test.ts": 9,
+  "packages/host-local/test/fork.test.ts": 9,
+  "packages/host-local/test/open.test.ts": 9,
+  "packages/host-local/test/readouts.test.ts": 9,
+  "packages/host-local/test/step-edits.test.ts": 9,
+  "packages/mcp/test/deleted-grant.test.ts": 9,
+  "packages/mcp/test/share-tool.test.ts": 9,
+  "packages/scene/test/reptile.test.ts": 9,
+  "packages/auth/test/auto-connect.test.ts": 8,
+  "packages/host-local/test/after-commit.test.ts": 8,
+  "packages/host-local/test/video.test.ts": 8,
+  "packages/mcp/test/live-numbers.test.ts": 8,
+  "packages/mcp/test/series-ai.test.ts": 8,
+  "packages/scene/test/shown.test.ts": 8,
+  "packages/host-local/test/causes.test.ts": 7,
+  "packages/mcp/test/auto-connect.test.ts": 7,
+  "packages/mcp/test/first-reply.test.ts": 7,
+  "packages/scene/test/within.test.ts": 7,
+  "packages/host-local/test/remote.test.ts": 6,
+  "packages/host-local/test/voicing.test.ts": 6,
   "packages/mcp/test/annotations.test.ts": 6,
-  "packages/host-local/test/category.test.ts": 6,
-  "packages/auth/test/auto-connect.test.ts": 6,
-  "packages/mcp/test/feedback.test.ts": 5,
+  "packages/mcp/test/data.test.ts": 6,
+  "packages/mcp/test/engine-modules.test.ts": 6,
+  "packages/mcp/test/parity.test.ts": 6,
+  "packages/mcp/test/view-sharing.test.ts": 6,
+  "packages/scene/test/avian.test.ts": 6,
+  "packages/scene/test/coral.test.ts": 6,
+  "packages/scene/test/primate.test.ts": 6,
+  "packages/scene/test/steps.test.ts": 6,
+  "packages/host-local/test/reach.test.ts": 5,
+  "packages/host-local/test/refresh.test.ts": 5,
   "packages/mcp/test/cpu-limits.test.ts": 5,
-  "packages/host-local/test/naming.test.ts": 5,
-  "packages/host-local/test/session.test.ts": 5,
-  "packages/mcp/test/series-ai.test.ts": 5,
-  "packages/viewer/test/playback.test.ts": 5,
-  "packages/host-local/test/voicing.test.ts": 4,
-  "packages/mcp/test/auto-connect.test.ts": 4,
-  "packages/host-local/test/video.test.ts": 4,
-  "packages/host-local/test/check-moments.test.ts": 4,
-  "packages/viewer/test/audio.test.ts": 3,
-  "packages/host-local/test/after-commit.test.ts": 3,
-  "packages/host-local/test/drafts.test.ts": 3,
-  "packages/host-local/test/pictures.test.ts": 3,
-  "packages/host-local/test/current-source.test.ts": 2,
-  "packages/host-local/test/rejections.test.ts": 2,
-  "packages/host-local/test/remote.test.ts": 2,
+  "packages/scene/test/pcr.test.ts": 5,
+  "packages/scene/test/photosynthesis.test.ts": 5,
+  "packages/scene/test/serpent.test.ts": 5,
+  "packages/scene/test/virus-bullet.test.ts": 5,
+  "packages/scene/test/virus.test.ts": 5,
+  "packages/host-local/test/faults.test.ts": 4,
+  "packages/host-local/test/overlap.test.ts": 4,
+  "packages/host-local/test/rasterizer.test.ts": 4,
+  "packages/host-local/test/rejections.test.ts": 4,
+  "packages/host-local/test/reserved-words.test.ts": 4,
+  "packages/host-local/test/review.test.ts": 4,
+  "packages/scene/test/chelonian.test.ts": 4,
+  "packages/scene/test/five-mammals.test.ts": 4,
+  "packages/scene/test/gas-exchange.test.ts": 4,
+  "packages/scene/test/marsupial.test.ts": 4,
+  "packages/scene/test/muscle.test.ts": 4,
+  "packages/scene/test/sea-cucumber.test.ts": 4,
+  "packages/host-local/test/meter.test.ts": 3,
+  "packages/host-local/test/moved-home.test.ts": 3,
+  "packages/host-local/test/narration.test.ts": 3,
+  "packages/host-local/test/say-markup.test.ts": 3,
+  "packages/host-local/test/serve-exit.test.ts": 3,
+  "packages/host-local/test/speaking.test.ts": 3,
+  "packages/host-local/test/stall.test.ts": 3,
+  "packages/host-local/test/story-sheet.test.ts": 3,
+  "packages/host-local/test/story-voice.test.ts": 3,
+  "packages/scene/test/arachnid.test.ts": 3,
+  "packages/scene/test/cetacean.test.ts": 3,
+  "packages/scene/test/ear.test.ts": 3,
+  "packages/scene/test/feather.test.ts": 3,
+  "packages/scene/test/five-fish.test.ts": 3,
+  "packages/scene/test/five-insects.test.ts": 3,
+  "packages/scene/test/hermit.test.ts": 3,
+  "packages/scene/test/malaria.test.ts": 3,
+  "packages/scene/test/map-layers.test.ts": 3,
+  "packages/scene/test/telomere.test.ts": 3,
+  "packages/auth/test/production.test.ts": 2,
+  "packages/core/test/card.test.ts": 2,
+  "packages/host-local/test/local-catalog.test.ts": 2,
+  "packages/host-local/test/part-paths.test.ts": 2,
+  "packages/host-local/test/readout-changes.test.ts": 2,
+  "packages/host-local/test/server-origin.test.ts": 2,
+  "packages/host-local/test/temp.test.ts": 2,
+  "packages/scene/test/atherosclerosis.test.ts": 2,
+  "packages/scene/test/bat.test.ts": 2,
+  "packages/scene/test/dna.test.ts": 2,
+  "packages/scene/test/fish.test.ts": 2,
+  "packages/scene/test/gill.test.ts": 2,
+  "packages/scene/test/lysogeny.test.ts": 2,
+  "packages/scene/test/monotreme.test.ts": 2,
+  "packages/scene/test/myriapod.test.ts": 2,
+  "packages/scene/test/open-chromatin.test.ts": 2,
+  "packages/scene/test/pinniped.test.ts": 2,
+  "packages/scene/test/salamander.test.ts": 2,
+  "packages/scene/test/species-asked.test.ts": 2,
+  "packages/scene/test/sponge.test.ts": 2,
 };
 
-/** What a file the table doesn't name counts for: the others' mean, 0.5 s. */
+/** What a file the table doesn't name counts for: about the others' mean, with their process's start. */
 export const LIGHT = 0.5;
 
 /**
@@ -138,29 +243,35 @@ export function shareOf(arg: string): { index: number; total: number } | null {
 /** The repository's root. */
 const ROOT = path.resolve(import.meta.dirname, "../../..");
 
-/** The files `pnpm test` runs, relative to the root. */
-export function testFiles(root = ROOT): string[] {
-  return fs.globSync(PATTERN, { cwd: root }).sort();
+/** The files `pnpm test` runs, or one package's, relative to the root. */
+export function testFiles(root = ROOT, pkg?: string): string[] {
+  const files = fs.globSync(PATTERN, { cwd: root }).sort();
+  return pkg === undefined
+    ? files
+    : files.filter((f) => f.startsWith(`packages/${pkg}/`));
 }
 
 function main(argv: readonly string[]): number {
   const list = argv.includes("--list");
-  const rest = argv.filter((a) => a !== "--list");
+  const only = argv.find((a) => a.startsWith("--package="));
+  const rest = argv.filter((a) => a !== "--list" && a !== only);
   const share = rest[0] === undefined ? null : shareOf(rest[0]);
-  if (share === null) {
+  const files = testFiles(ROOT, only?.slice("--package=".length));
+  // No files is a package's name mistyped, and would pass having run none.
+  if (share === null || files.length === 0) {
     process.stderr.write(
-      "usage: node packages/mcp/scripts/test-shard.ts <i>/<n> [--list] [node --test options]\n",
+      "usage: node packages/mcp/scripts/test-shard.ts <i>/<n> [--package=<name>] [--list] [node --test options]\n",
     );
     return 2;
   }
-  const mine = shares(testFiles(), share.total)[share.index - 1]!;
+  const mine = shares(files, share.total)[share.index - 1]!;
   if (list) {
     process.stdout.write(mine.map((f) => `${f}\n`).join(""));
     return 0;
   }
   const seconds = mine.reduce((s, f) => s + (SECONDS[f] ?? LIGHT), 0);
   process.stderr.write(
-    `share ${share.index} of ${share.total}: ${mine.length} files, about ${Math.round(seconds)} s alone\n`,
+    `share ${share.index} of ${share.total}: ${mine.length} files, about ${Math.round(seconds)} s\n`,
   );
   const r = spawnSync(process.execPath, ["--test", ...rest.slice(1), ...mine], {
     cwd: ROOT,

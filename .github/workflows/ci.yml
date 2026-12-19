@@ -155,16 +155,20 @@ jobs:
   # bits there than on Arm (#168). A drawing, its golden digest and the
   # order its parts are layered in must come out the same on both.
   drawings:
-    name: Drawings on x86-64
+    name: Drawings on x86-64, ${{ matrix.share }} of 3
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        share: [1, 2, 3]
     steps:
       - *checkout
       - *pnpm
       - *node
       - *install
-      - run: pnpm test:file 'packages/scene/test/**/*.test.ts'
+      - run: node packages/mcp/scripts/test-shard.ts ${{ matrix.share }}/3 --package=scene
 
   # One status for the whole lane: passed only if every job above
   # passed. A share that failed, was cancelled or never ran fails it.
