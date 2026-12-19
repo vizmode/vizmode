@@ -1599,7 +1599,7 @@ Each species also cites ADW and Wikipedia for its colors and parts. A male blue 
 
 **Rejected.**
 
-- _A hermit crab._ Its borrowed shell is a snail's, a turban wound round an axis that leaves its own plane. Nothing here draws one: the nautilus's shell coils flat. A cone with lines on it would be wrong.
+- _A hermit crab_ (drawn since: "A hermit crab changes shells", below). Its borrowed shell is a snail's, a turban wound round an axis that leaves its own plane. Nothing here drew one then: the nautilus's shell coils flat. A cone with lines on it would be wrong.
 - One set of keys by left and right for uneven claws: a label to "crusher" has to find the crusher whichever side it is on.
 - A view of a long body from the front, for the reason above.
 
@@ -3606,19 +3606,19 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 729 things a child (247), a school student (284), a biology student (142), a farmer (35) and a pet or plant owner (21) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 732 things a child (248), a school student (285), a biology student (143), a farmer (35) and a pet or plant owner (21) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 106 | 657 |
+| found first, with every part and motion | 106 | 661 |
 | found, but not first | 31 | 35 |
 | drawn, but not found | 23 | 14 |
 | drawn, but without a part or a motion asked of it | 67 | 16 |
-| not drawn | 488 | 7 |
+| not drawn | 505 | 6 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 657.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 661.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
@@ -3710,7 +3710,7 @@ Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach 
 | A small round body, all one piece (drawn since: "A tick", below) | tick | 1 |
 | A mammal afloat on its back, a stone on its chest | sea otter | 1 |
 | A flat worm's form (drawn since: "Flatworms", below) | tapeworm, planarian | 2 |
-| Jointed plates that roll up (drawn since: "A pill bug", below); a soft body in a borrowed shell; a jointed body under three lobes; a coiled shell with arms; a winged reptile | pill bug, hermit crab, trilobite, ammonite, Pteranodon | 5 |
+| Jointed plates that roll up (drawn since: "A pill bug", below); a soft body in a borrowed shell (drawn since: "A hermit crab", below); a jointed body under three lobes; a coiled shell with arms; a winged reptile | pill bug, hermit crab, trilobite, ammonite, Pteranodon | 5 |
 | A pearl in an oyster's mantle (drawn since: "A pearl oyster", below); a lizard whose tail comes off (drawn since: "A lizard's tail", below) | pearl oyster; a gecko | 2 |
 
 **Drawn, and still without what is asked:** a hen laying; a pigeon's head held still as it walks; a young sea turtle and a young salmon; an axolotl's leg growing again; the insides of a frog, a bony fish and a squid; a jellyfish's stinging cells and its polyp; DNA copied by PCR and cut by CRISPR; a chromosome's telomeres, and its heterochromatin.
@@ -6225,3 +6225,34 @@ _Judged, with no source read:_
 - "Antibodies" is out of the title of the types, where it took "what do antibodies do" from the antibody, and "baby" out of the title of Rh, where it took "what is a baby duck called" from the mallard.
 
 No older answer moved from first. Of 729 species questions, 657 are found first. The anatomy's counts, 236 open and 28 blind, are as they were, and so is the blind set at its thirteenth reading, at 33/8/6/7/6.
+
+## 2026-12-19: A hermit crab changes shells (#240)
+
+**Why.** "Hermit crab changing shells", asked by a child, was not drawn: nothing here had a soft body in a borrowed shell. Three questions were written before it was filed in the library: by a school student ("why do hermit crabs need a bigger shell"), a biology student ("a hermit crab's soft abdomen") and a child ("hermit crab hiding in its shell").
+
+**A plan of its own.** Crustacean's bodies are armored from end to end, and its moods and gaits are a crab's, a lobster's or a shrimp's. What a hermit crab must show is the shell, the opening, and the soft half that lives inside, so `HermitCrab` (`scene/src/hermit.ts`) draws those, from the side.
+
+**The shell is a snail's own.** The note above that nothing here drew a shell wound round an axis no longer holds: `shell.ts` has grown them since. The crab's is the common whelk's, with the measures of the library's whelk, posed in space with its apex raised and its opening rolled toward the viewer. So it is right-handed whichever way the crab faces, and a crab facing left is drawn for itself, never mirrored: its small left claw is then the nearer one, and the shell lies over its back. Gastropod now lends the drawing of a coil by its paint and its place (`coilSeen`, `coilEls`), and draws as it did.
+
+**The common hermit crab,** _Pagurus bernhardus_ (NCBITaxon:174397; Wikipedia, "Pagurus bernhardus" and "Hermit crab"; the Wildlife Trusts; ADW): its carapace to 3.5 cm; reddish brown; its right claw larger than its left, both rough; four antennae; its abdomen soft and coiled to the right, the tip clasping the shell's column; its last two pairs of legs greatly reduced, holding the shell, so they are inside and not drawn. It is often found in periwinkle and whelk shells.
+
+**What it does.**
+
+- `withdraw`, 0 to 1, draws it in until its large claw lies across the opening, since a hermit crab drawn in blocks the entrance with its claws (Wikipedia). Only what is in the opening shows, cut at its edge.
+- `change`, 0 to 1, moves it into a larger shell. It feels the empty shell with its claws while its legs hold its own, comes out, its abdomen bare and curled under, turns on the spot, and backs in. It ends facing the other way, in the new shell, with the old one left behind.
+
+_Judged:_ its limbs' shapes; how the shell is carried; the shell's size against it, its carapace about two fifths of the shell's length; that the old shell is three quarters as long as the new; that it turns on the spot between them; and the pace of each step.
+
+**What people get wrong,** which the guide says: it did not make its shell and cannot enlarge it, and without one its back half has no armor.
+
+**What read wrong, and the fix.**
+
+- _Rolled square to the viewer, the shell showed slivers of the page_ along its edges, where the whorls turn away. Its apex leans toward the viewer now, and none show.
+- _The small claw, nearer when it faces left, hid the large one_ in the opening. The large claw is drawn in front, as it is the one that shuts the door.
+- _Its eyes were lost on the dark._ Each has a pale rim.
+- _Its near legs crossed its carapace as a zigzag._ They leave from under its edge.
+- _Coming out, the curled tip of its abdomen showed through the shell's lip._ It is straight inside the shell and curls once it is out.
+
+**Measured.** All four questions about it are found first. Of 732 questions, 661 are found first and 6 ask for something not drawn. The table's "before" column had missed 14 questions added with the flatworms, the gecko, the tick and the pill bug, none of them drawn then; it counts them now, and these three. "How a turtle hides in its shell" found the crab first while its motion was filed under "hides", so it is filed under "withdraws" alone. "How do crabs grow a new shell" now finds it ahead of the crabs; none of them is drawn molting, so it is counted, as before, as drawn without its motion.
+
+The blind set has 32 found first, from 33, and 9 found but not first, from 8; the rest are as they were. It is the hermit crab, since the set was at 33 without it. "Move" and "switch" were taken out of the words its change is found by, because they name no change of shells in particular; the count stayed at 32. The drawing and its words are kept, as the vaccine's and the resistance's were: changing them further for a question no one here has read would be tuning on the blind set. Which question moved isn't read.

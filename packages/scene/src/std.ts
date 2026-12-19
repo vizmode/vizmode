@@ -122,6 +122,7 @@ import { Tardigrade } from "./tardigrade.ts";
 import { Flatworm } from "./flatworm.ts";
 import { Tick } from "./tick.ts";
 import { Isopod } from "./isopod.ts";
+import { HermitCrab } from "./hermit.ts";
 import { Marsupial } from "./marsupial.ts";
 import { Pinniped } from "./pinniped.ts";
 import { Syngnathid } from "./syngnathid.ts";
@@ -5068,6 +5069,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Flatworm", Flatworm],
   ["Tick", Tick],
   ["Isopod", Isopod],
+  ["HermitCrab", HermitCrab],
   ["Marsupial", Marsupial],
   ["Pinniped", Pinniped],
   ["Syngnathid", Syngnathid],

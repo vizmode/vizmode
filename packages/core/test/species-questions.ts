@@ -1321,6 +1321,29 @@ export const QUESTIONS: readonly Question[] = [
     "common_pill_woodlouse",
     "legs antennae",
   ),
+  q(
+    "school",
+    "crabs",
+    "why do hermit crabs need a bigger shell",
+    "common_hermit_crab",
+    "shell largerShell",
+    "change",
+  ),
+  q(
+    "biology",
+    "crabs",
+    "a hermit crab's soft abdomen",
+    "common_hermit_crab",
+    "abdomen shell",
+  ),
+  q(
+    "child",
+    "crabs",
+    "hermit crab hiding in its shell",
+    "common_hermit_crab",
+    "claw shell",
+    "withdraw",
+  ),
 
   // ----- Soft bodies
   q(

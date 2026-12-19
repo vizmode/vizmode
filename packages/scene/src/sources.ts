@@ -4205,6 +4205,22 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "a deer tick female unfed and full, its color full, questing on low plants, and how to take one off",
   },
+  wildlife_trusts_hermit_crab: {
+    id: "wildlife_trusts_hermit_crab",
+    title: "Common hermit crab",
+    by: "The Wildlife Trusts",
+    url: "https://www.wildlifetrusts.org/wildlife-explorer/marine/crustaceans/hermit-crab",
+    license: "facts cited",
+    note: "the common hermit crab's color, its larger right claw and the shells it lives in",
+  },
+  wikipedia_hermit_crab: {
+    id: "wikipedia_hermit_crab",
+    title: "Hermit crab",
+    by: "Wikipedia contributors",
+    url: "https://en.wikipedia.org/wiki/Hermit_crab",
+    license: "facts cited",
+    note: "a hermit crab's soft coiled abdomen, how it holds a shell and blocks its opening, and how it changes shells",
+  },
   wikipedia_woodlouse: {
     id: "wikipedia_woodlouse",
     title: "Woodlouse",

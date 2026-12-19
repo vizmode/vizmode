@@ -190,6 +190,10 @@ export const MOTION_WORDS: Readonly<
     ["remove", "remove removes removing pull pulls pulling tweezers"],
     ['mood "questing"', "quest quests questing grab grabs"],
   ],
+  HermitCrab: [
+    ["withdraw", "withdraw withdraws withdrawing retract retracts retreat"],
+    ["change", "change changes changing swap swaps swapping"],
+  ],
   Isopod: [
     [
       "curl",
@@ -646,6 +650,7 @@ export const SPECIES_MOTIONS: Readonly<
   common_garter_snake: ["Serpent", 0, 1, 3, 4],
   common_green_darner: ["Insect", 0, 1, 2],
   common_haircap_moss: ["Plant", 0, 2],
+  common_hermit_crab: ["HermitCrab", 0, 1],
   common_octopus: ["Cephalopod", 0, 1, 4, 5],
   common_orange_lichen: ["Fungus", 0, 3],
   common_ostrich: ["Avian", 0, 4, 5],

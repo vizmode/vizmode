@@ -1,0 +1,59 @@
+{
+  "name": "common_hermit_crab",
+  "title": "Common hermit crab",
+  "plan": "HermitCrab",
+  "build": {
+    "colors": {
+      "body": "#a4583c",
+      "claws": "#b5643f",
+      "legs": "#bd7150",
+      "shell": "#b09868"
+    }
+  },
+  "terms": {
+    "common": [
+      "common hermit crab",
+      "hermit crab",
+      "hermit crabs",
+      "soldier crab",
+      "common marine hermit crab"
+    ],
+    "scientific": ["Pagurus bernhardus"],
+    "ncbitaxon": ["NCBITaxon:174397"]
+  },
+  "sources": [
+    "wikipedia",
+    "wikipedia_hermit_crab",
+    "wildlife_trusts_hermit_crab",
+    "adw"
+  ],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Pagurus_bernhardus",
+      "facts": "a carapace up to 3.5 cm long; lives in the shells of periwinkles, dog whelks, top shells and Buccinum, and fights other hermit crabs for them"
+    },
+    {
+      "source": "wikipedia_hermit_crab",
+      "url": "https://en.wikipedia.org/wiki/Hermit_crab",
+      "facts": "a long, spirally curved abdomen, soft, whose tip clasps the shell's columella; it blocks the opening with its claws when it withdraws; as it grows it needs larger shells; it explores a vacant shell inside and out with its claws before it moves"
+    },
+    {
+      "source": "wildlife_trusts_hermit_crab",
+      "url": "https://www.wildlifetrusts.org/wildlife-explorer/marine/crustaceans/hermit-crab",
+      "facts": "reddish brown, its right pincer larger than its left; often in periwinkle or whelk shells"
+    },
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Pagurus_bernhardus/",
+      "facts": "the abdomen soft and coiled to the right; the last two pairs of legs greatly reduced, holding the shell; rough claws and legs; compound eyes and four short antennae. Judged: its limbs' shapes, how it carries the shell, and the pace of each step of a change"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-19",
+      "how": "drawn by HermitCrab from the side, out, drawn in and changing shells, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

@@ -295,6 +295,16 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       words: "quest quests questing grab grabs",
     },
   ],
+  HermitCrab: [
+    {
+      set: { withdraw: 1 },
+      words: "withdraw withdraws withdrawing retract retracts retreat",
+    },
+    {
+      set: { change: 1 },
+      words: "change changes changing swap swaps swapping",
+    },
+  ],
   Isopod: [
     {
       set: { curl: 1 },

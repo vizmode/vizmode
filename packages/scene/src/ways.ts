@@ -134,6 +134,7 @@ export const WAYS: Readonly<Record<string, readonly number[]>> = {
     47, 52, 53,
   ],
   common_haircap_moss: [4],
+  common_hermit_crab: [9, 20, 21, 24, 25, 30, 31, 32, 39, 45, 46],
   common_octopus: [9, 21, 24, 32, 41, 45, 46],
   common_ostrich: [0, 1, 16, 43, 51],
   common_pill_woodlouse: [5, 6, 8, 10, 13, 15, 21, 30, 31, 52, 53],

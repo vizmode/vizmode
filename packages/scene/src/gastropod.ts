@@ -308,7 +308,7 @@ export interface Carried {
   readonly scale: number;
 }
 
-const toWorld = (c: Carried, p: V3): V3 =>
+export const toWorld = (c: Carried, p: V3): V3 =>
   add3(
     c.apex,
     scale3(
@@ -318,13 +318,13 @@ const toWorld = (c: Carried, p: V3): V3 =>
   );
 
 /** The edge's center at the aperture, in the shell's frame. */
-const apertureCenter = (co: Coil): V3 => {
+export const apertureCenter = (co: Coil): V3 => {
   const m = co.shape.coil === "left" ? -1 : 1;
   return [m * co.c, 0, -co.h];
 };
 
 /** The lowest the shell reaches along a world direction `d`, from its apex, in shell units. */
-function lowest(co: Coil, d: V3): number {
+export function coilLowest(co: Coil, d: V3): number {
   let lo = Infinity;
   for (let i = 0; i <= 64; i++) {
     const th = lerp(-TAU * 1.2, 0, i / 64);
@@ -370,7 +370,7 @@ export function carried(
     dot3(ay, [0, 0, 1]),
     dot3(az, [0, 0, 1]),
   ];
-  const low = lowest(co, zDir) * scale;
+  const low = coilLowest(co, zDir) * scale;
   const rest = lerp(0, footTop * 0.62, extend);
   return { ...frame, apex: [x - c[0], -c[1], rest - low] };
 }
@@ -400,17 +400,23 @@ const round4 = (v: V3): V3 => [
 ];
 
 /** The shell as the camera sees it, in the shell's units, and how to place it. */
-function shellSeen(
-  b: GastropodBuild,
+export function coilSeen(
+  paint: CoilPaint,
   k: Look,
   c: Carried,
 ): { d: CoilDrawing; at: (p: Vec) => Vec } {
   const sk0 = lookThrough(k, c.ax, c.ay, c.az);
   const sk: Look = { r: round4(sk0.r), u: round4(sk0.u), v: round4(sk0.v) };
-  const d = drawCoil(c.co, sk, paintOf(b));
+  const d = drawCoil(c.co, sk, paint);
   const o = page(k, c.apex);
   return { d, at: (p) => [o[0] + p[0] * c.scale, o[1] + p[1] * c.scale] };
 }
+
+const shellSeen = (
+  b: GastropodBuild,
+  k: Look,
+  c: Carried,
+): ReturnType<typeof coilSeen> => coilSeen(paintOf(b), k, c);
 
 /** Points on the page as one path of outlines, each counterclockwise, so they fill as their union. */
 const outlines = (ps: readonly Vec[][]): P.Path =>
@@ -424,15 +430,12 @@ const lines = (ps: readonly Vec[][]): P.Path =>
  * With the animal out, its body fills the opening, `occupied` its color;
  * empty, the opening is a tube going in, lit near the lip.
  */
-function shellEls(
-  b: GastropodBuild,
-  k: Look,
-  c: Carried,
+export function coilEls(
+  paint: CoilPaint,
+  { d, at }: ReturnType<typeof coilSeen>,
   sink: Vec[],
   occupied?: string | ReturnType<typeof linear>,
 ): Element[] {
-  const { d, at } = shellSeen(b, k, c);
-  const paint = paintOf(b);
   const pen = 0.012;
   const map = (ps: readonly Vec[][]): Vec[][] => ps.map((p) => p.map(at));
   const out: Element[] = [];
@@ -558,8 +561,21 @@ function shellEls(
   } else if (!lipDrawn) {
     out.push(...lip());
   }
-  return [group({ key: "shell" }, out)];
+  return out;
 }
+
+const shellEls = (
+  b: GastropodBuild,
+  k: Look,
+  c: Carried,
+  sink: Vec[],
+  occupied?: string | ReturnType<typeof linear>,
+): Element[] => [
+  group(
+    { key: "shell" },
+    coilEls(paintOf(b), shellSeen(b, k, c), sink, occupied),
+  ),
+];
 
 // ----- The body ---------------------------------------------------------------------------
 

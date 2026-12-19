@@ -401,10 +401,10 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "crustaceans",
-    when: "crabs, lobsters, crayfish and shrimp from their build, walking, sidling, swimming, waving a claw and flipping away, whose claws and bodies show how they feel; a pill bug, a woodlouse, rolling into a ball",
-    holds: "crabs, lobsters, shrimp, pill bugs",
-    sections: ["CRABS AND LOBSTERS", "PILL BUGS"],
-    components: ["Crustacean", "Isopod"],
+    when: "crabs, lobsters, crayfish and shrimp from their build, walking, sidling, swimming, waving a claw and flipping away, whose claws and bodies show how they feel; a pill bug, a woodlouse, rolling into a ball; a hermit crab drawing into its shell, and changing it for a larger one",
+    holds: "crabs, lobsters, shrimp, pill bugs, hermit crabs",
+    sections: ["CRABS AND LOBSTERS", "PILL BUGS", "HERMIT CRABS"],
+    components: ["Crustacean", "Isopod", "HermitCrab"],
   },
   {
     name: "jellyfish",
@@ -1612,6 +1612,7 @@ PITFALLS
       "Flatworm",
       "Tick",
       "Isopod",
+      "HermitCrab",
       "Marsupial",
       "Pinniped",
       "Syngnathid",
@@ -1895,6 +1896,14 @@ Crustacean draws a crab, a lobster or a crayfish, or a shrimp ("form") from its 
   {"add": {"id": "lobster", "use": "Crustacean", "props": {"form": "lobster", "flip": {"$": "f"}}, "place": [{"origin": [{"$": "3 - 4 * f"}, -1]}]}}
   {"animate": "f", "from": 0, "to": 2, "at": "flees", "over": "line", "ease": "linear"}
 Parts: "lobster.crusher", "lobster.cutter", "lobster.carapace", "lobster.abdomen", "lobster.tail", "lobster.antenna"; on a crab "crab.claw", "crab.movableFinger", "crab.leg2"; with "paddles": true "crab.leg4" is its swimming leg and "crab.paddle" that leg's flat end; "crab.foot" points at its first walking leg's foot, which no claw covers.
+
+HERMIT CRABS
+HermitCrab draws a hermit crab in a whelk's shell, from the side (asset common_hermit_crab): its carapace, eyes on stalks, antennae, two claws, the right one larger, and two pairs of walking legs. Behind them its abdomen is soft and bare, and coils into the shell.
+"withdraw", 0 to 1, draws it in until its large claw lies across the opening. "change", 0 to 1, moves it into a larger shell beside its own: it feels the empty shell with its claws, comes out of its old one, turns, its abdomen bare, and backs into the new one, so at 1 it faces the other way. Give one or the other, not both.
+  {"add": {"id": "hc", "use": "HermitCrab", "props": {"asset": "common_hermit_crab", "change": {"$": "c"}}}}
+  {"animate": "c", "from": 0, "to": 1, "at": "moves", "over": "line", "ease": "linear"}
+Say what people get wrong. It did not make its shell and cannot make it larger: a sea snail did, and the crab must find another as it grows. It is not a whole crab hiding in a house: without a shell its back half is unarmored, and crabs fight one another over shells. Its last two pairs of legs are small and hold the shell from inside, so they are not drawn.
+Parts: "hc.shell", "hc.claw", "hc.smallClaw", "hc.carapace", "hc.abdomen", "hc.eyes", "hc.antennae", "hc.legs", "hc.legsFar"; with "change" "hc.largerShell". The anchor "hc.opening" is the shell's opening.
 
 PILL BUGS
 Isopod draws a woodlouse that rolls into a ball, a pill bug (asset common_pill_woodlouse), from "above" (the default) or the "side". Its back is a row of hard plates, the tergites: the head, then the seven of the pereon, each over a pair of legs, then the five smaller ones of the pleon, and the pleotelson at the end with small uropods either side. Its second antennae are long; its first are tiny stubs between them.

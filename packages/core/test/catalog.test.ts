@@ -979,6 +979,7 @@ void suite("the catalog", () => {
     const crustaceans = [
       ...crabs,
       "american_lobster",
+      "common_hermit_crab",
       "giant_tiger_prawn",
       "red_swamp_crayfish",
     ].toSorted();
@@ -997,8 +998,13 @@ void suite("the catalog", () => {
       [...crustaceans, "common_cuttlefish", ...squids].toSorted(),
     );
     assert.deepEqual(await sorted("decapods"), crustaceans);
+    // A hermit crab is a crab by name, though it is none of Brachyura's.
     for (const query of ["crab", "crabs"]) {
-      assert.deepEqual(await sorted(query), crabs, query);
+      assert.deepEqual(
+        await sorted(query),
+        [...crabs, "common_hermit_crab"].toSorted(),
+        query,
+      );
     }
     for (const [query, name] of [
       ["fiddler crab", "atlantic_sand_fiddler_crab"],
@@ -2110,6 +2116,11 @@ void suite("the catalog", () => {
       "common_pill_woodlouse",
     );
     assert.deepEqual(await found("roly-poly"), ["common_pill_woodlouse"]);
+    assert.equal(
+      (await both.search("hermit crab", { limit: 1 }))[0]?.name,
+      "common_hermit_crab",
+    );
+    assert.deepEqual(await found("Pagurus bernhardus"), ["common_hermit_crab"]);
     assert.deepEqual(await found("Armadillidium vulgare"), [
       "common_pill_woodlouse",
     ]);
