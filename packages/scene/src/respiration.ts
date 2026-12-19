@@ -426,6 +426,8 @@ function atomsAt(r: number): Atom[] {
       at: mid(waterIn(m), off(gone, [IN_CO2, 0]), taken),
     });
   }
+  // Oxygen comes in on its side and waits on end, clear of the folds beside it.
+  const turn = 90 * DEG * eased(r, 0.1, 1);
   for (let m = 0; m < CARBONS; m++) {
     const c = along(
       [[0.5 + 0.55 * m, 1.78 - 0.04 * (m % 2)], [COLUMNS[m]!, 1.2], GAS[m]!],
@@ -438,7 +440,10 @@ function atomsAt(r: number): Atom[] {
         of: joined > 0.5 ? "newWater" : "oxygen",
         which: joined > 0.5 ? k : m,
         at: mid(
-          off(c, [(side === 0 ? -1 : 1) * IN_O2, 0]),
+          off(c, [
+            (side === 0 ? -1 : 1) * IN_O2 * libm.cos(turn),
+            (side === 0 ? 1 : -1) * IN_O2 * libm.sin(turn),
+          ]),
           waterOut(k),
           joined,
         ),

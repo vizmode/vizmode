@@ -148,6 +148,21 @@ void suite("respiration", () => {
     }
   });
 
+  void test("oxygen waits on end between the folds, clear of both", () => {
+    for (const r of [1, 1.5, 2]) {
+      const pairs = new Map<number, number[]>();
+      for (const a of respirationCounts(r).atoms) {
+        if (a.of === "oxygen") {
+          pairs.set(a.which, [...(pairs.get(a.which) ?? []), a.at[0]]);
+        }
+      }
+      assert.equal(pairs.size, 3);
+      for (const [one, other] of pairs.values()) {
+        assert.ok(Math.abs(one! - other!) < 1e-9, `${one} ${other} at ${r}`);
+      }
+    }
+  });
+
   void test("refuses a count past its last step in words", () => {
     assert.throws(
       () => respirationBuild({ respire: 5 }),
