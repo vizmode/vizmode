@@ -648,7 +648,7 @@ The figures contents now print a short `holds` line per page and leave the full 
 **Next on #240,** the body's other gaps, the most asked first (the notebook lists them all, with where to look):
 
 - **Conditions of the nerves** beyond sciatica and carpal tunnel syndrome (cubital tunnel, foot drop, a pinched root): their terms are to be checked against their ontologies.
-- **The sites of 77 conditions** rest on textbook knowledge, not their term's definition (marked `t` in `scripts/conditions.ts`): a clinician should read them.
+- **The sites of 83 conditions** rest on textbook knowledge, not their term's definition (marked `t` in `scripts/conditions.ts`): a clinician should read them.
 - **Lymphatic organs:** BodyParts3D has the thymus and the spleen, both drawn. The Human Reference Atlas lists a lymph node, the palatine tonsils, the thymus and the spleen, not downloaded yet. Neither has the body's lymph vessels or its nodes in place.
 - **Meninges:** BodyParts3D has one mesh, the tentorium cerebelli; the Atlas's catalog lists none, and no open mesh was found elsewhere.
 - **Ear ossicles and the muscles of mastication:** neither source has a mesh. OpenEar (CC BY 4.0) has the ossicles; the muscles still need a source.
@@ -684,6 +684,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 **What is asked for by name is where it is, 2026-12-19** (#240; notebooks/anatomy.md): a figure with a place in the body, asked for by the whole of its name, no longer loses for a region it isn't in: "which spinal cord segment controls the arms" finds the spinal cord again. A blood clot, which has no place of its own, is still where the question puts it. The measure finds 236 of 279.
 
 **The thumb's two nerves, 2026-12-19** (#240; notebooks/anatomy.md): the median nerve's palmar digital nerves now run down both sides of the thumb, with its artery; one was missing.
+
+**The skin's layers, 2026-12-19** (#240; notebooks/anatomy.md): `skin_layers`, drawn by a new component, `Skin`: a block of an arm's skin with its layers at their true thickness, a hair with its oil gland and muscle, both kinds of sweat gland, vessels and nerve endings, and beside it the epidermis twenty times larger, cell by cell. `rise`, 0 to 2, follows one cell from the bottom to the surface. 21 skin conditions find it. The measure finds 247 of 290. Next here: how deep a burn goes, and where a tattoo's ink sits.
 
 **Known:** E2E's MCP job on main twice got no macOS runner for 15 minutes and was cancelled (not a test failure); a rerun passed each time. The census test is flaky under load (once "no explainer of yours is named…"). Callouts and Bubble don't see each other's labels (the lint warns).
 

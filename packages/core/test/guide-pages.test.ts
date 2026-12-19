@@ -216,10 +216,11 @@ void suite("guide pages", () => {
         .shape;
       assert.ok("asset" in shape, name);
       // A mood is an animal's and a plant's: a cell, a virus, a
-      // feather, a gill, an alveolus, an ear, a molar, a trait, a disease, a crowd, the body's
-      // responses, medicine, a process and a fungus have their counts
-      // instead, if they move at all. An animal or a plant always moves,
-      // by its mood or, drawn for one thing it does, by that.
+      // feather, a gill, an alveolus, an ear, a molar, the skin, a trait, a
+      // disease, a crowd, the body's responses, medicine, a process and a
+      // fungus have their counts instead, if they move at all. An animal or
+      // a plant always moves, by its mood or, drawn for one thing it does,
+      // by that.
       const moodless =
         [
           "cell",
@@ -231,6 +232,7 @@ void suite("guide pages", () => {
           "molar",
           "trait",
           "disease",
+          "integument",
           "crowd",
           "response",
           "medicine",

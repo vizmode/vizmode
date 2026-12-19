@@ -138,6 +138,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "Balance",
   "LooseCrystals",
   "Tooth",
+  "Skin",
   "Virus",
   "Fungus",
   "Bubble",

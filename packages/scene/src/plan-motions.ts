@@ -796,6 +796,13 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       words: "treat treats treated treatment fill fills filling filled",
     },
   ],
+  Skin: [
+    {
+      set: { rise: 2 },
+      words:
+        "rise rises rising renew renews renewing renewal flake flakes flaking",
+    },
+  ],
   Balance: [
     {
       set: { spin: 1 },

@@ -936,6 +936,38 @@ export const CONDITIONS: readonly Condition[] = [
     "Lobes of mammary gland",
     "Lactiferous duct",
   ),
+  // The skin.
+  c("DOID:6543", ["acne"], "Sebaceous gland"),
+  c("DOID:1909", ["melanoma"], "Melanocyte"),
+  c("NCIT:C7570", ["nevus"], "Melanocyte"),
+  c(
+    "MONDO:0005341",
+    ["skin basal cell carcinoma"],
+    "Basal cell layer of epidermis",
+  ),
+  c("MONDO:0002529", ["skin squamous cell carcinoma"], "Epidermis"),
+  c("MONDO:0008661", ["vitiligo"], "Melanocyte"),
+  t("NCIT:C3001", ["eczema"], "Epidermis", "Dermis"),
+  t("DOID:8893", ["psoriasis"], "Epidermis"),
+  t("NCIT:C3395", ["sunburn"], "Epidermis"),
+  c("NCIT:C75564", ["blister"], "Epidermis"),
+  c("DOID:8295", ["scabies"], "Horny layer of epidermis"),
+  c("HP:0001025", ["hives", "urticaria"], "Dermis", "Epidermis"),
+  c("DOID:3488", ["cellulitis"], "Dermis", "Hypodermis"),
+  c("MONDO:0006552", ["folliculitis"], "Hair follicle"),
+  c("NCIT:C99087", ["boil"], "Hair follicle"),
+  c("MONDO:0021036", ["keratosis pilaris"], "Hair follicle"),
+  t("MONDO:0004907", ["alopecia", "hair loss"], "Hair follicle"),
+  c("DOID:1382", ["heat rash"], "Eccrine sweat gland"),
+  t("NCIT:C78345", ["hyperhidrosis"], "Eccrine sweat gland"),
+  c("MONDO:0006559", ["hidradenitis suppurativa"], "Apocrine sweat gland"),
+  t(
+    "DOID:8717",
+    ["bedsore", "pressure ulcer"],
+    "Epidermis",
+    "Dermis",
+    "Hypodermis",
+  ),
 ];
 
 /** A term as the Lookup Service has it: its names, and what it says it is. */

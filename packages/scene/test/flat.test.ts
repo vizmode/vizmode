@@ -574,6 +574,7 @@ const FIGURES: [string, Record<string, unknown>][] = [
   ["Ear", { sound: 6, uncoil: 1 }],
   ["Balance", { spin: 1 }],
   ["LooseCrystals", { lie: 2 }],
+  ["Skin", {}],
   ["Tooth", { decay: 3 }],
   ["Tooth", { decay: 4, treat: 4 }],
   ["Feather", {}],

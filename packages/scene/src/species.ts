@@ -90,6 +90,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Balance: "ear",
   LooseCrystals: "ear",
   Tooth: "molar",
+  Skin: "integument",
 };
 
 /** The kind a plan's assets are filed under, which is also its word. */
@@ -133,7 +134,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -883,6 +884,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Balance: ["scaleBar"],
   LooseCrystals: ["scaleBar"],
   Tooth: ["scaleBar"],
+  Skin: ["scaleBar"],
   Virus: [
     "form",
     "size",
@@ -3682,6 +3684,31 @@ export const PLAN_PARTS: Readonly<
     ["turning", "which way the head goes"],
     ["scaleBar", "scale bar"],
   ],
+  Skin: [
+    ["epidermis", "epidermis, the skin's outer layer"],
+    ["dermis", "dermis, the layer of collagen under it"],
+    ["fat", "fat under the skin (subcutaneous tissue, the hypodermis)"],
+    ["skinVessels", "the skin's blood vessels"],
+    ["hairFollicle", "hair and its root (hair follicle)"],
+    ["oilGland", "oil gland (sebaceous gland)"],
+    [
+      "hairMuscle",
+      "muscle that stands the hair up, making goosebumps (arrector pili)",
+    ],
+    ["sweatGland", "sweat gland (eccrine)"],
+    ["apocrineGland", "scent gland, the armpit's sweat gland (apocrine)"],
+    ["nerveEndings", "nerve endings that feel touch and pain"],
+    ["hornyLayer", "dead outermost cells (horny layer, stratum corneum)"],
+    ["grainyLayer", "granular layer (stratum granulosum)"],
+    ["spinyLayer", "spinous layer (stratum spinosum)"],
+    ["basalLayer", "bottom layer, whose cells divide (stratum basale)"],
+    ["melanocyte", "pigment cell (melanocyte)"],
+    ["melanin", "pigment in the skin's cells (melanin)"],
+    ["immuneCell", "immune cell of the skin (Langerhans cell)"],
+    ["papilla", "top of the dermis, with its capillary (dermal papilla)"],
+    ["risingCell", "cell followed up to the surface (keratinocyte)"],
+    ["scaleBar", "scale bars"],
+  ],
   Balance: [
     ["canal", "semicircular canal, its inner tube (lateral semicircular duct)"],
     ["fluid", "fluid in the canal (endolymph)"],
@@ -3978,6 +4005,23 @@ const BODY_TERMS: Readonly<
     hairCells: { fma: ["FMA77714"] },
     nerve: { fma: ["FMA53401"] },
     bone: { fma: ["FMA52737"] },
+  },
+  Skin: {
+    epidermis: { fma: ["FMA70596"] },
+    dermis: { fma: ["FMA70323"] },
+    fat: { fma: ["FMA70544"] },
+    hairFollicle: { fma: ["FMA70660"] },
+    oilGland: { fma: ["FMA59160"] },
+    hairMuscle: { fma: ["FMA67821"] },
+    sweatGland: { fma: ["FMA59154"] },
+    apocrineGland: { fma: ["FMA59155"] },
+    hornyLayer: { fma: ["FMA67545"] },
+    grainyLayer: { fma: ["FMA70344"] },
+    spinyLayer: { fma: ["FMA67542"] },
+    basalLayer: { fma: ["FMA67540"] },
+    melanocyte: { fma: ["FMA70545"] },
+    immuneCell: { fma: ["FMA63072"] },
+    papilla: { fma: ["FMA64776"] },
   },
   Balance: {
     canal: { fma: ["FMA61129"] },
@@ -4390,6 +4434,7 @@ export const PLAN_SHOWS: Readonly<
   GasExchange: [{ exchange: 1 }],
   Ear: [{ sound: 6 }, { sound: 6, uncoil: 1 }],
   Balance: [{ spin: 1 }],
+  Skin: [{ rise: 2 }],
   LooseCrystals: [{ lie: 0.5 }, { lie: 2 }],
   Tooth: [{ decay: 4 }, ...[1, 2, 3, 4].map((treat) => ({ decay: 4, treat }))],
   Gill: [{ view: "arch" }, { view: "filament" }, { view: "lamella" }],

@@ -480,6 +480,14 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Tooth"],
   },
   {
+    name: "skin",
+    when: "the layers of the skin and how thick they are; a hair, its oil gland and the muscle that makes goosebumps; sweat glands; what gives skin its color; how the skin renews itself",
+    holds:
+      "the skin's layers, a hair, sweat and oil glands, skin color, how skin renews itself",
+    sections: ["SKIN"],
+    components: ["Skin"],
+  },
+  {
     name: "genes",
     when: "DNA as a double helix with its letters and grooves, unwound, copied with a leading and a lagging strand, and a gene read into RNA; a ribosome building a protein from it codon by codon; a mutation and what it changes; PCR, DNA copied over and over in a tube",
     holds: "DNA copied and read, ribosomes, PCR",
@@ -1672,6 +1680,7 @@ PITFALLS
       "Balance",
       "LooseCrystals",
       "Tooth",
+      "Skin",
       "Plant",
       "Fungus",
       "Stem",
@@ -2171,6 +2180,15 @@ Tooth draws a lower first molar cut open in its jaw. Two counts move it, each at
 Say what is missed. Enamel has no nerves, so a cavity in it is not felt; that is why a dentist looks for them. It is made by acid, from what bacteria make of sugar, and before there is a hole it can heal. A hole can't: it is filled. The pulp is alive, shut in hard walls, so when it swells it has nowhere to go, and it hurts; when it dies the pain may stop, and the infection doesn't. A root canal takes out the pulp and leaves the tooth, which feels nothing of its own after, and is fed from round its roots. It is "treat" from 1 to 4, not the canal in the root.
 The years between two counts aren't shown: decay is slow, and no two go alike. The sizes are measured, by the bar; the shapes are composed, from no scan, and the canals are drawn wider than they are. Nothing here is advice for anyone's tooth.
 Parts: "t.enamel", "t.dentin", "t.pulp", "t.cementum", "t.ligament", "t.gum", "t.bone", "t.nerve", "t.bloodVessels", "t.scaleBar" ("scaleBar": false leaves it out); with a cavity "t.decay", "t.abscess"; treated "t.opening", "t.cleanCanals", "t.filling", "t.plug", "t.crown". Anchors "groove", "chamber", "rootTip", "neck", "outside".
+
+SKIN
+Skin draws hairy skin cut down through: a block from the surface to the fat, its layers at their true thickness beside one another, and beside it the epidermis alone, twenty times larger, cell by cell. "rise" follows one cell up the epidermis, at rest on whole numbers: 0 new, made in the bottom layer; 1 two weeks on, pushed up through the living layers, flattening and filling with keratin; 2 four to five weeks after that, dead, flat and without a nucleus, flaking off.
+  {"add": {"id": "sk", "use": "Skin", "props": {"asset": "skin_layers", "rise": {"$": "r"}}}}
+  {"animate": "r", "from": 0, "to": 1, "over": "line", "ease": "linear"}
+Say what surprises. The epidermis, all of the skin that others see, is a thin line here because it is: less than a tenth of a millimeter over most of the body, and about six times that on the sole. The outside of it is dead, some fifteen cells deep, and there is no blood in it, so a scrape that doesn't bleed hasn't gone through. Dark and light skin have about as many pigment cells; what differs is the melanin they make and pass on, which sits in the cells round them as a cap over the nucleus, shading it from the sun. Two kinds of sweat gland: the common one cools, and opens on the skin by a pore; the scent gland is in the armpit, the groin and a few other places, and opens beside a hair. Its sweat smells only once bacteria have fed on it. Goosebumps are the hairs' small muscles pulling them upright.
+Scale: each half by its own bar. The hair's depth, the glands' places and the pigment cell's size are judged. The fat is cut short; on a thigh or a belly it is several times deeper than the skin. Both sweat glands are in one block, though few places have both. It is an arm's skin, so a fingertip's touch endings, and a sole's thick horny layer, aren't here.
+Healing cuts this same skin (figures/responses) and Fever warms it (figures/immunity), with the names and colors "epidermis", "dermis", "fat", "skinVessels", "hairFollicle" and "sweatGland" have here, so a story can go from one to another. They draw the epidermis thicker than it is, to show what happens in it: say so when one follows the other.
+Parts: in the block "sk.epidermis", "sk.dermis", "sk.fat", "sk.skinVessels", "sk.hairFollicle", "sk.oilGland", "sk.hairMuscle", "sk.sweatGland", "sk.apocrineGland", "sk.nerveEndings"; enlarged "sk.hornyLayer", "sk.grainyLayer", "sk.spinyLayer", "sk.basalLayer", "sk.melanocyte", "sk.melanin", "sk.immuneCell", "sk.papilla", "sk.risingCell"; "sk.enlargement" (the lines between), "sk.scaleBar" ("scaleBar": false leaves it out). To look closer at either, focus "sk.block" or "sk.enlarged". Anchors "pore", "hairBulb", "freeEndings", "surface", "bed".
 
 INSULIN
 InsulinUptake draws how insulin lets sugar into a muscle or fat cell, its membrane cut through to Membrane's scale (figures/membranes), with Membrane's carrier and glucose. "uptake" goes through it, at rest on whole numbers: 0 no insulin, the carriers inside the cell in two vesicles, the glucose outside; 1 insulin on its receptor, and word of it sent in; 2 the vesicles opened into the membrane, their carriers in it; 3 glucose in through them and stored; 4 the insulin gone, the carriers still there; 5 the carriers taken back in.

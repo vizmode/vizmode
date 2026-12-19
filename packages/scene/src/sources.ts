@@ -3613,6 +3613,33 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "CC BY; facts only, nothing of it is copied",
     note: "which way the fluid goes for the canal's nerve to fire faster",
   },
+  chirikhina_skin: {
+    id: "chirikhina_skin",
+    title:
+      "Skin Characterizations by Using Contact Capacitive Imaging and High-Resolution Ultrasound Imaging with Machine Learning Algorithms",
+    by: "E. Chirikhina and others, Applied Sciences, 2021",
+    url: "https://www.mdpi.com/2076-3417/11/18/8714",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "how thick the skin's layers are, by ultrasound, at eight sites",
+  },
+  derraik_skin: {
+    id: "derraik_skin",
+    title:
+      "Effects of Age, Gender, BMI, and Anatomical Site on Skin Thickness in Children and Adults with Diabetes",
+    by: "J. G. B. Derraik and others, PLoS ONE, 2014",
+    url: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0086637",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "how deep the skin and the fat under it are, on the thigh and the belly",
+  },
+  wen_follicle: {
+    id: "wen_follicle",
+    title:
+      "Establishment of an Efficient Primary Culture System for Human Hair Follicle Stem Cells Using the Rho-Associated Protein Kinase Inhibitor Y-27632",
+    by: "L. Wen and others, Frontiers in Cell and Developmental Biology, 2021",
+    url: "https://www.frontiersin.org/articles/10.3389/fcell.2021.632882/full",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "how deep a scalp hair's oil duct and muscle meet its follicle",
+  },
   nainggolan_molars: {
     id: "nainggolan_molars",
     title:

@@ -541,6 +541,12 @@ export const MOTION_WORDS: Readonly<
     ],
     ["treat", "treat treats treated treatment fill fills filling filled"],
   ],
+  Skin: [
+    [
+      "rise",
+      "rise rises rising renew renews renewing renewal flake flakes flaking",
+    ],
+  ],
   Balance: [
     [
       "spin",
@@ -854,6 +860,7 @@ export const SPECIES_MOTIONS: Readonly<
   seven_spot_ladybird: ["Insect", 0, 1, 2, 3],
   sheep: ["Quadruped", 0, 1, 6, 7, 8],
   short_beaked_echidna: ["Monotreme", 0, 3, 4],
+  skin_layers: ["Skin", 0],
   smilodon: ["Quadruped", 0, 1, 3, 6, 7, 8],
   smooth_newt: ["Salamander", 0, 1],
   sodium_glucose_symporter: ["Membrane", 0, 2, 5, 6],

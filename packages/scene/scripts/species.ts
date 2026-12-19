@@ -684,6 +684,13 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     bend: "the middle of the jelly",
     noseTip: "the tip of the nose",
   },
+  Skin: {
+    pore: "where the sweat gland opens",
+    hairBulb: "the hair's root, at its bottom",
+    freeEndings: "the nerve's free endings, in the epidermis",
+    surface: "the skin's surface, enlarged",
+    bed: "the bottom of the epidermis, enlarged",
+  },
   Balance: {
     bend: "the middle of the jelly",
     duct: "the canal, across from the jelly",
@@ -810,6 +817,7 @@ const VIEWS: Readonly<
   Balance: ["section"],
   LooseCrystals: ["section"],
   Tooth: ["section"],
+  Skin: ["section"],
   Virus: ["section"],
   Fungus: (build) =>
     build.form === "lichen" ? ["top", "section"] : ["lateral", "section"],

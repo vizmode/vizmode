@@ -216,9 +216,11 @@ void suite("species", () => {
       // or its Plant Ontology term says what it is, or, where what is
       // drawn is a place in cells and no whole one, its Gene Ontology
       // component. A feather is of every bird, a gill of every bony fish, and
-      // an ear and a molar of a person, and Uberon says which.
+      // an ear, a molar and the skin of a person, and Uberon says which.
       if (s.kind !== SPECIES_KIND && terms.scientific === undefined) {
-        if (["feather", "gill", "ear", "molar"].includes(s.kind)) {
+        if (
+          ["feather", "gill", "ear", "molar", "integument"].includes(s.kind)
+        ) {
           assert.match(terms["uberon"]?.[0] ?? "", /^UBERON:\d{7}$/, name);
           continue;
         }

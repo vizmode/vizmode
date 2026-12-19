@@ -2567,3 +2567,41 @@ The median nerve was drawn with one digital nerve to the thumb, along its outer 
 Both are now laid with their artery, as the back of the hand's are. BodyParts3D has the thumb's own, the arteria princeps pollicis, with its two branches, one along each side. Each nerve takes its place from the artery's section in cuts square to the thumb's bones: at the metacarpal's head, a quarter and three quarters of the way along the first phalanx, and halfway along the last, 1.5 mm nearer the palm's skin than the artery (judged), so it lies over it. The inner nerve starts at the first phalanx: taken by the metacarpal's head too, it ran behind the knuckle, and from behind only a sliver of it showed. From there it crosses the web of the thumb, and is seen from both sides.
 
 `hand_nerves`, `arm_nerves`, `arm_nerves_back` and `carpal_tunnel` draw them.
+
+## 2026-12-19: the skin's layers (#240)
+
+**Why this one.** Of the eleven open questions whose structure no figure drew, the skin's stands for the most that people look up: MedlinePlus files 63 topics under skin, hair and nails, against one to four each for the tonsils, the sinuses and the lymph nodes. One section serves nearly all of them. So `skin_layers` is drawn by a new component, `Skin` (skin.ts), composed from measurements, as the tooth is. Eleven questions were written before it.
+
+**Two scales.** The epidermis of an arm is 0.07 millimeters thick and its dermis 1.2. Beside one another at their true thickness, the first is a thin line, and that is the point most drawings lose; but a line can't show a cell. So there are two drawings of the same skin: a block from the surface to the fat at one scale, and beside it the epidermis alone, twenty times larger, with lines from where it is in the block. Each has its own bar.
+
+| What | Measured | Source | Drawn |
+| --- | --- | --- | --- |
+| The dead outer cells | 0.024 mm on the arm | Chirikhina and others, _Applied Sciences_ 2021, by ultrasound; the table gives no unit, and the text says millimeters | so, in some 15 rows |
+| The living epidermis under them | 0.047 mm | the same | so |
+| The dermis | 1.185 mm | the same | so |
+| The same, elsewhere | most skin's epidermis about 0.09 mm, the sole's 0.6 | Wikipedia, "Epidermis" | in the guide |
+| The fat | 9 to 18 mm on an adult's thigh, 17 to 22 on the belly | Derraik and others, _PLoS ONE_ 2014, by ultrasound | cut short at 1.1 mm, and said so |
+| The eccrine gland's coil and tube | 0.5 to 0.7 mm; 0.03 to 0.04 | Wikipedia, "Sweat gland" | 0.6; 0.035 |
+| The apocrine gland's | 0.8 mm; 0.08 to 0.1 | the same | 0.8; 0.09 |
+| A cell's way up | about two weeks to the top of the granular layer, about four more across the dead one | Wikipedia, "Epidermis" | `rise` 0, 1 and 2 |
+| Where a hair's oil gland and muscle meet its root | the oil duct above 1 mm deep, the muscle near 1.8, in the scalp | Wen and others, _Frontiers in Cell and Developmental Biology_ 2021 | in that order, shallower (judged: no measure of an arm's hair was found) |
+
+The hair's depth and width, its muscle's, the ridges under the epidermis, the pigment cell's size and the number of its arms are judged. Both sweat glands are in one block, though the apocrine kind is in a few places only. It is hairy skin: Meissner's corpuscles are typical of hairless skin, so they aren't in it, and neither is the sole's clear layer.
+
+**Beside Healing and Fever.** Both already draw skin as a thin section, and `Skin` takes its names, its colors and its order from them: the epidermis, the dermis, the loops and the vessels they rise from, the hair's root, the sweat gland, the fat. A test holds them to it. Measured, theirs are not to scale:
+
+| | Epidermis to dermis | Under the dermis |
+| --- | --- | --- |
+| On an arm | 0.06 | the fat, then the muscle |
+| `Healing` | 0.13 | fat a fifth as deep as the dermis |
+| `Fever` | 0.23 | the muscle, with no fat between |
+
+They enlarge the epidermis to show what happens in it, a new layer creeping under a scab and a drop of sweat leaving its pore, and nothing said so. The guide to `Skin` now does, for a story that goes from one to the other. The two drawings are as they were.
+
+**Filed as.** Its kind is "integument". Filed as "skin", it came first for a snake shedding its skin, for a shark's, and for how a tick holds on to yours: a kind's word counts as a figure's own name, and a person's skin is not every animal's, as one molar is not the teeth. "Skin cells" among its names put it before the membrane for "what is the skin of a cell made of", and was taken out. "Fish skin" still finds it first, before the fishes.
+
+**Conditions.** 21 are filed at its layers and glands, each under an open ontology's term, 15 at a site its definition names: acne at the oil gland, melanoma, nevi and vitiligo at the pigment cell, boils at the hair follicle, heat rash at the sweat gland, scabies in the dead layer, hives and cellulitis in the dermis. 6 are marked as not said by the definition, psoriasis and eczema among them. No state of them is drawn. How deep a burn goes and where a tattoo's ink sits are to come, as depths in this block.
+
+**The measure** finds 245 of 290 open questions first, from 236 of 279: the old question about the skin's layers, and eight of the eleven new. The other three lose by another word they hold: "what a hair grows from" finds an oak, for "grows" is what plants do; "what causes goosebumps" an antibiotic, the skin second; and "where a subcutaneous injection goes" Rh in pregnancy, whose anti-D is an injection by name, the skin second. Both sets of blind questions stay as they were.
+
+No species' question moved. "How does oxygen get into cells" did at first, between the membrane and the sodium pump, which every rule scores alike; of two such entries the one whose title says more of what is asked now comes first (notebooks/assets.md), so one more drawing can't turn it over.
