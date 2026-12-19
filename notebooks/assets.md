@@ -3606,19 +3606,19 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 577 things a child (199), a school student (225), a biology student (105), a farmer (30) and a pet or plant owner (18) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 585 things a child (201), a school student (227), a biology student (109), a farmer (30) and a pet or plant owner (18) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 98 | 486 |
-| found, but not first | 27 | 37 |
-| drawn, but not found | 18 | 20 |
+| found first, with every part and motion | 98 | 491 |
+| found, but not first | 27 | 38 |
+| drawn, but not found | 18 | 22 |
 | drawn, but without a part or a motion asked of it | 67 | 16 |
-| not drawn | 367 | 18 |
+| not drawn | 375 | 18 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 486.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 491.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
@@ -5478,3 +5478,39 @@ _Judged, with no source read:_ where on an arm the exchange is, the chromosomes'
 **Measured.** The four are found first, and two of the three held out. "Why does a sperm have only 23 chromosomes" finds how DNA is packed first; nothing was changed for it. "Why don't brothers and sisters look the same" was found once `divide` had the words. Its motion answers to "cell division" and to its own names, and not to "divide": with that word it came fifth for "why can't cells divide forever" and pushed out the telomere, which answers it. The blind set's counts are as they were.
 
 **Left out.** A pair that fails to part, which is how a person comes to have a chromosome too many. An egg's uneven division. A plant's meiosis.
+
+## 2026-12-18: what a mitochondrion does (#240 step 7)
+
+`Respiration` draws how a cell gets its energy out of sugar, in one mitochondrion cut open and in a stretch of its inner membrane. `respire`, 0 to 4, counts the same steps in both.
+
+**It is photosynthesis run back,** in the same atoms, sizes and colors, which it takes from that drawing. The sugar, the 3 oxygens and the 3 new waters that a leaf ends with are what this begins with, and the 3 carbon dioxides and 6 waters that a leaf begins with are what it ends with. So a story can run one into the other. A test holds that no atom is lost or made on the way, and that the colors are the same ones.
+
+**What people get wrong.** They think the oxygen breathed in is breathed out in carbon dioxide. The six atoms of it are blue here from first to last, and all six end in water.
+
+**What is counted** is half a glucose, the least that comes out whole.
+
+| | in | out |
+|---|---|---|
+| atoms | a sugar of 3 carbons, 3 oxygen, 3 water | 3 carbon dioxide, 6 water |
+| hydrogen | 12, on 5 NADH and 1 FADH2 | 12, in the 6 waters |
+| protons | 5 × 10 and 6, 56 pumped | 56 back, 4 to an ATP |
+| ATP | | 2 made directly, and 14 |
+
+That is 32 to a glucose. The source gives 30 or 32, and by current estimates 29 to 30, so the guide says about 30.
+
+**The membrane** shows what two NADH do: four electrons, one oxygen, two waters, and 20 protons pumped, 8, 8 and 4. Eight come back, for one turn of a mammal's ring of eight, and make 3 ATP.
+
+**Cited.** The steps, where each is, and what each gives: Wikipedia, "Cellular respiration". Which complexes pump, and what carries the electrons between them: Wikipedia, "Oxidative phosphorylation". The ring of eight, 3 ATP to a turn, and about one proton more for bringing in what an ATP is made from: Watt and others 2010.
+
+_Judged, with no source read:_ the shapes of the complexes, where each stands, the number of cristae, and when between two steps each thing moves.
+
+**Simplified,** and the guide says so. Atoms follow the net count, not each step's chemistry. The citric acid cycle is an arrow. Sizes and numbers are far from life.
+
+**What read wrong, and the fix.**
+
+- _Four carriers turned purple while they held nothing,_ as all five took the first one's color. Each has its own.
+- _Six waters looked like three,_ a pair at each place. They stand side by side.
+- _Carriers went through the folds of the inner membrane,_ which they can't cross. They go round the end of each, through the matrix.
+- _Electrons ran through complex II,_ which is not on their way from NADH. They ride what carries them, and pass above it. It is drawn off to the matrix side, though in life it is set in the membrane too.
+
+**Measured.** Eight questions were added before it was drawn, and six are found first. "Why do we need oxygen" finds the lungs, and "where does the carbon dioxide we breathe out come from" the alveolus and then this. One older answer moved: "how does oxygen get into cells" has this and the cell membrane level, and the alphabet puts this first. Two of its first names took other answers, "complex II" for photosystem II and "water made from oxygen" for what a cell's skin is made of, so the complexes go by their proteins' names and the water is "new water". The blind set's counts are as they were.

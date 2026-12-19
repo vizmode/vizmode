@@ -1417,6 +1417,7 @@ void suite("the catalog", () => {
       "antibody",
       "budding_yeast",
       "cell_membrane",
+      "cellular_respiration",
       "chromatin",
       "dna",
       "e_coli",
@@ -1447,6 +1448,7 @@ void suite("the catalog", () => {
     const close = [
       "antibody",
       "cell_membrane",
+      "cellular_respiration",
       "chromatin",
       "dna",
       "euchromatin_and_heterochromatin",
@@ -1495,8 +1497,11 @@ void suite("the catalog", () => {
       "organelles",
       cells.filter((c) => c !== "sarcomere" && !close.includes(c)),
     );
+    // What draws one mitochondrion, then the cells that have them.
+    const [one, ...having] = await first("mitochondria", 12);
+    assert.equal(one, "cellular_respiration");
     assert.deepEqual(
-      (await first("mitochondria", 11)).toSorted(),
+      having.toSorted(),
       cells.filter(
         (c) =>
           // Neither a bacterium nor a red blood cell has any, and in a

@@ -526,6 +526,18 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
         "infect infects infection invade invades invasion enter enters burst bursts multiply multiplies",
     },
   ],
+  Respiration: [
+    {
+      set: { respire: 2.5 },
+      words:
+        "respire respiration respiring energy burn burning food Krebs cycle oxidize",
+    },
+    {
+      set: { respire: 2.5, view: "membrane" },
+      words:
+        "electron transport chain oxidative phosphorylation chemiosmosis proton pump gradient",
+    },
+  ],
   Photosynthesis: [
     {
       set: { make: 4 },

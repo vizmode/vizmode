@@ -1757,6 +1757,15 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "British centipedes' and millipedes' size, color and marks",
   },
+  watt_2010: {
+    id: "watt_2010",
+    title:
+      "Bioenergetic cost of making an adenosine triphosphate molecule in animal mitochondria",
+    by: "Ian N. Watt, Martin G. Montgomery, Michael J. Runswick, Andrew G. W. Leslie and John E. Walker, PNAS 107 (2010)",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC2947889",
+    license: "facts cited",
+    note: "eight subunits in the ring of a mammal's ATP synthase, and what a turn of it makes",
+  },
   nhgri_glossary: {
     id: "nhgri_glossary",
     title: "Talking Glossary of Genomic and Genetic Terms",

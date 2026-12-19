@@ -515,10 +515,10 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "photosynthesis",
-    when: "how a leaf makes sugar from water, carbon dioxide and light, in a cut leaf and in one chloroplast, atom by atom",
-    holds: "how a leaf makes sugar",
-    sections: ["PHOTOSYNTHESIS"],
-    components: ["Photosynthesis"],
+    when: "how a leaf makes sugar from water, carbon dioxide and light, in a cut leaf and in one chloroplast, atom by atom; and cell respiration, how a mitochondrion burns sugar with oxygen to make ATP, with the electron transport chain and ATP synthase",
+    holds: "how a leaf makes sugar, and how a cell burns it",
+    sections: ["PHOTOSYNTHESIS", "RESPIRATION"],
+    components: ["Photosynthesis", "Respiration"],
   },
   {
     name: "fungi",
@@ -1588,6 +1588,7 @@ PITFALLS
       "KillerTCell",
       "Plasmodium",
       "Photosynthesis",
+      "Respiration",
       "Virus",
       "Feather",
       "Gill",
@@ -2091,6 +2092,15 @@ Every atom is drawn, and an oxygen atom keeps the color of where it came from: b
   {"animate": "m", "from": 0, "to": 1, "at": "water", "over": "line"}
 Three carbon dioxides and six waters make one sugar of three carbons, three oxygens and three new waters; two such sugars make a glucose. The atoms follow that count, not each step's chemistry, and all are far larger than life. In the leaf, white light comes in, its red and blue are taken and its green given back, which is why leaves are green.
 Parts in the leaf: "leaf.light", "leaf.greenLight", "leaf.water", "leaf.carbonDioxide", "leaf.oxygen", "leaf.sugar", "leaf.newWater", "leaf.palisade", "leaf.spongy", "leaf.chloroplasts", "leaf.air", "leaf.stoma", "leaf.xylem", "leaf.phloem"; in the chloroplast also "thylakoids", "grana", "stroma", "envelope", "lamellae", "calvinCycle", "hydrogen", "nadph", "atp".
+
+RESPIRATION
+Respiration draws how a cell gets its energy out of sugar, at two sizes: "view" is mitochondrion (one cut open, in its cell) or membrane (a stretch of its inner membrane). "respire" counts the same steps in both, at rest on whole numbers: 0 a sugar in the cell, and oxygen coming in, 1 the sugar begun on outside and passed in as pyruvate, 2 its carbon off as carbon dioxide and its hydrogen on carriers (NADH, FADH2), 3 the hydrogen joined to the oxygen as water, and protons pumped across the inner membrane, 4 the protons back through ATP synthase, which turns and makes ATP. Run 0 to 4 in the mitochondrion, then go to the membrane for 2 to 4.
+  {"add": {"id": "mito", "use": "Respiration", "props": {"asset": "cellular_respiration", "respire": {"$": "r"}}}}
+  {"animate": "r", "from": 2, "to": 3, "at": "oxygen", "over": "line"}
+It is photosynthesis run back, in the same atoms and colors, so the two make one story: the sugar, the oxygen and the new waters that Photosynthesis ends with are what this begins with. The oxygen breathed in is blue, and the sugar's is red. All of the blue ends in water and none in the carbon dioxide. Say so before 3. It is what people get wrong: they think the oxygen we breathe in comes out as carbon dioxide. Its work is to take the electrons at the end of the line; without it the line stops, and nearly all of the ATP with it. Say too that plants do this as well, day and night, and that breathing is not respiration but what feeds it.
+The count is for half a glucose, a sugar of three carbons, with 3 oxygens and 3 waters in, and 3 carbon dioxides, 6 waters and 16 ATP out: 2 made without the membrane, and 14 by it. A glucose is twice that, 32, and cells get about 30. In the membrane, two NADH give four electrons, one oxygen takes them, and 20 protons are pumped: 8 by complex I, 8 by III, 4 by IV, and none by II. Eight come back for one turn of the wheel, as a mammal's has eight seats, and make 3 ATP. Bringing in what each ATP is made from takes about one proton more, which is not drawn, so it comes to about four an ATP.
+Simplified: everything is far larger than life and there is far less of it, atoms follow the net count and not each step's chemistry, and the cycle is an arrow, not its eight steps.
+Parts: "mito.sugar", "mito.pyruvate", "mito.oxygen", "mito.water", "mito.carbonDioxide", "mito.hydrogen", "mito.newWater", "mito.nadh", "mito.fadh2", "mito.atp", "mito.adp", "mito.protons", "mito.citricAcidCycle", "mito.matrix", "mito.innerMembrane", "mito.outerMembrane", "mito.cytoplasm"; in the membrane also "complexI" to "complexIV", "ubiquinone", "cytochromeC", "atpSynthase", "electrons" (between 2 and 3), "intermembraneSpace"; @mito.cristae, @mito.wheel.
 
 FUNGI
 Fungus draws a fungus as its threads (hyphae), their mass (the mycelium) in what it feeds on, cut open, and the fruiting body they put up to make spores. What most people call the fungus is that body alone, so show the mycelium first: it is the living thing, and a mushroom is to it as an apple is to a tree. "form" is mushroom, bracket, puffball, mold or lichen. "grow" takes each through the same stages, 0 a spore and 1 its threads in a lens, 2 the mycelium spread, 3 a young fruiting body, 4 ripe:

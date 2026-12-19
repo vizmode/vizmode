@@ -579,6 +579,10 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     opening: "where the cell bursts",
     next: "another red cell, which the merozoites hold at the end",
   },
+  Respiration: {
+    cristae: "a crista, where the inner membrane folds in",
+    wheel: "the part of ATP synthase that turns",
+  },
   Photosynthesis: {
     stoma: "the stoma its gases pass through",
     xylem: "the vein's xylem, which brings water",
@@ -696,6 +700,7 @@ const VIEWS: Readonly<
   KillerTCell: ["side"],
   Plasmodium: ["section"],
   Photosynthesis: ["section"],
+  Respiration: ["section"],
   Feather: ["lateral"],
   Gill: ["section"],
   GasExchange: ["section"],

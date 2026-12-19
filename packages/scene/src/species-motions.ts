@@ -367,6 +367,16 @@ export const MOTION_WORDS: Readonly<
       "infect infects infection invade invades invasion enter enters burst bursts multiply multiplies",
     ],
   ],
+  Respiration: [
+    [
+      "respire",
+      "respire respiration respiring energy burn burning food Krebs cycle oxidize",
+    ],
+    [
+      "respire",
+      "electron transport chain oxidative phosphorylation chemiosmosis proton pump gradient",
+    ],
+  ],
   Photosynthesis: [
     ["make", "making forming photosynthesis photosynthesize"],
     ['view "chloroplast"', "split splitting photolysis reactions"],
@@ -488,6 +498,7 @@ export const SPECIES_MOTIONS: Readonly<
   cat: ["Quadruped", 0, 1, 3, 6, 7, 8],
   cat_flea: ["Insect", 0, 2, 4],
   cell_membrane: ["Membrane", 0, 1, 2, 3, 4, 5],
+  cellular_respiration: ["Respiration", 0, 1],
   chambered_nautilus: ["Cephalopod", 0],
   cheetah: ["Quadruped", 0, 1, 3, 6, 7, 8],
   chicken: ["Avian", 0, 1, 2, 4, 5, 7],

@@ -61,7 +61,7 @@ export interface PhotosynthesisBuild {
   readonly outline?: string | undefined;
 }
 
-const HUES = {
+export const HUES = {
   /** An oxygen atom that came in water, and one that came in carbon dioxide. */
   waters: "#2374bb",
   carbons: "#cf4436",
@@ -87,15 +87,15 @@ const HUES = {
 const WATERS = 6;
 const CARBONS = 3;
 /** Atoms' radii, and where each sits in its molecule, before its scale. */
-const R = { oxygen: 0.085, carbon: 0.085, hydrogen: 0.052 } as const;
-const IN_WATER: readonly Vec[] = [
+export const R = { oxygen: 0.085, carbon: 0.085, hydrogen: 0.052 } as const;
+export const IN_WATER: readonly Vec[] = [
   [-0.083, -0.062],
   [0.083, -0.062],
 ];
-const IN_CO2 = 0.142;
-const IN_O2 = 0.074;
+export const IN_CO2 = 0.142;
+export const IN_O2 = 0.074;
 /** The sugar, glyceraldehyde: its three carbons, the oxygen on each, its six hydrogens. */
-const SUGAR = {
+export const SUGAR = {
   carbon: [
     [-0.15, -0.03],
     [0, 0.04],
@@ -152,7 +152,7 @@ export interface Atom {
 }
 
 /** A place along a line, by its length. */
-function along(line: readonly Vec[], t: number): Vec {
+export function along(line: readonly Vec[], t: number): Vec {
   const n = 24;
   const pts = evenly(line, n);
   const u = clamp(t) * n;
@@ -160,7 +160,7 @@ function along(line: readonly Vec[], t: number): Vec {
   return mid(pts[i]!, pts[i + 1]!, u - i);
 }
 
-const eased = (t: number, a: number, b: number): number =>
+export const eased = (t: number, a: number, b: number): number =>
   smoothstep(ramp(t, a, b));
 
 /** How far the water has split, and the sugar has formed, at a count. */
@@ -297,7 +297,7 @@ function pointed(atoms: readonly Atom[]): Record<string, Vec> {
 }
 
 /** An arrow's head, at a point and along an angle. */
-const headAt = (p: Vec, a: number, size: number): Vec[] => [
+export const headAt = (p: Vec, a: number, size: number): Vec[] => [
   spoke(p, size, a),
   spoke(p, 0.75 * size, a + 125 * DEG),
   spoke(p, 0.75 * size, a - 125 * DEG),
@@ -353,7 +353,7 @@ const lens = (d: number): Vec[] =>
   });
 
 /** A flat sac seen from its edge: a round-ended bar. */
-const sac = (x: number, y: number, half: number, tall: number): Vec[] =>
+export const sac = (x: number, y: number, half: number, tall: number): Vec[] =>
   Array.from({ length: 18 }, (_, i): Vec => {
     const a = ((i % 9) / 8 - 0.5) * 180 * DEG;
     const side = i < 9 ? 1 : -1;

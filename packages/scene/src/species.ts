@@ -53,6 +53,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   KillerTCell: "cell",
   Plasmodium: "cell",
   Photosynthesis: "cell",
+  Respiration: "cell",
   Virus: "virus",
   Feather: "feather",
   Gill: "gill",
@@ -83,7 +84,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear" or "Balance", "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear" or "Balance", "Respiration", "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -794,6 +795,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   KillerTCell: ["colors"],
   Plasmodium: ["colors"],
   Photosynthesis: ["color"],
+  Respiration: ["color"],
   Feather: ["form", "color"],
   Gill: ["color"],
   GasExchange: ["scaleBar"],
@@ -3060,6 +3062,34 @@ export const PLAN_PARTS: Readonly<
     ["nuclei", "nuclei"],
     ["mitochondria", "mitochondria"],
   ],
+  Respiration: [
+    ["sugar", "half a glucose"],
+    ["pyruvate", "pyruvate (from sugar)"],
+    ["oxygen", "oxygen breathed in"],
+    ["water", "water taken in"],
+    ["carbonDioxide", "carbon dioxide"],
+    ["newWater", "new water"],
+    ["hydrogen", "hydrogen from the sugar"],
+    ["nadh", "NADH"],
+    ["fadh2", "FADH2"],
+    ["atp", "ATP"],
+    ["adp", "ADP"],
+    ["protons", "protons (hydrogen ions)"],
+    ["electrons", "electrons"],
+    ["citricAcidCycle", "citric acid cycle (Krebs cycle)"],
+    ["matrix", "matrix"],
+    ["innerMembrane", "inner membrane"],
+    ["outerMembrane", "outer membrane"],
+    ["intermembraneSpace", "intermembrane space"],
+    ["cytoplasm", "cytoplasm"],
+    ["complexI", "NADH dehydrogenase (complex I)"],
+    ["complexII", "succinate dehydrogenase (complex II)"],
+    ["complexIII", "cytochrome bc1 (complex III)"],
+    ["complexIV", "cytochrome c oxidase (complex IV)"],
+    ["ubiquinone", "ubiquinone (coenzyme Q)"],
+    ["cytochromeC", "cytochrome c"],
+    ["atpSynthase", "ATP synthase"],
+  ],
   Photosynthesis: [
     ["light", "light (sunlight)"],
     ["greenLight", "green light, which leaves give back"],
@@ -3757,6 +3787,14 @@ export const PLAN_SHOWS: Readonly<
   ImmuneResponse: [{ respond: 1 }, { respond: 3 }],
   KillerTCell: [2, 3, 4].map((kill) => ({ kill })),
   Plasmodium: [2, 3, 4, 5].map((infect) => ({ infect })),
+  Respiration: [
+    { respire: 1 },
+    { respire: 3 },
+    { respire: 4 },
+    { view: "membrane" },
+    { view: "membrane", respire: 2.5 },
+    { view: "membrane", respire: 4 },
+  ],
   Photosynthesis: [
     { make: 2 },
     { make: 4 },

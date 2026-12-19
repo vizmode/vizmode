@@ -1,0 +1,45 @@
+{
+  "name": "cellular_respiration",
+  "title": "Cell respiration (how a mitochondrion makes ATP)",
+  "plan": "Respiration",
+  "build": {},
+  "notes": [
+    "Atoms and molecules are drawn far larger than life and few of them, and no scale is kept from the mitochondrion to its membrane",
+    "Each atom follows the net count for half a glucose and not each step's chemistry",
+    "32 ATP to a glucose is what the counts of protons give; a cell gets about 30"
+  ],
+  "terms": {
+    "common": [
+      "cellular respiration",
+      "cell respiration",
+      "aerobic respiration",
+      "mitochondrion"
+    ],
+    "go": ["GO:0005739"]
+  },
+  "sources": ["wikipedia", "watt_2010"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Cellular_respiration",
+      "facts": "a glucose and 6 oxygen give 6 carbon dioxide and 6 water; glycolysis in the cytosol nets 2 ATP and 2 NADH; pyruvate gives 1 NADH and 1 carbon dioxide each; the citric acid cycle, in the matrix, gives 6 NADH, 2 FADH2 and 2 ATP; oxygen takes the electrons at the end, and with protons is water; 30 or 32 ATP to a glucose, and by current estimates 29 to 30"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Oxidative_phosphorylation",
+      "facts": "complexes I, III and IV pump protons from the matrix into the intermembrane space, and II none; coenzyme Q carries electrons in the membrane and cytochrome c in the space outside it; three to four protons to an ATP; protons coming back turn ATP synthase's ring; complex I is NADH dehydrogenase, II succinate dehydrogenase, III cytochrome bc1 and IV cytochrome c oxidase"
+    },
+    {
+      "source": "watt_2010",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2947889",
+      "facts": "the ring of a cow's ATP synthase has 8 c-subunits, and a turn makes 3 ATP, 2.7 protons to each; almost all vertebrates' are likely the same"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Respiration at both sizes, from 0 to 4, in both themes, its atoms counted in and out by a test, against the cited stages (notebooks/assets.md)"
+    }
+  ]
+}
