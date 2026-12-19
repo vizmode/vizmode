@@ -2559,3 +2559,11 @@ Between the hand's bones the nerves cross in the fascia, 4 mm behind the metacar
 A whole body's figure, filed under every region, was the other suspect. Counting it as of none moved no first answer: `nervous_system` meets "arms" by its own words, the brachial plexus being "the arm's nerves". So that was not built.
 
 **On questions in neither set.** Of 28 written to try it, most naming a thing and a region, one first answer moves: "how the spine carries the weight of the head" finds the spine, where it found a porcupinefish. The brain, for "how the brain moves the arm", and the cord, for "what in the spinal cord controls the legs", rise to second, after `nervous_system`, which draws them with the limbs' nerves. A first form of the rule, without its line on conditions, put the heart before the coronary arteries for the heart attack that hurts in the left arm, which is why that line is there.
+
+## 2026-12-19: the thumb's two nerves (#240)
+
+The median nerve was drawn with one digital nerve to the thumb, along its outer side, and beside it the short branch to the muscles at the thumb's base, which is another nerve. The source gives two: of the median's proper palmar digital nerves, "two of these supply the sides of the thumb", and the nerves, "as they run along the fingers, are placed superficial to the corresponding arteries" ("Proper palmar digital nerves of median nerve").
+
+Both are now laid with their artery, as the back of the hand's are. BodyParts3D has the thumb's own, the arteria princeps pollicis, with its two branches, one along each side. Each nerve takes its place from the artery's section in cuts square to the thumb's bones: at the metacarpal's head, a quarter and three quarters of the way along the first phalanx, and halfway along the last, 1.5 mm nearer the palm's skin than the artery (judged), so it lies over it. The inner nerve starts at the first phalanx: taken by the metacarpal's head too, it ran behind the knuckle, and from behind only a sliver of it showed. From there it crosses the web of the thumb, and is seen from both sides.
+
+`hand_nerves`, `arm_nerves`, `arm_nerves_back` and `carpal_tunnel` draw them.

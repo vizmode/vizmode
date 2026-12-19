@@ -7,6 +7,7 @@
 import type { Course, CourseRun, Landmark, V, Where } from "../course.ts";
 import { curveOf, joined, mirrored } from "../course.ts";
 import { MIDLINE } from "./common.ts";
+import { thumbPalmar } from "./courses-hand-nerves.ts";
 import type { Body } from "./landmarks.ts";
 import { mark, mid } from "./landmarks.ts";
 
@@ -422,7 +423,11 @@ export function median(body: Body, cords: Record<string, Course>): Course {
     0.5,
   );
   return {
-    after: [`${WIKI}/Median_nerve`, `${TMA}/median-nerve/`],
+    after: [
+      `${WIKI}/Median_nerve`,
+      `${WIKI}/Proper_palmar_digital_nerves_of_median_nerve`,
+      `${TMA}/median-nerve/`,
+    ],
     runs: [
       { through: trunk, width: 6, end: 5, flat: 0.6 },
       {
@@ -451,25 +456,7 @@ export function median(body: Body, cords: Record<string, Course>): Course {
         width: 2,
         end: 1.4,
       },
-      {
-        through: [
-          palm,
-          ...[0.45, 0.1].map((s) => {
-            const bone =
-              s === 0.45
-                ? "{side} first metacarpal bone"
-                : "proximal phalanx of {side} thumb";
-            const z = body.up(bone, s === 0.45 ? 0.35 : 0.3);
-            return mark(
-              body,
-              "along the thumb",
-              body.off(body.edge(bone, "z", z, "before"), { before: 5 }),
-            );
-          }),
-        ],
-        width: 2.2,
-        end: 1.4,
-      },
+      ...thumbPalmar(body, palm),
       // The index finger's thumb side, which has no artery of its own here.
       {
         through: [

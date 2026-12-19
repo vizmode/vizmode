@@ -45,8 +45,10 @@ const ASIDE = 4.5;
 const BACK = 3;
 /** How near that a section of the arteries is the one at that side (mm). */
 const NEAR = 4;
-/** How far behind its artery a dorsal digital nerve is drawn (mm), so both show. */
+/** How far past its artery, toward the skin, a digital nerve is drawn (mm), so both show. */
 const OVER = 1.5;
+/** Within this of a thumb bone's middle, an artery is the thumb's (mm). */
+const THUMB = 15;
 /** How far behind the metacarpals' backs the nerves cross the hand (mm), in its fascia. */
 const FASCIA = 4;
 
@@ -120,6 +122,61 @@ function digital(body: Body, finger: Finger, side: Side): Landmark[] {
       );
     });
   });
+}
+
+/**
+ * The thumb's two proper palmar digital nerves, from where the median
+ * nerve divides in the palm: one along each side of it, with the branch
+ * of its main artery there, in cuts square to its bones, and toward its
+ * palm side of the artery, as the nerves lie nearer the skin. The thumb
+ * is turned, so its palm side faces in across the hand.
+ */
+export function thumbPalmar(body: Body, palm: Landmark): CourseRun[] {
+  const lateral = body.way("lateral");
+  const before = body.way("before");
+  const artery = "{side} arteria princeps pollicis";
+  // Both arteries, the thumb's outer side's first, and a step toward its
+  // palm side, `t` of the way down a bone.
+  const at = (bone: string, t: number): readonly [V, V] => {
+    const top = body.center(bone, "z", body.up(bone, 0.85));
+    const bottom = body.center(bone, "z", body.up(bone, 0.15));
+    const along = unit(minus(bottom, top));
+    const p = mid(top, bottom, t);
+    const sides = pieces(body.across(artery, p, along).flat())
+      .filter((c) => Math.hypot(...minus(c, p)) < THUMB)
+      .sort((a, b) => dot(b, lateral) - dot(a, lateral));
+    if (sides.length !== 2) {
+      throw new Error(`${sides.length} arteries beside the ${bone}`);
+    }
+    const [outer, inner] = [sides[0]!, sides[1]!];
+    const across = unit(minus(outer, inner));
+    const front = plus(before, along, -dot(before, along));
+    const palmar = unit(plus(front, across, -dot(front, across)));
+    return [plus(outer, palmar, OVER), plus(inner, palmar, OVER)];
+  };
+  const where = [
+    ["{side} first metacarpal bone", 1, "beside the thumb's knuckle"],
+    ["proximal phalanx of {side} thumb", 0.25, "along the thumb"],
+    ["proximal phalanx of {side} thumb", 0.75, "along the thumb"],
+    ["distal phalanx of {side} thumb", 0.5, "to the ball of its tip"],
+  ] as const;
+  return ([0, 1] as const).map((i) => ({
+    through: [
+      palm,
+      // The inner one crosses the web of the thumb, clear of its knuckle.
+      ...where
+        .slice(i)
+        .map(([bone, t, is]) =>
+          mark(
+            body,
+            `${is}, on its ${i === 0 ? "outer side" : "side toward the index finger"}, with its artery`,
+            at(bone, t)[i],
+          ),
+        ),
+    ],
+    width: 2.2,
+    end: 1.4,
+  }));
 }
 
 /**
