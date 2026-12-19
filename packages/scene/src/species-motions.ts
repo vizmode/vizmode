@@ -394,6 +394,14 @@ export const MOTION_WORDS: Readonly<
       "inhibit inhibition inhibitors competitive noncompetitive allosteric block",
     ],
   ],
+  Clot: [
+    [
+      "clot",
+      "clot clotting coagulate coagulation stop bleeding bleed scab heal hemostasis dissolve",
+    ],
+    ["hemophilia", "hemophilia hemophiliac bleeding disorder factor"],
+    ['wall "unbroken"', "thrombosis thrombus block vein artery"],
+  ],
   Photosynthesis: [
     ["make", "making forming photosynthesis photosynthesize"],
     ['view "chloroplast"', "split splitting photolysis reactions"],
@@ -508,6 +516,7 @@ export const SPECIES_MOTIONS: Readonly<
   beadlet_anemone: ["Cnidarian", 1, 2, 3],
   black_bread_mold: ["Fungus", 0, 1, 2],
   black_handed_spider_monkey: ["Primate", 0, 1, 2, 3],
+  blood_clot: ["Clot", 0, 1, 2],
   blue_crab: ["Crustacean", 0, 1, 2, 4],
   blue_mussel: ["Bivalve", 0],
   blue_whale: ["Cetacean", 0, 1],

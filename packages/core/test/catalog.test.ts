@@ -1419,6 +1419,7 @@ void suite("the catalog", () => {
       "amoeba",
       "animal_cell",
       "antibody",
+      "blood_clot",
       "budding_yeast",
       "cell_membrane",
       "cellular_respiration",
@@ -1452,6 +1453,7 @@ void suite("the catalog", () => {
     // Parts of a cell up close, with no organelle in them.
     const close = [
       "antibody",
+      "blood_clot",
       "cell_membrane",
       "cellular_respiration",
       "chromatin",

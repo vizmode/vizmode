@@ -349,7 +349,7 @@ function gases(t: number): { oxygen: Gas; dioxide: Gas } {
 
 // ----- The drawing ----------------------------------------------------------------
 
-const HUES = {
+export const HUES = {
   poor: PALETTE.blue!,
   between: "#a05fb0",
   rich: PALETTE.red!,

@@ -55,6 +55,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   KillerTCell: "cell",
   Plasmodium: "cell",
   Enzyme: "cell",
+  Clot: "cell",
   Photosynthesis: "cell",
   Respiration: "cell",
   Virus: "virus",
@@ -89,7 +90,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Respiration", "Enzyme" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Respiration", "Enzyme", "Clot" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -808,6 +809,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   KillerTCell: ["colors"],
   Plasmodium: ["colors"],
   Enzyme: ["color"],
+  Clot: ["wall", "hemophilia", "scaleBar"],
   Photosynthesis: ["color"],
   Respiration: ["color"],
   Feather: ["form", "color"],
@@ -3129,6 +3131,20 @@ export const PLAN_PARTS: Readonly<
     ["cytochromeC", "cytochrome c"],
     ["atpSynthase", "ATP synthase"],
   ],
+  Clot: [
+    ["redCells", "red cells"],
+    ["platelets", "platelets"],
+    ["plasma", "plasma"],
+    ["lining", "lining of the vessel (endothelium)"],
+    ["collagen", "collagen"],
+    ["tissue", "tissue"],
+    ["wound", "cut"],
+    ["leak", "blood leaking out"],
+    ["plug", "platelet plug"],
+    ["fibrin", "fibrin threads"],
+    ["trappedCells", "trapped red cells"],
+    ["scaleBar", "scale bar"],
+  ],
   Enzyme: [
     ["enzyme", "enzyme (one folded chain)"],
     ["activeSite", "active site"],
@@ -3903,6 +3919,12 @@ export const PLAN_SHOWS: Readonly<
     { view: "membrane" },
     { view: "membrane", respire: 2.5 },
     { view: "membrane", respire: 4 },
+  ],
+  Clot: [
+    { clot: 1 },
+    { clot: 3 },
+    { clot: 3, hemophilia: true },
+    { clot: 3, wall: "unbroken" },
   ],
   Enzyme: [
     { react: 1 },

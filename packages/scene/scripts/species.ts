@@ -585,6 +585,10 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     cristae: "a crista, where the inner membrane folds in",
     wheel: "the part of ATP synthase that turns",
   },
+  Clot: {
+    blood: "the middle of the blood",
+    gap: "the middle of where the wall is cut",
+  },
   Enzyme: {
     pocket: "the middle of its pocket",
   },
@@ -717,6 +721,7 @@ const VIEWS: Readonly<
   Plasmodium: ["section"],
   Photosynthesis: ["section"],
   Enzyme: ["side"],
+  Clot: ["section"],
   Respiration: ["section"],
   Feather: ["lateral"],
   Gill: ["section"],

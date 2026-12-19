@@ -1,0 +1,73 @@
+{
+  "name": "blood_clot",
+  "title": "How a cut stops bleeding: a blood clot",
+  "plan": "Clot",
+  "build": {},
+  "notes": [
+    "Fibrin threads are drawn far thicker than they are, and there are more platelets to a red cell than in blood",
+    "How many platelets, threads and cells make the clot, and where each lies, is made up",
+    "The vessel tightening, the clotting factors and the white cells that clean up are not drawn"
+  ],
+  "terms": {
+    "common": [
+      "blood clot",
+      "clotting",
+      "coagulation",
+      "hemostasis",
+      "platelets",
+      "fibrin",
+      "scab",
+      "cut",
+      "bleeding",
+      "hemophilia",
+      "thrombosis",
+      "thrombus"
+    ],
+    "go": ["GO:0007599"]
+  },
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Platelet",
+      "facts": "smooth discs 2 to 3 micrometers across with no nucleus, pieces of megakaryocytes; 10 to 20 red cells to each; the whole lining keeps them off, and bare collagen with von Willebrand factor holds them; they put out arms and let go their granules, and fibrinogen joins one to the next"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Hemostasis",
+      "facts": "the vessel tightens, platelets plug the gap within seconds, and clotting turns fibrinogen to fibrin, whose threads net the plug and blood cells within minutes"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Haemophilia",
+      "facts": "factor VIII is lacking in type A and factor IX in type B; the plug forms in the usual time and the bleeding lasts; bleeding into joints; treated by giving the factor"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Fibrinolysis",
+      "facts": "plasminogen is trapped in the clot as it forms; the healing lining lets out t-PA over days, which makes plasmin of it, and plasmin cuts the fibrin"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Thrombus",
+      "facts": "a clot of platelets, red cells and fibrin in a vessel that is whole or barely hurt, which can block it or break loose"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Wound_healing",
+      "facts": "new skin grows under the scab, and the clot gives way to new tissue"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Red_blood_cell",
+      "facts": "6.2 to 8.2 micrometers across and 2 to 2.5 thick at most"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Clot at each step, with hemophilia and in an unbroken vessel, in both themes, against the cited steps (notebooks/assets.md)"
+    }
+  ]
+}

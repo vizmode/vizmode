@@ -430,7 +430,7 @@ The other eight species still run in the long trot or pace they had.
 - `scene_library` says what is known of a species and what is inferred, in `notes`, and that birds are the living dinosaurs. The extinct species that were here say it too.
 - Not drawn: Archaeopteryx and Diplodocus.
 
-**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 616 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 540 find the right species first with every part and motion asked of it, from 99; 13 ask for something not drawn, from 399. On 60 questions nobody who draws or tunes has seen, in a file of their own, it is 35, from 13.
+**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 624 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 548 find the right species first with every part and motion asked of it, from 99; 13 ask for something not drawn, from 407. On 60 questions nobody who draws or tunes has seen, in a file of their own, it is 35, from 13.
 - Each four-legged species walks in the true order of its feet, the fore after the hind of its own side, with its own timing (`walks`). Older versions keep the walk they had.
 - 26 species are new, among them the panda, the parrot, the peacock and the bumblebee, and four that are extinct, which say what is known and what is inferred.
 - A furry insect has a pile of hair over its body, a tail can be a plume, an animal with paws sits up to eat (pose `upright`), and a pale belly narrows away behind the legs.
@@ -584,6 +584,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 **What a mitochondrion does, 2026-12-18** (#240 step 7; notebooks/assets.md): `Respiration`, and `cellular_respiration` on it, is photosynthesis run back in the same atoms and colors. `respire`, 0 to 4, takes half a glucose through one mitochondrion, or through a stretch of its inner membrane, and counts what goes in and comes out: 56 protons and 16 ATP. The guide is figures/photosynthesis.
 
 **An enzyme, used and not used up, 2026-12-18** (#240 step 7; notebooks/assets.md): `Enzyme`, and `lactase` on it, cuts three sugars with one enzyme, which is drawn the same after each. `react`, 0 to 9, counts three steps to a sugar; `heat` unfolds it, and an `inhibitor` takes its pocket or changes it from another site. The guide is figures/membranes.
+
+**How a cut stops bleeding, 2026-12-18** (#240 step 7; notebooks/assets.md): `Clot`, and `blood_clot` on it, cuts a small vessel open and closes it again, to scale with GasExchange's red cells. `clot`, 0 to 5, goes from a whole vessel through the platelet plug and the fibrin threads to the healed wall and the clot dissolved. `hemophilia` makes no threads, so the plug gives way and the bleeding goes on; `wall: "unbroken"` is the same clot in a vessel not cut, which it blocks. The guide is figures/cells.
 
 **Where the missing structures could come from, 2026-12-18** (#240; notebooks/anatomy.md): a table of open sources, their licenses and sizes, for the structures no figure can draw yet. Nothing is downloaded. The islet and the skin's drawings come first, by the importer we have; then the tonsils, the thyroid and an ear, as meshes.
 

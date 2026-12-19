@@ -449,10 +449,10 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "cells",
-    when: "a cell cut open to its organelles, an animal's, a plant's, a bacterium, yeast, Paramecium or an amoeba, dividing, swimming, crawling and feeding; meiosis, one cell to four eggs or sperm, beside mitosis; a neuron and a synapse, and the signal along one and across the other; red and white blood cells, and one engulfing a bacterium; a red cell and a plant cell in salt water and fresh; a muscle fiber and a sarcomere contracting; a sheet of epithelium with its junctions",
+    when: "a cell cut open to its organelles, an animal's, a plant's, a bacterium, yeast, Paramecium or an amoeba, dividing, swimming, crawling and feeding; meiosis, one cell to four eggs or sperm, beside mitosis; a neuron and a synapse, and the signal along one and across the other; red and white blood cells, and one engulfing a bacterium; a red cell and a plant cell in salt water and fresh; a muscle fiber and a sarcomere contracting; a sheet of epithelium with its junctions; how a cut stops bleeding, platelets, fibrin and the clot, with hemophilia, and a clot in a vessel not cut",
     holds: "cells and microbes, neurons, blood, muscle",
-    sections: ["CELLS"],
-    components: ["Cell", "MuscleFiber", "Epithelium"],
+    sections: ["CELLS", "CLOTTING"],
+    components: ["Cell", "MuscleFiber", "Epithelium", "Clot"],
   },
   {
     name: "membranes",
@@ -465,7 +465,7 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "ear",
     when: "how we hear: inside an ear, the canal, the eardrum, the three small bones, the semicircular canals and the cochlea; a sound going in, what each part does, and where high and low notes are heard along the cochlea; why ears pop; how we keep our balance: a semicircular canal as the head turns, and why spinning makes you dizzy; loose ear crystals, and why the room spins when you lie down or roll over in bed",
-    holds: "inside the ear, how we hear, and how we feel the head turn",
+    holds: "inside the ear, hearing, balance and vertigo",
     sections: ["EAR", "BALANCE", "CRYSTALS"],
     components: ["Ear", "Balance", "LooseCrystals"],
   },
@@ -523,7 +523,7 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "photosynthesis",
     when: "how a leaf makes sugar from water, carbon dioxide and light, in a cut leaf and in one chloroplast, atom by atom; and cell respiration, how a mitochondrion burns sugar with oxygen to make ATP, with the electron transport chain and ATP synthase",
-    holds: "how a leaf makes sugar, and how a cell burns it",
+    holds: "how a leaf makes sugar and a cell burns it",
     sections: ["PHOTOSYNTHESIS", "RESPIRATION"],
     components: ["Photosynthesis", "Respiration"],
   },
@@ -1595,6 +1595,7 @@ PITFALLS
       "KillerTCell",
       "Plasmodium",
       "Enzyme",
+      "Clot",
       "Photosynthesis",
       "Respiration",
       "Virus",
@@ -1945,6 +1946,15 @@ Along a sarcomere its filaments are to scale, shortening from 3.2 to 2.6 microme
 Epithelium draws the sheet that lines the small intestine, cut down through: tall cells side by side ("cells", 2 to 7) on their basement membrane, "microvilli" of each on the free side (0 to 14; 0 leaves them out), and between them, from the free side down, what joins them: tight junctions that seal, adherens junctions and desmosomes that hold, gap junctions that let small molecules through, and hemidesmosomes to the membrane below. Nothing in it moves. Its junctions, microvilli and basement membrane are far too large and its microvilli too few: a square millimeter of the small intestine has about 200 million.
 A part is named only while it is drawn: "cell.chromosomes" from "divide" 0.5, "cell.nucleolus" only between divisions. Label the few parts the line is about, not all of them. A virus is not a cell: Virus draws one (figures/viruses).
 Parts: "cell.membrane", "cell.cytoplasm", "cell.nucleus", "cell.nucleolus", "cell.nuclearEnvelope", "cell.nuclearPores", "cell.chromatin", "cell.roughER", "cell.smoothER", "cell.ribosomes", "cell.golgi", "cell.mitochondria", "cell.cristae", "cell.lysosomes", "cell.peroxisomes", "cell.vesicles", "cell.centrosome", "cell.cytoskeleton"; dividing "cell.chromosomes", "cell.kinetochores", "cell.spindle", "cell.contractileRing", and in meiosis "cell.maternal" and "cell.paternal" (each parent's), with @cell.crossover at 1; a plant's "wall", "chloroplasts", "grana", "stroma", "vacuole", "tonoplast", "plasmodesmata"; a bacterium's "nucleoid", "plasmids", "peptidoglycan", "outerMembrane", "capsule", "pili", "flagella"; a yeast's "bud", "budScars"; a ciliate's "cilia", "oralGroove", "gullet", "macronucleus", "micronucleus", "contractileVacuoles", "canals", "foodVacuoles", "trichocysts"; an amoeba's "pseudopods", "ectoplasm", "endoplasm"; a Euglena's "pellicle", "flagellum", "shortFlagellum", "reservoir" (the pocket they grow in), "eyespot", "lightSensor", "chloroplasts", "pyrenoids", "paramylon" (its stored food), "contractileVacuoles", and with "dark" "sunlight" and "nutrients" (the food); a neuron's "cellBody", "dendrites", "axon", "axonHillock", "myelin", "nodes", "schwannNuclei", "terminals", "vesicles", and "signal" off rest; a synapse's "terminals", "vesicles", "neurotransmitter", "calciumChannels", "presynapticMembrane", "cleft", "receptors", "postsynapticMembrane", "dendrites" (the next cell's), and as they come "calcium", "sodium" and "signal"; a red blood cell's "dimple", "hemoglobin" and "cytoskeleton", and shrunk "spikes"; a plant cell's "gap" and "threads" as it draws in from its wall; a neutrophil's "nuclearLobes", "azurophilGranules", "specificGranules"; engulfing "prey", "phagocyticCup", then "phagosome". A fiber's "sarcolemma", "tubuleMouths", "nuclei", "myofibrils", "sarcoplasmicReticulum", "terminalCisternae", "tTubules", "triads", "mitochondria", "zDiscs", "aBand", "iBand", "hZone", "signal", "calcium"; a sarcomere's "thickFilaments", "myosinHeads", "thinFilaments", "tropomyosin", "troponin", "titin", "zDiscs", "mLine", its bands and "calcium". An epithelium's "microvilli", "glycocalyx", "terminalWeb", "tightJunctions", "adherensJunctions", "desmosomes", "gapJunctions", "hemidesmosomes", "keratin", "basementMembrane", "basalLamina", "nuclei".
+
+CLOTTING
+Clot draws how a cut in a small blood vessel stops bleeding, the vessel cut along its length. "clot" goes through it, at rest on whole numbers: 0 a whole vessel, its platelets smooth and loose, 1 its wall opened and blood leaking out, 2 platelets stuck in the gap, spiky, as a plug, 3 fibrin threads netting the plug and red cells, the bleeding stopped, 4 the wall healed, 5 the clot dissolved.
+  {"add": {"id": "cut", "use": "Clot", "props": {"asset": "blood_clot", "clot": {"$": "c"}}}}
+  {"animate": "c", "from": 0, "to": 1, "at": "opens", "over": "line"}
+Take it a step a line. Say what starts each: the wall's lining keeps platelets off, and the collagen under it, bared, is what they stick to. Then say what people get wrong. A platelet is not a whole cell but a piece pinched off a large one in the marrow, with no nucleus. A scab is not just dried blood: it is this clot, dried, its threads and platelets as much as its cells. And a clot is not left there for good: an enzyme, plasmin, cuts the threads up.
+"hemophilia": true makes no threads. The plug forms as it always does and then gives way, so the blood goes on leaking however far "clot" goes. So people with it don't bleed faster than others but for longer, and the bleeding to fear is inside, in joints. Giving the missing factor mends it. "wall": "unbroken" is the same clot in the wrong place: the lining is hurt but nothing is cut, and the clot fills the vessel and stops the blood (a thrombosis). For one in a deep vein of the leg, set it beside the figure "leg_veins": the clot shows what, the figure where. Compare two with two nodes on one param, rather than by changing either prop on one.
+Scale: the vessel, red cells and platelets are to one scale; the threads are drawn too thick, and there are more platelets to a red cell than in blood. A cut you can see opens thousands of such vessels, and larger ones. Left out, so say them if they matter: the vessel tightening, the dozen factors that act in turn to make the threads, and the white cells that clean up. The plug takes seconds to minutes to form, the healing days.
+Parts: "cut.redCells", "cut.platelets", "cut.plasma", "cut.lining", "cut.collagen", "cut.tissue", "cut.scaleBar"; while they are there "cut.wound", "cut.leak", "cut.plug", "cut.fibrin", "cut.trappedCells". Anchors "blood", "gap".
 
 MEMBRANES
 Membrane draws a stretch of a cell's membrane cut down through, the outside of the cell above it and the inside below: two layers of phospholipids, each with its head in the water and its two tails turned in to the other layer's, cholesterol among them, and the "proteins" you name, left to right: "glycoprotein", "channel", "carrier", "pump", "aquaporin", "symporter". "cell_membrane" has the first five; "sodium_potassium_pump" is the pump alone, larger; "sodium_glucose_symporter" is the pump and the symporter it drives.

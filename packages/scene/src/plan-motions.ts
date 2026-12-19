@@ -566,6 +566,21 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
         "inhibit inhibition inhibitors competitive noncompetitive allosteric block",
     },
   ],
+  Clot: [
+    {
+      set: { clot: 3 },
+      words:
+        "clot clotting coagulate coagulation stop bleeding bleed scab heal hemostasis dissolve",
+    },
+    {
+      set: { hemophilia: true, clot: 3 },
+      words: "hemophilia hemophiliac bleeding disorder factor",
+    },
+    {
+      set: { wall: "unbroken", clot: 3 },
+      words: "thrombosis thrombus block vein artery",
+    },
+  ],
   Photosynthesis: [
     {
       set: { make: 4 },

@@ -3606,19 +3606,19 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 616 things a child (211), a school student (237), a biology student (113), a farmer (35) and a pet or plant owner (20) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 624 things a child (214), a school student (240), a biology student (115), a farmer (35) and a pet or plant owner (20) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 99 | 540 |
+| found first, with every part and motion | 99 | 548 |
 | found, but not first | 28 | 34 |
 | drawn, but not found | 23 | 13 |
 | drawn, but without a part or a motion asked of it | 67 | 16 |
-| not drawn | 399 | 13 |
+| not drawn | 407 | 13 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 540.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 548.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
@@ -3630,7 +3630,7 @@ Both columns ask the same questions: the catalog before this is asked the list a
 | drawn, but without a part or a motion asked of it | 10 | 7 |
 | not drawn | 28 | 6 |
 
-That is 58% found first, against 86% of the open ones: a new question is answered a little more than half the time, as the anatomy's blind set says of the body (52%).
+That is 58% found first, against 88% of the open ones: a new question is answered a little more than half the time, as the anatomy's blind set says of the body (52%).
 
 Two things it can't claim. It was written when the five fish were drawn, though before they were measured with it or the search was run on it, and it doesn't say which of its questions are about them. And its writer had read the words each motion is searched by, so some of its verbs may be theirs.
 
@@ -5684,3 +5684,33 @@ Each of the five species is a new version, its old one kept.
 Two things were tried and changed on the way. HIV's "helper T cells" first made "how a virus infects a cell" find HIV, before hosts were held to whole living things. And with the hosts in the full text, each germ's text grew longer, which moved the order of the viruses that tie for that question; a host never finds a germ alone, so the full text has no need of them.
 
 **Measured.** Of 616 questions, 540 are found first, from 531 with the ten added, and none was lost, the body's included. Nine of the ten are found first. "Virus bats can give to people" is found, not first: influenza A and SARS-CoV-2 live in bats too, by their sources, and tie with the rabies virus, and "people" is in no source's words. Four found first that were not: "bird flu in chickens", "mosaic disease on tomato leaves", "the germ that gives a dog rabies" and "how lambda integrates into the E. coli chromosome". The blind set did not move, at 35 found first and 6 not first. The local index's format is 11, with the table in its key.
+
+
+## 2026-12-18: how a cut stops bleeding (#240 step 7)
+
+`Clot` draws a small vessel cut along its length, its wall opened and closed again. `clot`, 0 to 5: a whole vessel; the wall cut and blood leaking out; platelets stuck in the gap as a plug; fibrin threads netting the plug and red cells, and the bleeding stopped; the wall healed under the clot; the clot dissolved. Blood goes by as it counts, so the vessel is seen to carry blood throughout.
+
+**Why a small vessel.** A cut you can see opens thousands of them, and larger ones, but what stops the bleeding is the same in each, and only at this size can a platelet and a red cell be seen beside the gap. It is drawn to one scale with `gas_exchange`, whose red cells and colors it shares: a vessel about 15 micrometers across, red cells 7.5, platelets 2.5.
+
+**What people get wrong,** and what is drawn against it.
+
+- _A scab is dried blood._ It is the clot, dried: its threads and platelets as much as its red cells. The threads are drawn among the cells they hold.
+- _Platelets are cells._ They are pieces of a large cell in the marrow, with no nucleus, and none is drawn. They change from smooth discs to spiky ones as they stick.
+- _A clot is the body going wrong._ The same steps in an unbroken vessel are: `wall: "unbroken"` puts the plug and threads where the lining is hurt but nothing is cut, and the clot fills the vessel and stops the blood.
+- _People with hemophilia bleed faster._ They bleed for longer. With `hemophilia` the plug forms as in anyone, and then gives way with no threads to hold it, and the blood goes on leaking however far `clot` goes.
+
+**Cited,** all Wikipedia: what platelets are, their size, how they stick and change shape ("Platelet"); the plug in seconds and the threads in minutes ("Hemostasis"); what hemophilia lacks and does ("Haemophilia"); how a clot is dissolved ("Fibrinolysis"); a clot in an unbroken vessel ("Thrombus"); the healing under it ("Wound healing"); a red cell's size ("Red blood cell"). No OpenStax page was read.
+
+_Judged, with no source read:_ how many platelets make the plug, where each sits and where the threads lie; the side of the plug that gives way with hemophilia; how fast blood goes by, which is drawn slow enough to follow.
+
+**Drawn out of scale,** and said in the guide: the threads are far thicker than they are, and there are more platelets to a red cell than the one in ten or twenty in blood. Left out: the vessel tightening, the dozen factors that act in turn to make the threads, and the white cells that clean up.
+
+**No mix of its props is refused.** `hemophilia` past 3 stays as it was at 3, and `wall` changes nothing but where the clot is; only a count out of range is refused in words.
+
+**What read wrong, and the fix.**
+
+- _The thrombus filled half the vessel,_ and red cells went by through it. It fills the vessel now, and nothing goes by until it is dissolved.
+- _A platelet stayed under the healed wall,_ shrunk to a speck. What is under the wall goes into it as it closes, from the edges in.
+- _A label pointed at a red cell hidden under the plug._ It points at one held below in the gap.
+
+**Measured.** Eight questions were added before it was drawn. All eight are found first, and no older answer moved. The blind set's counts are as they were. Among the anatomy's questions, "what a blood clot in the leg is" found the clot first and the leg's veins second, until a region asked counted as a place (notebooks/anatomy.md, "a region asked is a place"). It now finds the leg's veins first, the leg's arteries second and the clot third. A story about a clot in a deep vein wants both: the leg's veins for where, and `blood_clot` with `wall: "unbroken"` for what.
