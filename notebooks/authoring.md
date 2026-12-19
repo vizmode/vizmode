@@ -4455,3 +4455,28 @@ An arrival at another size went from about 59 to 32 ms (pea) and 37 to 25 ms (fl
 - `scene/test/memo.test.ts`: a hook that draws is counted with each drawing, and one that keeps what it worked out is counted only where it works it out.
 - `core/test/frame-cost.test.ts`: a hook's cost runs every frame while anything moves, though the node's render is kept, and the warning names the hook. It costs nothing while nothing moves.
 - `scene/test/plant.test.ts`: an `absent` hook that throws is the component's error, naming the component and the hook. The label that asked is judged without it.
+
+## A contraction is one word in what people ask (2026-12-19)
+
+The asset search (`core/src/catalog.ts`, `parseQuery`) made a query's words by splitting at every character that is neither a letter nor a digit. A contraction came apart:
+
+- "I'm" was "i" and "m", which the sarcomere's I band and M line answered.
+- "can't" was "ca" and "not", "won't" was "wo" and "not".
+- "what's" and "it's" each left an "s".
+
+"Why do I get a fever when I'm sick" found the allergy and the sarcomere before the fever.
+
+**The rule.** A contraction is one word:
+
+- One that denies is "not", or "cannot" for "can't", since "why can't chickens fly" says what they don't do.
+- The rest ("I'm", "you're", "I've", "we'll", "I'd", "it's", "what's", "how's") say nothing of what to find, as "am" and "is" don't, and are left out.
+- An "'s" is a contraction only after a pronoun or a question word: it, he, she, that, there, here, what, who, where, when, why, how, let. After a noun it is still the possessive's ending ("the back's", "a ladybug's shell").
+
+"I" is the one asking where it follows a word that brings in a clause: an auxiliary ("do", "can", "would", "am") or a conjunction ("if", "when", "because"). There it says nothing of what to find. After a noun ("type I", "class I") or before one ("the I band") it names a thing and is kept. "Am" joined the question's own words, and "cannot" joined what a question says of any thing.
+
+**Measured.** Ten questions with contractions were added before the change, some in the corpora's own forms ("what's", "can't", "won't", "I'm", "I've", "how's"), with "the I band" and "a type I allergy" among them.
+- Before: nine found first.
+- After: all ten found first, and "why do I get a fever when I'm sick" too.
+- "What's the I band in a muscle" names the muscle fiber as well as the sarcomere, since both draw the I band; that was a slip in the question as first written.
+- Of 681 species questions, 603 are found first. The anatomy's counts, 230 open and 28 blind, and the species' blind counts, 33/8/6/7/6, are as they were.
+- `core/test/catalog.test.ts` holds the rule: no stray letters, "can't" as "cannot", a possessive kept, and "I" kept after a noun and before one and left out after "am".

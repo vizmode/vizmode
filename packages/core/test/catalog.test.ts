@@ -86,6 +86,44 @@ void suite("the catalog", () => {
     ]);
   });
 
+  void test("reads a contraction as one word, and an I that names a thing as a word", () => {
+    const words = (text: string) => parseQuery(text).words.map((g) => g[0]);
+    // No stray letters: "I'm", "what's", "it's", "I've", "won't".
+    assert.deepEqual(words("why do I get a fever when I'm sick"), [
+      "fever",
+      "sick",
+    ]);
+    assert.deepEqual(words("what's a red blood cell made of"), [
+      "red",
+      "blood",
+      "cell",
+      "made",
+    ]);
+    assert.deepEqual(words("it's cold, I've got a fever"), [
+      "cold",
+      "got",
+      "fever",
+    ]);
+    assert.deepEqual(words("why won't a penguin swim"), ["penguin", "swim"]);
+    // "Can't" is "cannot", which says what a thing doesn't do.
+    assert.deepEqual(words("why can't chickens fly"), ["chickens", "wing"]);
+    // A possessive keeps its noun.
+    assert.deepEqual(words("what's under a ladybug's shell"), [
+      "under",
+      "ladybug",
+      "shell",
+    ]);
+    // "I" after a noun, or before one, names a thing.
+    assert.deepEqual(words("what's a type I allergy"), [
+      "type",
+      "i",
+      "allergy",
+    ]);
+    assert.deepEqual(words("MHC class I"), ["mhc", "class", "i"]);
+    assert.deepEqual(words("the I band"), ["i", "band"]);
+    assert.deepEqual(words("why am I cold"), ["cold"]);
+  });
+
   void test("finds the figures a query describes, best first", async () => {
     // Whatever figures there are, the first are side views with a left
     // and a femur: today the hip's and the knee's.

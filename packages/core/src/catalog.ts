@@ -562,6 +562,7 @@ export function publishStatements(
 /** Words a query may have that say nothing of what to find. */
 const STOP = new Set([
   // A question's own words: "how does the heart work", "what happens in".
+  "am",
   "are",
   "can",
   "do",
@@ -666,6 +667,7 @@ const SAID_OF_ANY = new Set([
   "been",
   "between",
   "came",
+  "cannot",
   "come",
   "comes",
   "coming",
@@ -983,10 +985,54 @@ function wordsOf(text: string): string[] {
     .filter((w) => w !== "");
 }
 
+/**
+ * A contraction is one word, never a word and a stray letter: "I'm",
+ * "don't", "it's", "what's", "I've", "won't". One that denies is "not",
+ * or "cannot", since "why doesn't a kiwi fly" says what it doesn't do;
+ * the rest say nothing of what to find, as "am" and "is" don't, and are
+ * left out. An "'s" is a contraction only after a pronoun or a question
+ * word; after a noun it is the possessive's ending, "the back's".
+ */
+const CANNOT = /(?<![\p{L}\p{N}])can['’]t(?![\p{L}\p{N}])/giu;
+const NOT = /(?<![\p{L}\p{N}])\p{L}+n['’]t(?![\p{L}\p{N}])/giu;
+const CONTRACTION =
+  /(?<![\p{L}\p{N}])(?:\p{L}+['’](?:m|re|ve|ll|d)|(?:it|he|she|that|there|here|what|who|where|when|why|how|let)['’]s)(?![\p{L}\p{N}])/giu;
+
+/**
+ * The words before which "I" is the one asking, as in "why do I shiver"
+ * and "if I water it", and says nothing of what to find. After a noun,
+ * as in "type I" and "class I", and before one, as in "the I band", it
+ * names a thing.
+ */
+const ASKER_AFTER: ReadonlySet<string> = new Set([
+  "am",
+  "and",
+  "because",
+  "but",
+  "can",
+  "could",
+  "did",
+  "do",
+  "if",
+  "may",
+  "might",
+  "must",
+  "should",
+  "so",
+  "when",
+  "while",
+  "will",
+  "would",
+]);
+
 /** Reads a query: its words, and the side and view it asks for. */
 export function parseQuery(text: string): Query {
   // A term asked for by its id, "CL:0000182", is one word, as indexed.
-  const all = wordsOf(text.replace(/n['’]t\b/gi, " not")).flatMap((w, i, ws) =>
+  const spoken = text
+    .replace(CANNOT, "cannot")
+    .replace(NOT, "not")
+    .replace(CONTRACTION, " ");
+  const all = wordsOf(spoken).flatMap((w, i, ws) =>
     TERM_PREFIXES.has(w) && /^\d+$/.test(ws[i + 1] ?? "")
       ? [`${w}${ws[i + 1]}`]
       : TERM_PREFIXES.has(ws[i - 1] ?? "") && /^\d+$/.test(w)
@@ -1011,6 +1057,9 @@ export function parseQuery(text: string): Query {
     }
     if (w === "left" || w === "right") {
       side = w;
+      continue;
+    }
+    if (w === "i" && ASKER_AFTER.has(all[i - 1] ?? "")) {
       continue;
     }
     // "side" is a view unless it is the only word, and after "inner"
