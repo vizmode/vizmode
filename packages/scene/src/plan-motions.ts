@@ -280,6 +280,21 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
         "shed sheds shedding break off breaks off breaking off detach detaches drop off",
     },
   ],
+  Tick: [
+    {
+      set: { engorge: 0.5 },
+      words:
+        "engorge engorges engorged engorging swell swells swelling feed feeds feeding fill fills full",
+    },
+    {
+      set: { remove: 0.5, view: "bite" },
+      words: "remove removes removing pull pulls pulling tweezers",
+    },
+    {
+      set: { mood: "questing", view: "side" },
+      words: "quest quests questing grab grabs",
+    },
+  ],
   Marsupial: [
     {
       set: { hop: 0.5, mood: "hopping" },

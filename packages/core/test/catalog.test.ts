@@ -2088,6 +2088,7 @@ void suite("the catalog", () => {
     ]);
     assert.deepEqual(await kinds("arachnid"), [
       "bold_jumping_spider",
+      "deer_tick",
       "emperor_scorpion",
       "european_garden_spider",
       "mexican_red_knee_tarantula",
@@ -2095,6 +2096,9 @@ void suite("the catalog", () => {
     ]);
     assert.deepEqual(await found("scorpion"), ["emperor_scorpion"]);
     assert.deepEqual(await found("tarantula"), ["mexican_red_knee_tarantula"]);
+    assert.deepEqual(await found("tick"), ["deer_tick"]);
+    assert.deepEqual(await found("blacklegged tick"), ["deer_tick"]);
+    assert.deepEqual(await found("Ixodes scapularis"), ["deer_tick"]);
     // The species fleet: model organisms, big mammals, birds and the
     // rest, by their own names and by the kinds a lesson asks for.
     for (const [query, name] of [

@@ -182,6 +182,14 @@ export const MOTION_WORDS: Readonly<
       "shed sheds shedding break off breaks off breaking off detach detaches drop off",
     ],
   ],
+  Tick: [
+    [
+      "engorge",
+      "engorge engorges engorged engorging swell swells swelling feed feeds feeding fill fills full",
+    ],
+    ["remove", "remove removes removing pull pulls pulling tweezers"],
+    ['mood "questing"', "quest quests questing grab grabs"],
+  ],
   Marsupial: [
     ["hop", "hop hopping jump jumping leap leaping"],
     ["walk", "walk walking gait"],
@@ -630,6 +638,7 @@ export const SPECIES_MOTIONS: Readonly<
   common_whelk: ["Gastropod", 0, 1],
   contour_feather: ["Feather", 0],
   cow: ["Quadruped", 0, 1, 6, 7, 8, 10],
+  deer_tick: ["Tick", 0, 1, 2],
   desert_locust: ["Insect", 0, 1, 2, 4],
   dna: ["Dna", 0, 1, 2],
   dodo: ["Avian", 0, 1, 2, 4, 5],

@@ -142,6 +142,7 @@ export const WAYS: Readonly<Record<string, readonly number[]>> = {
   common_wasp: [21],
   common_whelk: [9, 21, 46],
   cow: [10, 13, 15, 16, 51, 52, 53],
+  deer_tick: [13, 20, 21, 25, 39, 52, 53],
   desert_locust: [21],
   dodo: [13, 24, 32, 41, 45, 51, 52, 53],
   dog: [13, 20, 29, 30, 31, 39, 50, 51, 52, 53],

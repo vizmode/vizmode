@@ -372,6 +372,13 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     head: "head",
     tail: "tail end",
   },
+  Tick: {
+    body: "middle of the body",
+    scutum: "scutum",
+    mouthparts: "mouthparts",
+    hypostome: "hypostome",
+    leg1: "tip of a first leg",
+  },
   Tardigrade: {
     mouth: "mouth",
     head: "head",
@@ -714,6 +721,7 @@ const VIEWS: Readonly<
   Myriapod: ["top", "lateral"],
   Tardigrade: ["lateral"],
   Flatworm: ["top"],
+  Tick: ["top", "lateral", "section"],
   Marsupial: ["lateral"],
   Pinniped: ["lateral", "dorsal"],
   Syngnathid: ["lateral"],

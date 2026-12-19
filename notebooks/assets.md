@@ -3606,19 +3606,19 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 710 things a child (243), a school student (276), a biology student (135), a farmer (35) and a pet or plant owner (21) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 714 things a child (245), a school student (277), a biology student (136), a farmer (35) and a pet or plant owner (21) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 106 | 636 |
+| found first, with every part and motion | 106 | 641 |
 | found, but not first | 31 | 35 |
 | drawn, but not found | 23 | 14 |
 | drawn, but without a part or a motion asked of it | 67 | 16 |
-| not drawn | 476 | 9 |
+| not drawn | 476 | 8 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 636.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 641.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
@@ -3707,7 +3707,7 @@ Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach 
 | --- | --- | --- |
 | A bird's wing on a body with a long bony tail, teeth and clawed hands | Archaeopteryx | 1 |
 | One virus more on Virus's forms (below) | Ebola | 1 |
-| A small round body, all one piece | tick | 1 |
+| A small round body, all one piece (drawn since: "A tick", below) | tick | 1 |
 | A mammal afloat on its back, a stone on its chest | sea otter | 1 |
 | A flat worm's form (drawn since: "Flatworms", below) | tapeworm, planarian | 2 |
 | Jointed plates that roll up; a soft body in a borrowed shell; a jointed body under three lobes; a coiled shell with arms; a winged reptile | pill bug, hermit crab, trilobite, ammonite, Pteranodon | 5 |
@@ -6113,3 +6113,32 @@ _Judged, with no source found:_ the height, 0.95 of the length for "subcircular"
 
 **Measured.** All three questions about it are found first, the leopard gecko ahead of the other lizards, and "lizards" and "reptile" count it. Of 710 questions, 636 are found first and 9 ask for something not drawn. The blind counts of the species and of the body's figures are as they were. No other answer moved: "difference between a leopard and a jaguar" lists the leopard gecko fourth, after the jaguar, the leopard and the leopard slug.
 
+## 2026-12-19: A tick, and how to take one off (#240)
+
+**Why.** "How to remove a tick", asked by a pet owner, is the next of the five things asked once each that nothing drew. Four were added before drawing: by a school student ("how a tick holds on to your skin"), by children ("why a tick gets so big", "how ticks get on you") and by a biology student ("parts of a tick").
+
+**A plan of its own.** Arachnid draws a spider or a scorpion as two pieces joined at a waist. A tick is one piece, with its mouthparts standing out ahead on a capitulum, and what is asked of it is what no spider does: hold on in skin, swell to several times its length, and wait on grass. So `Tick` (`scene/src/tick.ts`) draws a hard tick, an adult female, from above, from the side, or feeding in the skin cut through (`view: "bite"`).
+
+**The deer tick,** _Ixodes scapularis_ (NCBITaxon:6945; Wikipedia, "Ixodes scapularis" and "Tick"): an adult female 3 to 4 mm long, her scutum dark and plain against the orange or red rest of her body, covering close to half the body's length (Nadolny and others 2021), where a male's covers all of it, so he cannot engorge; the capitulum projecting forward, with two palps, which sense, rectangular in this species, two chelicerae, which cut the skin, and the hypostome, which anchors it ("harpoon-like" and "barbed", Wikipedia, "Hypostome (tick)"); eight legs of seven segments, dark brown or black, as the name says (UMaine), and Haller's organ on the first pair's tarsi, which detects a host's odors. A female feeds for 4 to 5 days.
+
+- _The mouthparts._ An _Ixodes_ female's are "usually long and slender" (Wikipedia, "Ixodes"). No source read measures a deer tick's; in 50 females of another hard tick, _Dermacentor kamshadalus_, the capitulum is 0.97 mm against a scutum of 2.21 mm (Apanaskevich 2013). _Judged_ from that and the deer tick's scutum of half its body: the capitulum a quarter of the body's length.
+- _Full._ No source read gives her length full; a female of her genus, _Ixodes ricinus_, is 3.0 to 3.6 mm unfed and 11 mm full, so her `engorged` is 3.3, judged from the genus. Full she may be as wide as 6 mm and may appear gray (OSU), from tan to gray or dark brown (UMaine): her half width full is at most 0.27 of her length, and she goes from red-orange to gray as she fills. _Judged:_ the gray, and her depth full.
+- _From the side_ she is a flattened oval, domed above and a little rounded below. Her legs come from coxae under the front half of her body and reach out to the side as much as down, so from the side each rises a little from its coxa and bends down, low beside her, never over her back. _Judged:_ her depth, a quarter of her length unfed.
+
+**What it does.**
+
+- `engorge`, 0 to 1, swells the body round the scutum and the legs, which keep their size, to `engorged` times its length (Wikipedia: "Their weight may increase by 200 to 600 times"). Full, it is too heavy to stand: its belly comes down to the ground. It goes gray as it fills. _Judged:_ its outline full, and its depth.
+- `mood: "questing"` (Wikipedia, "Tick"): it clings to a blade of grass by its third and fourth pairs of legs and holds its first pair out, waiting to grasp a passing host. It cannot jump. Questing is drawn from the side, so the mood chooses that view when none is given; any other view is refused in words, and so is `engorge`, as it quests before it feeds. _Judged:_ its angle on the blade.
+- `view: "bite"`: the skin cut through, the hypostome and chelicerae in it past the epidermis, the capitulum's base resting on the skin and the palps lying out flat on it, the body tilted up behind. `remove`, 0 to 1, is the CDC's "Removing a Tick": fine-tipped tweezers come in and close on it at the skin's surface, so as not to squeeze its body, then pull it straight away with steady, even pressure; the skin tents a little while the barbs hold, the hypostome slides out, and a mark is left. _Judged:_ the layers' depths, the tilt (32°), the timings (the tweezers in by 0.2, closed by 0.35, the pull from 0.4), and how far the skin tents.
+
+**What read wrong, and the fix.**
+
+- _In the skin it lay the wrong way,_ its body tilted down into the skin. It is turned the other way, and its mouthparts are set at its belly, so its body stays clear of the skin.
+- _From the side it was a thin flat slab, its thick legs arched over its back like a crab's, and its capitulum a third of its length._ It is a flattened oval with depth, its legs thinner, low from its belly and bending out and down, and its capitulum a quarter of its length, as above.
+- _Feeding, its palps went into the skin beside the hypostome._ Only the hypostome and chelicerae go in; the palps lie out flat on the skin, and the capitulum's base rests on it.
+- _Full, it stayed red-orange._ It goes gray, as its sources say.
+- _Full, it sank below its feet._ Its belly now comes down to the ground.
+- _In the dark theme its dark legs and scutum were lost._ Hard parts are lit along their top, inside their shape, as flat illustration draws a dark part (`litBand`), so they read on either page and are no outline; on a light one the band is sheen.
+- _Its scutum was drawn smaller_ than half its back, from the general account that a female's is small; the deer tick's own source says close to half, and it is drawn so.
+
+**Measured.** All five questions about it are found first. Of 714 questions, 641 are found first and 8 ask for something not drawn; the blind counts of the species and of the body's figures are as they were. The deer tick joins the answers to "deer antlers", "how fleas bite a dog" and "how mosquitoes bite", after what is first.

@@ -367,14 +367,15 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "insects",
-    when: "insects, spiders, scorpions, centipedes and millipedes from their build as jointed plates and rings, walking in their waves of steps, whose bodies show how they feel; a water bear (tardigrade), walking, drying into a tun and coming back",
-    holds: "insects, spiders, centipedes, water bears",
+    when: "insects, spiders, scorpions, centipedes and millipedes from their build as jointed plates and rings, walking in their waves of steps, whose bodies show how they feel; a water bear (tardigrade), walking, drying into a tun and coming back; a tick, questing, swelling as it feeds, and taken off with tweezers",
+    holds: "insects, spiders, centipedes, water bears, ticks",
     sections: [
       "SIX LEGS AND EIGHT",
       "CENTIPEDES AND MILLIPEDES",
       "WATER BEARS",
+      "TICKS",
     ],
-    components: ["Insect", "Arachnid", "Myriapod", "Tardigrade"],
+    components: ["Insect", "Arachnid", "Myriapod", "Tardigrade", "Tick"],
   },
   {
     name: "amphibians",
@@ -1605,6 +1606,7 @@ PITFALLS
       "Myriapod",
       "Tardigrade",
       "Flatworm",
+      "Tick",
       "Marsupial",
       "Pinniped",
       "Syngnathid",
@@ -1848,6 +1850,14 @@ Tardigrade draws a water bear from the side and seen through, as under a microsc
   {"animate": "d", "from": 1, "to": 0, "at": "rain", "over": "line"}
 Say what people get wrong. It is not at home in boiling water, ice or space: it lives in water, and half of one kind die in a day at 37 degrees Celsius. What endures is the tun, and the tun is not living through it, it has stopped. Nor does every one come back, and few do that dried fast. Real drying takes days and waking takes up to one, so never give the drawing's pace as theirs. How its water leaves and how its organs lie in the tun are judged; its colors are to tell its parts apart, for it is nearly clear.
 Parts: "bear.legs", "bear.claws", "bear.body", "bear.midgut", "bear.pharynx", "bear.stylets", "bear.glands", "bear.ovary", "bear.brain", "bear.eye", "bear.nerveCord", "bear.storageCells", "bear.folds"; with "dry", "bear.water".
+
+TICKS
+Tick draws a hard tick, an adult female (asset deer_tick), from "above" (the default), the "side", or feeding in the skin cut through ("view": "bite"). Its body is one flattened oval with a hard shield, the scutum, over its front half, behind its mouthparts, the capitulum: two palps either side, which sense, two chelicerae, which cut the skin, and the hypostome, barbed like a harpoon, which anchors it. Eight legs, and on the tips of the first pair Haller's organ, which smells a host.
+"engorge", 0 to 1, fills it with blood: the body grows round the scutum and legs, which keep their size, to about three times its length, and goes from red-orange to gray. "mood": "questing" puts it on a blade of grass, from the side, holding on by its third and fourth legs and holding its first out to catch a passer-by. "remove", 0 to 1, in the bite view, takes it off as the CDC says: fine-tipped tweezers close on it at the skin's surface, then pull it straight away with steady, even pressure, the hypostome sliding out and a mark left. Feeding, only the hypostome and chelicerae are in the skin; the palps lie out flat on it.
+  {"add": {"id": "tick", "use": "Tick", "props": {"asset": "deer_tick", "view": "bite", "remove": {"$": "r"}}}}
+  {"animate": "r", "from": 0, "to": 1, "at": "pull", "over": "line"}
+Say what people get wrong. A tick does not burrow its head under the skin: only its mouthparts are in, held by the barbs of the hypostome, and that is why it is hard to pull. Grasp it at the skin, not by its body, and do not twist, jerk, burn or smother it; mouthparts left behind come out as the skin heals. A tick cannot jump: it waits on leaves and grass with its first legs held out, and climbs on as a host brushes past.
+Parts: "tick.body", "tick.scutum", "tick.capitulum", "tick.palps", "tick.chelicerae", "tick.hypostome", "tick.legs", "tick.hallersOrgan"; from the side "tick.legsFar", "tick.palpsFar"; questing "tick.blade"; in the bite view "tick.epidermis", "tick.dermis", and with "remove" "tick.tweezers" and, once it is out, "tick.biteMark".
 
 FROGS AND TOADS
 Anuran draws a frog or a toad from its parts, from either view: a short stiff body hinged at the hips, the hind legs folded in a Z beneath it, eyes on top of the head, an eardrum, a "vocalSac" (none, throat or pair), webbed or padded toes, smooth or warty skin and its markings. "hop" counts jumps, the hind legs unfolding and folding again, "swim" counts kicks, "call" counts calls, the sac swelling, and "shoot" counts shots of the tongue at a fly; its "mood" (calm, alert, calling, defensive, swimming) sits it up, fills its sac, or puffs it up with its hindquarters raised. "stage" (egg, tadpole, hindlegs, froglet, adult, or a number 0 to 4) draws its life cycle: set it from one stage to the next, or animate it, and what lies between is metamorphosis, the gills gone, the legs grown and the tail absorbed:

@@ -1,0 +1,84 @@
+{
+  "name": "deer_tick",
+  "title": "Deer tick (blacklegged tick)",
+  "plan": "Tick",
+  "build": {
+    "engorged": 3.3
+  },
+  "terms": {
+    "common": ["deer tick", "blacklegged tick", "black-legged tick", "tick"],
+    "scientific": ["Ixodes scapularis"],
+    "ncbitaxon": ["NCBITaxon:6945"]
+  },
+  "sources": [
+    "wikipedia",
+    "wikipedia_tick",
+    "wikipedia_hypostome",
+    "cdc_tick_removal",
+    "wikipedia_ixodes_ricinus",
+    "wikipedia_ixodes",
+    "nadolny_2021",
+    "apanaskevich_2013",
+    "osu_blacklegged_tick",
+    "umaine_blacklegged_tick"
+  ],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Ixodes_scapularis",
+      "facts": "adult females about 3 to 4 mm long, males 2 to 3 mm; the scutum dark and plain, contrasting in an unfed female with the orange or red rest of the body; the male's scutum covers its whole body, so it cannot engorge, while a female may; eight legs as a nymph and an adult, six as a larva; a female latches onto a host and drinks its blood for 4 to 5 days"
+    },
+    {
+      "source": "wikipedia_tick",
+      "url": "https://en.wikipedia.org/wiki/Tick",
+      "facts": "the capitulum projects forward from the body in nymphs and adults, with two palps, two chelicerae and the hypostome; the chelicerae cut and pierce the host's skin, the palps are sensory, and the hypostome anchors the mouthparts; the hard tick's scutum is a shield behind the capitulum in females, where in males it covers the whole body; an ovoid or pear-shaped body that engorges with blood; legs of seven segments; Haller's organ on the first legs' tarsi detects a host's odors; questing, a tick clings to leaves and grass by its third and fourth pairs of legs and holds its first pair outstretched to grasp a passing host; it cannot jump"
+    },
+    {
+      "source": "wikipedia_hypostome",
+      "url": "https://en.wikipedia.org/wiki/Hypostome_(tick)",
+      "facts": "the hypostome is a calcified, harpoon-like structure that anchors a tick firmly in place while it sucks blood, barbed and flanked by the paired palps"
+    },
+    {
+      "source": "cdc_tick_removal",
+      "url": "https://www.cdc.gov/ticks/after-a-tick-bite/index.html",
+      "facts": "grasp the tick as close to the skin's surface as possible with clean fine-tipped tweezers, so as not to squeeze its body; pull it away from the skin with steady, even pressure, without twisting or jerking; mouthparts left in the skin are pushed out as it heals; no petroleum jelly, heat or nail polish; clean the bite and your hands"
+    },
+    {
+      "source": "wikipedia_ixodes_ricinus",
+      "url": "https://en.wikipedia.org/wiki/Ixodes_ricinus",
+      "facts": "a female of the same genus is 3.0 to 3.6 mm long unfed and reaches 11 mm engorged. Judged from it, as its own source gives no length full: a female deer tick's body grows 3.3 times as long as it fills"
+    },
+    {
+      "source": "wikipedia_ixodes",
+      "url": "https://en.wikipedia.org/wiki/Ixodes",
+      "facts": "mouthparts anterior in both sexes, usually long and slender in females; a pear-shaped or ovate body"
+    },
+    {
+      "source": "nadolny_2021",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8285092/",
+      "facts": "in a deer tick female the scutum covers closer to 50% of the body's dorsal length; her palps are rectangular, with straight outer margins; her body can be a darker orange than I. affinis's"
+    },
+    {
+      "source": "apanaskevich_2013",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4807617/",
+      "facts": "in 50 females of another hard tick the capitulum, palps' tips to the base's back, is 0.97 mm long against a scutum of 2.21 mm. Judged from it and the scutum's half: the capitulum a quarter of the body's length"
+    },
+    {
+      "source": "osu_blacklegged_tick",
+      "url": "https://cfaes.osu.edu/fact-sheet/blacklegged-deer-tick-ixodes-scapularis",
+      "facts": "an adult female's red-orange body round her dark brown shield; engorged, she may be as wide as 6 mm and may appear gray; ticks quest on low plants and latch on as a host brushes past; to take one off, grab it with pointy tweezers as close to the skin as possible and pull straight upward with steady, even pressure. Judged: the gray she goes as she fills"
+    },
+    {
+      "source": "umaine_blacklegged_tick",
+      "url": "https://extension.umaine.edu/ticks/?p=132",
+      "facts": "adult females brown to reddish-orange with a dark brown to black scutum directly behind the head; after feeding, up to half an inch long, from tan to gray or dark brown; adults have dark brown or black legs, hence the name"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-19",
+      "how": "drawn by Tick from above, unfed and full, from the side standing and questing on a blade of grass, and in the skin cut through as tweezers take it off, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}
