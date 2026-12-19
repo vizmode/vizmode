@@ -63,6 +63,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   GasExchange: "alveolus",
   Ear: "ear",
   Balance: "ear",
+  LooseCrystals: "ear",
   Tooth: "molar",
 };
 
@@ -88,7 +89,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "Tooth", "Respiration", "Enzyme" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Respiration", "Enzyme" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -814,6 +815,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   GasExchange: ["scaleBar"],
   Ear: ["scaleBar"],
   Balance: ["scaleBar"],
+  LooseCrystals: ["scaleBar"],
   Tooth: ["scaleBar"],
   Virus: [
     "form",
@@ -3268,6 +3270,24 @@ export const PLAN_PARTS: Readonly<
     ["crown", "crown put over the tooth"],
     ["scaleBar", "scale bar"],
   ],
+  LooseCrystals: [
+    ["crystals", "loose crystals (otoconia)"],
+    [
+      "canal",
+      "semicircular canal, its inner tube (posterior semicircular duct)",
+    ],
+    ["fluid", "fluid in the canal (endolymph)"],
+    ["jelly", "jelly across the canal (cupula)"],
+    ["hairs", "hairs of the hair cells, in the jelly"],
+    ["hairCells", "mound of hair cells (crista)"],
+    ["nerve", "balance nerve (vestibular nerve)"],
+    ["signals", "signals in the nerve"],
+    ["bone", "temporal bone"],
+    ["head", "head, from the right"],
+    ["pillow", "pillow"],
+    ["turning", "which way the head goes"],
+    ["scaleBar", "scale bar"],
+  ],
   Balance: [
     ["canal", "semicircular canal, its inner tube (lateral semicircular duct)"],
     ["fluid", "fluid in the canal (endolymph)"],
@@ -3555,6 +3575,15 @@ const BODY_TERMS: Readonly<
     gum: { fma: ["FMA59762"] },
     bone: { fma: ["FMA52832"] },
     nerve: { fma: ["FMA53243"] },
+  },
+  LooseCrystals: {
+    crystals: { fma: ["FMA77826"] },
+    canal: { fma: ["FMA61126"] },
+    fluid: { fma: ["FMA61112"] },
+    jelly: { fma: ["FMA77828"] },
+    hairCells: { fma: ["FMA77714"] },
+    nerve: { fma: ["FMA53401"] },
+    bone: { fma: ["FMA52737"] },
   },
   Balance: {
     canal: { fma: ["FMA61129"] },
@@ -3892,6 +3921,7 @@ export const PLAN_SHOWS: Readonly<
   GasExchange: [{ exchange: 1 }],
   Ear: [{ sound: 6 }, { sound: 6, uncoil: 1 }],
   Balance: [{ spin: 1 }],
+  LooseCrystals: [{ lie: 0.5 }, { lie: 2 }],
   Tooth: [{ decay: 4 }, ...[1, 2, 3, 4].map((treat) => ({ decay: 4, treat }))],
   Gill: [{ view: "arch" }, { view: "filament" }, { view: "lamella" }],
   Virus: [

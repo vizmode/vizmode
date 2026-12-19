@@ -63,7 +63,7 @@ export const SPIN_STEPS: readonly string[] = [
 ];
 /** How many seconds of the turn each count takes, and how fast it gets. */
 const LASTS = [2, 14, 2, 14] as const;
-const FASTEST = 45;
+export const FASTEST = 45;
 
 /** One moment of the turn. */
 export interface Moment {
@@ -94,15 +94,17 @@ export function momentAt(spin: number): Moment {
   }
   return { turned, speed: clamp(speed), lag: lag / PEAK };
 }
-const PEAK = (SPRING / LASTS[0]) * (1 - libm.exp(-LASTS[0] / SPRING));
+export const PEAK = (SPRING / LASTS[0]) * (1 - libm.exp(-LASTS[0] / SPRING));
 
 // ----- Where things are ------------------------------------------------------------
 // From the canal's middle, seen from above, the face up the page, before the
 // head has turned: a place is an angle round the loop and a distance across.
 
-const AROUND = CANALS.lateral / (240 * DEG);
+/** How far from a canal's middle its tube runs: a loop of two thirds of a circle. */
+export const aroundOf = (long: number): number => long / (240 * DEG);
+export const AROUND = aroundOf(CANALS.lateral);
 /** The middle of the swelling, at the front, and the loop's two ends. */
-const JELLY_AT = 118;
+export const JELLY_AT = 118;
 const LOOP_END = -122;
 /** Half the width of what holds the fluid, at an angle from LOOP_END on. */
 export function halfAt(deg: number): number {
@@ -115,8 +117,6 @@ export function halfAt(deg: number): number {
     Math.max(((SWELLING - DUCT) / 2) * swell, (1.05 - DUCT / 2) * sac)
   );
 }
-const at = (deg: number, across: number): Vec =>
-  spoke([0, 0], AROUND + across, deg * DEG);
 const STEP = 3;
 const ROUND: readonly number[] = Array.from(
   { length: 360 / STEP },
@@ -163,7 +163,7 @@ export const BEND =
 
 // ----- The drawing -----------------------------------------------------------------
 
-const HUES = {
+export const HUES = {
   bone: "#e8dcc2",
   grain: "#cdbb97",
   wall: "#7b86c9",
@@ -186,34 +186,58 @@ export interface BalanceBuild {
   readonly outline?: string | undefined;
 }
 
-const R = 5.3;
+/** How far the piece of bone reaches from the canal's middle. */
+export const R = 5.3;
 /** Where the head is drawn, and how long it is from nose to back. */
 const HEAD: Vec = [-9.4, 0.2];
 const LONG = 5.6;
 
 /** Any number, the same for the same one: where a fleck lies. */
-const scatter = (i: number, k: number): number => {
+export const scatter = (i: number, k: number): number => {
   const x = libm.sin(i * 12.9898 + k * 78.233) * 43758.5453;
   return x - Math.floor(x);
 };
 
-function drawing(b: BalanceBuild): {
-  els: Element[];
-  anchors: Record<string, Vec>;
+/** A semicircular canal opened up, and how it stands. */
+export interface OpenCanal {
+  /** How far from its middle its tube runs, and the bone round it, in millimeters. */
+  readonly around: number;
+  readonly bed: number;
+  /** Scene units to a millimeter. */
+  readonly mm: number;
+  /** How far it is turned on the page, in degrees to the right. */
+  readonly turned: number;
+  /** How far its fluid lags, and its jelly bends (Moment). */
+  readonly lag: number;
+  /** Which way speeds its nerve: 1 toward the vestibule, -1 away from it. */
+  readonly speeds: 1 | -1;
+}
+
+/** Turning the page by some degrees to the right. */
+export const turner = (deg: number): ((p: Vec) => Vec) => {
+  const [co, si] = [libm.cos(-deg * DEG), libm.sin(-deg * DEG)];
+  return ([x, y]) => [x * co - y * si, x * si + y * co];
+};
+
+/**
+ * The canal in its piece of bone, its fluid, its jelly and its nerve, and
+ * where a place in it is: an angle round it and a distance across, and
+ * that place on the page.
+ */
+export function openCanal(c: OpenCanal): {
+  readonly els: Readonly<Record<"bone" | "tube" | "drop" | "jelly", Element[]>>;
+  readonly at: (deg: number, across: number) => Vec;
+  readonly on: (p: Vec) => Vec;
+  readonly bend: Vec;
 } {
-  const { turned, speed, lag } = momentAt(b.spin);
-  const about = -turned * DEG;
-  const [co, si] = [libm.cos(about), libm.sin(about)];
-  const turn = ([x, y]: Vec): Vec => [x * co - y * si, x * si + y * co];
-  /** A place on the canal, as the head has turned it, in scene units. */
+  const { around, bed: reach, mm, lag } = c;
+  const turn = turner(c.turned);
   const on = (p: Vec): Vec => {
     const [x, y] = turn(p);
-    return [x * MM, y * MM];
+    return [x * mm, y * mm];
   };
-  const head = (p: Vec): Vec => {
-    const [x, y] = turn(p);
-    return [(HEAD[0] + x) * MM, (HEAD[1] + y) * MM];
-  };
+  const at = (deg: number, across: number): Vec =>
+    spoke([0, 0], around + across, deg * DEG);
   const all = (pts: readonly Vec[]): Vec[] => pts.map(on);
 
   const side = (s: number, more: number): Vec[] =>
@@ -226,16 +250,17 @@ function drawing(b: BalanceBuild): {
   // ----- The bone the canal runs in, a piece of it, so that its turning shows
   const bed = Array.from({ length: 28 }, (_, i): Vec => {
     const a = (i / 28) * 360;
-    return spoke([0, 0], R - 0.1 - 0.32 * scatter(i, 1), a * DEG);
+    return spoke([0, 0], reach - 0.1 - 0.32 * scatter(i, 1), a * DEG);
   });
   const grains = Array.from({ length: 150 }, (_, i) => {
-    const r = R * 0.88 * Math.sqrt(lerp(0.08, 1, scatter(i, 2)));
+    const r = reach * 0.88 * Math.sqrt(lerp(0.08, 1, scatter(i, 2)));
     const a = 360 * scatter(i, 3) - 180;
     return { r, a, size: 0.05 + 0.06 * scatter(i, 4) };
-  }).filter(({ r, a }) => Math.abs(r - AROUND) > halfAt(a) + 0.3);
+  }).filter(({ r, a }) => Math.abs(r - around) > halfAt(a) + 0.3);
 
   // ----- The fluid: flecks in it, and one drop of it to follow
-  const pushed = -lag * LAG;
+  // As far along, whatever the loop's size.
+  const pushed = (-lag * LAG * AROUND) / around;
   const fleck = (from: number, across: number): Vec => {
     // Turning to the right is clockwise here; what lags goes the other way.
     const a = angleOf(fillOf(from) - pushed);
@@ -263,7 +288,7 @@ function drawing(b: BalanceBuild): {
     const across = lerp(span, -span, v);
     const bulge = 1 - (2 * v - 1) * (2 * v - 1);
     const off = along + bend * bulge;
-    return at(JELLY_AT + off / ((AROUND + across) * DEG), across);
+    return at(JELLY_AT + off / ((around + across) * DEG), across);
   };
   const rows = Array.from({ length: 13 }, (_, i) => i / 12);
   const thick = (v: number): number =>
@@ -279,7 +304,7 @@ function drawing(b: BalanceBuild): {
     ...along
       .toReversed()
       .map((u) =>
-        at(JELLY_AT + (u * 0.5) / (AROUND * DEG), span + 0.16 * (1 - u * u)),
+        at(JELLY_AT + (u * 0.5) / (around * DEG), span + 0.16 * (1 - u * u)),
       ),
   ];
   const hairs = [-0.6, -0.36, -0.12, 0.12, 0.36, 0.6].map((u) => {
@@ -304,7 +329,7 @@ function drawing(b: BalanceBuild): {
       NERVE.reduce((s, p, k) => s + p[1] * w[k]!, 0),
     ];
   });
-  const gap = 0.2 * libm.exp(-0.9 * lag);
+  const gap = 0.2 * libm.exp(-0.9 * lag * c.speeds);
   const signals = Array.from({ length: 30 }, (_, i) => 0.12 + i * gap)
     .filter((u) => u < 0.95)
     .map((u): readonly [number, number, number] => {
@@ -313,9 +338,93 @@ function drawing(b: BalanceBuild): {
       const q = curve[k + 1]!;
       const f = u * 24 - k;
       const [x, y] = on([lerp(p[0], q[0], f), lerp(p[1], q[1], f)]);
-      return [x, y, 0.05 * MM];
+      return [x, y, 0.05 * mm];
     });
 
+  const [dx, dy] = on(drop);
+  return {
+    els: {
+      bone: [
+        ...part("bone", [
+          soft([all(bed)], HUES.bone, { key: "bed" }),
+          dots(
+            grains.map(({ r, a, size }) => {
+              const [x, y] = on(spoke([0, 0], r, a * DEG));
+              return [x, y, size * mm] as const;
+            }),
+            HUES.grain,
+            { key: "grain" },
+          ),
+        ]),
+      ],
+      tube: [
+        ...part("nerve", [
+          facets([all(ribbon(curve, (u) => lerp(0.28, 0.22, u)))], HUES.nerve),
+        ]),
+        ...part("signals", [dots(signals, HUES.signal)]),
+        ...part("canal", [
+          soft(tube(0.1), HUES.wall, { key: "wall" }),
+          soft(tube(0), HUES.fluid, { key: "inside" }),
+        ]),
+        ...part("fluid", [
+          dots(
+            [...flecks, ...pool].map((p) => {
+              const [x, y] = on(p);
+              return [x, y, 0.045 * mm] as const;
+            }),
+            HUES.fleck,
+          ),
+        ]),
+      ],
+      drop: [
+        ...part("markedDrop", [
+          strokes(
+            [
+              all([
+                at(HOME, DUCT / 2 + 0.16),
+                at(HOME, DUCT / 2 + 0.36),
+                at(HOME, DUCT / 2 + 0.56),
+              ]),
+            ],
+            HUES.drop,
+            0.09 * mm,
+            { key: "start" },
+          ),
+          dots([[dx, dy, 0.17 * mm]], HUES.drop, { key: "drop" }),
+        ]),
+      ],
+      jelly: [
+        ...part("jelly", [
+          facets([all(jelly)], HUES.jelly, { key: "jelly", opacity: 0.92 }),
+        ]),
+        ...part("hairs", [strokes(hairs.map(all), HUES.hair, 0.05 * mm)]),
+        ...part("hairCells", [facets([all(mound)], HUES.mound)]),
+      ],
+    },
+    at,
+    on,
+    bend: on(inJelly(0.5, 0)),
+  };
+}
+
+function drawing(b: BalanceBuild): {
+  els: Element[];
+  anchors: Record<string, Vec>;
+} {
+  const { turned, speed, lag } = momentAt(b.spin);
+  const canal = openCanal({
+    around: AROUND,
+    bed: R,
+    mm: MM,
+    turned,
+    lag,
+    speeds: 1,
+  });
+  const turn = turner(turned);
+  const head = (p: Vec): Vec => {
+    const [x, y] = turn(p);
+    return [(HEAD[0] + x) * MM, (HEAD[1] + y) * MM];
+  };
   // ----- The head, from above
   const oval = Array.from({ length: 36 }, (_, i): Vec => {
     const a = (i / 36) * 2 * Math.PI;
@@ -350,58 +459,13 @@ function drawing(b: BalanceBuild): {
   const flat = (pts: readonly Vec[]): Vec[] =>
     pts.map(([x, y]): Vec => [x * MM, y * MM]);
 
-  const [dx, dy] = on(drop);
   const barAt: Vec = [-0.5, 0.15];
   return {
     els: [
-      ...part("bone", [
-        soft([all(bed)], HUES.bone, { key: "bed" }),
-        dots(
-          grains.map(({ r, a, size }) => {
-            const [x, y] = on(spoke([0, 0], r, a * DEG));
-            return [x, y, size * MM] as const;
-          }),
-          HUES.grain,
-          { key: "grain" },
-        ),
-      ]),
-      ...part("nerve", [
-        facets([all(ribbon(curve, (u) => lerp(0.28, 0.22, u)))], HUES.nerve),
-      ]),
-      ...part("signals", [dots(signals, HUES.signal)]),
-      ...part("canal", [
-        soft(tube(0.1), HUES.wall, { key: "wall" }),
-        soft(tube(0), HUES.fluid, { key: "inside" }),
-      ]),
-      ...part("fluid", [
-        dots(
-          [...flecks, ...pool].map((p) => {
-            const [x, y] = on(p);
-            return [x, y, 0.045 * MM] as const;
-          }),
-          HUES.fleck,
-        ),
-      ]),
-      ...part("markedDrop", [
-        strokes(
-          [
-            all([
-              at(HOME, DUCT / 2 + 0.16),
-              at(HOME, DUCT / 2 + 0.36),
-              at(HOME, DUCT / 2 + 0.56),
-            ]),
-          ],
-          HUES.drop,
-          0.09 * MM,
-          { key: "start" },
-        ),
-        dots([[dx, dy, 0.17 * MM]], HUES.drop, { key: "drop" }),
-      ]),
-      ...part("jelly", [
-        facets([all(jelly)], HUES.jelly, { key: "jelly", opacity: 0.92 }),
-      ]),
-      ...part("hairs", [strokes(hairs.map(all), HUES.hair, 0.05 * MM)]),
-      ...part("hairCells", [facets([all(mound)], HUES.mound)]),
+      ...canal.els.bone,
+      ...canal.els.tube,
+      ...canal.els.drop,
+      ...canal.els.jelly,
       ...part("head", [
         soft(
           [earOf(1).map(head), earOf(-1).map(head)],
@@ -448,8 +512,8 @@ function drawing(b: BalanceBuild): {
         : []),
     ],
     anchors: {
-      bend: on(inJelly(0.5, 0)),
-      duct: on(at(-60, 0)),
+      bend: canal.bend,
+      duct: canal.on(canal.at(-60, 0)),
       noseTip: head([0, LONG / 2 + 0.46]),
     },
   };

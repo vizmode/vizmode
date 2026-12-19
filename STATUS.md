@@ -639,6 +639,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **A tooth cut open, 2026-12-18** (#240; notebooks/anatomy.md): `tooth_inside`, drawn by a new component, `Tooth`: a lower molar in its jaw, from published sizes. `decay`, 0 to 4, takes a cavity from the enamel to the pulp and past the roots, and `treat`, 0 to 4, is the root canal. The measure finds 222 of 262; 17 conditions are in no figure.
 
+**Loose crystals in the ear, 2026-12-18** (#240; notebooks/anatomy.md): `ear_crystals`, drawn by a new component, `LooseCrystals`, why the room spins when someone lies down: the posterior canal, where most positional vertigo is, beside the head. `lie`, 0 to 6, lies back and sits up; each time the crystals fall, drag the fluid and bend the jelly while the head is still. How they fall and push is worked out from published numbers, and the canal's size and standing are measured from an open micro-CT of one ear. It shares the canal's drawing with `Balance`, which is unchanged. The measure finds 225 of 264.
+
 **Known:** E2E's MCP job on main twice got no macOS runner for 15 minutes and was cancelled (not a test failure); a rerun passed each time. The census test is flaky under load (once "no explainer of yours is named…"). Callouts and Bubble don't see each other's labels (the lint warns).
 
 ## Tree

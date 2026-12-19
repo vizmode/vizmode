@@ -511,8 +511,22 @@ export const QUESTIONS: readonly Question[] = [
     "patient",
     "ear",
     "why turning over in bed makes the room spin",
-    "ear_balance",
+    "ear_crystals",
     "canal jelly crystals",
+  ),
+  q(
+    "patient",
+    "ear",
+    "why the room spins when I lie down",
+    "ear_crystals",
+    "canal jelly crystals",
+  ),
+  q(
+    "patient",
+    "ear",
+    "what the loose crystals in my ear are",
+    "ear_crystals",
+    "crystals",
   ),
   // ----- Eye
   q(

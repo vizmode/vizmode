@@ -412,7 +412,7 @@ export const MOTION_WORDS: Readonly<
       "hear hears hearing heard listen listens listening sound sounds travel travels traveling vibrate vibrates vibrating",
     ],
     [
-      "sound",
+      "uncoil",
       "uncoil uncoils uncoiled unroll unrolled note notes pitch high low",
     ],
   ],
@@ -429,6 +429,12 @@ export const MOTION_WORDS: Readonly<
       "balance balances balancing turn turns turning turned spin spins spinning spun rotate rotates rotating rotation",
     ],
     ["spin", "stop stops stopping stopped dizzy dizziness vertigo"],
+  ],
+  LooseCrystals: [
+    [
+      "lie",
+      "lie lies lying lay roll rolls rolling spin spins spinning sit sits sitting dizzy dizziness vertigo",
+    ],
   ],
   GasExchange: [
     [
@@ -562,6 +568,7 @@ export const SPECIES_MOTIONS: Readonly<
   dungeness_crab: ["Crustacean", 0, 1, 4],
   e_coli: ["Cell", 1, 4],
   ear_balance: ["Balance", 0, 1],
+  ear_crystals: ["LooseCrystals", 0],
   ear_inside: ["Ear", 0, 1],
   eastern_box_turtle: ["Chelonian", 0, 1, 2],
   eastern_gray_squirrel: ["Quadruped", 0, 1, 4, 6, 7, 8],

@@ -613,6 +613,9 @@ export const SPECIES_WITHIN: Readonly<
     fixedFinger: ["claw"],
     movableFinger: ["claw"],
   },
+  ear_crystals: {
+    canal: ["head"],
+  },
   ear_inside: {
     fluid: ["anteriorCanal", "lateralCanal", "posteriorCanal"],
   },

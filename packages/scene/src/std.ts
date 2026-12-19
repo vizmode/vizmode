@@ -149,6 +149,7 @@ import { Feather } from "./feather.ts";
 import { GasExchange } from "./gas-exchange.ts";
 import { Balance } from "./balance.ts";
 import { Ear } from "./ear.ts";
+import { LooseCrystals } from "./ear-crystals.ts";
 import { Tooth } from "./tooth.ts";
 import { Gill } from "./gill.ts";
 import { Virus } from "./virus.ts";
@@ -5078,6 +5079,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["GasExchange", GasExchange],
   ["Ear", Ear],
   ["Balance", Balance],
+  ["LooseCrystals", LooseCrystals],
   ["Tooth", Tooth],
   ["Virus", Virus],
   ["Fungus", Fungus],

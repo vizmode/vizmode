@@ -246,6 +246,7 @@ export const CONDITIONS: readonly Condition[] = [
       "MONDO:8000018",
       ["benign paroxysmal positional vertigo", "BPPV"],
       "Semicircular canal",
+      "Semicircular duct",
     ),
   ),
   c("MONDO:0005365", ["hearing loss", "deafness"], "Ear"),

@@ -600,7 +600,7 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
         "hear hears hearing heard listen listens listening sound sounds travel travels traveling vibrate vibrates vibrating",
     },
     {
-      set: { sound: 6, uncoil: 1 },
+      set: { uncoil: 1, sound: 6 },
       words:
         "uncoil uncoils uncoiled unroll unrolled note notes pitch high low",
     },
@@ -625,6 +625,13 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     {
       set: { spin: 3 },
       words: "stop stops stopping stopped dizzy dizziness vertigo",
+    },
+  ],
+  LooseCrystals: [
+    {
+      set: { lie: 2 },
+      words:
+        "lie lies lying lay roll rolls rolling spin spins spinning sit sits sitting dizzy dizziness vertigo",
     },
   ],
   GasExchange: [

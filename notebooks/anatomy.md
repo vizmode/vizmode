@@ -2358,7 +2358,7 @@ The definition of five names no such structure, and their sites are marked as ou
 
 **Not to scale, and said in the guide:** how far the fluid and the jelly go. In life the jelly moves at most some 6 thousandths of a millimeter (Zhang). The two are drawn in proportion to each other.
 
-**What it doesn't show:** the other two canals of the ear, and the other ear; the bony canal round the tube; what feels tilt; and the loose crystals that make a room spin when someone rolls over in bed, so that question is counted as drawn without a part it needs.
+**What it doesn't show:** the other two canals of the ear, and the other ear; the bony canal round the tube; what feels tilt; and the loose crystals that make a room spin when someone rolls over in bed, so that question is counted as drawn without a part it needs. (Since drawn, in `ear_crystals`: "loose crystals in the ear", below.)
 
 The tests check the sizes, the lag at each count and how it dies away, that the jelly goes the way the fluid pushes it and as far as it should, that the nerve's signals follow, and that nothing leaves the box as the head goes round.
 
@@ -2410,3 +2410,41 @@ Two more that MedlinePlus names, and that need no new figure either, are filed: 
 **Still in no figure, 17.** The tonsils, the thyroid, the parotid and the maxillary sinuses have open sources, not downloaded. The rest have none, or would be drawn from measurements as the ear and this tooth are.
 
 **The measure** finds 222 of 262 open questions first, from 217 of 257. "What a root canal is" is found at last, and of five written for the drawing four are. The fifth, what a tooth abscess is, finds `teeth_lower`, with `tooth_inside` fourth: the condition is filed at the tooth, and every part of that figure is one. "Cavities" and "toothache", asked as one word, find it first too. Cavities are now filed at the enamel and the dentin as well, and toothache and the abscess at the pulp. Those sites are ours, by MedlinePlus's account of each, and are marked so. Naming the figure for the conditions as well moved no answer its way and lost one, so it isn't. Its kind was "tooth" at first, and a kind's word counts as the figure's own name. The blind set's score fell by one with the drawing, and that score, read alone with the file unopened, was what led to the kind: changing one thing at a time until the score came back. The kind is now "molar", which is all the figure is, and the score is back. The change is right on its merits, but the blind set steered it, so that set is a little less blind than it was; its bone is named for what it is too, the bone round the roots, not the jaw. Two older questions, the names of the teeth and which are the wisdom teeth, had gone to this drawing while one of its names was "tooth". It draws one molar's inside, its names now say so, and both find `teeth` again.
+
+## 2026-12-18: loose crystals in the ear (#240)
+
+"Why turning over in bed makes the room spin" was counted as drawn without a part it needs. `ear_crystals`, by a new component, `LooseCrystals`, has it: the crystals.
+
+**Which canal.** The first plan was a roll over in bed in `ear_balance`, since lying down, a roll turns the head in the plane that figure draws. But that is the lateral canal, and 80 to 95 percent of cases are in the posterior one, which lying down sets off. Seen from the right, with the head turned halfway toward us, the posterior canal lies flat on the page, and it is the canal `Balance` draws turned about half round. So it is drawn from the same code (`openCanal` in `balance.ts`), at its own size, and `ear_balance` is unchanged to the byte.
+
+| `lie` | what happens |
+| --- | --- |
+| 0 | sitting: the crystals rest at the canal's lowest place, beside the jelly |
+| 1 | the head has lain back, and they are left high on one side |
+| 2 | the head is still, they fall, and the jelly bends: the room spins |
+| 3 | they are at rest, and the jelly stands up |
+| 4, 5, 6 | sitting up, and the same the other way |
+
+**The motion is worked out, not posed.** Down stays down as the head lies back. The crystals fall round the canal as steeply as it stands where they are, and push the fluid as hard; the jelly bends by that push and by the head's own turn, and springs back. The spinning comes out where it should: the turn's own bend is over as the head stops, and the fall's is greatest some 9 seconds later.
+
+| what | drawn | source |
+| --- | --- | --- |
+| the canal's size | its middle line a circle 3.4 mm round | Wimmer and others 2019: micro-CT of one right ear, CC BY 4.0 |
+| where the crystals rest, sitting | 30 degrees round from the jelly | the same ear: with the lateral canal level, its lowest place is 31 degrees round from the middle of the ampulla |
+| how fast a crystal falls | 0.2 mm a second | Squires and others 2003, arXiv, for one of average size |
+| how hard it pushes | as a turn of 2 degrees a second | the same |
+| how many | 20 | the same: what would account for an attack as strong as those measured |
+| where they rest, and which way they fall | beside the jelly; away from it | Michael and others 2016, *Frontiers in Neurology* |
+| which way speeds this canal's nerve | away from the vestibule | Wikipedia, "Semicircular canals" |
+
+**Judged:** how fast the head lies back, 90 degrees in 4 seconds; the head; that the loop is two thirds of a circle, as `Balance` draws it, where in the scan it is three quarters from the ampulla to the common crus; that sitting upright, which tips the lateral canal 30 degrees, is drawn as if it were level; and the jelly and the tube's width, which were measured in the lateral canal and are drawn the same here.
+
+**Where it and life differ.** At that speed the jelly is bent most some 9 seconds after the head stops, and stands again within a minute, as most attacks do. Larger crystals, or a clump, fall faster, and a push too weak to feel is not felt. The crystals are drawn nearly twenty times too large.
+
+**What it doesn't show:** the organ the crystals come from, the other canals, and the treatment, a series of head positions that lets them fall back out.
+
+Positional vertigo is now filed at the duct as well as the canal, since the duct is what these two figures draw. In passing, the ear's `uncoil` was filed in the search as `sound`, and is now under its own name.
+
+**The scan.** The size and the standing come from one right ear's micro-CT, from an open set of 23 (Wimmer and others 2019). Its three canals were found by where their middle lines run: each lies in a plane, the three at right angles within 4 degrees, and the posterior canal is the one that shares the common crus with another and whose ampulla is not beside the lateral canal's. The download and all taken from it were deleted once measured; nothing of the data is in the repository.
+
+**The measure** finds 225 of 264 open questions first, from 222 of 262. "Why turning over in bed makes the room spin", counted as drawn without a part it needs since the balance drawing, is found, and so are both questions written for this drawing before it was drawn. No other question's first answer changed; this drawing comes second, after `ear_balance`, for the questions about the canals and turning.

@@ -3604,6 +3604,35 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "CC BY; facts only, nothing of it is copied",
     note: "the sizes of a lower first molar's crown and roots",
   },
+  squires_crystals: {
+    id: "squires_crystals",
+    title:
+      "A mathematical model for top-shelf vertigo: the role of sedimenting otoconia in BPPV",
+    by: "T. M. Squires and others, arXiv, 2003",
+    url: "https://arxiv.org/abs/physics/0305100",
+    license:
+      "arXiv's license to distribute; facts only, nothing of it is copied",
+    note: "how big the loose crystals are, how fast they fall, and how hard they push",
+  },
+  michael_maneuver: {
+    id: "michael_maneuver",
+    title:
+      "An Abbreviated Diagnostic Maneuver for Posterior Benign Positional Paroxysmal Vertigo",
+    by: "P. Michael and others, Frontiers in Neurology, 2016",
+    url: "https://www.frontiersin.org/journals/neurology/articles/10.3389/fneur.2016.00115/full",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "how the posterior canal stands, where the crystals rest, and which way they fall",
+  },
+  wimmer_labyrinth: {
+    id: "wimmer_labyrinth",
+    title:
+      "Human Bony Labyrinth: Co-Registered CT and micro-CT Images, Surface Models and Anatomical Landmarks",
+    by: "W. Wimmer and others, Zenodo, 2019",
+    url: "https://zenodo.org/records/3355272",
+    license:
+      "CC BY 4.0; measured from one ear's scan, and none of the data is copied",
+    note: "how large the posterior canal is and how it stands, in one right ear",
+  },
   unmc_otology: {
     id: "unmc_otology",
     title: "Otology: normal anatomy",

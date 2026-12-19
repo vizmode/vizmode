@@ -1,0 +1,82 @@
+{
+  "name": "ear_crystals",
+  "title": "Why the room spins when you lie down: crystals loose in a semicircular canal",
+  "plan": "LooseCrystals",
+  "build": {},
+  "notes": [
+    "Composed from published measurements, not drawn from a scan: the shapes are schematic",
+    "The right ear's posterior canal, where crystals most often get loose, with the head turned halfway toward us so that it lies flat on the page; they can get into the others too",
+    "The crystals are drawn nearly twenty times too large, and the jelly's bend hundreds of times",
+    "The canal is drawn as the inner tube that holds the fluid; the bony canal round it isn't drawn, and nor is the organ the crystals came from",
+    "The canal's size and how it stands are measured from one right ear's micro-CT scan",
+    "Its jelly and its width are the lateral canal's, the one they were measured in"
+  ],
+  "terms": {
+    "common": [
+      "loose ear crystals",
+      "ear crystals",
+      "otoconia",
+      "canaliths",
+      "vertigo"
+    ],
+    "uberon": ["UBERON:0001840"]
+  },
+  "sources": [
+    "squires_crystals",
+    "michael_maneuver",
+    "wimmer_labyrinth",
+    "zhang_canals",
+    "rey_martinez_duct",
+    "curthoys_cupula",
+    "wikipedia"
+  ],
+  "cites": [
+    {
+      "source": "squires_crystals",
+      "url": "https://arxiv.org/abs/physics/0305100",
+      "facts": "an average crystal has a radius of 7.5 thousandths of a millimeter and falls at about 0.2 millimeters a second; one bends the jelly about as a turn of 2 degrees a second does; about 20 account for a real attack"
+    },
+    {
+      "source": "michael_maneuver",
+      "url": "https://www.frontiersin.org/journals/neurology/articles/10.3389/fneur.2016.00115/full",
+      "facts": "the posterior canal is 80 to 95 percent of cases; turning the head 45 degrees to the right lays the right one in the plane the body lies back in; sitting, the crystals rest near the jelly, and lying back they fall away from it and bend it away from the vestibule; lying down and rolling over set it off, for less than a minute"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Semicircular_canals",
+      "facts": "the posterior canal 18 to 22 millimeters long; the lateral canal about 30 degrees from the horizontal; its nerve is excited by fluid flowing away from the jelly's swelling"
+    },
+    {
+      "source": "wimmer_labyrinth",
+      "url": "https://zenodo.org/records/3355272",
+      "facts": "in one right ear's micro-CT: the posterior canal's middle line a circle 3.4 millimeters round, to within a quarter of a millimeter all round; the three canals at right angles to each other within 4 degrees; with the lateral canal level, the posterior canal's lowest place 31 degrees round from the middle of its ampulla"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Benign_paroxysmal_positional_vertigo",
+      "facts": "the crystals come loose from the utricle; looking up and rolling over in bed set it off too; a series of head positions moves them back out"
+    },
+    {
+      "source": "zhang_canals",
+      "url": "https://www.frontiersin.org/journals/bioengineering-and-biotechnology/articles/10.3389/fbioe.2024.1322008/full",
+      "facts": "the horizontal canal's swelling 1.32 millimeters across, the jelly 0.4 thick and the crest 0.2 high; the jelly bends most at its middle, by no more than 6 micrometers; at a steady speed it goes back to rest"
+    },
+    {
+      "source": "rey_martinez_duct",
+      "url": "https://www.frontiersin.org/journals/neurology/articles/10.3389/fneur.2020.00289/full",
+      "facts": "the horizontal duct 0.45 millimeters wide, in a scanned bone"
+    },
+    {
+      "source": "curthoys_cupula",
+      "url": "https://www.frontiersin.org/journals/neurology/articles/10.3389/fneur.2025.1533842/full",
+      "facts": "the jelly springs back with a time constant of about 4 seconds; the eyes' jerking, about 15 to 30"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by LooseCrystals at story size, at each count and between, in both themes, with every part labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

@@ -464,10 +464,10 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "ear",
-    when: "how we hear: inside an ear, the canal, the eardrum, the three small bones, the semicircular canals and the cochlea; a sound going in, what each part does, and where high and low notes are heard along the cochlea; why ears pop; how we keep our balance: a semicircular canal as the head turns, and why spinning makes you dizzy",
+    when: "how we hear: inside an ear, the canal, the eardrum, the three small bones, the semicircular canals and the cochlea; a sound going in, what each part does, and where high and low notes are heard along the cochlea; why ears pop; how we keep our balance: a semicircular canal as the head turns, and why spinning makes you dizzy; loose ear crystals, and why the room spins when you lie down or roll over in bed",
     holds: "inside the ear, how we hear, and how we feel the head turn",
-    sections: ["EAR", "BALANCE"],
-    components: ["Ear", "Balance"],
+    sections: ["EAR", "BALANCE", "CRYSTALS"],
+    components: ["Ear", "Balance", "LooseCrystals"],
   },
   {
     name: "tooth",
@@ -1603,6 +1603,7 @@ PITFALLS
       "GasExchange",
       "Ear",
       "Balance",
+      "LooseCrystals",
       "Tooth",
       "Plant",
       "Fungus",
@@ -1988,8 +1989,17 @@ Balance draws how the ear feels the head turn: the right ear's level semicircula
   {"animate": "s", "from": 0, "to": 1, "over": "line", "ease": "linear"}
 Between 1 and 2 the head goes round nearly twice, so give it a whole line. "markedDrop" is one drop of the fluid, with a mark on the bone where it began: the gap between them is the lag, and the thing to point at.
 Say what is missed. It feels a change of speed, not speed: at 2 the head is turning as fast as ever, and this canal says nothing. That is why spinning makes you dizzy after you stop: at 3 the jelly says you are turning the other way, and you aren't. The dizziness lasts longer than the jelly's bend, since the brain holds on to it. The nerve always fires ("signals"): faster when the fluid pushes toward the vestibule, the wide part, slower when it pushes away. Turning right speeds the right ear's and slows the left's, so the brain compares the two.
-It is one canal of three on each side, at right angles, so that every turn bends one; "ear_inside" shows all three. It doesn't show what feels tilt and straight-line motion, two other organs with crystals on them, so don't say this does; nor loose crystals in a canal, the common cause of a room that spins when you roll over in bed. How far things move is drawn hundreds of times too large.
+It is one canal of three on each side, at right angles, so that every turn bends one; "ear_inside" shows all three. It doesn't show what feels tilt and straight-line motion, two other organs with crystals on them, so don't say this does. Crystals that come loose from there and get into a canal are LooseCrystals' (below). How far things move is drawn hundreds of times too large.
 Parts: "b.canal", "b.fluid", "b.jelly", "b.hairs", "b.hairCells", "b.nerve", "b.signals", "b.markedDrop", "b.bone", "b.head", "b.scaleBar" ("scaleBar": false leaves it out); while it turns "b.turning". Anchors "bend", "duct", "noseTip".
+
+CRYSTALS
+LooseCrystals draws why the room can spin when you lie down (benign positional vertigo): the right ear's posterior canal, opened up, beside the head it is in, both from the right. "lie" counts lying down and sitting up, at rest on whole numbers: 0 sitting, the loose crystals at the canal's lowest place, beside the jelly; 1 the head has lain back, which leaves them high on one side; 2 the head is still, and they fall, drag the fluid and bend the jelly: the room spins; 3 they lie at the lowest place again, and it is over; 4 sitting up; 5 they fall back and bend it the other way; 6 at rest.
+  {"add": {"id": "c", "use": "LooseCrystals", "props": {"asset": "ear_crystals", "lie": {"$": "l"}}}}
+  {"animate": "l", "from": 0, "to": 1, "over": "line", "ease": "linear"}
+Say what is missed. The head is still while the room spins: the jelly can't tell a fluid pushed by crystals from a fluid left behind by a turn. It starts a moment after lying down, since they take time to fall, and stops by itself when they land. Down is down the page: watch the crystals, and not the canal. They aren't foreign: they belong on an organ in the vestibule that feels tilt, which isn't drawn, and some came loose.
+Say which canal it is. This is the posterior one, where 80 to 95 in 100 cases are; the head is turned halfway toward us, which lays it flat on the page. Rolling over in bed and looking up set it off as lying down does. The same can happen in the level canal, mostly on rolling over. It is treated by turning the head through a few positions, so that the crystals fall back out; a clinician does it or teaches it. A room that spins has other causes too, so don't diagnose.
+In life 0 to 1 takes 4 seconds here, 1 to 2 ten, and the rest most of a minute, as long as most attacks are felt. The crystals are drawn nearly twenty times too large.
+Parts: "c.crystals", "c.canal", "c.fluid", "c.jelly", "c.hairs", "c.hairCells", "c.nerve", "c.signals", "c.bone", "c.head", "c.scaleBar" ("scaleBar": false leaves it out); lying "c.pillow"; as it goes "c.turning". Anchors "bend", "noseTip".
 
 ENZYMES
 Enzyme draws one enzyme and what it works on: lactase, which cuts lactose, the sugar in milk, into two smaller sugars, using a water. "react" goes through three sugars, three steps to each, at rest on whole numbers: 0 a lactose on its way, 1 in the pocket (the active site), the enzyme closed round it, 2 cut, 3 the two sugars let go and the enzyme as it was, then the next, to 9.

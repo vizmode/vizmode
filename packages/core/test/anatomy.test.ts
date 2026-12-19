@@ -109,9 +109,9 @@ void suite("what people ask of the anatomy figures", () => {
   // in the notebook's table.
   void test("answers them as the notebook's table says", async () => {
     assert.deepEqual(await table(QUESTIONS), {
-      found: 222,
+      found: 225,
       "other first": 27,
-      "no part": 8,
+      "no part": 7,
       "not drawn": 5,
     });
     assert.deepEqual(await table(HELD_OUT), {

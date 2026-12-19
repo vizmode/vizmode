@@ -614,6 +614,10 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     neck: "the tooth's neck, at the gum",
     outside: "the crown's outside",
   },
+  LooseCrystals: {
+    bend: "the middle of the jelly",
+    noseTip: "the tip of the nose",
+  },
   Balance: {
     bend: "the middle of the jelly",
     duct: "the canal, across from the jelly",
@@ -719,6 +723,7 @@ const VIEWS: Readonly<
   GasExchange: ["section"],
   Ear: ["section"],
   Balance: ["section"],
+  LooseCrystals: ["section"],
   Tooth: ["section"],
   Virus: ["section"],
   Fungus: (build) =>
