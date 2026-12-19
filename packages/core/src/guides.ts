@@ -456,11 +456,10 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "membranes",
-    when: "a cell's membrane up close, its two layers of lipids and the proteins in them, and what crosses: oxygen by diffusion, water by osmosis, ions through a channel, glucose on a carrier, and the sodium-potassium pump spending ATP; how oxygen gets from the air into the blood in a lung's alveolus, carbon dioxide out, and why blood turns red; an enzyme and its substrate, the fit, the cut, and what heat and an inhibitor do",
-    holds:
-      "what crosses a cell's membrane; how oxygen gets from the air into the blood; how an enzyme works",
-    sections: ["MEMBRANES", "GAS EXCHANGE", "ENZYMES"],
-    components: ["Membrane", "GasExchange", "Enzyme"],
+    when: "a cell's membrane up close, its two layers of lipids and the proteins in them, and what crosses: oxygen by diffusion, water by osmosis, ions through a channel, glucose on a carrier, and the sodium-potassium pump spending ATP; how oxygen gets from the air into the blood in a lung's alveolus, carbon dioxide out, and why blood turns red; an enzyme and its substrate, the fit, the cut, and what heat and an inhibitor do; how insulin lets sugar into a cell, its receptor and carriers, and what goes wrong in type 1 and type 2 diabetes",
+    holds: "membranes, gas exchange, enzymes, insulin",
+    sections: ["MEMBRANES", "GAS EXCHANGE", "ENZYMES", "INSULIN"],
+    components: ["Membrane", "GasExchange", "Enzyme", "InsulinUptake"],
   },
   {
     name: "ear",
@@ -1596,6 +1595,7 @@ PITFALLS
       "Plasmodium",
       "Enzyme",
       "Clot",
+      "InsulinUptake",
       "Photosynthesis",
       "Respiration",
       "Virus",
@@ -2028,6 +2028,15 @@ Tooth draws a lower first molar cut open in its jaw. Two counts move it, each at
 Say what is missed. Enamel has no nerves, so a cavity in it is not felt; that is why a dentist looks for them. It is made by acid, from what bacteria make of sugar, and before there is a hole it can heal. A hole can't: it is filled. The pulp is alive, shut in hard walls, so when it swells it has nowhere to go, and it hurts; when it dies the pain may stop, and the infection doesn't. A root canal takes out the pulp and leaves the tooth, which feels nothing of its own after, and is fed from round its roots. It is "treat" from 1 to 4, not the canal in the root.
 The years between two counts aren't shown: decay is slow, and no two go alike. The sizes are measured, by the bar; the shapes are composed, from no scan, and the canals are drawn wider than they are. Nothing here is advice for anyone's tooth.
 Parts: "t.enamel", "t.dentin", "t.pulp", "t.cementum", "t.ligament", "t.gum", "t.bone", "t.nerve", "t.bloodVessels", "t.scaleBar" ("scaleBar": false leaves it out); with a cavity "t.decay", "t.abscess"; treated "t.opening", "t.cleanCanals", "t.filling", "t.plug", "t.crown". Anchors "groove", "chamber", "rootTip", "neck", "outside".
+
+INSULIN
+InsulinUptake draws how insulin lets sugar into a muscle or fat cell, its membrane cut through to Membrane's scale, with Membrane's carrier and glucose. "uptake" goes through it, at rest on whole numbers: 0 no insulin, the carriers inside the cell in two vesicles, the glucose outside; 1 insulin on its receptor, and word of it sent in; 2 the vesicles opened into the membrane, their carriers in it; 3 glucose in through them and stored; 4 the insulin gone, the carriers still there; 5 the carriers taken back in.
+  {"add": {"id": "ins", "use": "InsulinUptake", "props": {"asset": "insulin_uptake", "uptake": {"$": "u"}}}}
+  {"animate": "u", "from": 0, "to": 1, "at": "binds", "over": "line"}
+Take it a step a line. Then say what people get wrong. Insulin doesn't carry the sugar: it never goes into the cell, and the carriers do, as Membrane's carrier does. It isn't a key turning a lock that the sugar goes through: it is a signal, and the cell answers by bringing up carriers it keeps inside. Nor is either kind of diabetes plainly caused by eating sugar.
+"diabetes" names what is missing. "type1": no insulin comes, because the body's own defenses have killed the cells that make it; the carriers stay inside and the sugar outside, however far "uptake" goes. It is about 1 in 10 cases, and treated with insulin. "type2": insulin comes, but the cell answers it weakly, so fewer carriers come up and less sugar gets in. It is most cases, and goes with genes, weight and too little exercise; sweet drinks raise the risk with the weight they add, among much else. Exercise brings the carriers up in muscle by another way, which still works in type 2. Compare them with two nodes side by side on one param.
+Scale: the membrane, receptor and carriers are to one scale, and the glucose is drawn 2.5 times its size, to be seen; the vesicles are drawn few and near, and a cell has many. The signal inside is drawn as a few dots: it is a chain of proteins, each turning on the next. The sugar is drawn as stored as soon as it is in; it is made into glycogen, and used.
+Parts: "ins.receptor", "ins.carrier", "ins.glucose", "ins.glycogen", "ins.membrane", "ins.cytoplasm", "ins.extracellularFluid"; while they are there "ins.insulin", "ins.phosphates", "ins.signal", "ins.vesicles".
 
 GENES
 DNA's letters make a protein in two steps: a gene is read into RNA, and a ribosome reads the RNA. Dna draws the first and Ribosome the second, each from a "sequence" you can change; all else follows from its letters, so nothing can be drawn mispaired. "dna" and "ribosome" both have the start of the gene for one of hemoglobin's chains. For a twisted ladder that is no particular DNA, or one to cut, mark or turn by hand, use Helix (figures/3d).

@@ -174,7 +174,8 @@ function chain(from: Vec, way: number, n: number, seed: number): Vec[] {
     return p;
   });
 }
-const hexagon = (c: Vec, r: number, turn = 0): Vec[] =>
+/** A sugar's ring, as glucose and the sugars on lipids are drawn. */
+export const hexagon = (c: Vec, r: number, turn = 0): Vec[] =>
   Array.from({ length: 6 }, (_, i) => spoke(c, r, turn + (i * Math.PI) / 3));
 
 // ----- The proteins ---------------------------------------------------------------
@@ -331,6 +332,15 @@ const turning = (
   );
 };
 
+/**
+ * A carrier's two halves alone, in nanometers about its middle, open 1
+ * to the top and -1 to the bottom, for a drawing that puts one elsewhere.
+ */
+export function carrierHalves(open: number): Vec[][] {
+  const right = half(HALF.carrier, H, open, 0.55, 1.15);
+  return [right, flip(right).toReversed()];
+}
+
 /** Where the pump holds what it spends: ATP in its cleft, then the phosphate. */
 const DOCK: Vec = [3.75, -5.5];
 const PHOSPHATE: Vec = [2.5, -4.4];
@@ -470,7 +480,8 @@ function glycoprotein(b: MembraneBuild, x: number, shift: number): Element[] {
 
 // ----- What is in the water -----------------------------------------------------------
 
-const SIZE: Readonly<Record<Particle, number>> = {
+/** How large each is drawn, in nanometers. */
+export const SIZE: Readonly<Record<Particle, number>> = {
   sodium: 0.42,
   potassium: 0.46,
   glucose: 0.56,

@@ -589,6 +589,12 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     blood: "the middle of the blood",
     gap: "the middle of where the wall is cut",
   },
+  InsulinUptake: {
+    receptor: "the insulin receptor",
+    vesicles: "the first vesicle of carriers",
+    extracellularFluid: "the tissue fluid outside, among the glucose",
+    cytoplasm: "the cell's inside, clear of all else",
+  },
   Enzyme: {
     pocket: "the middle of its pocket",
   },
@@ -721,6 +727,7 @@ const VIEWS: Readonly<
   Plasmodium: ["section"],
   Photosynthesis: ["section"],
   Enzyme: ["side"],
+  InsulinUptake: ["section"],
   Clot: ["section"],
   Respiration: ["section"],
   Feather: ["lateral"],

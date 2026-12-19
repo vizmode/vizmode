@@ -38,7 +38,7 @@ import {
 } from "./membrane-types.ts";
 import { drawnKeys } from "./unseen.ts";
 
-const PALETTE: MembraneColors = {
+export const PALETTE: MembraneColors = {
   heads: "#c8784f",
   tails: "#d9a441",
   cholesterol: "#8a6a2c",

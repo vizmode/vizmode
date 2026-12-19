@@ -240,6 +240,7 @@ void suite("species", () => {
             "KillerTCell",
             "Plasmodium",
             "Enzyme",
+            "InsulinUptake",
             "Clot",
             "Photosynthesis",
             "Respiration",

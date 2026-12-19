@@ -3606,19 +3606,19 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 624 things a child (214), a school student (240), a biology student (115), a farmer (35) and a pet or plant owner (20) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 631 things a child (216), a school student (243), a biology student (117), a farmer (35) and a pet or plant owner (20) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 99 | 548 |
-| found, but not first | 28 | 34 |
+| found first, with every part and motion | 99 | 554 |
+| found, but not first | 28 | 35 |
 | drawn, but not found | 23 | 13 |
 | drawn, but without a part or a motion asked of it | 67 | 16 |
-| not drawn | 407 | 13 |
+| not drawn | 414 | 13 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 548.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 554.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
@@ -5714,3 +5714,35 @@ _Judged, with no source read:_ how many platelets make the plug, where each sits
 - _A label pointed at a red cell hidden under the plug._ It points at one held below in the gap.
 
 **Measured.** Eight questions were added before it was drawn. All eight are found first, and no older answer moved. The blind set's counts are as they were. Among the anatomy's questions, "what a blood clot in the leg is" found the clot first and the leg's veins second, until a region asked counted as a place (notebooks/anatomy.md, "a region asked is a place"). It now finds the leg's veins first, the leg's arteries second and the clot third. A story about a clot in a deep vein wants both: the leg's veins for where, and `blood_clot` with `wall: "unbroken"` for what.
+
+## 2026-12-18: how insulin lets sugar in (#240 step 7)
+
+`InsulinUptake` draws a stretch of a muscle or fat cell's membrane, cut through, with the blood above and the cell below. `uptake`, 0 to 5: no insulin, the cell's glucose carriers held inside in two vesicles; insulin on its receptor, which puts phosphates on itself and sends word in; the vesicles opened into the membrane, their carriers in it; glucose in through them and stored; the insulin gone, the carriers still there; the carriers taken back in.
+
+**Built on Membrane.** It is drawn to Membrane's scale in nanometers, and its carrier is Membrane's, the same two halves turning about the middle, now exported (`carrierHalves`) so that one drawing can put it where the other's vesicles are. The glucose is Membrane's ring and colors. Its vesicles are 50 nanometers across, its receptor 20 or so tall.
+
+**What people get wrong,** and what is drawn against it.
+
+- _Insulin carries the sugar in._ It never goes in: a test holds that it stays above the membrane at every count, and the sugar comes through the carriers.
+- _Insulin unlocks a door._ It is a signal: the cell answers by bringing up carriers it keeps inside, and takes them back after.
+- _Diabetes comes from eating sugar._ The guide says what each type is missing instead: `type1`, no insulin, as the body has killed the cells that make it; `type2`, a weak answer, which goes with genes, weight and too little exercise, sweet drinks among much else. Drawn, type 1 brings no carriers up and lets nothing in; type 2 brings one vesicle of two, and less gets in.
+
+**Cited,** all Wikipedia: the hormone ("Insulin"); its receptor's chains and what it sets off ("Insulin receptor"); GLUT4 held inside until insulin comes, and exercise bringing it up by another way ("GLUT4"); that it carries by facilitated diffusion ("Glucose transporter"); the two types, their shares and causes ("Diabetes"). No OpenStax page was read.
+
+_Judged, with no source read:_ how many vesicles and carriers, and how far apart; the receptor's shape, from its two chains of each kind; the vesicles' size, from the 50 to 70 nanometers a search reported and no paper read; that a weak answer sends half as many carriers; the timing of each step.
+
+**Drawn out of scale,** and said in the guide: the glucose 2.5 times its size, to be seen beside a vesicle; the signal inside as a few dots for a chain of proteins; the lipids as a band. Glucose is drawn stored as soon as it is in, where in life it is made into glycogen or used.
+
+**No mix of its props is refused,** and only a count out of range is refused in words.
+
+**What read wrong, and the fix.**
+
+- _The glucose was a speck beside a vesicle,_ to scale. It is drawn 2.5 times its size, and the guide says so.
+- _Insulin waited beside the receptor before it had come._ It comes in from the blood as small as it is far.
+- _A vesicle's inside changed color as it opened._ It shows the water outside the cell from the first, which is what it holds.
+- _The membrane had a notch where a vesicle met it._ It is drawn as one line through each that has opened.
+- _It came first for "white blood cells"._ "Blood sugar" was among the words of its motion, and a cell's motion that says a system's word meets that system. Blood sugar is what the motion changes, not what it does, and it stays among the names the cell is found by. The fluid outside the cell, once "blood outside the cell", is named as what it is, the tissue fluid between the blood and the cell.
+
+**A weak spot.** "White blood cells" meets four cells equally, at the same score: the lymphocyte, the neutrophil, the red blood cell and the blood clot. The two white cells come first only by the order in which a tie is broken. A word that says which, as "white" does of blood cells, counts here for no more than any other word. It is left unfixed.
+
+**Measured.** Seven questions were added before it was drawn. Six are found first. "type 1 and type 2 diabetes" finds it third, after the pancreas and its ducts, and is left so: the word that would mend it is the question's own. No older answer moved, and the blind set's counts are as they were.

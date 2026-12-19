@@ -581,6 +581,17 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       words: "thrombosis thrombus block vein artery",
     },
   ],
+  InsulinUptake: [
+    {
+      set: { uptake: 3 },
+      words:
+        "insulin sugar glucose uptake absorb GLUT4 transporter carrier vesicle signal receptor",
+    },
+    {
+      set: { diabetes: "type1", uptake: 3 },
+      words: "diabetes diabetic type 1 type1 type 2 type2 resistance resistant",
+    },
+  ],
   Photosynthesis: [
     {
       set: { make: 4 },

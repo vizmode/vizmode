@@ -402,6 +402,16 @@ export const MOTION_WORDS: Readonly<
     ["hemophilia", "hemophilia hemophiliac bleeding disorder factor"],
     ['wall "unbroken"', "thrombosis thrombus block vein artery"],
   ],
+  InsulinUptake: [
+    [
+      "uptake",
+      "insulin sugar glucose uptake absorb GLUT4 transporter carrier vesicle signal receptor",
+    ],
+    [
+      'diabetes "type1"',
+      "diabetes diabetic type 1 type1 type 2 type2 resistance resistant",
+    ],
+  ],
   Photosynthesis: [
     ["make", "making forming photosynthesis photosynthesize"],
     ['view "chloroplast"', "split splitting photolysis reactions"],
@@ -639,6 +649,7 @@ export const SPECIES_MOTIONS: Readonly<
   immune_response: ["ImmuneResponse", 0, 1],
   indian_peafowl: ["Avian", 0, 1, 2, 4, 5, 6],
   influenza_a_virus: ["Virus", 0, 2],
+  insulin_uptake: ["InsulinUptake", 0, 1],
   jaguar: ["Quadruped", 0, 1, 3, 6, 7, 8],
   japanese_sea_cucumber: ["Echinoderm", 0, 2, 3, 4],
   killer_t_cell: ["KillerTCell", 0],

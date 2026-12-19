@@ -55,6 +55,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   KillerTCell: "cell",
   Plasmodium: "cell",
   Enzyme: "cell",
+  InsulinUptake: "cell",
   Clot: "cell",
   Photosynthesis: "cell",
   Respiration: "cell",
@@ -90,7 +91,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Respiration", "Enzyme", "Clot" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Respiration", "Enzyme", "Clot", "InsulinUptake" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -809,6 +810,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   KillerTCell: ["colors"],
   Plasmodium: ["colors"],
   Enzyme: ["color"],
+  InsulinUptake: ["diabetes"],
   Clot: ["wall", "hemophilia", "scaleBar"],
   Photosynthesis: ["color"],
   Respiration: ["color"],
@@ -3145,6 +3147,19 @@ export const PLAN_PARTS: Readonly<
     ["trappedCells", "trapped red cells"],
     ["scaleBar", "scale bar"],
   ],
+  InsulinUptake: [
+    ["insulin", "insulin"],
+    ["receptor", "insulin receptor"],
+    ["phosphates", "phosphates (the receptor turned on)"],
+    ["signal", "signal inside the cell"],
+    ["vesicles", "vesicles of glucose carriers"],
+    ["carrier", "glucose carrier (GLUT4)"],
+    ["glucose", "glucose"],
+    ["glycogen", "glucose stored (glycogen)"],
+    ["membrane", "cell membrane"],
+    ["cytoplasm", "cytoplasm"],
+    ["extracellularFluid", "outside the cell (tissue fluid)"],
+  ],
   Enzyme: [
     ["enzyme", "enzyme (one folded chain)"],
     ["activeSite", "active site"],
@@ -3925,6 +3940,12 @@ export const PLAN_SHOWS: Readonly<
     { clot: 3 },
     { clot: 3, hemophilia: true },
     { clot: 3, wall: "unbroken" },
+  ],
+  InsulinUptake: [
+    { uptake: 1 },
+    { uptake: 3 },
+    { uptake: 3, diabetes: "type1" },
+    { uptake: 3, diabetes: "type2" },
   ],
   Enzyme: [
     { react: 1 },
