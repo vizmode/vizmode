@@ -631,6 +631,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **How we keep our balance, 2026-12-18** (#240; notebooks/anatomy.md): `ear_balance`, drawn by a new component, `Balance`: one semicircular canal opened up, beside the head it is in. `spin`, 0 to 4, turns the head and stops it: the fluid lags and the jelly bends, both come to rest as the turn goes on, and both go the other way when it stops. The lag and the bend are worked out from the measured spring and widths. The measure finds 217 of 257.
 
+**Conditions whose place was already drawn, 2026-12-18** (#240; notebooks/anatomy.md): a hole between the atria, a patent foramen ovale, endometrial cancer and hay fever find a figure, and toothache and periodontitis are filed. 341 conditions, 18 in no figure. The measure stays at 217 of 257.
+
 **Known:** E2E's MCP job on main twice got no macOS runner for 15 minutes and was cancelled (not a test failure); a rerun passed each time. The census test is flaky under load (once "no explainer of yours is named…"). Callouts and Bubble don't see each other's labels (the lint warns).
 
 ## Tree

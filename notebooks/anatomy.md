@@ -2363,3 +2363,25 @@ The definition of five names no such structure, and their sites are marked as ou
 The tests check the sizes, the lag at each count and how it dies away, that the jelly goes the way the fluid pushes it and as far as it should, that the nerve's signals follow, and that nothing leaves the box as the head goes round.
 
 **The measure** finds 217 of 257 open questions first, from 212 of 251. Six were written for this drawing, after its first draft and before it was in the catalog, and five are found. The sixth, why turning over in bed makes the room spin, wants the crystals. No older question's first answer changed. "Semicircular canals" had gone to this drawing while its names claimed all three; it has one, and its names now say so, so that question finds `ear_inside` again.
+
+## 2026-12-18: conditions whose place was already drawn (#240)
+
+22 conditions were in no figure. Four of them were filed only at a structure no figure names, where a figure draws the larger one it is part of. Each is now filed there too, as a broken wrist is at the radius:
+
+- **an atrial septal defect** and **a patent foramen ovale**, at the two atria: the models have the wall between them as part of theirs, as `heart_chambers` says;
+- **endometrial cancer**, at the uterus's body, whose lining it is in;
+- **hay fever**, at the lower turbinates. Its definition says only "the nasal airways", so this site is marked as ours.
+
+Two more that MedlinePlus names, and that need no new figure either, are filed: **toothache**, at the tooth, and **periodontitis**, at the gum and the bone that holds the teeth. That makes 341.
+
+| asked | finds first |
+| --- | --- |
+| atrial septal defect, patent foramen ovale | `heart_chambers` |
+| endometrial cancer | `uterus_inside` |
+| hay fever | `nose_walls` |
+| toothache | `teeth_lower` |
+| periodontitis | `throat_inside`, which names the gum |
+
+**Still in no figure, 18:** tonsillitis, tonsillectomy and adenoidectomy; sinusitis; meningitis; pericarditis, pericardial effusion and cardiac tamponade; temporal arteritis; thyroid cancer, goiter, hypothyroidism, hyperthyroidism and hyperparathyroidism; mumps; Dupuytren contracture; vaginitis; and the root canal.
+
+**The measure** stays at 217 of 257 open questions, and no first answer changed.
