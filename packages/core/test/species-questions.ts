@@ -1976,6 +1976,38 @@ export const QUESTIONS: readonly Question[] = [
     "bacteriophage_t4 influenza_a_virus sars_cov_2 adenovirus hiv_1 e_coli",
   ),
   q("owner", "viruses", "rabies virus in dogs", "rabies_virus", "envelope"),
+  // What a germ infects, asked by the host and what it suffers, with two
+  // that ask for the host itself.
+  q(
+    "farmer",
+    "viruses",
+    "what makes tomato leaves mottled",
+    "tobacco_mosaic_virus",
+  ),
+  q(
+    "farmer",
+    "viruses",
+    "virus that mottles pepper leaves",
+    "tobacco_mosaic_virus",
+  ),
+  q("farmer", "viruses", "flu in pigs", "influenza_a_virus"),
+  q("owner", "viruses", "can my dog get the flu", "influenza_a_virus"),
+  q(
+    "biology",
+    "viruses",
+    "virus that infects E. coli",
+    "bacteriophage_t4 bacteriophage_lambda",
+  ),
+  q("child", "viruses", "virus bats can give to people", "rabies_virus"),
+  q("owner", "pets", "fleas on my dog", "cat_flea"),
+  q(
+    "school",
+    "microbes",
+    "parasite that mosquitoes carry",
+    "plasmodium_falciparum",
+  ),
+  q("farmer", "plants", "parts of a tomato", "tomato", "fruit leaves flower"),
+  q("farmer", "farm", "parts of a pig", "pig", "snout ear tail"),
   q("school", "viruses", "ebola virus", "ebola_virus", "envelope"),
   q(
     "farmer",

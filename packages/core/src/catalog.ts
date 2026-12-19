@@ -34,6 +34,7 @@ import type {
 import { CONDITIONS_AT, CONDITION_NAMES } from "@vizmode/scene/conditions";
 import { FMA_CLASSES, FMA_CLASS_NAMES } from "@vizmode/scene/fma-classes";
 import { GO_CLASSES } from "@vizmode/scene/go-classes";
+import { HOSTS } from "@vizmode/scene/hosts";
 import { MOTION_WORDS, SPECIES_MOTIONS } from "@vizmode/scene/species-motions";
 import { SPECIES_WITHIN } from "@vizmode/scene/species-within";
 import { TAXA, TAXON_NAMES } from "@vizmode/scene/taxa";
@@ -86,6 +87,13 @@ export interface CatalogEntry {
    * lack: "canid carnivores mammals …" for the red fox (scene's taxa.ts).
    */
   readonly kinds?: string;
+  /**
+   * What a germ lives on or in, "tobacco tomato pepper …" for the tobacco
+   * mosaic virus, and the signs of what it does there, "mottled mosaic …"
+   * (scene's hosts.ts). A host is none of its names.
+   */
+  readonly hosts?: string;
+  readonly signs?: string;
   /**
    * What its drawing can do, each motion as its component asks for it,
    * "hop", with the words it is looked for by, "hop hopping jump …"
@@ -371,6 +379,9 @@ export function entryOf(
   }
   const shares = partShares(asset);
   const kinds = taxonWords(asset);
+  const germ = HOSTS[asset.name];
+  const hosts = germ?.hosts.flatMap(wordsOf).filter((w) => w.length > 1);
+  const signs = germ?.signs?.flatMap(wordsOf);
   const motions = motionsOf(asset);
   const use = formOf(asset)?.use;
   return {
@@ -400,6 +411,8 @@ export function entryOf(
     ...(kept.length === 0 ? {} : { kept: kept.map((p) => p.key) }),
     terms: [...terms],
     ...(kinds === undefined ? {} : { kinds }),
+    ...(hosts === undefined ? {} : { hosts: [...new Set(hosts)].join(" ") }),
+    ...(signs === undefined ? {} : { signs: signs.join(" ") }),
     ...(motions === undefined ? {} : { motions }),
     ...(use === undefined ? {} : { use }),
     sources: asset.sources.map((s) => s.id),
@@ -444,6 +457,7 @@ function columns(e: CatalogEntry): Record<keyof typeof WEIGHTS, string> {
     classes: [
       ...e.parts.flatMap((p) => [p.classes ?? "", nameAndClause(p.name)[1]]),
       e.kinds ?? "",
+      e.signs ?? "",
     ]
       .filter((c) => c !== "")
       .join(" · "),
@@ -1393,6 +1407,22 @@ function onlySaysWhich(q: Query, word: string): boolean {
 }
 
 /**
+ * The words that say what a germ is, met by a question that asks about
+ * it: its name and title, the noun of each of its names, its kind, and
+ * the signs of what it does. Not a word that only says which: the tobacco
+ * mosaic virus is a "plant virus", and "tomato plant" asks for no virus.
+ */
+function germWords(e: CatalogEntry): string[] {
+  return [
+    ...wordsOf(e.name.replace(/_/g, " ")),
+    ...wordsOf(e.title),
+    ...e.terms.flatMap((t) => wordsOf(t).slice(-1)),
+    e.kind,
+    ...wordsOf(e.signs ?? ""),
+  ];
+}
+
+/**
  * How wholly a query names a species, 0 to 1, by what it is ("cow", and
  * "jellyfish" of the lion's mane jellyfish, never "lion") or by a kind it
  * is of ("monkeys"): such a question is about that animal or plant,
@@ -1801,6 +1831,10 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
   const systems = (e.systems ?? []).flatMap(wordsOf);
   const byName = namesPart(e, q);
   const conditions = conditionsMet(e, q);
+  const hosts = wordsOf(e.hosts ?? "");
+  let hostGroups = 0;
+  let germMet = false;
+  const germ = hosts.length === 0 ? [] : germWords(e);
   // One named by its kind, as the plant cell of the kind "cell", is one
   // of those, and the rest of its names say whose: no answer to "plants"
   // before a plant. Asked for by one of them whole, as the cell membrane is
@@ -1890,10 +1924,31 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
         }
       }
     }
+    if (
+      best === 0 &&
+      group.some((alt) =>
+        wordsOf(alt).every((a) => hosts.some((w) => whole(w, a))),
+      )
+    ) {
+      hostGroups += 1;
+      continue;
+    }
     if (best > 0) {
       matched += wholly ? 1 : PREFIX_MATCH;
       found += best;
+      germMet ||= group.some((alt) =>
+        wordsOf(alt).every((a) => germ.some((w) => whole(w, a))),
+      );
     }
+  }
+  // A host is none of a germ's names, and counts only where the query
+  // meets the germ by what it is too (germWords): "what makes tomato
+  // leaves mottled", and never "parts of a tomato" or "tomato plant". Then
+  // the germ is what is asked about, as a condition is.
+  const infects = hostGroups > 0 && germMet;
+  if (infects) {
+    matched += hostGroups;
+    found += WEIGHTS.classes * hostGroups;
   }
   const regions = (e.regions ?? []).flatMap(wordsOf);
   for (const place of q.places ?? []) {
@@ -1909,6 +1964,11 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
     return 0;
   }
   let score = groups === 0 ? 0 : 20 * (matched / groups) + found / groups;
+  if (infects) {
+    // As much as a condition gives the figure that draws all of where it
+    // is (below): the germ is all of what its host suffers from.
+    score += SUBJECT * 2;
+  }
   if (conditions.parts.length > 0) {
     // What is asked about is the condition, whatever else is said of it:
     // the alveolus, for "what emphysema does to the lungs", over the

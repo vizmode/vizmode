@@ -35,6 +35,7 @@ import type { Asset, AssetPin } from "@vizmode/scene/catalog";
 import { CONDITIONS_AT, CONDITION_NAMES } from "@vizmode/scene/conditions";
 import { FMA_CLASSES, FMA_CLASS_NAMES } from "@vizmode/scene/fma-classes";
 import { GO_CLASSES } from "@vizmode/scene/go-classes";
+import { HOSTS } from "@vizmode/scene/hosts";
 import {
   ASSET_NAME,
   ASSET_VERSION,
@@ -99,9 +100,10 @@ const SITE_LIMIT = 10_000;
  * (scene's species-motions.ts) and the classes of a cell's parts
  * (go-classes.ts), in the key with the rest. 10: a species' part filed
  * under the parts it is drawn within (scene's species-within.ts, in the
- * key too).
+ * key too). 11: what a germ infects, and its signs (scene's hosts.ts, in
+ * the key too).
  */
-const INDEX_FORMAT = 10;
+const INDEX_FORMAT = 11;
 
 /** The seed's current assets, as the index holds them. */
 export function seedEntries(): CatalogEntry[] {
@@ -173,6 +175,7 @@ function indexKey(seed: string, site: string | undefined): string {
   h.update(`${JSON.stringify([WAY_WORDS, WAYS])}\0`);
   h.update(`${JSON.stringify([MOTION_WORDS, SPECIES_MOTIONS])}\0`);
   h.update(`${JSON.stringify(SPECIES_WITHIN)}\0`);
+  h.update(`${JSON.stringify(HOSTS)}\0`);
   h.update(`seed\0${seed}\0site\0${site ?? ""}`);
   return h.digest("hex").slice(0, 16);
 }

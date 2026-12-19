@@ -2261,6 +2261,28 @@ void suite("the catalog", () => {
     }
   });
 
+  void test("finds a germ by what it infects only where it is asked about", async () => {
+    const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
+    const first = async (query: string): Promise<string | undefined> =>
+      (await both.search(query, { limit: 1 }))[0]?.name;
+    // A host and a sign of what the germ does to it, or its name.
+    assert.equal(
+      await first("what makes tomato leaves mottled"),
+      "tobacco_mosaic_virus",
+    );
+    assert.equal(await first("flu in pigs"), "influenza_a_virus");
+    assert.equal(await first("fleas on my dog"), "cat_flea");
+    // The host alone, or with a word that only says which germ.
+    assert.equal(await first("parts of a tomato"), "tomato");
+    assert.equal(await first("tomato plant"), "tomato");
+    assert.equal(await first("parts of a pig"), "pig");
+    const [tmv] = figures(SPECIES).filter(
+      (e) => e.name === "tobacco_mosaic_virus",
+    );
+    assert.match(tmv!.hosts ?? "", /\btomato\b/);
+    assert.doesNotMatch(tmv!.kinds ?? "", /\btomato\b/);
+  });
+
   void test("puts a still figure before one that moves something not asked about", async () => {
     const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
     const asked = await both.search("what is a cataract", { limit: 2 });
