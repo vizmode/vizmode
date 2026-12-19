@@ -383,6 +383,17 @@ export const MOTION_WORDS: Readonly<
       "electron transport chain oxidative phosphorylation chemiosmosis proton pump gradient",
     ],
   ],
+  Enzyme: [
+    [
+      "react",
+      "react reaction catalyze catalysis catalyst bind binding fit induced lock key split digest used",
+    ],
+    ["heat", "heat hot denature denatured denaturation unfold"],
+    [
+      "inhibit",
+      "inhibit inhibition inhibitors competitive noncompetitive allosteric block",
+    ],
+  ],
   Photosynthesis: [
     ["make", "making forming photosynthesis photosynthesize"],
     ['view "chloroplast"', "split splitting photolysis reactions"],
@@ -611,6 +622,7 @@ export const SPECIES_MOTIONS: Readonly<
   king_cobra: ["Serpent", 0, 1, 3, 4],
   koala: ["Marsupial", 2],
   komodo_dragon: ["Reptile", 0, 2],
+  lactase: ["Enzyme", 0, 1, 2],
   lar_gibbon: ["Primate", 0, 1, 2, 3],
   leafy_seadragon: ["Syngnathid", 0, 1, 2],
   leopard: ["Quadruped", 0, 1, 3, 6, 7, 8],

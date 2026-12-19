@@ -585,6 +585,9 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     cristae: "a crista, where the inner membrane folds in",
     wheel: "the part of ATP synthase that turns",
   },
+  Enzyme: {
+    pocket: "the middle of its pocket",
+  },
   Photosynthesis: {
     stoma: "the stoma its gases pass through",
     xylem: "the vein's xylem, which brings water",
@@ -702,6 +705,7 @@ const VIEWS: Readonly<
   KillerTCell: ["side"],
   Plasmodium: ["section"],
   Photosynthesis: ["section"],
+  Enzyme: ["side"],
   Respiration: ["section"],
   Feather: ["lateral"],
   Gill: ["section"],

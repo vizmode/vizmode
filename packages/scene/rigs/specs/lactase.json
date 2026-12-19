@@ -1,0 +1,51 @@
+{
+  "name": "lactase",
+  "title": "Enzyme and its substrate (lactase and lactose)",
+  "plan": "Enzyme",
+  "build": {},
+  "notes": [
+    "The enzyme is drawn as one chain folded round a pocket; its true shape, two parts of nearly 2,000 amino acids, is not drawn",
+    "Which atom of the water goes where is simplified, and so is the sugars' chemistry"
+  ],
+  "terms": {
+    "common": [
+      "enzyme",
+      "enzymes",
+      "substrate",
+      "lactase",
+      "lactose intolerance",
+      "milk"
+    ],
+    "go": ["GO:0000016"]
+  },
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Lactase",
+      "facts": "cuts lactose with water into glucose and galactose, on the lining of the small intestine; two glutamic acids do the cutting; works best near 37 degrees Celsius; one chain, made 1,927 amino acids long; a look-alike of the sugar competes for the site; its Gene Ontology term is GO:0000016, lactase activity"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Enzyme",
+      "facts": "the active site binds and cuts; Fischer's lock and key (1894) and Koshland's induced fit (1958); it lowers the energy a reaction needs to start and doesn't change where it ends; it isn't used up; heat unfolds it"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Enzyme_inhibitor",
+      "facts": "a competitive inhibitor takes the active site, and more substrate outcompetes it; a non-competitive one binds elsewhere, and more substrate doesn't help"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Lactose_intolerance",
+      "facts": "without enough lactase the lactose goes on to the colon, where bacteria ferment it to gas and it draws in water; lactase falls after infancy in most people, and around 65% of adults take up lactose poorly"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Enzyme through three sugars, heated, and with each inhibitor, in both themes, against the cited steps (notebooks/assets.md)"
+    }
+  ]
+}

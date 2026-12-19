@@ -456,11 +456,11 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "membranes",
-    when: "a cell's membrane up close, its two layers of lipids and the proteins in them, and what crosses: oxygen by diffusion, water by osmosis, ions through a channel, glucose on a carrier, and the sodium-potassium pump spending ATP; how oxygen gets from the air into the blood in a lung's alveolus, carbon dioxide out, and why blood turns red",
+    when: "a cell's membrane up close, its two layers of lipids and the proteins in them, and what crosses: oxygen by diffusion, water by osmosis, ions through a channel, glucose on a carrier, and the sodium-potassium pump spending ATP; how oxygen gets from the air into the blood in a lung's alveolus, carbon dioxide out, and why blood turns red; an enzyme and its substrate, the fit, the cut, and what heat and an inhibitor do",
     holds:
-      "what crosses a cell's membrane; how oxygen gets from the air into the blood",
-    sections: ["MEMBRANES", "GAS EXCHANGE"],
-    components: ["Membrane", "GasExchange"],
+      "what crosses a cell's membrane; how oxygen gets from the air into the blood; how an enzyme works",
+    sections: ["MEMBRANES", "GAS EXCHANGE", "ENZYMES"],
+    components: ["Membrane", "GasExchange", "Enzyme"],
   },
   {
     name: "ear",
@@ -1587,6 +1587,7 @@ PITFALLS
       "ImmuneResponse",
       "KillerTCell",
       "Plasmodium",
+      "Enzyme",
       "Photosynthesis",
       "Respiration",
       "Virus",
@@ -1981,6 +1982,16 @@ Between 1 and 2 the head goes round nearly twice, so give it a whole line. "mark
 Say what is missed. It feels a change of speed, not speed: at 2 the head is turning as fast as ever, and this canal says nothing. That is why spinning makes you dizzy after you stop: at 3 the jelly says you are turning the other way, and you aren't. The dizziness lasts longer than the jelly's bend, since the brain holds on to it. The nerve always fires ("signals"): faster when the fluid pushes toward the vestibule, the wide part, slower when it pushes away. Turning right speeds the right ear's and slows the left's, so the brain compares the two.
 It is one canal of three on each side, at right angles, so that every turn bends one; "ear_inside" shows all three. It doesn't show what feels tilt and straight-line motion, two other organs with crystals on them, so don't say this does; nor loose crystals in a canal, the common cause of a room that spins when you roll over in bed. How far things move is drawn hundreds of times too large.
 Parts: "b.canal", "b.fluid", "b.jelly", "b.hairs", "b.hairCells", "b.nerve", "b.signals", "b.markedDrop", "b.bone", "b.head", "b.scaleBar" ("scaleBar": false leaves it out); while it turns "b.turning". Anchors "bend", "duct", "noseTip".
+
+ENZYMES
+Enzyme draws one enzyme and what it works on: lactase, which cuts lactose, the sugar in milk, into two smaller sugars, using a water. "react" goes through three sugars, three steps to each, at rest on whole numbers: 0 a lactose on its way, 1 in the pocket (the active site), the enzyme closed round it, 2 cut, 3 the two sugars let go and the enzyme as it was, then the next, to 9.
+  {"add": {"id": "enz", "use": "Enzyme", "props": {"asset": "lactase", "react": {"$": "r"}}}}
+  {"animate": "r", "from": 0, "to": 1, "at": "fits", "over": "line"}
+Take the first sugar a step a line, then run 3 to 9 in one: the same enzyme, again and again. It is what people get wrong: an enzyme is not used up. Four more. It starts nothing that would never happen: it makes fast what would go very slowly without it. It doesn't change where the reaction ends, only how soon it gets there. It is not alive, so heat doesn't kill it: it unfolds. And it doesn't fit its sugar as a stiff lock does a key: it closes round it, which is called induced fit.
+"heat" (0 to 1) unfolds it, and the pocket is lost, though the chain isn't cut. "inhibitor" with "inhibit" (0 to 1) stops it one of two ways: "competitive" takes the pocket, so more sugar can crowd it out; "other site" binds elsewhere and pulls the pocket out of shape, so more sugar doesn't help. Either way the waiting sugar is kept out. "react" counts what has been done, so leave it where it is while the enzyme is stopped: run on, it would draw sugars cut that could not be.
+  {"animate": "h", "from": 0, "to": 1, "at": "heat", "over": "line"}
+Simplified: the chain is far shorter and its fold a made-up one round a pocket, the sugars are plain rings, and nothing is to scale. Mild heat or an inhibitor that lets go can be undone; a boiled enzyme as a rule does not come back. Without lactase the sugar goes on to the colon, where bacteria make gas of it: that is lactose intolerance, and not an allergy.
+Parts: "enz.enzyme", "enz.activeSite", "enz.catalyticSite", "enz.substrate", "enz.water", "enz.glucose", "enz.galactose" (from 2), "enz.inhibitor"; @enz.pocket.
 
 GENES
 DNA's letters make a protein in two steps: a gene is read into RNA, and a ribosome reads the RNA. Dna draws the first and Ribosome the second, each from a "sequence" you can change; all else follows from its letters, so nothing can be drawn mispaired. "dna" and "ribosome" both have the start of the gene for one of hemoglobin's chains. For a twisted ladder that is no particular DNA, or one to cut, mark or turn by hand, use Helix (figures/3d).

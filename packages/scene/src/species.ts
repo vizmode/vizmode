@@ -52,6 +52,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   ImmuneResponse: "cell",
   KillerTCell: "cell",
   Plasmodium: "cell",
+  Enzyme: "cell",
   Photosynthesis: "cell",
   Respiration: "cell",
   Virus: "virus",
@@ -84,7 +85,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear" or "Balance", "Respiration", "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "Respiration", "Enzyme" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -802,6 +803,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   ImmuneResponse: ["first", "curve", "colors"],
   KillerTCell: ["colors"],
   Plasmodium: ["colors"],
+  Enzyme: ["color"],
   Photosynthesis: ["color"],
   Respiration: ["color"],
   Feather: ["form", "color"],
@@ -3121,6 +3123,16 @@ export const PLAN_PARTS: Readonly<
     ["cytochromeC", "cytochrome c"],
     ["atpSynthase", "ATP synthase"],
   ],
+  Enzyme: [
+    ["enzyme", "enzyme (one folded chain)"],
+    ["activeSite", "active site"],
+    ["catalyticSite", "catalytic site (two acids)"],
+    ["substrate", "substrate (lactose)"],
+    ["water", "water"],
+    ["glucose", "glucose (a product)"],
+    ["galactose", "galactose (a product)"],
+    ["inhibitor", "inhibitor"],
+  ],
   Photosynthesis: [
     ["light", "light (sunlight)"],
     ["greenLight", "green light, which leaves give back"],
@@ -3830,6 +3842,13 @@ export const PLAN_SHOWS: Readonly<
     { view: "membrane" },
     { view: "membrane", respire: 2.5 },
     { view: "membrane", respire: 4 },
+  ],
+  Enzyme: [
+    { react: 1 },
+    { react: 3 },
+    { heat: 1 },
+    { inhibitor: "competitive", inhibit: 1 },
+    { inhibitor: "other site", inhibit: 1 },
   ],
   Photosynthesis: [
     { make: 2 },

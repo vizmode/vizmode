@@ -550,6 +550,22 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
         "electron transport chain oxidative phosphorylation chemiosmosis proton pump gradient",
     },
   ],
+  Enzyme: [
+    {
+      set: { react: 1.5 },
+      words:
+        "react reaction catalyze catalysis catalyst bind binding fit induced lock key split digest used",
+    },
+    {
+      set: { heat: 0.7 },
+      words: "heat hot denature denatured denaturation unfold",
+    },
+    {
+      set: { inhibit: 1, inhibitor: "competitive" },
+      words:
+        "inhibit inhibition inhibitors competitive noncompetitive allosteric block",
+    },
+  ],
   Photosynthesis: [
     {
       set: { make: 4 },

@@ -3606,19 +3606,19 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 591 things a child (204), a school student (230), a biology student (109), a farmer (30) and a pet or plant owner (18) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 598 things a child (205), a school student (233), a biology student (112), a farmer (30) and a pet or plant owner (18) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 98 | 500 |
+| found first, with every part and motion | 98 | 507 |
 | found, but not first | 27 | 40 |
 | drawn, but not found | 18 | 22 |
 | drawn, but without a part or a motion asked of it | 67 | 16 |
-| not drawn | 381 | 13 |
+| not drawn | 388 | 13 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 500.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 507.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
@@ -5550,3 +5550,32 @@ The blind set was read once for this, its second reading: 35 found first, 6 not 
 A species that does its act whenever it is drawn, as the sloth hangs, was filed under no such motion, because drawing it with the act and without gave the same picture. An act its build always has is now among its motions.
 
 **Left out.** A red deer calf's spots. A hedgehog's young and its winter sleep. The sloth on the ground, where it goes about once in eight days, and the algae that tint it. The mole turning round in its tunnel. A beaver swimming, slapping its tail, or carrying a stick. A hind with her calf, and how a stag's antlers gain points with age.
+
+## 2026-12-18: an enzyme, used and not used up (#240 step 7)
+
+`Enzyme` draws lactase and the sugar it cuts. `react`, 0 to 9, takes three lactoses through it, three steps to each. `heat` unfolds it, and an `inhibitor` stops it, in the pocket or from another site.
+
+**Why lactase.** What it does can be seen: one sugar in, two out. And it is one people ask about, for most adults make less of it than they did as infants.
+
+**What people get wrong,** and what is drawn against it.
+
+- _It is used up._ Three sugars go through one enzyme, and a test holds that it is drawn the same after each.
+- _It makes happen what never would, or more of it._ It makes fast what would go very slowly, and the reaction ends where it would have. That can't be seen in one drawing of one enzyme, so the guide says it.
+- _Heat kills it._ It is one chain, folded. Heated, the same chain comes loose, and the pocket with it. Nothing is cut.
+- _It is a stiff lock._ It closes round the sugar.
+- _Every inhibitor plugs the hole._ One does, and one binds elsewhere and pulls the pocket out of shape. So more sugar helps against the first and not the second.
+
+**Cited,** all Wikipedia: what lactase cuts, where, and by which two acids ("Lactase"); the active site, the lock and key and the induced fit, and that an enzyme isn't used up ("Enzyme"); the two kinds of inhibitor ("Enzyme inhibitor"); what becomes of lactose without it ("Lactose intolerance").
+
+_Judged, with no source read:_ the fold, which is made up round a pocket; where the second site is; and how the chain lies when loose.
+
+**No mix of its props is refused.** A refusal thrown by a drawing has nothing behind it when a beat moves two props at once: taking `inhibit` to 0 as `react` runs on would have passed through the mix it refused, and failed on the way. So each mix draws what would happen. A whole sugar is kept out of a pocket that is lost or taken, a cut one is let go, and what comes loose holds no inhibitor. `react` still counts what has been done, so the guide says to leave it where it is while the enzyme is stopped. Only a count out of range, and `inhibit` with no inhibitor named, are refused in words.
+
+**What read wrong, and the fix.**
+
+- _The second inhibitor opened a hole through the enzyme,_ as only the pocket's floor rose. It is now dented from below, inside and out, where the inhibitor binds.
+- _It was nearly the enzyme's own blue._ Both inhibitors are purple, and their shapes tell them apart.
+- _The sugar hid the acids that cut it._ It sits a little higher in the pocket.
+- _Each part had a darker rim,_ which no part here has unless an `outline` is asked for. The rims are gone.
+
+**Measured.** Seven questions were added before it was drawn. All seven are found first, and no older answer moved. The blind set's counts are as they were.
