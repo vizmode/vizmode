@@ -83,6 +83,27 @@ void suite("search", () => {
     );
   });
 
+  void test("an example's words make no word commoner: sixty more drawings move no answer", () => {
+    const drawings = Array.from(
+      { length: 60 },
+      (_, i) => `
+
+DRAWING ${String.fromCharCode(65 + (i % 26), 65 + Math.floor(i / 26))}X
+It draws a thing, and counts its steps.
+  {"add": {"id": "d", "use": "Thing", "props": {"step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 2, "over": "line"}
+`,
+    );
+    const more = theManual + drawings.join("");
+    for (const q of ["animate a param", "params", "camera zoom", "layout"]) {
+      assert.equal(
+        headings(searchGuides(q, more, STANDARD_COMPONENTS))[0],
+        headings(search(q))[0],
+        q,
+      );
+    }
+  });
+
   void test("an answer is whole sections up to its cap, the best always, and names the next", () => {
     for (const q of [
       "animate a param over a line",

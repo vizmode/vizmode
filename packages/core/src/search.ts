@@ -48,6 +48,8 @@ interface Section {
   readonly component?: string;
   readonly headingTerms: ReadonlySet<string>;
   readonly terms: ReadonlyMap<string, number>;
+  /** The words of its prose, its examples left out. */
+  readonly said: ReadonlySet<string>;
   /** How many words it has, for weighing a match in a long one less. */
   readonly length: number;
   /** For a component's reference, the guide section that teaches it. */
@@ -122,6 +124,9 @@ function terms(text: string): Map<string, number> {
   return counts;
 }
 
+/** A line of an example: indented JSON. */
+const EXAMPLE = /^ +[{["].*$/gm;
+
 function section(
   page: string,
   heading: string,
@@ -135,6 +140,7 @@ function section(
     ...(component === undefined ? {} : { component }),
     headingTerms: new Set(terms(heading).keys()),
     terms: terms(text),
+    said: new Set(terms(text.replace(EXAMPLE, "")).keys()),
     length: words(text).length,
   };
 }
@@ -270,9 +276,11 @@ function indexOf(manual: string, library: Library): Index {
     ...manualSections(manual),
     ...guides,
   ];
+  // How many sections speak of a word. Examples don't count: nearly every
+  // drawing's has an "animate" in it, and is no more about animating.
   const df = new Map<string, number>();
   for (const s of sections) {
-    for (const t of new Set([...s.terms.keys(), ...s.headingTerms])) {
+    for (const t of new Set([...s.said, ...s.headingTerms])) {
       df.set(t, (df.get(t) ?? 0) + 1);
     }
   }
