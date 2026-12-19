@@ -4213,6 +4213,14 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "the common hermit crab's color, its larger right claw and the shells it lives in",
   },
+  wikipedia_sea_otter_tools: {
+    id: "wikipedia_sea_otter_tools",
+    title: "Tool use by sea otters",
+    by: "Wikipedia contributors",
+    url: "https://en.wikipedia.org/wiki/Tool_use_by_sea_otters",
+    license: "facts cited",
+    note: "how a sea otter holds a mussel and strikes it on a stone on its chest, how many blows it takes, and the stones it chooses",
+  },
   wikipedia_hermit_crab: {
     id: "wikipedia_hermit_crab",
     title: "Hermit crab",

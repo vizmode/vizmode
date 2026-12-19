@@ -1,0 +1,42 @@
+{
+  "name": "sea_otter",
+  "title": "Sea otter",
+  "plan": "SeaOtter",
+  "build": {
+    "colors": {
+      "body": "#5f4535",
+      "head": "#b79d80",
+      "feet": "#4a352a"
+    }
+  },
+  "terms": {
+    "common": ["sea otter", "sea otters", "otter", "otters"],
+    "scientific": ["Enhydra lutris"],
+    "ncbitaxon": ["NCBITaxon:34882"]
+  },
+  "sources": ["wikipedia", "wikipedia_sea_otter_tools", "adw"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Sea_otter",
+      "facts": "deep brown with silver-gray speckles, the head, throat and chest lighter; the tail fairly short, thick and slightly flattened; the hind feet long, broadly flattened and fully webbed, the fifth digit longest; the front paws short with tough pads; long whiskers and small ears; it floats on its back at the surface and eats there; it pounds prey with both paws against a rock on its chest; a loose pouch of skin under each foreleg, the left one mostly used"
+    },
+    {
+      "source": "wikipedia_sea_otter_tools",
+      "url": "https://en.wikipedia.org/wiki/Tool_use_by_sea_otters",
+      "facts": "a mussel is held with its flat sides to the palms and its seam strikes the stone; about 35 blows to crack one, two a second; stones of about 6 to 15 cm"
+    },
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Enhydra_lutris/",
+      "facts": "males 1.2 to 1.5 m long, females 1 to 1.4 m, the tail 25 to 35 cm of it; the rock held on the chest and the prey struck against it, and often kept for many dives. Judged: its shapes, how high it lifts the mussel, and the pace"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-19",
+      "how": "drawn by SeaOtter from the side, striking, its mussel broken and at its mouth, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

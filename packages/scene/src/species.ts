@@ -133,7 +133,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -760,6 +760,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Tick: ["engorged", "colors"],
   Isopod: ["spots", "colors"],
   HermitCrab: ["colors"],
+  SeaOtter: ["colors"],
   Salamander: [
     "fin",
     "wavy",
@@ -2116,6 +2117,22 @@ export const PLAN_PARTS: Readonly<
     ["dermis", "dermis"],
     ["tweezers", "tweezers"],
     ["biteMark", "bite mark"],
+  ],
+  SeaOtter: [
+    ["head", "head"],
+    ["eye", "eye"],
+    ["nose", "nose"],
+    ["whiskers", "whiskers"],
+    ["body", "body"],
+    ["foreleg", "foreleg and paw"],
+    ["forelegFar", "far foreleg and paw"],
+    ["hindFoot", "webbed hind foot"],
+    ["hindFootFar", "far hind foot"],
+    ["tail", "tail"],
+    ["stone", "stone, its anvil"],
+    ["mussel", "mussel"],
+    ["water", "water"],
+    ["surface", "water's surface"],
   ],
   HermitCrab: [
     ["shell", "shell"],
@@ -4137,6 +4154,7 @@ export const PLAN_SHOWS: Readonly<
     { view: "bite", remove: 0.3 },
   ],
   Isopod: [{ view: "side" }, { curl: 0.5 }, { curl: 1 }],
+  SeaOtter: [{ crack: 0.72 }, { crack: 1 }],
   HermitCrab: [{ withdraw: 1 }, { change: 0 }, { change: 0.55 }, { change: 1 }],
   Marsupial: [
     { sex: "female", joey: 2, section: true },

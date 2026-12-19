@@ -654,7 +654,7 @@ void suite("the catalog", () => {
       "barn_owl",
       "peregrine_falcon",
     ]);
-    // Seventeen carnivores, more than one answer lists: each it lists is
+    // Eighteen carnivores, more than one answer lists: each it lists is
     // one.
     const carnivores = new Set([
       "brown_bear",
@@ -670,6 +670,7 @@ void suite("the catalog", () => {
       "lion",
       "polar_bear",
       "red_fox",
+      "sea_otter",
       "smilodon",
       "striped_skunk",
       "tiger",
@@ -2121,6 +2122,13 @@ void suite("the catalog", () => {
       "common_hermit_crab",
     );
     assert.deepEqual(await found("Pagurus bernhardus"), ["common_hermit_crab"]);
+    for (const query of ["sea otter", "otters", "Enhydra lutris"]) {
+      assert.equal(
+        (await both.search(query, { limit: 1 }))[0]?.name,
+        "sea_otter",
+        query,
+      );
+    }
     assert.deepEqual(await found("Armadillidium vulgare"), [
       "common_pill_woodlouse",
     ]);

@@ -190,6 +190,9 @@ export const MOTION_WORDS: Readonly<
     ["remove", "remove removes removing pull pulls pulling tweezers"],
     ['mood "questing"', "quest quests questing grab grabs"],
   ],
+  SeaOtter: [
+    ["crack", "crack cracks cracking pound pounds pounding tool tools"],
+  ],
   HermitCrab: [
     ["withdraw", "withdraw withdraws withdrawing retract retracts retreat"],
     ["change", "change changes changing swap swaps swapping"],
@@ -839,6 +842,7 @@ export const SPECIES_MOTIONS: Readonly<
   scarlet_macaw: ["Avian", 0, 1, 2, 4, 5],
   scots_pine: ["Plant", 0, 1],
   sea_lemon: ["Gastropod", 0, 2],
+  sea_otter: ["SeaOtter", 0],
   seven_spot_ladybird: ["Insect", 0, 1, 2, 3],
   sheep: ["Quadruped", 0, 1, 6, 7, 8],
   short_beaked_echidna: ["Monotreme", 0, 3, 4],

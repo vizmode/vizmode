@@ -331,10 +331,10 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "pinnipeds",
-    when: "seals, sea lions and walruses from their build, hitching along on the belly or walking on all four flippers, hauled out, lying and swimming",
-    holds: "seals, sea lions, walruses",
-    sections: ["SEALS AND SEA LIONS"],
-    components: ["Pinniped"],
+    when: "seals, sea lions and walruses from their build, hitching along on the belly or walking on all four flippers, hauled out, lying and swimming; a sea otter afloat on its back, cracking a mussel on a stone",
+    holds: "seals, sea lions, walruses, sea otters",
+    sections: ["SEALS AND SEA LIONS", "SEA OTTERS"],
+    components: ["Pinniped", "SeaOtter"],
   },
   {
     name: "seahorses",
@@ -1625,6 +1625,7 @@ PITFALLS
       "Tick",
       "Isopod",
       "HermitCrab",
+      "SeaOtter",
       "Marsupial",
       "Pinniped",
       "Syngnathid",
@@ -1909,6 +1910,14 @@ Crustacean draws a crab, a lobster or a crayfish, or a shrimp ("form") from its 
   {"add": {"id": "lobster", "use": "Crustacean", "props": {"form": "lobster", "flip": {"$": "f"}}, "place": [{"origin": [{"$": "3 - 4 * f"}, -1]}]}}
   {"animate": "f", "from": 0, "to": 2, "at": "flees", "over": "line", "ease": "linear"}
 Parts: "lobster.crusher", "lobster.cutter", "lobster.carapace", "lobster.abdomen", "lobster.tail", "lobster.antenna"; on a crab "crab.claw", "crab.movableFinger", "crab.leg2"; with "paddles": true "crab.leg4" is its swimming leg and "crab.paddle" that leg's flat end; "crab.foot" points at its first walking leg's foot, which no claw covers.
+
+SEA OTTERS
+SeaOtter draws a sea otter afloat on its back, from the side (asset sea_otter): its belly and chest up, its head bent to face them, a stone on its chest, a mussel between its forepaws, and its long webbed hind feet up at the surface.
+"crack", 0 to 1, is the whole of it: the mussel is struck on the stone six times, cracking a little more each time, breaks open at 0.72, and is at the mouth by 0.94. "water": false leaves the water out, for a scene that has its own.
+  {"add": {"id": "ott", "use": "SeaOtter", "props": {"asset": "sea_otter", "crack": {"$": "k"}}}}
+  {"animate": "k", "from": 0, "to": 1, "at": "cracks", "over": "line", "ease": "linear"}
+Say what the drawing leaves out: a mussel takes about 35 blows, two a second, not six. The stone is a tool, 6 to 15 centimeters across, which an otter may keep for many dives; it carries food, and sometimes the stone, in a loose pouch of skin under its foreleg.
+Parts: "ott.head", "ott.eye", "ott.nose", "ott.whiskers", "ott.body", "ott.foreleg", "ott.forelegFar", "ott.hindFoot", "ott.hindFootFar", "ott.tail", "ott.stone", "ott.mussel", "ott.water", "ott.surface"; and the anchors "ott.paw", "ott.belly", "ott.chest" and "ott.mouth".
 
 HERMIT CRABS
 HermitCrab draws a hermit crab in a whelk's shell, from the side (asset common_hermit_crab): its carapace, eyes on stalks, antennae, two claws, the right one larger, and two pairs of walking legs. Behind them its abdomen is soft and bare, and coils into the shell.

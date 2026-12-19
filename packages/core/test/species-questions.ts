@@ -387,6 +387,28 @@ export const QUESTIONS: readonly Question[] = [
     "hand|foreleg",
     "crack",
   ),
+  q(
+    "school",
+    "sea mammals",
+    "how do sea otters use tools",
+    "sea_otter",
+    "stone mussel",
+    "crack",
+  ),
+  q(
+    "child",
+    "sea mammals",
+    "why do sea otters float on their backs",
+    "sea_otter",
+    "body water",
+  ),
+  q(
+    "biology",
+    "sea mammals",
+    "a sea otter's hind feet and tail",
+    "sea_otter",
+    "hindFoot tail",
+  ),
 
   // ----- Birds
   q(

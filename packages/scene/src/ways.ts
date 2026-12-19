@@ -276,6 +276,7 @@ export const WAYS: Readonly<Record<string, readonly number[]>> = {
   scarlet_macaw: [16, 22, 40, 51],
   scots_pine: [4, 13, 52, 53],
   sea_lemon: [21],
+  sea_otter: [9, 20, 24, 32, 39, 45, 46, 49, 51],
   seven_spot_ladybird: [10, 13, 15, 17, 18, 19, 20, 21, 25, 29, 39, 52, 53],
   sheep: [10, 13, 15, 29, 51, 52, 53],
   short_beaked_echidna: [

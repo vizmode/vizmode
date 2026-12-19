@@ -295,6 +295,12 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       words: "quest quests questing grab grabs",
     },
   ],
+  SeaOtter: [
+    {
+      set: { crack: 1 },
+      words: "crack cracks cracking pound pounds pounding tool tools",
+    },
+  ],
   HermitCrab: [
     {
       set: { withdraw: 1 },

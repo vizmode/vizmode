@@ -3606,19 +3606,19 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 744 things a child (249), a school student (293), a biology student (146), a farmer (35) and a pet or plant owner (21) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 747 things a child (250), a school student (294), a biology student (147), a farmer (35) and a pet or plant owner (21) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 106 | 670 |
+| found first, with every part and motion | 106 | 674 |
 | found, but not first | 31 | 37 |
 | drawn, but not found | 23 | 15 |
 | drawn, but without a part or a motion asked of it | 67 | 16 |
-| not drawn | 517 | 6 |
+| not drawn | 520 | 5 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 670.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 674.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
@@ -3708,7 +3708,7 @@ Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach 
 | A bird's wing on a body with a long bony tail, teeth and clawed hands | Archaeopteryx | 1 |
 | One virus more on Virus's forms (below) | Ebola | 1 |
 | A small round body, all one piece (drawn since: "A tick", below) | tick | 1 |
-| A mammal afloat on its back, a stone on its chest | sea otter | 1 |
+| A mammal afloat on its back, a stone on its chest (drawn since: "A sea otter", below) | sea otter | 1 |
 | A flat worm's form (drawn since: "Flatworms", below) | tapeworm, planarian | 2 |
 | Jointed plates that roll up (drawn since: "A pill bug", below); a soft body in a borrowed shell (drawn since: "A hermit crab", below); a jointed body under three lobes; a coiled shell with arms; a winged reptile | pill bug, hermit crab, trilobite, ammonite, Pteranodon | 5 |
 | A pearl in an oyster's mantle (drawn since: "A pearl oyster", below); a lizard whose tail comes off (drawn since: "A lizard's tail", below) | pearl oyster; a gecko | 2 |
@@ -6322,3 +6322,26 @@ _Judged, with no source read:_
 Those figures show where, as the anatomy's questions ask, and the terms that would have put this first ("coronary thrombosis") took "what a blocked coronary artery is" from the coronary arteries. So they were taken out again. The title was written after the answers were read: it says "heart attack" and "stroke", which put it fifth for the first of these.
 
 No older answer moved from first. Of 744 species questions, 670 are found first. The anatomy's counts, 236 open and 28 blind, are as they were, and so is the blind set, which this did not move.
+
+## 2026-12-19: A sea otter cracks a shell (#240)
+
+**Why.** "Sea otter cracking a shell", asked by a child, was not drawn: nothing here lies afloat on its back with a stone on its chest. Three questions were written before it was filed in the library: by a school student ("how do sea otters use tools"), a child ("why do sea otters float on their backs") and a biology student ("a sea otter's hind feet and tail").
+
+**A plan of its own.** Quadruped stands on its feet and Pinniped lies on its belly or swims, neither with hands that hold a thing. What must be shown is one posture, the belly up, the head bent to face it, the two paws and what they hold, so `SeaOtter` (`scene/src/sea-otter.ts`) draws that, from the side, in the water.
+
+**The sea otter,** _Enhydra lutris_ (NCBITaxon:34882; Wikipedia, "Sea otter" and "Tool use by sea otters"; ADW): 1.2 to 1.5 m long for a male, its tail 25 to 35 cm of it, thick and a little flattened; deep brown with silver-gray speckles, its head, throat and chest paler; short forelegs with tough pads; hind feet long, broadly flattened and fully webbed, the fifth digit, the outer one, the longest; long whiskers; small ears. At the surface it floats on its back and eats there.
+
+**What it does.** `crack`, 0 to 1, is the whole of it. The mussel is held between both forepaws, its flat sides to the palms, and brought down on the stone with its seam to the stone, as the sources describe it. It cracks a little more at each blow, and at the sixth, at 0.72, its shell breaks open and the meat shows; by 0.94 it is at the mouth. A true one takes about 35 blows, two a second, and the guide says so, since six are drawn. `water: false` leaves the water out, for a scene that has its own.
+
+_Judged:_ the shapes; the stone at 15 cm or so, the top of the 6 to 15 cm they choose, so it is seen; how high the mussel is lifted; the pace; the pieces of shell left on its chest; and that the paler fur of its chest fades in two steps.
+
+**What people get wrong,** which the guide says: it does not bite the shell open here but strikes it on a stone it has carried up, and it can keep the stone and its food in a loose pouch of skin under each foreleg, the left one mostly. The pouch is not drawn: from the side, under the near arm, it would be a fold no one could read.
+
+**What read wrong, and the fix.**
+
+- _Its arms were long and its blows high,_ an ape's. The stone lies closer to its head, and the mussel is lifted less.
+- _The speckles fell in lines,_ the two numbers that placed them adding up to one. They are scattered now.
+- _Its arm hid the mussel at its mouth,_ so nothing showed it eating. The elbow drops toward the stone, and the open shell shows.
+- _Its whiskers were lost on the light page,_ pale on white. They are a brown that shows on both.
+
+**Measured.** All four questions about it are found first. Of 747 questions, 674 are found first and 5 ask for something not drawn. No older answer lost first place, and the blind set and the anatomy's counts are as they were.

@@ -125,6 +125,7 @@ import { Isopod } from "./isopod.ts";
 import { HermitCrab } from "./hermit.ts";
 import { Marsupial } from "./marsupial.ts";
 import { Pinniped } from "./pinniped.ts";
+import { SeaOtter } from "./sea-otter.ts";
 import { Syngnathid } from "./syngnathid.ts";
 import { Monotreme } from "./monotreme.ts";
 import { Dinosaur } from "./dinosaur.ts";
@@ -5073,6 +5074,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["HermitCrab", HermitCrab],
   ["Marsupial", Marsupial],
   ["Pinniped", Pinniped],
+  ["SeaOtter", SeaOtter],
   ["Syngnathid", Syngnathid],
   ["Monotreme", Monotreme],
   ["Dinosaur", Dinosaur],
