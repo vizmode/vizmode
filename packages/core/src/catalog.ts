@@ -828,6 +828,21 @@ const BODY_SYSTEMS: ReadonlySet<string> = new Set([
  */
 const CARRIED: ReadonlySet<string> = new Set(["blood"]);
 
+/**
+ * The body's regions, as assets are filed under them. A word for one,
+ * "leg", says where in the body, as a system's word says what of it.
+ */
+const BODY_REGIONS: ReadonlySet<string> = new Set([
+  "abdomen",
+  "back",
+  "head",
+  "lower limb",
+  "neck",
+  "pelvis",
+  "thorax",
+  "upper limb",
+]);
+
 /** The views' words that are also regions of the body. */
 const PLACE_VIEWS: ReadonlySet<string> = new Set(["back"]);
 
@@ -1899,6 +1914,13 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
       }
       continue;
     }
+    // A region's word, "leg", says where: an answer filed under no such
+    // region, and with nothing of it in its words, is of somewhere else,
+    // as one of no system asked is of another system. A close-up named
+    // by the other words, as the blood clot's, doesn't take the whole
+    // question when it puts that in the leg, where the leg's veins are.
+    // An animal is drawn whole, and has every region.
+    const region = group.some((alt) => BODY_REGIONS.has(alt));
     // The word for its kind is its name too: an amoeba is a cell.
     if (group.some((alt) => whole(e.kind, alt))) {
       best = WEIGHTS.name;
@@ -1951,6 +1973,8 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
       germMet ||= group.some((alt) =>
         wordsOf(alt).every((a) => germ.some((w) => whole(w, a))),
       );
+    } else if (region && !animal) {
+      missed += 1;
     }
   }
   // A host is none of a germ's names, and counts only where the query
