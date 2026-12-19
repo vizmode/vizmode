@@ -195,6 +195,51 @@ void suite("skin", () => {
     );
   });
 
+  // A pigment cell's arms end against the cells it hands its color to, so
+  // a leader to the tip of one names the cell beside it.
+  void test("a label to a cell with arms, or to a branching nerve, ends on its body", () => {
+    const held = {
+      melanocyte: "melanocyte/body",
+      immuneCell: "immuneCell/body",
+      nerveEndings: "nerveEndings/body",
+      hairFollicle: "hairFollicle/body",
+    };
+    for (const side of ["auto", "left", "right", "above", "below"]) {
+      const f = evaluateScene(
+        {
+          name: "t",
+          nodes: [
+            { id: "t", use: "Skin", props: {}, place: [{ center: [0, 0] }] },
+            {
+              id: "labels",
+              use: "Callouts",
+              props: {
+                labels: Object.keys(held).map((k) => ({
+                  to: `t.${k}`,
+                  text: k,
+                  side,
+                })),
+              },
+            },
+          ],
+          params: {},
+          camera: {},
+        },
+        STANDARD_COMPONENTS,
+        shaper,
+      );
+      for (const [key, body] of Object.entries(held)) {
+        const dot = boxOf(f, `${key}/dot`);
+        const [x, y] = [(dot.x0 + dot.x1) / 2, (dot.y0 + dot.y1) / 2];
+        const b = boxOf(f, body);
+        assert.ok(
+          x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1,
+          `${key}, its label ${side}: its leader ends at ${x}, ${y}`,
+        );
+      }
+    }
+  });
+
   void test("keeps the names and colors Healing and Fever give skin", () => {
     const f = draw({});
     const fill = (g: Frame, key: string) =>

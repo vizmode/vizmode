@@ -1098,6 +1098,12 @@ function drawing(b: SkinBuild): Drawing {
         : []),
     ],
     anchors: {
+      // Where a label to a cell with arms ends, on its body, not the tip of
+      // an arm against the next cell; and to what else reaches far.
+      melanocyte: pigment,
+      immuneCell: SENTRY,
+      nerveEndings: at(2.0, 0.21),
+      hairFollicle: at(1.2, 1.4),
       pore: at(SWEAT.x + 0.02, 0),
       hairBulb: at(bulbX, bulbDown + 0.06),
       freeEndings: at(2.06, 0.1),
