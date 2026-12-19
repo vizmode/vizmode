@@ -1159,6 +1159,13 @@ export const SPECIES_WITHIN: Readonly<
     triads: ["sarcoplasmicReticulum"],
     zDiscs: ["myofibrils"],
   },
+  muscle_repair: {
+    nuclei: ["satelliteCells"],
+    thickFilaments: ["sarcomeres"],
+    thinFilaments: ["sarcomeres"],
+    titin: ["sarcomeres"],
+    zDiscs: ["sarcomeres"],
+  },
   mute_swan: {
     beak: ["head"],
     eye: ["head"],

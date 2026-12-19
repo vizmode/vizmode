@@ -651,6 +651,13 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
   Healing: [
     { set: { heal: 5 }, words: "heal heals healing scar scars scarring" },
   ],
+  MuscleRepair: [
+    {
+      set: { train: 5 },
+      words:
+        "exercise exercises exercising workout training lifting weightlifting",
+    },
+  ],
   Photosynthesis: [
     {
       set: { make: 4 },

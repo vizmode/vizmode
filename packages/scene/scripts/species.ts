@@ -602,6 +602,7 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   AntibioticResistance: {},
   Fever: {},
   Healing: {},
+  MuscleRepair: {},
   Enzyme: {
     pocket: "the middle of its pocket",
   },
@@ -734,6 +735,7 @@ const VIEWS: Readonly<
   Plasmodium: ["section"],
   Photosynthesis: ["section"],
   Enzyme: ["side"],
+  MuscleRepair: ["section"],
   Healing: ["section"],
   Fever: ["section"],
   AntibioticResistance: ["section"],

@@ -1,0 +1,61 @@
+{
+  "name": "muscle_repair",
+  "title": "Why muscles are sore after exercise, and grow stronger",
+  "plan": "MuscleRepair",
+  "build": {},
+  "notes": [
+    "The sarcomeres and the cells are drawn far larger beside the fibers than they are",
+    "The chart's times are typical: soreness worst a day or two on, gone within a week",
+    "How much the fibers thicken over weeks of training is judged"
+  ],
+  "terms": {
+    "common": [
+      "delayed onset muscle soreness",
+      "DOMS",
+      "muscle soreness",
+      "sore muscles",
+      "muscle fever",
+      "muscle repair",
+      "muscle growth",
+      "bigger muscles",
+      "muscle hypertrophy",
+      "satellite cells"
+    ],
+    "go": ["GO:0043403", "GO:0014734"]
+  },
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Delayed_onset_muscle_soreness",
+      "facts": "the soreness increases in the first 24 hours, peaks from 24 to 72 hours, and is gone within seven days; lactic acid returns to normal within one hour of exercise, and the lactic acid theory has been largely rejected; it is caused by eccentric exercise, with microscopic lesions at the sarcomere's Z line, broadened and smeared; the damage is inflamed; the muscle adapts to reduce damage from the same exercise"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Muscle_contraction",
+      "facts": "in an eccentric contraction the muscle lengthens under its load, as in walking downhill or lowering a weight; damage is greater during lengthening contractions, with delayed onset muscle soreness one to two days after"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Myosatellite_cell",
+      "facts": "satellite cells lie between the sarcolemma and the basal lamina, quiescent in undamaged muscle; on injury they are activated, divide, and fuse to give their fiber more nuclei, or return to rest"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Skeletal_muscle",
+      "facts": "muscle cells cannot divide to make new cells; exercise increases the myofibrils, which enlarge the fibers; satellite cells give more nuclei for growth or repair"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Muscle_hypertrophy",
+      "facts": "hypertrophy is the growth of each muscle cell rather than more of them; muscle damage is not its primary driver"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-19",
+      "how": "drawn at each step, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

@@ -90,7 +90,7 @@ const PAINTED = [
 ] as const;
 type Colors = Readonly<Record<(typeof PAINTED)[number], string>>;
 
-const PALETTE: Colors = {
+export const PALETTE: Colors = {
   sarcolemma: "#c4705a",
   sarcoplasm: "#8e3b34",
   nuclei: "#7c62b0",

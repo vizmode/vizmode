@@ -152,6 +152,7 @@ import { Allergy } from "./allergy.ts";
 import { InsulinUptake } from "./insulin-uptake.ts";
 import { Clot } from "./clot.ts";
 import { Healing } from "./healing.ts";
+import { MuscleRepair } from "./muscle-repair.ts";
 import { Photosynthesis } from "./photosynthesis.ts";
 import { Respiration } from "./respiration.ts";
 import { Feather } from "./feather.ts";
@@ -5090,6 +5091,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["InsulinUptake", InsulinUptake],
   ["Clot", Clot],
   ["Healing", Healing],
+  ["MuscleRepair", MuscleRepair],
   ["Photosynthesis", Photosynthesis],
   ["Respiration", Respiration],
   ["Feather", Feather],

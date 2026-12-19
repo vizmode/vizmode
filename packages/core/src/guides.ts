@@ -449,10 +449,17 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "cells",
-    when: "a cell cut open to its organelles, an animal's, a plant's, a bacterium, yeast, Paramecium or an amoeba, dividing, swimming, crawling and feeding; meiosis, one cell to four eggs or sperm, beside mitosis; a neuron and a synapse, and the signal along one and across the other; red and white blood cells, and one engulfing a bacterium; a red cell and a plant cell in salt water and fresh; a muscle fiber and a sarcomere contracting; a sheet of epithelium with its junctions; how a cut stops bleeding, platelets, fibrin and the clot, with hemophilia, and a clot in a vessel not cut; how a cut heals after it, inflammation, new tissue under the scab, and a scar",
+    when: "a cell cut open to its organelles, an animal's, a plant's, a bacterium, yeast, Paramecium or an amoeba, dividing, swimming, crawling and feeding; meiosis, one cell to four eggs or sperm, beside mitosis; a neuron and a synapse, and the signal along one and across the other; red and white blood cells, and one engulfing a bacterium; a red cell and a plant cell in salt water and fresh; a muscle fiber and a sarcomere contracting; a sheet of epithelium with its junctions; how a cut stops bleeding, platelets, fibrin and the clot, with hemophilia, and a clot in a vessel not cut; how a cut heals after it, inflammation, new tissue under the scab, and a scar; why a muscle is sore a day or two after new exercise, and how it grows stronger",
     holds: "cells, microbes, neurons, blood, muscle",
-    sections: ["CELLS", "CLOTTING", "HEALING"],
-    components: ["Cell", "MuscleFiber", "Epithelium", "Clot", "Healing"],
+    sections: ["CELLS", "MUSCLE REPAIR", "CLOTTING", "HEALING"],
+    components: [
+      "Cell",
+      "MuscleFiber",
+      "MuscleRepair",
+      "Epithelium",
+      "Clot",
+      "Healing",
+    ],
   },
   {
     name: "membranes",
@@ -471,7 +478,7 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "tooth",
     when: "inside a tooth: the enamel, the dentin, the pulp with its nerve, the roots in the jaw; how a cavity forms and why it hurts, an abscess, what a root canal is, and a crown",
-    holds: "inside a tooth, a cavity and a root canal",
+    holds: "a tooth, a cavity, a root canal",
     sections: ["TOOTH"],
     components: ["Tooth"],
   },
@@ -532,7 +539,7 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "photosynthesis",
     when: "how a leaf makes sugar from water, carbon dioxide and light, in a cut leaf and in one chloroplast, atom by atom; and cell respiration, how a mitochondrion burns sugar with oxygen to make ATP, with the electron transport chain and ATP synthase",
-    holds: "how a leaf makes sugar and a cell burns it",
+    holds: "a leaf making sugar, a cell burning it",
     sections: ["PHOTOSYNTHESIS", "RESPIRATION"],
     components: ["Photosynthesis", "Respiration"],
   },
@@ -1591,6 +1598,7 @@ PITFALLS
       "Coral",
       "Cell",
       "MuscleFiber",
+      "MuscleRepair",
       "Epithelium",
       "Membrane",
       "Dna",
@@ -1972,6 +1980,12 @@ Take it a step a line. Say what starts each: the wall's lining keeps platelets o
 "hemophilia": true makes no threads. The plug forms as it always does and then gives way, so the blood goes on leaking however far "clot" goes. So people with it don't bleed faster than others but for longer, and the bleeding to fear is inside, in joints. Giving the missing factor mends it. "wall": "unbroken" is the same clot in the wrong place: the lining is hurt but nothing is cut, and the clot fills the vessel and stops the blood (a thrombosis). For one in a deep vein of the leg, set it beside the figure "leg_veins": the clot shows what, the figure where. Compare two with two nodes on one param, rather than by changing either prop on one.
 Scale: the vessel, red cells and platelets are to one scale; the threads are drawn too thick, and there are more platelets to a red cell than in blood. A cut you can see opens thousands of such vessels, and larger ones. Left out, so say them if they matter: the vessel tightening, the dozen factors that act in turn to make the threads, and the white cells that clean up. The plug takes seconds to minutes to form, the healing days.
 Parts: "cut.redCells", "cut.platelets", "cut.plasma", "cut.lining", "cut.collagen", "cut.tissue", "cut.scaleBar"; while they are there "cut.wound", "cut.leak", "cut.plug", "cut.fibrin", "cut.trappedCells". Anchors "blood", "gap".
+
+MUSCLE REPAIR
+MuscleRepair draws why a muscle is sore a day or two after new exercise, and how it grows: sarcomeres along three myofibrils, a bundle of seven fibers cut across with satellite cells under their basal lamina, and a chart of lactate, soreness and the fibers' size. "train", at rest on whole numbers: 1 the muscle lengthens as it pulls (walking downhill, lowering a weight) and its weakest sarcomeres give, past where the filaments overlap; 2 an hour on, the lactate gone and nothing sore; 3 a day or two on, sore, white cells at the damage, satellite cells dividing; 4 a week on, rebuilt, satellite cells fused in as new nuclei; 5 weeks of training, each fiber thicker, so stronger, more myofibrils in it.
+  {"add": {"id": "mus", "use": "MuscleRepair", "props": {"asset": "muscle_repair", "train": {"$": "m"}}}}
+Its parts are named as MuscleFiber's, its bands unnamed. Say what people get wrong: the soreness is not lactic acid; lengthening does the damage; a muscle grows by thicker fibers, not more. Soreness is no measure of growth.
+Parts: "mus.sarcomeres", "mus.thinFilaments", "mus.thickFilaments", "mus.titin", "mus.zDiscs", "mus.perimysium", "mus.fibers", "mus.myofibrils", "mus.sarcolemma", "mus.basalLamina", "mus.nuclei", "mus.satelliteCells", "mus.timeline", "mus.lactate", "mus.soreness", "mus.fiberSize"; while there "mus.lengthening" (0.5 to 1.5), "mus.damage" (0.8 to 3.9), "mus.macrophages" (2.3 to 3.8).
 
 HEALING
 Healing draws how a cut heals after the clot: a patch of skin cut through its outer layer into the dermis, a hair follicle and a sweat gland in the whole skin either side, and below it a chart of the scar's strength against the skin's. "heal" goes through it, at rest on whole numbers: 0 minutes on, the cut closed by its clot; 1 the first days, inflammation: white cells come, neutrophils and then larger macrophages, to clear germs and debris, and the clot's top dries into a scab; 2 days 3 to 14, new tissue: granulation tissue grows up from the bottom, fibroblasts laying collagen in it and new vessels growing in, and the outer layer creeps in from the edges under the scab; 3 about three weeks, the skin closed, the scab off, the cut drawn together; 4 months on, remodeling: the collagen relaid in parallel, most of the new vessels pruned, the scar fading; 5 a year on, a pale scar.

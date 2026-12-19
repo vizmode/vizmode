@@ -3606,23 +3606,23 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 692 things a child (238), a school student (268), a biology student (131), a farmer (35) and a pet or plant owner (20) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 703 things a child (242), a school student (272), a biology student (134), a farmer (35) and a pet or plant owner (20) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 106 | 615 |
+| found first, with every part and motion | 106 | 626 |
 | found, but not first | 31 | 34 |
 | drawn, but not found | 23 | 14 |
 | drawn, but without a part or a motion asked of it | 67 | 16 |
-| not drawn | 465 | 13 |
+| not drawn | 476 | 13 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 615.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 626.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
-| what the library answers | before | after, at the eleventh reading |
+| what the library answers | before | after, at the twelfth reading |
 | --- | ---: | ---: |
 | found first, with every part and motion | 13 | 33 |
 | found, but not first | 6 | 8 |
@@ -5972,3 +5972,57 @@ _Judged, with no source read:_
 - _The strength's line stalled at every step._ It eased in and out of each point, a staircase. It is one smooth curve through the cited points now, and a test holds that it only rises.
 
 **Measured.** All eleven new questions are found first, "what are the stages of wound healing" once inflammation's step was among those it shows. No older answer moved from first, and "what is a scab made of" still finds the clot. Of 692 species questions, 615 are found first. The anatomy's counts, 230 open and 28 blind, and the blind set's, 33/8/6/7/6 at its eleventh reading, are as they were.
+
+## 2026-12-19: why a muscle is sore after new exercise, and grows (#240 step 8)
+
+`MuscleRepair` draws three things. On the left are the sarcomeres of three myofibrils along one fiber, as MuscleFiber draws them. On the right is a bundle of seven fibers cut across, each in its basal lamina, with satellite cells between lamina and membrane. Below is a chart of the lactate, the soreness and the fibers' size. `train`, 0 to 5:
+
+- 0: rested.
+- 1: the exercise. The muscle lengthens as it pulls, as in walking downhill or lowering a weight, and in one row the two weakest sarcomeres give: they are stretched past where their thin filaments reach the thick, and the row's other two shorten to take the slack. Their Z discs smear.
+- 2: an hour on. The lactate is gone, nothing is sore yet, and the damage is still there.
+- 3: a day or two on, sore. White cells are at the damage, and the satellite cells are woken and dividing.
+- 4: a week on, rebuilt. One of each pair of satellite cells is fused into its fiber as a new nucleus, and the other rests again. The soreness is gone.
+- 5: weeks of training. Each fiber is about a quarter wider, with more myofibrils to pull, so it is stronger, and there are still seven.
+
+Eleven questions were written before it was drawn: "why do my muscles hurt the day after exercise", "why are my legs sore two days after a hike", "how do muscles get bigger", "does lactic acid make your muscles sore", "what causes delayed onset muscle soreness", "why does walking downhill make your legs sore", "do muscles grow more cells when you work out", "what happens to muscle fibers when you lift weights", "satellite cells repairing a damaged muscle fiber", "eccentric contractions and Z-disc damage" and "muscle hypertrophy versus hyperplasia". Asked of the library before it was drawn, all eleven found nothing drawn for them. Most went to the muscles' figure, the muscle fiber or the sarcomere, and one to a crab, by "walking" and "legs".
+
+**Built on the muscle fiber.** Its filaments, Z discs, titin, nuclei and membrane keep MuscleFiber's names and colors (`PALETTE` in `muscle.ts`), and the sarcomere's lengths come from its `lattice`. The A and I bands are drawn as MuscleFiber colors them, but are not offered as parts. Offered, they made the drawing the first answer to "what's the I band in a muscle", which the sarcomere answers. What this drawing shows is the filaments' overlap and the Z discs. The white cells are Fever's.
+
+**What people get wrong,** and what is drawn against it.
+
+- _Lactic acid makes you sore._ The chart's lactate rises with the work and is gone by step 2, an hour on. The soreness comes only at 3. A test holds that the two are never up at once.
+- _Any hard work does the damage._ Lengthening under load does it, and only the sarcomeres stretched past their filaments' overlap are damaged. A test holds that no damage comes before the muscle lengthens, and that at its longest a weak sarcomere's thin filaments no longer reach the thick while the others' still do.
+- _A muscle grows by making more fibers._ The fibers number seven at every step, and a test holds it. They grow wider, with more myofibrils packed as closely, and they gain the satellite cells' nuclei. A test holds both.
+
+**Cited,** all Wikipedia:
+- "Delayed onset muscle soreness": it increases over the first 24 hours, peaks from 24 to 72 hours, and is gone within seven days; lactic acid returns to normal within an hour of exercise, and the lactic acid theory has been largely rejected; eccentric exercise causes it, with lesions at the sarcomere's Z line, broadened and smeared, then inflamed; the muscle adapts to the same exercise.
+- "Muscle contraction": in an eccentric contraction the muscle lengthens under its load, as in walking downhill or lowering a weight; damage is greater in lengthening contractions, with soreness one to two days after.
+- "Myosatellite cell": between the sarcolemma and the basal lamina, quiescent in undamaged muscle; on injury they are activated and divide, and they fuse to give their fiber more nuclei or return to rest.
+- "Skeletal muscle": muscle cells cannot divide; exercise increases the myofibrils, which enlarge the fibers; satellite cells give nuclei for growth or repair.
+- "Muscle hypertrophy": the growth of each muscle cell rather than more of them, and damage is not its main driver. So the guide says soreness is no measure of growth.
+
+GO's "skeletal muscle tissue regeneration", GO:0043403, and "skeletal muscle hypertrophy", GO:0014734 (both looked up in OLS), name it. It is filed as one of the body's responses.
+
+_Judged, with no source read:_
+- that the two weakest sarcomeres of one row give, and how far, 5 µm;
+- the smear of the Z discs and the torn filaments' angles;
+- three satellite cells for seven fibers, each dividing once;
+- a quarter wider after weeks of training;
+- the chart's shapes between the cited times, and the size's scale.
+
+**Drawn out of scale,** and said in the guide: the sarcomeres and the cells far larger beside the fibers than they are.
+
+**What read wrong, and the fix.**
+
+- _The overstretched sarcomeres still looked overlapped._ At 4.6 µm the gap was too small to see. They are stretched to 5 µm.
+- _The satellite cells were lost at the fibers' edges._ They are larger and pale green, set between the membrane and the lamina.
+- _The fibers' size and the soreness were both drawn in reds._ The size is in the thin filaments' blue.
+- _The stretched strip and its arrows ran past the frame._ The sarcomeres are drawn smaller, and the arrows shorter.
+
+**Measured.** Six of the eleven new questions were found first as the drawing was first filed, and all eleven are now. Three changes were made after reading the answers, so the eleven flatter it:
+
+- "What's the I band in a muscle" had gone to this drawing, so its bands are not offered.
+- "Planarian regeneration" and "how do crabs grow a new shell" had come to it by "regeneration" and by "grow" and "new". "Muscle regeneration" is out of its terms, and "new" out of its title.
+- "Lactic acid", "walking downhill" and "lowering a weight" are in the names of its parts, the lactate and the lengthening.
+
+No older answer moved from first. Of 703 species questions, 626 are found first. The anatomy's counts, 232 open and 28 blind, are as they were. Only "why muscles work in pairs" shows the change: the elbow's muscles still answer it first, with this drawing now second. The blind set, at its twelfth reading, is as it was, at 33/8/6/7/6.

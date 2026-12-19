@@ -252,6 +252,7 @@ void suite("species", () => {
             "Allergy",
             "InsulinUptake",
             "Clot",
+            "MuscleRepair",
             "Healing",
             "Photosynthesis",
             "Respiration",

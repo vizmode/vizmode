@@ -445,6 +445,12 @@ export const MOTION_WORDS: Readonly<
   ],
   Fever: [["fever", "shiver shivers shivering sweat sweats sweating"]],
   Healing: [["heal", "heal heals healing scar scars scarring"]],
+  MuscleRepair: [
+    [
+      "train",
+      "exercise exercises exercising workout training lifting weightlifting",
+    ],
+  ],
   Photosynthesis: [
     ["make", "making forming photosynthesis photosynthesize"],
     ['view "chloroplast"', "split splitting photolysis reactions"],
@@ -721,6 +727,7 @@ export const SPECIES_MOTIONS: Readonly<
   moth_orchid: ["Plant", 0, 1, 2],
   mountainous_star_coral: ["Coral", 0, 1],
   muscle_fiber: ["MuscleFiber", 0],
+  muscle_repair: ["MuscleRepair", 0],
   mute_swan: ["Avian", 0, 1, 2, 4, 5],
   neuron: ["Cell", 8],
   neutrophil: ["Cell", 5, 10],
