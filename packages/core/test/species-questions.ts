@@ -4138,8 +4138,8 @@ export const QUESTIONS: readonly Question[] = [
     "mammals",
     "how do echidnas lay eggs",
     "short_beaked_echidna",
-    "egg",
-    "lay",
+    "eggs",
+    "sex=female lay",
   ),
   q(
     "child",
@@ -4310,7 +4310,7 @@ export const QUESTIONS: readonly Question[] = [
     "how do trees drink water",
     "english_oak",
     "xylem|roots",
-    "organ=root section=true",
+    "water",
   ),
   q(
     "school",
@@ -5088,7 +5088,7 @@ export const QUESTIONS: readonly Question[] = [
     "what do greenfly eat",
     "pea_aphid",
     "proboscis",
-    "sap",
+    "stem=true sap",
   ),
   // ----- One cell to four, no two alike, written before it was drawn
   q(

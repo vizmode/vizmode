@@ -1752,6 +1752,12 @@ void suite("Plant", () => {
         "section",
         /no measured section/,
       ],
+      // Asked for a tree's root, how it drinks may be what was meant.
+      [
+        { asset: "english_oak", organ: "root", section: true },
+        "section",
+        /root hairs and up the plant, give "water"/,
+      ],
       [{ asset: "maize", organ: "root" }, "organ", /section/],
       [
         { asset: "maize", organ: "flower", section: true },

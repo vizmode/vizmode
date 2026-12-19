@@ -3137,15 +3137,18 @@ function refuseGarden(p: Props, b: PlantBuild, called: string): void {
   }
 }
 
+/** Whether it has broad leaves on a stem or a crown, which water is followed up. */
+const isBroad = (b: PlantBuild): boolean =>
+  ["herb", "tree", "shrub", "vine", "scapose"].includes(b.form) &&
+  b.leaf.kind !== "trap" &&
+  b.leaf.kind !== "needle";
+
 /** Refuses water up a plant and a stoma close up where this one has no drawing of them. */
 function refuseWater(p: Props, b: PlantBuild, called: string): void {
   const no = (message: string, key: string): never => {
     throw new RenderError(message, key);
   };
-  const broad =
-    ["herb", "tree", "shrub", "vine", "scapose"].includes(b.form) &&
-    b.leaf.kind !== "trap" &&
-    b.leaf.kind !== "needle";
+  const broad = isBroad(b);
   if (p.organ === "stoma") {
     if (!broad) {
       no(
@@ -5230,7 +5233,15 @@ function sectionOf(
     return cutOf(organ, b, wilt, ctx, day, grow, pollen);
   } catch (err) {
     if (err instanceof RenderError && err.prop === "section") {
-      throw new RenderError(`${err.message}${cutInstead(p, organ)}`, "section");
+      // Asked for a root, how the plant drinks may be what was meant.
+      const drinks =
+        organ === "root" && isBroad(b) && !probing
+          ? `; or, to follow water in at its root hairs and up the plant, give "water" (0 to 1) and leave "organ" and "section" out`
+          : "";
+      throw new RenderError(
+        `${err.message}${cutInstead(p, organ)}${drinks}`,
+        "section",
+      );
     }
     throw err;
   }

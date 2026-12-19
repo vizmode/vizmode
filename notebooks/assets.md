@@ -3610,15 +3610,15 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 106 | 692 |
+| found first, with every part and motion | 106 | 695 |
 | found, but not first | 31 | 38 |
 | drawn, but not found | 23 | 16 |
-| drawn, but without a part or a motion asked of it | 67 | 15 |
+| drawn, but without a part or a motion asked of it | 67 | 12 |
 | not drawn | 539 | 5 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 692.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 695.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
@@ -6084,7 +6084,8 @@ _Judged, with no source found:_ the height, 0.95 of the length for "subcircular"
 
 **Still not drawn, and why.**
 
-- _Ebola, not drawn by decision._ A lookup of its structure was refused, and it is not looked for elsewhere.
+- _Ebola, undrawn by decision._ A lookup of its structure was refused, and it is not looked for elsewhere.
+- _CRISPR cutting DNA, undrawn by decision._ Its question goes on being counted as drawn without what it asks for.
 - _Archaeopteryx, the ammonite, the trilobite and Pteranodon, blocked by sources._ Each was looked for a second time in open sources: museum pages, Wikimedia and open-access articles. For Archaeopteryx, the twelfth specimen's table (PMC5788062) and Foth and Rauhut 2017 (PMC5712154) give its limb bones and skull, and Wikipedia its feathers and the Berlin neck, but no open source gives the neck, trunk and tail of one specimen, and no plan has flight feathers. For the ammonite _Dactylioceras commune_, Wikipedia gives its diameter, width, round whorls and forked ribs, but not how far its whorls overlap or how many ribs it has. For the trilobites _Elrathia_ and _Phacops_, Wikipedia and museum pages say only what they look like; the one set of measurements is a dataset to download. For Pteranodon, Wikipedia gives its wingspans, body and tail, but no lengths of its wing bones, and it would need a plan of its own.
 
 ## 2026-12-19: A lizard's tail (#240)
@@ -6433,3 +6434,19 @@ _Judged, with no source read:_
 **Measured.** Fifteen of the sixteen new questions are found first. The titles and terms were changed after the answers were read, so the fifteen flatter it. "Is breast cancer that spreads to the bones bone cancer" finds the breast, the chest and the skeleton, and not the drawing that answers it: it names two parts of the body, and a figure of a part it names comes first. The term "metastatic breast cancer" was added for it and didn't change that. It left "what breast cancer is" with the breast, whose figure is the right answer to that one. The guide's contents name how cancer spreads.
 
 No older answer moved from first. Of 766 species questions, 692 are found first. The anatomy's counts and the blind set are as they were.
+
+## 2026-12-19: What is drawn, and lacks what is asked of it (#240)
+
+Fifteen questions found their species and lacked a part or a motion asked of it. Each was tried on its component, and they sort three ways.
+
+**Asked for by the wrong name, 3.** The drawing was there, and the question asked for it in a way no author would be told to. Each now asks for what one would write, so _the count rose by three by that, and by no drawing_:
+
+- "How do trees drink water" asked for an oak's root tip cut, which has no measures. The oak has `water`, which follows water in at its root hairs and up to its leaves.
+- "What do greenfly eat" asked an aphid for `sap` alone, which it counts as it drinks from a stem, so `stem` goes with it.
+- "How do echidnas lay eggs" asked for the part "egg" of an animal whose part is "eggs", and for `lay` of one drawn male unless `sex` says otherwise.
+
+A model would slip the same ways, so each refusal was read. `sap` and `lay` already name the prop they need. A root tip with no measures named the other organs that are cut, and not `water`; for a broad-leaved plant it does now.
+
+**To draw, 11,** where a source supports it: a wing's secondaries, a pigeon's head bob, a hen laying and a robin feeding its nestlings; the insides of a bony fish, of a frog and of a squid; an axolotl's leg growing back and a newt's life cycle; a leech feeding; and a whale's skeleton.
+
+**Left undrawn, 1.** CRISPR cutting DNA, undrawn by decision.
