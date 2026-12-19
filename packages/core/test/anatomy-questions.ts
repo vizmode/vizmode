@@ -976,6 +976,53 @@ export const QUESTIONS: readonly Question[] = [
     "hand hand_side",
     "metacarpal_3 proximal_phalanx_of_middle_finger",
   ),
+  // The palm's nerves are seen from the front and the back of the hand's
+  // from behind, so no one figure has them all: the answer is the pair.
+  {
+    ...q(
+      "student",
+      "hand",
+      "the nerves of the hand",
+      "hand_nerves hand_nerves_back",
+      "median_nerve ulnar_nerve superficial_radial_nerve",
+    ),
+    together: true,
+  },
+  q(
+    "patient",
+    "hand",
+    "which nerve gives feeling to the back of the hand",
+    "hand_nerves_back",
+    "superficial_radial_nerve dorsal_ulnar_nerve",
+  ),
+  q(
+    "patient",
+    "hand",
+    "why a tight watch strap can numb the back of the thumb",
+    "hand_nerves_back",
+    "superficial_radial_nerve radius",
+  ),
+  q(
+    "patient",
+    "hand",
+    "why a cyclist's hand goes numb on the handlebars",
+    "hand_nerves",
+    "ulnar_nerve deep_ulnar_nerve pisiform hamate",
+  ),
+  q(
+    "medical",
+    "hand",
+    "what the deep branch of the ulnar nerve supplies",
+    "hand_nerves",
+    "deep_ulnar_nerve",
+  ),
+  q(
+    "medical",
+    "hand",
+    "why an ulnar nerve cut at the wrist spares the back of the hand",
+    "hand_nerves_back hand_nerves",
+    "dorsal_ulnar_nerve ulnar_nerve",
+  ),
   // ----- Chest wall, trunk muscles
   q(
     "student",

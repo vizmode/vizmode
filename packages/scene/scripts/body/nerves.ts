@@ -5,8 +5,9 @@
  * Each course is a line through points found on BodyParts3D's own
  * meshes, as two anatomy texts describe it: out of a foramen, between
  * two muscles, beside an artery. The courses are in courses-leg.ts,
- * courses-arm.ts, courses-trunk.ts and courses-head.ts, each with the
- * pages it was taken from; landmarks.ts finds the points. What a
+ * courses-arm.ts, courses-hand-nerves.ts, courses-trunk.ts,
+ * courses-ribs.ts and courses-head.ts, each with the pages it was taken
+ * from; landmarks.ts finds the points. What a
  * landmark says the nerve lies behind, or beside, is measured as it is
  * laid, and no course may run through a bone: `wrongIn` says where one
  * does, and the figures are not made until none does
@@ -25,6 +26,7 @@ import { canalOf } from "../skeleton.ts";
 import type { Context, Figure, System } from "./common.ts";
 import { MIDLINE, partOf, structuresUnder } from "./common.ts";
 import * as Arm from "./courses-arm.ts";
+import * as HandNerves from "./courses-hand-nerves.ts";
 import * as Head from "./courses-head.ts";
 import * as Leg from "./courses-leg.ts";
 import * as Ribs from "./courses-ribs.ts";
@@ -110,12 +112,18 @@ function arms(body: Body): Laying {
   const cords = Arm.plexus(body);
   const radial = Arm.radial(body, cords);
   const ends = Arm.radialEnds(body, radial);
+  const ulnar = Arm.ulnar(body, cords);
   return {
     ...cords,
     median_nerve: Arm.median(body, cords),
-    ulnar_nerve: Arm.ulnar(body, cords),
+    ulnar_nerve: ulnar,
+    dorsal_ulnar_nerve: HandNerves.dorsalUlnar(body, ulnar),
+    deep_ulnar_nerve: HandNerves.deepUlnar(body, ulnar),
     radial_nerve: radial,
-    superficial_radial_nerve: ends.superficial,
+    superficial_radial_nerve: HandNerves.superficialRadialHand(
+      body,
+      ends.superficial,
+    ),
     deep_radial_nerve: ends.deep,
     axillary_nerve: Arm.axillary(body, cords),
     musculocutaneous_nerve: Arm.musculocutaneous(body, cords),
@@ -172,6 +180,22 @@ function beforeHand(course: Course): Course {
     return false;
   });
   return { after: course.after, runs };
+}
+
+/**
+ * A nerve from where it first lies below `z` on: for a figure of the hand,
+ * which draws neither the plexus the arm's nerves come from nor where they
+ * part, so that the median and the ulnar don't start there at one point
+ * with nothing coming into it.
+ */
+function below(course: Course, z: number): Course {
+  return {
+    after: course.after,
+    runs: course.runs.flatMap((r) => {
+      const i = r.through.findIndex((l) => l.at[2] < z);
+      return i < 0 ? [] : [{ ...r, through: r.through.slice(i) }];
+    }),
+  };
 }
 
 /** Every course laid, each key's, and what is wrong with any. */
@@ -277,6 +301,14 @@ const NAMES: Readonly<Record<string, readonly [string, string?]>> = {
   saphenous_nerve: ["Saphenous nerve", "Right saphenous nerve"],
   median_nerve: ["Median nerve", "Right median nerve"],
   ulnar_nerve: ["Ulnar nerve", "Right ulnar nerve"],
+  dorsal_ulnar_nerve: [
+    "Dorsal branch of the ulnar nerve",
+    "Dorsal branch of right ulnar nerve",
+  ],
+  deep_ulnar_nerve: [
+    "Deep branch of the ulnar nerve",
+    "Deep branch of right ulnar nerve",
+  ],
   radial_nerve: ["Radial nerve", "Right radial nerve"],
   superficial_radial_nerve: [
     "Superficial branch of the radial nerve",
@@ -569,7 +601,7 @@ async function figuresOf(ctx: Context): Promise<Figure[]> {
   const scapula = of("scapula", "Shoulder blade (scapula)", "bone", [
     "right scapula",
   ]);
-  const hand = of("hand_bones", "Wrist and hand bones", "bone", [
+  const handBones = [
     ...[
       "scaphoid",
       "lunate",
@@ -595,7 +627,23 @@ async function figuresOf(ctx: Context): Promise<Figure[]> {
         : ["proximal", "middle", "distal"]
       ).map((p) => `${p} phalanx of right ${f}`),
     ),
-  ]);
+  ];
+  const hand = of("hand_bones", "Wrist and hand bones", "bone", handBones);
+  // The elbow, where the radius's head is: a figure of the hand draws the
+  // arm's nerves from there.
+  const elbow = new Body(ctx, "right").solid("{side} radius").hi[2];
+  const handPlace = {
+    regions: regions("upper limb"),
+    systems: ["nervous"],
+    clip: {
+      parts: [],
+      // The whole hand, and the forearm's last few centimeters, where the
+      // ulnar nerve's dorsal branch leaves it, which the pronator
+      // quadratus spans.
+      concepts: [...handBones, "right pronator quadratus"],
+      margin: 15,
+    },
+  };
   const armNerves = [
     "brachial_plexus",
     "median_nerve",
@@ -603,6 +651,8 @@ async function figuresOf(ctx: Context): Promise<Figure[]> {
     "radial_nerve",
     "superficial_radial_nerve",
     "deep_radial_nerve",
+    "dorsal_ulnar_nerve",
+    "deep_ulnar_nerve",
     "axillary_nerve",
     "musculocutaneous_nerve",
   ];
@@ -686,11 +736,13 @@ async function figuresOf(ctx: Context): Promise<Figure[]> {
         ),
         both("median_nerve", "Median nerve", ["median_nerve"], beforeHand),
         both("ulnar_nerve", "Ulnar nerve", ["ulnar_nerve"], beforeHand),
-        both("radial_nerve", "Radial nerve", [
+        both(
           "radial_nerve",
-          "superficial_radial_nerve",
-          "deep_radial_nerve",
-        ]),
+          "Radial nerve",
+          ["radial_nerve", "superficial_radial_nerve", "deep_radial_nerve"],
+          (c) =>
+            c === nerve.laid["superficial_radial_nerve"] ? beforeHand(c) : c,
+        ),
         both("musculocutaneous_nerve", "Musculocutaneous nerve"),
         both("axillary_nerve", "Axillary nerve"),
         {
@@ -1010,7 +1062,15 @@ async function figuresOf(ctx: Context): Promise<Figure[]> {
       view: "back",
       height: 2000,
       ...armPlace,
-      parts: [...armNerves.map((k) => nerve(k)), ...arm, scapula, hand],
+      // The ulnar's deep branch lies in the palm, behind the hand's bones.
+      parts: [
+        ...armNerves
+          .filter((k) => k !== "deep_ulnar_nerve")
+          .map((k) => nerve(k)),
+        ...arm,
+        scapula,
+        hand,
+      ],
       lacks: [
         "the collarbone and the ribs, taken away",
         "the muscles, taken away",
@@ -1045,6 +1105,68 @@ async function figuresOf(ctx: Context): Promise<Figure[]> {
       lacks: [
         "the band that roofs the cubital tunnel",
         "the other muscles of the arm and forearm",
+      ],
+    },
+    hand_nerves: {
+      title:
+        "The nerves of the right hand, from the palm: the median and the ulnar, and the ulnar's deep branch",
+      view: "front",
+      width: 1000,
+      ...handPlace,
+      parts: [
+        ...["median_nerve", "ulnar_nerve"].map((k) => ({
+          ...nerve(k),
+          course: below(nerve(k).course!, elbow),
+        })),
+        nerve("deep_ulnar_nerve"),
+        of("deep_palmar_arch", "Deep palmar arch", "artery", [
+          "right deep palmar arch",
+        ]),
+        of("pisiform", "Pisiform", "bone", ["right pisiform"]),
+        of("hamate", "Hamate", "bone", ["right hamate"]),
+        of(
+          "hand_bones",
+          "Wrist and hand bones",
+          "bone",
+          handBones.filter((b) => !/pisiform|hamate/.test(b)),
+        ),
+        ...arm.filter((p) => p.key !== "humerus"),
+      ],
+      lacks: [
+        "the muscles of the palm, the little finger's and the thumb's, taken away",
+        "the band that roofs the canal by the pisiform",
+        "the deep branch's twigs to the muscles",
+        "the palm's skin branches",
+      ],
+    },
+    hand_nerves_back: {
+      title:
+        "The nerves of the back of the right hand: the radial nerve's superficial branch and the ulnar nerve's dorsal branch",
+      view: "back",
+      width: 1000,
+      ...handPlace,
+      parts: [
+        nerve("superficial_radial_nerve"),
+        nerve("dorsal_ulnar_nerve"),
+        nerve("ulnar_nerve"),
+        {
+          ...of(
+            "dorsal_digital_arteries",
+            "Dorsal digital arteries",
+            "artery",
+            ["set of dorsal digital arteries"],
+          ),
+          // The right hand's set, which the lists name only by its class.
+          elements: ["FJ2346"],
+        },
+        hand,
+        ...arm.filter((p) => p.key !== "humerus"),
+      ],
+      lacks: [
+        "the tendons on the back of the hand",
+        "the veins of the back of the hand",
+        "the twig by which the ulnar's dorsal branch joins the radial's at the middle and ring fingers",
+        "the left hand, the right's mirror",
       ],
     },
     brachial_plexus: {

@@ -1,5 +1,5 @@
 {
-  "code": "76988a362d8421fc",
+  "code": "39f4fda2c7f4aff3",
   "figures": {
     "abdominal_arteries": "5586a29b8f048a07",
     "abdominal_muscles": "9d3607c351bb3e52",
@@ -11,8 +11,8 @@
     "arm_arteries": "3d74483213be4a4e",
     "arm_muscles": "c37598af6e450fe7",
     "arm_muscles_back": "1dbdc45a34d13905",
-    "arm_nerves": "2e01543f61cd889d",
-    "arm_nerves_back": "80bb37433d7c5553",
+    "arm_nerves": "176050389bc56ae2",
+    "arm_nerves_back": "6a3413d6cf143648",
     "arm_veins": "be8ccc25d3766024",
     "arteries": "1f6413b25e111975",
     "arteries_veins": "3cca17d94dfdbfe7",
@@ -80,6 +80,8 @@
     "great_vessels": "35ed28e522629614",
     "hand": "693f7f69dbfefd4c",
     "hand_muscles": "3f3518806484fa9d",
+    "hand_nerves": "8688ac0b3cff17a9",
+    "hand_nerves_back": "7309010768b21403",
     "hand_side": "b5095fcb93ab21cb",
     "heart": "36e4f912b6338394",
     "heart_back": "9b87ba61392673ad",

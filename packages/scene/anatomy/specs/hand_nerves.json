@@ -1,0 +1,572 @@
+{
+  "title": "The nerves of the right hand, from the palm: the median and the ulnar, and the ulnar's deep branch",
+  "view": "front",
+  "width": 1000,
+  "regions": ["upper limb"],
+  "systems": ["nervous"],
+  "clip": {
+    "parts": [],
+    "concepts": [
+      "right scaphoid",
+      "right lunate",
+      "right triquetral",
+      "right pisiform",
+      "right trapezium",
+      "right trapezoid",
+      "right capitate",
+      "right hamate",
+      "right first metacarpal bone",
+      "right second metacarpal bone",
+      "right third metacarpal bone",
+      "right fourth metacarpal bone",
+      "right fifth metacarpal bone",
+      "proximal phalanx of right thumb",
+      "distal phalanx of right thumb",
+      "proximal phalanx of right index finger",
+      "middle phalanx of right index finger",
+      "distal phalanx of right index finger",
+      "proximal phalanx of right middle finger",
+      "middle phalanx of right middle finger",
+      "distal phalanx of right middle finger",
+      "proximal phalanx of right ring finger",
+      "middle phalanx of right ring finger",
+      "distal phalanx of right ring finger",
+      "proximal phalanx of right little finger",
+      "middle phalanx of right little finger",
+      "distal phalanx of right little finger",
+      "right pronator quadratus"
+    ],
+    "margin": 15
+  },
+  "parts": [
+    {
+      "key": "median_nerve",
+      "name": "Median nerve",
+      "system": "nerve",
+      "fma": ["FMA37067"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Median_nerve",
+          "https://teachmeanatomy.info/upper-limb/nerves/median-nerve/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "between the two heads of the pronator teres",
+                "at": [-228.2, -89.9, 1003],
+                "lies": {
+                  "behind": ["humeral head of right pronator teres"]
+                }
+              },
+              {
+                "is": "halfway down the forearm, between the flexor digitorum superficialis and profundus",
+                "at": [-242.6, -97.4, 928.8],
+                "lies": {
+                  "behind": ["right flexor digitorum superficialis"],
+                  "before": ["right flexor digitorum profundus"]
+                }
+              },
+              {
+                "is": "low in the forearm, between the flexor digitorum superficialis and profundus",
+                "at": [-232.6, -114.1, 871.9],
+                "lies": {
+                  "behind": ["right flexor digitorum superficialis"],
+                  "before": ["right flexor digitorum profundus"]
+                }
+              },
+              {
+                "is": "above the wrist, between the tendons of the flexor carpi radialis and the flexor digitorum superficialis",
+                "at": [-249.6, -129.8, 827.4],
+                "lies": {
+                  "before": ["right pronator quadratus"]
+                }
+              },
+              {
+                "is": "through the carpal tunnel, under its roof and in front of the fingers' tendons",
+                "at": [-253.9, -137.3, 788.9],
+                "lies": {
+                  "behind": ["flexor retinaculum of right wrist"],
+                  "before": ["right capitate"]
+                }
+              },
+              {
+                "is": "in the palm, past the tunnel, where it divides",
+                "at": [-258.3, -138, 774.5]
+              }
+            ],
+            "width": 6,
+            "end": 5,
+            "flat": 0.6
+          },
+          {
+            "through": [
+              {
+                "is": "in the palm, past the tunnel, where it divides",
+                "at": [-258.3, -138, 774.5]
+              },
+              {
+                "is": "the recurrent branch, back to the ball of the thumb",
+                "at": [-291.5, -148.7, 782.5]
+              }
+            ],
+            "width": 2,
+            "end": 1.4
+          },
+          {
+            "through": [
+              {
+                "is": "in the palm, past the tunnel, where it divides",
+                "at": [-258.3, -138, 774.5]
+              },
+              {
+                "is": "along the thumb",
+                "at": [-302.2, -154.8, 773.2]
+              },
+              {
+                "is": "along the thumb",
+                "at": [-314.4, -168.8, 745.1]
+              }
+            ],
+            "width": 2.2,
+            "end": 1.4
+          },
+          {
+            "through": [
+              {
+                "is": "in the palm, past the tunnel, where it divides",
+                "at": [-258.3, -138, 774.5]
+              },
+              {
+                "is": "along the thumb side of the index finger",
+                "at": [-297.6, -149, 706.6]
+              },
+              {
+                "is": "along the thumb side of the index finger",
+                "at": [-308.1, -172.9, 677.1]
+              }
+            ],
+            "width": 2.2,
+            "end": 1.4
+          },
+          {
+            "through": [
+              {
+                "is": "in the palm, past the tunnel, where it divides",
+                "at": [-258.3, -138, 774.5]
+              },
+              {
+                "is": "beside the first common artery of the palm",
+                "at": [-273.5, -141.7, 738.3]
+              }
+            ],
+            "width": 2.6,
+            "end": 2.2
+          },
+          {
+            "through": [
+              {
+                "is": "beside the first common artery of the palm",
+                "at": [-273.5, -141.7, 738.3]
+              },
+              {
+                "is": "along the little-finger side of the index finger",
+                "at": [-276.2, -143.8, 727.3]
+              },
+              {
+                "is": "along the little-finger side of the index finger",
+                "at": [-287.6, -148.3, 696.6]
+              },
+              {
+                "is": "along the little-finger side of the index finger",
+                "at": [-302.3, -180, 666]
+              }
+            ],
+            "width": 2,
+            "end": 1.4
+          },
+          {
+            "through": [
+              {
+                "is": "beside the first common artery of the palm",
+                "at": [-273.5, -141.7, 738.3]
+              },
+              {
+                "is": "along the thumb side of the middle finger",
+                "at": [-275.3, -145.6, 726.9]
+              },
+              {
+                "is": "along the thumb side of the middle finger",
+                "at": [-278.2, -158.9, 693.2]
+              },
+              {
+                "is": "along the thumb side of the middle finger",
+                "at": [-282.9, -191.1, 659.4]
+              }
+            ],
+            "width": 2,
+            "end": 1.4
+          },
+          {
+            "through": [
+              {
+                "is": "in the palm, past the tunnel, where it divides",
+                "at": [-258.3, -138, 774.5]
+              },
+              {
+                "is": "beside the second common artery of the palm",
+                "at": [-256.3, -139.6, 737.6]
+              }
+            ],
+            "width": 2.6,
+            "end": 2.2
+          },
+          {
+            "through": [
+              {
+                "is": "beside the second common artery of the palm",
+                "at": [-256.3, -139.6, 737.6]
+              },
+              {
+                "is": "along the little-finger side of the middle finger",
+                "at": [-256.5, -145.6, 727]
+              },
+              {
+                "is": "along the little-finger side of the middle finger",
+                "at": [-264, -158.4, 693.5]
+              },
+              {
+                "is": "along the little-finger side of the middle finger",
+                "at": [-272.8, -189.3, 660]
+              }
+            ],
+            "width": 2,
+            "end": 1.4
+          },
+          {
+            "through": [
+              {
+                "is": "beside the second common artery of the palm",
+                "at": [-256.3, -139.6, 737.6]
+              },
+              {
+                "is": "along the thumb side of the ring finger",
+                "at": [-255.6, -146.5, 727.6]
+              },
+              {
+                "is": "along the thumb side of the ring finger",
+                "at": [-255.8, -157, 698.7]
+              },
+              {
+                "is": "along the thumb side of the ring finger",
+                "at": [-254.7, -186.9, 669.8]
+              }
+            ],
+            "width": 2,
+            "end": 1.4
+          }
+        ]
+      }
+    },
+    {
+      "key": "ulnar_nerve",
+      "name": "Ulnar nerve",
+      "system": "nerve",
+      "fma": ["FMA37320"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Ulnar_nerve",
+          "https://teachmeanatomy.info/upper-limb/nerves/ulnar-nerve/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "past the elbow joint, with the posterior ulnar recurrent artery",
+                "at": [-188.8, -58.7, 1032.3],
+                "lies": {
+                  "before": ["right posterior ulnar recurrent artery"]
+                }
+              },
+              {
+                "is": "between the two heads of the flexor carpi ulnaris",
+                "at": [-189.1, -63, 1020.3],
+                "lies": {
+                  "medial": ["right ulna"]
+                }
+              },
+              {
+                "is": "halfway down the forearm, under the flexor carpi ulnaris and on the flexor digitorum profundus",
+                "at": [-208.2, -93.8, 928.8],
+                "lies": {
+                  "medial": ["right flexor digitorum profundus"]
+                }
+              },
+              {
+                "is": "low in the forearm, under the flexor carpi ulnaris and on the flexor digitorum profundus",
+                "at": [-225.5, -106.8, 871.9],
+                "lies": {
+                  "medial": ["right flexor digitorum profundus"]
+                }
+              },
+              {
+                "is": "above the wrist, to the little-finger side of the ulnar artery",
+                "at": [-234.3, -126.2, 829.9],
+                "lies": {
+                  "medial": ["right ulnar artery"]
+                }
+              },
+              {
+                "is": "over the retinaculum, beside the pisiform, into the hand",
+                "at": [-242.7, -134.9, 794.3],
+                "lies": {
+                  "lateral": ["right pisiform"]
+                }
+              }
+            ],
+            "width": 5.5,
+            "end": 4
+          },
+          {
+            "through": [
+              {
+                "is": "over the retinaculum, beside the pisiform, into the hand",
+                "at": [-242.7, -134.9, 794.3],
+                "lies": {
+                  "lateral": ["right pisiform"]
+                }
+              },
+              {
+                "is": "beside the third common artery of the palm",
+                "at": [-240.2, -146.7, 743.1]
+              }
+            ],
+            "width": 2.4,
+            "end": 2
+          },
+          {
+            "through": [
+              {
+                "is": "beside the third common artery of the palm",
+                "at": [-240.2, -146.7, 743.1]
+              },
+              {
+                "is": "along the little-finger side of the ring finger",
+                "at": [-239.6, -149.9, 733.7]
+              },
+              {
+                "is": "along the little-finger side of the ring finger",
+                "at": [-242.2, -160.9, 701.9]
+              },
+              {
+                "is": "along the little-finger side of the ring finger",
+                "at": [-246.8, -188.4, 670.2]
+              }
+            ],
+            "width": 2,
+            "end": 1.4
+          },
+          {
+            "through": [
+              {
+                "is": "beside the third common artery of the palm",
+                "at": [-240.2, -146.7, 743.1]
+              },
+              {
+                "is": "along the ring-finger side of the little finger",
+                "at": [-238.8, -149.9, 734.3]
+              },
+              {
+                "is": "along the ring-finger side of the little finger",
+                "at": [-232.4, -159.6, 707.6]
+              },
+              {
+                "is": "along the ring-finger side of the little finger",
+                "at": [-225.8, -179.2, 680.9]
+              }
+            ],
+            "width": 2,
+            "end": 1.4
+          },
+          {
+            "through": [
+              {
+                "is": "over the retinaculum, beside the pisiform, into the hand",
+                "at": [-242.7, -134.9, 794.3],
+                "lies": {
+                  "lateral": ["right pisiform"]
+                }
+              },
+              {
+                "is": "along the outer side of the little finger",
+                "at": [-228.9, -149.4, 741.6]
+              },
+              {
+                "is": "along the outer side of the little finger",
+                "at": [-220.9, -154.2, 714.9]
+              },
+              {
+                "is": "along the outer side of the little finger",
+                "at": [-217.6, -178.2, 683.7]
+              }
+            ],
+            "width": 2.2,
+            "end": 1.4
+          }
+        ]
+      }
+    },
+    {
+      "key": "deep_ulnar_nerve",
+      "name": "Deep branch of the ulnar nerve",
+      "system": "nerve",
+      "fma": ["FMA44680"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Deep_branch_of_ulnar_nerve",
+          "https://teachmeanatomy.info/upper-limb/nerves/ulnar-nerve/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "off the ulnar nerve's side in the canal, beside the pisiform",
+                "at": [-242.5, -134.7, 795.2]
+              },
+              {
+                "is": "between the pisiform and the hook of the hamate",
+                "at": [-240.2, -130.1, 792]
+              },
+              {
+                "is": "between the abductor and the short flexor of the little finger",
+                "at": [-235.8, -139, 776.9]
+              },
+              {
+                "is": "through the opponens of the little finger",
+                "at": [-238.4, -133.7, 776.4]
+              },
+              {
+                "is": "across the deep palm, with the deep palmar arch",
+                "at": [-247.7, -129.9, 779.9]
+              },
+              {
+                "is": "across the deep palm, with the deep palmar arch",
+                "at": [-254.4, -130.4, 781.2]
+              },
+              {
+                "is": "across the deep palm, with the deep palmar arch",
+                "at": [-261.1, -131.6, 782.3]
+              },
+              {
+                "is": "to the adductor of the thumb, where it ends",
+                "at": [-265.5, -133.2, 782.8]
+              }
+            ],
+            "width": 2.2,
+            "end": 1.4
+          }
+        ]
+      }
+    },
+    {
+      "key": "deep_palmar_arch",
+      "name": "Deep palmar arch",
+      "system": "artery",
+      "elements": ["FJ2279"],
+      "fma": ["FMA22839"]
+    },
+    {
+      "key": "pisiform",
+      "name": "Pisiform",
+      "system": "bone",
+      "elements": ["FJ3382"],
+      "fma": ["FMA24441"]
+    },
+    {
+      "key": "hamate",
+      "name": "Hamate",
+      "system": "bone",
+      "elements": ["FJ3367"],
+      "fma": ["FMA24448"]
+    },
+    {
+      "key": "hand_bones",
+      "name": "Wrist and hand bones",
+      "system": "bone",
+      "elements": [
+        "FJ3193",
+        "FJ3194",
+        "FJ3196",
+        "FJ3197",
+        "FJ3198",
+        "FJ3292",
+        "FJ3303",
+        "FJ3304",
+        "FJ3306",
+        "FJ3322",
+        "FJ3323",
+        "FJ3325",
+        "FJ3326",
+        "FJ3327",
+        "FJ3350",
+        "FJ3352",
+        "FJ3354",
+        "FJ3356",
+        "FJ3358",
+        "FJ3361",
+        "FJ3374",
+        "FJ3383",
+        "FJ3388",
+        "FJ3389",
+        "FJ3390"
+      ],
+      "fma": [
+        "FMA24460",
+        "FMA24463",
+        "FMA24461",
+        "FMA24462",
+        "FMA24459",
+        "FMA24457",
+        "FMA24455",
+        "FMA24458",
+        "FMA24456",
+        "FMA24451",
+        "FMA24454",
+        "FMA24452",
+        "FMA24453",
+        "FMA24450",
+        "FMA24464",
+        "FMA24466",
+        "FMA24468",
+        "FMA24470",
+        "FMA24472",
+        "FMA24446",
+        "FMA24437",
+        "FMA24435",
+        "FMA24443",
+        "FMA23725",
+        "FMA24439"
+      ]
+    },
+    {
+      "key": "ulna",
+      "name": "Ulna (forearm bone, little-finger side)",
+      "system": "bone",
+      "elements": ["FJ3391"],
+      "fma": ["FMA23467"]
+    },
+    {
+      "key": "radius",
+      "name": "Radius (forearm bone, thumb side)",
+      "system": "bone",
+      "elements": ["FJ3349"],
+      "fma": ["FMA23464"]
+    }
+  ],
+  "lacks": [
+    "the muscles of the palm, the little finger's and the thumb's, taken away",
+    "the band that roofs the canal by the pisiform",
+    "the deep branch's twigs to the muscles",
+    "the palm's skin branches"
+  ]
+}

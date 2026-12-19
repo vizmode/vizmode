@@ -669,6 +669,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **The nerves between the ribs, 2026-12-19** (#240; notebooks/anatomy.md): `intercostal_nerves`, the right half of the chest seen from inside, with the spine and the breastbone halved: each nerve out of its foramen and round under its rib, below the rib's artery, and on under the first seven cartilages. BodyParts3D has no mesh of them, so they are laid by landmark, as the limbs' nerves are. `nervous_system` draws them too, on both sides, each from the spinal cord. The measure finds 232 of 273.
 
+**The nerves of the hand's back and deep palm, 2026-12-19** (#240; notebooks/anatomy.md): `hand_nerves`, the palm, with the ulnar nerve's deep branch round the hook of the hamate and across the deep palm with its arch, and `hand_nerves_back`, with the radial nerve's superficial branch on into its dorsal digital nerves to three and a half digits, and the ulnar nerve's dorsal branch round the ulna to the last one and a half. Each digital nerve runs with its dorsal digital artery, found in cuts square to each phalanx. `arm_nerves` and `arm_nerves_back` draw the two new branches; their replaced versions are kept. The measure finds 235 of 279.
+
 **Known:** E2E's MCP job on main twice got no macOS runner for 15 minutes and was cancelled (not a test failure); a rerun passed each time. The census test is flaky under load (once "no explainer of yours is named…"). Callouts and Bubble don't see each other's labels (the lint warns).
 
 ## Tree
