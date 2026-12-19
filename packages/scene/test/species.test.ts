@@ -263,6 +263,8 @@ void suite("species", () => {
             "MuscleRepair",
             "Transfusion",
             "RhPregnancy",
+            "Chemotherapy",
+            "Immunotherapy",
             "Healing",
             "Photosynthesis",
             "Respiration",

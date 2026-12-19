@@ -1,0 +1,63 @@
+{
+  "name": "chemotherapy",
+  "title": "How chemotherapy works, and why hair falls out and the gut and blood suffer",
+  "plan": "Chemotherapy",
+  "build": {},
+  "notes": [
+    "The drug drawn stops the spindle, as paclitaxel does; others damage or starve DNA as it is copied, and the cells that divide often are hit the same",
+    "How many cells are dividing at once, and how many die, is judged and far too many, so they can be seen",
+    "It is given in rounds, weeks apart; one is drawn",
+    "Not every drug takes the hair, and some harm cells that hardly divide, nerves and the heart among them, in other ways: not drawn"
+  ],
+  "terms": {
+    "common": [
+      "chemotherapy",
+      "chemo",
+      "anticancer drug",
+      "cytotoxic drug",
+      "mitotic inhibitor",
+      "paclitaxel",
+      "side effects of chemotherapy",
+      "hair loss from chemotherapy",
+      "mucositis",
+      "myelosuppression"
+    ],
+    "go": ["GO:0045839"],
+    "ncit": ["NCIT:C15632"]
+  },
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Chemotherapy",
+      "facts": "drugs that stop cell division or damage DNA; many side effects come of harm to normal cells that divide fast, in the marrow, the digestive tract and the hair follicles: fewer blood cells, a sore lining, hair loss; hair usually starts to grow again a few weeks after the last treatment; given in cycles; some drugs harm nerves or the heart"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Mitotic_inhibitor",
+      "facts": "drugs that upset microtubules, which draw the chromosomes apart as a cell divides"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Paclitaxel",
+      "facts": "it holds microtubules so they can't come apart; mitosis is blocked, and a long block ends in apoptosis or in a cell that stops without dividing"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Hair_follicle",
+      "facts": "the hair's root divides rapidly as the hair grows, adding to the shaft"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Intestinal_gland",
+      "facts": "stem cells low in the gut's glands divide, and what comes of them is carried up the sides and on to the villus"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-19",
+      "how": "drawn by Chemotherapy at each step, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

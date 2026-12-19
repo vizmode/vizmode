@@ -506,6 +506,20 @@ export const MOTION_WORDS: Readonly<
     ["stent", "stent stents stenting angioplasty"],
     ["clog", "statin statins"],
   ],
+  Cancer: [
+    ["grow", "invade invades invading invasive malignant"],
+    ["grow", "angiogenesis"],
+    ["grow", "metastasis metastasize metastatic"],
+    ["benign", "benign"],
+  ],
+  Chemotherapy: [
+    ["treat", "treat treats treated treatment"],
+    ["treat", "recover recovers regrow regrows"],
+  ],
+  Immunotherapy: [
+    ["free", "evade evades hide hides"],
+    ["free", "unblock unblocks"],
+  ],
   MuscleRepair: [
     [
       "train",
@@ -657,12 +671,14 @@ export const SPECIES_MOTIONS: Readonly<
   bull_kelp: ["Plant", 0],
   california_sea_lion: ["Pinniped", 0, 2],
   california_two_spot_octopus: ["Cephalopod", 0, 1, 4, 5],
+  cancer: ["Cancer", 0, 1, 2, 3],
   cat: ["Quadruped", 0, 1, 3, 6, 7, 8],
   cat_flea: ["Insect", 0, 2, 4],
   cell_membrane: ["Membrane", 0, 1, 2, 3, 4, 5],
   cellular_respiration: ["Respiration", 0, 1],
   chambered_nautilus: ["Cephalopod", 0],
   cheetah: ["Quadruped", 0, 1, 3, 6, 7, 8],
+  chemotherapy: ["Chemotherapy", 0, 1],
   chicken: ["Avian", 0, 1, 2, 4, 5, 7],
   chimpanzee: ["Primate", 0, 1, 2, 3],
   chromatin: ["Chromatin", 0, 1],
@@ -764,6 +780,7 @@ export const SPECIES_MOTIONS: Readonly<
   humpback_anglerfish: ["Fish", 0, 1, 3],
   humpback_whale: ["Cetacean", 0, 1],
   immune_response: ["ImmuneResponse", 0, 1],
+  immunotherapy: ["Immunotherapy", 0, 1],
   indian_peafowl: ["Avian", 0, 1, 2, 4, 5, 6],
   influenza_a_virus: ["Virus", 0, 2],
   insulin_uptake: ["InsulinUptake", 0, 1],

@@ -483,7 +483,7 @@ const FIGURE_PARTS: readonly Part[] = [
     name: "skin",
     when: "the layers of the skin and how thick they are; a hair, its oil gland and the muscle that makes goosebumps; sweat glands; what gives skin its color; how the skin renews itself",
     holds:
-      "the skin's layers, a hair, sweat and oil glands, skin color, how skin renews itself",
+      "the skin's layers, a hair, sweat and oil glands, skin color, how it renews itself",
     sections: ["SKIN"],
     components: ["Skin"],
   },
@@ -507,7 +507,7 @@ const FIGURE_PARTS: readonly Part[] = [
     name: "responses",
     when: "what the body does about a cut, hard work and a meal: how a cut stops bleeding, platelets, fibrin and the clot, with hemophilia, and a clot in a vessel not cut; how an artery clogs, cholesterol and plaque in its wall, and how that becomes a heart attack or a stroke, with angina, statins and a stent; how a cut heals after it, inflammation, new tissue under the scab, and a scar; why a muscle is sore a day or two after new exercise, and how it grows stronger; how insulin lets sugar into a cell, its receptor and carriers, and what goes wrong in type 1 and type 2 diabetes",
     holds:
-      "what the body does about a cut, hard exercise and sugar: clotting, healing, muscles growing, insulin and diabetes; clogged arteries, heart attack, stroke",
+      "what the body does about a cut, exercise and sugar: clotting, healing, muscle growth, insulin, diabetes; clogged arteries, heart attack, stroke",
     sections: [
       "CLOTTING",
       "CLOGGED ARTERIES",
@@ -527,7 +527,7 @@ const FIGURE_PARTS: readonly Part[] = [
     name: "immunity",
     when: "how the body meets a germ: an antibody and what it binds; how B cells make antibodies at a first meeting with a germ or a vaccine, and why the second response is faster and larger; a killer T cell finding an infected cell and killing it; what an allergy is, a first meeting that arms the mast cells and a second that sets them off; why the body runs a fever, its set point turned up, and why it feels cold, shivers, and sweats when it breaks",
     holds:
-      "how the body fights germs: antibodies, white cells, fever; and allergies",
+      "how the body fights germs: antibodies, white cells, fever, allergies",
     sections: ["IMMUNITY", "ALLERGY", "FEVER"],
     components: [
       "Antibody",
@@ -541,7 +541,7 @@ const FIGURE_PARTS: readonly Part[] = [
     name: "medicines",
     when: "what medicine does in the body: how a vaccine trains it over months and years, and herd immunity, who a germ can reach in a crowd; why an antibiotic kills a bacterium and not a virus, and how a course leaves the bacteria that resist it; the blood types, who can give blood to whom and why a mismatch harms; and Rh in a second pregnancy, with the injection that prevents it",
     holds:
-      "how vaccines and antibiotics work, herd immunity, resistance; blood types, transfusions, Rh in pregnancy",
+      "vaccines, antibiotics, herd immunity, resistance; blood types, transfusions, Rh in pregnancy",
     sections: ["VACCINES", "ANTIBIOTICS", "BLOOD TYPES"],
     components: [
       "Vaccination",
@@ -552,6 +552,13 @@ const FIGURE_PARTS: readonly Part[] = [
       "Transfusion",
       "RhPregnancy",
     ],
+  },
+  {
+    name: "cancer",
+    when: "how a cancer starts, grows and spreads: changes adding up in one line of the body's own cells, why it mostly comes late in life, a benign tumor beside a cancer, the basement membrane broken, a vessel grown to a tumor, metastasis to the bone and why it is still the cancer it was; how chemotherapy works and why hair, gut and blood suffer; how immunotherapy works, PD-1 and a checkpoint inhibitor",
+    holds: "how cancer grows and spreads, chemotherapy, immunotherapy",
+    sections: ["HOW A CANCER GROWS", "CHEMOTHERAPY", "IMMUNOTHERAPY"],
+    components: ["Cancer", "Chemotherapy", "Immunotherapy"],
   },
   {
     name: "viruses",
@@ -1648,6 +1655,9 @@ PITFALLS
       "Transfusion",
       "RhPregnancy",
       "Atherosclerosis",
+      "Cancer",
+      "Chemotherapy",
+      "Immunotherapy",
       "Epithelium",
       "Membrane",
       "Dna",
@@ -2324,6 +2334,32 @@ Fever draws why the body runs a fever: a head, its brain cut down the middle wit
   {"animate": "f", "from": 0, "to": 5, "at": "first", "over": "line"}
 Say what people get wrong as you go. A fever is not the germs heating the body: they make none of the heat; the body's own thermostat is turned up, and its own muscles make the heat. Feeling cold with a fever is the gap between the temperature and the set point, shaded blue, not the temperature itself. The sweat comes when the set point falls, as the fever breaks, not as it rises. For where the hypothalamus is, draw Anatomy's "brain_inside" beside this with it highlighted. Scale: the germs, the white blood cell and the pyrogens are drawn thousands of times too large beside the head. The temperatures are a typical fever's; how high one goes, and for how long, varies.
 Parts: "fv.head", "fv.brain", "fv.hypothalamus", "fv.throat", "fv.artery", "fv.whiteBloodCell", "fv.epidermis", "fv.dermis", "fv.skinVessels", "fv.sweatGland", "fv.muscle", "fv.setPoint", "fv.temperature", "fv.normal", "fv.timeline"; while they are there "fv.germs" and "fv.pyrogens" (1 to 3), "fv.shivering" and "fv.heat" (1 to 2), "fv.sweat" (toward 4); "fv.feelsCold" from 1 and "fv.feelsHot" from 4, shaded on the chart as it goes.
+
+HOW A CANCER GROWS
+Cancer draws a piece of a lining, tall cells on their basement membrane with a blood vessel in the tissue below; beside it the line of descent, and a piece of bone the blood goes on to. "grow" goes through it, at rest on whole numbers: 0 healthy; 1 one change in one cell's genes, and its offspring all have it; 2 a second, in one of those, whose offspring pile into a small lump; 3 a third, the lump larger, still over the membrane; 4 a fourth, and its cells break through the membrane; 5 a blood vessel grown to it, called by its signals; 6 a cell of it carried off in the blood; 7 that cell's offspring growing in the bone.
+  {"add": {"id": "ca", "use": "Cancer", "props": {"asset": "cancer", "grow": {"$": "g"}}}}
+  {"animate": "g", "from": 0, "to": 1, "at": "change", "over": "line"}
+The colored marks in a nucleus are the changes, the same color for the same change wherever it is, and each cell keeps those of the cell it came from. The line of descent at the top right says it again, years from left to right: a fork where each change came, and at its end the cells there are now, those with none among them.
+Say what people get wrong as you go. A cancer is no invader, and can't be caught from someone who has it: every cell of it came from one of the body's own, which is why the immune system often lets it be, and why it is hard to treat without harming the rest. One change isn't enough: several add up in one line of cells, over years to decades, which is why most cancers come late in life. (Four are drawn; how many, and which, differs from one to the next.) A tumor isn't always cancer: what makes it one is going through the membrane. At 3 it is carcinoma in situ, which some call cancer and some a step before it. And at 7 the cells in the bone have the colors and marks of those they came from: a breast cancer in the bone is breast cancer, treated as one, not bone cancer.
+"benign": true stops at two changes. The lump grows on through every count, pushing the membrane down, and never goes through it or anywhere else. Set it beside one without, on one param. Benign isn't always harmless: it can press on what is beside it, and some kinds can become cancer.
+Keep the tone plain, and answer what is asked: whoever asks may have it, or love someone who does. Say nothing of anyone's chances. Some are found at 2 or 3, as a polyp in the gut is, and taken out before they go further.
+For how a cell divides, Cell with "divide" (figures/cells); for where a breast, a lung or a prostate is, its figure, found by the cancer's name.
+Scale: the cells are drawn hundreds of times too large beside the bone. From 0 to 3 is years to decades. The way to the bone goes by the heart and the lungs, and many cancers reach lymph nodes first: say so if it matters.
+Parts: "ca.epithelium", "ca.basementMembrane", "ca.tissue", "ca.bloodVessel", "ca.plasma", "ca.redCells", "ca.nuclei", "ca.bone", "ca.marrow", "ca.descent", "ca.wayThere"; while they are there "ca.changedCells" and "ca.changes" (from 1), "ca.lump" (from 2), "ca.cancerCells" and "ca.signal" (from 4), "ca.newVessels" (5), "ca.travelingCell" (6), "ca.settled" (7).
+
+CHEMOTHERAPY
+Chemotherapy draws one cell dividing, large, and five tissues: a tumor, a hair's root, the gut's lining, the marrow that makes blood cells, and muscle, whose cells hardly ever divide. "treat" goes through it, at rest on whole numbers: 0 before; 1 the drug come by the blood to all of them, as much to each, and held on the spindle, the fibers that draw a cell's chromosomes apart; 2 the cells that were dividing unable to finish, and dying; 3 the tumor smaller, the hair shed, the gut's lining thin, few new blood cells, the muscle as it was; 4 weeks after, the hair, the gut and the marrow growing back.
+  {"add": {"id": "ch", "use": "Chemotherapy", "props": {"asset": "chemotherapy", "treat": {"$": "t"}}}}
+  {"animate": "t", "from": 1, "to": 2, "at": "dividing", "over": "line"}
+Say what it shows: the drug can't tell a cancer cell from a healthy one, only a cell that is dividing. So what it harms is where cells divide often: the root of a hair, the gut (a sore mouth, sickness), and the marrow (tired for want of red cells, infections for want of white). Those grow back, since the cells not dividing just then were spared; so were some of the tumor's, which is why it is given in rounds. The drug drawn is of one kind, as paclitaxel is. Others harm DNA as it is copied, and dividing cells the most. Not every one takes the hair, and some harm nerves or the heart in other ways.
+Parts: "ch.tumor", "ch.hairRoot", "ch.skin", "ch.gutLining", "ch.marrow", "ch.bone", "ch.muscle", "ch.tissue", "ch.nuclei"; while they are there "ch.dividingCell" and "ch.spindle" (all but 3), "ch.dividing" (0, 1 and 4), "ch.drug" (1 and 2), "ch.dyingCells" (2 and 3), "ch.hair" (all but 3).
+
+IMMUNOTHERAPY
+Immunotherapy draws one kind of it, a checkpoint inhibitor, between two cells: a killer T cell, as KillerTCell draws it (figures/immunity), and a cancer cell, with Cancer's four marks. "free" goes through it, at rest on whole numbers: 0 the T cell has found it, its receptors fitting peptides changed as the cell's genes are; 1 PD-L1 on the cancer cell holds PD-1 on the T cell, its brake, and the T cell does nothing; 2 the drug, antibodies, covers the PD-1, and PD-L1 has nothing to hold; 3 the T cell lets its granules go, and granzymes are in by the pores; 4 the cancer cell in pieces, the T cell unharmed.
+  {"add": {"id": "im", "use": "Immunotherapy", "props": {"asset": "immunotherapy", "free": {"$": "f"}}}}
+  {"animate": "f", "from": 0, "to": 1, "at": "brake", "over": "line"}
+Say what people get wrong: the drug doesn't touch the cancer cell, and doesn't make the body's defenses stronger as a whole. The T cell was there already and knew the cell, and the drug takes its brake off. The brake isn't a fault: it keeps T cells off healthy cells, most of whose peptides are the body's own, as most of a cancer's are. So with it off they sometimes harm the gut, the skin or a gland. It doesn't work in everyone, or in every cancer, and works more often where many genes have changed, since more is there to see. "This one kind" is true of the drawing: CAR T cells and cancer vaccines work otherwise, and aren't drawn.
+Parts: "im.killerTCell", "im.receptors", "im.pd1", "im.granules"; while they are there "im.cancerCell", "im.changes", "im.mhc", "im.ownPeptides", "im.changedPeptides" (to 3), "im.pdl1" (1 to 3), "im.antibodies" (from 2), "im.perforin" and "im.granzymes" (3), "im.pieces" (4).
 
 VIRUSES
 Virus draws one virus, cut open to its genome, or "whole": true from outside. A virus is not a cell: it has no organelles and makes nothing for itself, only a genome of DNA or RNA in a shell of protein, its capsid, and for some an envelope round that, a piece of the membrane of the cell it left. Whether it is alive is a matter of what is meant by alive; say what it can't do without a cell. Its "form" is how that shell is built: icosahedral, twenty faces of the same few proteins; enveloped, a ball with spikes standing in it; phage, a virus of bacteria, a head on a tail; helical, a rod of one protein, over and over, round its RNA; bullet, an envelope round at one end and flat at the other, over one coil. Choose one by name: "sars_cov_2", "influenza_a_virus", "hiv_1", "adenovirus", "bacteriophage_t4", "bacteriophage_lambda", "tobacco_mosaic_virus", "rabies_virus".

@@ -739,6 +739,20 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     { set: { stent: 3, clog: 5 }, words: "stent stents stenting angioplasty" },
     { set: { clog: 3, statin: true }, words: "statin statins" },
   ],
+  Cancer: [
+    { set: { grow: 4 }, words: "invade invades invading invasive malignant" },
+    { set: { grow: 5 }, words: "angiogenesis" },
+    { set: { grow: 7 }, words: "metastasis metastasize metastatic" },
+    { set: { benign: true, grow: 5 }, words: "benign" },
+  ],
+  Chemotherapy: [
+    { set: { treat: 2 }, words: "treat treats treated treatment" },
+    { set: { treat: 4 }, words: "recover recovers regrow regrows" },
+  ],
+  Immunotherapy: [
+    { set: { free: 1 }, words: "evade evades hide hides" },
+    { set: { free: 2 }, words: "unblock unblocks" },
+  ],
   MuscleRepair: [
     {
       set: { train: 5 },

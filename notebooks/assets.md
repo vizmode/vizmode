@@ -3606,23 +3606,23 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 750 things a child (251), a school student (295), a biology student (148), a farmer (35) and a pet or plant owner (21) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 766 things a child (255), a school student (303), a biology student (152), a farmer (35) and a pet or plant owner (21) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 106 | 677 |
+| found first, with every part and motion | 106 | 692 |
 | found, but not first | 31 | 38 |
-| drawn, but not found | 23 | 15 |
+| drawn, but not found | 23 | 16 |
 | drawn, but without a part or a motion asked of it | 67 | 15 |
-| not drawn | 523 | 5 |
+| not drawn | 539 | 5 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 677.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 692.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
-| what the library answers | before | after, at the fourteenth reading |
+| what the library answers | before | after, at the fifteenth reading |
 | --- | ---: | ---: |
 | found first, with every part and motion | 13 | 33 |
 | found, but not first | 6 | 8 |
@@ -6372,3 +6372,64 @@ _Judged:_ the pace of each step; how pale the soft shell is; how far each stands
 - _A label to a crab's old shell ran across its own old legs._ The crab lies between the layers of its old shell, its floor, its limbs and its carapace, so each layer is a group of its own and every one of them is the part "oldShell". A label or a light takes the whole shell.
 
 The five that molt are new versions, with one part more, the old shell, and every part they had; the versions they replace are kept. The giant tiger prawn is as it was.
+
+## 2026-12-19: how a cancer grows and spreads, and two ways it is treated (#240 step 8)
+
+Nothing was drawn for it. The body's figures show where a breast or a prostate is, and a person asks how a cancer comes to be there. Much of what people believe of it is wrong, and some of that frightens them more than it should.
+
+Sixteen questions were written before it was drawn: "what is cancer", "how does cancer start", "is cancer caught from someone else", "how does cancer spread", "why do older people get cancer more", "what is the difference between a benign tumor and cancer", "is breast cancer that spreads to the bones bone cancer", "how many mutations does it take to get cancer", "how does a tumor get its own blood supply", "what is carcinoma in situ", "what happens in metastasis", "how does chemotherapy work", "why does chemotherapy make your hair fall out", "why does the immune system not attack cancer", "how does immunotherapy work" and "how do checkpoint inhibitors work". Asked of the library then, those that say "cancer" went to the prostate, the one of bones to the breast, and the hair to a dog rose. Several found nothing.
+
+**Three drawings,** one for the disease and one for each treatment, since each is a subject of its own with its own steps. They share their cells (`cell-pack.ts`), with the same colors and the same four marks.
+
+**`Cancer`,** `cancer`: a lining on its basement membrane with a blood vessel below, the line of descent, and a piece of bone the blood goes on to. `grow`, 0 to 7: healthy; one change; a second, and a small lump; a third, and a larger one, still over the membrane; a fourth, and through it; a vessel grown to it; a cell in the blood; its offspring growing in the bone. `benign` stops at two changes: the lump grows on, presses the membrane down, and never goes through it or anywhere else.
+
+**`Chemotherapy`,** `chemotherapy`: one cell dividing, large, and five tissues: a tumor, a hair's root, the gut's lining, the marrow and muscle. `treat`, 0 to 4: before; the drug come to all of them; the dividing cells dying; what is left; weeks after, regrown.
+
+**`Immunotherapy`,** `immunotherapy`: a killer T cell and a cancer cell. `free`, 0 to 4: the T cell has found it; PD-L1 holds PD-1, its brake; antibodies cover PD-1; the T cell kills; the cancer cell in pieces.
+
+**What people get wrong,** and what is drawn against it, each a test:
+- _It is an invader._ Every cell of it begins as one of the lining's, in the lining's color, and nothing comes in from outside.
+- _One change is enough._ The changes come one to a step, each in a cell that has those before it, and the membrane isn't broken until the fourth. The line of descent says it again from left to right.
+- _Every tumor is cancer._ A benign one leaves the membrane whole at every count, and nothing of it travels.
+- _Breast cancer in the bone is bone cancer._ The cells in the bone have the color and the four marks of those they came from, and no color of the bone's.
+- _Chemotherapy goes to the tumor._ It comes to all five tissues. The muscle has it too and is the same at every count, since none of its cells is dividing; the tumor, the hair, the gut and the marrow lose those that are.
+- _Immunotherapy poisons the cancer._ The cancer cell is drawn the same with the drug as without. The drug is on the T cell, which kills only once its brake is covered.
+
+**Built on what is drawn.** The lining has `Epithelium`'s colors, with the membrane under it. The large cell in chemotherapy is `Cell` itself at its `divide`, so its spindle is the one a story of mitosis points to. The T cell, its receptors, the peptides, the granules, the perforin and the granzymes are `KillerTCell`'s shapes and colors, and the red cells are `Clot`'s. All keep their part keys and names. Those drawings are unchanged: only their shapes and colors are exported.
+
+**Cited,** all Wikipedia:
+- "Carcinogenesis", "Somatic evolution in cancer": several changes to certain genes are usually needed, 3 to 6 in a cancer of the colon beside 33 to 66 that only ride along; a line of cells with a change that favors it outgrows the rest.
+- "Epidemiology of cancer": age goes with it more than anything else does, as it would if the changes add up.
+- "Benign tumor", "Basement membrane", "Carcinoma in situ": a benign tumor doesn't invade or spread; the membrane is the barrier; a cancer still over it is in situ, which some call cancer and some don't.
+- "Angiogenesis": cells short of oxygen send out VEGF, and vessels sprout toward it.
+- "Metastasis", "Circulating tumor cell", "Bone metastasis": breast cells grown in a lung are metastatic breast cancer, not lung cancer; few cells live through the blood; the commonest tumor of bone came from elsewhere.
+- "Chemotherapy", "Mitotic inhibitor", "Paclitaxel", "Hair follicle", "Intestinal gland": what it harms is what divides fast; a drug that holds the spindle blocks mitosis, and the cell dies; hair starts again some weeks after the last treatment.
+- "Programmed cell death protein 1", "PD-1 and PD-L1 inhibitors", "Nivolumab", "Cancer immunotherapy", "Immunoediting": the brake and what it is for; the antibody that covers it; not everyone responds, and more changes go with a better response.
+
+_Judged, with no source read:_
+- that there are four changes, and which step each comes at;
+- how many cells there are, how fast each lump grows, and how far a benign one presses down;
+- how many cells are dividing in each tissue and how many of them die, which is far more than at any one moment in life;
+- how much of the tumor is left, and how far each tissue has grown back at 4;
+- where each molecule sits, and its size, far too large beside the cells.
+
+**Left out,** and said in the guide or the notes: which genes change; lymph vessels and nodes, which many cancers reach first; the heart and lungs on the way to the bone; the bone worn away round the cancer; a benign tumor's own vessels, and one that becomes cancer; cancers that don't start in a lining; drugs that harm DNA, and what some do to nerves and the heart; surgery and radiation; CAR T cells, vaccines and antibodies to other brakes; the harm done when freed T cells turn on healthy tissue; the treatment that doesn't work. Chances and lengths of life are left out, and the guide says to leave them out.
+
+**What read wrong, and the fix.**
+- _The small lump was one wide cell._ How much room its cells have goes by how far they have come.
+- _Cells turned about as they began to divide,_ at each whole count. Each keeps the way it faces.
+- _The benign lump left dark gaps over the membrane it presses down._ Its lowest cells go down with it.
+- _The marrow's cells lay in rows._ They are spread unevenly.
+- _The molecules between the T cell and the cancer cell were too small to see._ The two lie side by side with a wider gap, with the brakes at its ends, where an antibody can reach each.
+- _A new cell lay half over the one it came from_ at a whole count. Each has parted by then.
+- _PD-L1 was the color of the perforin._ It is a red purple of its own.
+
+**Search.** As first filed, these took first place from five older answers, each by a word of theirs that says nothing of a cancer:
+- "Spread" took "how do spores spread" from the puffball, and "grow" took "how do crabs grow a new shell". Neither is in the title now, and "spread" is no longer a word for the motion.
+- "Mutations" took "what is a mutation" from the ribosome, which shows one. It is no longer a term.
+- "Attacks" took "what happens to a cell when a T cell attacks it" from the killer T cell. It is out of the title and the motions.
+- "Where blood cells are made", the marrow's name, took "what is the skin of a cell made of" from the cell membrane. It is "the source of blood".
+
+**Measured.** Fifteen of the sixteen new questions are found first. The titles and terms were changed after the answers were read, so the fifteen flatter it. "Is breast cancer that spreads to the bones bone cancer" finds the breast, the chest and the skeleton, and not the drawing that answers it: it names two parts of the body, and a figure of a part it names comes first. The term "metastatic breast cancer" was added for it and didn't change that. It left "what breast cancer is" with the breast, whose figure is the right answer to that one. The guide's contents name how cancer spreads.
+
+No older answer moved from first. Of 766 species questions, 692 are found first. The anatomy's counts and the blind set are as they were.

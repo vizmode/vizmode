@@ -1,0 +1,63 @@
+{
+  "name": "immunotherapy",
+  "title": "Immunotherapy: a checkpoint inhibitor releases the brake a cancer holds on the immune system",
+  "plan": "Immunotherapy",
+  "build": {},
+  "notes": [
+    "The molecules are drawn far too large beside the cells, and far too few",
+    "One kind of immunotherapy is drawn, an antibody to PD-1; CAR T cells, cancer vaccines and others are not",
+    "It does not work for everyone, nor in every cancer: some hold up nothing changed that a T cell knows, or have other ways past it",
+    "The brake keeps T cells off healthy cells, so with it off they sometimes harm those: not drawn"
+  ],
+  "terms": {
+    "common": [
+      "immunotherapy",
+      "cancer immunotherapy",
+      "checkpoint inhibitor",
+      "immune checkpoint inhibitor",
+      "immune checkpoint",
+      "PD-1",
+      "PD-L1",
+      "nivolumab",
+      "pembrolizumab",
+      "anti-PD-1 antibody"
+    ],
+    "go": ["GO:0002424"],
+    "ncit": ["NCIT:C143250"]
+  },
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Cancer_immunotherapy",
+      "facts": "T cell receptors can bind what cancer cells hold up, and changed proteins are known as foreign; checkpoint inhibitors block what damps the T cells"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Programmed_cell_death_protein_1",
+      "facts": "PD-1 is a receptor on T cells that holds them back, which prevents autoimmune disease and can also keep them from killing cancer cells; its ligands are PD-L1 and PD-L2"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/PD-1_and_PD-L1_inhibitors",
+      "facts": "they keep PD-L1 from joining PD-1; not all patients respond; more changes in a tumor go with a better response"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Nivolumab",
+      "facts": "an antibody that binds PD-1 on T cells and blocks the signal that keeps them from attacking the cancer"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Immunoediting",
+      "facts": "the immune system destroys many tumor cells, and those it does not get are the ones that grow"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-19",
+      "how": "drawn by Immunotherapy at each step, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

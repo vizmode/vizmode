@@ -343,6 +343,9 @@ export const SPECIES_WITHIN: Readonly<
     nose: ["head"],
     whiskers: ["head"],
   },
+  cancer: {
+    nuclei: ["descent"],
+  },
   cat: {
     haunch: ["legBack"],
   },
@@ -357,6 +360,10 @@ export const SPECIES_WITHIN: Readonly<
   },
   cheetah: {
     haunch: ["legBack"],
+  },
+  chemotherapy: {
+    nuclei: ["muscle"],
+    spindle: ["dividingCell"],
   },
   chicken: {
     beak: ["head"],

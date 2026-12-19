@@ -48,7 +48,8 @@ export const SPECIES_KIND = "species";
  * an immune response is; a vaccination and an antibiotic are medicine;
  * photosynthesis and cell respiration are processes, though a cell's; and
  * the blood types are a trait, a difference people inherit, though told
- * by the sugars on a cell. How an artery clogs is a disease.
+ * by the sugars on a cell. How an artery clogs is a disease, and so is how
+ * a cancer grows; what is done against one is medicine.
  */
 const PLAN_KINDS: Readonly<Record<string, string>> = {
   Cell: "cell",
@@ -79,6 +80,9 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Transfusion: "medicine",
   RhPregnancy: "response",
   Atherosclerosis: "disease",
+  Cancer: "disease",
+  Chemotherapy: "medicine",
+  Immunotherapy: "medicine",
   Healing: "response",
   Photosynthesis: "process",
   Respiration: "process",
@@ -134,7 +138,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -866,6 +870,9 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Transfusion: ["donor", "receiver", "give"],
   RhPregnancy: ["injection"],
   Atherosclerosis: ["feeds", "narrow", "statin"],
+  Cancer: ["benign"],
+  Chemotherapy: [],
+  Immunotherapy: [],
   Healing: [],
   Fever: [],
   AntibioticResistance: ["stopped"],
@@ -3501,6 +3508,60 @@ export const PLAN_PARTS: Readonly<
     ["dyingBrain", "brain dying"],
     ["lodgedPiece", "the piece of clot, stuck"],
   ],
+  Cancer: [
+    ["epithelium", "healthy cells of the lining"],
+    ["changedCells", "cells with a change in their genes"],
+    ["changes", "a mark for each change"],
+    ["lump", "the lump, over the membrane"],
+    ["cancerCells", "cancer cells, through the membrane"],
+    ["travelingCell", "a cancer cell in the blood"],
+    ["settled", "the same cancer cells, grown in the bone"],
+    ["nuclei", "nuclei"],
+    ["basementMembrane", "basement membrane"],
+    ["tissue", "connective tissue"],
+    ["bloodVessel", "a blood vessel"],
+    ["newVessels", "a new vessel, grown to the tumor"],
+    ["signal", "the signals that call it (VEGF)"],
+    ["plasma", "blood plasma"],
+    ["redCells", "red blood cells"],
+    ["wayThere", "the rest of the way, not drawn"],
+    ["bone", "bone"],
+    ["marrow", "bone marrow"],
+    ["descent", "the line of descent, change by change"],
+  ],
+  Chemotherapy: [
+    ["dividingCell", "a cell dividing"],
+    ["spindle", "the spindle, which draws chromosomes apart"],
+    ["drug", "the drug"],
+    ["dyingCells", "cells dying"],
+    ["dividing", "cells dividing"],
+    ["nuclei", "nuclei of cells not dividing"],
+    ["tumor", "a tumor"],
+    ["hair", "a hair"],
+    ["hairRoot", "the hair's root"],
+    ["skin", "skin"],
+    ["gutLining", "the gut's lining"],
+    ["marrow", "bone marrow, the source of blood"],
+    ["bone", "bone"],
+    ["muscle", "muscle, whose cells hardly divide"],
+    ["tissue", "the tissue round the tumor"],
+  ],
+  Immunotherapy: [
+    ["killerTCell", "killer T cell"],
+    ["receptors", "its receptors"],
+    ["pd1", "PD-1, its brake"],
+    ["granules", "its granules"],
+    ["cancerCell", "cancer cell"],
+    ["changes", "the changes in its genes"],
+    ["mhc", "MHC, which holds up peptides"],
+    ["ownPeptides", "the body's own peptides"],
+    ["changedPeptides", "changed peptides"],
+    ["pdl1", "PD-L1, which holds the brake"],
+    ["antibodies", "the drug, antibodies to PD-1"],
+    ["perforin", "perforin pores"],
+    ["granzymes", "granzymes"],
+    ["pieces", "the cancer cell in pieces"],
+  ],
   MuscleRepair: [
     ["sarcomeres", "sarcomeres, along three myofibrils"],
     ["thinFilaments", "thin filaments (actin)"],
@@ -4417,6 +4478,16 @@ export const PLAN_SHOWS: Readonly<
     { clog: 3, narrow: true, effort: 1 },
     { clog: 3, stent: 2 },
   ],
+  Cancer: [
+    { grow: 1 },
+    { grow: 3 },
+    { grow: 5 },
+    { grow: 6 },
+    { grow: 7 },
+    { grow: 5, benign: true },
+  ],
+  Chemotherapy: [{ treat: 1 }, { treat: 2 }, { treat: 4 }],
+  Immunotherapy: [{ free: 1 }, { free: 2 }, { free: 3 }, { free: 4 }],
   Enzyme: [
     { react: 1 },
     { react: 3 },

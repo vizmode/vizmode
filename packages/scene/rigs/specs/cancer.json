@@ -1,0 +1,105 @@
+{
+  "name": "cancer",
+  "title": "Cancer: how a tumor starts and metastasizes, and how a benign one differs",
+  "plan": "Cancer",
+  "build": {},
+  "notes": [
+    "One lining, of one layer of tall cells, stands for any: most cancers start in one, a breast's ducts and the gut among them, and some start elsewhere",
+    "Four changes are drawn; a cancer usually has several that matter, not always in one order, and dozens that don't",
+    "The steps are not evenly spaced in time: the first three take years to decades",
+    "Two cells are drawn going into the blood and one of them settling; far more go in, and nearly all die there",
+    "Lymph vessels and nodes, which many cancers reach first, and the heart and lungs on the way to the bone are not drawn",
+    "A benign tumor grows vessels too, and some kinds can become cancer: neither is drawn"
+  ],
+  "terms": {
+    "common": [
+      "cancer",
+      "tumor",
+      "tumour",
+      "malignant tumor",
+      "benign tumor",
+      "carcinoma",
+      "carcinoma in situ",
+      "invasive cancer",
+      "metastasis",
+      "metastatic cancer",
+      "secondary cancer",
+      "bone metastasis",
+      "secondary bone cancer",
+
+      "a tumor's blood supply",
+      "neoplasm",
+
+      "oncogene",
+      "metastatic breast cancer",
+      "tumor angiogenesis"
+    ],
+    "doid": ["DOID:162"],
+    "ncit": ["NCIT:C19151"]
+  },
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Cancer",
+      "facts": "malignant tumors invade and spread, and benign ones do not; the risk rises significantly with age; from local invasion to entering the vessels, circulating, leaving them and growing"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Carcinogenesis",
+      "facts": "a series of several changes to certain genes is usually needed before a normal cell becomes a cancer cell; a cell's descendants keep its changes"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Somatic_evolution_in_cancer",
+      "facts": "the cells of a tumor come of one, and those with a change that favors them outgrow the rest; about 3 to 6 changes that drive a cancer of the colon, and 33 to 66 that ride along; its rates by age are explained by changes adding up"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Epidemiology_of_cancer",
+      "facts": "increasing age is the factor that goes most with cancer; its spread over ages can be seen as the chance of gathering the number of changes needed"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Benign_tumor",
+      "facts": "it does not invade the tissue beside it or spread; it stays within a capsule or within the epithelium; it can press on what is beside it, and some kinds can become malignant"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Basement_membrane",
+      "facts": "a barrier that keeps malignant cells from the deeper tissue; a cancer still within it is carcinoma in situ"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Carcinoma_in_situ",
+      "facts": "a group of abnormal cells that has not gone further, which some call cancer and some do not"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Angiogenesis",
+      "facts": "a tumor needs vessels to grow; cells short of oxygen send out VEGF, and vessels sprout toward it and join"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Metastasis",
+      "facts": "cells get into blood or lymph vessels and grow elsewhere; a tumor in the lung that came from the breast is made of breast cells, and is metastatic breast cancer, not lung cancer; breast cancer goes most to bones, lungs, liver and brain"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Circulating_tumor_cell",
+      "facts": "tumor cells in the blood are rare, a few in a milliliter, and the blood is a harsh place for them"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Bone_metastasis",
+      "facts": "the commonest tumor of bone is one that came from elsewhere; marrow favors cancers of the breast, the prostate and the lung"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-19",
+      "how": "drawn by Cancer at each step, and benign, in both themes, against the cited steps (notebooks/assets.md)"
+    }
+  ]
+}

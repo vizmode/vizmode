@@ -317,7 +317,7 @@ function footAt(
 /** How far a receptor stands out, and what it reads: they meet in the gap. */
 const TALL = GAP / 2 + 0.004;
 /** A presenting molecule, a cup on a stalk, and a receptor, a fork. */
-const CUP: readonly (readonly Vec[])[] = [
+export const CUP: readonly (readonly Vec[])[] = [
   [
     [0, 0],
     [0, 0.45],
@@ -330,7 +330,7 @@ const CUP: readonly (readonly Vec[])[] = [
     [0.36, 0.94],
   ],
 ];
-const FORK: readonly (readonly Vec[])[] = [
+export const FORK: readonly (readonly Vec[])[] = [
   [
     [0, 0],
     [0, 0.42],
@@ -342,12 +342,12 @@ const FORK: readonly (readonly Vec[])[] = [
   ],
 ];
 /** A piece of the virus, which the fork fits, and one of the cell's own. */
-const POINT: readonly Vec[] = [
+export const POINT: readonly Vec[] = [
   [-0.24, 0.6],
   [0.24, 0.6],
   [0, 1.34],
 ];
-const ROUNDED: readonly Vec[] = roundOutline(0.22, 0.2, 0, 12).map(
+export const ROUNDED: readonly Vec[] = roundOutline(0.22, 0.2, 0, 12).map(
   ([x, y]): Vec => [x, y + 0.78],
 );
 /** The co-receptor beside it, which reaches for the cup's stalk. */

@@ -13,7 +13,7 @@ import type { KillerBuild, KillerColors } from "./killer-draw.ts";
 import { LAST, PAINTED, ROOM, drawKiller } from "./killer-draw.ts";
 import { drawnKeys } from "./unseen.ts";
 
-const PALETTE: KillerColors = {
+export const PALETTE: KillerColors = {
   killerTCell: "#8fc9d6",
   killerNucleus: "#2c7189",
   cytoplasm: "#f2d6c0",
