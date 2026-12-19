@@ -27,6 +27,11 @@
  * Four numbers carry its moods: raise (the belly lifted off the ground
  * on straighter legs), head (the head raised), gape (the mouth open)
  * and display (a dewlap lowered, a frill spread, the body puffed).
+ *
+ * A lizard whose sources say it drops its tail (`autotomy`) can:
+ * `dropTail` breaks it across a fracture plane in its middle part, and
+ * the piece falls behind and wriggles (notebooks/assets.md, "A lizard's
+ * tail").
  */
 
 import {
@@ -208,6 +213,8 @@ interface Proportions {
   readonly snout: number;
   readonly legs: number;
   readonly tail: number;
+  /** A tail thicker at its base, a cone, as one that stores fat is. */
+  readonly tailGirth: number;
   readonly eye: number;
   readonly crest: number;
   readonly dewlap: number;
@@ -279,6 +286,10 @@ export interface ReptileBuild {
   readonly shoot: number;
   /** How far the tongue reaches, in snout-vent lengths. */
   readonly reach: number;
+  /** A tail that breaks off across fracture planes, as its sources say. */
+  readonly autotomy: boolean;
+  /** The tail dropped: 0 whole, then broken, falling and wriggling to 1. */
+  readonly drop: number;
   readonly turn?: {
     readonly squash: number;
     readonly about: number;
@@ -437,7 +448,10 @@ function widthAt(b: ReptileBuild, pl: Plan, s: number): number {
   }
   const u = (s - pl.hip) / (1 - pl.hip);
   const base = crocodilian(b) ? 0.55 : 0.7;
-  return lerp(base, 0.03, libm.pow(u, 0.85));
+  // A tail that stores fat is a broader cone, as wide as the trunk at
+  // its base given enough, and as thin at its tip; its depth stays a
+  // lizard's (depthAt), the fat lying at its sides.
+  return lerp(base, 0.03, libm.pow(u, 0.85)) * lerp(b.q.tailGirth, 1, u);
 }
 
 /** A trunk's depth against its width, before `proportions.depth`. */
@@ -476,10 +490,11 @@ function depthAt(b: ReptileBuild, pl: Plan, s: number, w: number): number {
   if (s <= pl.hip) {
     return w * trunkFlat(b);
   }
-  // A crocodile's tail is deep and narrow, a paddle; a lizard's round.
+  // A crocodile's tail is deep and narrow, a paddle; a lizard's round,
+  // or broader than deep where it stores fat (widthAt).
   const u = (s - pl.hip) / (1 - pl.hip);
   return (
-    w *
+    (w / lerp(b.q.tailGirth, 1, u)) *
     (crocodilian(b) ? lerp(0.9, 1.6, smoothstep(u / 0.4)) : lerp(0.85, 1, u))
   );
 }
@@ -568,7 +583,74 @@ interface Body {
   readonly st: Station[];
   readonly pl: Plan;
   readonly legs: Leg[];
+  /** The segment the tail broke across, by its first station, once dropped. */
+  readonly cut?: number;
 }
+
+/**
+ * A dropped tail (Wikipedia, "Autotomy"): it breaks across a fracture
+ * plane in the middle part of the tail, and "in many species the
+ * detached tail will continue to wriggle". In a leopard gecko every
+ * caudal vertebra but the first and the last few has a plane, and it was
+ * made to drop its tail halfway between the vent and the tip (McLean and
+ * Vickaryous 2011), so it breaks there. Judged: how far the piece falls
+ * behind, how many times and how far it wriggles as `dropTail` goes from
+ * 0 to 1, and when it stops.
+ */
+const DROP = { at: 0.5, gap: 0.05, wriggles: 4, swing: 38 } as const;
+
+/** The first station of the segment a dropped tail breaks across. */
+function cutOf(pl: Plan): number {
+  const at = lerp(pl.hip, 1, DROP.at);
+  const i = pl.s.findIndex((x) => x > at);
+  return Math.max(1, i) - 1;
+}
+
+/**
+ * The stations past the break, fallen to the ground behind it and
+ * wriggling from side to side: each segment keeps its length, turned on
+ * the ground by a wave that runs down the piece and dies away.
+ */
+function dropped(
+  pts: readonly V3[],
+  ry: readonly number[],
+  pl: Plan,
+  d: number,
+): V3[] {
+  const k = cutOf(pl);
+  const out = pts.slice();
+  const n = pts.length;
+  const fall = smoothstep(ramp01(d / 0.15));
+  const back = DROP.gap * pl.L * smoothstep(ramp01(d / 0.2));
+  const amp =
+    ((DROP.swing * Math.PI) / 180) *
+    smoothstep(ramp01((d - 0.05) / 0.15)) *
+    (1 - smoothstep(ramp01((d - 0.75) / 0.25)));
+  const [ax, ay] = [pts[k + 1]![0] - pts[k]![0], pts[k + 1]![1] - pts[k]![1]];
+  const len = Math.hypot(ax, ay) || 1;
+  out[k + 1] = [
+    pts[k + 1]![0] + (back * ax) / len,
+    pts[k + 1]![1] + (back * ay) / len,
+    lerp(pts[k + 1]![2], ry[k + 1]!, fall),
+  ];
+  for (let i = k + 2; i < n; i++) {
+    const v = (i - k - 1) / Math.max(1, n - k - 2);
+    const turn =
+      amp * libm.sin(2 * Math.PI * DROP.wriggles * d - 2.5 * v) * (0.4 + v);
+    const [sx, sy] = [pts[i]![0] - pts[i - 1]![0], pts[i]![1] - pts[i - 1]![1]];
+    const c = libm.cos(turn);
+    const sn = libm.sin(turn);
+    const [px, py] = out[i - 1]!;
+    out[i] = [
+      px + sx * c - sy * sn,
+      py + sx * sn + sy * c,
+      lerp(pts[i]![2], ry[i]!, fall),
+    ];
+  }
+  return out;
+}
+
+const ramp01 = (x: number): number => clamp(x, 0, 1);
 
 /**
  * The body in 3D, facing +x, its back up, the ground at z = 0. Its line
@@ -661,8 +743,17 @@ function bodyOf(b: ReptileBuild, mo: Motion): Body {
   if (coil > 0) {
     pts = coiled(pts, s, pl, coil);
   }
+  const cut = b.drop > 0 ? cutOf(pl) : undefined;
+  if (cut !== undefined) {
+    pts = dropped(pts, ry, pl, b.drop);
+  }
   const st = framed(pts, rx, ry, mid);
-  return { st, pl, legs: legsOf(b, mo, pl, st) };
+  return {
+    st,
+    pl,
+    legs: legsOf(b, mo, pl, st),
+    ...(cut === undefined ? {} : { cut }),
+  };
 }
 
 /**
@@ -1547,6 +1638,12 @@ function drawTongue(
 // ----- Crest, scutes, dewlap, frill --------------------------------------------------
 
 /** Spines or scutes standing up off the back along a run of the body. */
+/** Whether a place along the body is in the gap a dropped tail broke across. */
+function inGap(body: Body, s: number): boolean {
+  const k = body.cut;
+  return k !== undefined && s >= body.pl.s[k]! && s <= body.pl.s[k + 1]!;
+}
+
 function drawRidge(
   cam: Camera,
   body: Body,
@@ -1564,6 +1661,9 @@ function drawRidge(
   for (let i = 0; i < count; i++) {
     const u = (i + 0.5) / count;
     const s = lerp(from, to, u);
+    if (inGap(body, s)) {
+      continue;
+    }
     const x = stationAt(pl, st, s);
     if (facingAt(cam, x, theta) < -0.3) {
       continue;
@@ -1612,6 +1712,9 @@ function drawCones(
   const els: Element[] = [];
   for (let i = 0; i < count; i++) {
     const s = (k: number): number => lerp(from, to, (i + k) / count);
+    if (inGap(body, s(0.5))) {
+      continue;
+    }
     const x = stationAt(pl, st, s(0.5));
     if (facingAt(cam, x, 0) < -0.3) {
       continue;
@@ -1992,7 +2095,12 @@ function stylesOf(b: ReptileBuild, cam: Camera, body: Body): SegmentStyle[] {
   for (let j = 0; j < st.length - 1; j++) {
     const s = (pl.s[j]! + pl.s[j + 1]!) / 2;
     styles.push({
-      part: s >= pl.hip ? "tail" : "body",
+      part:
+        body.cut !== undefined && j > body.cut
+          ? "droppedTail"
+          : s >= pl.hip
+            ? "tail"
+            : "body",
       skin: b.colors.skin,
       pieces: [
         ...piecesBetween(
@@ -2045,7 +2153,9 @@ function drawnIn(b: ReptileBuild): Set<string> {
   }
   const segments: number[] = [];
   for (let j = HEAD; j < st.length - 1; j++) {
-    segments.push(j);
+    if (j !== body.cut) {
+      segments.push(j);
+    }
   }
   if (drawsPart(cam, st, stylesOf(b, cam, body), segments, "belly")) {
     out.add("belly");
@@ -2063,7 +2173,13 @@ export function drawReptile(b: ReptileBuild, rootKey = "reptile"): Element[] {
   const n = st.length;
   const f = b.feeling;
   const items: Drawn[] = [];
+  const drawn: number[] = [];
   for (let j = HEAD; j < n - 1; j++) {
+    // The segment a dropped tail broke across is the gap between the two.
+    if (j === body.cut) {
+      continue;
+    }
+    drawn.push(j);
     const a = st[j]!;
     const z = st[j + 1]!;
     items.push({
@@ -2078,7 +2194,7 @@ export function drawReptile(b: ReptileBuild, rootKey = "reptile"): Element[] {
     });
   }
   const { order, over } = drawOrder(items);
-  const which = (i: number): number => i + HEAD;
+  const which = (i: number): number => drawn[i]!;
   const styles = stylesOf(b, cam, body);
   const under = new Map<number, number[]>();
   for (const [i, list] of over) {
@@ -2087,6 +2203,7 @@ export function drawReptile(b: ReptileBuild, rootKey = "reptile"): Element[] {
   const segOrder = order.map(which);
   const segs = drawSegments(cam, st, styles, segOrder, under, tone, b.outline, {
     tol: TOL,
+    ...(body.cut === undefined ? {} : { ends: new Set([body.cut - 1]) }),
   });
   const above = cam.sin > 0.9;
   const legEl = (leg: Leg) =>
@@ -2284,6 +2401,16 @@ export function reptileAnchors(b: ReptileBuild): Record<string, Vec> {
     foot: project(cam, fore.foot),
     tail: project(cam, st[st.length - 1]!.p),
     ...(b.casque ? { casque: project(cam, casqueTop(b, body)) } : {}),
+    ...(body.cut === undefined
+      ? {}
+      : {
+          // The stump's end, and the middle of the piece that fell.
+          breakPoint: project(cam, st[body.cut]!.p),
+          droppedTail: project(
+            cam,
+            st[Math.round((body.cut + 1 + st.length - 1) / 2)]!.p,
+          ),
+        }),
   };
   // A part not drawn now has no anchor (absentOf says when it shows).
   const drawn = drawnIn(b);
@@ -2330,15 +2457,20 @@ export function reptileBounds(
   // mood or coil holds it now, so the box stays put as it coils; others
   // as they lie.
   const coils = b.prehensile ? [0, 0.25, 0.5, 0.75, 1] : [0];
+  // A tail that can drop, through its fall and wriggling.
+  const drops = b.autotomy ? Array.from({ length: 25 }, (_, i) => i / 24) : [0];
   for (const feeling of [
     REPTILE_MOOD_TABLE.basking!,
     REPTILE_MOOD_TABLE.threatening!,
   ]) {
-    for (const coil of coils) {
+    for (const [coil, drop] of coils.flatMap((c) =>
+      drops.map((d) => [c, d] as const),
+    )) {
       for (const stride of [0, 0.25, 0.75]) {
         const r = solve({
           ...b,
           feeling: b.prehensile ? { ...feeling, coil } : feeling,
+          drop,
           stride,
           flick: 0,
           shoot: 0,
@@ -2393,6 +2525,7 @@ const proportions = z
     snout: z.number().positive().max(3).default(1),
     legs: z.number().positive().max(3).default(1),
     tail: z.number().positive().max(3).default(1),
+    tailGirth: z.number().positive().max(3).default(1),
     eye: z.number().positive().max(3).default(1),
     crest: z.number().positive().max(3).default(1),
     dewlap: z.number().positive().max(3).default(1),
@@ -2417,6 +2550,9 @@ const props = z.object({
   shield: z.boolean().default(false),
   casque: z.boolean().default(false),
   prehensile: z.boolean().default(false),
+  /** A tail that breaks off across fracture planes, as its sources say. */
+  autotomy: z.boolean().default(false),
+  dropTail: z.number().optional(),
   /** How far a chameleon's tongue reaches, in snout-vent lengths. */
   reach: z.number().positive().max(3).default(1.4),
   markings: z.enum(REPTILE_MARKINGS).default("none"),
@@ -2511,6 +2647,24 @@ function buildOf(p: Props): ReptileBuild {
         key,
       );
     }
+  }
+  if (p.dropTail !== undefined && !p.autotomy) {
+    throw new RenderError(
+      `"dropTail" breaks a tail off across its fracture planes, and this reptile is not given them: give "autotomy": true for a lizard whose sources say it drops its tail, or leave "dropTail" out`,
+      "dropTail",
+    );
+  }
+  if (p.dropTail !== undefined && (p.dropTail < 0 || p.dropTail > 1)) {
+    throw new RenderError(
+      `"dropTail" goes from a whole tail, 0, through its breaking off to the piece lying still, 1, not ${p.dropTail}`,
+      "dropTail",
+    );
+  }
+  if (p.dropTail !== undefined && p.coil !== undefined) {
+    throw new RenderError(
+      `"dropTail" breaks off a tail held out, and "coil" rolls one up: leave one of them out`,
+      "dropTail",
+    );
   }
   if (p.coil !== undefined && !p.prehensile) {
     throw new RenderError(
@@ -2644,6 +2798,8 @@ function buildOf(p: Props): ReptileBuild {
     scan: p.scan,
     shoot: p.shoot,
     reach: p.reach,
+    autotomy: p.autotomy,
+    drop: p.organ === undefined ? (p.dropTail ?? 0) : 0,
   };
 }
 
@@ -2710,12 +2866,17 @@ function momentAbsent(b: ReptileBuild): Record<string, string> {
   if (b.head === "chameleon") {
     out["ear"] = `a chameleon has no ear opening, so none is drawn`;
   }
+  if (b.drop === 0) {
+    out["droppedTail"] = b.autotomy
+      ? `its tail is whole: give "dropTail" above 0 to break it off`
+      : `this reptile's sources do not say it drops its tail, so it is not given "autotomy" and its tail stays whole`;
+  }
   return out;
 }
 
 export const Reptile = component({
   describe:
-    "A lizard or crocodilian. Built from its parts, its legs sprawled: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. view: side (the default) or above. head: lizard, monitor (long, a forked tongue), crocodile (a long flat snout, eyes on top), alligator (a crocodile's, its snout broad and rounded, its lower teeth hidden when shut) gecko (broad, big-eyed) or chameleon (gaze, gazeFar -90 to 90 turn each eye; scan counts looks); pupil: round or slit; feet: claws, pads, webbed or grasping; crest, scutes, dewlap, frill, teeth, shield (the cheek scale under an iguana's ear), casque, prehensile (coil 0 to 1), branch: true. shoot counts a chameleon's tongue shots, to reach snout-vent lengths. markings: none, spots, bands, tailBands, with marks (how many) in accent. proportions scales length, girth, head, snout, legs, tail, eye, crest, dewlap, marks, depth, casque from 1, arch from 0. color, belly, crestColor, dewlapColor, iris, tongue, claws; displayColor, displayAccent, displayBelly to display. mood: calm, alert (raised, head up), basking (belly down, legs out), threatening (high, mouth open, dewlap or frill out); or drive raise, lift (the head), gape and display (0 to 1), each winning over the mood. stride counts steps of the walk, the trunk bending side to side: animate a param from 0 to 3 for three. gait: sprawl (the default), or a crocodilian's high (the high walk, legs under the body, belly and tail's base off the ground) or belly (the belly run, sliding on the belly, legs rowing at its sides). organ draws a crocodilian up close instead: heart (from below and cut open, the animal's right on the left: four chambers; the pulmonary artery and the left aorta leave the right ventricle, the right aorta the left ventricle; where the aortas cross, the foramen of Panizza; the cog-tooth valve in the pulmonary artery's mouth; drive shunt 0 to 1 to close it and send the right ventricle's blood past the lungs, out the left aorta to the gut) or palate (the head cut down its middle: the nasal passage from the nostrils over the secondary palate to the internal nostrils behind the palatal valve, which stays shut however far gape opens the jaws). flick counts a monitor's tongue flicks. facing: right or left. Anchors: nose, mouth, eye, head, tongue, back, belly, foot, tail, casque; the tongue is named only while it is out (flicked, alert or shot), the mouth only from the side. Keyed parts: head, eye, jaw, teeth, tongue, ear, nostrils, body, belly, pattern, tail, foreleg, hindleg, forelegFar, hindlegFar, foot, crest, scutes, dewlap, frill, casque, branch. Up close, the heart's anchors are heart, lungs, head, gut, body, foramen and valve, its parts heart (the ventricles), rightAtrium, leftAtrium, rightVentricle, leftVentricle, septum, venaCava, pulmonaryVeins, pulmonaryArtery, cogToothValve, leftAorta, rightAorta, foramenOfPanizza, carotid, celiacArtery, dorsalAorta; the palate's anchors nose, mouth, eye, head, palate, throat and lungs, its parts head, jaw, skullBone, brain, eye, nostrils, nasalPassage, secondaryPalate, choana, mouth, teeth, tongue, palatalValve (velumPalati, gularValve), pharynx, glottis, trachea, esophagus, dentary, vertebrae, spinalCord.",
+    "A lizard or crocodilian. Built from its parts, its legs sprawled: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. view: side (the default) or above. head: lizard, monitor (long, a forked tongue), crocodile (a long flat snout, eyes on top), alligator (a crocodile's, its snout broad and rounded, its lower teeth hidden when shut) gecko (broad, big-eyed) or chameleon (gaze, gazeFar -90 to 90 turn each eye; scan counts looks); pupil: round or slit; feet: claws, pads, webbed or grasping; crest, scutes, dewlap, frill, teeth, shield (the cheek scale under an iguana's ear), casque, prehensile (coil 0 to 1), branch: true; autotomy: true for a lizard whose sources say it drops its tail, and dropTail 0 to 1 breaks it off across a fracture plane in its middle part, the piece falling behind and wriggling, still by 1. shoot counts a chameleon's tongue shots, to reach snout-vent lengths. markings: none, spots, bands, tailBands, with marks (how many) in accent. proportions scales length, girth, head, snout, legs, tail, tailGirth (a tail thick at its base, as one that stores fat), eye, crest, dewlap, marks, depth, casque from 1, arch from 0. color, belly, crestColor, dewlapColor, iris, tongue, claws; displayColor, displayAccent, displayBelly to display. mood: calm, alert (raised, head up), basking (belly down, legs out), threatening (high, mouth open, dewlap or frill out); or drive raise, lift (the head), gape and display (0 to 1), each winning over the mood. stride counts steps of the walk, the trunk bending side to side: animate a param from 0 to 3 for three. gait: sprawl (the default), or a crocodilian's high (the high walk, legs under the body, belly and tail's base off the ground) or belly (the belly run, sliding on the belly, legs rowing at its sides). organ draws a crocodilian up close instead: heart (from below and cut open, the animal's right on the left: four chambers; the pulmonary artery and the left aorta leave the right ventricle, the right aorta the left ventricle; where the aortas cross, the foramen of Panizza; the cog-tooth valve in the pulmonary artery's mouth; drive shunt 0 to 1 to close it and send the right ventricle's blood past the lungs, out the left aorta to the gut) or palate (the head cut down its middle: the nasal passage from the nostrils over the secondary palate to the internal nostrils behind the palatal valve, which stays shut however far gape opens the jaws). flick counts a monitor's tongue flicks. facing: right or left. Anchors: nose, mouth, eye, head, tongue, back, belly, foot, tail, casque, and once a tail is dropped breakPoint (the stump's end) and droppedTail; the tongue is named only while it is out (flicked, alert or shot), the mouth only from the side. Keyed parts: head, eye, jaw, teeth, tongue, ear, nostrils, body, belly, pattern, tail, droppedTail, foreleg, hindleg, forelegFar, hindlegFar, foot, crest, scutes, dewlap, frill, casque, branch. Up close, the heart's anchors are heart, lungs, head, gut, body, foramen and valve, its parts heart (the ventricles), rightAtrium, leftAtrium, rightVentricle, leftVentricle, septum, venaCava, pulmonaryVeins, pulmonaryArtery, cogToothValve, leftAorta, rightAorta, foramenOfPanizza, carotid, celiacArtery, dorsalAorta; the palate's anchors nose, mouth, eye, head, palate, throat and lungs, its parts head, jaw, skullBone, brain, eye, nostrils, nasalPassage, secondaryPalate, choana, mouth, teeth, tongue, palatalValve (velumPalati, gularValve), pharynx, glottis, trachea, esophagus, dentary, vertebrae, spinalCord.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },

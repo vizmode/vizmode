@@ -39,6 +39,7 @@ const REPTILES = [
   "tokay_gecko",
   "saltwater_crocodile",
   "veiled_chameleon",
+  "leopard_gecko",
 ];
 
 const PINS: AssetTable = Object.fromEntries(
@@ -134,6 +135,7 @@ void suite("Reptile", () => {
       ...keys(draw({ head: "crocodile", organ: "heart" })),
       ...keys(draw({ head: "crocodile", organ: "palate" })),
       ...keys(draw({ head: "chameleon", casque: true })),
+      ...keys(draw({ head: "gecko", autotomy: true, dropTail: 0.5 })),
     ]);
     for (const [part] of PLAN_PARTS.Reptile!) {
       if (part === "tongue") {
@@ -613,6 +615,7 @@ void suite("Reptile", () => {
       "gazeFar",
       "scan",
       "shoot",
+      "dropTail",
     ]) {
       assert.ok(!BUILD_PROPS.Reptile!.includes(k), k);
     }
@@ -880,6 +883,104 @@ void suite("Reptile", () => {
         "tongue",
       )[0];
       assert.ok(right > 0 && left < 0);
+    });
+  });
+
+  void suite("a leopard gecko", () => {
+    const gecko = { asset: "leopard_gecko" };
+    const part = (f: Frame, key: string): Frame["marks"] =>
+      f.marks.filter((m) => m.key.split("/").includes(key));
+    const extent = (ms: Frame["marks"]): [number, number] => {
+      const b = ms.map(markBox);
+      return [Math.min(...b.map((x) => x.x0)), Math.max(...b.map((x) => x.x1))];
+    };
+
+    void test("its tail breaks off halfway along, a gap between the stump and the piece", async () => {
+      const whole = await drawn(gecko);
+      assert.equal(part(whole, "droppedTail").length, 0);
+      assert.equal(whole.nodes.get("n")!.anchors["breakPoint"], undefined);
+      for (const d of [0.1, 0.5, 1]) {
+        const f = await drawn({ ...gecko, dropTail: d });
+        assert.deepEqual(errors(f), [], `${d}`);
+        const [, piece] = extent(part(f, "droppedTail"));
+        const [stump] = extent(part(f, "tail"));
+        // Facing right, the piece lies wholly behind the stump.
+        assert.ok(piece < stump, `${d}: ${piece} ${stump}`);
+        // It breaks halfway between the vent and the tip, where its
+        // source broke it, the tail being 41% of the whole.
+        const nose = anchor(whole, "nose")[0];
+        const tip = anchor(whole, "tail")[0];
+        const hip = tip + 0.41 * (nose - tip);
+        const at = anchor(f, "breakPoint")[0];
+        const u = (hip - at) / (hip - tip);
+        assert.ok(u > 0.45 && u < 0.55, `${d}: ${u}`);
+      }
+      // The trunk and head stay put, and so does the box.
+      const broken = await drawn({ ...gecko, dropTail: 0.5 });
+      assert.deepEqual(
+        part(broken, "head").map((m) => m.key),
+        part(whole, "head").map((m) => m.key),
+      );
+      assert.deepEqual(box(broken), box(whole));
+    });
+
+    void test("the dropped tail wriggles, then lies still", async () => {
+      const tip = async (d: number): Promise<number> =>
+        anchor(
+          await drawn({ ...gecko, view: "above", dropTail: d }),
+          "tail",
+        )[1];
+      const swings = await Promise.all(
+        [0.3, 0.35, 0.4, 0.45, 0.5, 0.55].map(tip),
+      );
+      assert.ok(Math.max(...swings) - Math.min(...swings) > 0.2, `${swings}`);
+      assert.ok(Math.abs((await tip(1)) - (await tip(0.98))) < 0.02);
+    });
+
+    void test("its tail is thick where it stores fat, and a tail drops only where its sources say", async () => {
+      const g = await drawn(gecko);
+      const thin = await drawn({ ...gecko, proportions: { tailGirth: 1 } });
+      const tall = (f: Frame): number => {
+        const b = part(f, "tail").map(markBox);
+        return (
+          Math.max(...b.map((x) => x.y1)) - Math.min(...b.map((x) => x.y0))
+        );
+      };
+      assert.ok(tall(g) > tall(thin));
+      let [e] = errors(draw({ asset: "green_iguana", dropTail: 0.5 }));
+      assert.match(
+        e!,
+        /prop "dropTail": "dropTail" breaks a tail off across its fracture planes, and this reptile is not given them: give "autotomy": true/,
+      );
+      [e] = errors(draw({ ...gecko, dropTail: 2 }));
+      assert.match(e!, /prop "dropTail": "dropTail" goes from a whole tail, 0/);
+      [e] = errors(
+        draw({
+          ...gecko,
+          autotomy: true,
+          prehensile: true,
+          dropTail: 0.5,
+          coil: 0.5,
+        }),
+      );
+      assert.match(e!, /leave one of them out/);
+    });
+
+    void test("it draws facing either way, from the side and above, as its tail drops", async () => {
+      for (const facing of ["right", "left"]) {
+        for (const view of ["side", "above"]) {
+          for (const d of [0, 0.25, 0.6, 1]) {
+            const f = await drawn({
+              ...gecko,
+              facing,
+              view,
+              dropTail: d,
+              stride: 0.3,
+            });
+            assert.deepEqual(errors(f), [], `${facing} ${view} ${d}`);
+          }
+        }
+      }
     });
   });
 });

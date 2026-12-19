@@ -127,6 +127,10 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     { set: { stride: 0.3 }, words: WALK },
     { set: { shoot: 0.3 }, words: "shoot shooting striking hunting" },
     { set: { flick: 0.3 }, words: "flick flicking smelling" },
+    {
+      set: { dropTail: 0.5 },
+      words: "drop drops dropping lose loses losing autotomy",
+    },
   ],
   Insect: [
     { set: { stride: 0.3 }, words: WALK },

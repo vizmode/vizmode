@@ -208,6 +208,7 @@ export const WAYS: Readonly<Record<string, readonly number[]>> = {
   lar_gibbon: [13, 16, 22, 40, 51, 52, 53],
   leafy_seadragon: [9, 24, 32, 41, 45, 46, 51],
   leopard: [10, 13, 15, 20, 22, 29, 30, 31, 39, 40, 51, 52, 53],
+  leopard_gecko: [10, 15, 51],
   leopard_slug: [21],
   leucosolenia_botryoides: [21],
   lined_seahorse: [9, 24, 32, 41, 45, 46, 51],

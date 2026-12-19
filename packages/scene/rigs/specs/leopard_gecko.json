@@ -1,0 +1,55 @@
+{
+  "name": "leopard_gecko",
+  "title": "Leopard gecko",
+  "plan": "Reptile",
+  "build": {
+    "head": "gecko",
+    "pupil": "slit",
+    "feet": "claws",
+    "markings": "spots",
+    "marks": 16,
+    "autotomy": true,
+    "proportions": {
+      "girth": 1.4,
+      "head": 1.25,
+      "tail": 0.89,
+      "tailGirth": 1.17,
+      "marks": 0.9
+    },
+    "color": "#e3b84f",
+    "belly": "#efe3c4",
+    "accent": "#3b2f27",
+    "iris": "#9a8f78",
+    "claws": "#6a5a44"
+  },
+  "terms": {
+    "common": ["leopard gecko", "common leopard gecko", "gecko"],
+    "scientific": ["Eublepharis macularius"],
+    "ncbitaxon": ["NCBITaxon:481883"]
+  },
+  "sources": ["wikipedia", "wikipedia_autotomy", "mclean_vickaryous_2011"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Common_leopard_gecko",
+      "facts": "adults 18 to 28 centimeters long, weighing 50 to 80 grams; a yellow to brownish-orange ground with spots over all or most of the back; mobile upper and lower eyelids; toes without adhesive lamellae, so it cannot climb smooth walls; a distinctly thick tail that stores fat, which it can drop and regrow, the regrown one often smooth, shorter and wider. Derived from it: the girth, 1.4 of a lizard's, at which the drawn body at the density of water weighs 65 grams at 23 centimeters, the middle of both ranges (1.2 for the longest and lightest, 1.8 for the shortest and heaviest). Judged, as no source read gives the head's measures: the head 1.25 of a gecko's length. Judged: 16 spots; the colors of the yellow ground and dark spots; the slit pupil and the iris"
+    },
+    {
+      "source": "wikipedia_autotomy",
+      "url": "https://en.wikipedia.org/wiki/Autotomy",
+      "facts": "in intravertebral autotomy a lizard's tail breaks across fracture planes through each vertebra in the middle part of the tail, the lizard contracting a muscle to fracture one; sphincter muscles close round the caudal artery and flaps of skin fold over the wound; in many species the detached tail will continue to wriggle, distracting the predator from the fleeing animal; the tail stores fat and helps it move, so it is not dropped lightly; the new tail grows over weeks or months, often shorter, with cartilage in place of the bony vertebrae. Judged: the piece falling 5 percent of the length behind; four wriggles, dying away by the end"
+    },
+    {
+      "source": "mclean_vickaryous_2011",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3180301/",
+      "facts": "the original tail resembles a tapering cone and is about 41 percent of the total length; it holds four bands of fat along its vertebrae; every caudal vertebra but the first and the last few is crossed by an autotomy plane; the geckos were made to drop the tail by grasping it halfway between the vent and the tip. From it: the tail 0.89 of a lizard's, 41 percent of the length; the break halfway along it. Judged: the cone's base as wide as the trunk at the hips, 1.17 of a lizard's tail"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-19",
+      "how": "drawn by Reptile with its tail whole and dropped, the stump's end and the dropped tail labeled, wriggling through a drop, from the side and from above, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

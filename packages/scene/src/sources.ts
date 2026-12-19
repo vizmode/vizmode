@@ -117,6 +117,15 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "CC BY 4.0",
     note: "how many tentacles a moon jelly's polyp has; facts cited",
   },
+  mclean_vickaryous_2011: {
+    id: "mclean_vickaryous_2011",
+    title:
+      "A novel amniote model of epimorphic regeneration: the leopard gecko, Eublepharis macularius (2011)",
+    by: "Katherine E. McLean and Matthew K. Vickaryous, BMC Developmental Biology",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3180301/",
+    license: "facts cited",
+    note: "the leopard gecko's tail: its share of the length, its shape, its fracture planes and where it was made to drop; facts cited",
+  },
   suzuki_2019: {
     id: "suzuki_2019",
     title:
@@ -4129,6 +4138,14 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     url: "https://www.cdc.gov/dpdx/taeniasis/index.html",
     license: "public domain",
     note: "the pork and beef tapeworms: the scolex, its suckers and hooks, the proglottids and their uterine branches, the eggs, and the life cycle",
+  },
+  wikipedia_autotomy: {
+    id: "wikipedia_autotomy",
+    title: "Autotomy",
+    by: "Wikipedia contributors",
+    url: "https://en.wikipedia.org/wiki/Autotomy",
+    license: "facts cited",
+    note: "how a lizard's tail breaks across fracture planes, wriggles, and grows again",
   },
   wikipedia_planarian: {
     id: "wikipedia_planarian",

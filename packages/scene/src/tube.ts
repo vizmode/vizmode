@@ -719,7 +719,11 @@ export function drawSegments(
   under: ReadonlyMap<number, readonly number[]>,
   tone: (color: string, k: number) => string,
   outline?: string,
-  fine: { readonly tol?: number } = {},
+  fine: {
+    readonly tol?: number;
+    /** Segments whose far end is open, the tube broken there: no seam runs on. */
+    readonly ends?: ReadonlySet<number>;
+  } = {},
 ): Map<number, Element> {
   const tol = fine.tol ?? 0;
   const out = new Map<number, Element>();
@@ -731,10 +735,14 @@ export function drawSegments(
     const s = styles[j]!;
     const s0 = st[j]!;
     const s1 = st[j + 1]!;
-    const s2 = st[j + 2];
-    // The same marking on the segment behind, where it goes on.
+    const s2 = fine.ends?.has(j) === true ? undefined : st[j + 2];
+    // The same marking on the segment behind, where it goes on; none
+    // past an open end.
     const behind = new Map(
-      (styles[j + 1]?.pieces ?? []).map((p) => [p.id, p] as const),
+      (s2 === undefined && fine.ends?.has(j) === true
+        ? []
+        : (styles[j + 1]?.pieces ?? [])
+      ).map((p) => [p.id, p] as const),
     );
     const els: Element[] = [];
     const lies = under.get(j) ?? [];

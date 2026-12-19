@@ -1059,6 +1059,13 @@ export const SPECIES_WITHIN: Readonly<
   leopard: {
     haunch: ["legBack"],
   },
+  leopard_gecko: {
+    belly: ["body", "tail"],
+    ear: ["head"],
+    foot: ["foreleg", "forelegFar", "hindleg", "hindlegFar"],
+    nostrils: ["head"],
+    pattern: ["body", "tail"],
+  },
   lined_seahorse: {
     lines: ["body", "head"],
     rings: ["body", "tail"],

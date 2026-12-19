@@ -698,6 +698,7 @@ void suite("the catalog", () => {
     assert.deepEqual(await found("lizards"), [
       "green_iguana",
       "komodo_dragon",
+      "leopard_gecko",
       "tokay_gecko",
       "veiled_chameleon",
     ]);
@@ -740,6 +741,7 @@ void suite("the catalog", () => {
       "green_sea_turtle",
       "king_cobra",
       "komodo_dragon",
+      "leopard_gecko",
       "nile_crocodile",
       "red_eared_slider",
       "saltwater_crocodile",

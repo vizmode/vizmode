@@ -3606,19 +3606,19 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 708 things a child (243), a school student (275), a biology student (135), a farmer (35) and a pet or plant owner (20) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 710 things a child (243), a school student (276), a biology student (135), a farmer (35) and a pet or plant owner (21) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 106 | 633 |
+| found first, with every part and motion | 106 | 636 |
 | found, but not first | 31 | 35 |
 | drawn, but not found | 23 | 14 |
 | drawn, but without a part or a motion asked of it | 67 | 16 |
-| not drawn | 476 | 10 |
+| not drawn | 476 | 9 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 633.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 636.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
@@ -3711,7 +3711,7 @@ Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach 
 | A mammal afloat on its back, a stone on its chest | sea otter | 1 |
 | A flat worm's form (drawn since: "Flatworms", below) | tapeworm, planarian | 2 |
 | Jointed plates that roll up; a soft body in a borrowed shell; a jointed body under three lobes; a coiled shell with arms; a winged reptile | pill bug, hermit crab, trilobite, ammonite, Pteranodon | 5 |
-| A pearl in an oyster's mantle (drawn since: "A pearl oyster", below); a lizard whose tail comes off | pearl oyster; a gecko | 2 |
+| A pearl in an oyster's mantle (drawn since: "A pearl oyster", below); a lizard whose tail comes off (drawn since: "A lizard's tail", below) | pearl oyster; a gecko | 2 |
 
 **Drawn, and still without what is asked:** a hen laying; a pigeon's head held still as it walks; a young sea turtle and a young salmon; an axolotl's leg growing again; the insides of a frog, a bony fish and a squid; a jellyfish's stinging cells and its polyp; DNA copied by PCR and cut by CRISPR; a chromosome's telomeres, and its heterochromatin.
 
@@ -6086,4 +6086,30 @@ _Judged, with no source found:_ the height, 0.95 of the length for "subcircular"
 
 - _Ebola, not drawn by decision._ A lookup of its structure was refused, and it is not looked for elsewhere.
 - _Archaeopteryx, the ammonite, the trilobite and Pteranodon, blocked by sources._ Each was looked for a second time in open sources: museum pages, Wikimedia and open-access articles. For Archaeopteryx, the twelfth specimen's table (PMC5788062) and Foth and Rauhut 2017 (PMC5712154) give its limb bones and skull, and Wikipedia its feathers and the Berlin neck, but no open source gives the neck, trunk and tail of one specimen, and no plan has flight feathers. For the ammonite _Dactylioceras commune_, Wikipedia gives its diameter, width, round whorls and forked ribs, but not how far its whorls overlap or how many ribs it has. For the trilobites _Elrathia_ and _Phacops_, Wikipedia and museum pages say only what they look like; the one set of measurements is a dataset to download. For Pteranodon, Wikipedia gives its wingspans, body and tail, but no lengths of its wing bones, and it would need a plan of its own.
+
+## 2026-12-19: A lizard's tail (#240)
+
+**Why.** Of the five things asked once each that a plan already near could carry, the lizard dropping its tail is the nearest: Reptile draws a lizard, and only the breaking is missing. "How a lizard loses its tail" was asked by a child; two were added before drawing, by a pet owner ("my leopard gecko dropped its tail") and a school student ("autotomy in lizards").
+
+**The species,** the common leopard gecko _Eublepharis macularius_ (NCBITaxon:481883; Wikipedia, "Common leopard gecko"): a yellow to brownish-orange ground with dark spots over the back, mobile eyelids, toes without the adhesive lamellae of climbing geckos, and "distinctly thick tails that store fat", which it can drop and regrow. It is drawn on Reptile's gecko head with clawed feet, a slit pupil (ADW) and spots. Its measures, and which numbers decided them:
+
+- _The tail,_ from McLean and Vickaryous (2011, BMC Developmental Biology, open in PMC), who measured 89 of them: "the original tail resembles a tapering cone and represents approximately 41% of the total body length", circular to ovoid in section, with four bands of fat along its vertebrae. Reptile gives a gecko's tail 46%, so its `tail` is 0.89. A new proportion, `tailGirth`, makes the tail a broader cone, its width at the base over a lizard's, narrowing to as thin a tip; its depth stays a lizard's, the fat lying at its sides. At its default of 1 it changes nothing. 1.17 makes the cone's base as wide as the trunk where the two meet (judged: that they meet without a step).
+- _The girth,_ derived from Wikipedia's lengths and weights (adults 18 to 28 cm, 50 to 80 g): at about the density of water the drawn body weighs 65 g at 23 cm, the middle of both ranges, at `girth` 1.4. The ends of the ranges give 1.2 for the longest and lightest and 1.8 for the shortest and heaviest. The girth widens and deepens the trunk, the head and the legs with it.
+- _The head:_ no source read gives its measures. One paper measured the head's length and width in this species (Kratochvíl and Frynta 2002), but in a file not read here. Judged: 1.25 of a gecko's length.
+- _Judged:_ the spots' number and size, and every color.
+
+**How it drops its tail.** A build prop, `autotomy`, is given only to a lizard whose sources say it drops its tail, and `dropTail`, 0 to 1, breaks it (Wikipedia, "Autotomy"): in intravertebral autotomy the tail breaks across a fracture plane through a vertebra in the middle part of the tail, as the lizard contracts a muscle to fracture it; sphincter muscles close round the caudal artery so it hardly bleeds; "in many species the detached tail will continue to wriggle", distracting the predator from the fleeing lizard; the tail stores fat and helps it move, so it is not dropped lightly; and the tail grown again is often shorter, with cartilage in place of bone. At the first touch of `dropTail` the segment across the break is gone, a gap between the stump and the piece; the piece falls to the ground behind it, each of its segments keeping its length and turned on the ground by a wave running down it, which dies away so that by 1 it lies still. The stump's end is the anchor `breakPoint` and the piece the part and anchor `droppedTail`, refused in words while the tail is whole or on a lizard not given `autotomy`. `dropTail` is refused beside `coil`, and the box holds every stage of it. Where it breaks is from McLean and Vickaryous: every caudal vertebra but the first and the last few is crossed by an autotomy plane, so it can break almost anywhere along the tail (Wikipedia's "Eublepharidae" says near the vent), and they made it drop the tail by grasping it "halfway between the cloaca (vent) and the tail tip". It breaks there. _Judged:_ how far the piece falls behind (5% of the length); four wriggles, swinging up to 38°, and when they die away.
+
+**What changed of what was there.** Every other Reptile species, and every species of each plan that draws with `drawSegments`, 73 of them in twelve looks each, was drawn by the code before and by this: every mark, issue, box and anchor is the same. The one difference is the warning that lists Reptile's props for one it does not take, which names `autotomy` and `dropTail` now.
+
+**What read wrong, and the fix.**
+
+- _No gap showed at the break._ The segments were drawn by place in a list, and skipping the one across the break moved every one behind it up a place. They are drawn by their own number now.
+- _A dark stroke ran from the stump into the gap,_ a spot reaching for the same spot on the next segment and the seam running on past the end. A broken end now reaches for nothing.
+- _A step on the back at the hips,_ the thick tail starting wider than the trunk ends. The tail now swells behind its base.
+- _The gecko read as a newt,_ long and thin, its thick tail a whip, its head small. Its girth is now from its weight, its tail's length and shape from McLean and Vickaryous, and its head larger, judged.
+- _Almost no stump._ The drawing broke the tail where its number said, 0.35 of the way down; with the legs at the hips, that left the body ending just behind them. The number was judged. It is now the source's, halfway, and the test measures it from the hips.
+- _A notch on the back at the hips._ A gecko's trunk is drawn flatter than its tail, so its back steps up where they meet, slightly, in every gecko drawn before. `tailGirth` deepened the tail with its width and made the step a notch. It widens the tail alone now, and the step is the one the tokay gecko has had.
+
+**Measured.** All three questions about it are found first, the leopard gecko ahead of the other lizards, and "lizards" and "reptile" count it. Of 710 questions, 636 are found first and 9 ask for something not drawn. The blind counts of the species and of the body's figures are as they were. No other answer moved: "difference between a leopard and a jaguar" lists the leopard gecko fourth, after the jaguar, the leopard and the leopard slug.
 

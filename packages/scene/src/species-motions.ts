@@ -60,6 +60,7 @@ export const MOTION_WORDS: Readonly<
     ["stride", "walk walking gait"],
     ["shoot", "shoot shooting striking hunting"],
     ["flick", "flick flicking smelling"],
+    ["dropTail", "drop drops dropping lose loses losing autotomy"],
   ],
   Insect: [
     ["stride", "walk walking gait"],
@@ -714,6 +715,7 @@ export const SPECIES_MOTIONS: Readonly<
   lar_gibbon: ["Primate", 0, 1, 2, 3],
   leafy_seadragon: ["Syngnathid", 0, 1, 2],
   leopard: ["Quadruped", 0, 1, 3, 6, 7, 8],
+  leopard_gecko: ["Reptile", 0, 3],
   leopard_slug: ["Gastropod", 0, 2],
   leucosolenia_botryoides: ["Sponge", 0],
   lined_seahorse: ["Syngnathid", 0, 1, 2],

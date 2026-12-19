@@ -670,6 +670,22 @@ export const QUESTIONS: readonly Question[] = [
     "dropTail",
   ),
   q(
+    "owner",
+    "reptiles",
+    "my leopard gecko dropped its tail",
+    "leopard_gecko",
+    "tail droppedTail",
+    "dropTail",
+  ),
+  q(
+    "school",
+    "reptiles",
+    "autotomy in lizards",
+    "common_wall_lizard green_anole leopard_gecko",
+    "tail",
+    "dropTail",
+  ),
+  q(
     "school",
     "reptiles",
     "komodo dragon",
