@@ -1856,7 +1856,7 @@ The references:
 
 ## 2026-12-15: Gastropod and Bivalve, snails, slugs, clams, mussels and scallops (step 5b)
 
-Gastropod (`scene/src/gastropod.ts`) draws a snail or a slug (`form`): a land snail, a sea snail, a slug or a nudibranch. Bivalve (`scene/src/bivalve.ts`) draws a clam, a mussel or a scallop. Both grow their shells from one rule (`scene/src/shell.ts`). The species are the garden snail, the common whelk, the leopard slug, the sea lemon, the hard clam, the blue mussel and the bay scallop.
+Gastropod (`scene/src/gastropod.ts`) draws a snail or a slug (`form`): a land snail, a sea snail, a slug or a nudibranch. Bivalve (`scene/src/bivalve.ts`) draws a clam, a mussel or a scallop, and since a pearl oyster ("a pearl oyster, and how it makes a pearl", below). Both grow their shells from one rule (`scene/src/shell.ts`). The species are the garden snail, the common whelk, the leopard slug, the sea lemon, the hard clam, the blue mussel and the bay scallop.
 
 **Two components, one shell rule.** A snail and a clam share almost nothing a prop, a view, a count, a mood or a part could name. A snail has a head, tentacles and a foot under one coiled shell; a clam has no head, two valves on a hinge, siphons and adductors. Making them one component would make every prop a refusal for half its forms. What the two classes do share is how a shell grows: the mantle's edge adds to the shell's lip, and the shell keeps its shape as it grows by turning as it enlarges. So the rule is shared and the bodies are not. One guide page covers both, because a lesson on molluscs teaches them together.
 
@@ -1886,7 +1886,7 @@ Gastropod (`scene/src/gastropod.ts`) draws a snail or a slug (`form`): a land sn
   - the aperture view or a section of a shell-less form;
   - a section from above, or a section that moves or takes a mood;
   - both `spire` and `expansion` (each follows from the other);
-  - a dig for a mussel or a scallop, a swim for a clam, eyes or rays on any bivalve but a scallop, a byssus on any but a mussel;
+  - a dig for a mussel or a scallop, a swim for a clam, eyes on any bivalve but a scallop, rays on any but a scallop or a pearl oyster, a byssus on any but a mussel or a pearl oyster;
   - siphons or a foot on a scallop; a beak's place given to a mussel or a scallop; ears or a cup on a clam or a mussel.
 
 Left out:
@@ -3610,15 +3610,15 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 106 | 626 |
+| found first, with every part and motion | 106 | 627 |
 | found, but not first | 31 | 34 |
 | drawn, but not found | 23 | 14 |
 | drawn, but without a part or a motion asked of it | 67 | 16 |
-| not drawn | 476 | 13 |
+| not drawn | 476 | 12 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 626.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 627.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
@@ -6026,3 +6026,32 @@ _Judged, with no source read:_
 - "Lactic acid", "walking downhill" and "lowering a weight" are in the names of its parts, the lactate and the lengthening.
 
 No older answer moved from first. Of 703 species questions, 626 are found first. The anatomy's counts, 232 open and 28 blind, are as they were. Only "why muscles work in pairs" shows the change: the elbow's muscles still answer it first, with this drawing now second. The blind set, at its twelfth reading, is as it was, at 33/8/6/7/6.
+
+## 2026-12-19: a pearl oyster, and how it makes a pearl (#240)
+
+**Why, and why this one first.** Thirteen of the 703 questions asked for something not drawn, each asked once, by one asker. By subject the extinct animals are asked most widely (four questions, by school students and children), then the worms, then the crabs and the woodlouse. The extinct four are drawn where open sources give their measures, and so far none has given enough; the first whose sources were enough is "how an oyster makes a pearl", a school student's, which names a pearl oyster among the oysters that would answer it and the mantle and the pearl as what it must point at.
+
+**The pearl oyster is a form of Bivalve.** Its props are a bivalve's: two valves, a hinge, a ligament, adductors, a byssus as a mussel has, ears as a scallop has. What differs is the outline, the sculpture, its inside and the pearl, so it is a form, `pearloyster`, beside the clam, the mussel and the scallop. The species is the black-lip pearl oyster, _Pinctada margaritifera_, the oyster Tahitian pearls are grown in.
+
+**Its shell, from its sources.**
+
+- _The outline_ (`shell.ts`, `"pteriid"`): round below a straight hinge (SeaLifeBase: "subcircular in outline"; Wikipedia: "the hinge is long and straight"). At the front a small ear over the notch the byssus passes through, the front margin bulging well beyond the ear's tip (SeaLifeBase: "markedly protruding beyond the tip of anterior ear"). At the back the hinge runs to a short ear where the margin falls at about a right angle to it (SeaLifeBase: "short and ill-defined", "not drawn out into a wing-like process"; Wikipedia: "the long end of the shell forms a right angle to the hinge"). No hinge teeth (both).
+- _The valves:_ the left slightly deeper than the right (Wikipedia), so `cup` is 0.47.
+- _Outside:_ densely set flattened concentric scales, drawn as its growth lines, darker and denser than a scallop's. Flattened spines in radial rows, most at the margin, drawn as a spine at each row's end, and pale stripes where the old spines' bases were, broken at each scale (SeaLifeBase). The rows lie low: a quarter of a scallop's rib.
+- _Inside:_ silvery nacre with a hint of red and green at its border, within a very dark border (SeaLifeBase), which gives it its name (Wikipedia).
+
+_Judged, with no source found:_ the height, 0.95 of the length for "subcircular"; the width across both valves, 0.3, as nothing open gives how inflated the valves are (one paper gives only heights, another only regressions); 12 rows of spines; the front ear's 0.1 of the length ahead of the beak and the hinge's 0.55 behind it; how far the valves gape; and every color but the black lip and the pale stripes. Its test measures height and length as pearl oysters are measured, from the hinge and along it: the longest caliper of a round shell with a square back corner is a diagonal.
+
+**Opened.** The FAO's account of the related _Pinctada fucata_ gives the anatomy no open page gives for this one. There is one adductor, the posterior, "a massive wedge-shaped bundle", its narrow end up and just behind the heart. The gills are crescent plates. The mantle's free edge is pigmented and fringed with tentacles. The foot is tongue-shaped, with the byssal gland at its root. It has no pallial line drawn and no hinge teeth.
+
+**The pearl.** `pearl`, 0 to 1, on an opened pearl oyster: a cultured pearl grows in its gonad, drawn cut through. A bead is set with a piece of another oyster's mantle (Wikipedia, "Pearl": "a tiny piece of mantle tissue (called a graft) from a donor shell", with "a polished sphere made from freshwater mussel shell", "surgically implanted into the gonad"; FAO: "nucleus implanted in the gonad"). By 0.3 the graft's cells have grown round the bead into the pearl sac ("a pearl sac of external mantle tissue cells"), and from there nacre is laid over the bead "in concentric layers" to 1. Two sizes are judged: the grown pearl is 0.08 of the shell's length, 12 mm in a 15 cm shell, within the "up to 14 mm" of South Sea pearls, and its bead is three quarters of its width. A pearl is inside the oyster, so on a closed one `pearl` is refused, naming `"section": "open"`, and on any other form it is refused, naming the pearl oyster.
+
+**What read wrong, and the fix.**
+
+- Ribs at a scallop's height made it a scallop: deep grooves fanning from the beak. The rows lie at a quarter of the relief, and the pale stripes are broken at each scale, so they read as rows of marks.
+- Spines as wide as a rib's crest scalloped the margin. They are half as wide and shorter.
+- The pearl's layers could not be seen at six lines in a band a quarter of its radius. Four, darker, read.
+
+**What was there before draws as it did.** The 13 species of Bivalve, Gastropod and Cephalopod, which share `shell.ts`, were drawn in 14 ways each (every view, facing either way, closed, through a count, opened and cut), on the parent commit and on this one, and every digest is the same. A refusal that names two forms now names them both, where it named none.
+
+**Measured.** "How an oyster makes a pearl" is found first. Of 703 questions, 627 are found first and 12 ask for something not drawn; nothing else moved.

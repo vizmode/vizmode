@@ -1245,8 +1245,12 @@ export function drawCoil(co: Coil, k: Look, paint: CoilPaint): CoilDrawing {
 
 /** What is measured on a bivalve's valve, and how it is sculpted. */
 export interface ValveShape {
-  /** The margin's form: a clam's oval, a mussel's, beaked at its front, or a scallop's fan with ears. */
-  readonly outline: "ovate" | "mytiloid" | "pectinate";
+  /**
+   * The margin's form: a clam's oval, a mussel's, beaked at its front,
+   * a scallop's fan with ears, or a pearl oyster's round below a
+   * straight hinge, its small front ear over a byssal notch.
+   */
+  readonly outline: "ovate" | "mytiloid" | "pectinate" | "pteriid";
   /** The valve's height over its length. */
   readonly height: number;
   /** How deep this one valve is, over the shell's length. */
@@ -1255,9 +1259,13 @@ export interface ValveShape {
   readonly umbo: number;
   /** Radial ribs across the valve. */
   readonly ribs: number;
-  /** A scallop's ears, front and back, each along the hinge over the length. */
+  /**
+   * A scallop's ears, front and back, each along the hinge over the
+   * length; a pearl oyster's, how far its hinge runs ahead of the beak
+   * and behind it.
+   */
   readonly ears: readonly [number, number];
-  /** A notch under the front ear, where a scallop's byssus passes. */
+  /** A notch under the front ear, where the byssus passes. */
   readonly notch: boolean;
 }
 
@@ -1293,6 +1301,9 @@ export interface Valve {
 
 /** How high a rib stands, over the valve's length at the margin. */
 const RIB_RELIEF = 0.018;
+
+/** A pearl oyster's rows of flattened spines lie low: a quarter of a rib's relief. */
+const ROW_RELIEF = RIB_RELIEF / 4;
 
 /** A closed curve through points, smooth, sampled evenly by length into `n`. */
 function closedCurve(ctrl: readonly Vec[], n: number): Vec[] {
@@ -1396,6 +1407,40 @@ function marginPoints(s: ValveShape): Vec[] {
       [-ep * 0.5, 0],
     ];
   }
+  if (s.outline === "pteriid") {
+    // A pearl oyster: round below a straight hinge, the beak toward its
+    // front; ahead of it a small ear over the byssal notch, the front
+    // margin bulging out well beyond the ear's tip, and behind it the
+    // hinge running back to a short ear, where the back margin falls
+    // at about a right angle to it.
+    const [ea, ep] = s.ears;
+    const u = 0.12;
+    const disc: Vec[] = [];
+    for (let i = 0; i <= 10; i++) {
+      const a = lerp(-0.62, Math.PI + 0.3, i / 10);
+      disc.push([0.5 * libm.cos(a), -0.5 * H - 0.5 * H * libm.sin(a)]);
+    }
+    const front: Vec[] = s.notch
+      ? [
+          [u + ea, -0.01 * H],
+          [u + ea * 1.05, -0.06 * H],
+          [u + ea * 0.75, -0.11 * H],
+          [u + ea * 0.95, -0.16 * H],
+        ]
+      : [
+          [u + ea, -0.01 * H],
+          [u + ea * 1.2, -0.1 * H],
+        ];
+    return [
+      [u, 0],
+      [u + ea * 0.5, 0],
+      ...front,
+      ...disc,
+      [u - ep * 1.07, -0.12 * H],
+      [u - ep, -0.01 * H],
+      [u - ep * 0.5, 0],
+    ];
+  }
   // An oval: the beak forward of the middle, the front shorter and
   // rounder than the back.
   const u = 0.5 - s.umbo;
@@ -1435,7 +1480,7 @@ export function valvePoint(
   // Each earlier edge is turned about the hinge by how much less it had grown.
   const turn = -libm.log(Math.max(lambda, 1e-9)) / v.k;
   const rib =
-    RIB_RELIEF *
+    (v.shape.outline === "pteriid" ? ROW_RELIEF : RIB_RELIEF) *
     lambda *
     lerp(v.relief[i % n] ?? 0, v.relief[(i + 1) % n] ?? 0, t);
   return [
@@ -1483,7 +1528,9 @@ export function valveOf(s: ValveShape): Valve {
   pts = pts.map(([x, z]) => [x * c - z * sn, x * sn + z * c]);
   // Ribs: the margin crenulated, a rib to each crest, across the fan.
   const angles = pts.map(([x, z]) => libm.atan2(z, x));
-  const below = (s.outline === "pectinate" ? 0.24 : 0.04) * s.height;
+  const below =
+    (s.outline === "pectinate" ? 0.24 : s.outline === "pteriid" ? 0.2 : 0.04) *
+    s.height;
   const disc = angles.filter((_, i) => pts[i]![1] < -below);
   const lo = Math.min(...disc);
   const hi = Math.max(...disc);
@@ -1651,12 +1698,23 @@ export function drawValve(
   const light = VALVE_LIGHT.map((t) =>
     R((i) => Math.min(g.toward[i]!, g.tone[i]! - t)),
   );
+  // A pearl oyster's rows are of spines, so its stripes are broken
+  // where each scale's spine began.
   const ribs =
-    v.shape.ribs > 0
-      ? R((i, u, w) =>
-          Math.min(g.toward[i]!, w - 0.3, libm.cos(TAU * ribPhase(u)) - 0.8),
-        )
-      : [];
+    v.shape.ribs === 0
+      ? []
+      : v.shape.outline === "pteriid"
+        ? R((i, u, w) =>
+            Math.min(
+              g.toward[i]!,
+              w - 0.3,
+              libm.cos(TAU * ribPhase(u)) - 0.7,
+              libm.cos(TAU * 7 * w) + 0.2,
+            ),
+          )
+        : R((i, u, w) =>
+            Math.min(g.toward[i]!, w - 0.3, libm.cos(TAU * ribPhase(u)) - 0.8),
+          );
   const ears =
     v.shape.outline === "pectinate"
       ? R((i, u) => {

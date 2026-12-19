@@ -34,11 +34,12 @@ const versionOf = (text: string): string =>
 const text = (name: string): string =>
   fs.readFileSync(new URL(`${name}.json`, DIR), "utf8");
 
-const SPECIES = ["hard_clam", "blue_mussel", "bay_scallop"];
+const SPECIES = ["hard_clam", "blue_mussel", "bay_scallop", "pearl_oyster"];
 const FORM: Readonly<Record<string, BivalveForm>> = {
   hard_clam: "clam",
   blue_mussel: "mussel",
   bay_scallop: "scallop",
+  pearl_oyster: "pearloyster",
 };
 
 const PINS: AssetTable = Object.fromEntries(
@@ -245,6 +246,74 @@ void suite("bivalve", () => {
       ],
       ["anteriorAdductor", "posteriorAdductor", "incurrentSiphon"],
     );
+    await has(
+      { asset: "pearl_oyster" },
+      [...valves, "ribs", "spines", "byssus", "mantle"],
+      ["eyes", "ears", "tentacles", "foot", "incurrentSiphon"],
+    );
+    await has(
+      { asset: "pearl_oyster", section: "open" },
+      [
+        "inside",
+        "lip",
+        "mantle",
+        "tentacles",
+        "adductor",
+        "gills",
+        "gonad",
+        "digestiveGland",
+        "labialPalps",
+        "foot",
+        "byssus",
+        "heart",
+        "ligament",
+      ],
+      [
+        "anteriorAdductor",
+        "posteriorAdductor",
+        "catchMuscle",
+        "pallialLine",
+        "teeth",
+        "pearl",
+        "nucleus",
+      ],
+    );
+    // A cultured pearl: the bead and its graft, the sac closing round
+    // them, then nacre laid over the bead.
+    await has(
+      { asset: "pearl_oyster", section: "open", pearl: 0.15 },
+      ["nucleus", "graft", "pearlSac"],
+      ["pearl"],
+    );
+    await has(
+      { asset: "pearl_oyster", section: "open", pearl: 1 },
+      ["nucleus", "pearlSac", "pearl"],
+      ["graft"],
+    );
+  });
+
+  void test("a pearl oyster's shell is as its sources describe it", () => {
+    const b = bivalveBuild(body("pearl_oyster").build);
+    const r = measured(b.right, -1);
+    const l = measured(b.left, 1);
+    const v = valveOf(b.right);
+    const xs = v.margin.map((p) => p[0]);
+    const zs = v.margin.map((p) => p[1]);
+    // SeaLifeBase: subcircular in outline, as high from the hinge as it
+    // is long along it, the measures pearl oysters are given by.
+    const round =
+      (Math.max(...zs) - Math.min(...zs)) / (Math.max(...xs) - Math.min(...xs));
+    assert.ok(round > 0.9 && round < 1.05, `${round}`);
+    // Wikipedia: the left valve slightly deeper than the right.
+    assert.ok(l.depth > r.depth && l.depth < 1.2 * r.depth, "left deeper");
+    // SeaLifeBase: the front margin bulges well beyond the front ear's
+    // tip; Wikipedia: the hinge straight, the back end at about a right
+    // angle to it.
+    const hinge = v.margin.filter((p) => p[1] > -0.012).map((p) => p[0]);
+    const [front, back] = [Math.max(...xs), Math.min(...xs)];
+    assert.ok(front - Math.max(...hinge) > 0.2, "front beyond the ear");
+    assert.ok(Math.min(...hinge) - back < 0.08, "back end square to the hinge");
+    assert.ok(b.right.notch && b.left.notch, "a byssal notch");
   });
 
   void test("the species keep their cited proportions as drawn", () => {
@@ -478,6 +547,15 @@ void suite("bivalve", () => {
         /a clam's, not a scallop's; a scallop's moods are calm, closed/,
       ],
       [{ mood: "feedng" }, "mood", /did you mean "feeding"/],
+      [{ form: "clam", pearl: 0.5 }, "pearl", /give "form": "pearloyster"/],
+      [{ form: "pearloyster", pearl: 0.5 }, "pearl", /give "section": "open"/],
+      [{ form: "pearloyster", foot: 1 }, "foot", /stays within its valves/],
+      [{ form: "pearloyster", dig: 1 }, "dig", /lives fixed by its byssus/],
+      [
+        { form: "mussel", shell: { ears: [0.2, 0.2] } },
+        "shell.ears",
+        /a scallop's or a pearl oyster's/,
+      ],
     ];
     for (const [props, prop, words] of refused) {
       const [e = ""] = errors(draw(props));

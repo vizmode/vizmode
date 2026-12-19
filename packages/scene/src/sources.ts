@@ -4106,4 +4106,20 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "a strawberry's runners rooting",
   },
+  fao_pearl_culture: {
+    id: "fao_pearl_culture",
+    title: "Morphology and anatomy, in Pearl Oyster Farming and Pearl Culture",
+    by: "FAO",
+    url: "https://www.fao.org/4/AB726E/AB726E03.htm",
+    license: "facts cited",
+    note: "a pearl oyster's adductor, gills, mantle, foot and byssal gland, and where a pearl's nucleus is set",
+  },
+  wikipedia_pearl: {
+    id: "wikipedia_pearl",
+    title: "Pearl",
+    by: "Wikipedia contributors",
+    url: "https://en.wikipedia.org/wiki/Pearl",
+    license: "facts cited",
+    note: "how a pearl forms in its sac, in layers of nacre, and how a cultured one is seeded",
+  },
 };

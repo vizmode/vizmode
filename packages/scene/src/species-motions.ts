@@ -742,6 +742,7 @@ export const SPECIES_MOTIONS: Readonly<
   pcr: ["Pcr", 0],
   pea_aphid: ["Insect", 0, 2, 8],
   peacock_worm: ["Annelid", 4],
+  pearl_oyster: ["Bivalve", 0],
   penny_bun: ["Fungus", 0, 1, 2, 3],
   peregrine_falcon: ["Avian", 0, 1, 2, 4, 5],
   photosynthesis: ["Photosynthesis", 0, 1],

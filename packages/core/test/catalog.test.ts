@@ -1334,12 +1334,27 @@ void suite("the catalog", () => {
         "gastropods",
         ["common_whelk", "garden_snail", "leopard_slug", "sea_lemon"],
       ],
-      ["bivalves", ["bay_scallop", "blue_mussel", "hard_clam"]],
+      ["bivalves", ["bay_scallop", "blue_mussel", "hard_clam", "pearl_oyster"]],
       [
         "seashells",
-        ["bay_scallop", "blue_mussel", "common_whelk", "hard_clam"],
+        [
+          "bay_scallop",
+          "blue_mussel",
+          "common_whelk",
+          "hard_clam",
+          "pearl_oyster",
+        ],
       ],
-      ["seashell", ["bay_scallop", "blue_mussel", "common_whelk", "hard_clam"]],
+      [
+        "seashell",
+        [
+          "bay_scallop",
+          "blue_mussel",
+          "common_whelk",
+          "hard_clam",
+          "pearl_oyster",
+        ],
+      ],
     ] as const) {
       assert.deepEqual(await sorted(query), [...names], query);
     }
@@ -1348,7 +1363,7 @@ void suite("the catalog", () => {
       const found = await sorted(query);
       assert.deepEqual(
         found,
-        ["bay_scallop", "blue_mussel", "hard_clam", "ragworm"],
+        ["bay_scallop", "blue_mussel", "hard_clam", "pearl_oyster", "ragworm"],
         query,
       );
       assert.equal(
@@ -1373,6 +1388,9 @@ void suite("the catalog", () => {
       ["mussels", "blue_mussel"],
       ["scallop", "bay_scallop"],
       ["scallops", "bay_scallop"],
+      ["pearl oyster", "pearl_oyster"],
+      ["black-lip pearl oyster", "pearl_oyster"],
+      ["Pinctada margaritifera", "pearl_oyster"],
       ["Cornu aspersum", "garden_snail"],
       ["Buccinum undatum", "common_whelk"],
       ["Limax maximus", "leopard_slug"],

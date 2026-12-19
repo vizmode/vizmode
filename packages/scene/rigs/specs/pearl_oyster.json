@@ -1,0 +1,63 @@
+{
+  "name": "pearl_oyster",
+  "title": "Black-lip pearl oyster",
+  "plan": "Bivalve",
+  "build": {
+    "form": "pearloyster",
+    "shell": {
+      "height": 0.95,
+      "width": 0.3,
+      "ribs": 12,
+      "ears": [0.1, 0.55],
+      "cup": 0.47
+    },
+    "byssus": 9,
+    "rays": true,
+    "color": "#3e3c34",
+    "rayColor": "#d8d0a8",
+    "insideColor": "#c9cdd0",
+    "lipColor": "#1e1c1e",
+    "mantleColor": "#5a4a40",
+    "byssusColor": "#7a5a32"
+  },
+  "terms": {
+    "common": ["black-lip pearl oyster", "pearl oyster"],
+    "scientific": ["Pinctada margaritifera"],
+    "ncbitaxon": ["NCBITaxon:102329"]
+  },
+  "sources": [
+    "sealifebase",
+    "wikipedia",
+    "fao_pearl_culture",
+    "wikipedia_pearl"
+  ],
+  "cites": [
+    {
+      "source": "sealifebase",
+      "url": "https://www.sealifebase.se/summary/Pinctada-margaritifera.html",
+      "facts": "shell rather thick and large, to 25 cm long, subcircular in outline; a short, ill-defined posterior ear, not drawn out into a wing; the anterior margin markedly protruding beyond the tip of the anterior ear; the hinge without teeth; outside, densely set, flattened, imbricating concentric scales, with flattened spines in radial rows, projecting most at the margins; outside greyish brown or green to nearly black, with radial stripes of white or yellowish markings where old spines were; inside, the nacre silvery with a darker smoky hue and a hint of red and green iridescence at its border, the non-nacreous border very dark; byssally attached to rocks and coral debris; judged from it: the shell as high as 0.95 of its length, 12 rows of spines, the front ear 0.1 of the length ahead of the beak and the hinge 0.55 behind it"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Pinctada_margaritifera",
+      "facts": "commonly known as the black-lip pearl oyster, for the black margins of the inside of its shell; dark grayish brown or green outside; adults 20 to 25 cm high; the hinge long, straight and toothless, the long end of the shell at a right angle to it; the left valve slightly deeper than the right; judged from it: both valves together 0.3 of the length wide, the right 0.47 of it"
+    },
+    {
+      "source": "fao_pearl_culture",
+      "url": "https://www.fao.org/4/AB726E/AB726E03.htm",
+      "facts": "for the related Pinctada fucata: the hinge along the straight dorsal edge; only the posterior adductor, a massive wedge of muscle, its narrow end up, immediately behind the ventricle of the heart; the gills four crescent-shaped plates; the mantle's free edge thick, pigmented and fringed with branched tentacles; the foot tongue-shaped, the byssal gland at its root; the nacre of aragonite lamellae; a nucleus implanted in the gonad"
+    },
+    {
+      "source": "wikipedia_pearl",
+      "url": "https://en.wikipedia.org/wiki/Pearl",
+      "facts": "a pearl sac of external mantle tissue cells forms round an intruder and coats it; nacre, aragonite with conchiolin, laid in concentric layers; a cultured pearl from a piece of donor mantle (a graft) with a polished bead, implanted in the gonad of a saltwater oyster; Tahitian pearls from Pinctada margaritifera; South Sea pearls up to 14 mm across are not uncommon; judged from it: the grown pearl 0.08 of the shell's length across, its bead three quarters of that"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-19",
+      "how": "drawn by Bivalve with every listed part labeled, calm and closed, through its closing, from the side, from above and end on, opened with its pearl growing, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

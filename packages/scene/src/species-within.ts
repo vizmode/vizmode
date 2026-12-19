@@ -1240,6 +1240,13 @@ export const SPECIES_WITHIN: Readonly<
     ectoplasm: ["cytoplasm"],
     endoplasm: ["cytoplasm"],
   },
+  pearl_oyster: {
+    growthLines: ["leftValve", "rightValve"],
+    margin: ["leftValve", "rightValve"],
+    ribs: ["leftValve", "rightValve"],
+    spines: ["leftValve", "rightValve"],
+    umbo: ["leftValve", "rightValve"],
+  },
   penny_bun: {
     basidia: ["fungus"],
     cap: ["fungus"],

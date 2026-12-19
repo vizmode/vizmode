@@ -1,5 +1,5 @@
 /**
- * Bivalve: clams, mussels and scallops, from one plan: a body
+ * Bivalve: clams, mussels, scallops and pearl oysters, from one plan: a body
  * flattened from side to side between two valves, right and left,
  * joined along the hinge at the back by an elastic ligament that opens
  * them, closed by one or two adductor muscles that pull them shut. The
@@ -14,7 +14,12 @@
  *   excurrent aperture;
  * - a scallop lies on its right valve with one large adductor; it swims
  *   by clapping its valves, and along the edge of its mantle has
- *   tentacles and rows of eyes.
+ *   tentacles and rows of eyes;
+ * - a pearl oyster hangs by its byssus, which passes through a notch
+ *   under the small ear at the front of its straight hinge; it has one
+ *   adductor, and lays nacre over the inside of its valves, and over a
+ *   bead set in its gonad with a piece of another oyster's mantle, into
+ *   a pearl.
  *
  * Each valve is its margin swept by the rule it grows by (shell.ts):
  * every earlier edge is the margin smaller and turned about the hinge,
@@ -52,7 +57,12 @@ const TAU = 2 * Math.PI;
 /** The shell's length. */
 export const LENGTH = 4;
 
-export const BIVALVE_FORMS = ["clam", "mussel", "scallop"] as const;
+export const BIVALVE_FORMS = [
+  "clam",
+  "mussel",
+  "scallop",
+  "pearloyster",
+] as const;
 export type BivalveForm = (typeof BIVALVE_FORMS)[number];
 
 export const BIVALVE_VIEWS = ["side", "above", "end"] as const;
@@ -62,6 +72,7 @@ const CALLED: Readonly<Record<BivalveForm, string>> = {
   clam: "a clam",
   mussel: "a mussel",
   scallop: "a scallop",
+  pearloyster: "a pearl oyster",
 };
 
 /** How far the valves part at a gape of 1, degrees between them: judged. */
@@ -69,6 +80,7 @@ const GAPE: Readonly<Record<BivalveForm, number>> = {
   clam: 10,
   mussel: 11,
   scallop: 24,
+  pearloyster: 12,
 };
 
 // ----- Moods and counts -------------------------------------------------------------------
@@ -100,6 +112,10 @@ export const BIVALVE_MOODS: Readonly<
     calm: { gape: 0.6, siphons: 0, foot: 0 },
     closed: { gape: 0, siphons: 0, foot: 0 },
   },
+  pearloyster: {
+    calm: { gape: 0.45, siphons: 0, foot: 0 },
+    closed: { gape: 0, siphons: 0, foot: 0 },
+  },
 };
 
 export type BivalveCount = "close" | "dig" | "swim";
@@ -108,6 +124,7 @@ export const COUNTS: Readonly<Record<BivalveForm, readonly BivalveCount[]>> = {
   clam: ["close", "dig"],
   mussel: ["close"],
   scallop: ["close", "swim"],
+  pearloyster: ["close"],
 };
 
 /** How far a swim's clap carries a scallop, and a dig pulls a clam down, over the length: judged. */
@@ -171,6 +188,10 @@ export interface BivalveColors {
   readonly byssus: string;
   readonly ligament: string;
   readonly mark: string;
+  /** A scallop's rays, a pearl oyster's pale stripes. */
+  readonly ray: string;
+  /** A pearl oyster's dark border round the nacre inside. */
+  readonly lip: string;
 }
 
 export type Section = "none" | "open";
@@ -193,6 +214,8 @@ export interface BivalveBuild {
   readonly view: BivalveView;
   readonly facing: "right" | "left";
   readonly section: Section;
+  /** How far a pearl oyster's cultured pearl has grown, 0 to 1. */
+  readonly pearl: number;
   readonly turn?: {
     readonly squash: number;
     readonly about: number;
@@ -325,16 +348,27 @@ function valveWorld(
   return pose.put(scale3(aboutX(p, (side * gape) / 2), LENGTH));
 }
 
+/** How many growth lines a valve shows: a pearl oyster's the edges of its scales. */
+const GROWTH: Readonly<Record<BivalveForm, number>> = {
+  clam: 26,
+  mussel: 11,
+  scallop: 8,
+  pearloyster: 16,
+};
+
 function valvePaint(b: BivalveBuild, side: -1 | 1): ValvePaint {
   const s = b.colors.shell;
   return {
     shell: s,
     shade: toned(s, -0.09, 0.01),
     light: toned(s, b.form === "mussel" ? 0.14 : 0.07, -0.006),
-    line: toned(s, b.form === "mussel" ? 0.12 : -0.18),
+    line: toned(
+      s,
+      b.form === "mussel" || b.form === "pearloyster" ? 0.12 : -0.18,
+    ),
     rib: toned(s, 0.06),
     inside: side === -1 ? b.colors.inside : toned(b.colors.inside, -0.06),
-    growth: b.form === "clam" ? 26 : b.form === "mussel" ? 11 : 8,
+    growth: GROWTH[b.form],
   };
 }
 
@@ -476,7 +510,7 @@ function drawWhole(b: BivalveBuild): Drawn {
         els.push(
           path(outlines(map(d.ribs)), {
             key: "ribs",
-            fill: toned(paint.shell, -0.14),
+            fill: c.ray,
             stroke: null,
             opacity: 0.55,
           }),
@@ -516,10 +550,52 @@ function drawWhole(b: BivalveBuild): Drawn {
           fill: null,
           stroke: paint.line,
           width: 0,
-          pen: 0.006,
-          opacity: 0.55,
+          pen: b.form === "pearloyster" ? 0.012 : 0.006,
+          opacity: b.form === "pearloyster" ? 0.7 : 0.55,
         }),
       );
+    }
+    if (b.form === "pearloyster") {
+      // Flattened spines out past the margin, one at the end of each row.
+      const n = v.margin.length;
+      const W = (u: number, lam: number): V3 =>
+        valveWorld(pose, v, side, gape, valvePoint(v, u, lam, side));
+      const spines: Vec[][] = [];
+      for (let i = 0; i < n; i++) {
+        const r = v.relief[i] ?? 0;
+        if (
+          r < 0.98 ||
+          r < (v.relief[(i + n - 1) % n] ?? 0) ||
+          r <= (v.relief[(i + 1) % n] ?? 0)
+        ) {
+          continue;
+        }
+        const u = i / n;
+        const tip = W(u, 1);
+        const out = norm3(sub(tip, W(u, 0.9)));
+        const along = norm3(sub(W(u + 0.004, 1), W(u - 0.004, 1)));
+        const w = 0.008 * L;
+        const q = (o: number, a: number): Vec =>
+          P2(add3(tip, add3(scale3(out, o * L), scale3(along, a))));
+        spines.push([
+          q(-0.02, -w),
+          q(0.025, -w * 0.9),
+          q(0.035, 0),
+          q(0.025, w * 0.9),
+          q(-0.02, w),
+        ]);
+      }
+      for (const s of spines) {
+        pts.push(...s);
+      }
+      els.push(
+        path(outlines(spines), {
+          key: "spines",
+          fill: toned(paint.shell, 0.08),
+          stroke: null,
+        }),
+      );
+      anchors["spines"] ??= spines[Math.floor(spines.length / 2)]![2]!;
     }
     const margin = d.margin.map(at);
     els.push(
@@ -707,20 +783,32 @@ function drawWhole(b: BivalveBuild): Drawn {
     );
     anchors["foot"] = q.at(-1)!;
   }
-  if (b.form === "mussel") {
-    // The byssus: threads from the foot's groove fanned out to the rock.
-    const root = mid(vr, 0.62, 0.92);
+  if (b.byssus > 0) {
+    // The byssus: threads from the foot's groove fanned out to the rock,
+    // a pearl oyster's out through the notch under its front ear.
+    const oyster = b.form === "pearloyster";
+    const root = oyster
+      ? pose.put(scale3([b.right.ears[0] * 0.75, 0, -0.11 * b.right.height], L))
+      : mid(vr, 0.62, 0.92);
     const threads: Vec[][] = [];
     const plaques: Vec[][] = [];
     for (let i = 0; i < b.byssus; i++) {
       const t = (i + 0.5) / b.byssus;
       const end = add3(
         root,
-        pose.turn([
-          lerp(-0.55, 0.45, t) * L * 0.35,
-          lerp(-0.1, 0.1, t) * L,
-          -0.22 * L - 0.04 * L * libm.sin(i * 2.3),
-        ]),
+        pose.turn(
+          oyster
+            ? [
+                0.3 * L + 0.05 * L * libm.sin(i * 2.3),
+                lerp(-0.1, 0.1, t) * L,
+                -lerp(0.12, 0.5, t) * L,
+              ]
+            : [
+                lerp(-0.55, 0.45, t) * L * 0.35,
+                lerp(-0.1, 0.1, t) * L,
+                -0.22 * L - 0.04 * L * libm.sin(i * 2.3),
+              ],
+        ),
       );
       const q: Vec[] = Array.from({ length: 8 }, (_, j) => {
         const s = j / 7;
@@ -744,6 +832,8 @@ function drawWhole(b: BivalveBuild): Drawn {
       ]),
     );
     anchors["byssus"] = threads[Math.floor(threads.length / 2)]![4]!;
+  }
+  if (b.form === "mussel") {
     // At the back, the mantle's two apertures in the gape: the incurrent
     // fringed, the excurrent smooth above it.
     if (gape > 0.2 * DEG && st.siphons > 0.02) {
@@ -795,8 +885,11 @@ function drawWhole(b: BivalveBuild): Drawn {
     return P2(scale3(add3(r, l), 0.5));
   };
   const hinge: Vec[] = [];
-  if (b.form === "scallop") {
-    // A scallop's hinge runs straight across its ears.
+  // Of the hinge's points, those behind the beak.
+  let beak = 12;
+  if (b.form === "scallop" || b.form === "pearloyster") {
+    // A scallop's hinge runs straight across its ears, a pearl oyster's
+    // from its front ear back to the end of its shell.
     const ends = [0, 1].map((side) => {
       let best = 0;
       vr.margin.forEach((p, i) => {
@@ -809,6 +902,10 @@ function drawWhole(b: BivalveBuild): Drawn {
       });
       return best / vr.margin.length;
     });
+    const [xb, xf] = [ends[1]!, ends[0]!].map(
+      (e) => vr.margin[Math.round(e * vr.margin.length)]![0],
+    );
+    beak = Math.round((12 * -xb!) / (xf! - xb!));
     for (let i = 0; i <= 12; i++) {
       hinge.push(
         P2(
@@ -839,7 +936,9 @@ function drawWhole(b: BivalveBuild): Drawn {
   const lig: Vec[] =
     b.form === "scallop"
       ? hinge.slice(5, 8)
-      : hinge.slice(0, Math.max(2, hinge.length - 1));
+      : b.form === "pearloyster"
+        ? hinge.slice(0, beak + 1)
+        : hinge.slice(0, Math.max(2, hinge.length - 1));
   const top: Element[] = [
     path(P.polyline(hinge), {
       key: "hinge",
@@ -985,15 +1084,54 @@ function drawOpen(b: BivalveBuild): Drawn {
       stroke: null,
     }),
   );
-  els.push(
-    path(P.polyline(ccw(shrink(margin, 0.975)), true), {
-      key: "inside",
-      fill: c.inside,
-      stroke: null,
-    }),
-  );
+  if (b.form === "pearloyster") {
+    // The dark border, and within it the nacre, iridescent at its edge.
+    els.push(
+      path(P.polyline(ccw(shrink(margin, 0.975)), true), {
+        key: "lip",
+        fill: c.lip,
+        stroke: null,
+      }),
+    );
+    const nacre = ccw(shrink(margin, 0.8));
+    els.push(
+      path(P.smooth(nacre, true), {
+        key: "inside",
+        fill: c.inside,
+        stroke: null,
+      }),
+    );
+    for (const [f, tint, o] of [
+      [0.8, "#7fb89a", 0.4],
+      [0.775, "#c08a9a", 0.3],
+    ] as const) {
+      els.push(
+        path(P.smooth(ccw(shrink(margin, f)), true), {
+          fill: null,
+          stroke: tint,
+          width: 0,
+          pen: 0.03,
+          opacity: o,
+        }),
+      );
+    }
+    anchors["lip"] = shrink(
+      [margin[Math.floor(margin.length / 2)]!],
+      0.945,
+    )[0]!;
+  } else {
+    els.push(
+      path(P.polyline(ccw(shrink(margin, 0.975)), true), {
+        key: "inside",
+        fill: c.inside,
+        stroke: null,
+      }),
+    );
+  }
   anchors["leftValve"] = margin[Math.floor(margin.length / 2)]!;
-  anchors["inside"] = V(0.3, 0.75);
+  // A pearl oyster's gills curve round under its adductor, so its nacre
+  // shows clear above them, behind the heart.
+  anchors["inside"] = b.form === "pearloyster" ? V(0.16, 0.22) : V(0.3, 0.75);
   if (c.stain !== c.inside) {
     // A stain inside near the beak, as a quahog's violet.
     const at2 = V(0.46, 0.2);
@@ -1029,7 +1167,29 @@ function drawOpen(b: BivalveBuild): Drawn {
     }),
   );
   anchors["mantle"] = lobe[Math.floor(lobe.length / 2)]!;
-  if (b.form !== "scallop") {
+  if (b.form === "pearloyster") {
+    // The mantle's free edge fringed with tentacles.
+    const ten: Vec[][] = [];
+    for (let i = 0; i < lobe.length; i += 3) {
+      const p = lobe[i]!;
+      const [dx, dy] = [p[0] - centre[0], p[1] - centre[1]];
+      const l = Math.hypot(dx, dy) || 1;
+      const r = 0.05 * L * (0.6 + 0.2 * ((i * 7) % 3));
+      ten.push([p, [p[0] + (dx / l) * r, p[1] + (dy / l) * r]]);
+    }
+    els.push(
+      path(lines(ten), {
+        key: "tentacles",
+        fill: null,
+        stroke: toned(c.mantle, -0.15),
+        width: 0,
+        pen: 0.008,
+        cap: "round",
+      }),
+    );
+    anchors["tentacles"] = ten[Math.floor(ten.length / 2)]![1]!;
+  }
+  if (b.form === "clam" || b.form === "mussel") {
     // The pallial line, where the mantle holds to the valve, a sinus at
     // the back where a clam's siphons draw in.
     const line: Vec[] = [];
@@ -1119,6 +1279,100 @@ function drawOpen(b: BivalveBuild): Drawn {
     }
     els.push(path(outlines(eyes), { key: "eyes", fill: c.eye, stroke: null }));
     anchors["eyes"] = eyes[Math.floor(eyes.length / 3)]![0]!;
+  } else if (b.form === "pearloyster") {
+    // One adductor, a wedge with its narrow end up just behind the
+    // heart; the gills crescents round it; ahead, the gonad over the
+    // digestive gland, the palps and the tongue of the foot, with the
+    // byssal gland at its root and the byssus out through the notch.
+    const add = V(0.36, 0.56);
+    const [ax, ay] = [0.13 * s, 0.15 * H * s];
+    const arc = (r: number, i: number, n: number): Vec => {
+      const a = lerp(0.55, -Math.PI - 0.3, i / n);
+      return [add[0] + flip * r * libm.cos(a), add[1] + r * libm.sin(a)];
+    };
+    const n = 30;
+    const gills = [
+      ...Array.from({ length: n + 1 }, (_, i) => arc(0.29 * s, i, n)),
+      ...Array.from({ length: n + 1 }, (_, i) => arc(0.215 * s, n - i, n)),
+    ];
+    blob("gills", gills, "#c8a888");
+    const gonad = V(0.64, 0.48);
+    blob(
+      "gonad",
+      ovalPts(gonad, 0.13 * s, 0.12 * s, 24, flip * 0.3),
+      "#e6cf9e",
+    );
+    const gland = V(0.68, 0.24);
+    blob(
+      "digestiveGland",
+      ovalPts(gland, 0.08 * s, 0.065 * s, 18, flip * 0.2),
+      "#5a4030",
+    );
+    const wedge = ovalPts(add, ax, ay, 28).map((p): Vec => {
+      const up = (p[1] - add[1]) / ay;
+      return up > 0
+        ? [add[0] + (p[0] - add[0]) * lerp(1, 0.4, up), p[1] + up * 0.35 * ay]
+        : p;
+    });
+    blob("adductor", wedge, "#efe6d6");
+    const footAt = V(0.8, 0.4);
+    blob("foot", ovalPts(footAt, 0.1 * s, 0.03 * s, 16, flip * -0.7), c.foot);
+    const palps = V(0.8, 0.2);
+    blob(
+      "labialPalps",
+      ovalPts(palps, 0.06 * s, 0.025 * s, 14, flip * -0.3),
+      toned(c.body, -0.05),
+    );
+    const heart: Vec = [add[0] + flip * 0.09 * s, add[1] + 1.25 * ay];
+    blob("heart", ovalPts(heart, 0.04 * s, 0.03 * s, 14), "#c0303a");
+    // The byssus from the gland at the foot's root out through the notch.
+    const notch = at([b.left.ears[0] * 0.75, -0.11 * b.left.height]);
+    const root = V(0.74, 0.34);
+    const [ox, oy] = [notch[0] - centre[0], notch[1] - centre[1]];
+    const ol = Math.hypot(ox, oy) || 1;
+    const threads: Vec[][] = [];
+    const k = Math.min(b.byssus, 12);
+    for (let i = 0; i < k; i++) {
+      const t = k === 1 ? 0 : i / (k - 1) - 0.5;
+      const reach = 0.22 * s * (1 + 0.15 * libm.sin(i * 2.3));
+      threads.push([
+        root,
+        notch,
+        [
+          notch[0] + (ox / ol) * reach - (oy / ol) * t * 0.2 * s,
+          notch[1] + (oy / ol) * reach + (ox / ol) * t * 0.2 * s,
+        ],
+      ]);
+    }
+    for (const th of threads) {
+      pts.push(...th);
+    }
+    els.push(
+      path(lines(threads), {
+        key: "byssus",
+        fill: null,
+        stroke: c.byssus,
+        width: 0,
+        pen: 0.01,
+        cap: "round",
+      }),
+    );
+    anchors["adductor"] = add;
+    anchors["gills"] = arc(0.25 * s, n / 2, n);
+    anchors["gonad"] = gonad;
+    anchors["digestiveGland"] = gland;
+    anchors["foot"] = footAt;
+    anchors["labialPalps"] = palps;
+    anchors["heart"] = heart;
+    anchors["byssus"] = threads[Math.floor(k / 2)]![2]!;
+    if (b.pearl > 0) {
+      pearlIn(
+        b,
+        [gonad[0] - flip * 0.03 * s, gonad[1] + 0.01 * s],
+        els,
+        anchors,
+      );
+    }
   } else {
     const mussel = b.form === "mussel";
     const front = mussel ? 0.86 : 0.85;
@@ -1349,6 +1603,104 @@ function drawOpen(b: BivalveBuild): Drawn {
   return { els: [group({ key: "section" }, els)], pts, anchors };
 }
 
+/** How wide a grown pearl is, and its bead, over the shell's length: judged. */
+const PEARL = 0.08;
+const BEAD = 0.75;
+
+/**
+ * A cultured pearl in the gonad at `p`, grown to `b.pearl`, cut through:
+ * the bead set with a piece of another oyster's mantle, whose cells
+ * grow round it into the pearl sac, which lays nacre over the bead in
+ * concentric layers.
+ */
+function pearlIn(
+  b: BivalveBuild,
+  p: Vec,
+  els: Element[],
+  anchors: Record<string, Vec>,
+): void {
+  const c = b.colors;
+  const t = b.pearl;
+  const flip = b.facing === "left" ? -1 : 1;
+  const R = (PEARL / 2) * LENGTH;
+  const rn = BEAD * R;
+  const r = lerp(rn, R, smoothstep(clamp((t - 0.3) / 0.7)));
+  const ring = (rad: number, from: number, sweep: number, n = 40): Vec[] =>
+    Array.from({ length: n + 1 }, (_, i) => {
+      const a = from + (sweep * i) / n;
+      return [p[0] + flip * rad * libm.cos(a), p[1] + rad * libm.sin(a)];
+    });
+  if (r > rn + 1e-4) {
+    els.push(
+      path(P.polyline(ccw(ring(r, 0, TAU).slice(0, -1)), true), {
+        key: "pearl",
+        fill: c.inside,
+        stroke: null,
+      }),
+    );
+    const layers = Math.max(1, Math.round((4 * (r - rn)) / (R - rn)));
+    els.push(
+      path(
+        lines(
+          Array.from({ length: layers }, (_, i) =>
+            ring(lerp(rn, r, (i + 1) / (layers + 1)), 0, TAU),
+          ),
+        ),
+        {
+          fill: null,
+          stroke: toned(c.inside, -0.3),
+          width: 0,
+          pen: 0.005,
+        },
+      ),
+    );
+    anchors["pearl"] = [p[0] + flip * (rn + r) * 0.5, p[1]];
+  }
+  els.push(
+    path(P.polyline(ccw(ring(rn, 0, TAU).slice(0, -1)), true), {
+      key: "nucleus",
+      fill: "#efe8da",
+      stroke: null,
+    }),
+  );
+  anchors["nucleus"] = p;
+  const graft: Vec = [
+    p[0] + flip * (rn + 0.045 * LENGTH * 0.5),
+    p[1] + 0.3 * rn,
+  ];
+  if (t < 0.3) {
+    els.push(
+      path(
+        P.smooth(
+          ccw(ovalPts(graft, 0.03 * LENGTH, 0.012 * LENGTH, 14, flip * 1.2)),
+          true,
+        ),
+        {
+          key: "graft",
+          fill: toned(c.mantle, -0.1),
+          stroke: null,
+        },
+      ),
+    );
+    anchors["graft"] = graft;
+  }
+  const closed = smoothstep(clamp((t - 0.05) / 0.25));
+  if (closed > 0) {
+    const sac = ring(r + 0.004 * LENGTH, -0.5 * TAU * closed, TAU * closed);
+    els.push(
+      path(P.polyline(sac), {
+        key: "pearlSac",
+        fill: null,
+        stroke: toned(c.mantle, -0.2),
+        width: 0,
+        pen: 0.012,
+        cap: "round",
+      }),
+    );
+    anchors["pearlSac"] = sac[Math.floor(sac.length / 2)]!;
+  }
+}
+
 function drawn(b: BivalveBuild): Drawn {
   return b.section === "open" ? drawOpen(b) : drawWhole(b);
 }
@@ -1518,12 +1870,21 @@ const DEFAULT_SHELL: Readonly<
     ears: [0.24, 0.2],
     cup: 0.533,
   },
+  pearloyster: {
+    height: 0.95,
+    width: 0.3,
+    umbo: 0.5,
+    ribs: 12,
+    ears: [0.1, 0.55],
+    cup: 0.47,
+  },
 };
 
 const OUTLINE: Readonly<Record<BivalveForm, ValveShape["outline"]>> = {
   clam: "ovate",
   mussel: "mytiloid",
   scallop: "pectinate",
+  pearloyster: "pteriid",
 };
 
 const shellProp = z
@@ -1533,7 +1894,7 @@ const shellProp = z
     umbo: z.number().min(0.1).max(0.5).optional(),
     ribs: z.number().int().min(0).max(40).optional(),
     ears: z
-      .tuple([z.number().min(0.05).max(0.45), z.number().min(0.05).max(0.45)])
+      .tuple([z.number().min(0.05).max(0.6), z.number().min(0.05).max(0.6)])
       .optional(),
     cup: z.number().min(0.3).max(0.8).optional(),
   })
@@ -1553,6 +1914,7 @@ const props = z.object({
   byssus: z.number().int().min(2).max(30).optional(),
   rays: z.boolean().default(false),
   section: z.enum(["none", "open"]).default("none"),
+  pearl: z.number().min(0).max(1).default(0),
   color: z.string().default("#b8a890"),
   insideColor: z.string().optional(),
   stainColor: z.string().optional(),
@@ -1563,6 +1925,8 @@ const props = z.object({
   eyeColor: z.string().optional(),
   byssusColor: z.string().optional(),
   ligamentColor: z.string().optional(),
+  rayColor: z.string().optional(),
+  lipColor: z.string().optional(),
   outline: z.string().optional(),
   mood: z.string().optional(),
   gape: z.number().optional(),
@@ -1591,23 +1955,28 @@ const OWNED: readonly (readonly [
   ],
   [
     "byssus",
-    ["mussel"],
-    "counts the threads a mussel holds to rock by, and {a} {byssus}",
+    ["mussel", "pearloyster"],
+    "counts the threads a mussel or a pearl oyster holds to rock by, and {a} {byssus}",
   ],
   [
     "rays",
-    ["scallop"],
-    "rays a scallop's valves with color, and {a}'s is one color",
+    ["scallop", "pearloyster"],
+    "rays a scallop's valves with color or stripes a pearl oyster's, and {a}'s is one color",
   ],
   [
     "siphons",
     ["clam", "mussel"],
-    "draws out a clam's siphons or a mussel's apertures, and {a} has neither: its mantle is open all round",
+    "draws out a clam's siphons or a mussel's apertures, and {a} {siphons}",
   ],
   [
     "foot",
     ["clam", "mussel"],
-    "puts out a clam's or a mussel's foot, and {a}'s is too small to see",
+    "puts out a clam's or a mussel's foot, and {a}'s {foot}",
+  ],
+  [
+    "pearl",
+    ["pearloyster"],
+    "grows a cultured pearl in a pearl oyster's gonad, and {a} is drawn without one",
   ],
 ];
 
@@ -1626,7 +1995,24 @@ const WORDS: Readonly<Record<BivalveForm, Readonly<Record<string, string>>>> = {
     dig: 'swims: count that with "swim"',
     swim: "",
     byssus: "has none drawn",
+    siphons: "has neither: its mantle is open all round",
+    foot: "is too small to see",
   },
+  pearloyster: {
+    dig: "lives fixed by its byssus",
+    swim: "lives fixed by its byssus",
+    byssus: "",
+    siphons: "has neither drawn",
+    foot: 'stays within its valves: "section": "open" shows it',
+  },
+};
+
+/** Where a form's beak is, which "shell.umbo" cannot move. */
+const UMBO: Readonly<Record<BivalveForm, string>> = {
+  clam: "",
+  mussel: "a mussel's is at its front tip",
+  scallop: "a scallop's is at the middle of its hinge",
+  pearloyster: "a pearl oyster's is toward the front of its hinge",
 };
 
 function refuse(p: Props): void {
@@ -1637,7 +2023,7 @@ function refuse(p: Props): void {
       continue;
     }
     throw new RenderError(
-      `"${key}" ${why.replace("{a}", CALLED[form]).replace(/\{(\w+)\}/g, (_m, w: string) => WORDS[form][w] ?? "")}; leave "${key}" out${forms.length === 1 ? `, or give "form": "${forms[0]}"` : ""}`,
+      `"${key}" ${why.replace("{a}", CALLED[form]).replace(/\{(\w+)\}/g, (_m, w: string) => WORDS[form][w] ?? "")}; leave "${key}" out, or give "form": ${forms.map((f) => `"${f}"`).join(" or ")}`,
       key,
     );
   }
@@ -1647,6 +2033,12 @@ function refuse(p: Props): void {
       "proportions.siphons",
     );
   }
+  if (p.proportions.foot !== undefined && form === "pearloyster") {
+    throw new RenderError(
+      `a pearl oyster has no "foot" proportion: its foot stays within its valves`,
+      "proportions.foot",
+    );
+  }
   if (p.proportions.foot !== undefined && form === "scallop") {
     throw new RenderError(
       `a scallop has no "foot" proportion: its foot is too small to see`,
@@ -1654,22 +2046,28 @@ function refuse(p: Props): void {
     );
   }
   const s = p.shell ?? {};
-  if (s.ears !== undefined && form !== "scallop") {
+  if (s.ears !== undefined && form !== "scallop" && form !== "pearloyster") {
     throw new RenderError(
-      `"shell.ears" are a scallop's, and ${CALLED[form]}'s valves have none`,
+      `"shell.ears" are a scallop's or a pearl oyster's, and ${CALLED[form]}'s valves have none`,
       "shell.ears",
     );
   }
   if (s.umbo !== undefined && form !== "clam") {
     throw new RenderError(
-      `"shell.umbo" moves a clam's beak along its length, and ${form === "mussel" ? "a mussel's is at its front tip" : "a scallop's is at the middle of its hinge"}`,
+      `"shell.umbo" moves a clam's beak along its length, and ${UMBO[form]}`,
       "shell.umbo",
     );
   }
-  if (s.cup !== undefined && form !== "scallop") {
+  if (s.cup !== undefined && form !== "scallop" && form !== "pearloyster") {
     throw new RenderError(
-      `"shell.cup" makes one of a scallop's valves deeper than the other, and ${CALLED[form]}'s are alike`,
+      `"shell.cup" makes one of a scallop's or a pearl oyster's valves deeper than the other, and ${CALLED[form]}'s are alike`,
       "shell.cup",
+    );
+  }
+  if (p.pearl > 0 && p.section !== "open") {
+    throw new RenderError(
+      `"pearl" grows inside the oyster, in its gonad: give "section": "open" to see it`,
+      "pearl",
     );
   }
   const counts = (["close", "dig", "swim"] as const).filter((c) => p[c] !== 0);
@@ -1740,14 +2138,14 @@ function buildOf(p: Props): BivalveBuild {
   const inside = pick(p.insideColor, toned(shell, 0.25));
   return {
     form,
-    right: valve(sh.cup, form === "scallop"),
-    left: valve(1 - sh.cup, false),
+    right: valve(sh.cup, form === "scallop" || form === "pearloyster"),
+    left: valve(1 - sh.cup, form === "pearloyster"),
     q: {
       siphons: p.proportions.siphons ?? 0.35,
       foot: p.proportions.foot ?? (form === "mussel" ? 0.25 : 0.4),
     },
     eyes: form === "scallop" ? (p.eyes ?? 36) : 0,
-    byssus: form === "mussel" ? (p.byssus ?? 9) : 0,
+    byssus: form === "mussel" || form === "pearloyster" ? (p.byssus ?? 9) : 0,
     rays: p.rays,
     colors: {
       shell,
@@ -1761,6 +2159,8 @@ function buildOf(p: Props): BivalveBuild {
       byssus: pick(p.byssusColor, "#7a5a32"),
       ligament: pick(p.ligamentColor, "#3a2a1a"),
       mark: toned(shell, -0.2),
+      ray: pick(p.rayColor, toned(shell, -0.14)),
+      lip: pick(p.lipColor, toned(shell, -0.2)),
     },
     ...(p.outline === undefined ? {} : { outline: named(p.outline, {}) }),
     state: stateOf(p),
@@ -1770,6 +2170,7 @@ function buildOf(p: Props): BivalveBuild {
     view: p.view,
     facing: p.facing,
     section: p.section,
+    pearl: p.pearl,
   };
 }
 
@@ -1798,7 +2199,7 @@ function buildIn(p: Props, ctx: RenderContext | undefined): BivalveBuild {
 
 export const Bivalve = component({
   describe:
-    "A clam, a mussel or a scallop: a body between two valves, right and left, joined at the hinge by an elastic ligament that opens them and closed by adductor muscles. Each valve is drawn from the rule it grows by, its margin swept smaller and turned about the hinge, so its swell, beak (umbo) and growth lines are one. From the side (the right valve; facing left shows the left), from above (the hinge between the beaks) or end on (\"view\": \"end\", from in front). asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. form: clam (an oval shell, two siphons at its back, a foot it digs with), mussel (beaked at its front, held to rock by its byssus, a fringed incurrent aperture at its back) or scallop (a fan with ears and ribs, lying on its deeper right valve, tentacles and a row of eyes along its mantle). shell: height and width (over its length; width across both valves), umbo (a clam's beak along its length from the front), ribs, ears (a scallop's, front and back along the hinge), cup (a scallop's right valve's share of the width). eyes (a scallop's, all told), byssus (a mussel's threads), rays (a scallop's colored rays). proportions: siphons (a clam's, over the length), foot. section: \"open\" lays the animal in its left valve, the right lifted away, seen from its right: the inside, the mantle and pallial line, the adductors (a scallop's one, with its catch muscle), the gills, labial palps, foot, visceral mass or gonad, heart, siphons, hinge teeth and ligament. color, insideColor, stainColor (a stain inside near the beak), bodyColor, mantleColor, siphonColor, footColor, eyeColor, byssusColor, ligamentColor. mood: a clam's calm, feeding, digging or closed; a mussel's calm, feeding or closed; a scallop's calm or closed; or drive gape, siphons and foot (0 to 1), each winning over the mood. Counts, each at rest on whole numbers, animated from 0 to 3 for three: close (the valves snap shut and slowly open), dig (a clam: the foot probes down, swells to anchor and pulls the shell down to it, rocking), swim (a scallop claps its valves shut and moves off gape first). The valves never change shape. Anchors: rightValve, leftValve, umbo, hinge, ligament, mantle, eyes, foot, incurrentSiphon, excurrentSiphon, byssus; opened, inside, stain, pallialLine, anteriorAdductor, posteriorAdductor, adductor, catchMuscle, gills, labialPalps, visceralMass, gonad, digestiveGland, heart, teeth. Keyed parts: rightValve, leftValve, inside, umbo, hinge, ligament, growthLines, ribs, ears, margin, mantle, tentacles, eyes, foot, incurrentSiphon, excurrentSiphon, byssus; opened, section, stain, pallialLine, anteriorAdductor, posteriorAdductor, adductor, catchMuscle, gills, labialPalps, visceralMass, gonad, digestiveGland, heart, teeth.",
+    "A clam, a mussel, a scallop or a pearl oyster: a body between two valves, right and left, joined at the hinge by an elastic ligament that opens them and closed by adductor muscles. Each valve is drawn from the rule it grows by, its margin swept smaller and turned about the hinge, so its swell, beak (umbo) and growth lines are one. From the side (the right valve; facing left shows the left), from above (the hinge between the beaks) or end on (\"view\": \"end\", from in front). asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. form: clam (an oval shell, two siphons at its back, a foot it digs with), mussel (beaked at its front, held to rock by its byssus, a fringed incurrent aperture at its back) or scallop (a fan with ears and ribs, lying on its deeper right valve, tentacles and a row of eyes along its mantle) or pearloyster (round below a straight toothless hinge, a small front ear over the notch its byssus passes through, scales and rows of flattened spines, one adductor, nacre inside within a dark border). shell: height and width (over its length; width across both valves), umbo (a clam's beak along its length from the front), ribs, ears (a scallop's, front and back along the hinge; a pearl oyster's, how far its hinge runs ahead of the beak and behind), cup (a scallop's or a pearl oyster's right valve's share of the width), ribs (a pearl oyster's rows of spines). eyes (a scallop's, all told), byssus (a mussel's or a pearl oyster's threads), rays (a scallop's colored rays, a pearl oyster's pale stripes, in rayColor). proportions: siphons (a clam's, over the length), foot. section: \"open\" lays the animal in its left valve, the right lifted away, seen from its right: the inside, the mantle and pallial line, the adductors (a scallop's one, with its catch muscle), the gills, labial palps, foot, visceral mass or gonad, heart, siphons, hinge teeth and ligament; a pearl oyster's nacre within its dark border (lipColor), and its byssus out through the notch. pearl (a pearl oyster opened, 0 to 1): a cultured pearl grows in its gonad, drawn cut through: a bead set with a piece of another oyster's mantle (graft), whose cells grow round it into the pearl sac, which lays nacre over it in concentric layers. color, insideColor, stainColor (a stain inside near the beak), bodyColor, mantleColor, siphonColor, footColor, eyeColor, byssusColor, ligamentColor, rayColor, lipColor. mood: a clam's calm, feeding, digging or closed; a mussel's calm, feeding or closed; a scallop's or a pearl oyster's calm or closed; or drive gape, siphons and foot (0 to 1), each winning over the mood. Counts, each at rest on whole numbers, animated from 0 to 3 for three: close (the valves snap shut and slowly open), dig (a clam: the foot probes down, swells to anchor and pulls the shell down to it, rocking), swim (a scallop claps its valves shut and moves off gape first). The valves never change shape. Anchors: rightValve, leftValve, umbo, hinge, ligament, mantle, eyes, foot, incurrentSiphon, excurrentSiphon, byssus, spines; opened, inside, lip, tentacles, stain, pallialLine, anteriorAdductor, posteriorAdductor, adductor, catchMuscle, gills, labialPalps, visceralMass, gonad, digestiveGland, heart, teeth, nucleus, graft, pearlSac, pearl. Keyed parts: rightValve, leftValve, inside, umbo, hinge, ligament, growthLines, ribs, ears, margin, mantle, tentacles, eyes, foot, incurrentSiphon, excurrentSiphon, byssus, spines; opened, section, lip, stain, pallialLine, anteriorAdductor, posteriorAdductor, adductor, catchMuscle, gills, labialPalps, visceralMass, gonad, digestiveGland, heart, teeth, nucleus, graft, pearlSac, pearl.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },

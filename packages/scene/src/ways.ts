@@ -240,6 +240,7 @@ export const WAYS: Readonly<Record<string, readonly number[]>> = {
   paramecium: [14, 24, 32, 45],
   pea_aphid: [21],
   peacock_worm: [21],
+  pearl_oyster: [9, 11, 12, 21, 24, 25, 30, 31, 32, 41, 45, 46, 49],
   penny_bun: [13, 52, 53],
   peregrine_falcon: [8, 10, 13, 15, 20, 26, 27, 28, 29, 39, 50, 51, 52, 53],
   pig: [13, 15, 30, 31, 33, 51, 52, 53],
