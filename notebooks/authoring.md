@@ -4480,3 +4480,23 @@ The asset search (`core/src/catalog.ts`, `parseQuery`) made a query's words by s
 - "What's the I band in a muscle" names the muscle fiber as well as the sarcomere, since both draw the I band; that was a slip in the question as first written.
 - Of 681 species questions, 603 are found first. The anatomy's counts, 230 open and 28 blind, and the species' blind counts, 33/8/6/7/6, are as they were.
 - `core/test/catalog.test.ts` holds the rule: no stray letters, "can't" as "cannot", a possessive kept, and "I" kept after a noun and before one and left out after "am".
+
+## A guide's pages are cut by what is asked, and its contents say what each holds (#240; 2026-12-19)
+
+figures/cells had reached 24,999 of its 25,000 characters, and the figures contents 2,997 of 3,000. Each new drawing was fitted by cutting words from pages beside it. A page that full holds two subjects.
+
+**What each page answers.** Cells, figures/cells, kept the page and lost what the body does. What the body does came to about 32,000 characters, more than a page may hold, so it is cut again by what calls for it:
+
+| page | the question | characters |
+| --- | --- | --- |
+| figures/cells | what a cell is, and what is in it | 17,628 |
+| figures/membranes | what crosses a membrane; an enzyme | 10,111 |
+| figures/responses | what the body does about a cut, hard work, sugar | 12,024 |
+| figures/immunity | how the body meets a germ, and an allergy | 13,025 |
+| figures/medicines | what a vaccine or an antibiotic does | 9,629 |
+
+The responses' name is their kind's, as the medicines' is (assets.md, "what the body does, filed under what it is"). Insulin moved from the membranes: people ask about it for diabetes, not for how a carrier works. The muscle's section has back what was cut from it to fit.
+
+**The contents.** They listed every component that draws a body plan, a quarter of their length, and grew with each. Nobody finds a drawing there. scene_library finds it by its everyday name and gives its component and its guide page. So the contents now say what each page holds, in the words someone would ask in, and name only the components scene_library doesn't find, as Person and Sun. They are 2,690 characters. Lines shortened to make room for names, the tooth's, photosynthesis's, the ear's and the people's, are whole again.
+
+**Nothing lost.** Each of the 922 lines of the figures pages before was looked for after. Six had changed: three of the muscle's, made fuller, and three that now name a page a neighbor moved to. All 146 components with a page still have one, and eight have moved. `guide-pages.test.ts` holds each body plan's page to be in the contents, and scene_library's answer to name it.

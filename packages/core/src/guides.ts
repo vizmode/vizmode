@@ -7,7 +7,7 @@
  * than the server itself.
  */
 
-import { ICON_KINDS, VIZMODE_NAMES } from "@vizmode/scene/fold";
+import { ICON_KINDS, VIZMODE_NAMES, isBodyPlan } from "@vizmode/scene/fold";
 import type { Library } from "@vizmode/scene/fold";
 import { COMPONENT_DIFFERENCES, sharedFunctions } from "./functions.ts";
 import type { PictureReach } from "./images.ts";
@@ -290,7 +290,7 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "people",
     when: "a person with a pose and a mood, and speech and thought",
-    holds: "a person, their mood and speech",
+    holds: "a person, their mood and their speech",
     sections: ["PEOPLE", "SPEECH AND THOUGHT"],
     components: ["Person", "Bubble"],
   },
@@ -449,36 +449,32 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "cells",
-    when: "a cell cut open to its organelles, an animal's, a plant's, a bacterium, yeast, Paramecium or an amoeba, dividing, swimming, crawling and feeding; meiosis, one cell to four eggs or sperm, beside mitosis; a neuron and a synapse, and the signal along one and across the other; red and white blood cells, and one engulfing a bacterium; a red cell and a plant cell in salt water and fresh; a muscle fiber and a sarcomere contracting; a sheet of epithelium with its junctions; how a cut stops bleeding, platelets, fibrin and the clot, with hemophilia, and a clot in a vessel not cut; how a cut heals after it, inflammation, new tissue under the scab, and a scar; why a muscle is sore a day or two after new exercise, and how it grows stronger",
-    holds: "cells, microbes, neurons, blood, muscle",
-    sections: ["CELLS", "MUSCLE REPAIR", "CLOTTING", "HEALING"],
-    components: [
-      "Cell",
-      "MuscleFiber",
-      "MuscleRepair",
-      "Epithelium",
-      "Clot",
-      "Healing",
-    ],
+    when: "a cell cut open to its organelles, an animal's, a plant's, a bacterium, yeast, Paramecium or an amoeba, dividing, swimming, crawling and feeding; meiosis, one cell to four eggs or sperm, beside mitosis; a neuron and a synapse, and the signal along one and across the other; red and white blood cells, and one engulfing a bacterium; a red cell and a plant cell in salt water and fresh; a muscle fiber and a sarcomere contracting; a sheet of epithelium with its junctions",
+    holds:
+      "cells and microbes, what is in them, dividing; neurons, blood cells, muscle fibers",
+    sections: ["CELLS"],
+    components: ["Cell", "MuscleFiber", "Epithelium"],
   },
   {
     name: "membranes",
-    when: "a cell's membrane up close, its two layers of lipids and the proteins in them, and what crosses: oxygen by diffusion, water by osmosis, ions through a channel, glucose on a carrier, and the sodium-potassium pump spending ATP; how oxygen gets from the air into the blood in a lung's alveolus, carbon dioxide out, and why blood turns red; an enzyme and its substrate, the fit, the cut, and what heat and an inhibitor do; how insulin lets sugar into a cell, its receptor and carriers, and what goes wrong in type 1 and type 2 diabetes",
-    holds: "membranes, gas exchange, enzymes",
-    sections: ["MEMBRANES", "GAS EXCHANGE", "ENZYMES", "INSULIN"],
-    components: ["Membrane", "GasExchange", "Enzyme", "InsulinUptake"],
+    when: "a cell's membrane up close, its two layers of lipids and the proteins in them, and what crosses: oxygen by diffusion, water by osmosis, ions through a channel, glucose on a carrier, and the sodium-potassium pump spending ATP; how oxygen gets from the air into the blood in a lung's alveolus, carbon dioxide out, and why blood turns red; an enzyme and its substrate, the fit, the cut, and what heat and an inhibitor do",
+    holds:
+      "what crosses a cell's membrane, oxygen into the blood, how an enzyme works",
+    sections: ["MEMBRANES", "GAS EXCHANGE", "ENZYMES"],
+    components: ["Membrane", "GasExchange", "Enzyme"],
   },
   {
     name: "ear",
     when: "how we hear: inside an ear, the canal, the eardrum, the three small bones, the semicircular canals and the cochlea; a sound going in, what each part does, and where high and low notes are heard along the cochlea; why ears pop; how we keep our balance: a semicircular canal as the head turns, and why spinning makes you dizzy; loose ear crystals, and why the room spins when you lie down or roll over in bed",
-    holds: "inside the ear, hearing, balance and vertigo",
+    holds:
+      "inside the ear, how we hear, how we feel the head turn, and vertigo",
     sections: ["EAR", "BALANCE", "CRYSTALS"],
     components: ["Ear", "Balance", "LooseCrystals"],
   },
   {
     name: "tooth",
     when: "inside a tooth: the enamel, the dentin, the pulp with its nerve, the roots in the jaw; how a cavity forms and why it hurts, an abscess, what a root canal is, and a crown",
-    holds: "a tooth, a cavity, a root canal",
+    holds: "inside a tooth, a cavity and a root canal",
     sections: ["TOOTH"],
     components: ["Tooth"],
   },
@@ -496,21 +492,40 @@ const FIGURE_PARTS: readonly Part[] = [
     sections: ["PACKING"],
     components: ["Chromatin", "Telomere", "OpenChromatin"],
   },
+  // What the body does, by what calls for it: an injury, work or a meal;
+  // something foreign; and what medicine adds.
+  {
+    name: "responses",
+    when: "what the body does about a cut, hard work and a meal: how a cut stops bleeding, platelets, fibrin and the clot, with hemophilia, and a clot in a vessel not cut; how a cut heals after it, inflammation, new tissue under the scab, and a scar; why a muscle is sore a day or two after new exercise, and how it grows stronger; how insulin lets sugar into a cell, its receptor and carriers, and what goes wrong in type 1 and type 2 diabetes",
+    holds:
+      "what the body does about a cut, hard exercise and sugar: clotting, healing, muscles growing, insulin and diabetes",
+    sections: ["CLOTTING", "HEALING", "MUSCLE REPAIR", "INSULIN"],
+    components: ["Clot", "Healing", "MuscleRepair", "InsulinUptake"],
+  },
   {
     name: "immunity",
-    when: "an antibody and what it binds; how B cells make antibodies at a first meeting with a germ or a vaccine, and why the second response is faster and larger; a killer T cell finding an infected cell and killing it; what an allergy is, a first meeting that arms the mast cells and a second that sets them off; how a vaccine trains the body over months and years, and herd immunity, who a germ can reach in a crowd; why an antibiotic kills a bacterium and not a virus, and how a course leaves the bacteria that resist it; why the body runs a fever, its set point turned up, and why it feels cold, shivers, and sweats when it breaks",
-    holds: "defenses and medicines",
-    sections: ["IMMUNITY", "ANTIBIOTICS", "FEVER"],
+    when: "how the body meets a germ: an antibody and what it binds; how B cells make antibodies at a first meeting with a germ or a vaccine, and why the second response is faster and larger; a killer T cell finding an infected cell and killing it; what an allergy is, a first meeting that arms the mast cells and a second that sets them off; why the body runs a fever, its set point turned up, and why it feels cold, shivers, and sweats when it breaks",
+    holds:
+      "how the body fights germs: antibodies, white cells, fever; and allergies",
+    sections: ["IMMUNITY", "ALLERGY", "FEVER"],
     components: [
       "Antibody",
       "ImmuneResponse",
       "KillerTCell",
       "Allergy",
+      "Fever",
+    ],
+  },
+  {
+    name: "medicines",
+    when: "what medicine does in the body: how a vaccine trains it over months and years, and herd immunity, who a germ can reach in a crowd; why an antibiotic kills a bacterium and not a virus, and how a course leaves the bacteria that resist it",
+    holds: "how vaccines and antibiotics work, herd immunity, resistance",
+    sections: ["VACCINES", "ANTIBIOTICS"],
+    components: [
       "Vaccination",
       "HerdImmunity",
       "Antibiotic",
       "AntibioticResistance",
-      "Fever",
     ],
   },
   {
@@ -539,7 +554,7 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "photosynthesis",
     when: "how a leaf makes sugar from water, carbon dioxide and light, in a cut leaf and in one chloroplast, atom by atom; and cell respiration, how a mitochondrion burns sugar with oxygen to make ATP, with the electron transport chain and ATP synthase",
-    holds: "a leaf making sugar, a cell burning it",
+    holds: "how a leaf makes sugar, and how a cell burns it",
     sections: ["PHOTOSYNTHESIS", "RESPIRATION"],
     components: ["Photosynthesis", "Respiration"],
   },
@@ -1982,10 +1997,12 @@ Scale: the vessel, red cells and platelets are to one scale; the threads are dra
 Parts: "cut.redCells", "cut.platelets", "cut.plasma", "cut.lining", "cut.collagen", "cut.tissue", "cut.scaleBar"; while they are there "cut.wound", "cut.leak", "cut.plug", "cut.fibrin", "cut.trappedCells". Anchors "blood", "gap".
 
 MUSCLE REPAIR
-MuscleRepair draws why a muscle is sore a day or two after new exercise, and how it grows: sarcomeres along three myofibrils, a bundle of seven fibers cut across with satellite cells under their basal lamina, and a chart of lactate, soreness and the fibers' size. "train", at rest on whole numbers: 1 the muscle lengthens as it pulls (walking downhill, lowering a weight) and its weakest sarcomeres give, past where the filaments overlap; 2 an hour on, the lactate gone and nothing sore; 3 a day or two on, sore, white cells at the damage, satellite cells dividing; 4 a week on, rebuilt, satellite cells fused in as new nuclei; 5 weeks of training, each fiber thicker, so stronger, more myofibrils in it.
+MuscleRepair draws why a muscle is sore a day or two after exercise it is not used to, and why it grows stronger. On the left, the sarcomeres of three myofibrils along one fiber; on the right, a bundle of seven fibers cut across, each in its basal lamina, with satellite cells between the two; below, a chart of the lactate, the soreness and the fibers' size. "train" goes through it, at rest on whole numbers: 0 rested; 1 the exercise: the muscle lengthens as it pulls, as in walking downhill or lowering a weight, and the weakest sarcomeres in a row give, stretched past where their filaments overlap, their Z discs smeared; 2 an hour on: the lactate cleared, nothing sore yet, the damage still there; 3 a day or two on, sore: white cells at the damage, the satellite cells woken and dividing; 4 a week on: rebuilt, one of each pair fused into its fiber as a new nucleus, the other resting again, the soreness gone; 5 weeks of training: each fiber thicker, so stronger, with more myofibrils in it, and still seven.
   {"add": {"id": "mus", "use": "MuscleRepair", "props": {"asset": "muscle_repair", "train": {"$": "m"}}}}
-Its parts are named as MuscleFiber's, its bands unnamed. Say what people get wrong: the soreness is not lactic acid; lengthening does the damage; a muscle grows by thicker fibers, not more. Soreness is no measure of growth.
-Parts: "mus.sarcomeres", "mus.thinFilaments", "mus.thickFilaments", "mus.titin", "mus.zDiscs", "mus.perimysium", "mus.fibers", "mus.myofibrils", "mus.sarcolemma", "mus.basalLamina", "mus.nuclei", "mus.satelliteCells", "mus.timeline", "mus.lactate", "mus.soreness", "mus.fiberSize"; while there "mus.lengthening" (0.5 to 1.5), "mus.damage" (0.8 to 3.9), "mus.macrophages" (2.3 to 3.8).
+  {"animate": "m", "from": 0, "to": 1, "at": "first", "over": "line"}
+To say how a muscle pulls at all, show MuscleFiber first (figures/cells): the filaments, Z discs, nuclei and membrane are named and colored here as there, and the bands are drawn but not named. Say what people get wrong as you go. The soreness is not lactic acid: the lactate is gone within the hour, and the soreness comes a day or two later. Lengthening while pulling does the damage, more than shortening. And a muscle grows by each fiber growing thicker, with more myofibrils and the nuclei the satellite cells give, not by making more fibers. Soreness is no measure of growth: training grows a muscle, and the damage is not the main reason it does.
+Scale: the sarcomeres and the cells are drawn far too large beside the fibers. The chart's times are typical, and its steps are not evenly spaced in time.
+Parts: "mus.sarcomeres", "mus.thinFilaments", "mus.thickFilaments", "mus.titin", "mus.zDiscs", "mus.perimysium", "mus.fibers", "mus.myofibrils", "mus.sarcolemma", "mus.basalLamina", "mus.nuclei", "mus.satelliteCells", "mus.timeline", "mus.lactate", "mus.soreness", "mus.fiberSize"; while they are there "mus.lengthening" (0.5 to 1.5), "mus.damage" (0.8 to 3.9), "mus.macrophages" (2.3 to 3.8).
 
 HEALING
 Healing draws how a cut heals after the clot: a patch of skin cut through its outer layer into the dermis, a hair follicle and a sweat gland in the whole skin either side, and below it a chart of the scar's strength against the skin's. "heal" goes through it, at rest on whole numbers: 0 minutes on, the cut closed by its clot; 1 the first days, inflammation: white cells come, neutrophils and then larger macrophages, to clear germs and debris, and the clot's top dries into a scab; 2 days 3 to 14, new tissue: granulation tissue grows up from the bottom, fibroblasts laying collagen in it and new vessels growing in, and the outer layer creeps in from the edges under the scab; 3 about three weeks, the skin closed, the scab off, the cut drawn together; 4 months on, remodeling: the collagen relaid in parallel, most of the new vessels pruned, the scar fading; 5 a year on, a pale scar.
@@ -2068,7 +2085,7 @@ The years between two counts aren't shown: decay is slow, and no two go alike. T
 Parts: "t.enamel", "t.dentin", "t.pulp", "t.cementum", "t.ligament", "t.gum", "t.bone", "t.nerve", "t.bloodVessels", "t.scaleBar" ("scaleBar": false leaves it out); with a cavity "t.decay", "t.abscess"; treated "t.opening", "t.cleanCanals", "t.filling", "t.plug", "t.crown". Anchors "groove", "chamber", "rootTip", "neck", "outside".
 
 INSULIN
-InsulinUptake draws how insulin lets sugar into a muscle or fat cell, its membrane cut through to Membrane's scale, with Membrane's carrier and glucose. "uptake" goes through it, at rest on whole numbers: 0 no insulin, the carriers inside the cell in two vesicles, the glucose outside; 1 insulin on its receptor, and word of it sent in; 2 the vesicles opened into the membrane, their carriers in it; 3 glucose in through them and stored; 4 the insulin gone, the carriers still there; 5 the carriers taken back in.
+InsulinUptake draws how insulin lets sugar into a muscle or fat cell, its membrane cut through to Membrane's scale (figures/membranes), with Membrane's carrier and glucose. "uptake" goes through it, at rest on whole numbers: 0 no insulin, the carriers inside the cell in two vesicles, the glucose outside; 1 insulin on its receptor, and word of it sent in; 2 the vesicles opened into the membrane, their carriers in it; 3 glucose in through them and stored; 4 the insulin gone, the carriers still there; 5 the carriers taken back in.
   {"add": {"id": "ins", "use": "InsulinUptake", "props": {"asset": "insulin_uptake", "uptake": {"$": "u"}}}}
   {"animate": "u", "from": 0, "to": 1, "at": "binds", "over": "line"}
 Take it a step a line. Then say what people get wrong. Insulin doesn't carry the sugar: it never goes into the cell, and the carriers do, as Membrane's carrier does. It isn't a key turning a lock that the sugar goes through: it is a signal, and the cell answers by bringing up carriers it keeps inside. Nor is either kind of diabetes plainly caused by eating sugar.
@@ -2122,7 +2139,7 @@ Scale: the close view is to scale, nucleosomes 11 nanometers across and the DNA 
 Parts: "o.nucleus", "o.envelope", "o.heterochromatin", "o.euchromatin" (dark until it is open), "o.gene", "o.linkerDna", "o.histoneTails", "o.acetylGroups" (from 1), "o.rnaPolymerase", "o.messengerRna" (3). Anchors "closed", "gene", "reading".
 
 IMMUNITY
-Three drawings: Antibody is one antibody up close; ImmuneResponse is how the body comes to make them, and why it is ready the second time; KillerTCell is a killer T cell finding an infected cell and killing it. To explain a vaccine, show Vaccination, over months and years, and the response up close; to say how an antibody knows its germ, show the antibody; for herd immunity, HerdImmunity.
+Three drawings: Antibody is one antibody up close; ImmuneResponse is how the body comes to make them, and why it is ready the second time; KillerTCell is a killer T cell finding an infected cell and killing it. To explain a vaccine, show Vaccination, over months and years, and the response up close; to say how an antibody knows its germ, show the antibody; for herd immunity, HerdImmunity (both figures/medicines).
 The two answers do different work. Antibodies deal with germs outside cells, in the blood and between cells, and can't reach one inside a cell. Killer T cells deal with cells already infected, and can't see a germ outside one. Most infections by a virus call up both.
 Antibody draws two heavy chains and two light ones joined in a Y. The tips differ from one antibody to another, three loops of each chain making a site that fits one shape; the rest is alike in all of a class. "class" is "IgG", the commonest in the blood, or "IgM", five of them, made first: each is bonded to the next, at five of a hexagon's six places, and the J chain in the empty place bridges the two beside it. It is not the even five-pointed star of older books. "IgE" is one unit with no hinge, as each of an IgM's is; it is the one in an allergy, held on mast cells, and Allergy draws it there. "bind" from 0 to 1 brings an antigen to each site in turn, and 1 has them all held. The part of the antigen that fits is its epitope.
   {"add": {"id": "ab", "use": "Antibody", "props": {"asset": "antibody"}}}
@@ -2142,6 +2159,7 @@ Say that the cell doesn't burst. Its membrane is whole from first to last, what 
 Scale: the T cell is to scale beside the others, 8.5 micrometers to 15. The rest is not. The gap is about 15 nanometers and is drawn over a hundred times too wide, with its receptors and MHC molecules as much too large; granzymes and pores are larger still beside them; a virus is drawn more than ten times too large. Eleven MHC molecules stand for thousands, and how many hold a piece of the virus is judged. The pores are mended within 80 seconds, and the rest of the cell's death can take hours; in mice one T cell killed 2 to 16 infected cells a day.
 Parts: "kt.killerTCell", "kt.receptors", "kt.cd8", "kt.granules", "kt.healthyCell", "kt.nextCell", "kt.mhc", "kt.ownPeptides", "kt.viralPeptides", "kt.viralParts" (being made inside), "kt.viralParticles" (outside), "kt.nuclei", "kt.chromatin", "kt.mitochondria", and at their steps "kt.infectedCell" (0 to 3), "kt.perforin" (2), "kt.granzymes" (2, 3), "kt.blebs" (3), "kt.apoptoticBodies" (4, 5). Anchors "killer", "contact", "infected", "healthy", "next".
 
+ALLERGY
 Allergy draws what an allergy is, in the lining of a nose: pollen, a B cell, a mast cell under the lining, and a small vessel. "allergy" goes through it, at rest on whole numbers: 0 before the allergen has been met; 1 the first meeting, a B cell that fits it holding it, a helper T cell beside it; 2 that B cell's plasma cells making IgE; 3 the IgE on the mast cell, which is armed, and nothing has been felt; 4 the second meeting, the allergen joining one IgE to the next; 5 the mast cell's granules let go, histamine out, and the vessel widened and leaking.
   {"add": {"id": "al", "use": "Allergy", "props": {"asset": "allergy", "allergy": {"$": "a"}}}}
   {"animate": "a", "from": 0, "to": 1, "at": "first", "over": "line"}
@@ -2149,10 +2167,11 @@ The point is 3: nothing happens the first time. Say so there, and that the mast 
 Scale: the cells are drawn to about one scale with one another; the IgE are drawn about a hundred times too large to be seen, and the pollen grains far too small (one is larger than a cell). A mast cell holds hundreds of thousands of IgE, of many kinds, and 50 to 200 granules. The first meeting takes weeks and the second minutes. Left out: the cell that first shows the allergen to the helper T cell, and the later swelling, hours after.
 Parts: "al.mastCell", "al.granules", "al.receptors", "al.lining", "al.vessel", "al.tissue"; while they are there "al.pollen", "al.allergen", "al.helperTCell", "al.bCell" (to 1), "al.plasmaCells" (from 2), "al.antibodies" (from 2), "al.histamine" (5), "al.leakedFluid" (5). Anchors "mastCell", "receptors".
 
+VACCINES
 Vaccination tells a vaccine over months and years, with the cells above and a line of the years under them: the antibody in the blood, the memory cells, and at the end the germ. "vaccinate" goes through it, at rest on whole numbers: 0 before any vaccine, a B cell and a T cell; 1 the first dose, the germ's harmless pieces alone, which can't multiply, antibodies made and the first memory cells left; 2 months on, the antibodies fallen and the memory cells still there; 3 a booster, more antibodies sooner, and more memory cells, from where the memory was; 4 years on, the antibodies low again and the memory cells many; 5 the germ itself, met at once, its line staying under the dashed one above which one is ill, and gone. "vaccinated": false is one never vaccinated: nothing happens until 5, and then the germ goes over that line before the first antibodies come.
   {"add": {"id": "vx", "use": "Vaccination", "props": {"asset": "vaccination", "vaccinate": {"$": "v"}}}}
   {"animate": "v", "from": 0, "to": 1, "at": "first", "over": "line"}
-Say what people get wrong as you go. A vaccine is not a dose of the disease: it is pieces of the germ, or the germ killed or weakened, and the drawing has no germ until 5. Immunity is not the antibodies alone: they fall within months, at 2 and 4, and the memory cells are what stays, for years to decades. A booster raises the memory from where it was, and doesn't start again: at 3 the line rises from the memory left, higher and sooner than at 1. For the germ met with and without the vaccine, two nodes on one param, "vaccinated" true and false. For the response up close, ImmuneResponse with "first": "vaccine".
+Say what people get wrong as you go. A vaccine is not a dose of the disease: it is pieces of the germ, or the germ killed or weakened, and the drawing has no germ until 5. Immunity is not the antibodies alone: they fall within months, at 2 and 4, and the memory cells are what stays, for years to decades. A booster raises the memory from where it was, and doesn't start again: at 3 the line rises from the memory left, higher and sooner than at 1. For the germ met with and without the vaccine, two nodes on one param, "vaccinated" true and false. For the response up close, ImmuneResponse with "first": "vaccine" (figures/immunity).
 Scale: months and years are drawn shorter than the weeks around each dose, and the line is broken where they pass; the curves' shapes are judged, and the antibodies and germs are drawn hundreds of times too large beside the cells. Protection takes a week or two after a dose.
 Parts: "vx.bCell", "vx.tCell", "vx.timeline", "vx.illness", "vx.antibodyLevel", "vx.memoryLevel"; while they are there "vx.vaccine" (1 and 3), "vx.antibodies", "vx.memoryCells" and "vx.memoryTCells" (from 1), "vx.germs" and "vx.germLevel" (toward 5). Anchors "firstDose", "booster", "germMet", "illness".
 
@@ -2736,13 +2755,17 @@ export function guidePage(page: string, library: Library): string {
     ].join("\n");
   }
   // The contents alone, so the first answer is small and says where
-  // to read on.
+  // to read on. A component that draws the library's animals, plants,
+  // cells and the rest is not named: scene_library finds the drawing, and
+  // names its component and its page.
+  const named = (p: Part): readonly string[] =>
+    p.components.filter((c) => !isBodyPlan(c));
   const first = parts[0]!;
   return [
     `GUIDE: ${topic}, in parts, each with its components' full props. This answer is the contents: read the parts you need by name, starting with scene_guide {"topic": "${topic}/${first.name}"}, which the rest build on.`,
     ...parts.map(
       (p) =>
-        `  ${topic}/${p.name}: ${p.holds ?? p.when}${p.components.length > 0 ? ` (${p.components.join(", ")})` : ""}`,
+        `  ${topic}/${p.name}: ${p.holds ?? p.when}${named(p).length > 0 ? ` (${named(p).join(", ")})` : ""}`,
     ),
     ...(intro === "" ? [] : ["", intro]),
   ].join("\n");

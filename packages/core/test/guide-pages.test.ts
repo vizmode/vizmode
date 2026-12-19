@@ -21,6 +21,7 @@ import {
   guideSections,
   guideText,
 } from "../src/guides.ts";
+import { searchAnswer } from "../src/catalog.ts";
 import { CORE, manual } from "../src/primer.ts";
 
 const page = (name: string) => guidePage(name, STANDARD_COMPONENTS);
@@ -195,12 +196,18 @@ void suite("guide pages", () => {
     const contents = page("figures");
     const plans = offered(STANDARD_COMPONENTS).filter(isBodyPlan);
     assert.ok(plans.length >= 13);
+    // What scene_library doesn't find, the contents name.
+    assert.match(contents, /\n {2}figures\/people: [^\n]*\(Person, Bubble\)/);
     for (const name of plans) {
+      // Its page is in the contents, which say what the page holds and
+      // not what draws it; scene_library, finding a drawing, names both.
       const at = guidePageFor(name)!;
+      assert.match(contents, new RegExp(`\\n {2}${at}: [^\\n(]+\\n`), name);
       assert.match(
-        contents,
-        new RegExp(`\\n {2}${at}: [^\\n]*\\([^)\\n]*\\b${name}\\b`),
-        name,
+        searchAnswer("it", [
+          { name: "it", title: "It", views: [], parts: [], use: name },
+        ] as unknown as Parameters<typeof searchAnswer>[1]),
+        new RegExp(`drawn by ${name} \\(guide: ${at}\\)`),
       );
       // What the entry says of every one of them is true of it.
       const { props } = STANDARD_COMPONENTS.get(name)!;
