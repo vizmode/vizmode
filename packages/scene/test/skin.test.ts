@@ -18,6 +18,7 @@ import {
   ECCRINE,
   ENLARGED,
   HORNY,
+  INK_STEPS,
   LIVING,
   MM,
   RISE_STEPS,
@@ -104,6 +105,7 @@ void suite("skin", () => {
     for (const props of [
       ...[0, 0.4, 0.9, 1, 1.5, 1.9, 2].map((rise) => ({ rise })),
       ...[0.3, 1, 1.5, 2, 2.5, 3, 3.5, 4].map((burn) => ({ burn })),
+      ...[0.5, 1, 1.5, 2, 2.5, 3].map((ink) => ({ ink })),
     ]) {
       const f = draw(props);
       assert.deepEqual(f.issues.map(formatIssue), []);
@@ -167,6 +169,32 @@ void suite("skin", () => {
     assert.equal(marksOf(draw({ burn: 4 }), "blister").length, 0);
   });
 
+  void test("a tattoo's ink is shed from the epidermis and kept in the dermis", () => {
+    assert.equal(INK_STEPS.length, 4);
+    const whole = draw({});
+    for (const key of ["ink", "looseInk", "inkCells"]) {
+      assert.equal(marksOf(whole, key).length, 0, key);
+    }
+    const top = boxOf(whole, "epidermis/body").y1;
+    const down = (ink: number) => {
+      const b = boxOf(draw({ ink }), "ink");
+      return [(top - b.y1) / MM, (top - b.y0) / MM] as const;
+    };
+    const [fresh, healed, old] = [down(1), down(2), down(3)];
+    assert.ok(fresh[0] < HORNY, "ink at the surface when just done");
+    assert.ok(healed[0] > HORNY + LIVING, "none in the epidermis once healed");
+    assert.ok(old[1] > healed[1] + 0.05, "deeper decades on");
+    assert.ok(old[1] < HORNY + LIVING + DERMIS, "and still in the dermis");
+    assert.equal(marksOf(draw({ ink: 2 }), "looseInk").length, 0);
+    // The cells that hold it lie where they were seen, 0.07 to 0.095 mm down.
+    const cells = boxOf(draw({ ink: 2 }), "inkCells/nuclei");
+    const surface = boxOf(whole, "hornyLayer/body").y1;
+    const k = MM * ENLARGED;
+    assert.ok(
+      (surface - cells.y1) / k > 0.068 && (surface - cells.y0) / k < 0.095,
+    );
+  });
+
   void test("keeps the names and colors Healing and Fever give skin", () => {
     const f = draw({});
     const fill = (g: Frame, key: string) =>
@@ -195,6 +223,10 @@ void suite("skin", () => {
   });
 
   void test("refuses a count there is none of, in words", () => {
+    assert.match(
+      draw({ ink: -1 }).issues.map(formatIssue).join(" "),
+      /"ink" takes a tattoo from 0, none, to 3/,
+    );
     assert.match(
       draw({ burn: 5 }).issues.map(formatIssue).join(" "),
       /"burn" counts how deep a burn goes, from 0/,

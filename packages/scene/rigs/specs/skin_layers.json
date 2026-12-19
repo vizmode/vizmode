@@ -10,7 +10,8 @@
     "Both kinds of sweat gland are drawn in one block, though the apocrine kind is in a few places only, the armpit and the groin among them",
     "The depths of the hair's root, its oil gland and its muscle, and the pigment cell's size, are judged, not measured",
     "Hairy skin: the touch endings of a fingertip, and the clear layer of a palm or a sole, are not in it",
-    "How deep a burn goes is drawn to each layer's base; within the dermis the two depths are judged, and no burn has so even a floor"
+    "How deep a burn goes is drawn to each layer's base; within the dermis the two depths are judged, and no burn has so even a floor",
+    "A tattoo's grains are drawn far larger than they are; how deep the needle leaves them, 0.3 millimeters, and how far they move in decades, are judged"
   ],
   "terms": {
     "common": [
@@ -27,6 +28,7 @@
     "derraik_skin",
     "wen_follicle",
     "stone_burns",
+    "dobrowolska_tattoo",
     "wikipedia"
   ],
   "cites": [
@@ -84,6 +86,16 @@
       "source": "stone_burns",
       "url": "https://www.frontiersin.org/journals/pharmacology/articles/10.3389/fphar.2018.00672/full",
       "facts": "the outer layer grows back from stem cells in the hair follicles, some of which are left even in a deep second-degree burn"
+    },
+    {
+      "source": "dobrowolska_tattoo",
+      "url": "https://www.mdpi.com/2077-0383/15/19/7593",
+      "facts": "in people's healed skin, carbon black seen within cells of the papillary dermis 0.070 to 0.095 millimeters deep; held by macrophages, fibroblasts and mast cells; release and re-uptake by the next cells shown in mice only; a laser breaks the grains into fragments"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Tattoo",
+      "facts": "the epidermis's ink is shed as it heals; the rest stays in the dermis, and over decades goes deeper into it, which blurs old tattoos"
     }
   ],
   "checked": [

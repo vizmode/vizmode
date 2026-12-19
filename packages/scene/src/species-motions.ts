@@ -561,6 +561,7 @@ export const MOTION_WORDS: Readonly<
       "rise rises rising renew renews renewing renewal flake flakes flaking",
     ],
     ["burn", "burn burns burned burnt scald scalds scalded hurt hurts"],
+    ["ink", "tattoo tattoos tattooed tattooing permanent blur blurs blurred"],
   ],
   Balance: [
     [
@@ -878,7 +879,7 @@ export const SPECIES_MOTIONS: Readonly<
   seven_spot_ladybird: ["Insect", 0, 1, 2, 3],
   sheep: ["Quadruped", 0, 1, 6, 7, 8],
   short_beaked_echidna: ["Monotreme", 0, 3, 4],
-  skin_layers: ["Skin", 0, 1],
+  skin_layers: ["Skin", 0, 1, 2],
   smilodon: ["Quadruped", 0, 1, 3, 6, 7, 8],
   smooth_newt: ["Salamander", 0, 1],
   sodium_glucose_symporter: ["Membrane", 0, 2, 5, 6],

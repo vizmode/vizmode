@@ -3631,6 +3631,15 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "CC BY; facts only, nothing of it is copied",
     note: "how deep the skin and the fat under it are, on the thigh and the belly",
   },
+  dobrowolska_tattoo: {
+    id: "dobrowolska_tattoo",
+    title:
+      "Tattoo Pigment In Situ as a Determinant of Laser Treatment Response: Composition, Particle Size Distribution, Cellular Localisation, and In Situ Transformations",
+    by: "S. Dobrowolska and others, Journal of Clinical Medicine, 2026",
+    url: "https://www.mdpi.com/2077-0383/15/19/7593",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "how deep a tattoo's ink is in people's skin, and the cells that hold it",
+  },
   stone_burns: {
     id: "stone_burns",
     title:

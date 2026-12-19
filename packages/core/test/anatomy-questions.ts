@@ -1573,6 +1573,16 @@ export const QUESTIONS: readonly Question[] = [
     "skin_layers",
     "hairFollicle burned",
   ),
+  q("patient", "skin", "why a tattoo is permanent", "skin_layers", "ink"),
+  q("patient", "skin", "how deep tattoo ink goes", "skin_layers", "ink dermis"),
+  q(
+    "student",
+    "skin",
+    "what cells hold a tattoo's ink",
+    "skin_layers",
+    "inkCells",
+  ),
+  q("patient", "skin", "why old tattoos blur", "skin_layers", "ink"),
   q(
     "student",
     "whole body",

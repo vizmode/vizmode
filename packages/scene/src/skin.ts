@@ -3,7 +3,8 @@
  * fat, and beside it the outer layer some twenty times larger, cell by
  * cell (notebooks/anatomy.md, "the skin's layers"). "rise" follows one cell
  * from the bottom, where it is made, to the surface, where it flakes off.
- * "burn" goes down through both, a layer a count.
+ * "burn" goes down through both, a layer a count, and "ink" is a
+ * tattoo's, from the needle to decades on.
  *
  * Composed from published measurements, in millimeters by `MM`, and from
  * no scan. The block's layers are at their true thickness beside one
@@ -67,6 +68,15 @@ export const BURN_STEPS: readonly string[] = [
   "full thickness (third degree): all of the dermis to the fat, stiff, and painless",
 ];
 const DEEPEST = BURN_STEPS.length - 1;
+
+/** The places `ink` rests at. */
+export const INK_STEPS: readonly string[] = [
+  "no tattoo",
+  "just done: ink down the needles' paths, through the epidermis into the top of the dermis",
+  "healed, weeks on: the epidermis shed with the ink in it, and the ink under it held in cells of the dermis",
+  "decades on: the ink deeper and spread, so the lines blur",
+];
+const OLDEST = INK_STEPS.length - 1;
 /**
  * How far down each count has gone, in millimeters: to the base of a
  * layer where the burn is named for it, and between, through the fine
@@ -117,11 +127,16 @@ const HUES = {
   pale: "#ecdcb4",
   charred: "#6d5140",
   blister: "#f6e3a6",
+  tattoo: "#1f2b45",
+  keeper: FEVER.whiteCell,
+  keeperRim: FEVER.whiteCellRim,
+  keeperNucleus: FEVER.whiteNucleus,
 } as const;
 
 export interface SkinBuild {
   readonly rise: number;
   readonly burn: number;
+  readonly ink: number;
   readonly scaleBar: boolean;
   readonly outline?: string | undefined;
 }
@@ -294,6 +309,41 @@ function followedAt(rise: number): {
     tall: lerp(lerp(0.21, 0.1, up), 0.035, Math.min(1, 3 * dead)),
     nucleus: 1 - ramp(rise, 0.8, 1.05),
   };
+}
+
+// ----- A tattoo's ink ---------------------------------------------------------------
+
+/** How far down the needle leaves ink, and where the cells that keep it are, in millimeters. */
+const NEEDLE = { tracks: [0.36, 0.5, 0.64, 0.78, 0.92], deep: 0.32 } as const;
+const KEPT = Array.from(
+  { length: 11 },
+  (_, k) =>
+    [0.34 + 0.06 * k, 0.1 + 0.17 * hashed(k, 41)] as readonly [number, number],
+);
+/** Each grain of ink in the block: across, down and its size, or none once shed. */
+function grainsAt(ink: number): [number, number, number][] {
+  const shown = ramp(ink, 0, 1);
+  const healed = ramp(ink, 1, 2);
+  const old = clamp(ink - 2);
+  return Array.from({ length: 130 }, (_, i): [number, number, number] => {
+    const track = NEEDLE.tracks[i % NEEDLE.tracks.length]!;
+    const d0 = NEEDLE.deep * hashed(i, 43);
+    const x0 = track + 0.022 * (hashed(i, 47) - 0.5);
+    if (d0 < EPIDERMIS) {
+      // In the epidermis, it goes up with the cells and off.
+      return [x0, d0 * (1 - healed), 0.011 * shown * (1 - healed)];
+    }
+    const [cx, cd] = KEPT[i % KEPT.length]!;
+    const a = TAU * hashed(i, 53);
+    const r = 0.026 * hashed(i, 59);
+    const [x1, d1] = [cx + r * libm.cos(a), cd + r * libm.sin(a)];
+    const x2 = 0.64 + 1.35 * (x1 - 0.64);
+    return [
+      lerp(lerp(x0, x1, healed), x2, old),
+      lerp(lerp(d0, d1, healed), d1 + 0.04 + 0.2 * hashed(i % 11, 61), old),
+      0.011 * shown * (1 - 0.2 * old),
+    ];
+  }).filter(([, , r]) => r > 1e-4);
 }
 
 /** What burned tissue looks like at a count: its color, and how much it hides. */
@@ -654,6 +704,19 @@ function drawing(b: SkinBuild): Drawing {
       strokes(twigs, HUES.nerve, 0.012, { key: "twigs", ...pen }),
     ]),
     ...part(
+      "ink",
+      b.ink <= 0.01
+        ? []
+        : [
+            dots(
+              grainsAt(b.ink).map(
+                ([x, d, g]) => [...at(x, d), g * MM] as const,
+              ),
+              HUES.tattoo,
+            ),
+          ],
+    ),
+    ...part(
       "burned",
       b.burn <= 0.01
         ? []
@@ -777,6 +840,29 @@ function drawing(b: SkinBuild): Drawing {
     [SENTRY[0] + 0.15 * libm.cos(a + 0.2), SENTRY[1] + 0.1 * libm.sin(a + 0.2)],
   ]);
   const thin = darker(HUES.skin, 0.1);
+  // Ink among the cells, as far up as they have carried it, until it is off.
+  const held = ramp(b.ink, 1, 2);
+  const loose = Array.from({ length: 46 }, (_, i) => {
+    const x = 1.16 + 0.95 * hashed(i, 73);
+    const y = lerp(LOW + 0.42, TOP - 0.02, hashed(i, 79));
+    const up = y + held * (TOP - BED) * 1.1;
+    const on = ramp(b.ink, 0, 1) * (y < bedAt(x) ? 1 - held : 1);
+    return [
+      x,
+      y < bedAt(x) ? y : up,
+      up > TOP && y > bedAt(x) ? 0 : 0.016 * on,
+    ] as const;
+  }).filter(([, , r]) => r > 1e-4);
+  const keepers = [
+    [0.98, BED - 0.16],
+    [1.86, BED - 0.06],
+  ] as const;
+  const blobAt = (x: number, y: number, k: number, grown = 1): Vec[] =>
+    Array.from({ length: 14 }, (_, i): Vec => {
+      const a = (i / 14) * TAU;
+      const g = grown * (1 + 0.12 * libm.sin(3 * a + k * 2));
+      return [x + 0.17 * g * libm.cos(a), y + 0.1 * g * libm.sin(a)];
+    });
   const enlarged = group({ key: "enlarged" }, [
     ...part("papilla", [
       facets([under], HUES.dermis, { key: "body" }),
@@ -865,6 +951,47 @@ function drawing(b: SkinBuild): Drawing {
             }),
           ]),
     ]),
+    ...part("looseInk", loose.length === 0 ? [] : [dots(loose, HUES.tattoo)]),
+    ...part(
+      "inkCells",
+      held <= 0.01
+        ? []
+        : [
+            soft(
+              keepers.map(([x, y], k) => blobAt(x, y, k)),
+              HUES.keeperRim,
+              {
+                key: "rim",
+              },
+            ),
+            soft(
+              keepers.map(([x, y], k) => blobAt(x, y, k, 0.86)),
+              HUES.keeper,
+              { key: "body" },
+            ),
+            dots(
+              keepers.map(([x, y]) => [x - 0.05, y, 0.045] as const),
+              HUES.keeperNucleus,
+              { key: "nuclei" },
+            ),
+            dots(
+              keepers.flatMap(([x, y], k) =>
+                Array.from({ length: 11 }, (_, i) => {
+                  const a = TAU * hashed(i + 11 * k, 67);
+                  const g = 0.062 * hashed(i + 11 * k, 71);
+                  return [
+                    x + 0.055 + g * libm.cos(a),
+                    y + 0.75 * g * libm.sin(a),
+                    0.017,
+                  ] as const;
+                }),
+              ),
+              HUES.tattoo,
+              { key: "grains" },
+            ),
+          ],
+      held,
+    ),
     ...part(
       "burnedCells",
       b.burn <= 0.01
@@ -1003,6 +1130,8 @@ const props = z.object({
   rise: z.number().default(0),
   /** How deep a burn goes, from 0, none, to 4, through to the fat (BURN_STEPS). */
   burn: z.number().default(0),
+  /** A tattoo, from 0, none, through 1, just done, and 2, healed, to 3, decades on (INK_STEPS). */
+  ink: z.number().default(0),
   scaleBar: z.boolean().default(true),
   outline: z.string().optional(),
 });
@@ -1021,9 +1150,16 @@ function buildOf(p: Props): SkinBuild {
       "burn",
     );
   }
+  if (p.ink < 0 || p.ink > OLDEST) {
+    throw new RenderError(
+      `"ink" takes a tattoo from 0, none, to ${OLDEST}, decades on, not ${p.ink}`,
+      "ink",
+    );
+  }
   return {
     rise: p.rise,
     burn: p.burn,
+    ink: p.ink,
     scaleBar: p.scaleBar,
     outline: p.outline === undefined ? undefined : named(p.outline, {}),
   };
@@ -1033,7 +1169,7 @@ export const skinBuild = (given: Record<string, unknown>): SkinBuild =>
 
 export const Skin = component({
   describe:
-    "Skin cut down through, composed from measurements: the thin outer layer, the dermis with its vessels, nerve endings, a hair's root with its oil gland and muscle, the two kinds of sweat gland, and the fat; beside it the outer layer about twenty times larger, cell by cell, with a cell that rises from the bottom, flattens, and flakes off; and a burn, as deep as it goes.",
+    "Skin cut down through, composed from measurements: the thin outer layer, the dermis with its vessels, nerve endings, a hair's root with its oil gland and muscle, the two kinds of sweat gland, and the fat; beside it the outer layer about twenty times larger, cell by cell, with a cell that rises from the bottom, flattens, and flakes off; a burn, as deep as it goes; and where a tattoo's ink sits.",
   props,
   presets: "asset",
   render: (p: Props) => drawSkin(buildOf(p)),
@@ -1044,6 +1180,9 @@ export const Skin = component({
       burned: `the skin is whole: give "burn": 1 or more`,
       burnedCells: `the skin is whole: give "burn": 1 or more`,
       blister: `there is none but in a burn into the dermis's top: give "burn": 2`,
+      ink: `there is no tattoo: give "ink": 1 or more`,
+      looseInk: `it is there only until the tattoo heals: give "ink": 1`,
+      inkCells: `no cell holds ink yet: give "ink": 2 or 3`,
       scaleBar: `it is left out: give "scaleBar": true`,
     };
     return Object.fromEntries(

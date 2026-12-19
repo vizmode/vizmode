@@ -3771,6 +3771,9 @@ export const PLAN_PARTS: Readonly<
     ["burned", "burned skin"],
     ["burnedCells", "burned skin, enlarged"],
     ["blister", "blister"],
+    ["ink", "tattoo ink in the skin"],
+    ["looseInk", "tattoo ink among the outer layer's cells, shed with them"],
+    ["inkCells", "cells with the tattoo's ink in them (macrophages)"],
     ["scaleBar", "scale bars"],
   ],
   Balance: [
@@ -4508,7 +4511,7 @@ export const PLAN_SHOWS: Readonly<
   GasExchange: [{ exchange: 1 }],
   Ear: [{ sound: 6 }, { sound: 6, uncoil: 1 }],
   Balance: [{ spin: 1 }],
-  Skin: [{ rise: 2 }, { burn: 2 }],
+  Skin: [{ rise: 2 }, { burn: 2 }, { ink: 1 }, { ink: 2 }],
   LooseCrystals: [{ lie: 0.5 }, { lie: 2 }],
   Tooth: [{ decay: 4 }, ...[1, 2, 3, 4].map((treat) => ({ decay: 4, treat }))],
   Gill: [{ view: "arch" }, { view: "filament" }, { view: "lamella" }],

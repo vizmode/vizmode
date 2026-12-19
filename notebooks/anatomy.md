@@ -2626,3 +2626,20 @@ The source's fourth degree, into muscle and bone, is past the block's floor and 
 **Conditions.** Four are filed at the layers they reach, each under its own term, all from the terms' definitions: first-, second- and third-degree burns, and a burn of the skin.
 
 **The measure** finds 250 of 295 open questions first, from 245 of 290: the five new. They were written after the states were first sketched, and before any search was tried on them. Four were found at once. "Why a deep burn doesn't hurt" found the leg's arteries, one of which is called deep, until `burn` was filed under "hurt" too, as a cavity is. No other answer moved.
+
+## 2026-12-19: where a tattoo's ink sits (#240)
+
+A tattoo is permanent because of where its ink is, so it too is a state of `Skin`: `ink`, 0 to 3, just done, healed, and decades on.
+
+| What | Source | Drawn |
+| --- | --- | --- |
+| Healed, the ink lies within cells of the dermis just under the epidermis, 0.070 to 0.095 mm down, seen in people with carbon black | Dobrowolska and others, _Journal of Clinical Medicine_ 2026 | the cells that hold it, in the enlarged drawing, at those depths |
+| Macrophages hold most of it, fibroblasts and mast cells some | the same | as one kind of cell, `inkCells` |
+| What is left in the epidermis is shed as it heals | Wikipedia, "Tattoo" | `looseInk`, gone by 2 |
+| Over decades the ink goes deeper, which blurs an old tattoo | the same | 3, deeper and spread, by how much judged |
+
+A cell that dies lets go of its ink and the next takes it up. That has been shown in mice only, and the guide says so. The needle's depth, 0.3 mm, is judged: the figures found for it were a tattooist's habit, not a measure. The grains are drawn far larger than they are, and the asset's notes say so.
+
+`ink` beside `rise` tells the whole of it: what is among the epidermis's cells goes up and out with them, and what is under them stays.
+
+**The measure** finds 254 of 299 open questions first, from 250 of 295: the four new. They were written before any search was tried on them, though after the first sketch. Three were found at once, and "why a tattoo is permanent" once `ink` was filed under "permanent": before, it found the lower teeth. The cells with the ink were first named as holding it, which put the skin before the tick for "how a tick holds on to your skin", so they are named as having it in them. No other answer moved.
