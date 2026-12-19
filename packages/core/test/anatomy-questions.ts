@@ -344,6 +344,28 @@ export const QUESTIONS: readonly Question[] = [
     "thyroid_gland larynx",
     "thyroid_gland",
   ),
+  q("patient", "neck", "what a goiter is", "thyroid_gland", "thyroid_gland"),
+  q(
+    "student",
+    "neck",
+    "the shape of the thyroid gland",
+    "thyroid_gland",
+    "thyroid_gland",
+  ),
+  q(
+    "patient",
+    "neck",
+    "what a thyroid nodule is",
+    "thyroid_gland",
+    "thyroid_gland",
+  ),
+  q(
+    "student",
+    "neck",
+    "how the thyroid wraps around the windpipe",
+    "thyroid_gland",
+    "thyroid_gland trachea",
+  ),
   q(
     "patient",
     "mouth",

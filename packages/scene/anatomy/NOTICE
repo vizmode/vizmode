@@ -1,6 +1,6 @@
 The anatomy figures in figures/ and kept/ are drawn by VizMode's
-scripts/anatomy.ts from three sources, each figure from one, as its
-"sources" say:
+scripts/anatomy.ts from these sources, each figure from one or more, as
+its "sources" say:
 
 - "bodyparts3d": BodyParts3D, © The Database Center for Life Science,
   licensed under CC Attribution 4.0 International
@@ -12,6 +12,11 @@ scripts/anatomy.ts from three sources, each figure from one, as its
 - "hra_ftu": the Human Reference Atlas's 2D functional tissue unit
   illustrations, HuBMAP, NIH Common Fund, licensed under CC Attribution
   4.0 International. https://humanatlas.io/2d-ftu-illustrations
+- "thyroid_shapes": the thyroid meshes of B. de Wilde and others,
+  "Steerable Anatomical Shape Synthesis with Implicit Neural
+  Representations", from TotalSegmentator's CT scans, Zenodo, 2025,
+  licensed under CC Attribution 4.0 International. One person's gland
+  is set into BodyParts3D's neck. https://zenodo.org/records/15100852
 
 They are adapted: projected to two dimensions (the illustrations
 already are), cut, traced, simplified and shaded. They are licensed

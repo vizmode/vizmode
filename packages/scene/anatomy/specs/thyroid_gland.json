@@ -1,0 +1,69 @@
+{
+  "title": "The thyroid gland, on the windpipe below the voice box, from the front",
+  "view": "front",
+  "regions": ["neck"],
+  "systems": ["endocrine"],
+  "subject": ["thyroid_gland"],
+  "clip": {
+    "parts": ["thyroid_gland", "thyroid_cartilage", "hyoid_bone"],
+    "margin": 8,
+    "room": {
+      "bottom": 16
+    }
+  },
+  "parts": [
+    {
+      "key": "thyroid_gland",
+      "name": "Thyroid gland",
+      "system": "gland",
+      "mesh": {
+        "file": "thyroid-totalsegmentator/s0974.ply",
+        "source": "thyroid_shapes",
+        "axes": ["z", "x", "-y"],
+        "scale": 54.6,
+        "at": [-0.7, -100.1, 1378.5]
+      },
+      "fma": ["FMA9603"]
+    },
+    {
+      "key": "thyroid_cartilage",
+      "name": "Thyroid cartilage (the Adam's apple)",
+      "system": "cartilage",
+      "elements": ["FJ2808"],
+      "fma": ["FMA55099"]
+    },
+    {
+      "key": "cricoid_cartilage",
+      "name": "Cricoid cartilage",
+      "system": "cartilage",
+      "elements": ["FJ2440", "FJ2769"],
+      "fma": ["FMA9615"]
+    },
+    {
+      "key": "trachea",
+      "name": "Windpipe (trachea)",
+      "system": "airway",
+      "elements": ["FJ2541"],
+      "fma": ["FMA7394"]
+    },
+    {
+      "key": "hyoid_bone",
+      "name": "Hyoid bone",
+      "system": "bone",
+      "elements": ["FJ2772", "FJ3201"],
+      "fma": ["FMA52749"]
+    }
+  ],
+  "lacks": [
+    "the parathyroid glands behind it",
+    "its arteries and veins",
+    "the muscles in front of it"
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-19",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

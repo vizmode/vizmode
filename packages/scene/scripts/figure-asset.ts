@@ -52,12 +52,16 @@ export interface SpecFacts {
   /** The body's regions and systems it shows, for search. */
   readonly regions?: readonly string[];
   readonly systems?: readonly string[];
+  /** The parts it is of, where it draws others as their setting. */
+  readonly subject?: readonly string[];
   /** What it doesn't show that a reader may look for. */
   readonly lacks?: readonly string[];
   /** Its parts, of which those that rest on texts are laid (bounded.ts). */
   readonly parts?: readonly (Parameters<typeof textsOf>[0] & {
     readonly key: string;
     readonly offered?: false;
+    /** A mesh from another body, credited to its source (anatomy.ts). */
+    readonly mesh?: { readonly source: string };
   })[];
   /** Who checked the figure, when and how. */
   readonly checked?: Provenance["checked"];
@@ -156,6 +160,7 @@ export function figureAsset(
     ...(sides === undefined ? {} : { sides }),
     ...(spec?.regions === undefined ? {} : { regions: spec.regions }),
     ...(spec?.systems === undefined ? {} : { systems: spec.systems }),
+    ...(spec?.subject === undefined ? {} : { subject: spec.subject }),
     ...(spec?.lacks === undefined ? {} : { lacks: spec.lacks }),
     parts: [...parts.values()].map(({ fma, cl, ...p }) => ({
       ...p,
@@ -170,7 +175,15 @@ export function figureAsset(
             },
           }),
     })),
-    sources: [SOURCES[fig.source]!, ...(lays ? [SOURCES[LAID]!] : [])],
+    sources: [
+      SOURCES[fig.source]!,
+      ...new Set(
+        (spec?.parts ?? []).flatMap((p) =>
+          p.mesh === undefined ? [] : [SOURCES[p.mesh.source]!],
+        ),
+      ),
+      ...(lays ? [SOURCES[LAID]!] : []),
+    ],
     provenance: { made, ...(checked.length === 0 ? {} : { checked }) },
     standing:
       spec?.retired !== undefined

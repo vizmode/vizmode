@@ -147,10 +147,14 @@ void suite("the catalog", () => {
     ]);
     assert.equal((await names("humerus"))[0], "upper_arm");
     assert.equal((await names("femur"))[0], "thigh");
-    assert.equal((await names("hyoid"))[0], "larynx");
+    // No figure of the skeleton has the hyoid. The larynx, which hangs
+    // from it, and the thyroid gland's figure draw it alike, as the bone
+    // they are set on, and either answers it.
+    const hung = /^(larynx|thyroid_gland)$/;
+    assert.match((await names("hyoid"))[0]!, hung);
     // A system's word in a part's own name is of the name, so a figure
     // of another system that has the part answers it.
-    assert.equal((await names("hyoid bone"))[0], "larynx");
+    assert.match((await names("hyoid bone"))[0]!, hung);
     assert.equal((await names("papillary muscles"))[0], "heart_inside");
     // A figure of another system draws bones to set it on, and is no
     // figure of them, however much of it they are.

@@ -12,6 +12,9 @@
  * bp3d-isa/isa_BP3D_4.0_obj_99/, and its concept list,
  * bp3d-lists/isa_element_parts.txt, from
  * https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html.
+ * A part from another body names its own file there (PartSpec's `mesh`):
+ * thyroid-totalsegmentator/s0974.ply is one mesh from the archive at
+ * https://zenodo.org/records/15100852.
  *
  * A figure is one view of a set of named parts. Each part is the meshes
  * of the concepts its spec names: a concept names its meshes, and a
@@ -192,6 +195,21 @@ export interface PartSpec {
     | readonly string[]
     | { readonly right: readonly string[]; readonly left: readonly string[] };
   /**
+   * A mesh from another body, for a part BodyParts3D has none of: a
+   * binary PLY file in the data directory, from a source in SOURCES,
+   * set into BodyParts3D's body. `axes` says which of the file's axes
+   * each of BodyParts3D's x, y and z is ("-y": the file's y, reversed),
+   * `scale` how many millimeters one of the file's units is, and `at`
+   * where the file's origin goes. How each was fitted is the notebook's.
+   */
+  readonly mesh?: {
+    readonly file: string;
+    readonly source: string;
+    readonly axes: readonly [string, string, string];
+    readonly scale: number;
+    readonly at: readonly [number, number, number];
+  };
+  /**
    * A joint, where the parts it names meet: what shows of each one's
    * surface within `within` millimeters of another's. BodyParts3D has
    * no joint's cartilage, capsule or ligaments, but its bones keep the
@@ -366,6 +384,14 @@ export interface FigureSpec {
   readonly regions?: readonly string[];
   /** The body's systems it shows, for search: "cardiovascular". */
   readonly systems?: readonly string[];
+  /**
+   * The parts the figure is of, by key, where it draws others only to
+   * show where these lie: the thyroid gland, on the windpipe and the
+   * larynx. The rest are its setting, and a search for them finds the
+   * figures that are of them (src/catalog.ts). Left out, the figure is
+   * of all it draws.
+   */
+  readonly subject?: readonly string[];
   /**
    * What a reader may look for in the figure and not find, as its source
    * has no mesh for it, or it was left out to show the rest: each a noun
@@ -919,6 +945,55 @@ function readObj(file: string): Mesh {
     meshes.set(file, mesh);
   }
   return mesh;
+}
+
+/** A binary PLY file's vertices and triangles: x, y and z as floats. */
+function readPly(file: string): Mesh {
+  const b = fs.readFileSync(file);
+  const end = b.indexOf("end_header\n") + "end_header\n".length;
+  const head = b.subarray(0, end).toString("latin1");
+  const count = (what: string): number =>
+    Number(new RegExp(`element ${what} (\\d+)`).exec(head)?.[1] ?? 0);
+  if (!head.includes("binary_little_endian")) {
+    throw new Error(`${file}: only a binary PLY is read`);
+  }
+  const [nv, nf] = [count("vertex"), count("face")];
+  const pos = new Float64Array(nv * 3);
+  for (let i = 0; i < nv * 3; i++) {
+    pos[i] = b.readFloatLE(end + i * 4);
+  }
+  const idx: number[] = [];
+  let at = end + nv * 12;
+  for (let f = 0; f < nf; f++) {
+    const n = b.readUInt8(at);
+    const v = Array.from({ length: n }, (_, k) =>
+      b.readInt32LE(at + 1 + 4 * k),
+    );
+    for (let k = 1; k + 1 < n; k++) {
+      idx.push(v[0]!, v[k]!, v[k + 1]!);
+    }
+    at += 1 + 4 * n;
+  }
+  return { pos, idx: Uint32Array.from(idx) };
+}
+
+/** A mesh from another body, set into BodyParts3D's (PartSpec's `mesh`). */
+function placed(m: Mesh, how: NonNullable<PartSpec["mesh"]>): Mesh {
+  const pick = how.axes.map((a) => {
+    const k = "xyz".indexOf(a.replace("-", ""));
+    if (k < 0) {
+      throw new Error(`${how.file}: no axis is "${a}"`);
+    }
+    return [k, a.startsWith("-") ? -1 : 1] as const;
+  });
+  const pos = new Float64Array(m.pos.length);
+  for (let i = 0; i < m.pos.length; i += 3) {
+    for (let j = 0; j < 3; j++) {
+      const [k, sign] = pick[j]!;
+      pos[i + j] = how.at[j]! + sign * how.scale * m.pos[i + k]!;
+    }
+  }
+  return { pos, idx: m.idx };
 }
 
 function parseObj(file: string): Mesh {
@@ -2043,6 +2118,13 @@ export function partsOf(
         spec: p,
         meshes: runs[i]!.map(tubeOf),
         runs: runs[i]!,
+        fma: [...((p.fma ?? []) as string[])],
+      };
+    }
+    if (p.mesh !== undefined) {
+      return {
+        spec: p,
+        meshes: [placed(readPly(path.join(data, p.mesh.file)), p.mesh)],
         fma: [...((p.fma ?? []) as string[])],
       };
     }

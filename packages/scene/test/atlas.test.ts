@@ -160,6 +160,19 @@ void suite("anatomy figures", () => {
     ]);
   });
 
+  void test("a figure's subject names its own parts", () => {
+    const fig = JSON.parse(
+      fs.readFileSync(new URL("thyroid_gland.json", DIR), "utf8"),
+    ) as Figure;
+    assert.deepEqual(fig.subject, ["thyroid_gland"]);
+    assert.deepEqual(assetProblems({ ...fig, subject: ["thyroid"] }), [
+      `"subject" names "thyroid", which is no part's key`,
+    ]);
+    assert.deepEqual(assetProblems({ ...fig, subject: "thyroid_gland" }), [
+      `"subject" is a list of words`,
+    ]);
+  });
+
   void test("a current version credits its sources as they are known now, and a replaced one as it did", () => {
     const fig = JSON.parse(
       fs.readFileSync(new URL("liver_lobule.json", DIR), "utf8"),

@@ -39,6 +39,15 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "CC BY 4.0",
     note: "the tissue figures, adapted; CC BY 4.0",
   },
+  thyroid_shapes: {
+    id: "thyroid_shapes",
+    title:
+      'Thyroid meshes and presampled SDF values accompanying "Steerable Anatomical Shape Synthesis with Implicit Neural Representations"',
+    by: "B. de Wilde and others, from TotalSegmentator's CT scans, Zenodo, 2025",
+    url: "https://zenodo.org/records/15100852",
+    license: "CC BY 4.0",
+    note: "the thyroid gland's shape, one person's, set into BodyParts3D's neck; adapted; CC BY 4.0",
+  },
   nerve_courses: {
     id: "nerve_courses",
     title: "Parts laid by landmark, not modeled from a body",

@@ -51,6 +51,8 @@ export interface CatalogEntry {
   readonly sides?: readonly Side[];
   readonly regions?: readonly string[];
   readonly systems?: readonly string[];
+  /** The parts it is of, where it states them (scene's AssetHead). */
+  readonly subject?: readonly string[];
   /** What it doesn't show that a reader may look for (scene's AssetHead). */
   readonly lacks?: readonly string[];
   /** Its parts laid by landmark, not modeled from a body (scene's AssetPart). */
@@ -217,12 +219,16 @@ const AMONG: ReadonlySet<string | undefined> = new Set([
 ]);
 
 /**
- * Whether a part is there to place another system by: a bone in a figure
- * not of the skeleton, and in a figure of the nervous system alone, the
- * bones, disks, muscles, vessels and organs its nerves run among. The
- * stomach the vagus ends on is no answer to "stomach ulcer".
+ * Whether a part is there to place another system by: a part not of a
+ * figure's stated subject, a bone in a figure not of the skeleton, and in
+ * a figure of the nervous system alone, the bones, disks, muscles,
+ * vessels and organs its nerves run among. The stomach the vagus ends on
+ * is no answer to "stomach ulcer".
  */
 function isBackdrop(asset: Asset, p: AssetPart): boolean {
+  if (asset.subject !== undefined) {
+    return !asset.subject.includes(p.key);
+  }
   const of = asset.systems;
   return (
     of !== undefined &&
@@ -393,6 +399,7 @@ export function entryOf(
     ...(asset.sides === undefined ? {} : { sides: asset.sides }),
     ...(asset.regions === undefined ? {} : { regions: asset.regions }),
     ...(asset.systems === undefined ? {} : { systems: asset.systems }),
+    ...(asset.subject === undefined ? {} : { subject: asset.subject }),
     ...(asset.lacks === undefined ? {} : { lacks: asset.lacks }),
     ...(laid.length === 0 ? {} : { laid }),
     ...(asset.notes === undefined ? {} : { notes: asset.notes }),
@@ -1562,13 +1569,18 @@ function namedShare(
 }
 
 /**
- * Whether a part is what its figure is set on. A figure of another system
- * draws bones and teeth to set it on, and is no figure of them: the
- * skull, for "mandible", comes over the mouth's floor, which hangs from
- * that bone.
+ * Whether a part is what its figure is set on. A figure that states its
+ * subject is set on all else it draws: the thyroid gland's, on the
+ * windpipe and the larynx, is no figure of them, and "windpipe" finds the
+ * airways first. A figure of another system draws bones and teeth to set
+ * it on, and is no figure of them: the skull, for "mandible", comes over
+ * the mouth's floor, which hangs from that bone.
  */
 function isSetting(e: CatalogEntry, part: number): boolean {
-  const { system } = e.parts[part]!;
+  const { key, system } = e.parts[part]!;
+  if (e.subject !== undefined) {
+    return !e.subject.includes(key);
+  }
   return (
     e.systems?.includes("skeletal") === false &&
     (system === "bone" || system === "tooth")

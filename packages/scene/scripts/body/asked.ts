@@ -911,6 +911,63 @@ function gullet(of: Draw, body: Body): Figure[] {
   ];
 }
 
+/**
+ * The thyroid gland on the windpipe, below the larynx. BodyParts3D has no
+ * mesh of it: its shape is one person's, from CT, set into this body
+ * where the gland lies (notebooks/anatomy.md, "The thyroid gland").
+ */
+function thyroid(of: Draw): Figure[] {
+  return [
+    {
+      name: "thyroid_gland",
+      spec: {
+        title:
+          "The thyroid gland, on the windpipe below the voice box, from the front",
+        view: "front",
+        regions: ["neck"],
+        systems: ["endocrine"],
+        subject: ["thyroid_gland"],
+        clip: {
+          parts: ["thyroid_gland", "thyroid_cartilage", "hyoid_bone"],
+          margin: 8,
+          room: { bottom: 16 },
+        },
+        parts: [
+          {
+            key: "thyroid_gland",
+            name: "Thyroid gland",
+            system: "gland",
+            mesh: {
+              file: "thyroid-totalsegmentator/s0974.ply",
+              source: "thyroid_shapes",
+              axes: ["z", "x", "-y"],
+              scale: 54.6,
+              at: [-0.7, -100.1, 1378.5],
+            },
+            fma: ["FMA9603"],
+          },
+          of(
+            "thyroid_cartilage",
+            "Thyroid cartilage (the Adam's apple)",
+            "cartilage",
+            ["thyroid cartilage"],
+          ),
+          of("cricoid_cartilage", "Cricoid cartilage", "cartilage", [
+            "cricoid cartilage",
+          ]),
+          of("trachea", "Windpipe (trachea)", "airway", ["trachea"]),
+          of("hyoid_bone", "Hyoid bone", "bone", ["hyoid bone"]),
+        ],
+        lacks: [
+          "the parathyroid glands behind it",
+          "its arteries and veins",
+          "the muscles in front of it",
+        ],
+      },
+    },
+  ];
+}
+
 /** The thymus, on the heart. */
 function thymus(of: Draw): Figure[] {
   return [
@@ -1299,6 +1356,7 @@ async function figuresOf(ctx: Context): Promise<Figure[]> {
     ...hinges(),
     ...armPair(of),
     ...thymus(of),
+    ...thyroid(of),
     ...teeth(of),
     ...brain(of),
     ...disk(),

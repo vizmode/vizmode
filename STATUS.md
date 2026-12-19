@@ -641,6 +641,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **Loose crystals in the ear, 2026-12-18** (#240; notebooks/anatomy.md): `ear_crystals`, drawn by a new component, `LooseCrystals`, why the room spins when someone lies down: the posterior canal, where most positional vertigo is, beside the head. `lie`, 0 to 6, lies back and sits up; each time the crystals fall, drag the fluid and bend the jelly while the head is still. How they fall and push is worked out from published numbers, and the canal's size and standing are measured from an open micro-CT of one ear. It shares the canal's drawing with `Balance`, which is unchanged. The measure finds 225 of 264.
 
+**The thyroid gland, 2026-12-19** (#240; notebooks/anatomy.md): `thyroid_gland`, the gland on the windpipe below the voice box, from the front. BodyParts3D has no thyroid: its shape is one person's, from an open set of CT meshes (de Wilde and others, CC BY 4.0), set into BodyParts3D's neck at the rings the gland lies on, and credited beside it. Its four conditions find it; 13 conditions are in no figure. The measure finds 230 of 268.
+
 **Known:** E2E's MCP job on main twice got no macOS runner for 15 minutes and was cancelled (not a test failure); a rerun passed each time. The census test is flaky under load (once "no explainer of yours is named…"). Callouts and Bubble don't see each other's labels (the lint warns).
 
 ## Tree

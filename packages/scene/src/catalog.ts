@@ -163,6 +163,13 @@ export interface AssetHead {
   /** The body's systems it shows: "cardiovascular", "skeletal". */
   readonly systems?: readonly string[];
   /**
+   * The keys of the parts it is of, where it draws others only as their
+   * setting, to show where these lie: the thyroid gland's figure is of
+   * the gland, not of the windpipe it lies on. A search for the others
+   * finds the assets that are of them. Left out, it is of all its parts.
+   */
+  readonly subject?: readonly string[];
+  /**
    * What a reader may look for in it and not find, each a noun phrase:
    * "the parotid gland". A search's answer says so, and is never found
    * by it.
@@ -479,6 +486,7 @@ export function assetProblems(
   strings("views", true);
   strings("regions", false);
   strings("systems", false);
+  strings("subject", false);
   strings("lacks", false);
   strings("notes", false);
   if (
@@ -528,6 +536,13 @@ export function assetProblems(
       }
       if (p?.terms !== undefined) {
         out.push(...termProblems(String(p.key), p.terms));
+      }
+    }
+    if (Array.isArray(a.subject)) {
+      for (const k of a.subject) {
+        if (!keys.has(String(k))) {
+          out.push(`"subject" names "${String(k)}", which is no part's key`);
+        }
       }
     }
   }
@@ -600,6 +615,7 @@ export function encodeAsset(asset: Asset): string {
     "sides",
     "regions",
     "systems",
+    "subject",
     "lacks",
     "notes",
     "terms",
