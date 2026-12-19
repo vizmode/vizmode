@@ -117,6 +117,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "GasExchange",
   "Ear",
   "Balance",
+  "Tooth",
   "Virus",
   "Fungus",
   "Bubble",

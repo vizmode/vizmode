@@ -605,6 +605,17 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
         "uncoil uncoils uncoiled unroll unrolled note notes pitch high low",
     },
   ],
+  Tooth: [
+    {
+      set: { decay: 4 },
+      words:
+        "decay decays decaying rot rots rotting hurt hurts hurting ache aches",
+    },
+    {
+      set: { treat: 4, decay: 4 },
+      words: "treat treats treated treatment fill fills filling filled",
+    },
+  ],
   Balance: [
     {
       set: { spin: 1 },

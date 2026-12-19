@@ -470,6 +470,13 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Ear", "Balance"],
   },
   {
+    name: "tooth",
+    when: "inside a tooth: the enamel, the dentin, the pulp with its nerve, the roots in the jaw; how a cavity forms and why it hurts, an abscess, what a root canal is, and a crown",
+    holds: "inside a tooth, a cavity and a root canal",
+    sections: ["TOOTH"],
+    components: ["Tooth"],
+  },
+  {
     name: "genes",
     when: "DNA as a double helix with its letters and grooves, unwound, copied with a leading and a lagging strand, and a gene read into RNA; a ribosome building a protein from it codon by codon; a mutation and what it changes; PCR, DNA copied over and over in a tube",
     holds: "DNA copied and read, ribosomes, PCR",
@@ -1596,6 +1603,7 @@ PITFALLS
       "GasExchange",
       "Ear",
       "Balance",
+      "Tooth",
       "Plant",
       "Fungus",
       "Stem",
@@ -1992,6 +2000,14 @@ Take the first sugar a step a line, then run 3 to 9 in one: the same enzyme, aga
   {"animate": "h", "from": 0, "to": 1, "at": "heat", "over": "line"}
 Simplified: the chain is far shorter and its fold a made-up one round a pocket, the sugars are plain rings, and nothing is to scale. Mild heat or an inhibitor that lets go can be undone; a boiled enzyme as a rule does not come back. Without lactase the sugar goes on to the colon, where bacteria make gas of it: that is lactose intolerance, and not an allergy.
 Parts: "enz.enzyme", "enz.activeSite", "enz.catalyticSite", "enz.substrate", "enz.water", "enz.glucose", "enz.galactose" (from 2), "enz.inhibitor"; @enz.pocket.
+
+TOOTH
+Tooth draws a lower first molar cut open in its jaw. Two counts move it, each at rest on whole numbers. "decay", a cavity from the groove on top: 0 sound; 1 through the enamel; 2 spread in the softer dentin under it; 3 at the pulp, which swells; 4 the pulp dead and the infection out past the roots' tips. "treat", a root canal: 0 none; 1 the decay drilled out and the pulp's chamber opened; 2 the pulp out and its canals cleaned; 3 the canals filled with a rubber and the opening closed; 4 a crown over the tooth. Any "treat" works at any "decay"; a root canal is for 3 or 4.
+  {"add": {"id": "t", "use": "Tooth", "props": {"asset": "tooth_inside", "decay": {"$": "d"}, "treat": {"$": "r"}}}}
+  {"animate": "d", "from": 0, "to": 1, "over": "line", "ease": "linear"}
+Say what is missed. Enamel has no nerves, so a cavity in it is not felt; that is why a dentist looks for them. It is made by acid, from what bacteria make of sugar, and before there is a hole it can heal. A hole can't: it is filled. The pulp is alive, shut in hard walls, so when it swells it has nowhere to go, and it hurts; when it dies the pain may stop, and the infection doesn't. A root canal takes out the pulp and leaves the tooth, which feels nothing of its own after, and is fed from round its roots. It is "treat" from 1 to 4, not the canal in the root.
+The years between two counts aren't shown: decay is slow, and no two go alike. The sizes are measured, by the bar; the shapes are composed, from no scan, and the canals are drawn wider than they are. Nothing here is advice for anyone's tooth.
+Parts: "t.enamel", "t.dentin", "t.pulp", "t.cementum", "t.ligament", "t.gum", "t.bone", "t.nerve", "t.bloodVessels", "t.scaleBar" ("scaleBar": false leaves it out); with a cavity "t.decay", "t.abscess"; treated "t.opening", "t.cleanCanals", "t.filling", "t.plug", "t.crown". Anchors "groove", "chamber", "rootTip", "neck", "outside".
 
 GENES
 DNA's letters make a protein in two steps: a gene is read into RNA, and a ribosome reads the RNA. Dna draws the first and Ribosome the second, each from a "sequence" you can change; all else follows from its letters, so nothing can be drawn mispaired. "dna" and "ribosome" both have the start of the gene for one of hemoglobin's chains. For a twisted ladder that is no particular DNA, or one to cut, mark or turn by hand, use Helix (figures/3d).

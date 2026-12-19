@@ -416,6 +416,13 @@ export const MOTION_WORDS: Readonly<
       "uncoil uncoils uncoiled unroll unrolled note notes pitch high low",
     ],
   ],
+  Tooth: [
+    [
+      "decay",
+      "decay decays decaying rot rots rotting hurt hurts hurting ache aches",
+    ],
+    ["treat", "treat treats treated treatment fill fills filling filled"],
+  ],
   Balance: [
     [
       "spin",
@@ -724,6 +731,7 @@ export const SPECIES_MOTIONS: Readonly<
   toco_toucan: ["Avian", 0, 1, 2, 4, 5],
   tokay_gecko: ["Reptile", 0],
   tomato: ["Plant", 0, 1, 2, 9, 10],
+  tooth_inside: ["Tooth", 0, 1],
   triceratops: ["Dinosaur", 0],
   turkey_tail: ["Fungus", 0, 1, 2],
   tyrannosaurus_rex: ["Dinosaur", 0],

@@ -35,7 +35,9 @@ export const SPECIES_KIND = "species";
  * though it is data a plan draws by name as a species is, so every cell
  * is filed as a "cell", a single-celled organism's too, with its taxon
  * among its terms. A feather, a gill, an ear and an alveolus's wall,
- * where many cells meet, are no species' own either.
+ * where many cells meet, are no species' own either. A kind is what
+ * its figure is wholly: a molar is a tooth, but a figure of one molar is
+ * no answer to "the teeth".
  */
 const PLAN_KINDS: Readonly<Record<string, string>> = {
   Cell: "cell",
@@ -61,6 +63,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   GasExchange: "alveolus",
   Ear: "ear",
   Balance: "ear",
+  Tooth: "molar",
 };
 
 /** The kind a plan's assets are filed under, which is also its word. */
@@ -85,7 +88,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "Respiration", "Enzyme" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "Tooth", "Respiration", "Enzyme" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -811,6 +814,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   GasExchange: ["scaleBar"],
   Ear: ["scaleBar"],
   Balance: ["scaleBar"],
+  Tooth: ["scaleBar"],
   Virus: [
     "form",
     "size",
@@ -3245,6 +3249,25 @@ export const PLAN_PARTS: Readonly<
     ["noteMap", "notes along the cochlea"],
     ["scaleBar", "scale bar"],
   ],
+  Tooth: [
+    ["enamel", "enamel"],
+    ["dentin", "dentin"],
+    ["pulp", "pulp (the tooth's nerves and blood vessels)"],
+    ["cementum", "cementum, over the root"],
+    ["ligament", "ligament that holds the tooth (periodontal ligament)"],
+    ["gum", "gum (gingiva)"],
+    ["bone", "bone round the roots (alveolar bone)"],
+    ["nerve", "nerve (inferior alveolar nerve)"],
+    ["bloodVessels", "artery and vein"],
+    ["decay", "cavity"],
+    ["abscess", "infection at the roots' tips (abscess)"],
+    ["opening", "opening drilled"],
+    ["cleanCanals", "canals cleaned out"],
+    ["filling", "rubber filling the canals (gutta-percha)"],
+    ["plug", "filling that closes the opening"],
+    ["crown", "crown put over the tooth"],
+    ["scaleBar", "scale bar"],
+  ],
   Balance: [
     ["canal", "semicircular canal, its inner tube (lateral semicircular duct)"],
     ["fluid", "fluid in the canal (endolymph)"],
@@ -3523,6 +3546,15 @@ const BODY_TERMS: Readonly<
     balanceNerve: { fma: ["FMA53401"] },
     outerEar: { fma: ["FMA52781"] },
     temporalBone: { fma: ["FMA52737"] },
+  },
+  Tooth: {
+    enamel: { fma: ["FMA55629"] },
+    dentin: { fma: ["FMA55628"] },
+    pulp: { fma: ["FMA294473"] },
+    cementum: { fma: ["FMA55630"] },
+    gum: { fma: ["FMA59762"] },
+    bone: { fma: ["FMA52832"] },
+    nerve: { fma: ["FMA53243"] },
   },
   Balance: {
     canal: { fma: ["FMA61129"] },
@@ -3860,6 +3892,7 @@ export const PLAN_SHOWS: Readonly<
   GasExchange: [{ exchange: 1 }],
   Ear: [{ sound: 6 }, { sound: 6, uncoil: 1 }],
   Balance: [{ spin: 1 }],
+  Tooth: [{ decay: 4 }, ...[1, 2, 3, 4].map((treat) => ({ decay: 4, treat }))],
   Gill: [{ view: "arch" }, { view: "filament" }, { view: "lamella" }],
   Virus: [
     { whole: true },

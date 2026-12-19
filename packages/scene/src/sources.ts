@@ -3595,6 +3595,15 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "CC BY; facts only, nothing of it is copied",
     note: "which way the fluid goes for the canal's nerve to fire faster",
   },
+  nainggolan_molars: {
+    id: "nainggolan_molars",
+    title:
+      "Crown-root ratio as a predictive morphometric indicator in mandibular first molars with occlusal trauma and periodontitis: a radiographic and clinical modeling study",
+    by: "L. I. Nainggolan and others, Dentistry Journal, 2025",
+    url: "https://www.mdpi.com/2304-6767/13/9/419",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "the sizes of a lower first molar's crown and roots",
+  },
   unmc_otology: {
     id: "unmc_otology",
     title: "Otology: normal anatomy",

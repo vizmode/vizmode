@@ -183,7 +183,13 @@ export const CONDITIONS: readonly Condition[] = [
   t("DOID:0050847", ["sleep apnea"], "Soft palate", "Tongue"),
   c("DOID:10456", ["tonsillitis"], "Palatine tonsil"),
   c("DOID:3437", ["laryngitis"], "Larynx", "Vocal fold"),
-  c("NCIT:C52593", ["cavities", "tooth decay", "dental caries"], "Tooth"),
+  t(
+    "NCIT:C52593",
+    ["cavities", "tooth decay", "dental caries"],
+    "Tooth",
+    "Enamel of tooth",
+    "Dentin of tooth",
+  ),
   c(
     "NCIT:C63709",
     ["temporomandibular joint disorder"],
@@ -676,7 +682,7 @@ export const CONDITIONS: readonly Condition[] = [
   c("MONDO:0001569", ["acoustic neuroma"], "Vestibulocochlear nerve"),
   c("MONDO:0002508", ["gingivitis"], "Gingiva"),
   c("DOID:1483", ["gum disease"], "Gingiva"),
-  c("NCIT:C78640", ["toothache"], "Tooth"),
+  t("NCIT:C78640", ["toothache"], "Tooth", "Dental pulp"),
   c(
     "DOID:824",
     ["periodontitis"],
@@ -686,7 +692,7 @@ export const CONDITIONS: readonly Condition[] = [
   ),
   c("HP:0011079", ["impacted tooth"], "Tooth"),
   c("NCIT:C220131", ["root canal"], "Dental pulp"),
-  c("HP:0030757", ["tooth abscess"], "Tooth"),
+  t("HP:0030757", ["tooth abscess"], "Tooth", "Dental pulp"),
   t("DOID:2846", ["bruxism"], "Tooth", "Masseter"),
   c("MONDO:0004631", ["tongue cancer"], "Tongue"),
   c("HP:0010296", ["tongue tie", "ankyloglossia"], "Tongue"),

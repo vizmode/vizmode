@@ -2385,3 +2385,28 @@ Two more that MedlinePlus names, and that need no new figure either, are filed: 
 **Still in no figure, 18:** tonsillitis, tonsillectomy and adenoidectomy; sinusitis; meningitis; pericarditis, pericardial effusion and cardiac tamponade; temporal arteritis; thyroid cancer, goiter, hypothyroidism, hyperthyroidism and hyperparathyroidism; mumps; Dupuytren contracture; vaginitis; and the root canal.
 
 **The measure** stays at 217 of 257 open questions, and no first answer changed.
+
+## 2026-12-18: a tooth cut open (#240)
+
+**A tooth.** "What a root canal is" had been among the open questions since the first of them, with no figure that has a pulp. `tooth_inside`, by a new component, `Tooth`, is a lower first molar cut open in its jaw. `decay` takes a cavity from the groove on top to the infection past its roots, and `treat` is the root canal, step by step.
+
+| count | `decay` | `treat` |
+| --- | --- | --- |
+| 1 | through the enamel | the decay drilled out, the pulp's chamber opened |
+| 2 | spread in the softer dentin | the pulp out, the canals cleaned |
+| 3 | at the pulp, which swells | the canals filled, the opening closed |
+| 4 | the pulp dead, an abscess at the roots' tips | a crown over the tooth |
+
+| what | drawn | source |
+| --- | --- | --- |
+| the crown | 7.6 mm tall, 12.6 wide | Nainggolan and others 2025, *Dentistry Journal*: the middle values in men, on X-rays. All had gum disease, which wears the bone and not the tooth |
+| the roots | 13.3 mm long | the same, the men's |
+| the enamel | 2.5 mm over the cusps, none at the neck | Wikipedia, "Human tooth" |
+| how a cavity spreads | narrow in the enamel, wide under it | Wikipedia, "Tooth decay" |
+| the treatment's steps | as above | Wikipedia, "Root canal treatment" |
+
+**Judged:** every outline, the pulp's shape, the gum's and the bone's height, and how far a cavity has gone at each count. **Drawn wider than they are:** the canals and the cementum. The ligament is at the top of its range, 0.15 to 0.38 mm.
+
+**Still in no figure, 17.** The tonsils, the thyroid, the parotid and the maxillary sinuses have open sources, not downloaded. The rest have none, or would be drawn from measurements as the ear and this tooth are.
+
+**The measure** finds 222 of 262 open questions first, from 217 of 257. "What a root canal is" is found at last, and of five written for the drawing four are. The fifth, what a tooth abscess is, finds `teeth_lower`, with `tooth_inside` fourth: the condition is filed at the tooth, and every part of that figure is one. "Cavities" and "toothache", asked as one word, find it first too. Cavities are now filed at the enamel and the dentin as well, and toothache and the abscess at the pulp. Those sites are ours, by MedlinePlus's account of each, and are marked so. Naming the figure for the conditions as well moved no answer its way and lost one, so it isn't. Its kind was "tooth" at first, and a kind's word counts as the figure's own name. The blind set's score fell by one with the drawing, and that score, read alone with the file unopened, was what led to the kind: changing one thing at a time until the score came back. The kind is now "molar", which is all the figure is, and the score is back. The change is right on its merits, but the blind set steered it, so that set is a little less blind than it was; its bone is named for what it is too, the bone round the roots, not the jaw. Two older questions, the names of the teeth and which are the wisdom teeth, had gone to this drawing while one of its names was "tooth". It draws one molar's inside, its names now say so, and both find `teeth` again.

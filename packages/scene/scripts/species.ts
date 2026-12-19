@@ -607,6 +607,13 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     notePlace: "where the note is heard",
     farEnd: "the cochlea's far end",
   },
+  Tooth: {
+    groove: "the groove on top, where a cavity starts",
+    chamber: "the pulp's chamber",
+    rootTip: "a root's tip",
+    neck: "the tooth's neck, at the gum",
+    outside: "the crown's outside",
+  },
   Balance: {
     bend: "the middle of the jelly",
     duct: "the canal, across from the jelly",
@@ -712,6 +719,7 @@ const VIEWS: Readonly<
   GasExchange: ["section"],
   Ear: ["section"],
   Balance: ["section"],
+  Tooth: ["section"],
   Virus: ["section"],
   Fungus: (build) =>
     build.form === "lichen" ? ["top", "section"] : ["lateral", "section"],

@@ -614,7 +614,7 @@ The figures contents now print a short `holds` line per page and leave the full 
 **Next on #240,** the body's other gaps, the most asked first (the notebook lists them all, with where to look):
 
 - **Conditions of the nerves** beyond sciatica and carpal tunnel syndrome (cubital tunnel, foot drop, a pinched root): their terms are to be checked against their ontologies.
-- **The sites of 74 conditions** rest on textbook knowledge, not their term's definition (marked `t` in `scripts/conditions.ts`): a clinician should read them.
+- **The sites of 77 conditions** rest on textbook knowledge, not their term's definition (marked `t` in `scripts/conditions.ts`): a clinician should read them.
 - **Lymphatic organs:** BodyParts3D has the thymus and the spleen, both drawn. The Human Reference Atlas lists a lymph node, the palatine tonsils, the thymus and the spleen, not downloaded yet. Neither has the body's lymph vessels or its nodes in place.
 - **Meninges:** BodyParts3D has one mesh, the tentorium cerebelli; the Atlas's catalog lists none, and no open mesh was found elsewhere.
 - **Ear ossicles and the muscles of mastication:** neither source has a mesh. OpenEar (CC BY 4.0) has the ossicles; the muscles still need a source.
@@ -636,6 +636,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 **How we keep our balance, 2026-12-18** (#240; notebooks/anatomy.md): `ear_balance`, drawn by a new component, `Balance`: one semicircular canal opened up, beside the head it is in. `spin`, 0 to 4, turns the head and stops it: the fluid lags and the jelly bends, both come to rest as the turn goes on, and both go the other way when it stops. The lag and the bend are worked out from the measured spring and widths. The measure finds 217 of 257.
 
 **Conditions whose place was already drawn, 2026-12-18** (#240; notebooks/anatomy.md): a hole between the atria, a patent foramen ovale, endometrial cancer and hay fever find a figure, and toothache and periodontitis are filed. 341 conditions, 18 in no figure. The measure stays at 217 of 257.
+
+**A tooth cut open, 2026-12-18** (#240; notebooks/anatomy.md): `tooth_inside`, drawn by a new component, `Tooth`: a lower molar in its jaw, from published sizes. `decay`, 0 to 4, takes a cavity from the enamel to the pulp and past the roots, and `treat`, 0 to 4, is the root canal. The measure finds 222 of 262; 17 conditions are in no figure.
 
 **Known:** E2E's MCP job on main twice got no macOS runner for 15 minutes and was cancelled (not a test failure); a rerun passed each time. The census test is flaky under load (once "no explainer of yours is named…"). Callouts and Bubble don't see each other's labels (the lint warns).
 
