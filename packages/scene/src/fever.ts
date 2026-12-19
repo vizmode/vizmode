@@ -90,7 +90,7 @@ const pyrogensAt = (t: number): number =>
 
 // ----- Colors, as the figures and the cells already paint them ---------------------------------
 
-const HUE = {
+export const HUE = {
   // Skin, as the figures paint it (atlas.ts), paler with its vessels
   // narrowed, redder with them wide.
   skin: "#e7b49c",

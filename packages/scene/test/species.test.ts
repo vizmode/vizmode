@@ -252,6 +252,7 @@ void suite("species", () => {
             "Allergy",
             "InsulinUptake",
             "Clot",
+            "Healing",
             "Photosynthesis",
             "Respiration",
           ].includes(s.body.plan) || ["sarcomere", "synapse"].includes(name),

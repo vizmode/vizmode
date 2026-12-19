@@ -1,0 +1,43 @@
+{
+  "name": "wound_healing",
+  "title": "How a cut heals: new tissue, then a scar",
+  "plan": "Healing",
+  "build": {},
+  "notes": [
+    "The cells are drawn hundreds of times too large beside the skin",
+    "The times are a small cut's; a large or infected wound takes longer",
+    "The scar's strength between three weeks and a year is judged"
+  ],
+  "terms": {
+    "common": [
+      "wound healing",
+      "healing",
+      "scar",
+      "scars",
+      "scar tissue",
+      "granulation tissue",
+      "cicatrix"
+    ],
+    "go": ["GO:0042060"]
+  },
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Wound_healing",
+      "facts": "neutrophils arrive within an hour and macrophages replace them by two days; fibroblasts enter two or three days after; granulation tissue, of new vessels, fibroblasts and inflammatory cells, appears two to five days after, red with its capillaries; type III collagen peaks at one to three weeks; keratinocytes migrate from the wound edges and hair follicles over the granulation tissue but under the scab; contraction begins about a week after; in maturation type III collagen is replaced by type I, rearranged, cross-linked and aligned, over a year or longer; collagen reaches about 20% of its strength after three weeks and 80% after 12 months, the most a scar reaches; in a scar, sweat glands, hair follicles and nerves do not form"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Scar",
+      "facts": "normal skin's collagen lies in a random basketweave, a scar's cross-linked and aligned in one direction; sweat glands and hair follicles do not grow back in scar tissue; scar tissue lacks elasticity; a scar matures over many months"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-19",
+      "how": "drawn at each step, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

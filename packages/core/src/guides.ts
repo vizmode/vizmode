@@ -449,10 +449,10 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "cells",
-    when: "a cell cut open to its organelles, an animal's, a plant's, a bacterium, yeast, Paramecium or an amoeba, dividing, swimming, crawling and feeding; meiosis, one cell to four eggs or sperm, beside mitosis; a neuron and a synapse, and the signal along one and across the other; red and white blood cells, and one engulfing a bacterium; a red cell and a plant cell in salt water and fresh; a muscle fiber and a sarcomere contracting; a sheet of epithelium with its junctions; how a cut stops bleeding, platelets, fibrin and the clot, with hemophilia, and a clot in a vessel not cut",
-    holds: "cells and microbes, neurons, blood, muscle",
-    sections: ["CELLS", "CLOTTING"],
-    components: ["Cell", "MuscleFiber", "Epithelium", "Clot"],
+    when: "a cell cut open to its organelles, an animal's, a plant's, a bacterium, yeast, Paramecium or an amoeba, dividing, swimming, crawling and feeding; meiosis, one cell to four eggs or sperm, beside mitosis; a neuron and a synapse, and the signal along one and across the other; red and white blood cells, and one engulfing a bacterium; a red cell and a plant cell in salt water and fresh; a muscle fiber and a sarcomere contracting; a sheet of epithelium with its junctions; how a cut stops bleeding, platelets, fibrin and the clot, with hemophilia, and a clot in a vessel not cut; how a cut heals after it, inflammation, new tissue under the scab, and a scar",
+    holds: "cells, microbes, neurons, blood, muscle",
+    sections: ["CELLS", "CLOTTING", "HEALING"],
+    components: ["Cell", "MuscleFiber", "Epithelium", "Clot", "Healing"],
   },
   {
     name: "membranes",
@@ -1605,6 +1605,7 @@ PITFALLS
       "Plasmodium",
       "Enzyme",
       "Clot",
+      "Healing",
       "InsulinUptake",
       "Allergy",
       "Vaccination",
@@ -1971,6 +1972,13 @@ Take it a step a line. Say what starts each: the wall's lining keeps platelets o
 "hemophilia": true makes no threads. The plug forms as it always does and then gives way, so the blood goes on leaking however far "clot" goes. So people with it don't bleed faster than others but for longer, and the bleeding to fear is inside, in joints. Giving the missing factor mends it. "wall": "unbroken" is the same clot in the wrong place: the lining is hurt but nothing is cut, and the clot fills the vessel and stops the blood (a thrombosis). For one in a deep vein of the leg, set it beside the figure "leg_veins": the clot shows what, the figure where. Compare two with two nodes on one param, rather than by changing either prop on one.
 Scale: the vessel, red cells and platelets are to one scale; the threads are drawn too thick, and there are more platelets to a red cell than in blood. A cut you can see opens thousands of such vessels, and larger ones. Left out, so say them if they matter: the vessel tightening, the dozen factors that act in turn to make the threads, and the white cells that clean up. The plug takes seconds to minutes to form, the healing days.
 Parts: "cut.redCells", "cut.platelets", "cut.plasma", "cut.lining", "cut.collagen", "cut.tissue", "cut.scaleBar"; while they are there "cut.wound", "cut.leak", "cut.plug", "cut.fibrin", "cut.trappedCells". Anchors "blood", "gap".
+
+HEALING
+Healing draws how a cut heals after the clot: a patch of skin cut through its outer layer into the dermis, a hair follicle and a sweat gland in the whole skin either side, and below it a chart of the scar's strength against the skin's. "heal" goes through it, at rest on whole numbers: 0 minutes on, the cut closed by its clot; 1 the first days, inflammation: white cells come, neutrophils and then larger macrophages, to clear germs and debris, and the clot's top dries into a scab; 2 days 3 to 14, new tissue: granulation tissue grows up from the bottom, fibroblasts laying collagen in it and new vessels growing in, and the outer layer creeps in from the edges under the scab; 3 about three weeks, the skin closed, the scab off, the cut drawn together; 4 months on, remodeling: the collagen relaid in parallel, most of the new vessels pruned, the scar fading; 5 a year on, a pale scar.
+  {"add": {"id": "heal", "use": "Healing", "props": {"asset": "wound_healing", "heal": {"$": "h"}}}}
+  {"animate": "h", "from": 0, "to": 1, "at": "first", "over": "line"}
+It follows Clot: Clot's clot is what this cut is closed by, at a far larger scale, and its "fibrin" and "trappedCells" are named the same here. Say what people get wrong as you go. A scab is not the healing: it is the clot's top, dried, a cover under which the healing happens, and the new skin creeps in beneath it. A scar is not the same skin grown back: its collagen lies in parallel bundles where the skin's is a basket weave, and it grows no hair follicles or sweat glands. And a scar never gets back the skin's strength: a fifth of it at three weeks, and at best four fifths after a year. The times are a small cut's; a large or infected wound takes longer. The cells are drawn far too large beside the skin.
+Parts: "heal.epidermis", "heal.dermis", "heal.fat", "heal.skinVessels", "heal.hairFollicle", "heal.sweatGland", "heal.wound", "heal.timeline", "heal.unwounded", "heal.strength"; while they are there "heal.trappedCells" and "heal.fibrin" (to 2), "heal.scab" (to 2.9), "heal.neutrophils" (0.4 to 1.8), "heal.macrophages" (0.8 to 2.9), "heal.granulation" (1.4 to 4.2), "heal.fibroblasts", "heal.collagen" and "heal.newVessels" (from 1.5), "heal.newSkin" (from 1.7), "heal.scar" (from 3.4).
 
 MEMBRANES
 Membrane draws a stretch of a cell's membrane cut down through, the outside of the cell above it and the inside below: two layers of phospholipids, each with its head in the water and its two tails turned in to the other layer's, cholesterol among them, and the "proteins" you name, left to right: "glycoprotein", "channel", "carrier", "pump", "aquaporin", "symporter". "cell_membrane" has the first five; "sodium_potassium_pump" is the pump alone, larger; "sodium_glucose_symporter" is the pump and the symporter it drives.

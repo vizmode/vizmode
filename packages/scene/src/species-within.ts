@@ -1752,6 +1752,11 @@ export const SPECIES_WITHIN: Readonly<
     haunch: ["legBack"],
     toes: ["legBack", "legBackFar", "legFront", "legFrontFar"],
   },
+  wound_healing: {
+    fibrin: ["wound"],
+    scab: ["wound"],
+    trappedCells: ["wound"],
+  },
   yellow_fever_mosquito: {
     pattern: ["abdomen"],
   },

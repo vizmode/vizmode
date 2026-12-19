@@ -118,6 +118,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "Allergy",
   "InsulinUptake",
   "Clot",
+  "Healing",
   "Photosynthesis",
   "Respiration",
   "Feather",

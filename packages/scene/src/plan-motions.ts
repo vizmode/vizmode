@@ -648,6 +648,9 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       words: "shiver shivers shivering sweat sweats sweating",
     },
   ],
+  Healing: [
+    { set: { heal: 5 }, words: "heal heals healing scar scars scarring" },
+  ],
   Photosynthesis: [
     {
       set: { make: 4 },

@@ -444,6 +444,7 @@ export const MOTION_WORDS: Readonly<
     ["course", "finish finishing stop stopping early"],
   ],
   Fever: [["fever", "shiver shivers shivering sweat sweats sweating"]],
+  Healing: [["heal", "heal heals healing scar scars scarring"]],
   Photosynthesis: [
     ["make", "making forming photosynthesis photosynthesize"],
     ['view "chloroplast"', "split splitting photolysis reactions"],
@@ -814,6 +815,7 @@ export const SPECIES_MOTIONS: Readonly<
   white_water_lily: ["Plant", 0],
   wild_turkey: ["Avian", 0, 1, 2, 4, 5, 6],
   woolly_mammoth: ["Quadruped", 0, 1, 6, 8],
+  wound_healing: ["Healing", 0],
   yellow_fever_mosquito: ["Insect", 0, 1, 2],
   yellow_tube_sponge: ["Sponge", 0],
   zebrafish: ["Fish", 0, 1],

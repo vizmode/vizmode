@@ -55,7 +55,7 @@ export interface ClotBuild {
   readonly outline?: string | undefined;
 }
 
-const HUES = {
+export const HUES = {
   platelet: "#8d6cc2",
   fibrin: "#7c5a1e",
   tissue: BLOOD.fibers,

@@ -74,6 +74,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Allergy: "response",
   InsulinUptake: "response",
   Clot: "response",
+  Healing: "response",
   Photosynthesis: "process",
   Respiration: "process",
   Virus: "virus",
@@ -127,7 +128,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -846,6 +847,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   KillerTCell: ["colors"],
   Plasmodium: ["colors"],
   Enzyme: ["color"],
+  Healing: [],
   Fever: [],
   AntibioticResistance: ["stopped"],
   Antibiotic: ["drug"],
@@ -3290,6 +3292,29 @@ export const PLAN_PARTS: Readonly<
     ["feelsHot", "above the set point: feels hot"],
     ["timeline", "the course of the illness"],
   ],
+  Healing: [
+    ["epidermis", "the skin's outer layer (epidermis)"],
+    ["dermis", "the skin's inner layer (dermis)"],
+    ["fat", "fat under the skin"],
+    ["skinVessels", "the skin's blood vessels"],
+    ["hairFollicle", "a hair follicle"],
+    ["sweatGland", "a sweat gland"],
+    ["wound", "the cut"],
+    ["trappedCells", "the clot, its red cells"],
+    ["fibrin", "fibrin threads"],
+    ["scab", "the scab"],
+    ["neutrophils", "neutrophils, the first white cells"],
+    ["macrophages", "macrophages"],
+    ["granulation", "new tissue (granulation tissue)"],
+    ["fibroblasts", "fibroblasts"],
+    ["collagen", "collagen"],
+    ["newVessels", "new blood vessels"],
+    ["newSkin", "new skin, creeping in"],
+    ["scar", "the scar"],
+    ["strength", "the scar's strength"],
+    ["unwounded", "the skin's strength"],
+    ["timeline", "days, weeks, months"],
+  ],
   Enzyme: [
     ["enzyme", "enzyme (one folded chain)"],
     ["activeSite", "active site"],
@@ -4097,6 +4122,7 @@ export const PLAN_SHOWS: Readonly<
     { course: 2, stopped: true },
   ],
   Fever: [{ fever: 1 }, { fever: 4 }],
+  Healing: [{ heal: 1 }, { heal: 2 }, { heal: 5 }],
   Enzyme: [
     { react: 1 },
     { react: 3 },

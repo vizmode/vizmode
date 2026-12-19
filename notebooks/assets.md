@@ -3606,23 +3606,23 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 681 things a child (234), a school student (264), a biology student (128), a farmer (35) and a pet or plant owner (20) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 692 things a child (238), a school student (268), a biology student (131), a farmer (35) and a pet or plant owner (20) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 106 | 604 |
+| found first, with every part and motion | 106 | 615 |
 | found, but not first | 31 | 34 |
 | drawn, but not found | 23 | 14 |
 | drawn, but without a part or a motion asked of it | 67 | 16 |
-| not drawn | 454 | 13 |
+| not drawn | 465 | 13 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 604.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 615.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
-| what the library answers | before | after, at the tenth reading |
+| what the library answers | before | after, at the eleventh reading |
 | --- | ---: | ---: |
 | found first, with every part and motion | 13 | 33 |
 | found, but not first | 6 | 8 |
@@ -5933,3 +5933,42 @@ Neither word is the name of any drawing. Only two open questions have "response"
 - The anatomy's counts, 230 and 28, and the blind set's, 33/8/6/7/6 at its tenth reading, are as they were.
 - The three were released as cells, and a version is never remade. Each plan keeps the kind its versions were filed under before (`FORMER_KINDS` in `species.ts`), so a version a story pinned still draws. `species.test.ts` draws each kept version, which caught the break.
 - `catalog.test.ts`'s cells no longer list the three, and "mitochondria" still finds cell respiration first and "chloroplasts" photosynthesis.
+
+## 2026-12-19: how a cut heals (#240 step 8)
+
+`Healing` draws a patch of skin cut through its outer layer into the dermis, with a hair follicle and a sweat gland in the whole skin either side and the fat below, and under it a chart of the scar's strength against the skin's, a dashed line. `heal`, 0 to 5: minutes on, the cut closed by its clot; the first days, inflammation: neutrophils and then larger macrophages come to clear germs and debris, and the clot's top dries into a scab; days 3 to 14, new tissue: granulation tissue grows up from the bottom, red with new vessels, fibroblasts laying collagen in it at random, and the outer layer creeping in from the edges under the scab; about three weeks, the skin closed, the scab off, the cut drawn together; months on, remodeling: the collagen relaid in parallel, most of the new vessels pruned, the red fading; a year on, a pale scar with no hair or sweat gland, four fifths as strong as the skin.
+
+Eleven questions were written before it was filed in the library: "how does a cut heal", "why do cuts leave scars", "why doesn't hair grow on a scar", "what is under a scab", "what are the stages of wound healing", "why is a scar weaker than normal skin", "what does granulation tissue do", "what do macrophages do in a wound", "fibroblasts laying collagen in a healing wound", "remodeling phase of wound healing" and "re-epithelialization under the scab". "What is a scab made of" was already asked, and the clot answers it, as it should: a scab is the clot's top, dried.
+
+**After the clot.** The clot comes before it in the story. Clot draws a vessel's torn wall at a far smaller scale, with no skin, so Healing takes its skin from Fever: the same layers, colors and part names, `epidermis`, `dermis`, `skinVessels` and `sweatGland`. What is the clot's keeps the clot's name and color here, `wound`, `fibrin` and `trappedCells`, and the clot's collagen color is the scar's collagen. The white cells are Fever's, in the neutrophil's colors as Cell paints one.
+
+**What people get wrong,** and what is drawn against it.
+
+- _The scab is the healing._ The scab is the clot's top, dried, a cover. The new outer layer is drawn creeping in beneath it, and the new tissue growing under both. A test holds that the scab is never off before the skin under it has closed.
+- _A scar is the same skin grown back._ The scar's collagen is drawn laid at random and then relaid in parallel bundles, where the skin around it is a basket weave, and no hair or sweat gland grows in it. A test holds that every collagen stroke at 5 is level, and that the follicle and the gland stand clear of the cut.
+- _It heals back to as strong as it was._ The chart's line never reaches the dashed line: a fifth of the skin's strength at three weeks, and at best four fifths after a year. A test holds it only ever rises and never passes 0.8.
+
+**Cited,** both Wikipedia:
+- "Wound healing": neutrophils arrive within an hour and macrophages replace them by two days; fibroblasts enter two or three days after; granulation tissue, of new vessels, fibroblasts and inflammatory cells, appears two to five days after and is red with its capillaries; type III collagen peaks at one to three weeks; keratinocytes migrate from the wound's edges and hair follicles over the granulation tissue but under the scab; contraction begins about a week after; in maturation type III collagen is replaced by type I, aligned along lines of tension, over a year or longer; a wound has about 20% of its strength at three weeks and 80% at twelve months, the most a scar reaches; sweat glands, hair follicles and nerves do not form in a scar.
+- "Scar": normal skin's collagen lies in a random basketweave, a scar's aligned in one direction; sweat glands and hair follicles do not grow back in scar tissue; a scar lacks the skin's elasticity, and its redness fades as it matures.
+
+GO's "wound healing", GO:0042060, names it, and it is filed as one of the body's responses, with the clot and the fever.
+
+_Judged, with no source read:_
+- the cut's V shape, and how deep it goes;
+- how fast the clot's top dries, and when in step 2 the outer layer closes;
+- how much the cut is drawn together, by its contraction;
+- the strength between three weeks and a year, a smooth rise through 60% at a few months;
+- how many cells, threads and vessels stand for the many.
+
+**Drawn out of scale,** and said in the guide: the cells hundreds of times too large beside the skin. The times are a small, clean cut's; a large or infected wound takes longer.
+
+**What read wrong, and the fix.**
+
+- _The scab still showed at 3, gray._ It fades by 2.9, once the outer layer has closed under it, and dries from the clot's red to a brown.
+- _The new outer layer could not be seen creeping in._ It is a thin tongue from each edge, just under the scab, and thickens to the skin's own once closed.
+- _At 4 the new tissue's red showed through the scar, a muddy brown on the dark ground._ The scar is drawn whole under the fading tissue, so nothing shows through.
+- _The fibroblasts and their collagen were too small to tell apart at a phone's size._ Both are larger and darker.
+- _The strength's line stalled at every step._ It eased in and out of each point, a staircase. It is one smooth curve through the cited points now, and a test holds that it only rises.
+
+**Measured.** All eleven new questions are found first, "what are the stages of wound healing" once inflammation's step was among those it shows. No older answer moved from first, and "what is a scab made of" still finds the clot. Of 692 species questions, 615 are found first. The anatomy's counts, 230 open and 28 blind, and the blind set's, 33/8/6/7/6 at its eleventh reading, are as they were.
