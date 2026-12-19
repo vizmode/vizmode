@@ -50,7 +50,8 @@
       "African bush elephant",
       "African savanna elephant",
       "African elephant",
-      "elephant"
+      "elephant",
+      "largest land animal"
     ],
     "scientific": ["Loxodonta africana"],
     "ncbitaxon": ["NCBITaxon:9785"]
@@ -65,7 +66,7 @@
     {
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/African_bush_elephant",
-      "facts": "grey skin with scanty hairs; large ears cover the whole shoulder; sturdy tusks curved out and pointing forward; a trunk ending in two finger-like tips; the back markedly concave"
+      "facts": "grey skin with scanty hairs; large ears cover the whole shoulder; sturdy tusks curved out and pointing forward; a trunk ending in two finger-like tips; the back markedly concave; the largest and heaviest living land animal"
     },
     {
       "source": "hutchinson_2006",

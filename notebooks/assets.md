@@ -3610,15 +3610,15 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 98 | 522 |
-| found, but not first | 28 | 35 |
-| drawn, but not found | 23 | 20 |
+| found first, with every part and motion | 98 | 527 |
+| found, but not first | 28 | 36 |
+| drawn, but not found | 23 | 14 |
 | drawn, but without a part or a motion asked of it | 67 | 16 |
 | not drawn | 390 | 13 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 522.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 527.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
@@ -5604,16 +5604,16 @@ Of the 598 questions, 22 asked for something that is drawn and did not find it. 
 | --- | --- |
 | parts of a flower | Every flowering plant has a flower, and all tied. Found first since a flower's parts are filed under it, and weighed by how many flowers have each ("Parts of a flower", below): the Venus flytrap comes first, drawn with a flower's sepals, petals, stamens and pistil |
 | why do we need oxygen; do trees make oxygen; why do plants need carbon dioxide | The alveolus, the oak and the pitcher plant. One word or two is all there is to go by, and each has it in its title or its kind. What happens to the oxygen is in no word of the question |
-| how does DNA make a protein; DNA like beads on a string; why does DNA wrap around proteins; millions of copies of one piece of DNA | DNA itself, or a virus, which has both DNA and proteins. The ribosome has no DNA, because it reads a copy of it, and the question has that wrong in the usual way |
+| how does DNA make a protein; why does DNA wrap around proteins; millions of copies of one piece of DNA | DNA itself, or a virus, which has both DNA and proteins. The ribosome has no DNA, because it reads a copy of it, and the question has that wrong in the usual way. "DNA like beads on a string" is found first since chromatin is called that, from its source ("Words their sources give", below) |
 | how does food get into a cell; how does my body fight a cell with a virus inside | A whole cell, as "cell" asks for, the amoeba and the yeast. The amoeba is a fair answer to the first |
 | photolysis of water in photosystem II | The mitochondrion, which has a "complex II" and water |
-| what makes pond water green; tiny green thing swimming in a pond | Whatever is called green. Euglena is filed under no color. Since its habitat (below), it is under "pond", and the duckweed and the water lily come first for the first, pond plants of the "green plants" |
-| the largest land animal | The leopard slug, of the "land snails". No entry says how large a thing is beside others |
-| mosaic disease on tomato leaves | The tomato. The virus is named for tobacco, and says nothing of its hosts |
-| why shouldn't you drink sea water | A sponge, which lives in the sea. The blood cell that shrinks in salt water says "salt" and not "sea" |
-| why are calves vaccinated | The calves of the leg. A cow has an `age` of "young" and is not called a calf |
-| chickenpox only once; why the second dose is stronger | The immune response has none of these words |
-| dark and light regions in the nucleus | Euglena, which turns to light. The two kinds of chromatin are not called dark and light |
+| what makes pond water green; tiny green thing swimming in a pond | Found first since Euglena is a "green euglenoid", from its source ("Words their sources give", below), and lives in ponds |
+| the largest land animal | Found first since the African bush elephant is called that, from its source ("Words their sources give", below) |
+| mosaic disease on tomato leaves | The tomato. The virus is named for tobacco. Its source names tomato among the plants it infects, but a host is not a name of the virus, and filed as one it would answer for the plant: this wants a field for what a virus infects, as there is one for where a thing lives |
+| why shouldn't you drink sea water | A sponge, which lives in the sea. The blood cell that shrinks in salt water says "salt" and not "sea". No source of the red blood cell says "sea" |
+| why are calves vaccinated | The calves of the leg. A cow has an `age` of "young" and is not called a calf. Its account calls its young a calf, but filed under it the cow comes first for "why my calf hurts", a question of the body's that it would lose ("Words their sources give", below) |
+| chickenpox only once | The immune response is called "immunological memory" now, from its source, but chickenpox is in it only as an example, and is no name of what is drawn. "Why the second dose is stronger" is found first since it is called a "booster dose" ("Words their sources give", below) |
+| dark and light regions in the nucleus | Found, not first, since the two kinds of chromatin are called "light and dark chromatin", from their source ("Words their sources give", below). Euglena ties with it, having words of its own for light and dark, and comes first in the order of the tie |
 
 Most want a word an entry lacks. Those are for whoever next draws or revises the entry, from a source, and not for the search: filing the words of a question that failed under its answer would mend the question and measure nothing.
 
@@ -5653,3 +5653,20 @@ The blind set, at its fourth reading, has 35 found first again and 6 found but n
 
 The fish all draw their eye, mouth and gill cover within the head, alike, so this says nothing between them for "parts of a fish". That is found first already, by the order of a tie among every fish: the plaice, which has every part asked of it, though a flatfish is not the usual fish. The only mend would be a second rule for ties, and the one tried, that the most usual species of a kind comes first, gained nothing. It is left as it is.
 
+## 2026-12-18: words their sources give (#240)
+
+**Why.** Most of the questions left in the table of causes want a word an entry lacks, and the table says those are for whoever revises the entry from a source, not for the search. So each was read against the entry's own sources, and a word taken only where a source gives it as a name of what is drawn. Its sentence goes into the cite.
+
+**Taken.**
+
+- The African bush elephant is the "largest land animal": "the largest and heaviest living land animal" (Wikipedia).
+- Chromatin is "beads on a string": nucleosomes without the linker histone look like "beads on a string of DNA" under an electron microscope (Wikipedia, Nucleosome).
+- The immune response is a "booster dose" and a "booster", "an extra administration of a vaccine after an earlier (primer) dose" (Wikipedia, Booster dose), and "immunological memory" (Wikipedia, Immunological memory). Both are new sources of its own.
+- Euglena is a "green euglenoid": "flexible green euglenoids were generally assigned to the genus Euglena" (Wikipedia, Euglena).
+- The two kinds of chromatin are "light and dark chromatin": "in both optical and electron microscopic visualizations, euchromatin appears lighter in color than heterochromatin", which "appears darkly" (Wikipedia, Euchromatin).
+
+Each of the five species is a new version, its old one kept.
+
+**Not taken.** Tomato, for the tobacco mosaic virus: its source names it among the plants the virus infects, but a host is not a name, and filed as one the virus would answer for the plant. Chickenpox, for the immune response: its source has it only as an example of immunity that lasts. "Calf", for the cow, though its account says "one calf is born after approximately nine months of gestation": it is also the calf of the leg, and the cow came first for "why my calf hurts", a question of the body's found before, while "why are calves vaccinated" asks for the immune response and was not mended by it. "Sea", for the red blood cell: no source of its own says it.
+
+**Measured.** 527 are found first, from 522, and 14 drawn are not found, from 20. The six found first are the largest land animal, beads on a string, the second dose, and both of what makes a pond green. "Dark and light regions in the nucleus" is found, not first, tied with Euglena and behind it. No question was lost, the body's included. The blind set did not move, at 35 found first and 6 not first. These questions were mended by words their failure pointed at, so they flatter the search more than the rest; the words are the sources', and would be the entries' had they been read for them first.

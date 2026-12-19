@@ -11,7 +11,8 @@
       "histone acetylation",
       "gene silencing",
       "silenced genes",
-      "epigenetics"
+      "epigenetics",
+      "light and dark chromatin"
     ],
     "go": ["GO:0000791", "GO:0000792"]
   },
@@ -25,7 +26,7 @@
     {
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Euchromatin",
-      "facts": "packed loosely, and rich in genes; often, and not always, being read; 92% of the human genome; stains lighter"
+      "facts": "packed loosely, and rich in genes; often, and not always, being read; 92% of the human genome; stains lighter; in both optical and electron microscopic visualizations, euchromatin appears lighter in color than heterochromatin, which appears darkly"
     },
     {
       "source": "wikipedia",

@@ -2,14 +2,19 @@
   "name": "euglena_gracilis",
   "title": "Euglena",
   "plan": "Cell",
-  "build": { "form": "flagellate", "size": 50, "width": 0.3 },
+  "build": {
+    "form": "flagellate",
+    "size": 50,
+    "width": 0.3
+  },
   "terms": {
     "common": [
       "euglena",
       "single-celled organism",
       "protist",
       "flagellate",
-      "euglenoid"
+      "euglenoid",
+      "green euglenoid"
     ],
     "scientific": ["Euglena gracilis"],
     "ncbitaxon": ["NCBITaxon:3039"]
@@ -24,7 +29,7 @@
     {
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Euglena",
-      "facts": "no cell wall, but a pellicle of protein strips that wind round it over microtubules; two flagella rooted in a pocket at its front, one too short to come out; a red eyespot of carotenoid grains, not thought to sense light itself, that shades the sensor, a swelling at the base of the flagellum; a contractile vacuole; chloroplasts with three membranes, from a green alga taken in; it stores paramylon, and lives without light by taking in dissolved food (osmotrophy); early naturalists could place it with neither plants nor animals, and Haeckel gave such creatures a kingdom of their own"
+      "facts": "no cell wall, but a pellicle of protein strips that wind round it over microtubules; two flagella rooted in a pocket at its front, one too short to come out; a red eyespot of carotenoid grains, not thought to sense light itself, that shades the sensor, a swelling at the base of the flagellum; a contractile vacuole; chloroplasts with three membranes, from a green alga taken in; it stores paramylon, and lives without light by taking in dissolved food (osmotrophy); early naturalists could place it with neither plants nor animals, and Haeckel gave such creatures a kingdom of their own; flexible green euglenoids were generally assigned to the genus Euglena"
     },
     {
       "source": "openstax_biology",

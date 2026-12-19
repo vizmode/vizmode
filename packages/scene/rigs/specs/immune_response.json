@@ -16,7 +16,10 @@
       "plasma cell",
       "plasma cells",
       "memory cell",
-      "memory cells"
+      "memory cells",
+      "booster dose",
+      "booster",
+      "immunological memory"
     ],
     "go": ["GO:0006955"]
   },
@@ -41,6 +44,16 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Plasma_cell",
       "facts": "a large lymphocyte, its nucleus to one side, that lets go several thousand antibodies a second"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Booster_dose",
+      "facts": "a booster dose is an extra administration of a vaccine after an earlier (primer) dose, which raises immunity against its antigen back to protective levels"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Immunological_memory",
+      "facts": "immunological memory is the ability of the immune system to quickly and specifically recognize an antigen the body has met before and respond to it; later infections can be mild or even unapparent"
     }
   ],
   "checked": [

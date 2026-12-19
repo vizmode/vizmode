@@ -11,7 +11,8 @@
       "chromosome",
       "chromosomes",
       "histones",
-      "DNA packaging"
+      "DNA packaging",
+      "beads on a string"
     ],
     "go": ["GO:0000785", "GO:0000786", "GO:0005694"]
   },
@@ -29,7 +30,7 @@
     {
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Nucleosome",
-      "facts": "a cylinder 11 nanometers across and 5.5 high; two each of H2A, H2B, H3 and H4; 146 or 147 base pairs in a left-handed winding; linker DNA of 10 to 80 base pairs; H1 near where the DNA goes on and comes off"
+      "facts": "a cylinder 11 nanometers across and 5.5 high; two each of H2A, H2B, H3 and H4; 146 or 147 base pairs in a left-handed winding; linker DNA of 10 to 80 base pairs; H1 near where the DNA goes on and comes off; without the linker histone, they look like \"beads on a string of DNA\" under an electron microscope"
     },
     {
       "source": "wikipedia",
