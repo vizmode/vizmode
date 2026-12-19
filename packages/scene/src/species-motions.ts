@@ -470,6 +470,18 @@ export const MOTION_WORDS: Readonly<
   ],
   Fever: [["fever", "shiver shivers shivering sweat sweats sweating"]],
   Healing: [["heal", "heal heals healing scar scars scarring"]],
+  BloodTypes: [["layers", "positive negative plus minus"]],
+  Transfusion: [
+    [
+      "transfuse",
+      "wrong mismatch mismatched incompatible clump clumps clumping",
+    ],
+    ["transfuse", "give given gives donate donates donating anyone everyone"],
+  ],
+  RhPregnancy: [
+    ["course", "second risk"],
+    ["course", "injection shot prevent"],
+  ],
   MuscleRepair: [
     [
       "train",
@@ -594,6 +606,8 @@ export const SPECIES_MOTIONS: Readonly<
   black_bread_mold: ["Fungus", 0, 1, 2],
   black_handed_spider_monkey: ["Primate", 0, 1, 2, 3],
   blood_clot: ["Clot", 0, 1, 2],
+  blood_transfusion: ["Transfusion", 0, 1],
+  blood_types: ["BloodTypes", 0],
   blue_crab: ["Crustacean", 0, 1, 2, 4],
   blue_mussel: ["Bivalve", 0],
   blue_whale: ["Cetacean", 0, 1],
@@ -796,6 +810,7 @@ export const SPECIES_MOTIONS: Readonly<
   red_swamp_crayfish: ["Crustacean", 0, 3, 4],
   red_wiggler: ["Annelid", 0],
   red_wood_ant: ["Insect", 0, 2],
+  rh_pregnancy: ["RhPregnancy", 0, 1],
   ribosome: ["Ribosome", 0, 1],
   rice: ["Plant", 0, 1, 2],
   ring_tailed_lemur: ["Primate", 0, 1, 2, 3],

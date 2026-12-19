@@ -156,6 +156,9 @@ import { InsulinUptake } from "./insulin-uptake.ts";
 import { Clot } from "./clot.ts";
 import { Healing } from "./healing.ts";
 import { MuscleRepair } from "./muscle-repair.ts";
+import { BloodTypes } from "./blood-types.ts";
+import { Transfusion } from "./transfusion.ts";
+import { RhPregnancy } from "./rh-pregnancy.ts";
 import { Photosynthesis } from "./photosynthesis.ts";
 import { Respiration } from "./respiration.ts";
 import { Feather } from "./feather.ts";
@@ -5098,6 +5101,9 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Clot", Clot],
   ["Healing", Healing],
   ["MuscleRepair", MuscleRepair],
+  ["BloodTypes", BloodTypes],
+  ["Transfusion", Transfusion],
+  ["RhPregnancy", RhPregnancy],
   ["Photosynthesis", Photosynthesis],
   ["Respiration", Respiration],
   ["Feather", Feather],

@@ -3606,23 +3606,23 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 717 things a child (246), a school student (278), a biology student (137), a farmer (35) and a pet or plant owner (21) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 729 things a child (247), a school student (284), a biology student (142), a farmer (35) and a pet or plant owner (21) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 106 | 645 |
+| found first, with every part and motion | 106 | 657 |
 | found, but not first | 31 | 35 |
 | drawn, but not found | 23 | 14 |
 | drawn, but without a part or a motion asked of it | 67 | 16 |
-| not drawn | 476 | 7 |
+| not drawn | 488 | 7 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 645.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 657.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
-| what the library answers | before | after, at the twelfth reading |
+| what the library answers | before | after, at the thirteenth reading |
 | --- | ---: | ---: |
 | found first, with every part and motion | 13 | 33 |
 | found, but not first | 6 | 8 |
@@ -3630,7 +3630,7 @@ Both columns ask the same questions: the catalog before this is asked the list a
 | drawn, but without a part or a motion asked of it | 10 | 7 |
 | not drawn | 28 | 6 |
 
-That is 58% found first, against 89% of the open ones: a new question is answered a little more than half the time, as the anatomy's blind set says of the body (52%).
+That is 58% found first, against 90% of the open ones: a new question is answered a little more than half the time, as the anatomy's blind set says of the body (52%).
 
 Two things it can't claim. It was written when the five fish were drawn, though before they were measured with it or the search was run on it, and it doesn't say which of its questions are about them. And its writer had read the words each motion is searched by, so some of its verbs may be theirs.
 
@@ -6164,3 +6164,64 @@ _Judged:_ each plate's share of the length (the first of the pereon the longest,
 
 **Measured.** All four questions about it are found first, and "how a hedgehog rolls into a ball" answers with it after the hedgehog. Of 717 questions, 645 are found first and 7 ask for something not drawn.
 
+## 2026-12-19: blood types, and giving blood (#240 step 8)
+
+Nothing was drawn for it, and people get it wrong. There are three drawings, since there are three questions: what a type is, what happens when one person's blood is given to another, and why Rh matters in a second pregnancy. They share `blood-group.ts`.
+
+Twelve questions were written before any was drawn: "what are the different blood types", "what makes blood type A different from type B", "which antibodies does type O blood have", "what does positive or negative mean in a blood type", "what happens if you are given the wrong blood type", "why can't you just give anyone any blood", "why can O negative blood be given to anyone", "why is AB the universal plasma donor", "what is agglutination of red blood cells", "what happens when an Rh negative mother has an Rh positive baby", "why is the second pregnancy at risk in Rh disease" and "how does the anti-D injection protect a baby". Asked of the library then, all twelve found nothing drawn for them. Half went to the lung's alveolus or the kidney, by "blood".
+
+**`BloodTypes`,** `blood_types`: a red cell of A, B, AB and O in its plasma, side by side, and under each the cell's chain of sugars up close. `layers`, 0 to 3: the chain all four have; the last sugar, which is the type; the plasma's antibodies; the RhD protein. `types` draws fewer.
+
+**`Transfusion`,** `blood_transfusion`: the bag and the receiver, each with its type, over a vessel of the receiver's. `transfuse`, 0 to 4: before; given; held; clumped; burst. `donor` and `receiver` are any of the eight types, and `give` is red cells or plasma.
+
+**`RhPregnancy`,** `rh_pregnancy`: an Rh negative mother's blood over her Rh positive baby's, the placenta between, and a line of her anti-D. `course`, 0 to 5: the first pregnancy; the birth, when the baby's cells get into her blood; weeks after, with anti-D and memory cells; a second pregnancy; the anti-D across the placenta; the baby's cells broken up. `injection` gives her anti-D at the birth.
+
+**The rule is written once.** A type is its sugars (`bloodOf`), and its plasma is against the ones it lacks (`plasmaOf`). An antibody holds to a cell that has its sugar (`holding`). Who can give to whom is in no table: it follows, for red cells and for plasma, for all 64 pairs.
+
+**Built on what is drawn.** The red cells and plasma are GasExchange's colors. An IgG stands as Antibody places it, drawn as a Y of lines since it is small. An IgM keeps only what can be read at its size: five Ys round a middle, with a cap on each of its ten arms. Antibody draws the rest of it close up, its five units at five of a hexagon's six places and the J chain in the sixth. The B cell and memory cells are ImmuneResponse's. An A sugar is a square and a B a dot, as the usual symbols for those sugars are, and the antibodies' caps are flat for an A and domed for a B, so nothing is told by color alone.
+
+**Why they clump** is in the picture. An IgM holds one cell with one of its Ys and another cell with another, and that is what pulls the cells together. The places of five cells and seven IgMs were solved for together, so that each IgM has a tip on a sugar of two cells and nothing overlaps. On a cell with both sugars the two alternate, so there are two solutions: one for cells held by one kind of antibody, and one for cells held by both, in turn. A test holds, for every donor and receiver that don't match, that each IgM's tips are on the sugar it is against, on two cells, by two of its Ys. The eighth holds one cell.
+
+**What people get wrong,** and what is drawn against it.
+
+- _A type is something dissolved in the blood._ It is sugars on the red cell, and the plasma holds the antibodies. A test holds that no type's plasma is against a sugar its own cells have.
+- _A mismatch harms the receiver's cells._ The donor's cells are held, clumped and burst, by the receiver's antibodies, and the receiver's own stay whole. A test holds it, and that a match is the same at every count after the cells come in.
+- _O negative can give anything to anyone._ For red cells. A test finds which types can give to all eight by the antibodies: O for red cells, and AB for plasma. It holds that for every pair the rule for plasma is the rule for red cells turned about. Rh is why it is O negative and not O positive.
+- _Anti-D is there like the others._ It comes only after RhD is met. A test holds that none is made before the first baby's cells are in her blood, and that by then that baby is born. With the injection she never makes it.
+
+**What each is.** The transfusion is medicine and Rh in pregnancy a response. The types are neither, and the first two kinds tried were not true of them:
+- Filed as a cell, the drawing came first for "how do B cells make antibodies", by "cells".
+- Filed as blood, it took "how sharks sense blood" from the shark.
+- A blood type is a difference people inherit, so its kind is **trait**, named by the NCI Thesaurus as a crowd's is (NCIT:C61009).
+
+The others are GO's "humoral immune response mediated by circulating immunoglobulin" (GO:0002455), with NCIT:C15192, "Blood Transfusion", and NCIT:C113150, "Rhesus Isoimmunization". All were looked up in OLS.
+
+**Cited,** all Wikipedia:
+- "Blood type": which antigens and antibodies each type has; O negative red cells for anyone, AB positive a receiver from anyone, and for plasma the reverse; plasma is diluted, so a strong reaction to it is unlikely.
+- "ABO blood group system": the A and B epitopes are sugars, N-acetylgalactosamine and galactose; the antibodies are usually IgM, made in the first years of life against food, bacteria and viruses; Landsteiner saw cells clump in others' serum in 1900.
+- "Hh blood group": both are made from the H antigen, which ends in fucose and galactose and is present in O.
+- "Acute hemolytic transfusion reaction": the receiver's IgM activates complement, which opens the cells; within 24 hours; about 2 percent are fatal.
+- "Rh blood group system", "Rh disease" and "Rho(D) immune globulin": RhD is a protein; anti-D is IgG and comes of pregnancy or transfusion; the baby's blood gets into the mother's at the birth; IgM doesn't cross the placenta and IgG does; 16 percent without the injection and 0.1 percent with it; given at about 28 weeks and within 72 hours of the birth.
+
+_Judged, with no source read:_
+- how many cells there are, and how many are held, clumped and burst;
+- that the first to burst is in the middle of the clump;
+- three of the baby's cells in the mother's blood, and four of six broken up in the second;
+- the line's shape, and how far it falls between the pregnancies.
+
+**Left out,** and said in the guide: complement; the first injection, at about 28 weeks; IgM anti-D, made first; ABO in the pregnancy; the other blood groups.
+
+**What read wrong, and the fix.**
+- _The IgMs looked like coral._ They kept Antibody's close-up detail, notched tips on thin chains, at a size with no room for it. They are five plain Ys now, with solid caps, and there are two in each plasma, not four.
+- _The clump was cells set close, with IgMs lying among them._ Nothing showed what held them. Each IgM now reaches from one cell to the next.
+- _In its card, an IgM touched the cell it must not hold._ It keeps clear, the gap between two of its Ys toward the cell.
+- _The RhD proteins sat on the sugars' stalks._ They stand between them.
+- _Plasma in the bag was gray._ It is straw yellow.
+- _Loose anti-D lay over the cells._ Each is placed where it is clear of every cell.
+- _Antibodies on the baby's lowest cells ran past the frame._ Each holds RhD on a side with room.
+
+**Measured.** Nine of the twelve new questions were found first as the drawings were first filed, and all twelve are now, after the answers were read, so the twelve flatter it:
+- The title of the transfusion says "blood type" and "given", and its terms "O negative donor" and "AB plasma donor".
+- "Antibodies" is out of the title of the types, where it took "what do antibodies do" from the antibody, and "baby" out of the title of Rh, where it took "what is a baby duck called" from the mallard.
+
+No older answer moved from first. Of 729 species questions, 657 are found first. The anatomy's counts, 236 open and 28 blind, are as they were, and so is the blind set at its thirteenth reading, at 33/8/6/7/6.

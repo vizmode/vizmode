@@ -689,6 +689,21 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
   Healing: [
     { set: { heal: 5 }, words: "heal heals healing scar scars scarring" },
   ],
+  BloodTypes: [{ set: { layers: 3 }, words: "positive negative plus minus" }],
+  Transfusion: [
+    {
+      set: { transfuse: 4 },
+      words: "wrong mismatch mismatched incompatible clump clumps clumping",
+    },
+    {
+      set: { transfuse: 1, donor: "O-" },
+      words: "give given gives donate donates donating anyone everyone",
+    },
+  ],
+  RhPregnancy: [
+    { set: { course: 5 }, words: "second risk" },
+    { set: { course: 1, injection: true }, words: "injection shot prevent" },
+  ],
   MuscleRepair: [
     {
       set: { train: 5 },

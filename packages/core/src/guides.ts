@@ -519,14 +519,18 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "medicines",
-    when: "what medicine does in the body: how a vaccine trains it over months and years, and herd immunity, who a germ can reach in a crowd; why an antibiotic kills a bacterium and not a virus, and how a course leaves the bacteria that resist it",
-    holds: "how vaccines and antibiotics work, herd immunity, resistance",
-    sections: ["VACCINES", "ANTIBIOTICS"],
+    when: "what medicine does in the body: how a vaccine trains it over months and years, and herd immunity, who a germ can reach in a crowd; why an antibiotic kills a bacterium and not a virus, and how a course leaves the bacteria that resist it; the blood types, who can give blood to whom and why a mismatch harms; and Rh in a second pregnancy, with the injection that prevents it",
+    holds:
+      "how vaccines and antibiotics work, herd immunity, resistance; blood types, transfusions, Rh in pregnancy",
+    sections: ["VACCINES", "ANTIBIOTICS", "BLOOD TYPES"],
     components: [
       "Vaccination",
       "HerdImmunity",
       "Antibiotic",
       "AntibioticResistance",
+      "BloodTypes",
+      "Transfusion",
+      "RhPregnancy",
     ],
   },
   {
@@ -1618,6 +1622,9 @@ PITFALLS
       "Cell",
       "MuscleFiber",
       "MuscleRepair",
+      "BloodTypes",
+      "Transfusion",
+      "RhPregnancy",
       "Epithelium",
       "Membrane",
       "Dna",
@@ -2225,6 +2232,24 @@ AntibioticResistance is an infection of rod-shaped bacteria, drawn small in the 
   {"animate": "c", "from": 0, "to": 4, "at": "first", "over": "line"}
 Say what people get wrong as you go. It is the bacteria that become resistant, never the person: the gene is in them, passes to their offspring, and on a plasmid from one bacterium to another. An antibiotic does nothing for a cold, and one taken for a cold only gives the bacteria in the body a course to resist. Stopping a course early leaves the hardier alive to grow back; whether that breeds resistance is debated, and for many infections, once a person is better, there is little evidence it does, while some need a long course whatever. Say to take a course as it was prescribed. Here the two with the gene live through any course; in a body its defenses often clear the few left, and it is where they don't that they multiply.
 Parts: "rs.course"; while they are there "rs.susceptible", "rs.hardier", "rs.resistant", "rs.resistanceGenes", "rs.dead", "rs.drug", and "rs.nextCourse" (from 3).
+
+BLOOD TYPES
+Three drawings: BloodTypes is what a type is; Transfusion is one person's blood given to another; RhPregnancy is why Rh matters the second time. An A sugar is a square and a B sugar a dot in all three, and each antibody's tips are the color of what it holds.
+BloodTypes draws the blood of A, B, AB and O side by side, a red cell of each in its plasma, and under it the cell's chain of sugars close up. "layers" goes through it, at rest on whole numbers: 0 the chain every red cell has, so all four look alike; 1 the last sugar, A's, B's, both or neither, which is the type; 2 the plasma's antibodies, each against the sugars its own cells lack; 3 the RhD protein, which makes each of them positive. It is 2 unless given. "types": ["O"] draws one, or any of them in your order.
+  {"add": {"id": "bt", "use": "BloodTypes", "props": {"asset": "blood_types", "layers": {"$": "l"}}}}
+  {"animate": "l", "from": 0, "to": 1, "at": "sugar", "over": "line"}
+Say what people get wrong. A type isn't something dissolved in the blood: it is sugars on the red cell, while the plasma holds the antibodies. Nobody needs to have been given blood to have them: they are made in the first years of life, against like sugars on food and microbes. And positive or negative is another thing altogether, a protein and not a sugar, with no antibody against it in anyone who hasn't met it.
+Transfusion draws the bag, the receiver and a vessel of the receiver's, with "donor" and "receiver" any of the eight types ("O-" to "AB+"). "transfuse" goes through it, at rest on whole numbers: 0 the receiver's own blood; 1 the donor's red cells in, a lighter red; 2 the receiver's antibodies hold to the donor's cells, if they fit; 3 those cells clumped, since an IgM holds one cell with one of its five Ys and the next with another; 4 burst, their hemoglobin loose in the plasma. Where the two match, nothing happens after 1, and that is the point to show.
+  {"add": {"id": "tr", "use": "Transfusion", "props": {"asset": "blood_transfusion", "donor": "B+", "receiver": "A+", "transfuse": {"$": "t"}}}}
+  {"animate": "t", "from": 0, "to": 1, "at": "given", "over": "line"}
+Say whose cells and whose antibodies: it is the donor's cells that clump and burst, and the receiver's own antibodies that do it, while the receiver's own cells are left alone. "give": "plasma" turns it about: the antibodies come in from the donor, and the cells in danger are the receiver's. So O negative red cells can go to anyone, having neither sugar and no RhD, but O plasma only to O; and AB plasma, with neither antibody, can go to anyone. Show it with two nodes on one param, "give" red cells and plasma, from one donor. In life plasma is diluted, so few of the cells are reached, as drawn. Say too that a hospital matches the type and tests the two bloods together; O negative is for when there is no time.
+An Rh negative receiver given positive cells is drawn unharmed, since a first time there is no anti-D. They may make it in the weeks after, so Rh is matched as well; RhPregnancy shows what comes of it.
+RhPregnancy draws an Rh negative mother's blood over her Rh positive baby's, the placenta between them, and below a line of the anti-D she has made, along two pregnancies. "course" goes through it, at rest on whole numbers: 0 the first pregnancy, the bloods apart; 1 the birth, when some of the baby's cells get into her blood; 2 weeks after, when she has made anti-D and memory cells, and the baby is born and safe; 3 a second pregnancy, the memory cells making far more, sooner; 4 the anti-D crossing the placenta and holding to the second baby's cells; 5 those cells broken up. "injection": true gives her anti-D at the birth, so that her own body never learns to make it, and the second baby is unharmed.
+  {"add": {"id": "rh", "use": "RhPregnancy", "props": {"asset": "rh_pregnancy", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 0, "to": 1, "at": "birth", "over": "line"}
+Say why the second and not the first: anti-A and anti-B are there from early in life, and anti-D only after meeting RhD. It is the same two meetings as an allergy's (figures/immunity). It takes a negative mother and a positive baby, and even then happens to about 16 in 100 without the injection, and to fewer than 1 in 1,000 with it. The injection is given at about 28 weeks and again within three days of a birth; only the one at the birth is drawn. Anti-A and anti-B are mostly IgM, which is too large to cross the placenta; anti-D is IgG, which crosses.
+Scale: sugars, proteins and antibodies are drawn hundreds of times too large beside the cells, and a few stand for a great many. Weeks and months are not drawn evenly. What opens a held cell, a set of the plasma's proteins called complement, is left out.
+Parts: "bt.redCells", "bt.sharedSugars", "bt.plasma", "bt.closeUp", "bt.names" ("names": false leaves them out); while they are there "bt.aSugars" and "bt.bSugars" (from 1), "bt.antiA" and "bt.antiB" (from 2), "bt.rhD" (3). Anchors "typeA", "typeB", "typeAB", "typeO". "tr.bag", "tr.receiver", "tr.ownCells", "tr.ownSugars", "tr.antibodies", "tr.plasma", "tr.vesselWall", "tr.rhD"; while they are there "tr.donorCells" and "tr.donorSugars" (from 1), "tr.donorAntibodies" (plasma given), "tr.burstCells" and "tr.hemoglobin" (4). Anchor "clump" (3). "rh.mothersBlood", "rh.mothersCells", "rh.timeline", "rh.antibodyLevel"; while they are there "rh.placenta", "rh.babysBlood", "rh.babysCells" and "rh.rhD" (but at 2), "rh.bCell" (to 1), "rh.crossedCells" (1), "rh.memoryCells" and "rh.antibodies" (from 2), "rh.womb" (2), "rh.brokenCells" (5), "rh.injectedAntibodies" (1). Anchor "second".
 
 FEVER
 Fever draws why the body runs a fever: a head, its brain cut down the middle with the hypothalamus at its base, germs in the throat and a white blood cell beside them, and an artery up the neck; a patch of skin, its outer layer, its blood vessels and a sweat gland, over a muscle; and below them a chart of the set point and the body's temperature over the illness, the gap between them shaded. "fever" goes through it, at rest on whole numbers: 0 well, both at 37 °C; 1 the white blood cell sends pyrogens in the blood to the hypothalamus, which turns its set point up to 39 °C, and the body, below it, feels cold: its muscle shivers, which makes heat, and its skin's vessels narrow, which keeps the heat in and leaves the skin pale; 2 the temperature climbing, still shivering; 3 the fever, the body at its new set point, the shivering stopped; 4 the germs cleared, the set point back down and the body above it, so it feels hot, its skin's vessels widen and it sweats; 5 well again.

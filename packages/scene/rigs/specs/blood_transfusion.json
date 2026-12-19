@@ -1,0 +1,57 @@
+{
+  "name": "blood_transfusion",
+  "title": "Blood transfusion: which blood type can be given to whom",
+  "plan": "Transfusion",
+  "build": {},
+  "notes": [
+    "The donor's red cells are drawn a lighter red so they can be told apart; in life they look alike",
+    "How many cells are held, clumped and burst is judged",
+    "Complement, which opens the cells, is not drawn"
+  ],
+  "terms": {
+    "common": [
+      "blood transfusion",
+      "transfusion reaction",
+      "blood donation",
+      "universal donor",
+      "O negative donor",
+      "AB plasma donor",
+      "universal recipient",
+      "agglutination",
+      "hemolytic transfusion reaction",
+      "crossmatch"
+    ],
+    "go": ["GO:0002455"],
+    "ncit": ["NCIT:C15192"]
+  },
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Blood_type",
+      "facts": "O negative red cells can be given to anyone and AB positive people can receive from anyone; for plasma the rule is reversed: AB plasma can go to any ABO group and O plasma only to O; with plasma in a transfusion a strong reaction is unlikely because it is diluted"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Acute_hemolytic_transfusion_reaction",
+      "facts": "the receiver's antibodies against A or B, mostly IgM, activate complement, which opens the donor's red cells; it comes within 24 hours, most often by human error, and about 2 percent of cases are fatal"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/ABO_blood_group_system",
+      "facts": "Landsteiner found in 1900 that red cells clump, or agglutinate, when mixed with the serum of some other people"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Blood_transfusion",
+      "facts": "whole blood is rarely given now; its parts are; donor and receiver are tested before a transfusion; O negative is used when there is no time"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-19",
+      "how": "drawn at each step, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

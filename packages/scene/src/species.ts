@@ -38,8 +38,6 @@ export const SPECIES_KIND = "species";
  * where many cells meet, are no species' own either. A kind is what
  * its figure is wholly: a molar is a tooth, but a figure of one molar is
  * no answer to "the teeth".
- * where many cells meet, are no species' own either, nor is a crowd of
- * people, as herd immunity is drawn.
  * where many cells meet, are no species' own either, nor is a crowd, of
  * people as herd immunity is drawn or of bacteria under an antibiotic,
  * nor what the body does, though cells are drawn in it. A kind's word is
@@ -48,7 +46,9 @@ export const SPECIES_KIND = "species";
  * cell taking up sugar at insulin's signal, an allergy and a fever are the
  * body's responses, to a cut, to insulin, to an allergen, to germs, as
  * an immune response is; a vaccination and an antibiotic are medicine;
- * photosynthesis and cell respiration are processes, though a cell's.
+ * photosynthesis and cell respiration are processes, though a cell's; and
+ * the blood types are a trait, a difference people inherit, though told
+ * by the sugars on a cell.
  */
 const PLAN_KINDS: Readonly<Record<string, string>> = {
   Cell: "cell",
@@ -75,6 +75,9 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   InsulinUptake: "response",
   Clot: "response",
   MuscleRepair: "response",
+  BloodTypes: "trait",
+  Transfusion: "medicine",
+  RhPregnancy: "response",
   Healing: "response",
   Photosynthesis: "process",
   Respiration: "process",
@@ -129,7 +132,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -855,6 +858,9 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Plasmodium: ["colors"],
   Enzyme: ["color"],
   MuscleRepair: [],
+  BloodTypes: ["types", "names"],
+  Transfusion: ["donor", "receiver", "give"],
+  RhPregnancy: ["injection"],
   Healing: [],
   Fever: [],
   AntibioticResistance: ["stopped"],
@@ -3385,6 +3391,50 @@ export const PLAN_PARTS: Readonly<
     ["unwounded", "the skin's strength"],
     ["timeline", "days, weeks, months"],
   ],
+  BloodTypes: [
+    ["redCells", "red blood cells"],
+    ["aSugars", "A sugars"],
+    ["bSugars", "B sugars"],
+    ["sharedSugars", "the sugars every type has"],
+    ["antiA", "anti-A antibodies"],
+    ["antiB", "anti-B antibodies"],
+    ["plasma", "plasma"],
+    ["rhD", "Rh protein (RhD)"],
+    ["closeUp", "a red cell's surface, close up"],
+    ["names", "the types: A, B, AB, O"],
+  ],
+  Transfusion: [
+    ["bag", "the donor's blood"],
+    ["receiver", "the receiver"],
+    ["ownCells", "the receiver's red cells"],
+    ["donorCells", "the donor's red cells"],
+    ["ownSugars", "sugars on the receiver's cells"],
+    ["donorSugars", "sugars on the donor's cells"],
+    ["antibodies", "the receiver's antibodies"],
+    ["donorAntibodies", "the donor's antibodies"],
+    ["plasma", "plasma"],
+    ["vesselWall", "wall of the receiver's vessel"],
+    ["rhD", "Rh protein (RhD)"],
+    ["burstCells", "burst red cells"],
+    ["hemoglobin", "hemoglobin, spilled"],
+  ],
+  RhPregnancy: [
+    ["mothersBlood", "the mother's blood (Rh negative)"],
+    ["mothersCells", "the mother's red cells"],
+    ["placenta", "placenta"],
+    ["babysBlood", "the baby's blood (Rh positive)"],
+    ["babysCells", "the baby's red cells"],
+    ["rhD", "Rh protein (RhD)"],
+    ["crossedCells", "the baby's red cells in the mother's blood"],
+    ["bCell", "B cell that fits RhD"],
+    ["memoryCells", "memory cells"],
+    ["antibodies", "anti-D antibodies"],
+    ["injectedAntibodies", "injected anti-D"],
+    ["brokenCells", "broken red cells"],
+    ["womb", "the wall of the womb"],
+    ["timeline", "first and second pregnancy"],
+    ["antibodyLevel", "anti-D in the mother's blood"],
+  ],
   MuscleRepair: [
     ["sarcomeres", "sarcomeres, along three myofibrils"],
     ["thinFilaments", "thin filaments (actin)"],
@@ -4231,6 +4281,18 @@ export const PLAN_SHOWS: Readonly<
   Fever: [{ fever: 1 }, { fever: 4 }],
   Healing: [{ heal: 1 }, { heal: 2 }, { heal: 5 }],
   MuscleRepair: [{ train: 1 }, { train: 3 }, { train: 5 }],
+  BloodTypes: [{ layers: 3 }],
+  Transfusion: [
+    { transfuse: 1 },
+    { transfuse: 4 },
+    { transfuse: 1, give: "plasma" },
+  ],
+  RhPregnancy: [
+    { course: 1 },
+    { course: 1, injection: true },
+    { course: 2 },
+    { course: 5 },
+  ],
   Enzyme: [
     { react: 1 },
     { react: 3 },

@@ -1,0 +1,50 @@
+{
+  "name": "rh_pregnancy",
+  "title": "Rh in pregnancy: why the second is the one at risk",
+  "plan": "RhPregnancy",
+  "build": {},
+  "notes": [
+    "The course is drawn at no even pace: weeks after a birth take as long as a pregnancy",
+    "ABO is left out: the two bloods are drawn as if they matched",
+    "How many of the baby's red cells cross, and are broken up, is judged"
+  ],
+  "terms": {
+    "common": [
+      "Rh disease",
+      "Rh incompatibility",
+      "rhesus disease",
+      "hemolytic disease of the newborn",
+      "anti-D injection",
+      "anti-D",
+      "Rh negative mother",
+      "Rh positive baby"
+    ],
+    "go": ["GO:0002455"],
+    "ncit": ["NCIT:C113150"]
+  },
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Rh_disease",
+      "facts": "exposure in the first pregnancy is usually not enough; at the birth the placenta separates and the baby's blood gets into the mother's; IgM does not cross the placenta, so a first baby is not harmed; in later pregnancies her memory B cells make IgG anti-D, which crosses and destroys the baby's red cells; 16 percent without the injection and 0.1 percent with it"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Rh_blood_group_system",
+      "facts": "Rh antibodies are IgG and come only of meeting Rh-positive blood, by pregnancy or transfusion"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Rho(D)_immune_globulin",
+      "facts": "anti-D is given at about 28 weeks and within 72 hours of the birth; it is thought to keep the mother's immune system from recognizing RhD"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-19",
+      "how": "drawn at each step, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}
