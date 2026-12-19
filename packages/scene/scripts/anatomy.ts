@@ -14,7 +14,9 @@
  * https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html.
  * A part from another body names its own file there (PartSpec's `mesh`):
  * thyroid-totalsegmentator/s0974.ply is one mesh from the archive at
- * https://zenodo.org/records/15100852.
+ * https://zenodo.org/records/15100852. Once taken out of the archive it
+ * stays there, as BodyParts3D's files do, since every redraw needs it;
+ * the archive itself need not.
  *
  * A figure is one view of a set of named parts. Each part is the meshes
  * of the concepts its spec names: a concept names its meshes, and a

@@ -1,5 +1,5 @@
 {
-  "code": "190ce9a2c84c9e57",
+  "code": "76988a362d8421fc",
   "figures": {
     "abdominal_arteries": "5586a29b8f048a07",
     "abdominal_muscles": "9d3607c351bb3e52",
@@ -96,6 +96,7 @@
     "hip_side": "7c5199c7b2ade93d",
     "iliotibial_band": "27222c415e7d3075",
     "inguinal_canal": "64bdb639fc8820ce",
+    "intercostal_nerves": "404ef2f84bb6a6cb",
     "intestinal_villus": "1f5a5297fc8957b4",
     "intestines": "6bd20f49f333dc5c",
     "jaw": "1e00d72a520bbbe3",
@@ -147,7 +148,7 @@
     "neck_muscles": "2c86f90b0f1c1176",
     "neck_veins": "4b77a3e5723fc1e3",
     "nephron": "407ba6c4eb820c03",
-    "nervous_system": "32775699e9265ecd",
+    "nervous_system": "45d3d77b708420d6",
     "nose_inside": "e8b3e690d65389ce",
     "nose_walls": "89c36f790142e833",
     "pancreas": "5cc61f0a689dd397",

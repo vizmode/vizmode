@@ -655,6 +655,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **The thyroid gland, 2026-12-19** (#240; notebooks/anatomy.md): `thyroid_gland`, the gland on the windpipe below the voice box, from the front. BodyParts3D has no thyroid: its shape is one person's, from an open set of CT meshes (de Wilde and others, CC BY 4.0), set into BodyParts3D's neck at the rings the gland lies on, and credited beside it. Its four conditions find it; 13 conditions are in no figure. The measure finds 230 of 268.
 
+**The nerves between the ribs, 2026-12-19** (#240; notebooks/anatomy.md): `intercostal_nerves`, the right half of the chest seen from inside, with the spine and the breastbone halved: each nerve out of its foramen and round under its rib, below the rib's artery, and on under the first seven cartilages. BodyParts3D has no mesh of them, so they are laid by landmark, as the limbs' nerves are. `nervous_system` draws them too, on both sides, each from the spinal cord. The measure finds 232 of 273.
+
 **Known:** E2E's MCP job on main twice got no macOS runner for 15 minutes and was cancelled (not a test failure); a rerun passed each time. The census test is flaky under load (once "no explainer of yours is named…"). Callouts and Bubble don't see each other's labels (the lint warns).
 
 ## Tree

@@ -3918,6 +3918,3098 @@
       }
     },
     {
+      "key": "intercostal_nerves",
+      "name": "Intercostal nerves, and the subcostal under the last rib",
+      "system": "nerve",
+      "fma": ["FMA6028"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Intercostal_nerves",
+          "https://en.wikipedia.org/wiki/Intercostal_space",
+          "https://en.wikipedia.org/wiki/Intercostal_arteries",
+          "https://teachmeanatomy.info/thorax/bones/ribcage/",
+          "https://teachmeanatomy.info/thorax/muscles/thoracic-cage/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "out between the first thoracic vertebra and the second thoracic vertebra",
+                "at": [-20.7, -55, 1355.9],
+                "lies": {
+                  "below": ["first thoracic vertebra"]
+                }
+              },
+              {
+                "is": "out of it, in front of the transverse process",
+                "at": [-23.7, -68.5, 1358.9]
+              },
+              {
+                "is": "round under the first rib, in its groove",
+                "at": [-44.6, -83.2, 1342.1],
+                "lies": {
+                  "below": ["right first rib"]
+                }
+              },
+              {
+                "is": "round under the first rib, in its groove",
+                "at": [-48.6, -87.2, 1339.9],
+                "lies": {
+                  "below": ["right first rib"]
+                }
+              },
+              {
+                "is": "round under the first rib, in its groove",
+                "at": [-51.8, -92, 1334.7],
+                "lies": {
+                  "below": ["right first rib"]
+                }
+              },
+              {
+                "is": "round under the first rib, in its groove",
+                "at": [-61.8, -97.4, 1325.8],
+                "lies": {
+                  "below": ["right first rib"]
+                }
+              },
+              {
+                "is": "round under the first rib, in its groove",
+                "at": [-67.5, -104.4, 1320.2],
+                "lies": {
+                  "below": ["right first rib"]
+                }
+              },
+              {
+                "is": "round under the first rib, in its groove",
+                "at": [-63.5, -110.8, 1315.2],
+                "lies": {
+                  "below": ["right first rib"]
+                }
+              },
+              {
+                "is": "round under the first rib, in its groove",
+                "at": [-58.1, -116.1, 1311.3],
+                "lies": {
+                  "below": ["right first rib"]
+                }
+              },
+              {
+                "is": "round under the first rib, in its groove",
+                "at": [-52.5, -120.5, 1308.7],
+                "lies": {
+                  "below": ["right first rib"]
+                }
+              },
+              {
+                "is": "round under the first rib, in its groove",
+                "at": [-50.6, -126.3, 1305.6],
+                "lies": {
+                  "below": ["right first rib"]
+                }
+              },
+              {
+                "is": "on under the first costal cartilage",
+                "at": [-44.9, -129.6, 1303.1],
+                "lies": {
+                  "below": ["right first costal cartilage"]
+                }
+              }
+            ],
+            "width": 3,
+            "end": 2
+          },
+          {
+            "through": [
+              {
+                "is": "off the cord, the T2 root",
+                "at": [-3.7, -58.4, 1350.2]
+              },
+              {
+                "is": "out of the foramen under the second thoracic vertebra",
+                "at": [-13.7, -54.1, 1338.2]
+              },
+              {
+                "is": "out of it, in front of the transverse process",
+                "at": [-23.7, -58.1, 1338.2]
+              },
+              {
+                "is": "round under the second rib, in its groove",
+                "at": [-41, -64.2, 1342.4],
+                "lies": {
+                  "below": ["right second rib"]
+                }
+              },
+              {
+                "is": "round under the second rib, in its groove",
+                "at": [-49.2, -65.2, 1336.7],
+                "lies": {
+                  "below": ["right second rib"]
+                }
+              },
+              {
+                "is": "round under the second rib, in its groove",
+                "at": [-57.3, -67.8, 1337.4],
+                "lies": {
+                  "below": ["right second rib"]
+                }
+              },
+              {
+                "is": "round under the second rib, in its groove",
+                "at": [-64.5, -72, 1332.4],
+                "lies": {
+                  "below": ["right second rib"]
+                }
+              },
+              {
+                "is": "round under the second rib, in its groove",
+                "at": [-73, -76.7, 1327.2],
+                "lies": {
+                  "below": ["right second rib"]
+                }
+              },
+              {
+                "is": "round under the second rib, in its groove",
+                "at": [-79.1, -83.4, 1321.6],
+                "lies": {
+                  "below": ["right second rib"]
+                }
+              },
+              {
+                "is": "round under the second rib, in its groove",
+                "at": [-90.1, -89.9, 1309],
+                "lies": {
+                  "below": ["right second rib"]
+                }
+              },
+              {
+                "is": "round under the second rib, in its groove",
+                "at": [-90.3, -99.5, 1301.5],
+                "lies": {
+                  "below": ["right second rib"]
+                }
+              },
+              {
+                "is": "round under the second rib, in its groove",
+                "at": [-86.8, -108.9, 1295.4],
+                "lies": {
+                  "below": ["right second rib"]
+                }
+              },
+              {
+                "is": "round under the second rib, in its groove",
+                "at": [-82.9, -117.5, 1290.1],
+                "lies": {
+                  "below": ["right second rib"]
+                }
+              },
+              {
+                "is": "round under the second rib, in its groove",
+                "at": [-79.6, -125.7, 1285.2],
+                "lies": {
+                  "below": ["right second rib"]
+                }
+              },
+              {
+                "is": "round under the second rib, in its groove",
+                "at": [-75.2, -133.1, 1280.8],
+                "lies": {
+                  "below": ["right second rib"]
+                }
+              },
+              {
+                "is": "round under the second rib, in its groove",
+                "at": [-70.1, -139.8, 1277.2],
+                "lies": {
+                  "below": ["right second rib"]
+                }
+              },
+              {
+                "is": "round under the second rib, in its groove",
+                "at": [-64.9, -146, 1274.7],
+                "lies": {
+                  "below": ["right second rib"]
+                }
+              },
+              {
+                "is": "round under the second rib, in its groove",
+                "at": [-58.7, -151, 1272.7],
+                "lies": {
+                  "below": ["right second rib"]
+                }
+              },
+              {
+                "is": "round under the second rib, in its groove",
+                "at": [-52.5, -155.6, 1271.5],
+                "lies": {
+                  "below": ["right second rib"]
+                }
+              },
+              {
+                "is": "round under the second rib, in its groove",
+                "at": [-46.6, -159.9, 1270.6],
+                "lies": {
+                  "below": ["right second rib"]
+                }
+              }
+            ],
+            "width": 3,
+            "end": 2
+          },
+          {
+            "through": [
+              {
+                "is": "off the cord, the T3 root",
+                "at": [-3.7, -49.3, 1327.2]
+              },
+              {
+                "is": "out of the foramen under the third thoracic vertebra",
+                "at": [-13.7, -45.3, 1315.2]
+              },
+              {
+                "is": "out of it, in front of the transverse process",
+                "at": [-23.7, -45.3, 1316.2]
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [-46.4, -45.1, 1320.3],
+                "lies": {
+                  "below": ["right third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [-55.7, -46.9, 1318.5],
+                "lies": {
+                  "below": ["right third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [-67.8, -47.6, 1315],
+                "lies": {
+                  "below": ["right third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [-78.8, -51.3, 1309.9],
+                "lies": {
+                  "below": ["right third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [-89.1, -57, 1303.5],
+                "lies": {
+                  "below": ["right third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [-97.3, -65, 1296.5],
+                "lies": {
+                  "below": ["right third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [-102.2, -75, 1289],
+                "lies": {
+                  "below": ["right third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [-104.8, -85.9, 1282.6],
+                "lies": {
+                  "below": ["right third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [-104.3, -97.2, 1276.5],
+                "lies": {
+                  "below": ["right third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [-104.4, -108, 1270.2],
+                "lies": {
+                  "below": ["right third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [-99.7, -118.5, 1265.1],
+                "lies": {
+                  "below": ["right third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [-95.5, -128.2, 1260.4],
+                "lies": {
+                  "below": ["right third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [-88.9, -136.7, 1256.2],
+                "lies": {
+                  "below": ["right third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [-83.6, -145, 1252.7],
+                "lies": {
+                  "below": ["right third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [-77.7, -152.5, 1249.3],
+                "lies": {
+                  "below": ["right third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [-71.4, -159.4, 1246.4],
+                "lies": {
+                  "below": ["right third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [-64.2, -165.3, 1243.8],
+                "lies": {
+                  "below": ["right third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [-56.2, -169.8, 1241.9],
+                "lies": {
+                  "below": ["right third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [-48.7, -174.1, 1241.1],
+                "lies": {
+                  "below": ["right third rib"]
+                }
+              },
+              {
+                "is": "on under the third costal cartilage",
+                "at": [-41.2, -178.3, 1241.2],
+                "lies": {
+                  "below": ["right third costal cartilage"]
+                }
+              }
+            ],
+            "width": 3,
+            "end": 2
+          },
+          {
+            "through": [
+              {
+                "is": "off the cord, the T4 root",
+                "at": [-3.7, -42.5, 1309.1]
+              },
+              {
+                "is": "in the canal, the T4 root",
+                "at": [-8.7, -39.8, 1299.1]
+              },
+              {
+                "is": "out of the foramen under the fourth thoracic vertebra",
+                "at": [-13.7, -37, 1297.1]
+              },
+              {
+                "is": "out of it, in front of the transverse process",
+                "at": [-23.7, -37, 1297.1]
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [-42.8, -34.7, 1299],
+                "lies": {
+                  "below": ["right fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [-55.2, -32.7, 1294.8],
+                "lies": {
+                  "below": ["right fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [-67.1, -33.9, 1290.4],
+                "lies": {
+                  "below": ["right fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [-78, -38, 1286.2],
+                "lies": {
+                  "below": ["right fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [-90.4, -42.5, 1279.6],
+                "lies": {
+                  "below": ["right fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [-98.6, -51.2, 1273.2],
+                "lies": {
+                  "below": ["right fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [-105, -61.2, 1266.6],
+                "lies": {
+                  "below": ["right fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [-108.3, -72.7, 1259.8],
+                "lies": {
+                  "below": ["right fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [-111, -84.2, 1253.4],
+                "lies": {
+                  "below": ["right fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [-113.9, -95.8, 1246.6],
+                "lies": {
+                  "below": ["right fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [-111.8, -107.7, 1240.7],
+                "lies": {
+                  "below": ["right fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [-107.9, -119, 1235.4],
+                "lies": {
+                  "below": ["right fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [-104.4, -129.7, 1230.3],
+                "lies": {
+                  "below": ["right fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [-100.3, -140.1, 1225.4],
+                "lies": {
+                  "below": ["right fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [-95, -149.7, 1221],
+                "lies": {
+                  "below": ["right fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [-89, -158.7, 1217.1],
+                "lies": {
+                  "below": ["right fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [-82.4, -167.1, 1214.2],
+                "lies": {
+                  "below": ["right fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [-75.2, -174.8, 1212.1],
+                "lies": {
+                  "below": ["right fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [-66.9, -181.3, 1210.7],
+                "lies": {
+                  "below": ["right fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [-57.8, -186.3, 1209.2],
+                "lies": {
+                  "below": ["right fourth rib"]
+                }
+              },
+              {
+                "is": "on under the fourth costal cartilage",
+                "at": [-48.3, -190.2, 1210.1],
+                "lies": {
+                  "below": ["right fourth costal cartilage"]
+                }
+              }
+            ],
+            "width": 3,
+            "end": 2
+          },
+          {
+            "through": [
+              {
+                "is": "off the cord, the T5 root",
+                "at": [-3.7, -35.2, 1281.7]
+              },
+              {
+                "is": "out of the foramen under the fifth thoracic vertebra",
+                "at": [-13.7, -31.1, 1269.7]
+              },
+              {
+                "is": "out of it, in front of the transverse process",
+                "at": [-23.7, -31.1, 1269.7]
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [-43.3, -31.3, 1270],
+                "lies": {
+                  "below": ["right fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [-62, -20.8, 1263],
+                "lies": {
+                  "below": ["right fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [-79.3, -17.8, 1256.6],
+                "lies": {
+                  "below": ["right fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [-91.9, -23.1, 1251.3],
+                "lies": {
+                  "below": ["right fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [-100.4, -32.8, 1246],
+                "lies": {
+                  "below": ["right fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [-106.7, -44, 1241.2],
+                "lies": {
+                  "below": ["right fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [-112, -55.6, 1235.9],
+                "lies": {
+                  "below": ["right fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [-115.6, -67.8, 1228.9],
+                "lies": {
+                  "below": ["right fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [-120.1, -79.8, 1220.4],
+                "lies": {
+                  "below": ["right fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [-121.7, -92.5, 1213.1],
+                "lies": {
+                  "below": ["right fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [-122.9, -105.2, 1206.5],
+                "lies": {
+                  "below": ["right fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [-120.5, -117.8, 1199.4],
+                "lies": {
+                  "below": ["right fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [-117.8, -130.1, 1193],
+                "lies": {
+                  "below": ["right fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [-113, -141.7, 1187],
+                "lies": {
+                  "below": ["right fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [-107.3, -152.6, 1181],
+                "lies": {
+                  "below": ["right fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [-101.6, -163.4, 1176.8],
+                "lies": {
+                  "below": ["right fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [-95.4, -174, 1173.8],
+                "lies": {
+                  "below": ["right fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [-87.8, -183.7, 1171.8],
+                "lies": {
+                  "below": ["right fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [-79.4, -192.6, 1171.2],
+                "lies": {
+                  "below": ["right fifth rib"]
+                }
+              },
+              {
+                "is": "on under the fifth costal cartilage",
+                "at": [-67.6, -197.3, 1170.1],
+                "lies": {
+                  "below": ["right fifth costal cartilage"]
+                }
+              },
+              {
+                "is": "on under the fifth costal cartilage",
+                "at": [-56.1, -201.1, 1172.4],
+                "lies": {
+                  "below": ["right fifth costal cartilage"]
+                }
+              },
+              {
+                "is": "on under the fifth costal cartilage",
+                "at": [-43.8, -202.1, 1177.9],
+                "lies": {
+                  "below": ["right fifth costal cartilage"]
+                }
+              }
+            ],
+            "width": 3,
+            "end": 2
+          },
+          {
+            "through": [
+              {
+                "is": "off the cord, the T6 root",
+                "at": [-3.7, -31.5, 1255]
+              },
+              {
+                "is": "out of the foramen under the sixth thoracic vertebra",
+                "at": [-13.7, -27.9, 1243]
+              },
+              {
+                "is": "out of it, in front of the transverse process",
+                "at": [-23.7, -27.9, 1243]
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [-46.9, -18.5, 1241.1],
+                "lies": {
+                  "below": ["right sixth rib"]
+                }
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [-65.9, -8.8, 1229.9],
+                "lies": {
+                  "below": ["right sixth rib"]
+                }
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [-79.5, -11, 1225.4],
+                "lies": {
+                  "below": ["right sixth rib"]
+                }
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [-90.3, -17.9, 1221.3],
+                "lies": {
+                  "below": ["right sixth rib"]
+                }
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [-99.6, -26.7, 1215.8],
+                "lies": {
+                  "below": ["right sixth rib"]
+                }
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [-108.3, -36.4, 1210.1],
+                "lies": {
+                  "below": ["right sixth rib"]
+                }
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [-116.5, -47, 1203.9],
+                "lies": {
+                  "below": ["right sixth rib"]
+                }
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [-121.9, -59.2, 1196.6],
+                "lies": {
+                  "below": ["right sixth rib"]
+                }
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [-125, -72.1, 1189.1],
+                "lies": {
+                  "below": ["right sixth rib"]
+                }
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [-127.8, -85.2, 1180.9],
+                "lies": {
+                  "below": ["right sixth rib"]
+                }
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [-130, -98.6, 1172.7],
+                "lies": {
+                  "below": ["right sixth rib"]
+                }
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [-129.7, -112.1, 1166],
+                "lies": {
+                  "below": ["right sixth rib"]
+                }
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [-126.7, -125.4, 1159.3],
+                "lies": {
+                  "below": ["right sixth rib"]
+                }
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [-122.3, -138.1, 1153.8],
+                "lies": {
+                  "below": ["right sixth rib"]
+                }
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [-117, -150.4, 1149.5],
+                "lies": {
+                  "below": ["right sixth rib"]
+                }
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [-110.7, -162.1, 1144.5],
+                "lies": {
+                  "below": ["right sixth rib"]
+                }
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [-102.6, -172.7, 1140.1],
+                "lies": {
+                  "below": ["right sixth rib"]
+                }
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [-93.9, -182.6, 1136.9],
+                "lies": {
+                  "below": ["right sixth rib"]
+                }
+              },
+              {
+                "is": "on under the sixth costal cartilage",
+                "at": [-84.5, -191.7, 1135.6],
+                "lies": {
+                  "below": ["right sixth costal cartilage"]
+                }
+              },
+              {
+                "is": "on under the sixth costal cartilage",
+                "at": [-72.6, -197.6, 1136.7],
+                "lies": {
+                  "below": ["right sixth costal cartilage"]
+                }
+              },
+              {
+                "is": "on under the sixth costal cartilage",
+                "at": [-60.8, -202.7, 1139.4],
+                "lies": {
+                  "below": ["right sixth costal cartilage"]
+                }
+              },
+              {
+                "is": "on under the sixth costal cartilage",
+                "at": [-48, -204.9, 1146],
+                "lies": {
+                  "below": ["right sixth costal cartilage"]
+                }
+              }
+            ],
+            "width": 3,
+            "end": 2
+          },
+          {
+            "through": [
+              {
+                "is": "off the cord, the T7 root",
+                "at": [-3.7, -29.8, 1222.5]
+              },
+              {
+                "is": "out of the foramen under the seventh thoracic vertebra",
+                "at": [-13.7, -29.8, 1210.5]
+              },
+              {
+                "is": "out of it, in front of the transverse process",
+                "at": [-23.7, -29.8, 1210.5]
+              },
+              {
+                "is": "round under the seventh rib, in its groove",
+                "at": [-43.5, -18.2, 1211.1],
+                "lies": {
+                  "below": ["right seventh rib"]
+                }
+              },
+              {
+                "is": "round under the seventh rib, in its groove",
+                "at": [-57.7, -13.9, 1202.6],
+                "lies": {
+                  "below": ["right seventh rib"]
+                }
+              },
+              {
+                "is": "round under the seventh rib, in its groove",
+                "at": [-75.8, -8.9, 1193.9],
+                "lies": {
+                  "below": ["right seventh rib"]
+                }
+              },
+              {
+                "is": "round under the seventh rib, in its groove",
+                "at": [-89.1, -12.7, 1187.6],
+                "lies": {
+                  "below": ["right seventh rib"]
+                }
+              },
+              {
+                "is": "round under the seventh rib, in its groove",
+                "at": [-99.4, -20.6, 1180.2],
+                "lies": {
+                  "below": ["right seventh rib"]
+                }
+              },
+              {
+                "is": "round under the seventh rib, in its groove",
+                "at": [-107.3, -30.8, 1173.9],
+                "lies": {
+                  "below": ["right seventh rib"]
+                }
+              },
+              {
+                "is": "round under the seventh rib, in its groove",
+                "at": [-113.3, -42.2, 1167.6],
+                "lies": {
+                  "below": ["right seventh rib"]
+                }
+              },
+              {
+                "is": "round under the seventh rib, in its groove",
+                "at": [-117.3, -54.4, 1161],
+                "lies": {
+                  "below": ["right seventh rib"]
+                }
+              },
+              {
+                "is": "round under the seventh rib, in its groove",
+                "at": [-121.3, -66.7, 1154.7],
+                "lies": {
+                  "below": ["right seventh rib"]
+                }
+              },
+              {
+                "is": "round under the seventh rib, in its groove",
+                "at": [-124.8, -79.3, 1148.3],
+                "lies": {
+                  "below": ["right seventh rib"]
+                }
+              },
+              {
+                "is": "round under the seventh rib, in its groove",
+                "at": [-128.6, -92.3, 1141.8],
+                "lies": {
+                  "below": ["right seventh rib"]
+                }
+              },
+              {
+                "is": "round under the seventh rib, in its groove",
+                "at": [-130.2, -106, 1133.9],
+                "lies": {
+                  "below": ["right seventh rib"]
+                }
+              },
+              {
+                "is": "round under the seventh rib, in its groove",
+                "at": [-129.5, -119.7, 1126.7],
+                "lies": {
+                  "below": ["right seventh rib"]
+                }
+              },
+              {
+                "is": "round under the seventh rib, in its groove",
+                "at": [-126.2, -133.1, 1120],
+                "lies": {
+                  "below": ["right seventh rib"]
+                }
+              },
+              {
+                "is": "round under the seventh rib, in its groove",
+                "at": [-121.8, -146.3, 1114],
+                "lies": {
+                  "below": ["right seventh rib"]
+                }
+              },
+              {
+                "is": "round under the seventh rib, in its groove",
+                "at": [-115.2, -158.4, 1108.6],
+                "lies": {
+                  "below": ["right seventh rib"]
+                }
+              },
+              {
+                "is": "round under the seventh rib, in its groove",
+                "at": [-105.5, -168.5, 1103.3],
+                "lies": {
+                  "below": ["right seventh rib"]
+                }
+              },
+              {
+                "is": "on under the seventh costal cartilage",
+                "at": [-97.9, -179.9, 1101.4],
+                "lies": {
+                  "below": ["right seventh costal cartilage"]
+                }
+              },
+              {
+                "is": "on under the seventh costal cartilage",
+                "at": [-88.1, -189.4, 1100.9],
+                "lies": {
+                  "below": ["right seventh costal cartilage"]
+                }
+              },
+              {
+                "is": "on under the seventh costal cartilage",
+                "at": [-75.7, -195.7, 1102.2],
+                "lies": {
+                  "below": ["right seventh costal cartilage"]
+                }
+              },
+              {
+                "is": "on under the seventh costal cartilage",
+                "at": [-63.1, -200.6, 1104.9],
+                "lies": {
+                  "below": ["right seventh costal cartilage"]
+                }
+              },
+              {
+                "is": "on under the seventh costal cartilage",
+                "at": [-50.2, -203.5, 1111.8],
+                "lies": {
+                  "below": ["right seventh costal cartilage"]
+                }
+              }
+            ],
+            "width": 3,
+            "end": 2
+          },
+          {
+            "through": [
+              {
+                "is": "off the cord, the T8 root",
+                "at": [-3.7, -32, 1193.1]
+              },
+              {
+                "is": "out of the foramen under the eighth thoracic vertebra",
+                "at": [-13.7, -35.6, 1181.1]
+              },
+              {
+                "is": "out of it, in front of the transverse process",
+                "at": [-23.7, -35.6, 1184.1]
+              },
+              {
+                "is": "round under the eighth rib, in its groove",
+                "at": [-50.4, -15.2, 1173.1],
+                "lies": {
+                  "below": ["right eighth rib"]
+                }
+              },
+              {
+                "is": "round under the eighth rib, in its groove",
+                "at": [-67.2, -9.8, 1162.6],
+                "lies": {
+                  "below": ["right eighth rib"]
+                }
+              },
+              {
+                "is": "round under the eighth rib, in its groove",
+                "at": [-79.5, -12.6, 1156.8],
+                "lies": {
+                  "below": ["right eighth rib"]
+                }
+              },
+              {
+                "is": "round under the eighth rib, in its groove",
+                "at": [-90.3, -18.5, 1150.1],
+                "lies": {
+                  "below": ["right eighth rib"]
+                }
+              },
+              {
+                "is": "round under the eighth rib, in its groove",
+                "at": [-97.7, -27.6, 1144.1],
+                "lies": {
+                  "below": ["right eighth rib"]
+                }
+              },
+              {
+                "is": "round under the eighth rib, in its groove",
+                "at": [-103.8, -37.7, 1137.8],
+                "lies": {
+                  "below": ["right eighth rib"]
+                }
+              },
+              {
+                "is": "round under the eighth rib, in its groove",
+                "at": [-110.3, -48, 1131.9],
+                "lies": {
+                  "below": ["right eighth rib"]
+                }
+              },
+              {
+                "is": "round under the eighth rib, in its groove",
+                "at": [-114.5, -59.4, 1125.1],
+                "lies": {
+                  "below": ["right eighth rib"]
+                }
+              },
+              {
+                "is": "round under the eighth rib, in its groove",
+                "at": [-118.6, -71.2, 1117],
+                "lies": {
+                  "below": ["right eighth rib"]
+                }
+              },
+              {
+                "is": "round under the eighth rib, in its groove",
+                "at": [-124.3, -83.6, 1109.1],
+                "lies": {
+                  "below": ["right eighth rib"]
+                }
+              },
+              {
+                "is": "round under the eighth rib, in its groove",
+                "at": [-126.9, -96.9, 1102.1],
+                "lies": {
+                  "below": ["right eighth rib"]
+                }
+              },
+              {
+                "is": "round under the eighth rib, in its groove",
+                "at": [-127.4, -110.6, 1094.8],
+                "lies": {
+                  "below": ["right eighth rib"]
+                }
+              },
+              {
+                "is": "round under the eighth rib, in its groove",
+                "at": [-126.7, -124.6, 1087.3],
+                "lies": {
+                  "below": ["right eighth rib"]
+                }
+              },
+              {
+                "is": "round under the eighth rib, in its groove",
+                "at": [-123.8, -138.4, 1079.3],
+                "lies": {
+                  "below": ["right eighth rib"]
+                }
+              },
+              {
+                "is": "round under the eighth rib, in its groove",
+                "at": [-116.3, -150.4, 1073.6],
+                "lies": {
+                  "below": ["right eighth rib"]
+                }
+              }
+            ],
+            "width": 3,
+            "end": 2
+          },
+          {
+            "through": [
+              {
+                "is": "off the cord, the T9 root",
+                "at": [-3.7, -36.2, 1164.3]
+              },
+              {
+                "is": "out of the foramen under the ninth thoracic vertebra",
+                "at": [-13.7, -43.9, 1152.3]
+              },
+              {
+                "is": "out of it, in front of the transverse process",
+                "at": [-23.7, -43.9, 1160.8]
+              },
+              {
+                "is": "round under the ninth rib, in its groove",
+                "at": [-49.5, -17.4, 1143.4],
+                "lies": {
+                  "below": ["right ninth rib"]
+                }
+              },
+              {
+                "is": "round under the ninth rib, in its groove",
+                "at": [-64.4, -14.2, 1129.6],
+                "lies": {
+                  "below": ["right ninth rib"]
+                }
+              },
+              {
+                "is": "round under the ninth rib, in its groove",
+                "at": [-77.4, -15.9, 1122.4],
+                "lies": {
+                  "below": ["right ninth rib"]
+                }
+              },
+              {
+                "is": "round under the ninth rib, in its groove",
+                "at": [-87.8, -21.3, 1116.2],
+                "lies": {
+                  "below": ["right ninth rib"]
+                }
+              },
+              {
+                "is": "round under the ninth rib, in its groove",
+                "at": [-96, -29.1, 1109.7],
+                "lies": {
+                  "below": ["right ninth rib"]
+                }
+              },
+              {
+                "is": "round under the ninth rib, in its groove",
+                "at": [-104.5, -37.8, 1102.5],
+                "lies": {
+                  "below": ["right ninth rib"]
+                }
+              },
+              {
+                "is": "round under the ninth rib, in its groove",
+                "at": [-110.8, -48.2, 1094.9],
+                "lies": {
+                  "below": ["right ninth rib"]
+                }
+              },
+              {
+                "is": "round under the ninth rib, in its groove",
+                "at": [-116.4, -59.4, 1086.9],
+                "lies": {
+                  "below": ["right ninth rib"]
+                }
+              },
+              {
+                "is": "round under the ninth rib, in its groove",
+                "at": [-120.5, -71.6, 1078.1],
+                "lies": {
+                  "below": ["right ninth rib"]
+                }
+              },
+              {
+                "is": "round under the ninth rib, in its groove",
+                "at": [-122.7, -84.4, 1070.4],
+                "lies": {
+                  "below": ["right ninth rib"]
+                }
+              },
+              {
+                "is": "round under the ninth rib, in its groove",
+                "at": [-123.3, -97.6, 1062.1],
+                "lies": {
+                  "below": ["right ninth rib"]
+                }
+              },
+              {
+                "is": "round under the ninth rib, in its groove",
+                "at": [-121.7, -110.9, 1054.9],
+                "lies": {
+                  "below": ["right ninth rib"]
+                }
+              },
+              {
+                "is": "round under the ninth rib, in its groove",
+                "at": [-117.6, -123.6, 1049.6],
+                "lies": {
+                  "below": ["right ninth rib"]
+                }
+              }
+            ],
+            "width": 3,
+            "end": 2
+          },
+          {
+            "through": [
+              {
+                "is": "off the cord, the T10 root",
+                "at": [-3.7, -41.7, 1135.6]
+              },
+              {
+                "is": "out of the foramen under the tenth thoracic vertebra",
+                "at": [-13.7, -51.2, 1123.6]
+              },
+              {
+                "is": "out of it, in front of the transverse process",
+                "at": [-23.7, -51.2, 1123.6]
+              },
+              {
+                "is": "round under the tenth rib, in its groove",
+                "at": [-53.7, -16.8, 1106.4],
+                "lies": {
+                  "below": ["right tenth rib"]
+                }
+              },
+              {
+                "is": "round under the tenth rib, in its groove",
+                "at": [-64.8, -17.9, 1097.4],
+                "lies": {
+                  "below": ["right tenth rib"]
+                }
+              },
+              {
+                "is": "round under the tenth rib, in its groove",
+                "at": [-75.5, -21.3, 1088.7],
+                "lies": {
+                  "below": ["right tenth rib"]
+                }
+              },
+              {
+                "is": "round under the tenth rib, in its groove",
+                "at": [-84.2, -27.3, 1080],
+                "lies": {
+                  "below": ["right tenth rib"]
+                }
+              },
+              {
+                "is": "round under the tenth rib, in its groove",
+                "at": [-92.5, -34.7, 1071.7],
+                "lies": {
+                  "below": ["right tenth rib"]
+                }
+              },
+              {
+                "is": "round under the tenth rib, in its groove",
+                "at": [-99.8, -43.5, 1063.4],
+                "lies": {
+                  "below": ["right tenth rib"]
+                }
+              },
+              {
+                "is": "round under the tenth rib, in its groove",
+                "at": [-106.9, -53.4, 1054.9],
+                "lies": {
+                  "below": ["right tenth rib"]
+                }
+              },
+              {
+                "is": "round under the tenth rib, in its groove",
+                "at": [-112.9, -64.5, 1048],
+                "lies": {
+                  "below": ["right tenth rib"]
+                }
+              },
+              {
+                "is": "round under the tenth rib, in its groove",
+                "at": [-116.4, -76.7, 1040],
+                "lies": {
+                  "below": ["right tenth rib"]
+                }
+              },
+              {
+                "is": "round under the tenth rib, in its groove",
+                "at": [-116.5, -89.1, 1032.7],
+                "lies": {
+                  "below": ["right tenth rib"]
+                }
+              },
+              {
+                "is": "round under the tenth rib, in its groove",
+                "at": [-115, -101.7, 1025.2],
+                "lies": {
+                  "below": ["right tenth rib"]
+                }
+              }
+            ],
+            "width": 3,
+            "end": 2
+          },
+          {
+            "through": [
+              {
+                "is": "off the cord, the T11 root",
+                "at": [-3.7, -49.1, 1107.6]
+              },
+              {
+                "is": "in the canal, the T11 root",
+                "at": [-8.7, -55.6, 1097.6]
+              },
+              {
+                "is": "out of the foramen under the eleventh thoracic vertebra",
+                "at": [-13.7, -62, 1095.6]
+              },
+              {
+                "is": "out of it, in front of the transverse process",
+                "at": [-23.7, -62, 1095.6]
+              },
+              {
+                "is": "round under the eleventh rib, in its groove",
+                "at": [-35.2, -25.9, 1093.4],
+                "lies": {
+                  "below": ["right eleventh rib"]
+                }
+              },
+              {
+                "is": "round under the eleventh rib, in its groove",
+                "at": [-48.9, -22, 1080.5],
+                "lies": {
+                  "below": ["right eleventh rib"]
+                }
+              },
+              {
+                "is": "round under the eleventh rib, in its groove",
+                "at": [-59.7, -22.9, 1071.8],
+                "lies": {
+                  "below": ["right eleventh rib"]
+                }
+              },
+              {
+                "is": "round under the eleventh rib, in its groove",
+                "at": [-68.7, -26.7, 1060.1],
+                "lies": {
+                  "below": ["right eleventh rib"]
+                }
+              },
+              {
+                "is": "round under the eleventh rib, in its groove",
+                "at": [-77.4, -32.1, 1050.2],
+                "lies": {
+                  "below": ["right eleventh rib"]
+                }
+              },
+              {
+                "is": "round under the eleventh rib, in its groove",
+                "at": [-84, -39.3, 1042.6],
+                "lies": {
+                  "below": ["right eleventh rib"]
+                }
+              },
+              {
+                "is": "round under the eleventh rib, in its groove",
+                "at": [-90.7, -47.5, 1034.6],
+                "lies": {
+                  "below": ["right eleventh rib"]
+                }
+              },
+              {
+                "is": "round under the eleventh rib, in its groove",
+                "at": [-96.8, -57, 1025.8],
+                "lies": {
+                  "below": ["right eleventh rib"]
+                }
+              },
+              {
+                "is": "round under the eleventh rib, in its groove",
+                "at": [-102.1, -67.6, 1017.6],
+                "lies": {
+                  "below": ["right eleventh rib"]
+                }
+              },
+              {
+                "is": "round under the eleventh rib, in its groove",
+                "at": [-104.3, -79, 1010.5],
+                "lies": {
+                  "below": ["right eleventh rib"]
+                }
+              },
+              {
+                "is": "round under the eleventh rib, in its groove",
+                "at": [-102.8, -90.2, 1006.1],
+                "lies": {
+                  "below": ["right eleventh rib"]
+                }
+              }
+            ],
+            "width": 3,
+            "end": 2
+          },
+          {
+            "through": [
+              {
+                "is": "off the cord, the T12 root",
+                "at": [-3.7, -59.8, 1074.4]
+              },
+              {
+                "is": "out of the foramen under the twelfth thoracic vertebra",
+                "at": [-13.7, -67.2, 1062.4]
+              },
+              {
+                "is": "out of it, in front of the transverse process",
+                "at": [-23.7, -67.2, 1062.4]
+              },
+              {
+                "is": "round under the twelfth rib, in its groove",
+                "at": [-54.1, -29.7, 1046.5],
+                "lies": {
+                  "below": ["right twelfth rib"]
+                }
+              },
+              {
+                "is": "round under the twelfth rib, in its groove",
+                "at": [-66.1, -33.1, 1032.1],
+                "lies": {
+                  "below": ["right twelfth rib"]
+                }
+              },
+              {
+                "is": "round under the twelfth rib, in its groove",
+                "at": [-71.7, -39.6, 1023.4],
+                "lies": {
+                  "below": ["right twelfth rib"]
+                }
+              },
+              {
+                "is": "round under the twelfth rib, in its groove",
+                "at": [-76.8, -47, 1015.6],
+                "lies": {
+                  "below": ["right twelfth rib"]
+                }
+              },
+              {
+                "is": "round under the twelfth rib, in its groove",
+                "at": [-80.8, -55.5, 1009.9],
+                "lies": {
+                  "below": ["right twelfth rib"]
+                }
+              }
+            ],
+            "width": 3,
+            "end": 2
+          },
+          {
+            "through": [
+              {
+                "is": "out between the first thoracic vertebra and the second thoracic vertebra",
+                "at": [19.4, -55, 1355.9]
+              },
+              {
+                "is": "out of it, in front of the transverse process",
+                "at": [22.3, -67.5, 1357.5]
+              },
+              {
+                "is": "round under the first rib, in its groove",
+                "at": [43, -83.2, 1342.2],
+                "lies": {
+                  "below": ["left first rib"]
+                }
+              },
+              {
+                "is": "round under the first rib, in its groove",
+                "at": [46.8, -87.3, 1340],
+                "lies": {
+                  "below": ["left first rib"]
+                }
+              },
+              {
+                "is": "round under the first rib, in its groove",
+                "at": [50.8, -92, 1334.7],
+                "lies": {
+                  "below": ["left first rib"]
+                }
+              },
+              {
+                "is": "round under the first rib, in its groove",
+                "at": [60.5, -97.4, 1326.2],
+                "lies": {
+                  "below": ["left first rib"]
+                }
+              },
+              {
+                "is": "round under the first rib, in its groove",
+                "at": [62.4, -104, 1320.1],
+                "lies": {
+                  "below": ["left first rib"]
+                }
+              },
+              {
+                "is": "round under the first rib, in its groove",
+                "at": [60.1, -110.3, 1315.4],
+                "lies": {
+                  "below": ["left first rib"]
+                }
+              },
+              {
+                "is": "round under the first rib, in its groove",
+                "at": [56.6, -116, 1311.7],
+                "lies": {
+                  "below": ["left first rib"]
+                }
+              },
+              {
+                "is": "round under the first rib, in its groove",
+                "at": [51.8, -120.8, 1308.8],
+                "lies": {
+                  "below": ["left first rib"]
+                }
+              },
+              {
+                "is": "round under the first rib, in its groove",
+                "at": [48.3, -125.7, 1305.6],
+                "lies": {
+                  "below": ["left first rib"]
+                }
+              },
+              {
+                "is": "on under the first costal cartilage",
+                "at": [44.8, -130.5, 1302.8],
+                "lies": {
+                  "below": ["left first costal cartilage"]
+                }
+              }
+            ],
+            "width": 3,
+            "end": 2
+          },
+          {
+            "through": [
+              {
+                "is": "off the cord, the T2 root",
+                "at": [2.3, -58.3, 1350]
+              },
+              {
+                "is": "out of the foramen under the second thoracic vertebra",
+                "at": [12.3, -54.1, 1338]
+              },
+              {
+                "is": "out of it, in front of the transverse process",
+                "at": [22.3, -56.1, 1339]
+              },
+              {
+                "is": "round under the second rib, in its groove",
+                "at": [47.8, -65.2, 1336.9],
+                "lies": {
+                  "below": ["left second rib"]
+                }
+              },
+              {
+                "is": "round under the second rib, in its groove",
+                "at": [55.8, -67.9, 1337.4],
+                "lies": {
+                  "below": ["left second rib"]
+                }
+              },
+              {
+                "is": "round under the second rib, in its groove",
+                "at": [63.3, -72, 1332.4],
+                "lies": {
+                  "below": ["left second rib"]
+                }
+              },
+              {
+                "is": "round under the second rib, in its groove",
+                "at": [70.8, -77.1, 1327.2],
+                "lies": {
+                  "below": ["left second rib"]
+                }
+              },
+              {
+                "is": "round under the second rib, in its groove",
+                "at": [77.8, -83.4, 1321.6],
+                "lies": {
+                  "below": ["left second rib"]
+                }
+              },
+              {
+                "is": "round under the second rib, in its groove",
+                "at": [88.6, -89.9, 1309.3],
+                "lies": {
+                  "below": ["left second rib"]
+                }
+              },
+              {
+                "is": "round under the second rib, in its groove",
+                "at": [89.2, -99.4, 1301.6],
+                "lies": {
+                  "below": ["left second rib"]
+                }
+              },
+              {
+                "is": "round under the second rib, in its groove",
+                "at": [85.9, -108.9, 1295.4],
+                "lies": {
+                  "below": ["left second rib"]
+                }
+              },
+              {
+                "is": "round under the second rib, in its groove",
+                "at": [82, -117.6, 1290.1],
+                "lies": {
+                  "below": ["left second rib"]
+                }
+              },
+              {
+                "is": "round under the second rib, in its groove",
+                "at": [78.4, -125.7, 1285.1],
+                "lies": {
+                  "below": ["left second rib"]
+                }
+              },
+              {
+                "is": "round under the second rib, in its groove",
+                "at": [73.9, -133.1, 1280.6],
+                "lies": {
+                  "below": ["left second rib"]
+                }
+              },
+              {
+                "is": "round under the second rib, in its groove",
+                "at": [68.8, -139.8, 1277],
+                "lies": {
+                  "below": ["left second rib"]
+                }
+              },
+              {
+                "is": "round under the second rib, in its groove",
+                "at": [63.4, -145.8, 1274.5],
+                "lies": {
+                  "below": ["left second rib"]
+                }
+              },
+              {
+                "is": "round under the second rib, in its groove",
+                "at": [57.4, -151.1, 1272.6],
+                "lies": {
+                  "below": ["left second rib"]
+                }
+              },
+              {
+                "is": "round under the second rib, in its groove",
+                "at": [51.5, -155.8, 1271.4],
+                "lies": {
+                  "below": ["left second rib"]
+                }
+              },
+              {
+                "is": "round under the second rib, in its groove",
+                "at": [45.2, -159.8, 1270.5],
+                "lies": {
+                  "below": ["left second rib"]
+                }
+              }
+            ],
+            "width": 3,
+            "end": 2
+          },
+          {
+            "through": [
+              {
+                "is": "off the cord, the T3 root",
+                "at": [2.3, -49.3, 1327.2]
+              },
+              {
+                "is": "out of the foramen under the third thoracic vertebra",
+                "at": [12.3, -45.3, 1315.2]
+              },
+              {
+                "is": "out of it, in front of the transverse process",
+                "at": [22.3, -45.3, 1316.2]
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [44.8, -45.5, 1320.5],
+                "lies": {
+                  "below": ["left third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [54.4, -46.9, 1318.7],
+                "lies": {
+                  "below": ["left third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [66.6, -47.5, 1315.4],
+                "lies": {
+                  "below": ["left third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [77.2, -51.5, 1310.3],
+                "lies": {
+                  "below": ["left third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [87.9, -56.9, 1303.9],
+                "lies": {
+                  "below": ["left third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [96.1, -65, 1296.8],
+                "lies": {
+                  "below": ["left third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [101.2, -75, 1289.3],
+                "lies": {
+                  "below": ["left third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [103.3, -86, 1282.8],
+                "lies": {
+                  "below": ["left third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [103.5, -97.1, 1276.6],
+                "lies": {
+                  "below": ["left third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [102.9, -108.1, 1270.2],
+                "lies": {
+                  "below": ["left third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [98.7, -118.5, 1265],
+                "lies": {
+                  "below": ["left third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [94, -128.2, 1260.3],
+                "lies": {
+                  "below": ["left third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [87.9, -136.8, 1256],
+                "lies": {
+                  "below": ["left third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [82.4, -145.1, 1252.5],
+                "lies": {
+                  "below": ["left third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [76.3, -152.5, 1249.1],
+                "lies": {
+                  "below": ["left third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [70, -159.4, 1246.1],
+                "lies": {
+                  "below": ["left third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [63, -165.4, 1243.5],
+                "lies": {
+                  "below": ["left third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [54.9, -169.7, 1241.8],
+                "lies": {
+                  "below": ["left third rib"]
+                }
+              },
+              {
+                "is": "round under the third rib, in its groove",
+                "at": [47.4, -174.2, 1241.1],
+                "lies": {
+                  "below": ["left third rib"]
+                }
+              },
+              {
+                "is": "on under the third costal cartilage",
+                "at": [40.1, -178.6, 1241.1],
+                "lies": {
+                  "below": ["left third costal cartilage"]
+                }
+              }
+            ],
+            "width": 3,
+            "end": 2
+          },
+          {
+            "through": [
+              {
+                "is": "off the cord, the T4 root",
+                "at": [2.3, -42.6, 1309.4]
+              },
+              {
+                "is": "in the canal, the T4 root",
+                "at": [7.3, -39.8, 1299.4]
+              },
+              {
+                "is": "out of the foramen under the fourth thoracic vertebra",
+                "at": [12.3, -37, 1297.4]
+              },
+              {
+                "is": "out of it, in front of the transverse process",
+                "at": [22.3, -37, 1297.4]
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [41.6, -34.6, 1299.4],
+                "lies": {
+                  "below": ["left fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [53.9, -32.6, 1295.2],
+                "lies": {
+                  "below": ["left fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [65.9, -33.8, 1290.8],
+                "lies": {
+                  "below": ["left fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [76.8, -37.9, 1286.9],
+                "lies": {
+                  "below": ["left fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [88.6, -42.9, 1280],
+                "lies": {
+                  "below": ["left fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [96.8, -51.4, 1273.6],
+                "lies": {
+                  "below": ["left fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [102.8, -61.6, 1266.9],
+                "lies": {
+                  "below": ["left fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [107.4, -72.6, 1260],
+                "lies": {
+                  "below": ["left fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [110.2, -84.1, 1253.5],
+                "lies": {
+                  "below": ["left fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [111.9, -95.9, 1246.6],
+                "lies": {
+                  "below": ["left fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [111, -107.7, 1240.6],
+                "lies": {
+                  "below": ["left fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [106.5, -119, 1235.3],
+                "lies": {
+                  "below": ["left fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [103, -129.7, 1230.2],
+                "lies": {
+                  "below": ["left fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [99.2, -140.1, 1225.2],
+                "lies": {
+                  "below": ["left fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [94, -149.8, 1220.8],
+                "lies": {
+                  "below": ["left fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [87.6, -158.7, 1216.9],
+                "lies": {
+                  "below": ["left fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [81.1, -167.1, 1214],
+                "lies": {
+                  "below": ["left fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [73.9, -174.8, 1212],
+                "lies": {
+                  "below": ["left fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [65.6, -181.3, 1210.6],
+                "lies": {
+                  "below": ["left fourth rib"]
+                }
+              },
+              {
+                "is": "round under the fourth rib, in its groove",
+                "at": [56.3, -186.1, 1209.2],
+                "lies": {
+                  "below": ["left fourth rib"]
+                }
+              },
+              {
+                "is": "on under the fourth costal cartilage",
+                "at": [47.3, -190.8, 1210.2],
+                "lies": {
+                  "below": ["left fourth costal cartilage"]
+                }
+              }
+            ],
+            "width": 3,
+            "end": 2
+          },
+          {
+            "through": [
+              {
+                "is": "off the cord, the T5 root",
+                "at": [2.3, -35.3, 1282.2]
+              },
+              {
+                "is": "out of the foramen under the fifth thoracic vertebra",
+                "at": [12.3, -31.1, 1270.2]
+              },
+              {
+                "is": "out of it, in front of the transverse process",
+                "at": [22.3, -31.1, 1270.2]
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [42.1, -31.2, 1270.6],
+                "lies": {
+                  "below": ["left fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [60.7, -20.8, 1263.6],
+                "lies": {
+                  "below": ["left fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [76.7, -19.3, 1257.1],
+                "lies": {
+                  "below": ["left fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [89.9, -23.7, 1251.7],
+                "lies": {
+                  "below": ["left fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [99.1, -32.7, 1246.4],
+                "lies": {
+                  "below": ["left fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [105.7, -43.8, 1241.4],
+                "lies": {
+                  "below": ["left fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [111.5, -55.3, 1236.1],
+                "lies": {
+                  "below": ["left fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [114.3, -67.8, 1229.1],
+                "lies": {
+                  "below": ["left fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [118.8, -79.8, 1220.5],
+                "lies": {
+                  "below": ["left fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [120.4, -92.5, 1213.2],
+                "lies": {
+                  "below": ["left fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [120.4, -105.2, 1206.5],
+                "lies": {
+                  "below": ["left fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [119.2, -117.8, 1199.3],
+                "lies": {
+                  "below": ["left fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [116.7, -130.1, 1192.9],
+                "lies": {
+                  "below": ["left fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [111.7, -141.7, 1186.7],
+                "lies": {
+                  "below": ["left fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [105.9, -152.7, 1180.7],
+                "lies": {
+                  "below": ["left fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [100.3, -163.5, 1176.6],
+                "lies": {
+                  "below": ["left fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [94.2, -174.1, 1173.6],
+                "lies": {
+                  "below": ["left fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [86.6, -183.8, 1171.8],
+                "lies": {
+                  "below": ["left fifth rib"]
+                }
+              },
+              {
+                "is": "round under the fifth rib, in its groove",
+                "at": [78.2, -192.8, 1171.3],
+                "lies": {
+                  "below": ["left fifth rib"]
+                }
+              },
+              {
+                "is": "on under the fifth costal cartilage",
+                "at": [67.2, -198.6, 1170.1],
+                "lies": {
+                  "below": ["left fifth costal cartilage"]
+                }
+              },
+              {
+                "is": "on under the fifth costal cartilage",
+                "at": [54.8, -201.2, 1172.8],
+                "lies": {
+                  "below": ["left fifth costal cartilage"]
+                }
+              },
+              {
+                "is": "on under the fifth costal cartilage",
+                "at": [42.5, -202.1, 1178.7],
+                "lies": {
+                  "below": ["left fifth costal cartilage"]
+                }
+              }
+            ],
+            "width": 3,
+            "end": 2
+          },
+          {
+            "through": [
+              {
+                "is": "off the cord, the T6 root",
+                "at": [2.3, -31.5, 1255]
+              },
+              {
+                "is": "out of the foramen under the sixth thoracic vertebra",
+                "at": [12.3, -27.9, 1243]
+              },
+              {
+                "is": "out of it, in front of the transverse process",
+                "at": [22.3, -27.9, 1243]
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [45.3, -19, 1241.3],
+                "lies": {
+                  "below": ["left sixth rib"]
+                }
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [64.7, -8.6, 1230.2],
+                "lies": {
+                  "below": ["left sixth rib"]
+                }
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [78.3, -10.9, 1225.7],
+                "lies": {
+                  "below": ["left sixth rib"]
+                }
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [89, -17.8, 1221.7],
+                "lies": {
+                  "below": ["left sixth rib"]
+                }
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [98.4, -26.6, 1216.2],
+                "lies": {
+                  "below": ["left sixth rib"]
+                }
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [107.3, -36.2, 1210.4],
+                "lies": {
+                  "below": ["left sixth rib"]
+                }
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [115.1, -47, 1204.2],
+                "lies": {
+                  "below": ["left sixth rib"]
+                }
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [120.8, -59.1, 1196.9],
+                "lies": {
+                  "below": ["left sixth rib"]
+                }
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [123.6, -72.2, 1189.3],
+                "lies": {
+                  "below": ["left sixth rib"]
+                }
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [126.8, -85.2, 1181],
+                "lies": {
+                  "below": ["left sixth rib"]
+                }
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [128.4, -98.6, 1172.7],
+                "lies": {
+                  "below": ["left sixth rib"]
+                }
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [127.7, -112.1, 1165.9],
+                "lies": {
+                  "below": ["left sixth rib"]
+                }
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [125.9, -125.5, 1159.2],
+                "lies": {
+                  "below": ["left sixth rib"]
+                }
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [121.6, -138.3, 1153.7],
+                "lies": {
+                  "below": ["left sixth rib"]
+                }
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [116, -150.5, 1149.2],
+                "lies": {
+                  "below": ["left sixth rib"]
+                }
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [109.7, -162.3, 1144.3],
+                "lies": {
+                  "below": ["left sixth rib"]
+                }
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [101.5, -172.8, 1139.9],
+                "lies": {
+                  "below": ["left sixth rib"]
+                }
+              },
+              {
+                "is": "round under the sixth rib, in its groove",
+                "at": [92.1, -182.1, 1136.9],
+                "lies": {
+                  "below": ["left sixth rib"]
+                }
+              },
+              {
+                "is": "on under the sixth costal cartilage",
+                "at": [83.3, -191.8, 1135.7],
+                "lies": {
+                  "below": ["left sixth costal cartilage"]
+                }
+              },
+              {
+                "is": "on under the sixth costal cartilage",
+                "at": [71.5, -197.9, 1136.9],
+                "lies": {
+                  "below": ["left sixth costal cartilage"]
+                }
+              },
+              {
+                "is": "on under the sixth costal cartilage",
+                "at": [59.5, -202.8, 1139.8],
+                "lies": {
+                  "below": ["left sixth costal cartilage"]
+                }
+              },
+              {
+                "is": "on under the sixth costal cartilage",
+                "at": [46.8, -205.2, 1146.8],
+                "lies": {
+                  "below": ["left sixth costal cartilage"]
+                }
+              }
+            ],
+            "width": 3,
+            "end": 2
+          },
+          {
+            "through": [
+              {
+                "is": "off the cord, the T7 root",
+                "at": [2.3, -29.8, 1222]
+              },
+              {
+                "is": "out of the foramen under the seventh thoracic vertebra",
+                "at": [12.3, -29.8, 1210]
+              },
+              {
+                "is": "out of it, in front of the transverse process",
+                "at": [22.3, -29.8, 1210]
+              },
+              {
+                "is": "round under the seventh rib, in its groove",
+                "at": [42.3, -18, 1212.2],
+                "lies": {
+                  "below": ["left seventh rib"]
+                }
+              },
+              {
+                "is": "round under the seventh rib, in its groove",
+                "at": [56.4, -13.9, 1203.4],
+                "lies": {
+                  "below": ["left seventh rib"]
+                }
+              },
+              {
+                "is": "round under the seventh rib, in its groove",
+                "at": [74.5, -8.9, 1193.9],
+                "lies": {
+                  "below": ["left seventh rib"]
+                }
+              },
+              {
+                "is": "round under the seventh rib, in its groove",
+                "at": [87.6, -12.9, 1188.1],
+                "lies": {
+                  "below": ["left seventh rib"]
+                }
+              },
+              {
+                "is": "round under the seventh rib, in its groove",
+                "at": [98.1, -20.6, 1180.6],
+                "lies": {
+                  "below": ["left seventh rib"]
+                }
+              },
+              {
+                "is": "round under the seventh rib, in its groove",
+                "at": [105.9, -30.8, 1174.2],
+                "lies": {
+                  "below": ["left seventh rib"]
+                }
+              },
+              {
+                "is": "round under the seventh rib, in its groove",
+                "at": [111.8, -42.3, 1167.9],
+                "lies": {
+                  "below": ["left seventh rib"]
+                }
+              },
+              {
+                "is": "round under the seventh rib, in its groove",
+                "at": [116, -54.4, 1161.3],
+                "lies": {
+                  "below": ["left seventh rib"]
+                }
+              },
+              {
+                "is": "round under the seventh rib, in its groove",
+                "at": [120.1, -66.7, 1154.9],
+                "lies": {
+                  "below": ["left seventh rib"]
+                }
+              },
+              {
+                "is": "round under the seventh rib, in its groove",
+                "at": [123.6, -79.3, 1148.4],
+                "lies": {
+                  "below": ["left seventh rib"]
+                }
+              },
+              {
+                "is": "round under the seventh rib, in its groove",
+                "at": [127.7, -92.4, 1141.8],
+                "lies": {
+                  "below": ["left seventh rib"]
+                }
+              },
+              {
+                "is": "round under the seventh rib, in its groove",
+                "at": [129, -106, 1133.9],
+                "lies": {
+                  "below": ["left seventh rib"]
+                }
+              },
+              {
+                "is": "round under the seventh rib, in its groove",
+                "at": [128.2, -119.7, 1126.6],
+                "lies": {
+                  "below": ["left seventh rib"]
+                }
+              },
+              {
+                "is": "round under the seventh rib, in its groove",
+                "at": [124.8, -133.1, 1119.9],
+                "lies": {
+                  "below": ["left seventh rib"]
+                }
+              },
+              {
+                "is": "round under the seventh rib, in its groove",
+                "at": [120.5, -146.3, 1113.8],
+                "lies": {
+                  "below": ["left seventh rib"]
+                }
+              },
+              {
+                "is": "round under the seventh rib, in its groove",
+                "at": [113.8, -158.5, 1108.3],
+                "lies": {
+                  "below": ["left seventh rib"]
+                }
+              },
+              {
+                "is": "round under the seventh rib, in its groove",
+                "at": [104.3, -168.6, 1103.1],
+                "lies": {
+                  "below": ["left seventh rib"]
+                }
+              },
+              {
+                "is": "on under the seventh costal cartilage",
+                "at": [97, -180.3, 1101.4],
+                "lies": {
+                  "below": ["left seventh costal cartilage"]
+                }
+              },
+              {
+                "is": "on under the seventh costal cartilage",
+                "at": [86.8, -189.5, 1100.9],
+                "lies": {
+                  "below": ["left seventh costal cartilage"]
+                }
+              },
+              {
+                "is": "on under the seventh costal cartilage",
+                "at": [74.3, -195.5, 1102.1],
+                "lies": {
+                  "below": ["left seventh costal cartilage"]
+                }
+              },
+              {
+                "is": "on under the seventh costal cartilage",
+                "at": [61.8, -200.6, 1104.9],
+                "lies": {
+                  "below": ["left seventh costal cartilage"]
+                }
+              },
+              {
+                "is": "on under the seventh costal cartilage",
+                "at": [48.6, -203, 1111.8],
+                "lies": {
+                  "below": ["left seventh costal cartilage"]
+                }
+              }
+            ],
+            "width": 3,
+            "end": 2
+          },
+          {
+            "through": [
+              {
+                "is": "off the cord, the T8 root",
+                "at": [2.3, -32, 1193.3]
+              },
+              {
+                "is": "out of the foramen under the eighth thoracic vertebra",
+                "at": [12.3, -35.6, 1181.3]
+              },
+              {
+                "is": "out of it, in front of the transverse process",
+                "at": [22.3, -35.6, 1183.8]
+              },
+              {
+                "is": "round under the eighth rib, in its groove",
+                "at": [48.9, -15.3, 1175.7],
+                "lies": {
+                  "below": ["left eighth rib"]
+                }
+              },
+              {
+                "is": "round under the eighth rib, in its groove",
+                "at": [65.9, -9.7, 1163.2],
+                "lies": {
+                  "below": ["left eighth rib"]
+                }
+              },
+              {
+                "is": "round under the eighth rib, in its groove",
+                "at": [78.1, -12.7, 1157.4],
+                "lies": {
+                  "below": ["left eighth rib"]
+                }
+              },
+              {
+                "is": "round under the eighth rib, in its groove",
+                "at": [88.7, -18.7, 1150.4],
+                "lies": {
+                  "below": ["left eighth rib"]
+                }
+              },
+              {
+                "is": "round under the eighth rib, in its groove",
+                "at": [96.4, -27.6, 1144.5],
+                "lies": {
+                  "below": ["left eighth rib"]
+                }
+              },
+              {
+                "is": "round under the eighth rib, in its groove",
+                "at": [102.5, -37.7, 1138.1],
+                "lies": {
+                  "below": ["left eighth rib"]
+                }
+              },
+              {
+                "is": "round under the eighth rib, in its groove",
+                "at": [108.6, -48.1, 1132.1],
+                "lies": {
+                  "below": ["left eighth rib"]
+                }
+              },
+              {
+                "is": "round under the eighth rib, in its groove",
+                "at": [113.1, -59.4, 1125.3],
+                "lies": {
+                  "below": ["left eighth rib"]
+                }
+              },
+              {
+                "is": "round under the eighth rib, in its groove",
+                "at": [117.4, -71.2, 1117.1],
+                "lies": {
+                  "below": ["left eighth rib"]
+                }
+              },
+              {
+                "is": "round under the eighth rib, in its groove",
+                "at": [122.8, -83.6, 1109.1],
+                "lies": {
+                  "below": ["left eighth rib"]
+                }
+              },
+              {
+                "is": "round under the eighth rib, in its groove",
+                "at": [125.9, -96.9, 1102],
+                "lies": {
+                  "below": ["left eighth rib"]
+                }
+              },
+              {
+                "is": "round under the eighth rib, in its groove",
+                "at": [126.6, -110.7, 1094.6],
+                "lies": {
+                  "below": ["left eighth rib"]
+                }
+              },
+              {
+                "is": "round under the eighth rib, in its groove",
+                "at": [125.4, -124.6, 1087],
+                "lies": {
+                  "below": ["left eighth rib"]
+                }
+              },
+              {
+                "is": "round under the eighth rib, in its groove",
+                "at": [122.4, -138.4, 1079.1],
+                "lies": {
+                  "below": ["left eighth rib"]
+                }
+              }
+            ],
+            "width": 3,
+            "end": 2
+          },
+          {
+            "through": [
+              {
+                "is": "off the cord, the T9 root",
+                "at": [2.3, -36.2, 1164.5]
+              },
+              {
+                "is": "out of the foramen under the ninth thoracic vertebra",
+                "at": [12.3, -43.9, 1152.5]
+              },
+              {
+                "is": "out of it, in front of the transverse process",
+                "at": [22.3, -43.9, 1160.5]
+              },
+              {
+                "is": "round under the ninth rib, in its groove",
+                "at": [48.3, -17.2, 1144.2],
+                "lies": {
+                  "below": ["left ninth rib"]
+                }
+              },
+              {
+                "is": "round under the ninth rib, in its groove",
+                "at": [62.9, -14.4, 1130.3],
+                "lies": {
+                  "below": ["left ninth rib"]
+                }
+              },
+              {
+                "is": "round under the ninth rib, in its groove",
+                "at": [76, -15.9, 1122.5],
+                "lies": {
+                  "below": ["left ninth rib"]
+                }
+              },
+              {
+                "is": "round under the ninth rib, in its groove",
+                "at": [86.3, -21.4, 1116.6],
+                "lies": {
+                  "below": ["left ninth rib"]
+                }
+              },
+              {
+                "is": "round under the ninth rib, in its groove",
+                "at": [94.7, -29.1, 1109.8],
+                "lies": {
+                  "below": ["left ninth rib"]
+                }
+              },
+              {
+                "is": "round under the ninth rib, in its groove",
+                "at": [103.5, -37.7, 1102.8],
+                "lies": {
+                  "below": ["left ninth rib"]
+                }
+              },
+              {
+                "is": "round under the ninth rib, in its groove",
+                "at": [109.8, -48.1, 1095.1],
+                "lies": {
+                  "below": ["left ninth rib"]
+                }
+              },
+              {
+                "is": "round under the ninth rib, in its groove",
+                "at": [115.1, -59.4, 1087],
+                "lies": {
+                  "below": ["left ninth rib"]
+                }
+              },
+              {
+                "is": "round under the ninth rib, in its groove",
+                "at": [119.6, -71.6, 1078.1],
+                "lies": {
+                  "below": ["left ninth rib"]
+                }
+              },
+              {
+                "is": "round under the ninth rib, in its groove",
+                "at": [121.3, -84.4, 1070.3],
+                "lies": {
+                  "below": ["left ninth rib"]
+                }
+              },
+              {
+                "is": "round under the ninth rib, in its groove",
+                "at": [122, -97.6, 1061.9],
+                "lies": {
+                  "below": ["left ninth rib"]
+                }
+              },
+              {
+                "is": "round under the ninth rib, in its groove",
+                "at": [120.4, -110.9, 1054.7],
+                "lies": {
+                  "below": ["left ninth rib"]
+                }
+              },
+              {
+                "is": "round under the ninth rib, in its groove",
+                "at": [116.1, -123.6, 1049.4],
+                "lies": {
+                  "below": ["left ninth rib"]
+                }
+              }
+            ],
+            "width": 3,
+            "end": 2
+          },
+          {
+            "through": [
+              {
+                "is": "off the cord, the T10 root",
+                "at": [2.3, -41.7, 1135.5]
+              },
+              {
+                "is": "out of the foramen under the tenth thoracic vertebra",
+                "at": [12.3, -51.2, 1123.5]
+              },
+              {
+                "is": "out of it, in front of the transverse process",
+                "at": [22.3, -51.2, 1123.5]
+              },
+              {
+                "is": "round under the tenth rib, in its groove",
+                "at": [52.5, -16.7, 1106.4],
+                "lies": {
+                  "below": ["left tenth rib"]
+                }
+              },
+              {
+                "is": "round under the tenth rib, in its groove",
+                "at": [63.4, -18, 1097.4],
+                "lies": {
+                  "below": ["left tenth rib"]
+                }
+              },
+              {
+                "is": "round under the tenth rib, in its groove",
+                "at": [74.1, -21.4, 1089.1],
+                "lies": {
+                  "below": ["left tenth rib"]
+                }
+              },
+              {
+                "is": "round under the tenth rib, in its groove",
+                "at": [83, -27.3, 1080],
+                "lies": {
+                  "below": ["left tenth rib"]
+                }
+              },
+              {
+                "is": "round under the tenth rib, in its groove",
+                "at": [91.1, -34.7, 1071.7],
+                "lies": {
+                  "below": ["left tenth rib"]
+                }
+              },
+              {
+                "is": "round under the tenth rib, in its groove",
+                "at": [98.2, -43.5, 1063.4],
+                "lies": {
+                  "below": ["left tenth rib"]
+                }
+              },
+              {
+                "is": "round under the tenth rib, in its groove",
+                "at": [105.6, -53.4, 1054.9],
+                "lies": {
+                  "below": ["left tenth rib"]
+                }
+              },
+              {
+                "is": "round under the tenth rib, in its groove",
+                "at": [111.6, -64.5, 1048],
+                "lies": {
+                  "below": ["left tenth rib"]
+                }
+              },
+              {
+                "is": "round under the tenth rib, in its groove",
+                "at": [115.2, -76.7, 1039.9],
+                "lies": {
+                  "below": ["left tenth rib"]
+                }
+              },
+              {
+                "is": "round under the tenth rib, in its groove",
+                "at": [115.1, -89.1, 1032.5],
+                "lies": {
+                  "below": ["left tenth rib"]
+                }
+              },
+              {
+                "is": "round under the tenth rib, in its groove",
+                "at": [113.8, -101.7, 1025],
+                "lies": {
+                  "below": ["left tenth rib"]
+                }
+              }
+            ],
+            "width": 3,
+            "end": 2
+          },
+          {
+            "through": [
+              {
+                "is": "off the cord, the T11 root",
+                "at": [2.3, -49.1, 1107.5]
+              },
+              {
+                "is": "in the canal, the T11 root",
+                "at": [7.3, -55.6, 1097.5]
+              },
+              {
+                "is": "out of the foramen under the eleventh thoracic vertebra",
+                "at": [12.3, -62, 1095.5]
+              },
+              {
+                "is": "out of it, in front of the transverse process",
+                "at": [22.3, -62, 1095.5]
+              },
+              {
+                "is": "round under the eleventh rib, in its groove",
+                "at": [33.6, -26.1, 1093.4],
+                "lies": {
+                  "below": ["left eleventh rib"]
+                }
+              },
+              {
+                "is": "round under the eleventh rib, in its groove",
+                "at": [47.3, -22.1, 1080.5],
+                "lies": {
+                  "below": ["left eleventh rib"]
+                }
+              },
+              {
+                "is": "round under the eleventh rib, in its groove",
+                "at": [58.5, -22.9, 1071.8],
+                "lies": {
+                  "below": ["left eleventh rib"]
+                }
+              },
+              {
+                "is": "round under the eleventh rib, in its groove",
+                "at": [67.5, -26.6, 1060.1],
+                "lies": {
+                  "below": ["left eleventh rib"]
+                }
+              },
+              {
+                "is": "round under the eleventh rib, in its groove",
+                "at": [76, -32.1, 1050.2],
+                "lies": {
+                  "below": ["left eleventh rib"]
+                }
+              },
+              {
+                "is": "round under the eleventh rib, in its groove",
+                "at": [82.8, -39.2, 1042.6],
+                "lies": {
+                  "below": ["left eleventh rib"]
+                }
+              },
+              {
+                "is": "round under the eleventh rib, in its groove",
+                "at": [89.3, -47.5, 1034.7],
+                "lies": {
+                  "below": ["left eleventh rib"]
+                }
+              },
+              {
+                "is": "round under the eleventh rib, in its groove",
+                "at": [95.5, -57, 1025.7],
+                "lies": {
+                  "below": ["left eleventh rib"]
+                }
+              },
+              {
+                "is": "round under the eleventh rib, in its groove",
+                "at": [100.7, -67.6, 1017.6],
+                "lies": {
+                  "below": ["left eleventh rib"]
+                }
+              },
+              {
+                "is": "round under the eleventh rib, in its groove",
+                "at": [103, -79, 1010.6],
+                "lies": {
+                  "below": ["left eleventh rib"]
+                }
+              },
+              {
+                "is": "round under the eleventh rib, in its groove",
+                "at": [101.5, -90.2, 1006.1],
+                "lies": {
+                  "below": ["left eleventh rib"]
+                }
+              }
+            ],
+            "width": 3,
+            "end": 2
+          },
+          {
+            "through": [
+              {
+                "is": "off the cord, the T12 root",
+                "at": [2.3, -59.8, 1074.2]
+              },
+              {
+                "is": "out of the foramen under the twelfth thoracic vertebra",
+                "at": [12.3, -67.2, 1062.2]
+              },
+              {
+                "is": "out of it, in front of the transverse process",
+                "at": [22.3, -67.2, 1062.2]
+              },
+              {
+                "is": "round under the twelfth rib, in its groove",
+                "at": [53.2, -29.5, 1046.5],
+                "lies": {
+                  "below": ["left twelfth rib"]
+                }
+              },
+              {
+                "is": "round under the twelfth rib, in its groove",
+                "at": [64.1, -33.3, 1032.1],
+                "lies": {
+                  "below": ["left twelfth rib"]
+                }
+              },
+              {
+                "is": "round under the twelfth rib, in its groove",
+                "at": [70.1, -39.6, 1023.3],
+                "lies": {
+                  "below": ["left twelfth rib"]
+                }
+              },
+              {
+                "is": "round under the twelfth rib, in its groove",
+                "at": [75.7, -47, 1015.6],
+                "lies": {
+                  "below": ["left twelfth rib"]
+                }
+              },
+              {
+                "is": "round under the twelfth rib, in its groove",
+                "at": [79.4, -55.5, 1009.9],
+                "lies": {
+                  "below": ["left twelfth rib"]
+                }
+              }
+            ],
+            "width": 3,
+            "end": 2
+          }
+        ]
+      }
+    },
+    {
       "key": "body",
       "name": "Body",
       "system": "context",
@@ -3927,7 +7019,7 @@
     }
   ],
   "lacks": [
-    "the nerves between the ribs, and the smaller branches",
+    "the smaller branches, and those of the nerves between the ribs (intercostal_nerves draws where they run)",
     "where the first lumbar nerve goes on to the groin, and the last sacral nerves in the pelvis",
     "the nerves of the skin",
     "the median and ulnar nerves' branches in the hand (arm_nerves draws them)",

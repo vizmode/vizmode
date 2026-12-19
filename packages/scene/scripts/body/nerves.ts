@@ -19,7 +19,7 @@
 import type { FigureSpec, PartSpec } from "../anatomy.ts";
 import type { Side } from "../bodyparts3d.ts";
 import { fmaByLabel } from "../bodyparts3d.ts";
-import type { Course, CourseRun } from "../course.ts";
+import type { Course, CourseRun, Landmark } from "../course.ts";
 import { joined, mirrored } from "../course.ts";
 import { canalOf } from "../skeleton.ts";
 import type { Context, Figure, System } from "./common.ts";
@@ -27,6 +27,7 @@ import { MIDLINE, partOf, structuresUnder } from "./common.ts";
 import * as Arm from "./courses-arm.ts";
 import * as Head from "./courses-head.ts";
 import * as Leg from "./courses-leg.ts";
+import * as Ribs from "./courses-ribs.ts";
 import * as Trunk from "./courses-trunk.ts";
 import { Body, bones, mark, wrongIn } from "./landmarks.ts";
 
@@ -121,8 +122,12 @@ function arms(body: Body): Laying {
   };
 }
 
-/** One side's nerves of the spine and the trunk, by their keys' ends. */
-function trunkSide(body: Body): Laying {
+/**
+ * One side's nerves of the spine and the trunk, by their keys' ends;
+ * `t1` is where that side's T1 root comes out, as the brachial plexus
+ * is drawn.
+ */
+function trunkSide(body: Body, t1: Landmark): Laying {
   return {
     ...Object.fromEntries(
       ([1, 2, 3, 4, 5, 6] as const).map((n) => [
@@ -134,6 +139,12 @@ function trunkSide(body: Body): Laying {
     sacral_roots: Trunk.sacralRoots(body),
     vagus_nerve: Trunk.vagus(body),
     phrenic_nerve: Trunk.phrenic(body),
+    intercostal_nerves: Ribs.fromCord(
+      body,
+      Trunk.cord(body),
+      Ribs.intercostals(body),
+      t1,
+    ),
   };
 }
 
@@ -176,12 +187,26 @@ export function layAll(ctx: Context): {
   const body = { right: new Body(ctx, "right"), left: new Body(ctx, "left") };
   const limb = { ...legs(body.right), ...arms(body.right) };
   const leftLeg = legs(body.left);
+  // The left arm's nerves are drawn as the right's mirror (nervous_system).
+  const t1: Course = {
+    after: [],
+    runs: [
+      {
+        through: [Arm.plexus(body.right)["t1_root"]!.runs[0]!.through[0]!],
+        width: 1,
+      },
+    ],
+  };
+  const t1Of = {
+    right: t1.runs[0]!.through[0]!,
+    left: mirrored(t1, MIDLINE).runs[0]!.through[0]!,
+  };
   const sides = (["right", "left"] as const).map(
     (side) =>
       [
         side,
         Object.fromEntries(
-          Object.entries(trunkSide(body[side])).map(([k, c]) => [
+          Object.entries(trunkSide(body[side], t1Of[side])).map(([k, c]) => [
             `${side}_${k}`,
             c,
           ]),
@@ -295,6 +320,14 @@ const NAMES: Readonly<Record<string, readonly [string, string?]>> = {
   left_vagus_nerve: ["Left vagus nerve", "Left vagus nerve"],
   right_phrenic_nerve: ["Right phrenic nerve", "Right phrenic nerve"],
   left_phrenic_nerve: ["Left phrenic nerve", "Left phrenic nerve"],
+  right_intercostal_nerves: [
+    "Intercostal nerves, and the subcostal under the last rib",
+    "Intercostal nerve",
+  ],
+  left_intercostal_nerves: [
+    "Intercostal nerves, and the subcostal under the last rib",
+    "Intercostal nerve",
+  ],
   spinal_cord: ["Spinal cord", "Spinal cord"],
   olfactory_nerve: ["Olfactory nerve (I), for smell", "Olfactory nerve"],
   oculomotor_nerve: [
@@ -716,6 +749,16 @@ async function figuresOf(ctx: Context): Promise<Figure[]> {
           "superficial_fibular_nerve",
         ]),
         {
+          ...nerve("right_intercostal_nerves"),
+          key: "intercostal_nerves",
+          course: {
+            after: nerve("right_intercostal_nerves").course!.after,
+            runs: (["right", "left"] as const).flatMap(
+              (s) => nerve.laid[`${s}_intercostal_nerves`]!.runs,
+            ),
+          },
+        },
+        {
           key: "body",
           name: "Body",
           system: "context",
@@ -725,7 +768,7 @@ async function figuresOf(ctx: Context): Promise<Figure[]> {
         },
       ],
       lacks: [
-        "the nerves between the ribs, and the smaller branches",
+        "the smaller branches, and those of the nerves between the ribs (intercostal_nerves draws where they run)",
         "where the first lumbar nerve goes on to the groin, and the last sacral nerves in the pelvis",
         "the nerves of the skin",
         "the median and ulnar nerves' branches in the hand (arm_nerves draws them)",
@@ -1050,6 +1093,79 @@ async function figuresOf(ctx: Context): Promise<Figure[]> {
         "the collarbone, taken away, which the plexus passes under",
         "the pectoral muscles",
         "the plexus's smaller branches",
+      ],
+    },
+    intercostal_nerves: {
+      title:
+        "The nerves between the ribs, seen from inside the chest's right half: each round under its rib, below its artery",
+      view: "left",
+      // The spine and the breastbone halved down the middle, so the
+      // nerves show from their foramina on.
+      cut: {
+        parts: ["thoracic_vertebrae", "sternum"],
+        at: 0,
+        plane: MIDLINE,
+      },
+      height: 1400,
+      regions: regions("thorax", "back"),
+      systems: ["nervous"],
+      parts: [
+        {
+          ...nerve("right_intercostal_nerves"),
+          key: "intercostal_nerves",
+          course: Ribs.fromForamen(nerve("right_intercostal_nerves").course!),
+        },
+        {
+          ...of(
+            "intercostal_arteries",
+            "Intercostal arteries",
+            "oxygenated",
+            [1, 2]
+              .map(
+                (n) => `right ${Ribs.RIB[n - 1]} posterior intercostal artery`,
+              )
+              .concat("right subcostal artery"),
+          ),
+          elements: [
+            ...[1, 2].flatMap((n) =>
+              structuresUnder(ctx, [
+                `right ${Ribs.RIB[n - 1]} posterior intercostal artery`,
+              ]).flatMap((s) => s.els),
+            ),
+            "FJ1961",
+            ...structuresUnder(ctx, ["right subcostal artery"]).flatMap(
+              (s) => s.els,
+            ),
+          ],
+        },
+        of(
+          "ribs",
+          "Ribs",
+          "bone",
+          Ribs.RIB.map((r) => `right ${r} rib`),
+        ),
+        partOf(
+          "costal_cartilages",
+          "Costal cartilages",
+          "cartilage",
+          structuresUnder(ctx, ["costal cartilage"]).filter(
+            (s) => s.lies === "right",
+          ),
+        ),
+        of("sternum", "Breastbone (sternum)", "bone", ["sternum"]),
+        of(
+          "thoracic_vertebrae",
+          "Thoracic vertebrae",
+          "bone",
+          Ribs.RIB.map((r) => `${r} thoracic vertebra`),
+        ),
+      ],
+      lacks: [
+        "the muscles between the ribs, taken away, and the lung and its lining inside",
+        "the veins that run above the arteries",
+        "the nerves' branches to the skin, at the side and the front",
+        "where the lower nerves go on, past the ribs, into the wall of the belly",
+        "the left side's, which are the right's, mirrored",
       ],
     },
     phrenic_nerves: {
