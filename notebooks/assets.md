@@ -3610,19 +3610,19 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 106 | 603 |
-| found, but not first | 31 | 35 |
+| found first, with every part and motion | 106 | 604 |
+| found, but not first | 31 | 34 |
 | drawn, but not found | 23 | 14 |
 | drawn, but without a part or a motion asked of it | 67 | 16 |
 | not drawn | 454 | 13 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 603.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 604.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
-| what the library answers | before | after, at the ninth reading |
+| what the library answers | before | after, at the tenth reading |
 | --- | ---: | ---: |
 | found first, with every part and motion | 13 | 33 |
 | found, but not first | 6 | 8 |
@@ -5919,3 +5919,17 @@ Neither word is the name of any drawing. Only two open questions have "response"
 - The anatomy's counts, 230 open and 28 blind, and the blind set's, 33/8/6/7/6 at its ninth reading, are as they were.
 - `catalog.test.ts`'s cells are the cells alone.
 - `guide-pages.test.ts` holds that a response and medicine have counts and no mood.
+
+**The immune response, photosynthesis and cell respiration** were filed as cells too (#240, the same day).
+
+- An immune response is a response, as the allergy and the fever are. Its name is now "one of those": "immune" says whose response it is, and its other names count as saying whose too, unless one is asked whole.
+- So "why is the second dose stronger", which it had answered by one word of "booster dose", went to the atlas and axis, by "second". A second dose is a booster, which the vaccine draws. The question names the vaccine too, as the vaccine's other questions of boosters do, and the vaccine is filed under "booster dose", the name of the Wikipedia article it cites for the booster. It finds the vaccine first.
+- Photosynthesis and cell respiration are processes. Each is something a cell does, so the question was whether "cell" as their kind served questions about cells. Filed as processes, they were measured against the same questions:
+  - Of the questions about cells, none moved from first.
+  - "How does oxygen get into cells" is now found first. Respiration had come first for it only by its kind's word.
+  - The other cell questions they answered they had won with their own words, as "how do cells get energy from food" and "what does a chloroplast do" still do.
+  - Neither "process" nor "response" is any drawing's name. No open question says "process".
+- Of 681 species questions, 604 are found first, from 603, and 34 found but not first.
+- The anatomy's counts, 230 and 28, and the blind set's, 33/8/6/7/6 at its tenth reading, are as they were.
+- The three were released as cells, and a version is never remade. Each plan keeps the kind its versions were filed under before (`FORMER_KINDS` in `species.ts`), so a version a story pinned still draws. `species.test.ts` draws each kept version, which caught the break.
+- `catalog.test.ts`'s cells no longer list the three, and "mitochondria" still finds cell respiration first and "chloroplasts" photosynthesis.

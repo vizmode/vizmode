@@ -46,8 +46,9 @@ export const SPECIES_KIND = "species";
  * taken as a name ("an amoeba is a cell"), and a kind is a sort, never the
  * drawing's own name, so these are filed under what each is: a clot, a
  * cell taking up sugar at insulin's signal, an allergy and a fever are the
- * body's responses, to a cut, to insulin, to an allergen, to germs; a
- * vaccination and an antibiotic are medicine.
+ * body's responses, to a cut, to insulin, to an allergen, to germs, as
+ * an immune response is; a vaccination and an antibiotic are medicine;
+ * photosynthesis and cell respiration are processes, though a cell's.
  */
 const PLAN_KINDS: Readonly<Record<string, string>> = {
   Cell: "cell",
@@ -61,7 +62,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Telomere: "cell",
   OpenChromatin: "cell",
   Antibody: "cell",
-  ImmuneResponse: "cell",
+  ImmuneResponse: "response",
   KillerTCell: "cell",
   Plasmodium: "cell",
   Enzyme: "cell",
@@ -73,8 +74,8 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Allergy: "response",
   InsulinUptake: "response",
   Clot: "response",
-  Photosynthesis: "cell",
-  Respiration: "cell",
+  Photosynthesis: "process",
+  Respiration: "process",
   Virus: "virus",
   Feather: "feather",
   Gill: "gill",
@@ -88,6 +89,25 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
 /** The kind a plan's assets are filed under, which is also its word. */
 export function kindOf(plan: string): string {
   return Object.hasOwn(PLAN_KINDS, plan) ? PLAN_KINDS[plan]! : SPECIES_KIND;
+}
+
+/**
+ * The kinds a plan's assets were filed under before it was filed under
+ * what it is. A version is never remade, so one a story pinned under a
+ * former kind still draws, by the plan that drew it then.
+ */
+const FORMER_KINDS: Readonly<Record<string, readonly string[]>> = {
+  ImmuneResponse: ["cell"],
+  Photosynthesis: ["cell"],
+  Respiration: ["cell"],
+};
+
+/** Whether a plan draws an asset of a kind, its own or a former one. */
+function drawsKind(plan: string, kind: string): boolean {
+  return (
+    kind === kindOf(plan) ||
+    (Object.hasOwn(FORMER_KINDS, plan) && FORMER_KINDS[plan]!.includes(kind))
+  );
 }
 
 /** The prop a body plan's node names a species by. */
@@ -893,7 +913,7 @@ export function formOf(
   const plan = (asset.body as Partial<SpeciesBody> | undefined)?.plan;
   return asset.family === SPECIES_FAMILY &&
     typeof plan === "string" &&
-    asset.kind === kindOf(plan)
+    drawsKind(plan, asset.kind)
     ? { use: plan, prop: SPECIES_PROP }
     : undefined;
 }

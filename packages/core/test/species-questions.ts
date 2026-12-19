@@ -4243,9 +4243,9 @@ export const QUESTIONS: readonly Question[] = [
     "school",
     "immunity",
     "why is the second dose stronger",
-    "immune_response",
+    "immune_response vaccination",
     "memoryCells antibodies",
-    "respond",
+    "respond|vaccinate",
   ),
   // ----- How DNA is packed, written before any was drawn
   q(
