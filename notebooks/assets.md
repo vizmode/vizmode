@@ -3606,31 +3606,31 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 598 things a child (205), a school student (233), a biology student (112), a farmer (30) and a pet or plant owner (18) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 606 things a child (210), a school student (236), a biology student (112), a farmer (30) and a pet or plant owner (18) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 98 | 514 |
-| found, but not first | 27 | 35 |
-| drawn, but not found | 18 | 20 |
+| found first, with every part and motion | 98 | 521 |
+| found, but not first | 28 | 35 |
+| drawn, but not found | 23 | 21 |
 | drawn, but without a part or a motion asked of it | 67 | 16 |
-| not drawn | 388 | 13 |
+| not drawn | 390 | 13 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 514.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 521.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
-| what the library answers | before | after, first and second readings |
+| what the library answers | before | after, at the third reading |
 | --- | ---: | ---: |
-| found first, with every part and motion | 13 | 35 |
-| found, but not first | 6 | 6 |
+| found first, with every part and motion | 13 | 36 |
+| found, but not first | 6 | 5 |
 | drawn, but not found | 3 | 6 |
 | drawn, but without a part or a motion asked of it | 10 | 7 |
 | not drawn | 28 | 6 |
 
-That is 58% found first, against 85% of the open ones: a new question is answered a little more than half the time, as the anatomy's blind set says of the body (52%).
+That is 60% found first, against 86% of the open ones: a new question is answered a little more than half the time, as the anatomy's blind set says of the body (52%).
 
 Two things it can't claim. It was written when the five fish were drawn, though before they were measured with it or the search was run on it, and it doesn't say which of its questions are about them. And its writer had read the words each motion is searched by, so some of its verbs may be theirs.
 
@@ -5607,7 +5607,7 @@ Of the 598 questions, 22 asked for something that is drawn and did not find it. 
 | how does DNA make a protein; DNA like beads on a string; why does DNA wrap around proteins; millions of copies of one piece of DNA | DNA itself, or a virus, which has both DNA and proteins. The ribosome has no DNA, because it reads a copy of it, and the question has that wrong in the usual way |
 | how does food get into a cell; how does my body fight a cell with a virus inside | A whole cell, as "cell" asks for, the amoeba and the yeast. The amoeba is a fair answer to the first |
 | photolysis of water in photosystem II | The mitochondrion, which has a "complex II" and water |
-| what makes pond water green; tiny green thing swimming in a pond | Whatever is called green. Euglena is filed under no color and no pond |
+| what makes pond water green; tiny green thing swimming in a pond | Whatever is called green. Euglena is filed under no color. Since its habitat (below), it is under "pond", and the duckweed and the water lily come first for the first, pond plants of the "green plants" |
 | the largest land animal | The leopard slug, of the "land snails". No entry says how large a thing is beside others |
 | mosaic disease on tomato leaves | The tomato. The virus is named for tobacco, and says nothing of its hosts |
 | why shouldn't you drink sea water | A sponge, which lives in the sea. The blood cell that shrinks in salt water says "salt" and not "sea" |
@@ -5616,3 +5616,24 @@ Of the 598 questions, 22 asked for something that is drawn and did not find it. 
 | dark and light regions in the nucleus | Euglena, which turns to light. The two kinds of chromatin are not called dark and light |
 
 Most want a word an entry lacks. Those are for whoever next draws or revises the entry, from a source, and not for the search: filing the words of a question that failed under its answer would mend the question and measure nothing.
+
+## 2026-12-18: where plants and microbes live (#240)
+
+Habitats came only from the Animal Diversity Web, which has animals alone. So no plant, fungus or microbe was filed under any place: "plants that grow in ponds" found nothing that grows in one, and "what makes pond water green" no Euglena.
+
+**Asked first.** Eight questions were written before any of these had a habitat: plants of the desert, of ponds, of the rainforest and of bogs; "forests under the sea"; trees of a forest; mushrooms of the woods; and what lives in a drop of pond water. Asked of the catalog then, one was found first, one was found but not first, and six were not found.
+
+**The rule is an account's.** `scripts/habitats.ts` gives each species that has no account the keywords of the same glossary, from a source of its own species, which it names by its scientific name. A source of the genus, of another species or of all the kind is refused (`habitatKeywordsOf`), as an account of a wider rank is. The test holds every entry to its species' scientific name. The sources are a flora's entry (Go Botany, the New Zealand flora, Naturalis's orchid flora, Singapore's National Parks, E-Flora BC), the National Park Service's page on the saguaro, Wikipedia's article on the species, and for the water bear the paper it already cites (Poprawa et al. 2022, PLoS One): "Fine sand and pond sediments are natural habitats for freshwater tardigrades including _Hys._ _exemplaris_". So the water bear lives in ponds again, by a source of its own species. No fact here is from OpenStax.
+
+Nineteen species have one. Each has only what its source says in so many words: the saguaro the desert; the water lily and the duckweed lakes, ponds, rivers and streams; the kelps the sea; the orchid, the pitcher plant, the oak, the pine, the blueberry and three mushrooms the forest; the puffball grassland too, read as the glossary reads grassland, by region, for the North America and Europe its source names and not for the Africa it is only "reported from", where the glossary would make it a savanna; the pitcher plant the rainforest too; the haircap moss bogs; Euglena ponds and bogs; the amoeba fresh water, and the paramecium fresh water and the sea; and the Venus flytrap the bogs of a coast. Aloe vera, said to grow wild in "arid climates", has none: arid is not a desert. Nor has the turkey tail, which grows "on logs and stumps" and is said of no forest.
+
+**Three keywords of the glossary were added to what is read,** for the floras' words: "freshwater", "bog" and "swamp". Of the animals, only the blue crab and the harbor seal gained a word by them, "freshwater", from their own accounts. And the forest is asked for as "woods" too, so every species of a forest is filed under the word.
+
+**A species drawn as a cell** had no habitat in the index even with one, as only an entry of the kind "species" was given its words. Euglena, the amoeba and the paramecium are species drawn as cells, so the index now gives the words to any asset that has them.
+
+**Tried, and left out.** A word that only says which, in a kind's name, was made to count less among an entry's classes as well, so that the duckweed's "green plants" would not answer "pond water green". It moved no question, so it isn't kept.
+
+**Measured.** Of 606 questions, 521 are found first, from 514, and 21 drawn are not found. Seven of the eight are found first. "Forests under the sea" finds the sea lion: the kelps are of the sea, and a kelp forest is the name of where they grow, which no source gives them as a keyword. "What makes pond water green" finds the duckweed and the water lily first, pond plants both, and Euglena after them. No question that came first was lost.
+
+The blind set was read for this, its third reading: 36 found first, from 35, and 5 found but not first, from 6. The rest are as they were. Which question moved isn't read.
+

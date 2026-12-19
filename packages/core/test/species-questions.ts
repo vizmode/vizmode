@@ -2089,6 +2089,46 @@ export const QUESTIONS: readonly Question[] = [
     "*vertebrate *invertebrate",
   ),
   q("school", "ecology", "animals that hibernate", "*hibernation"),
+  // Where plants, fungi and microbes live, written before any had a
+  // habitat (notebooks/assets.md, "Where plants and microbes live").
+  q("child", "ecology", "plants that live in the desert", "saguaro aloe_vera"),
+  q(
+    "school",
+    "ecology",
+    "plants that grow in ponds",
+    "white_water_lily common_duckweed",
+  ),
+  q(
+    "child",
+    "ecology",
+    "what grows in the rainforest",
+    "moth_orchid raffles_pitcher_plant",
+  ),
+  q("child", "ecology", "forests under the sea", "giant_kelp bull_kelp"),
+  q(
+    "school",
+    "ecology",
+    "trees that grow in a forest",
+    "english_oak scots_pine",
+  ),
+  q(
+    "child",
+    "ecology",
+    "mushrooms that grow in the woods",
+    "fly_agaric penny_bun turkey_tail common_puffball",
+  ),
+  q(
+    "child",
+    "ecology",
+    "what lives in a drop of pond water",
+    "euglena_gracilis amoeba paramecium water_bear",
+  ),
+  q(
+    "school",
+    "ecology",
+    "plants that grow in bogs",
+    "venus_flytrap common_haircap_moss highbush_blueberry",
+  ),
 
   // ----- Membranes, and what crosses them
   q(

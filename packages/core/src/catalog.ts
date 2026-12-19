@@ -311,12 +311,11 @@ function taxonWords(asset: Asset): string | undefined {
       }
     }
   }
-  if (asset.kind === "species") {
-    for (const i of WAYS[asset.name] ?? []) {
-      const w = WAY_WORDS[i]!;
-      if (!own.has(w)) {
-        words.add(w);
-      }
+  // A species drawn as a cell, as Euglena is, lives somewhere too.
+  for (const i of WAYS[asset.name] ?? []) {
+    const w = WAY_WORDS[i]!;
+    if (!own.has(w)) {
+      words.add(w);
     }
   }
   return words.size === 0 ? undefined : [...words].join(" ");
