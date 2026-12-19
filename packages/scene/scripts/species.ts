@@ -598,6 +598,8 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   Allergy: { mastCell: "the mast cell" },
   Vaccination: { illness: "the line above which the germ makes one ill" },
   HerdImmunity: { firstCase: "the one already ill" },
+  Antibiotic: {},
+  AntibioticResistance: {},
   Enzyme: {
     pocket: "the middle of its pocket",
   },
@@ -730,6 +732,8 @@ const VIEWS: Readonly<
   Plasmodium: ["section"],
   Photosynthesis: ["section"],
   Enzyme: ["side"],
+  AntibioticResistance: ["section"],
+  Antibiotic: ["section"],
   HerdImmunity: ["section"],
   Vaccination: ["section"],
   Allergy: ["section"],

@@ -290,7 +290,7 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "people",
     when: "a person with a pose and a mood, and speech and thought",
-    holds: "a person, their mood and their speech",
+    holds: "a person, their mood and speech",
     sections: ["PEOPLE", "SPEECH AND THOUGHT"],
     components: ["Person", "Bubble"],
   },
@@ -457,7 +457,7 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "membranes",
     when: "a cell's membrane up close, its two layers of lipids and the proteins in them, and what crosses: oxygen by diffusion, water by osmosis, ions through a channel, glucose on a carrier, and the sodium-potassium pump spending ATP; how oxygen gets from the air into the blood in a lung's alveolus, carbon dioxide out, and why blood turns red; an enzyme and its substrate, the fit, the cut, and what heat and an inhibitor do; how insulin lets sugar into a cell, its receptor and carriers, and what goes wrong in type 1 and type 2 diabetes",
-    holds: "membranes, gas exchange, enzymes, insulin",
+    holds: "membranes, gas exchange, enzymes",
     sections: ["MEMBRANES", "GAS EXCHANGE", "ENZYMES", "INSULIN"],
     components: ["Membrane", "GasExchange", "Enzyme", "InsulinUptake"],
   },
@@ -491,9 +491,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "immunity",
-    when: "an antibody and what it binds; how B cells make antibodies at a first meeting with a germ or a vaccine, and why the second response is faster and larger; a killer T cell finding an infected cell and killing it; what an allergy is, a first meeting that arms the mast cells and a second that sets them off; how a vaccine trains the body over months and years, and herd immunity, who a germ can reach in a crowd",
-    holds: "antibodies, vaccines, killer T cells, allergies",
-    sections: ["IMMUNITY"],
+    when: "an antibody and what it binds; how B cells make antibodies at a first meeting with a germ or a vaccine, and why the second response is faster and larger; a killer T cell finding an infected cell and killing it; what an allergy is, a first meeting that arms the mast cells and a second that sets them off; how a vaccine trains the body over months and years, and herd immunity, who a germ can reach in a crowd; why an antibiotic kills a bacterium and not a virus, and how a course leaves the bacteria that resist it",
+    holds: "defenses and medicines",
+    sections: ["IMMUNITY", "ANTIBIOTICS"],
     components: [
       "Antibody",
       "ImmuneResponse",
@@ -501,6 +501,8 @@ const FIGURE_PARTS: readonly Part[] = [
       "Allergy",
       "Vaccination",
       "HerdImmunity",
+      "Antibiotic",
+      "AntibioticResistance",
     ],
   },
   {
@@ -1606,6 +1608,8 @@ PITFALLS
       "Allergy",
       "Vaccination",
       "HerdImmunity",
+      "Antibiotic",
+      "AntibioticResistance",
       "Photosynthesis",
       "Respiration",
       "Virus",
@@ -2133,6 +2137,19 @@ HerdImmunity is a crowd, one person ill in the middle, each person meeting those
   {"animate": "s", "from": 0, "to": 5, "at": "first", "over": "line"}
 For a comparison, two nodes on one param, "vaccinated" 0.2 and 0.9. Say that it doesn't help the one already ill, who stays ill at every count, and that how large a share is enough depends on the germ, 1 - 1/R0 of the crowd where R0 is how many one person infects in a crowd with no immunity: about 92 to 95 in a hundred for measles. Who is vaccinated is one fixed order, not chosen; a real crowd mixes far more than neighbors do.
 Parts: "hd.firstCase", "hd.contacts", "hd.babies"; while they are there "hd.immune", "hd.susceptible", "hd.infected", "hd.passed", "hd.blocked". Anchors "firstCase", "babies".
+
+ANTIBIOTICS
+Antibiotic draws a rod-shaped bacterium, as Cell draws one, beside an adenovirus, one of the viruses of colds, as Virus draws it, their parts kept, and an antibiotic coming to both. "act" goes through it, at rest on whole numbers: 0 the two alone, the bacterium making proteins at its ribosomes; 1 the antibiotic comes; 2 it binds what it acts on, in the bacterium only; 3 the bacterium fails; 4 it bursts, or it makes nothing and can't grow. "drug" is "penicillin", the family amoxicillin is in, which stops the wall being built, so the wall gives way, the membrane bulges through its gaps and the cell bursts; or "tetracycline", which sits on the ribosomes, so no protein is made. The virus is the same at every count: it has no wall and no ribosomes of its own, and is copied inside a cell it infects, by that cell's ribosomes, which the drug doesn't bind. So an antibiotic does nothing for a cold, which is a virus.
+  {"add": {"id": "ab", "use": "Antibiotic", "props": {"asset": "antibiotic", "act": {"$": "a"}}}}
+  {"animate": "a", "from": 0, "to": 4, "at": "first", "over": "line"}
+For the two drugs side by side, two nodes on one param, "drug" "penicillin" and "tetracycline". Scale: the virus is drawn about ten times too large beside the bacterium, and the drug's molecules thousands of times too large. A penicillin kills a bacterium as it grows; a tetracycline only stops it, and the body's defenses clear it.
+Parts: "ab.bacterium", "ab.wall", "ab.outerMembrane", "ab.membrane", "ab.ribosomes", "ab.nucleoid", "ab.adenovirus", "ab.capsid"; while they are there "ab.drug" (from 1), "ab.proteins" (until the drug stops them), "ab.bulge" and "ab.spilled" (a penicillin's, toward 4).
+
+AntibioticResistance is an infection of rod-shaped bacteria, drawn small in the colors Cell gives one, under a course of an antibiotic, its doses as pills below: most easily killed, some hardier and darker, and two with a resistance gene, a red ring on a plasmid. "course" goes through it: 0 the infection; 1 the first days, the easily killed dead; 2 the course's last days, the hardier dead too, and only those with the gene left; 3 those left multiply, their offspring with the gene; 4 the same antibiotic again, which those with the gene live through, so it fails. "stopped": true stops the first course after its first days, pills left in the pack: the hardier are left alive and grow back with the rest, and the next course has them to kill too.
+  {"add": {"id": "rs", "use": "AntibioticResistance", "props": {"asset": "antibiotic_resistance", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 0, "to": 4, "at": "first", "over": "line"}
+Say what people get wrong as you go. It is the bacteria that become resistant, never the person: the gene is in them, passes to their offspring, and on a plasmid from one bacterium to another. An antibiotic does nothing for a cold, and one taken for a cold only gives the bacteria in the body a course to resist. Stopping a course early leaves the hardier alive to grow back; whether that breeds resistance is debated, and for many infections, once a person is better, there is little evidence it does, while some need a long course whatever. Say to take a course as it was prescribed. Here the two with the gene live through any course; in a body its defenses often clear the few left, and it is where they don't that they multiply.
+Parts: "rs.course"; while they are there "rs.susceptible", "rs.hardier", "rs.resistant", "rs.resistanceGenes", "rs.dead", "rs.drug", and "rs.nextCourse" (from 3).
 
 VIRUSES
 Virus draws one virus, cut open to its genome, or "whole": true from outside. A virus is not a cell: it has no organelles and makes nothing for itself, only a genome of DNA or RNA in a shell of protein, its capsid, and for some an envelope round that, a piece of the membrane of the cell it left. Whether it is alive is a matter of what is meant by alive; say what it can't do without a cell. Its "form" is how that shell is built: icosahedral, twenty faces of the same few proteins; enveloped, a ball with spikes standing in it; phage, a virus of bacteria, a head on a tail; helical, a rod of one protein, over and over, round its RNA; bullet, an envelope round at one end and flat at the other, over one coil. Choose one by name: "sars_cov_2", "influenza_a_virus", "hiv_1", "adenovirus", "bacteriophage_t4", "bacteriophage_lambda", "tobacco_mosaic_virus", "rabies_virus".

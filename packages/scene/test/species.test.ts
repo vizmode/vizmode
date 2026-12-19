@@ -222,8 +222,8 @@ void suite("species", () => {
           assert.match(terms["uberon"]?.[0] ?? "", /^UBERON:\d{7}$/, name);
           continue;
         }
-        // A crowd is of people, and what it shows is a term of the NCI
-        // Thesaurus: herd immunity.
+        // A crowd, of people or of bacteria, shows what a term of the NCI
+        // Thesaurus names: herd immunity, antibiotic resistance.
         if (s.kind === "crowd") {
           assert.match(terms["ncit"]?.[0] ?? "", /^NCIT:C\d+$/, name);
           continue;
@@ -246,6 +246,7 @@ void suite("species", () => {
             "KillerTCell",
             "Plasmodium",
             "Enzyme",
+            "Antibiotic",
             "Vaccination",
             "Allergy",
             "InsulinUptake",

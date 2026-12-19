@@ -1,0 +1,41 @@
+{
+  "name": "antibiotic_resistance",
+  "title": "Antibiotic resistance: what a course leaves alive",
+  "plan": "AntibioticResistance",
+  "build": {},
+  "notes": [
+    "Who is easily killed, hardier or resistant is one fixed order",
+    "How fast each dies is judged",
+    "The bacteria are drawn small and alike, in E. coli's colors"
+  ],
+  "terms": {
+    "common": [
+      "antibiotic resistance",
+      "antimicrobial resistance",
+      "drug resistance",
+      "resistant bacteria",
+      "superbug"
+    ],
+    "ncit": ["NCIT:C17449"]
+  },
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Antimicrobial_resistance",
+      "facts": "resistance is a property of the microbe, not of a person; the microbes that survive an antimicrobial become more common; plasmids pass resistance genes between them; once a person has improved there is little evidence that stopping treatment causes more resistance, though some infections need long courses; antibiotics for viral infections such as colds are misuse"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Antibiotic",
+      "facts": "treatment selects strains better able to survive it; resistance genes are exchanged between strains on plasmids"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-19",
+      "how": "drawn at each step, full and stopped, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

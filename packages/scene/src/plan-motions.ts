@@ -621,6 +621,27 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
         "spread spreads pass passed transmit transmission protect protects reach",
     },
   ],
+  Antibiotic: [
+    {
+      set: { act: 4 },
+      words: "kill kills act acts treat treats cure cures burst bursts",
+    },
+    {
+      set: { act: 4, drug: "tetracycline" },
+      words: "inhibit inhibits",
+    },
+  ],
+  AntibioticResistance: [
+    {
+      set: { course: 4 },
+      words:
+        "resist resists resistant resistance evolve evolves select selection survive survives",
+    },
+    {
+      set: { course: 4, stopped: true },
+      words: "finish finishing stop stopping early",
+    },
+  ],
   Photosynthesis: [
     {
       set: { make: 4 },

@@ -432,6 +432,17 @@ export const MOTION_WORDS: Readonly<
       "spread spreads pass passed transmit transmission protect protects reach",
     ],
   ],
+  Antibiotic: [
+    ["act", "kill kills act acts treat treats cure cures burst bursts"],
+    ["act", "inhibit inhibits"],
+  ],
+  AntibioticResistance: [
+    [
+      "course",
+      "resist resists resistant resistance evolve evolves select selection survive survives",
+    ],
+    ["course", "finish finishing stop stopping early"],
+  ],
   Photosynthesis: [
     ["make", "making forming photosynthesis photosynthesize"],
     ['view "chloroplast"', "split splitting photolysis reactions"],
@@ -530,6 +541,8 @@ export const SPECIES_MOTIONS: Readonly<
   american_white_pelican: ["Avian", 0, 1, 2, 4, 5],
   amoeba: ["Cell", 5, 6, 10],
   animal_cell: ["Cell", 0],
+  antibiotic: ["Antibiotic", 0, 1],
+  antibiotic_resistance: ["AntibioticResistance", 0, 1],
   antibody: ["Antibody", 0, 1],
   apple: ["Plant", 0, 1, 3, 7, 8, 9, 10],
   atlantic_bluefin_tuna: ["Fish", 0, 1],

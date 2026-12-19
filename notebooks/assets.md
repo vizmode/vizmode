@@ -3606,26 +3606,26 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 648 things a child (219), a school student (252), a biology student (122), a farmer (35) and a pet or plant owner (20) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 659 things a child (222), a school student (257), a biology student (125), a farmer (35) and a pet or plant owner (20) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 99 | 571 |
+| found first, with every part and motion | 99 | 581 |
 | found, but not first | 28 | 35 |
-| drawn, but not found | 23 | 13 |
+| drawn, but not found | 23 | 14 |
 | drawn, but without a part or a motion asked of it | 67 | 16 |
-| not drawn | 431 | 13 |
+| not drawn | 442 | 13 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 571.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 581.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
-| what the library answers | before | after, at the fifth reading |
+| what the library answers | before | after, at the sixth reading |
 | --- | ---: | ---: |
-| found first, with every part and motion | 13 | 34 |
-| found, but not first | 6 | 7 |
+| found first, with every part and motion | 13 | 33 |
+| found, but not first | 6 | 8 |
 | drawn, but not found | 3 | 6 |
 | drawn, but without a part or a motion asked of it | 10 | 7 |
 | not drawn | 28 | 6 |
@@ -5817,3 +5817,38 @@ _Judged, with no source read:_ the curves' shapes and heights, how long each ste
 **Measured.** Ten questions were added before it was drawn, six of the vaccine and four of herd immunity, and nine are found first. "Vaccinated and unvaccinated immune response" finds the immune response first, by its name, and the vaccine second. Five older ones, "how do vaccines work", "what is a booster for", "why do we get shots", "why do puppies need booster shots" and "what are memory B cells", named only ImmuneResponse; each is a vaccine's question, now found by the vaccine first, and each now names both. The search's own tests ask "vaccines" and "booster shots" of the vaccine for the same reason. Of 648 questions, 571 are found first, "how does my body remember germs" among them, which had been found but not first. No other open answer moved, and the anatomy's counts are as they were.
 
 The blind set was read for this, its fifth reading: 34 found first, from 35, and 7 found but not first, from 6. Counting with the vaccine taken out, and then each of its search words, says it is the vaccine, and its word "booster shot". The word is kept: it is what the vaccine is asked by, and the open questions of shots find it by it. Taking it out because a question no one here has read moved would be tuning on the blind set. Which question moved isn't read.
+
+## 2026-12-19: why antibiotics kill bacteria and not viruses (#240 step 7)
+
+`Antibiotic` draws E. coli, as Cell draws it, beside an adenovirus, one of the viruses of colds, as Virus draws it, and an antibiotic coming to both. `act`, 0 to 4: the two alone, the bacterium making proteins at its ribosomes; the drug comes; it binds what it acts on, in the bacterium only; the bacterium fails; it bursts, or it makes nothing. `drug: "penicillin"`, the family amoxicillin is in, binds at the wall, the wall gives way in gaps, the membrane bulges through them and the cell bursts and spills; `"tetracycline"` sits on the ribosomes, and the new proteins stop. The virus is drawn the same at every count. `AntibioticResistance` is an infection of 45 bacteria under a course, its doses as pills below: most easily killed, eight hardier and darker, two with a resistance gene, a red ring on a plasmid. `course`, 0 to 4: the infection; the first days, the easily killed dead; the last, the hardier too, and only those with the gene left; those left multiply, their offspring like them; the same antibiotic again, which fails. `stopped: true` stops the first course after its first days, pills left in the pack.
+
+**Built on what is drawn.** The bacterium is Cell's E. coli, its parts and keys kept: the wall, the outer membrane, the membrane, the ribosomes, the nucleoid, the plasmids, the pili and flagella. Two of its parts are drawn anew in place, under the same keys: the ribosomes, so the drug can sit on them, and the wall, so it can break. The virus is Virus's adenovirus, untouched. The bacteria of the infection are small rods in E. coli's colors, and the gene is on a plasmid, as E. coli carries its plasmids.
+
+**What people get wrong,** and what is drawn against it.
+
+- _The person becomes resistant._ The gene is drawn in the bacteria, and their offspring have it; the person is not in the drawing at all.
+- _Antibiotics help a cold._ The virus beside the bacterium has no wall and no ribosomes of its own, and nothing binds it at any count; a test holds that no molecule comes within it.
+- _Stopping early is harmless, or it breeds resistance._ `stopped: true` leaves the hardier alive to grow back, and the next course has them to kill. Whether stopping early breeds resistance is debated: for many infections, once a person is better, there is little evidence it does, and some need long courses whatever. The guide says so, and says to take a course as prescribed.
+
+**Cited,** all Wikipedia: antibiotics not effective against viruses, those on the wall killing bacteria and those on protein synthesis usually only stopping them ("Antibiotic"); penicillin stopping the cross-linking of the wall's peptidoglycan, the wall weakened and the cell lysed, and amoxicillin reaching E. coli through its porins ("Penicillin"); tetracyclines on the 30S subunit of the bacterial ribosome, and taken into bacteria but not into human cells ("Tetracycline antibiotics"); colds caused by viruses, adenoviruses among them, and antibiotics no use against them ("Common cold"); resistance a property of the microbe and not the person, the survivors more common, genes passed on plasmids, and what is known of stopping early ("Antimicrobial resistance"). GO terms for the wall's building and a cell's response to an antibiotic, and NCIT's "Antibiotic Resistance", C17449, name the two. No OpenStax page was read.
+
+_Judged, with no source read:_ how many molecules come and bind, and where; how many bacteria are easily killed, hardier or resistant, and when each dies; that the hardier die late in a course rather than at a higher dose; that the cell bursts where the widest gap opens.
+
+**Drawn out of scale,** and said in the guide: the virus about ten times too large beside the bacterium, and the drug's molecules thousands of times too large.
+
+**No mix of its props is refused,** and only a count out of range is refused in words. `outline` draws a heavy line round the bacterium, the virus and each living bacterium of the infection.
+
+**What read wrong, and the fix.**
+
+- _The flagella ran off the frame._ The bacterium is turned to swim left, its flagella trailing into open space, the virus on the left.
+- _The wall's gaps couldn't be seen._ The membrane bulges through every gap, most through the widest.
+- _Molecules flew across the virus as they came._ They come straight down or up from the nearer edge.
+- _Those with the gene were never drawn._ They never die, and a death that never comes was eased to no number; it is held at none.
+- _The second course ended after the story did._ It runs at a faster pace.
+- _The resistance named seven parts,_ under the eight every drawing names. The next course's pills are a part of their own.
+- _"Why soap kills viruses" found the antibiotic._ Its title said it kills and named the virus, and its virus was keyed "virus". The title names what it is about, what an antibiotic acts on in a bacterium, and the virus is keyed and named as the adenovirus it is.
+- _"How bacteria multiply" found the resistance first._ Its motion said "multiply", and each of its parts said "bacteria". Multiplying is E. coli's division; the parts are named without the word, in a drawing that is all bacteria.
+
+**Measured.** Eleven questions were added before they were drawn, and ten are found first. "Can your body get used to antibiotics" finds the antibiotic, not the resistance: nothing in it names resistance, and it is left as asked, a weak spot. "Difference between a virus and a bacterium" now names the antibiotic too, which draws the two side by side. No older answer moved from first. Of 659 questions, 581 are found first, and the anatomy's counts are as they were.
+
+The blind set was read for this, its sixth reading: 33 found first, from 34, and 8 found but not first, from 7. Counting with each drawing taken out, and then each of its words, says it is the resistance's title. The title is kept, as "booster shot" was: changing it for a question no one here has read would be tuning on the blind set. Which question moved isn't read.

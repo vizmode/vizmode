@@ -40,6 +40,8 @@ export const SPECIES_KIND = "species";
  * no answer to "the teeth".
  * where many cells meet, are no species' own either, nor is a crowd of
  * people, as herd immunity is drawn.
+ * where many cells meet, are no species' own either, nor is a crowd, of
+ * people as herd immunity is drawn or of bacteria under an antibiotic.
  */
 const PLAN_KINDS: Readonly<Record<string, string>> = {
   Cell: "cell",
@@ -57,6 +59,8 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   KillerTCell: "cell",
   Plasmodium: "cell",
   Enzyme: "cell",
+  AntibioticResistance: "crowd",
+  Antibiotic: "cell",
   HerdImmunity: "crowd",
   Vaccination: "cell",
   Allergy: "cell",
@@ -96,7 +100,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -815,6 +819,8 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   KillerTCell: ["colors"],
   Plasmodium: ["colors"],
   Enzyme: ["color"],
+  AntibioticResistance: ["stopped"],
+  Antibiotic: ["drug"],
   HerdImmunity: ["vaccinated"],
   Vaccination: ["vaccinated"],
   Allergy: ["allergic"],
@@ -3208,6 +3214,30 @@ export const PLAN_PARTS: Readonly<
     ["passed", "the germ passed on"],
     ["blocked", "the germ stopped"],
   ],
+  Antibiotic: [
+    ["drug", "the antibiotic"],
+    ["bacterium", "a bacterium (E. coli)"],
+    ["wall", "cell wall (peptidoglycan)"],
+    ["outerMembrane", "outer membrane"],
+    ["membrane", "cell membrane"],
+    ["ribosomes", "ribosomes"],
+    ["proteins", "new proteins"],
+    ["nucleoid", "nucleoid (the chromosome)"],
+    ["bulge", "membrane pushed out through the wall"],
+    ["spilled", "what was inside, spilled"],
+    ["adenovirus", "adenovirus, a cause of colds"],
+    ["capsid", "its coat (capsid)"],
+  ],
+  AntibioticResistance: [
+    ["susceptible", "easily killed"],
+    ["hardier", "hardier"],
+    ["resistant", "with a resistance gene"],
+    ["resistanceGenes", "resistance gene (on a plasmid)"],
+    ["dead", "dead"],
+    ["drug", "the antibiotic"],
+    ["course", "a course of doses"],
+    ["nextCourse", "the next course"],
+  ],
   Enzyme: [
     ["enzyme", "enzyme (one folded chain)"],
     ["activeSite", "active site"],
@@ -4008,6 +4038,12 @@ export const PLAN_SHOWS: Readonly<
     { vaccinate: 5, vaccinated: false },
   ],
   HerdImmunity: [{ spread: 3 }, { spread: 5 }, { spread: 5, vaccinated: 0 }],
+  Antibiotic: [{ act: 2 }, { act: 4 }, { act: 4, drug: "tetracycline" }],
+  AntibioticResistance: [
+    { course: 2 },
+    { course: 4 },
+    { course: 2, stopped: true },
+  ],
   Enzyme: [
     { react: 1 },
     { react: 3 },

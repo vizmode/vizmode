@@ -123,6 +123,15 @@ export const SPECIES_WITHIN: Readonly<
     nuclearPores: ["nucleus"],
     nucleolus: ["nucleus"],
   },
+  antibiotic: {
+    capsid: ["adenovirus"],
+    membrane: ["bacterium"],
+    nucleoid: ["bacterium"],
+    outerMembrane: ["bacterium"],
+    proteins: ["bacterium"],
+    ribosomes: ["bacterium"],
+    wall: ["bacterium"],
+  },
   apple: {
     anther: ["flowers", "kingBloom", "stamens"],
     calyx: ["flowers", "fruit", "kingBloom"],
