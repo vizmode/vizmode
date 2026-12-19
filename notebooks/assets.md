@@ -3606,19 +3606,19 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 570 things a child (198), a school student (222), a biology student (102), a farmer (30) and a pet or plant owner (18) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 577 things a child (199), a school student (225), a biology student (105), a farmer (30) and a pet or plant owner (18) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 98 | 480 |
-| found, but not first | 27 | 36 |
+| found first, with every part and motion | 98 | 486 |
+| found, but not first | 27 | 37 |
 | drawn, but not found | 18 | 20 |
 | drawn, but without a part or a motion asked of it | 67 | 16 |
-| not drawn | 360 | 18 |
+| not drawn | 367 | 18 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 480.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 486.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
@@ -3791,7 +3791,7 @@ Then what a drawing can do joined what it is. Each body plan says its motions on
 
 **What was there before draws as it did.** 1,437 drawings (every anatomy figure, every species at rest and in the motions its plan shows, every component with no props) were digested on the parent commit and on this one: every digest is the same. No asset that existed changed, and no species changed its groups. Callouts changed afterward, so labels on existing drawings do move: notebooks/callouts.md has which, and the digests are of drawings with no labels.
 
-**Left out.** A virus, which is not a cell (Virus draws one now). A plant cell's division. Meiosis. An animal cell's kinds (a neuron, blood cells and a muscle fiber have come since), gram-positive and round bacteria, and archaea: each would be data on these forms, or a form where its architecture needs one. Intermediate filaments. A ciliate's and an amoeba's division, refused in words.
+**Left out.** A virus, which is not a cell (Virus draws one now). A plant cell's division. Meiosis (it is drawn now). An animal cell's kinds (a neuron, blood cells and a muscle fiber have come since), gram-positive and round bacteria, and archaea: each would be data on these forms, or a form where its architecture needs one. Intermediate filaments. A ciliate's and an amoeba's division, refused in words.
 
 ## 2026-12-18: Dinosaur, a theropod, a sauropod, a ceratopsian and a stegosaur (#240)
 
@@ -5443,3 +5443,38 @@ _Judged, with no source read:_ how far a step carries it, 0.18 of its length; ho
 - _"Nerve cord" pointed at a leg,_ which covers the cord there. It points between two.
 
 **Measured.** All four are found first, and so were the three held out. The blind set's counts are as they were, at their second reading. "Animals that hibernate" found it first too, by a word given to its drying. A tun does not hibernate, so the word was taken away and the answer is as it was. "Bears" now lists it, after the three that are.
+
+## 2026-12-18: meiosis, beside mitosis (#240 step 7)
+
+`germ_cell` goes from one cell to four by `divide`, 0 to 7. It is `Cell`'s round form with `division: "meiosis"`, so the mitosis an animal cell already had stands beside it: the same cell with `division: "mitosis"`.
+
+**What chose it.** A school course asks for it and nothing drew it. Four questions were added before it was drawn and three held out. The held-out were read once when it was done and then opened.
+
+**What people get wrong** is which division is which. So what tells them apart is drawn. The chromosomes keep mitosis's two colors, one for each parent, and it is in pairs that they line up here and in single file there. The guide has a story stop both at that moment. Two more: the number halves at the first division, not the second, and no DNA is copied between them.
+
+**What makes the four differ** is drawn twice over. At 1 the inner chromatids of a pair exchange the end of an arm, and the exchanged piece is a piece of its own, which goes over and stays, so it can be followed to the cell it ends in. And `lineup` turns one pair round, which gives four other cells. Tests hold that no two of the four are alike with one pair, two or three, that none of what one lineup gives is given by the other, and that no piece is lost.
+
+**Cited.**
+
+| what | source |
+|---|---|
+| the pairs join and exchange, line up and part; the copies part in a second division, much as in mitosis; the number halves at the first; no DNA is copied between | Wikipedia, "Meiosis" |
+| at least one crossover to a chromosome, and only one or two in people | the same |
+| 8,388,608 ways for 23 pairs to fall | Wikipedia, "Independent assortment" |
+| four cells with half the number, and the number made whole when egg and sperm join; what crossing over is | National Human Genome Research Institute's glossary |
+| an egg keeps most of the cytoplasm, and the polar bodies usually die | Wikipedia, "Polar body" |
+
+_Judged, with no source read:_ where on an arm the exchange is, the chromosomes' sizes, and when between two steps each thing moves.
+
+**Simplified,** and the guide says so. Two pairs, one exchange to each. The envelope forms again between the divisions in life, and not here. In the four cells the chromosomes stay wound, so that they can be compared. The organelles the division doesn't move are left out, and asked for, are refused in words. The four cells are the same size, as sperm are when they are made and an egg isn't.
+
+**What read wrong, and the fix.**
+
+- _The pairs crowded a nucleus too small for them._ It is larger, and the chromosomes with it, by a new size, `sizes.chromosomes`.
+- _A centrosome stood out through the membrane,_ as it rounded the nucleus. It keeps between the two.
+- _Mitochondria crossed the nucleus on their way to the four cells._ They wait until its envelope opens.
+- _A cell given no cytoskeleton failed as it became two,_ in mitosis too, where nothing had asked. It draws now.
+
+**Measured.** The four are found first, and two of the three held out. "Why does a sperm have only 23 chromosomes" finds how DNA is packed first; nothing was changed for it. "Why don't brothers and sisters look the same" was found once `divide` had the words. Its motion answers to "cell division" and to its own names, and not to "divide": with that word it came fifth for "why can't cells divide forever" and pushed out the telomere, which answers it. The blind set's counts are as they were.
+
+**Left out.** A pair that fails to part, which is how a person comes to have a chromosome too many. An egg's uneven division. A plant's meiosis.

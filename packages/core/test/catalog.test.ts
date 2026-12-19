@@ -1403,6 +1403,7 @@ void suite("the catalog", () => {
       "e_coli",
       "euchromatin_and_heterochromatin",
       "euglena_gracilis",
+      "germ_cell",
       "immune_response",
       "intestinal_epithelium",
       "killer_t_cell",
@@ -1476,7 +1477,7 @@ void suite("the catalog", () => {
       cells.filter((c) => c !== "sarcomere" && !close.includes(c)),
     );
     assert.deepEqual(
-      (await first("mitochondria", 10)).toSorted(),
+      (await first("mitochondria", 11)).toSorted(),
       cells.filter(
         (c) =>
           // Neither a bacterium nor a red blood cell has any, and in a
@@ -2265,8 +2266,10 @@ void suite("the catalog", () => {
       "animal_cell",
       "budding_yeast",
       "e_coli",
+      "germ_cell",
       "lymphocyte",
     ]);
+    await best("meiosis", ["germ_cell"]);
     await best("binary fission", ["e_coli"]);
     await best("metaphase", ["animal_cell", "lymphocyte"]);
     // Any plan's motions, as any: a frog hops, and so do a rabbit, a

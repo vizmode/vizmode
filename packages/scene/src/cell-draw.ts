@@ -194,7 +194,7 @@ export function under(loop: readonly Vec[], deep: number): Vec[] {
  * A cell's plasma membrane, two pale lines of lipid heads either side of
  * its middle, over the half below the cut; and the cytoplasm within.
  */
-function skin(
+export function skin(
   loops: readonly (readonly Vec[])[],
   c: CellColors,
   deep: number,
@@ -226,7 +226,7 @@ function skin(
 // ----- Chromosomes ----------------------------------------------------------------------
 
 /** A chromosome unwound in its nucleus: a thread folded through its own ground. */
-function thread(k: number, n: number, c: Vec, r: number): Vec[] {
+export function thread(k: number, n: number, c: Vec, r: number): Vec[] {
   const home = spoke(c, r * 0.5, (k / n) * TAU + 0.6);
   const f = 1.1 + 0.4 * hashed(k, 1);
   const g = 1.5 + 0.4 * hashed(k, 2);
@@ -264,7 +264,7 @@ function clumps(c: Vec, r: number, n: number): Vec[][] {
 
 const PORES = 14;
 
-interface Nucleus {
+export interface Nucleus {
   readonly outline: readonly Vec[];
   readonly at: Vec;
   readonly r: number;
@@ -277,7 +277,7 @@ interface Nucleus {
 }
 
 /** Nuclei, each with its envelope whole or coming apart, and what else is drawn within them. */
-function nuclei(
+export function nuclei(
   b: CellBuild,
   all: readonly Nucleus[],
   shrink = 0,
@@ -434,7 +434,7 @@ function skeleton(
 // ----- A round cell -------------------------------------------------------------------------
 
 /** The size of a daughter over its mother's: half the volume. */
-const HALF = 0.794;
+export const HALF = 0.794;
 const GAP = 0.07;
 
 /** A round cell whole, or at any moment of its mitosis. */
@@ -444,7 +444,7 @@ export function roundCell(b: CellBuild): Drawing {
   return d <= 0 ? interphase(b, L) : mitosis(b, L, d);
 }
 
-const nucleusOf = (L: Layout): Nucleus => ({
+export const nucleusOf = (L: Layout): Nucleus => ({
   outline: roundOutline(L.nucleus.r, L.nucleus.r, 0.4, 56).map(
     ([x, y]): Vec => [x + L.nucleus.at[0], y + L.nucleus.at[1]],
   ),
@@ -538,7 +538,7 @@ function organelles(
   ];
 }
 
-function interphase(b: CellBuild, L: Layout): Drawing {
+export function interphase(b: CellBuild, L: Layout): Drawing {
   const loop = restLoop(b);
   return {
     els: [
@@ -578,6 +578,15 @@ const bring = (p: Place, side: number, x: number, k = HALF): Place => ({
   seed: p.seed,
 });
 
+/** A wound chromatid, half its length and half its width; each pair's is shorter than the last's. */
+export const CHROMATID = { long: 0.118, less: 0.02, half: 0.0215 } as const;
+
+/** The two colors a chromosome is, by which parent it is from. */
+export function parentColors(c: CellColors): { one: string; two: string } {
+  const one = c.chromatin;
+  return { one: darker(one, 0.1), two: mix("#d0457a", one, 0.08) };
+}
+
 /**
  * The chromosomes as their sister chromatids, condensing from threads
  * (`c` 0 to 1), each placed by its centromere.
@@ -598,17 +607,19 @@ function chromatids(
   }[],
 ): Element[] {
   const n = b.has.chromosomes;
-  const one = b.colors.chromatin;
-  const two = mix("#d0457a", one, 0.08);
+  const unwound = b.colors.chromatin;
+  const { one, two } = parentColors(b.colors);
+  const f = b.sizes.chromosomes;
   const bodies: Record<"a" | "b", Vec[][]> = { a: [], b: [] };
   const kin: [number, number, number][] = [];
   for (const s of sisters) {
     const pair = Math.floor(s.k / 2);
-    const len = 0.118 - 0.02 * pair;
-    const w = lerp(0.0075, 0.0215, s.c);
+    const len = (CHROMATID.long - CHROMATID.less * pair) * f;
+    const w = lerp(0.0075, CHROMATID.half * f, s.c);
     const line = s.loose.map((p, i): Vec => {
       const u = i / 12 - 1;
-      const x = s.side * (0.0235 + s.bend * 0.085 * Math.abs(u) * Math.abs(u));
+      const x =
+        s.side * f * (0.0235 + s.bend * 0.085 * Math.abs(u) * Math.abs(u));
       const y = u * len * (s.bend < 0 ? 0.82 : 1);
       const q = put([x, y], s.at, s.lean);
       return mid(p, q, s.c);
@@ -620,15 +631,15 @@ function chromatids(
     (s.k % 2 === 0 ? bodies.a : bodies.b).push(body);
     if (s.c > 0.9) {
       const q = line[12]!;
-      kin.push([q[0] + s.side * 0.008, q[1], 0.0115]);
+      kin.push([q[0] + s.side * 0.008 * f, q[1], 0.0115 * f]);
     }
   }
   const c = sisters[0]?.c ?? 0;
   return n === 0
     ? []
     : part(c > 0.35 ? "chromosomes" : "chromatin", [
-        soft(bodies.a, mix(one, darker(one, 0.1), c), { key: "pairOne" }),
-        soft(bodies.b, mix(one, two, c), { key: "pairTwo" }),
+        soft(bodies.a, mix(unwound, one, c), { key: "pairOne" }),
+        soft(bodies.b, mix(unwound, two, c), { key: "pairTwo" }),
         ...(kin.length === 0
           ? []
           : [dots(kin, "#f3c04a", { key: "kinetochores" })]),
@@ -636,7 +647,7 @@ function chromatids(
 }
 
 /** Where a spindle stands: its poles, and how far it is made. */
-function spindle(
+export function spindle(
   b: CellBuild,
   poles: readonly [Vec, Vec],
   kin: readonly { readonly at: Vec; readonly side: number }[],
@@ -955,7 +966,9 @@ function mitosis(b: CellBuild, L: Layout, d: number): Drawing {
   const order = [4, 1, 0, 3, 2, 5].filter((k) => k < n);
   const sisters = Array.from({ length: n }, (_, k) => k).flatMap((k) =>
     [-1, 1].map((side) => {
-      const y = ((order.indexOf(k) - (n - 1) / 2) * 1.04) / Math.max(3, n);
+      const y =
+        ((order.indexOf(k) - (n - 1) / 2) * 1.04 * b.sizes.chromosomes) /
+        Math.max(3, n);
       const inNucleus = spoke(
         L.nucleus.at,
         L.nucleus.r * 0.52,
@@ -1135,7 +1148,7 @@ function twoSkeletons(
   poles: readonly Place[],
   opacity: number,
 ): Element[] {
-  if (loops.length < 2) {
+  if (loops.length < 2 || b.has.cytoskeleton === 0) {
     return [];
   }
   const one = [0, 1].map((i) => skeleton(b, loops[i]!, poles[i]!.at)[0]!);

@@ -331,9 +331,12 @@ export interface CellSizes {
   readonly foodVacuoles: number;
   readonly granules: number;
   readonly paramylon: number;
+  /** Its wound chromosomes, over the size they are drawn at where four share a plate. */
+  readonly chromosomes: number;
 }
 
 const SIZES: CellSizes = {
+  chromosomes: 1,
   nucleus: 0.37,
   nucleolus: 0.12,
   golgi: 0.17,
@@ -618,6 +621,19 @@ export type Prey = keyof typeof PREY;
 /** The longest prey drawn, over the cell's length. */
 export const PREY_MOST = 0.25;
 
+/** A round cell divides into two like itself, or into four with half its chromosomes. */
+export const DIVISIONS = ["mitosis", "meiosis"] as const;
+export type Division = (typeof DIVISIONS)[number];
+export const LINEUPS = ["mixed", "together"] as const;
+export type Lineup = (typeof LINEUPS)[number];
+/** What a cell in meiosis is drawn with: what the division moves, and what it shares out. */
+export const IN_MEIOSIS: readonly Holding[] = [
+  "nucleus",
+  "chromosomes",
+  "mitochondria",
+  "centrosome",
+];
+
 export interface CellBuild {
   readonly form: CellForm;
   /** Its length in micrometers, for the words only. */
@@ -630,6 +646,10 @@ export interface CellBuild {
   readonly colors: CellColors;
   readonly outline?: string;
   readonly divide: number;
+  /** Which division a round cell goes through. */
+  readonly division: Division;
+  /** Which way round its pairs line up in meiosis: one parent's chromosomes to both sides, or to one. */
+  readonly lineup: Lineup;
   readonly swim: number;
   readonly crawl: number;
   readonly pump: number;

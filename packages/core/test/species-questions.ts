@@ -2916,6 +2916,32 @@ export const QUESTIONS: readonly Question[] = [
     "thylakoids calvinCycle atp nadph",
     "view=chloroplast make",
   ),
+  // ----- One cell to four, no two alike, written before it was drawn
+  q(
+    "biology",
+    "cells",
+    "stages of meiosis",
+    "germ_cell",
+    "chromosomes spindle",
+    "divide",
+  ),
+  q(
+    "school",
+    "cells",
+    "difference between mitosis and meiosis",
+    "germ_cell",
+    "chromosomes",
+    "divide",
+  ),
+  q("biology", "cells", "crossing over", "germ_cell", "chromosomes", "divide"),
+  q(
+    "child",
+    "cells",
+    "why don't brothers and sisters look the same",
+    "germ_cell",
+    "chromosomes",
+    "divide",
+  ),
   // ----- Held out until they had been read ten times, and open since
   q("owner", "pets", "why does my cat knead", "cat", "legFront"),
   q(
@@ -3915,5 +3941,30 @@ export const QUESTIONS: readonly Question[] = [
     "pea_aphid",
     "proboscis",
     "sap",
+  ),
+  // ----- One cell to four, no two alike, written before it was drawn
+  q(
+    "school",
+    "cells",
+    "how are egg and sperm cells made",
+    "germ_cell",
+    "chromosomes",
+    "divide",
+  ),
+  q(
+    "biology",
+    "cells",
+    "independent assortment of homologous chromosomes",
+    "germ_cell",
+    "chromosomes spindle",
+    "divide",
+  ),
+  q(
+    "school",
+    "cells",
+    "why does a sperm have only 23 chromosomes",
+    "germ_cell",
+    "chromosomes",
+    "divide",
   ),
 ];

@@ -57,6 +57,7 @@ import {
 import { disk } from "./cell-disk.ts";
 import { ENGULF_STEPS } from "./cell-engulf.ts";
 import { flagellate } from "./cell-flagellate.ts";
+import { meiosis } from "./cell-meiosis.ts";
 import { amoeboid, ciliate } from "./cell-motile.ts";
 import { OSMOSIS } from "./cell-osmosis.ts";
 import { RELEASE_STEPS, neuron, signalSteps, synapse } from "./cell-nerve.ts";
@@ -65,6 +66,7 @@ import type {
   CellColors,
   CellForm,
   CellSizes,
+  Division,
   Drawing,
   Holding,
   Holdings,
@@ -73,8 +75,11 @@ import {
   CALLED,
   CELL_FORMS,
   COLORED,
+  DIVISIONS,
   HELD,
   HOLDINGS,
+  IN_MEIOSIS,
+  LINEUPS,
   MOST,
   NAMES,
   PAINTED,
@@ -142,6 +147,26 @@ export const DIVISION: Readonly<
   },
 };
 
+/** A round cell's other division, where its build asks for it. */
+export const MEIOSIS = {
+  by: "meiosis",
+  called:
+    "meiosis meiotic crossing over crossover recombination homologous pairs pairing independent assortment gamete gametes sperm egg eggs haploid inherit siblings brothers sisters",
+  steps: [
+    "interphase, its DNA copied",
+    "prophase I, the pairs joined and pieces exchanged",
+    "metaphase I, the pairs lined up",
+    "anaphase I, the pairs parted",
+    "two cells, one of each pair in each",
+    "metaphase II, lined up one by one",
+    "anaphase II, the copies parted",
+    "four cells, no two alike",
+  ],
+};
+
+const divisionOf = (form: CellForm, division: Division) =>
+  form === "round" && division === "meiosis" ? MEIOSIS : DIVISION[form];
+
 /**
  * The course a cell's parts come and go through: the prop that counts
  * it, its rests in words, and whether it comes round to the first.
@@ -178,7 +203,7 @@ function courseOf(b: CellBuild): Course | undefined {
         round: false,
       };
     default: {
-      const way = DIVISION[b.form];
+      const way = divisionOf(b.form, b.division);
       return way && { prop: "divide", steps: way.steps, round: false };
     }
   }
@@ -187,7 +212,7 @@ function courseOf(b: CellBuild): Course | undefined {
 // ----- The drawing --------------------------------------------------------------------
 
 const DRAW: Readonly<Record<CellForm, (b: CellBuild) => Drawing>> = {
-  round: roundCell,
+  round: (b) => (b.division === "meiosis" ? meiosis(b) : roundCell(b)),
   walled: walledCell,
   rod: rodCell,
   budding: buddingCell,
@@ -335,6 +360,8 @@ const LACKS: Readonly<Record<string, string>> = {
   bud: "a bud",
   spindle: "a spindle",
   chromosomes: "condensed chromosomes",
+  maternal: "one parent's chromosomes told apart",
+  paternal: "the other parent's chromosomes told apart",
   kinetochores: "kinetochores",
   contractileRing: "a contractile ring",
   endoplasmicVesicles: "its ER in vesicles",
@@ -466,6 +493,10 @@ const props = z.object({
   seed: z.number().int().default(1),
   outline: z.string().optional(),
   divide: z.number().optional(),
+  /** A round cell's: two like it, or four with half its chromosomes. */
+  division: z.enum(DIVISIONS).optional(),
+  /** In meiosis, whether one parent's chromosomes line up on both sides or on one. */
+  lineup: z.enum(LINEUPS).optional(),
   swim: z.number().default(0),
   crawl: z.number().default(0),
   pump: z.number().default(0),
@@ -497,7 +528,14 @@ function holdingsOf(p: Props): Holdings {
   return Object.fromEntries(
     HOLDINGS.map((k) => {
       const given = p.organelles[k];
-      const usual = HELD[form][k];
+      const left = p.division === "meiosis" && !IN_MEIOSIS.includes(k);
+      if (left && given !== undefined && given !== false && given !== 0) {
+        refuse(
+          `a cell in meiosis is drawn with its chromosomes, its centrosome and its mitochondria, and without ${NAMES[k].replace(/^an? /, "")}: leave "${k}" out, or give "division": "mitosis"`,
+          "organelles",
+        );
+      }
+      const usual = left ? 0 : HELD[form][k];
       if (given === undefined) {
         return [k, usual];
       }
@@ -525,11 +563,36 @@ function holdingsOf(p: Props): Holdings {
   ) as unknown as Holdings;
 }
 
+/** The division a cell is asked for, where its form has the choice. */
+function divisionGiven(p: Props): Division {
+  if (p.division !== undefined && p.form !== "round") {
+    refuse(
+      `"division" chooses between a round cell's mitosis and its meiosis, and ${CALLED[p.form]} has neither drawn so: leave "division" out`,
+      "division",
+    );
+  }
+  if (p.lineup !== undefined && p.division !== "meiosis") {
+    refuse(
+      `"lineup" is which way round the pairs line up in meiosis: give "division": "meiosis", or leave "lineup" out`,
+      "lineup",
+    );
+  }
+  const n = p.organelles.chromosomes;
+  if (p.division === "meiosis" && typeof n === "number" && n % 2 === 1) {
+    refuse(
+      `"chromosomes" come in pairs in a cell that goes into meiosis: give an even number, not ${n}`,
+      "organelles",
+    );
+  }
+  return p.division ?? "mitosis";
+}
+
 function buildOf(p: Props): CellBuild {
   const { form } = p;
   const shape = SHAPED[form];
   const has = holdingsOf(p);
-  const way = DIVISION[form];
+  const division = divisionGiven(p);
+  const way = divisionOf(form, division);
   const divide = p.divide ?? (form === "budding" ? 1 : 0);
   if (way === undefined) {
     if (p.divide !== undefined && p.divide !== 0) {
@@ -694,6 +757,8 @@ function buildOf(p: Props): CellBuild {
     ),
     ...(p.outline === undefined ? {} : { outline: named(p.outline, {}) }),
     divide,
+    division,
+    lineup: p.lineup ?? "mixed",
     swim: p.swim,
     crawl: p.crawl,
     pump: p.pump,

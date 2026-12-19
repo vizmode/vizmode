@@ -1,0 +1,64 @@
+{
+  "name": "germ_cell",
+  "title": "Germ cell in meiosis",
+  "plan": "Cell",
+  "build": {
+    "form": "round",
+    "size": 15,
+    "division": "meiosis",
+    "organelles": {
+      "mitochondria": 8,
+      "roughER": 0,
+      "smoothER": 0,
+      "golgi": 0,
+      "ribosomes": 0,
+      "lysosomes": 0,
+      "peroxisomes": 0,
+      "vesicles": 0,
+      "cytoskeleton": 0
+    },
+    "sizes": {
+      "chromosomes": 1.3,
+      "nucleus": 0.44
+    }
+  },
+  "terms": {
+    "common": ["germ cell", "meiocyte", "meiosis"],
+    "cl": ["CL:0000586"]
+  },
+  "sources": ["wikipedia", "nhgri_glossary"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Meiosis",
+      "facts": "prophase I: homologous chromosomes pair and exchange pieces, at least one crossover to a pair and in people one or two; metaphase I: the pairs line up on the plate, each either way round at random; anaphase I: the homologs go to opposite poles, sister chromatids still held at the centromere; each of two cells has half the number of chromosomes, each still of two chromatids; no DNA is copied between the divisions; meiosis II parts the sister chromatids, much as mitosis does, and leaves four cells with one set; 46 chromosomes become 23"
+    },
+    {
+      "source": "nhgri_glossary",
+      "url": "https://www.genome.gov/genetics-glossary/Meiosis",
+      "facts": "two rounds of division give four haploid daughter cells, the gametes; a fertilized egg has 46 chromosomes again"
+    },
+    {
+      "source": "nhgri_glossary",
+      "url": "https://www.genome.gov/genetics-glossary/Crossing-Over",
+      "facts": "paired chromosomes, one from each parent, exchange DNA as egg and sperm cells form, so a gamete holds new combinations"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Independent_assortment",
+      "facts": "with 23 chromosomes, 8,388,608 combinations by chance alone"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Polar_body",
+      "facts": "as an egg forms, most of the cytoplasm goes to one cell, and the small others, the polar bodies, usually die"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn by Cell from interphase to four cells, its chromosomes told apart by parent, in both themes, against the cited stages, and beside its own mitosis (notebooks/assets.md)"
+    }
+  ]
+}

@@ -12,7 +12,7 @@
  * of a plan can be set to and few of its species do, as howling.
  */
 
-import { DIVISION } from "./cell.ts";
+import { DIVISION, MEIOSIS } from "./cell.ts";
 import type { CellForm } from "./cell-types.ts";
 import type { ComponentSpec } from "./component.ts";
 import { RenderError } from "./render-error.ts";
@@ -329,9 +329,15 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
   Cell: [
     ...(Object.keys(DIVISION) as CellForm[]).map((form) => ({
       set: { divide: 2 },
-      when: { form },
+      when: { form, division: undefined },
       words: `divide dividing cell division cycle ${DIVISION[form]!.called}`,
     })),
+    {
+      set: { divide: 2 },
+      when: { division: "meiosis" },
+      // Not "divide", for how cells divide is mitosis: one goes through this once.
+      words: `cell division ${MEIOSIS.called}`,
+    },
     { set: { swim: 0.3 }, words: SWIM },
     { set: { crawl: 0.3 }, words: "crawl crawling creeping" },
     { set: { pump: 0.4 }, words: "pump pumping osmoregulation" },

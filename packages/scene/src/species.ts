@@ -775,6 +775,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "organelles",
     "sizes",
     "colors",
+    "division",
     "prey",
     "seed",
   ],
@@ -2794,7 +2795,10 @@ export const PLAN_PARTS: Readonly<
     // Dividing: an animal cell's mitosis, a bacterium's fission.
     ["chromosomes", "chromosomes"],
     ["kinetochores", "kinetochores"],
-    ["spindle", "mitotic spindle"],
+    // In meiosis, each chromosome by which parent it came from.
+    ["maternal", "chromosomes from one parent"],
+    ["paternal", "chromosomes from the other parent"],
+    ["spindle", "mitotic spindle", { maternal: "spindle" }],
     ["contractileRing", "contractile ring (in the cleavage furrow)"],
     ["endoplasmicVesicles", "vesicles of the ER"],
     ["origins", "origins of replication"],
@@ -3637,6 +3641,7 @@ export const PLAN_SHOWS: Readonly<
     { divide: 2 },
     { divide: 3 },
     { divide: 4.5 },
+    { divide: 7 },
     { signal: 3 },
     { release: 1 },
     { release: 2 },

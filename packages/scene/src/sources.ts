@@ -1757,6 +1757,14 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "British centipedes' and millipedes' size, color and marks",
   },
+  nhgri_glossary: {
+    id: "nhgri_glossary",
+    title: "Talking Glossary of Genomic and Genetic Terms",
+    by: "National Human Genome Research Institute",
+    url: "https://www.genome.gov/genetics-glossary",
+    license: "facts cited",
+    note: "what meiosis and crossing over are, and what they are for",
+  },
   anderson_2024: {
     id: "anderson_2024",
     title:
