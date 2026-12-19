@@ -497,11 +497,23 @@ const FIGURE_PARTS: readonly Part[] = [
   // something foreign; and what medicine adds.
   {
     name: "responses",
-    when: "what the body does about a cut, hard work and a meal: how a cut stops bleeding, platelets, fibrin and the clot, with hemophilia, and a clot in a vessel not cut; how a cut heals after it, inflammation, new tissue under the scab, and a scar; why a muscle is sore a day or two after new exercise, and how it grows stronger; how insulin lets sugar into a cell, its receptor and carriers, and what goes wrong in type 1 and type 2 diabetes",
+    when: "what the body does about a cut, hard work and a meal: how a cut stops bleeding, platelets, fibrin and the clot, with hemophilia, and a clot in a vessel not cut; how an artery clogs, cholesterol and plaque in its wall, and how that becomes a heart attack or a stroke, with angina, statins and a stent; how a cut heals after it, inflammation, new tissue under the scab, and a scar; why a muscle is sore a day or two after new exercise, and how it grows stronger; how insulin lets sugar into a cell, its receptor and carriers, and what goes wrong in type 1 and type 2 diabetes",
     holds:
-      "what the body does about a cut, hard exercise and sugar: clotting, healing, muscles growing, insulin and diabetes",
-    sections: ["CLOTTING", "HEALING", "MUSCLE REPAIR", "INSULIN"],
-    components: ["Clot", "Healing", "MuscleRepair", "InsulinUptake"],
+      "what the body does about a cut, hard exercise and sugar: clotting, healing, muscles growing, insulin and diabetes; clogged arteries, heart attack, stroke",
+    sections: [
+      "CLOTTING",
+      "CLOGGED ARTERIES",
+      "HEALING",
+      "MUSCLE REPAIR",
+      "INSULIN",
+    ],
+    components: [
+      "Clot",
+      "Atherosclerosis",
+      "Healing",
+      "MuscleRepair",
+      "InsulinUptake",
+    ],
   },
   {
     name: "immunity",
@@ -1626,6 +1638,7 @@ PITFALLS
       "BloodTypes",
       "Transfusion",
       "RhPregnancy",
+      "Atherosclerosis",
       "Epithelium",
       "Membrane",
       "Dna",
@@ -2051,6 +2064,20 @@ MuscleRepair draws why a muscle is sore a day or two after exercise it is not us
 To say how a muscle pulls at all, show MuscleFiber first (figures/cells): the filaments, Z discs, nuclei and membrane are named and colored here as there, and the bands are drawn but not named. Say what people get wrong as you go. The soreness is not lactic acid: the lactate is gone within the hour, and the soreness comes a day or two later. Lengthening while pulling does the damage, more than shortening. And a muscle grows by each fiber growing thicker, with more myofibrils and the nuclei the satellite cells give, not by making more fibers. Soreness is no measure of growth: training grows a muscle, and the damage is not the main reason it does.
 Scale: the sarcomeres and the cells are drawn far too large beside the fibers. The chart's times are typical, and its steps are not evenly spaced in time.
 Parts: "mus.sarcomeres", "mus.thinFilaments", "mus.thickFilaments", "mus.titin", "mus.zDiscs", "mus.perimysium", "mus.fibers", "mus.myofibrils", "mus.sarcolemma", "mus.basalLamina", "mus.nuclei", "mus.satelliteCells", "mus.timeline", "mus.lactate", "mus.soreness", "mus.fiberSize"; while they are there "mus.lengthening" (0.5 to 1.5), "mus.damage" (0.8 to 3.9), "mus.macrophages" (2.3 to 3.8).
+
+CLOGGED ARTERIES
+Atherosclerosis draws how an artery clogs, and what comes of it: the artery cut along its length, the same artery cut across through the plaque, and the heart it feeds, a ring where this is. "clog" goes through it, at rest on whole numbers: 0 healthy; 1 LDL, which carries cholesterol, in under the lining, and white cells after it; 2 those cells full of fat, foam cells, a fatty streak; 3 a plaque, a core of fat under a fibrous cap, the wall swollen outward past the dashed line where it was; 4 the cap broken; 5 a clot on the break, the blood stopped; 6 the muscle past it dying.
+  {"add": {"id": "art", "use": "Atherosclerosis", "props": {"asset": "atherosclerosis", "clog": {"$": "c"}}}}
+  {"animate": "c", "from": 0, "to": 1, "at": "cholesterol", "over": "line"}
+Say what people get wrong as you go. The fat isn't grease stuck to the inside of a pipe: it is in the wall, under the lining, with a cap grown over it. The wall swells outward, so the channel is nearly as wide and nothing is felt for decades. Most heart attacks don't come of the channel slowly closing: the cap breaks, often where the artery was hardly narrowed, and a clot forms on it in minutes. And a heart attack isn't the heart stopping, which is cardiac arrest: here the heart beats on while a part of it dies, though a heart attack can bring on an arrest. What has died doesn't grow back, so treatment within minutes to an hour or two saves muscle; say to call for help at once.
+"feeds": "brain" draws one of the neck's two arteries up to the brain: at 5 the clot doesn't fill it, but a piece breaks off, and by 6 it has stuck in an artery of the brain and what that fed is dying, a stroke. It is one way of several: most clots that reach the brain come from the heart, and some strokes are a burst vessel.
+"narrow": true is the other kind of plaque, steady, its cap thick, which does narrow the channel. "clog" goes no further than 3, and "effort", 0 to 1, works the heart harder: the muscle past it is short of blood only then, which is angina, and eases with rest. Set it beside one without, on one param, to show that the plaque that hurts isn't always the one that breaks.
+"statin": true has less LDL in the blood from the start, so a smaller core and a thicker cap, and goes no further than 3. A statin doesn't scrub arteries clean: it lowers the LDL the liver leaves in the blood, and makes a break less likely, not impossible.
+"stent" puts one in at any "clog": 1 threaded along a wire, folded on a balloon; 2 the balloon filled; 3 the balloon gone, the mesh left. It holds the channel open and takes nothing out: the plaque is pressed into the wall and still there. At 6 it lets the blood back, and what has died stays dead.
+  {"animate": "s", "from": 0, "to": 3, "at": "stent", "over": "line"}
+The red cells, platelets and fibrin are Clot's, in its colors, so a story can go from one to the other. For where the coronary arteries run, use the figure "coronary_arteries", and "neck_arteries" or "brain_arteries" for a stroke.
+Scale: an artery like this is a few millimeters wide, so its cells are drawn hundreds of times too large, and LDL far more. From 0 to 3 is decades, from 4 to 5 minutes, from 5 to 6 hours.
+Parts: "art.lining", "art.innerLayer" (where the plaque is), "art.muscleLayer", "art.outerLayer", "art.tissue", "art.plasma", "art.redCells", "art.platelets", "art.ldl", "art.cutLine", "art.heart" or "art.brain", "art.arteries", "art.thisArtery"; while they are there "art.whiteCells" (1), "art.foamCells" and "art.wallBefore" (from 2), "art.core" and "art.cap" (from 3), "art.break" (from 4), "art.plug", "art.fibrin" and "art.trappedCells" (from 5), "art.shortOfBlood" (5, and with "effort"), "art.dyingMuscle", or "art.dyingBrain" and "art.lodgedPiece" (6), "art.stent", "art.balloon". Anchors "channel", "crossSection".
 
 HEALING
 Healing draws how a cut heals after the clot: a patch of skin cut through its outer layer into the dermis, a hair follicle and a sweat gland in the whole skin either side, and below it a chart of the scar's strength against the skin's. "heal" goes through it, at rest on whole numbers: 0 minutes on, the cut closed by its clot; 1 the first days, inflammation: white cells come, neutrophils and then larger macrophages, to clear germs and debris, and the clot's top dries into a scab; 2 days 3 to 14, new tissue: granulation tissue grows up from the bottom, fibroblasts laying collagen in it and new vessels growing in, and the outer layer creeps in from the edges under the scab; 3 about three weeks, the skin closed, the scab off, the cut drawn together; 4 months on, remodeling: the collagen relaid in parallel, most of the new vessels pruned, the scar fading; 5 a year on, a pale scar.

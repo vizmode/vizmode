@@ -229,6 +229,11 @@ void suite("species", () => {
           assert.match(terms["ncit"]?.[0] ?? "", /^NCIT:C\d+$/, name);
           continue;
         }
+        // A disease is named by the Disease Ontology.
+        if (s.kind === "disease") {
+          assert.match(terms["doid"]?.[0] ?? "", /^DOID:\d+$/, name);
+          continue;
+        }
         const [cell] = terms.cl ?? terms.po ?? terms.go ?? [];
         assert.match(cell ?? "", /^(CL|PO|GO):\d{7}$/, name);
         assert.equal(

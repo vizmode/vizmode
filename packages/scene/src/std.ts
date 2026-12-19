@@ -160,6 +160,7 @@ import { MuscleRepair } from "./muscle-repair.ts";
 import { BloodTypes } from "./blood-types.ts";
 import { Transfusion } from "./transfusion.ts";
 import { RhPregnancy } from "./rh-pregnancy.ts";
+import { Atherosclerosis } from "./atherosclerosis.ts";
 import { Photosynthesis } from "./photosynthesis.ts";
 import { Respiration } from "./respiration.ts";
 import { Feather } from "./feather.ts";
@@ -5106,6 +5107,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["BloodTypes", BloodTypes],
   ["Transfusion", Transfusion],
   ["RhPregnancy", RhPregnancy],
+  ["Atherosclerosis", Atherosclerosis],
   ["Photosynthesis", Photosynthesis],
   ["Respiration", Respiration],
   ["Feather", Feather],

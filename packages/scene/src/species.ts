@@ -48,7 +48,7 @@ export const SPECIES_KIND = "species";
  * an immune response is; a vaccination and an antibiotic are medicine;
  * photosynthesis and cell respiration are processes, though a cell's; and
  * the blood types are a trait, a difference people inherit, though told
- * by the sugars on a cell.
+ * by the sugars on a cell. How an artery clogs is a disease.
  */
 const PLAN_KINDS: Readonly<Record<string, string>> = {
   Cell: "cell",
@@ -78,6 +78,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   BloodTypes: "trait",
   Transfusion: "medicine",
   RhPregnancy: "response",
+  Atherosclerosis: "disease",
   Healing: "response",
   Photosynthesis: "process",
   Respiration: "process",
@@ -132,7 +133,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -862,6 +863,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   BloodTypes: ["types", "names"],
   Transfusion: ["donor", "receiver", "give"],
   RhPregnancy: ["injection"],
+  Atherosclerosis: ["feeds", "narrow", "statin"],
   Healing: [],
   Fever: [],
   AntibioticResistance: ["stopped"],
@@ -3448,6 +3450,37 @@ export const PLAN_PARTS: Readonly<
     ["timeline", "first and second pregnancy"],
     ["antibodyLevel", "anti-D in the mother's blood"],
   ],
+  Atherosclerosis: [
+    ["innerLayer", "the wall's inner layer"],
+    ["ldl", "LDL, which carries cholesterol"],
+    ["whiteCells", "white cells (macrophages)"],
+    ["foamCells", "foam cells, full of fat"],
+    ["core", "the plaque's core of fat and dead cells"],
+    ["cap", "the fibrous cap"],
+    ["break", "the break in the cap"],
+    ["plug", "platelets, in a clot"],
+    ["fibrin", "fibrin"],
+    ["trappedCells", "red cells caught in the clot"],
+    ["lining", "the lining"],
+    ["muscleLayer", "the wall's muscle"],
+    ["outerLayer", "the wall's outer layer"],
+    ["wallBefore", "where the wall was"],
+    ["tissue", "tissue round the artery"],
+    ["plasma", "blood, in the channel"],
+    ["redCells", "red blood cells"],
+    ["platelets", "platelets"],
+    ["stent", "a stent"],
+    ["balloon", "the balloon that opens it"],
+    ["cutLine", "where it is cut across"],
+    ["heart", "the heart"],
+    ["brain", "the brain"],
+    ["arteries", "the arteries that feed it"],
+    ["thisArtery", "the place drawn large"],
+    ["shortOfBlood", "muscle short of blood"],
+    ["dyingMuscle", "heart muscle dying"],
+    ["dyingBrain", "brain dying"],
+    ["lodgedPiece", "the piece of clot, stuck"],
+  ],
   MuscleRepair: [
     ["sarcomeres", "sarcomeres, along three myofibrils"],
     ["thinFilaments", "thin filaments (actin)"],
@@ -4306,6 +4339,15 @@ export const PLAN_SHOWS: Readonly<
     { course: 1, injection: true },
     { course: 2 },
     { course: 5 },
+  ],
+  Atherosclerosis: [
+    { clog: 1 },
+    { clog: 3 },
+    { clog: 5 },
+    { clog: 6 },
+    { clog: 6, feeds: "brain" },
+    { clog: 3, narrow: true, effort: 1 },
+    { clog: 3, stent: 2 },
   ],
   Enzyme: [
     { react: 1 },

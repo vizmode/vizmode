@@ -3606,23 +3606,23 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 732 things a child (248), a school student (285), a biology student (143), a farmer (35) and a pet or plant owner (21) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 744 things a child (249), a school student (293), a biology student (146), a farmer (35) and a pet or plant owner (21) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 106 | 661 |
-| found, but not first | 31 | 35 |
-| drawn, but not found | 23 | 14 |
+| found first, with every part and motion | 106 | 670 |
+| found, but not first | 31 | 37 |
+| drawn, but not found | 23 | 15 |
 | drawn, but without a part or a motion asked of it | 67 | 16 |
-| not drawn | 505 | 6 |
+| not drawn | 517 | 6 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 661.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 670.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
-| what the library answers | before | after, at the thirteenth reading |
+| what the library answers | before | after, at the fourteenth reading |
 | --- | ---: | ---: |
 | found first, with every part and motion | 13 | 33 |
 | found, but not first | 6 | 8 |
@@ -6256,3 +6256,69 @@ _Judged:_ its limbs' shapes; how the shell is carried; the shell's size against 
 **Measured.** All four questions about it are found first. Of 732 questions, 661 are found first and 6 ask for something not drawn. The table's "before" column had missed 14 questions added with the flatworms, the gecko, the tick and the pill bug, none of them drawn then; it counts them now, and these three. "How a turtle hides in its shell" found the crab first while its motion was filed under "hides", so it is filed under "withdraws" alone. "How do crabs grow a new shell" now finds it ahead of the crabs; none of them is drawn molting, so it is counted, as before, as drawn without its motion.
 
 The blind set has 32 found first, from 33, and 9 found but not first, from 8; the rest are as they were. It is the hermit crab, since the set was at 33 without it. "Move" and "switch" were taken out of the words its change is found by, because they name no change of shells in particular; the count stayed at 32. The drawing and its words are kept, as the vaccine's and the resistance's were: changing them further for a question no one here has read would be tuning on the blind set. Which question moved isn't read.
+
+## 2026-12-19: how an artery clogs, to a heart attack or a stroke (#240 step 8)
+
+Nothing was drawn for it, and most people picture it wrongly: grease on the inside of a pipe that slowly closes. `Clot` already had the vessel, the platelets and the threads that the last part of it needs.
+
+Twelve questions were written before it was drawn: "what are clogged arteries", "why do arteries get clogged", "how does cholesterol build up in an artery", "how does a plaque breaking cause a heart attack", "what is the difference between a heart attack and cardiac arrest", "how does a blood clot cause a stroke", "how does a stent work", "how do statins help your arteries", "why does angina come on when you climb stairs", "how does a fatty streak become a plaque", "what makes an atherosclerotic plaque rupture" and "why does atherosclerosis have no symptoms for years". Asked of the library then, eight went to the figures of the arteries and the heart, which show where and not how. The stent and the rupture found nothing, the fatty streak went to an orchid, and the years without symptoms to a feather.
+
+**`Atherosclerosis`,** `atherosclerosis`: one artery, cut along its length and cut across through the plaque, and beside it the heart it feeds, a ring where this is. `clog`, 0 to 6: healthy; LDL in under the lining and white cells after it; foam cells; a core of fat under a fibrous cap; the cap broken; a clot on it; the muscle past it dying. The props change what comes of it:
+- `feeds: "brain"` is one of the neck's arteries. The clot doesn't fill it. A piece breaks off and sticks in an artery of the brain.
+- `narrow` is a plaque with a thick cap, which narrows the channel and holds. With `effort` the muscle past it is short of blood, which is angina.
+- `statin` has less LDL in the blood.
+- `stent`, 0 to 3, threads one in, opens it on a balloon and takes the balloon out, at any `clog`.
+
+It is one drawing and not three, since the plaque is the same one: a heart attack, a stroke, angina and a stent are told from it by a prop.
+
+**The cut across is there for the wall.** Along its length the wall bulges on one side, which could be read as a bend. Cut across, the whole artery is larger than the dashed ring it began as, and the channel in it is nearly as wide.
+
+**What people get wrong,** and what is drawn against it, each a test:
+- _The fat is stuck to the inside._ It is under the lining at every count, and the cap is over it.
+- _The channel slowly closes._ The wall goes out further than in at every count, and the channel loses no more than 20 percent of its width before the cap breaks. The blood is stopped by the clot: the plaque is the same size at 3 and at 5.
+- _A heart attack is the heart stopping._ The heart beats between counts through the clot and the dying, all but the part that has died.
+- _The plaque that hurts is the one that breaks._ The narrow one is short of blood only on an effort and goes no further than 3. The wide one is never short until its cap breaks.
+- _A statin dissolves plaque, and a stent takes it out._ The core is there with either. The stent presses the plaque outward, and what had died stays dead.
+
+**Its kind is disease,** a new one, named by the Disease Ontology (DOID:1936, with NCIT:C35768), as the conditions the figures are found by are.
+
+**Built on what is drawn.** The red cells, platelets and fibrin are `Clot`'s own functions, now exported with a size, and its drawing is unchanged. They keep their part keys, names and colors, so one story can go from a cut to a heart attack. White cells have Fever's colors. The heart and the brain are simple shapes of `fed-organ.ts`, small beside the artery. The figures of the body show where the arteries really run, and the guide sends a story to them.
+
+**Cited,** all Wikipedia:
+- "Atherosclerosis": LDL in the wall; monocytes to macrophages to foam cells, a fatty streak; a fibrous cap; the arteries enlarge at the plaques, so decades pass without symptoms; the plaques that rupture narrowed the artery 20 percent on average.
+- "Atheroma": the muscle layer stretches, and the channel stays as it was until plaque is about half of the wall's cross-section.
+- "Vulnerable plaque": a thin cap and a large core, against a stable plaque's thick cap and narrower channel; statins steady a plaque.
+- "Myocardial infarction": rupture is the commonest cause; minutes to block; the muscle starts to die in 15 to 30 minutes, is not regrown and scars; it is different from cardiac arrest and can cause it.
+- "Angina": brought on by effort, eased by rest.
+- "Percutaneous coronary intervention", "Coronary stent": the balloon, the mesh left, and that it can narrow again.
+- "Statin": the enzyme it blocks, LDL lowered, fewer heart attacks and strokes.
+- "Carotid artery stenosis", "Ischemic stroke": pieces break off and lodge in the brain's arteries; what they fed dies within minutes to hours.
+- "Foam cell": macrophages full of cholesterol, whose death makes the core.
+
+_Judged, with no source read:_
+- how far the wall swells, the core's size and how thick each cap is;
+- that the narrow artery has lost two thirds of its width;
+- how much of the heart and the brain dies, and where in them it is;
+- that a statin's plaque never breaks, which the guide corrects: it makes a break less likely;
+- that the clot fades as the balloon opens, where in life it is pressed aside, drawn out or dissolved;
+- how many cells, platelets, threads and particles there are.
+
+**Left out,** and said in the guide or the notes: calcium in the plaque; the vessels that grow into it and bleed; plaques that wear through and don't break; the scar; a stroke from the heart's own clots, or from a burst vessel; bypass surgery.
+
+**What read wrong, and the fix.**
+- _In the cut across the core had a flat top, like a liquid in a bowl._ It thins out round the sides, as the cap does.
+- _The clot was a bale:_ straight sides, and threads all one way. Its ends are uneven, its threads run every way, and it fills the break it formed on.
+- _The narrow plaque was mostly fat,_ as the other is. It is mostly cap now, and the stent presses that thin.
+- _Opening the stent sent the platelets back upstream._ They fade where they are.
+- _The folded balloon emptied the artery before it._ The blood goes round it, and stops only when it is filled.
+- _On a dark background the ring on the neck's artery was lost._ It has a light edge.
+
+**Search.** Drawing it turned over one older answer: "how does oxygen get into cells" went from the cell membrane to the sodium-potassium pump, though it has nothing to do with either. The two score alike, and the index put them one ten-thousandth apart, by how often the whole library says "cells", so any drawing might have done it. Of entries that score alike and that the index weighs the same to a tenth, the one whose title says more of what was asked now comes first (`titled`). Without that last condition it reordered eleven other answers, and put the cell membrane before the pump for "why does a cell need energy to move ions". With it no other answer moves.
+
+**Measured.** Of the twelve new questions, nine are found first and three are not:
+- "What is the difference between a heart attack and cardiac arrest" and "why does angina come on when you climb stairs" have it fifth, after the figures of the heart and its arteries.
+- "How does a blood clot cause a stroke" has it sixth, after the brain's arteries, the neck's and the blood clot, where five are counted.
+
+Those figures show where, as the anatomy's questions ask, and the terms that would have put this first ("coronary thrombosis") took "what a blocked coronary artery is" from the coronary arteries. So they were taken out again. The title was written after the answers were read: it says "heart attack" and "stroke", which put it fifth for the first of these.
+
+No older answer moved from first. Of 744 species questions, 670 are found first. The anatomy's counts, 236 open and 28 blind, are as they were, and so is the blind set, which this did not move.

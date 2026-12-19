@@ -127,6 +127,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "BloodTypes",
   "Transfusion",
   "RhPregnancy",
+  "Atherosclerosis",
   "Photosynthesis",
   "Respiration",
   "Feather",

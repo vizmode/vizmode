@@ -486,6 +486,15 @@ export const MOTION_WORDS: Readonly<
     ["course", "second risk"],
     ["course", "injection shot prevent"],
   ],
+  Atherosclerosis: [
+    ["clog", "clog clogs clogged clogging build builds"],
+    ["clog", "rupture ruptures ruptured breaking breaks"],
+    ["clog", "attack infarction dying"],
+    ["clog", "stroke strokes"],
+    ["effort", "angina"],
+    ["stent", "stent stents stenting angioplasty"],
+    ["clog", "statin statins"],
+  ],
   MuscleRepair: [
     [
       "train",
@@ -594,6 +603,7 @@ export const SPECIES_MOTIONS: Readonly<
   antibiotic_resistance: ["AntibioticResistance", 0, 1],
   antibody: ["Antibody", 0, 1],
   apple: ["Plant", 0, 1, 3, 7, 8, 9, 10],
+  atherosclerosis: ["Atherosclerosis", 0, 1, 2, 3, 4, 5, 6],
   atlantic_bluefin_tuna: ["Fish", 0, 1],
   atlantic_salmon: ["Fish", 0, 1, 5, 6],
   atlantic_sand_fiddler_crab: ["Crustacean", 0, 1, 4],

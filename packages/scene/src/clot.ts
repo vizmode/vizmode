@@ -107,7 +107,7 @@ export function flowAt(b: ClotBuild): number {
 // ----- Red cells ----------------------------------------------------------------------
 
 /** A red cell, 7.5 micrometers across, `face` on (1) or edge on (0), turned by `a`. */
-interface Red {
+export interface Red {
   readonly at: Vec;
   readonly a: number;
   readonly face: number;
@@ -126,13 +126,20 @@ function redLoop({ at, a, face }: Red, k = 1): Vec[] {
     );
   });
 }
-const redCells = (all: readonly Red[]): Element[] =>
+/** Red cells, `k` times the size they are in this vessel. */
+export const redCells = (all: readonly Red[], k = 1): Element[] =>
   all.flatMap((c, i) => [
-    soft([redLoop(c)], HUES.red, { key: `cell${i}` }),
-    rings([redLoop(c)], darker(HUES.red, 0.17), 0.022, { key: `edge${i}` }),
+    soft([redLoop(c, k)], HUES.red, { key: `cell${i}` }),
+    rings([redLoop(c, k)], darker(HUES.red, 0.17), 0.022 * k, {
+      key: `edge${i}`,
+    }),
     ...(c.face < 0.35
       ? []
-      : [soft([redLoop(c, 0.42)], darker(HUES.red, 0.07), { key: `dip${i}` })]),
+      : [
+          soft([redLoop(c, 0.42 * k)], darker(HUES.red, 0.07), {
+            key: `dip${i}`,
+          }),
+        ]),
   ]);
 
 const PERIOD = 2 * HALF + 2;
@@ -267,7 +274,7 @@ function held(b: ClotBuild): Red[] {
 // ----- Platelets ------------------------------------------------------------------------
 
 /** A platelet, 2.5 micrometers across: a smooth disc, or spread out in spikes. */
-interface Plate {
+export interface Plate {
   readonly at: Vec;
   readonly a: number;
   /** 0 a smooth disc, 1 spread and spiky. */
@@ -293,6 +300,20 @@ function plateLoop({ at, a, spiky, k }: Plate): Vec[] {
     );
   });
 }
+
+/** Platelets, each `k` times the size it has come to in this vessel. */
+export const platelets = (all: readonly Plate[], k = 1): Element[] => {
+  const loops = all.map((p) => plateLoop(k === 1 ? p : { ...p, k: k * p.k }));
+  return [
+    soft(loops, HUES.platelet, { key: "plates" }),
+    rings(loops, darker(HUES.platelet, 0.16), 0.016 * k),
+    dots(
+      all.filter((p) => p.k > 0.5).map(({ at }) => [...at, 0.045 * k] as const),
+      lighter(HUES.platelet, 0.16),
+      { key: "granules" },
+    ),
+  ];
+};
 
 /** Where platelets come to rest, those on the bare collagen first. */
 const sitesOf = (wall: ClotBuild["wall"]): Vec[] => {
@@ -547,15 +568,6 @@ function drawing(b: ClotBuild): Drawing {
   const free = loose(b);
   const net = threads(b);
   const wound = [BOTTOM, -1.9, -1.2, FLOOR - 0.2, FLOOR + 0.01];
-  const colored = (all: readonly Plate[]): Element[] => [
-    soft(all.map(plateLoop), HUES.platelet, { key: "plates" }),
-    rings(all.map(plateLoop), darker(HUES.platelet, 0.16), 0.016),
-    dots(
-      all.filter((p) => p.k > 0.5).map(({ at }) => [...at, 0.045] as const),
-      lighter(HUES.platelet, 0.16),
-      { key: "granules" },
-    ),
-  ];
   const bar = 10 * UM;
   const left = -HALF + 0.3;
   const low = BOTTOM - 0.18;
@@ -625,13 +637,13 @@ function drawing(b: ClotBuild): Drawing {
       ...(out.length === 0
         ? []
         : part("leak", [within("leaving", redCells(out))])),
-      ...part("platelets", [within("loose", colored(free))]),
+      ...part("platelets", [within("loose", platelets(free))]),
       ...(caught.length === 0
         ? []
         : part("trappedCells", [within("caught", redCells(caught))])),
       ...(plates.length === 0
         ? []
-        : part("plug", [within("stuck", colored(plates))])),
+        : part("plug", [within("stuck", platelets(plates))])),
       ...(net.length === 0
         ? []
         : part("fibrin", [

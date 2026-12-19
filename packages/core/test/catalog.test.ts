@@ -2428,6 +2428,23 @@ void suite("the catalog", () => {
     assert.ok(alike.some((e) => !opens(e)));
   });
 
+  void test("puts one whose title says the thing asked about before others that score alike", async () => {
+    const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
+    const asked = await both.search("how does oxygen get into cells", {
+      limit: 3,
+    });
+    assert.equal(asked[0]!.score, asked[1]!.score);
+    assert.equal(asked[0]!.name, "cell_membrane");
+    // A drawing made since can't turn them over, by how often it has the words.
+    const others = figures(SPECIES).filter((e) => e.name !== "blood_types");
+    const fewer = sqlCatalog(index([...figures(), ...others]));
+    assert.equal(
+      (await fewer.search("how does oxygen get into cells", { limit: 1 }))[0]
+        ?.name,
+      "cell_membrane",
+    );
+  });
+
   void test("asks how a thing is made of one that shows it forming, where others only have it", async () => {
     assert.equal(parseQuery("how does a flower make a seed").making, true);
     assert.equal(parseQuery("flower and seed").making, undefined);

@@ -2222,9 +2222,24 @@ function suits(e: CatalogEntry, q: Query): number {
 }
 
 /**
+ * How many of the words asked an entry's title says, between entries that
+ * answer alike: for "how does oxygen get into cells", the cell membrane
+ * before the pump drawn in one.
+ */
+function titled(e: CatalogEntry, q: Query): number {
+  const title = wordsOf(e.title);
+  return q.words.filter((group) =>
+    group.some((alt) => title.some((word) => whole(word, alt))),
+  ).length;
+}
+
+/**
  * The candidates for a query, best first: the full-text index's, in the
  * order `scoreOf` gives them, then by how their motions suit it
- * (`suits`), then its own, then by name.
+ * (`suits`), then the index's own, then by name. Two the index weighs the
+ * same, to a tenth, it can't tell apart, and any drawing made since may
+ * turn them over: of those, the one whose title says more of what is
+ * asked is first (`titled`).
  */
 export async function searchCatalog(
   db: CatalogDb,
@@ -2237,20 +2252,23 @@ export async function searchCatalog(
     return [];
   }
   const rows = await db.all(
-    `SELECT a.entry AS entry FROM CatalogSearch JOIN CatalogAsset a ON a.rowid = CatalogSearch.rowid WHERE CatalogSearch MATCH ? AND a.standing != 'retired'${options.family === undefined ? "" : " AND a.family = ?"} ORDER BY bm25(CatalogSearch, 10, 6, 4, 3, 2) LIMIT ${CANDIDATES}`,
+    `SELECT a.entry AS entry, bm25(CatalogSearch, 10, 6, 4, 3, 2) AS weight FROM CatalogSearch JOIN CatalogAsset a ON a.rowid = CatalogSearch.rowid WHERE CatalogSearch MATCH ? AND a.standing != 'retired'${options.family === undefined ? "" : " AND a.family = ?"} ORDER BY weight LIMIT ${CANDIDATES}`,
     options.family === undefined ? [match] : [match, options.family],
   );
   const limit = Math.min(options.limit ?? ASSETS_LIMIT, ASSETS_MAX);
   return rows
     .map((r, i) => {
       const e = JSON.parse(String(r.entry)) as CatalogEntry;
-      return { e, i, score: scoreOf(e, q) };
+      const tenth = Math.round(Number(r.weight) * 10);
+      return { e, i, tenth, score: scoreOf(e, q) };
     })
     .filter((c) => c.score > 0)
     .sort(
       (a, b) =>
         b.score - a.score ||
         suits(b.e, q) - suits(a.e, q) ||
+        a.tenth - b.tenth ||
+        titled(b.e, q) - titled(a.e, q) ||
         a.i - b.i ||
         (a.e.name < b.e.name ? -1 : a.e.name > b.e.name ? 1 : 0),
     )
