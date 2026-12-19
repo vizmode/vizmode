@@ -412,6 +412,13 @@ export const MOTION_WORDS: Readonly<
       "diabetes diabetic type 1 type1 type 2 type2 resistance resistant",
     ],
   ],
+  Allergy: [
+    [
+      "allergy",
+      "allergy allergic allergen pollen hay fever sneeze itch hives histamine mast sensitize sensitization react reaction IgE",
+    ],
+    ["allergic", "not allergic tolerate tolerance"],
+  ],
   Photosynthesis: [
     ["make", "making forming photosynthesis photosynthesize"],
     ['view "chloroplast"', "split splitting photolysis reactions"],
@@ -498,6 +505,7 @@ export const SPECIES_MOTIONS: Readonly<
   african_bush_elephant: ["Quadruped", 0, 1, 6, 8],
   african_clawed_frog: ["Anuran", 1, 3],
   african_penguin: ["Avian", 0, 2, 3, 4, 5],
+  allergy: ["Allergy", 0, 1],
   aloe_vera: ["Plant", 0, 1, 2],
   american_alligator: ["Reptile", 0],
   american_bullfrog: ["Anuran", 0, 1, 2, 3, 4],

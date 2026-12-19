@@ -13,7 +13,7 @@ import type { AntibodyBuild, AntibodyColors } from "./antibody-draw.ts";
 import { CLASSES, drawAntibody, roomOf } from "./antibody-draw.ts";
 import { drawnKeys } from "./unseen.ts";
 
-const PALETTE: AntibodyColors = {
+export const PALETTE: AntibodyColors = {
   heavyChains: "#4a6fb3",
   lightChains: "#3f9a8a",
   variableRegions: "#f0c86a",

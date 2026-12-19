@@ -143,6 +143,7 @@ import { ImmuneResponse } from "./immune-response.ts";
 import { KillerTCell } from "./killer-cell.ts";
 import { Plasmodium } from "./plasmodium.ts";
 import { Enzyme } from "./enzyme.ts";
+import { Allergy } from "./allergy.ts";
 import { InsulinUptake } from "./insulin-uptake.ts";
 import { Clot } from "./clot.ts";
 import { Photosynthesis } from "./photosynthesis.ts";
@@ -5074,6 +5075,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["KillerTCell", KillerTCell],
   ["Plasmodium", Plasmodium],
   ["Enzyme", Enzyme],
+  ["Allergy", Allergy],
   ["InsulinUptake", InsulinUptake],
   ["Clot", Clot],
   ["Photosynthesis", Photosynthesis],

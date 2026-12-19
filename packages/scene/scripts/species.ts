@@ -595,6 +595,7 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     extracellularFluid: "the tissue fluid outside, among the glucose",
     cytoplasm: "the cell's inside, clear of all else",
   },
+  Allergy: { mastCell: "the mast cell" },
   Enzyme: {
     pocket: "the middle of its pocket",
   },
@@ -727,6 +728,7 @@ const VIEWS: Readonly<
   Plasmodium: ["section"],
   Photosynthesis: ["section"],
   Enzyme: ["side"],
+  Allergy: ["section"],
   InsulinUptake: ["section"],
   Clot: ["section"],
   Respiration: ["section"],

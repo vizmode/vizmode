@@ -124,7 +124,7 @@ function lacking(s: SpeciesAsset, q: Question): string[] {
       value === undefined
         ? // A count that runs either way from 0 may have nothing above it.
           [0.5, 1, -1, true, "calm", "stand"]
-        : [value === "true" ? true : value],
+        : [value === "true" ? true : value === "false" ? false : value],
     ];
   });
   // A prop asked for with its value is given to draw the others with.

@@ -36,6 +36,9 @@ export const SPECIES_WITHIN: Readonly<
     stripe: ["head"],
     web: ["leg", "legFar"],
   },
+  allergy: {
+    receptors: ["bCell"],
+  },
   aloe_vera: {
     anthers: ["flower", "stamens"],
     axis: ["flower"],

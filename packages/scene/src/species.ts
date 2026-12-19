@@ -55,6 +55,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   KillerTCell: "cell",
   Plasmodium: "cell",
   Enzyme: "cell",
+  Allergy: "cell",
   InsulinUptake: "cell",
   Clot: "cell",
   Photosynthesis: "cell",
@@ -91,7 +92,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Respiration", "Enzyme", "Clot", "InsulinUptake" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -810,6 +811,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   KillerTCell: ["colors"],
   Plasmodium: ["colors"],
   Enzyme: ["color"],
+  Allergy: ["allergic"],
   InsulinUptake: ["diabetes"],
   Clot: ["wall", "hemophilia", "scaleBar"],
   Photosynthesis: ["color"],
@@ -3160,6 +3162,22 @@ export const PLAN_PARTS: Readonly<
     ["cytoplasm", "cytoplasm"],
     ["extracellularFluid", "outside the cell (tissue fluid)"],
   ],
+  Allergy: [
+    ["pollen", "pollen"],
+    ["allergen", "allergen"],
+    ["helperTCell", "helper T cell"],
+    ["bCell", "B cell"],
+    ["plasmaCells", "plasma cells"],
+    ["antibodies", "IgE antibodies"],
+    ["mastCell", "mast cell"],
+    ["receptors", "IgE receptors"],
+    ["granules", "granules"],
+    ["histamine", "histamine"],
+    ["lining", "lining of the nose"],
+    ["vessel", "blood vessel"],
+    ["leakedFluid", "fluid leaked from the vessel"],
+    ["tissue", "tissue"],
+  ],
   Enzyme: [
     ["enzyme", "enzyme (one folded chain)"],
     ["activeSite", "active site"],
@@ -3946,6 +3964,12 @@ export const PLAN_SHOWS: Readonly<
     { uptake: 3 },
     { uptake: 3, diabetes: "type1" },
     { uptake: 3, diabetes: "type2" },
+  ],
+  Allergy: [
+    { allergy: 1 },
+    { allergy: 3 },
+    { allergy: 5 },
+    { allergy: 5, allergic: false },
   ],
   Enzyme: [
     { react: 1 },

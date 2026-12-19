@@ -27,7 +27,7 @@ import {
 } from "./cell-geom.ts";
 import { part } from "./cell-draw.ts";
 
-export const CLASSES = ["IgG", "IgM"] as const;
+export const CLASSES = ["IgG", "IgM", "IgE"] as const;
 export type AntibodyClass = (typeof CLASSES)[number];
 
 export interface AntibodyColors {
@@ -65,7 +65,12 @@ const CONSTANT = 2.7;
 const VARIABLE = 5.15;
 const TIP = 6.35;
 /** The stem's domains, down from the hinge: IgM has one more, in place of a hinge. */
-const STEM = { IgG: [-2.2, -4.6], IgM: [-1.2, -3.5, -5.8] } as const;
+/** IgE has one more too, as each of IgM's units does, and is one unit. */
+const STEM = {
+  IgG: [-2.2, -4.6],
+  IgM: [-1.2, -3.5, -5.8],
+  IgE: [-1.2, -3.5, -5.8],
+} as const;
 /** How far IgM's units stand from its middle. */
 const HUB = 9.4;
 /** An antigen's breadth, and how far off it is before it is held. */
@@ -83,7 +88,7 @@ export interface Unit {
  * round it from one side of the empty one, at the foot, to the other.
  */
 export const unitsOf = (b: Pick<AntibodyBuild, "class">): Unit[] =>
-  b.class === "IgG"
+  b.class !== "IgM"
     ? [{ at: [0, 0], turn: 0 }]
     : Array.from({ length: 5 }, (_, k): Unit => {
         const a = ((k - 2) * TAU) / 6;
@@ -148,8 +153,9 @@ const onArm = (side: 1 | -1, along: number, out: number): Vec => {
 /** Every place the antibody binds, and the way out from it, unit by unit. */
 export function sitesOf(
   b: Pick<AntibodyBuild, "class">,
+  units: readonly Unit[] = unitsOf(b),
 ): { readonly at: Vec; readonly out: number }[] {
-  return unitsOf(b).flatMap((u) =>
+  return units.flatMap((u) =>
     ([1, -1] as const).map((side) => ({
       at: put(onArm(side, TIP, 0), u.at, u.turn),
       out: Math.PI / 2 - side * LEAN + u.turn,
@@ -168,12 +174,21 @@ export function offsetOf(bind: number, k: number, count: number): number {
 const DOMAIN = roundOutline(0.88, 1.22, 0.06, 28);
 const CORE = roundOutline(0.5, 0.78, 0.06, 24);
 
-export function drawAntibody(b: AntibodyBuild): Drawing {
+/**
+ * Its units where `at` puts them, `scale` drawing units to a nanometer,
+ * for a drawing with many of one class about it.
+ */
+export interface Placed {
+  readonly units: readonly Unit[];
+  readonly scale: number;
+}
+
+export function drawAntibody(b: AntibodyBuild, at?: Placed): Drawing {
   const c = b.colors;
-  const K = scaleOf(b);
+  const K = at?.scale ?? scaleOf(b);
   const to = (pts: readonly Vec[]): Vec[] =>
     pts.map(([x, y]): Vec => [x * K, y * K]);
-  const units = unitsOf(b);
+  const units = at?.units ?? unitsOf(b);
   const heavy: Vec[][] = [];
   const heavyLines: Vec[][] = [];
   const light: Vec[][] = [];
@@ -269,7 +284,7 @@ export function drawAntibody(b: AntibodyBuild): Drawing {
   const pen = { cap: "round", join: "round" } as const;
 
   // ----- What it holds.
-  const sites = sitesOf(b);
+  const sites = sitesOf(b, units);
   const antigens =
     b.bind === undefined
       ? []
@@ -397,7 +412,7 @@ export function roomOf(
   }
   const far = b.bind === undefined ? 0 : 0.71 * (OFF + 2 * ANTIGEN + 0.9);
   const x = 5.85 + far;
-  return [-x * K, -6 * K, x * K, (5.75 + far) * K];
+  return [-x * K, (b.class === "IgE" ? -7.1 : -6) * K, x * K, (5.75 + far) * K];
 }
 
 /** Where what it binds is at a moment, for its tests. */

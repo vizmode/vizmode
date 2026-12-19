@@ -592,6 +592,17 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       words: "diabetes diabetic type 1 type1 type 2 type2 resistance resistant",
     },
   ],
+  Allergy: [
+    {
+      set: { allergy: 5 },
+      words:
+        "allergy allergic allergen pollen hay fever sneeze itch hives histamine mast sensitize sensitization react reaction IgE",
+    },
+    {
+      set: { allergic: false, allergy: 5 },
+      words: "not allergic tolerate tolerance",
+    },
+  ],
   Photosynthesis: [
     {
       set: { make: 4 },

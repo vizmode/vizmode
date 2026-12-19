@@ -3606,19 +3606,19 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 631 things a child (216), a school student (243), a biology student (117), a farmer (35) and a pet or plant owner (20) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 638 things a child (218), a school student (246), a biology student (119), a farmer (35) and a pet or plant owner (20) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 99 | 554 |
+| found first, with every part and motion | 99 | 561 |
 | found, but not first | 28 | 35 |
 | drawn, but not found | 23 | 13 |
 | drawn, but without a part or a motion asked of it | 67 | 16 |
-| not drawn | 414 | 13 |
+| not drawn | 421 | 13 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 554.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 561.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
@@ -5746,3 +5746,34 @@ _Judged, with no source read:_ how many vesicles and carriers, and how far apart
 **A weak spot.** "White blood cells" meets four cells equally, at the same score: the lymphocyte, the neutrophil, the red blood cell and the blood clot. The two white cells come first only by the order in which a tie is broken. A word that says which, as "white" does of blood cells, counts here for no more than any other word. It is left unfixed.
 
 **Measured.** Seven questions were added before it was drawn. Six are found first. "type 1 and type 2 diabetes" finds it third, after the pancreas and its ducts, and is left so: the word that would mend it is the question's own. No older answer moved, and the blind set's counts are as they were.
+
+## 2026-12-18: what an allergy is (#240 step 7)
+
+`Allergy` draws the lining of a nose and the tissue under it: pollen on the lining, a B cell, a mast cell, and a small vessel below. `allergy`, 0 to 5: before the allergen has been met; the first meeting, a B cell that fits it holding it in a receptor's fork, a helper T cell beside it; that B cell's plasma cells making IgE; the IgE seated on the mast cell's receptors, which is then armed; the second meeting, each allergen joining one IgE to the next; the mast cell's granules let go, histamine out, and the vessel widened and leaking. `allergic: false` is a body that makes no IgE to the allergen. It meets it twice, and nothing happens either time.
+
+**The point is 3.** Nothing happens the first time. At 3 the mast cell is armed and nothing has been felt, and the guide says to stop there and say so, and that a mast cell can stay armed for months or years.
+
+**Built on what is drawn.** The B cell, helper T cell, plasma cells and their colors are ImmuneResponse's, now exported (`PALETTE`). The IgE are Antibody's, which has a third class for them, `"IgE"`: one unit with no hinge and a fourth constant domain on each heavy chain, drawn as each of an IgM's units is. `drawAntibody` takes the units to draw and their scale, so one drawing can put seven of them round a mast cell. The vessel's red cells and the tissue's fibers are GasExchange's colors.
+
+**What people get wrong,** and what is drawn against it.
+
+- _The allergen is harmful._ It is pollen, harmless, and it does nothing itself: the harm is the mast cell's answer, drawn as granules let go and a vessel leaking.
+- _The first meeting makes you ill._ It arms the mast cell, and nothing is felt; the drawing at 3 is the same body as at 0 but for the IgE.
+- _Everyone reacts, some more._ `allergic: false` makes no IgE, so its mast cell is never armed and the second meeting is like the first.
+
+**Cited,** all Wikipedia: a harmless allergen taken for a threat, the IgE made at a first meeting and the cells sensitized, the cross-linking at a later one and what is let out ("Allergy"); where mast cells live, near vessels and where the body meets the world, their granules, and how fast they let go ("Mast cell"); IgE's chains and domains and its high-affinity receptor ("Immunoglobulin E"); histamine widening small vessels and making them leak ("Histamine"). No OpenStax page was read.
+
+_Judged, with no source read:_ how many cells, IgE and granules are drawn; where each sits; the timing of each step; that a B cell holds the allergen in one receptor's fork.
+
+**Drawn out of scale,** and said in the guide: the IgE about a hundred times too large, so that what joins two of them is seen; the pollen grains far too small, one being larger than a cell; seven IgE where a mast cell holds hundreds of thousands, and 46 granules where it holds 50 to 200. Left out: the cell that first shows the allergen to the helper T cell, and the swelling hours later.
+
+**No mix of its props is refused,** and only a count out of range is refused in words. `outline` draws a heavy line round the tissue and the lining, and a thin one round each cell.
+
+**What read wrong, and the fix.**
+
+- _The B cell held nothing._ The allergen came to rest beyond its receptors' tips. It rests in the fork of the receptor that points up.
+- _Pollen fell from outside the frame._ Its grains start lower, inside it.
+- _A label for the tissue pointed at the frame's corner._ The tissue has an anchor in open tissue, clear of every cell and of what leaks.
+- _It came first for "how do things get in and out of cells"._ Its part "fluid leaking out" met "out". It is named "fluid leaked from the vessel".
+
+**Measured.** Seven questions were added before it was drawn, and all seven are found first. "Why aren't some people allergic" asks for `allergic=false`, and the coverage read "false" as a word, not a boolean; it now reads either. No older answer moved, and the blind set's counts are as they were. Its title was "a first meeting, and a second" at first, and its word "second", which names no part of it, took "why is the second dose stronger" from the immune response; it is titled by what happens, "sensitized, then set off".

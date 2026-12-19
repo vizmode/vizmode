@@ -13,7 +13,7 @@ import type { ResponseBuild, ResponseColors } from "./response-draw.ts";
 import { FIRSTS, LAST, drawResponse, roomOf } from "./response-draw.ts";
 import { drawnKeys } from "./unseen.ts";
 
-const PALETTE: ResponseColors = {
+export const PALETTE: ResponseColors = {
   bCells: "#a9c0e6",
   bNuclei: "#5b4396",
   memoryCells: "#f0c86a",

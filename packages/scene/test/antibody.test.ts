@@ -146,7 +146,7 @@ void suite("an antibody", () => {
   });
 
   void test("keeps its frame, draws every moment, and refuses in words", () => {
-    for (const c of ["IgG", "IgM"] as const) {
+    for (const c of ["IgG", "IgM", "IgE"] as const) {
       const room = roomOf(antibody({ class: c, bind: 0 }));
       for (const t of through(1, 8)) {
         assert.deepEqual(roomOf(antibody({ class: c, bind: t })), room);
@@ -163,6 +163,22 @@ void suite("an antibody", () => {
     assert.match(absent["antigen"]!, /"bind"/);
     assert.match(absent["jChain"]!, /"class": "IgM"/);
     assert.ok(drawnKeys(drawAntibody(antibody()).els).has("bindingSites"));
+  });
+
+  void test("an IgE is one unit, with no hinge, and may be drawn many times where it is put", () => {
+    const e = antibody({ class: "IgE" });
+    assert.equal(unitsOf(e).length, 1);
+    assert.ok(!drawnKeys(drawAntibody(e).els).has("jChain"));
+    const units = [
+      { at: [0, 0] as const, turn: 0 },
+      { at: [20, 0] as const, turn: 1 },
+    ];
+    const two = drawAntibody(e, { units, scale: 0.05 });
+    assert.equal(sitesOf(e, units).length, 4);
+    assert.ok(
+      Math.abs(two.anchors["hinge"]![0] - 1) < 1e-9,
+      "its second unit's hinge, at 20 nanometers",
+    );
   });
 });
 

@@ -1416,6 +1416,7 @@ void suite("the catalog", () => {
     );
     // Cells, by what they are, by an organelle, and by NCBI's kinds.
     const cells = [
+      "allergy",
       "amoeba",
       "animal_cell",
       "antibody",
@@ -1453,6 +1454,7 @@ void suite("the catalog", () => {
     ];
     // Parts of a cell up close, with no organelle in them.
     const close = [
+      "allergy",
       "antibody",
       "blood_clot",
       "cell_membrane",
