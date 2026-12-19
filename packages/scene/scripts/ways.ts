@@ -11,9 +11,10 @@
  * as keywords of a fixed glossary, each linked to its meaning. This reads
  * those keywords from the account each spec cites, or the one under its
  * scientific name, and writes the plain words of the ones people ask by
- * (WORDS). They are applied when the index is built, as a species' kinds
- * are (taxa.ts), and are never in the asset. Run it again when species are
- * added: a species with no account, as plants have none, has no words.
+ * (WORDS). Only an account of a species is read so (accounts.ts). They are
+ * applied when the index is built, as a species' kinds are (taxa.ts), and
+ * are never in the asset. Run it again when species are added: a species
+ * with no account, as plants have none, has no words.
  *
  * The accounts are kept as they came in --data (by default
  * ~/.vizmode/data/adw), and one missing there is fetched, one at a time.
@@ -26,6 +27,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { TAXA, TAXON_NAMES } from "../src/taxa.ts";
+import { keywordsOf } from "./accounts.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SPECS = path.join(HERE, "..", "rigs", "specs");
@@ -89,21 +91,6 @@ const WHERE: readonly {
   { keyword: "savanna or grassland", region: "palearctic", words: "grassland" },
 ];
 
-/** The lists of an account that say where and how its species lives. */
-const READ: ReadonlySet<string> = new Set([
-  "Biogeographic Regions",
-  "Other Geographic Terms",
-  "Habitat Regions",
-  "Terrestrial Biomes",
-  "Aquatic Biomes",
-  "Other Habitat Features",
-  "Key Behaviors",
-  "Primary Diet",
-  "Foraging Behavior",
-  "Ecosystem Impact",
-  "Development - Life Cycle",
-]);
-
 interface Spec {
   readonly name: string;
   readonly terms: Readonly<Record<string, readonly string[]>>;
@@ -116,8 +103,8 @@ const DATA =
     ? process.argv[at + 1]!
     : path.join(os.homedir(), ".vizmode", "data", "adw");
 
-/** A species' account, kept or fetched; null where there is none. */
-function accountOf(s: Spec): string | null {
+/** The page at a species' account, kept or fetched. */
+function accountOf(s: Spec): string {
   const file = path.join(DATA, `${s.name}.html`);
   if (!fs.existsSync(file)) {
     const cited = s.cites.find(
@@ -133,30 +120,7 @@ function accountOf(s: Spec): string | null {
       }),
     );
   }
-  const text = fs.readFileSync(file, "utf8");
-  return text.includes("keywords-header") ? text : null;
-}
-
-/** The keywords of an account's lists that are read. */
-function keywordsOf(html: string): Set<string> {
-  const out = new Set<string>();
-  for (const [, list] of html.matchAll(
-    /<ul class="keywords[^"]*">(.*?)<\/ul>/gs,
-  )) {
-    const head = /keywords-header">\s*(.*?)\s*<\/li>/s.exec(list!)?.[1];
-    if (head === undefined || !READ.has(head)) {
-      continue;
-    }
-    for (const [, item] of list!.matchAll(/<li>(.*?)<\/li>/gs)) {
-      const word =
-        /<a[^>]*>\s*(.*?)\s*<\/a>/s.exec(item!)?.[1] ??
-        /<span>\s*(.*?)\s*<\/span>/s.exec(item!)?.[1];
-      if (word !== undefined) {
-        out.add(word.replace(/\s+/g, " "));
-      }
-    }
-  }
-  return out;
+  return fs.readFileSync(file, "utf8");
 }
 
 /** The word for an animal's backbone or the want of one, by its taxon. */
@@ -175,8 +139,7 @@ function backbone(s: Spec): string | undefined {
 const ways = new Map<string, string[]>();
 for (const f of fs.readdirSync(SPECS).sort()) {
   const spec = JSON.parse(fs.readFileSync(path.join(SPECS, f), "utf8")) as Spec;
-  const html = accountOf(spec);
-  const said = html === null ? new Set<string>() : keywordsOf(html);
+  const said = keywordsOf(accountOf(spec));
   const words = new Set<string>();
   for (const k of said) {
     for (const w of (WORDS[k] ?? "").split(" ")) {

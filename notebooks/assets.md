@@ -3610,15 +3610,15 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 98 | 507 |
-| found, but not first | 27 | 40 |
-| drawn, but not found | 18 | 22 |
+| found first, with every part and motion | 98 | 514 |
+| found, but not first | 27 | 35 |
+| drawn, but not found | 18 | 20 |
 | drawn, but without a part or a motion asked of it | 67 | 16 |
 | not drawn | 388 | 13 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 507.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 514.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
@@ -3715,7 +3715,7 @@ Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach 
 
 **Drawn, and still without what is asked:** a hen laying; a pigeon's head held still as it walks; a young sea turtle and a young salmon; an axolotl's leg growing again; the insides of a frog, a bony fish and a squid; a jellyfish's stinging cells and its polyp; DNA copied by PCR and cut by CRISPR; a chromosome's telomeres, and its heterochromatin.
 
-**Drawn, and not found:** how a leaf makes food, how roots take up water, how food gets into a cell, how DNA makes a protein, why chickenpox comes only once. Each is asked by what happens, in words no part has, and the section that shows where it happens doesn't show it happening, so the index of what each drawing can do (under the cell form, below) has no motion for it. "Parts of a flower" is the sixth: every flowering plant answers it alike, and the five given name no part a pistil. "Why are calves vaccinated" is the seventh: it finds the calves of the leg. The eighth and ninth are "why do plants wilt", which finds whole plants that do, and "why shouldn't you drink sea water", which finds sponges and shoulders. The last is "how does my body fight a cell with a virus inside", which finds viruses.
+**Drawn, and not found:** each with its cause under "Drawn, and not found" below.
 
 **Found, and not first:** twelve, mostly a neighbor of the same kind ahead of the one meant ("how birds fly" gives the pigeon first, which flies).
 
@@ -5543,7 +5543,7 @@ The tree's trunk was keyed "trunk", so the beaver was listed as having an elepha
 | Beaver | Tail, teeth and webbed feet; a tree under 15 cm felled in under 50 minutes; sticks, stones, grass and mud; ways in under water and a floor above it; deep water as a refuge (Wikipedia, Animal Diversity Web) | The waist's shape; the order dam, then lodge; how steep the stream is. It is drawn larger than it would be beside its dam |
 | Red deer | Cast in March or April, growing in April, cleaned in July and done by August (Wildlife Online); about 71 cm long, only on stags; red-brown in summer and gray-brown in winter (Wikipedia) | Five points a side, of the 12 to 15 a good stag has in all; which side drops first; when in the spring and autumn its coat turns; its walk, after the cow's |
 
-**Measured.** Of the 591 questions now open, 500 are found first. The five that began this are, and five of the six new ones. "Where do molehills come from" finds the mole second, after the canal in the groin that hernias "come through": "come" is a word of the question, and its entry has it. "How does a cactus survive in the desert" now finds the water bear ahead of the saguaro: the two tie, and five more entries in the index tip it.
+**Measured.** Of the 591 questions now open, 500 are found first. The five that began this are, and five of the six new ones. "Where do molehills come from" finds the mole second, after the canal in the groin that hernias "come through": "come" is a word of the question, and its entry has it. "How does a cactus survive in the desert" found the water bear first, at 14.7 against the saguaro's 11.2: it had every habitat any water bear lives in ("Drawn, and not found", below).
 
 The blind set was read once for this, its second reading: 35 found first, 6 not first, 6 not found, 7 without a part or a motion and 6 not drawn, as at the first. None of these five moved it. Its counts are checked with every run of the tests, and did not move when this was put on top of the water bear, the germ cell and respiration.
 
@@ -5579,3 +5579,40 @@ _Judged, with no source read:_ the fold, which is made up round a pocket; where 
 - _Each part had a darker rim,_ which no part here has unless an `outline` is asked for. The rims are gone.
 
 **Measured.** Seven questions were added before it was drawn. All seven are found first, and no older answer moved. The blind set's counts are as they were.
+
+## 2026-12-18: Drawn, and not found (#240)
+
+Of the 598 questions, 22 asked for something that is drawn and did not find it. Each was asked again with its words and scores printed, and a cause was mended only where a rule, or what an entry is filed under, was wrong for any question.
+
+**Mended.**
+
+- _A wider group's habitats were given to one species._ Where a species lives is read from its account in the Animal Diversity Web, and the water bear's cites the phylum's, which gave it 30 words for where and how any water bear lives. Only an account whose page says it is of a species is read now (`scripts/accounts.ts`). Of 189 accounts kept, it is the only one that isn't. The water bear is left with no habitat, as no source about its own species was read for one. "How does a cactus survive in the desert" finds the saguaro again, at 11.2 against 7.3.
+- _Part of a kind's name counted as the kind._ Every plant is of NCBI's "green plants", so "why are leaves green" took each for the plant asked about, ahead of the leaf that shows why. A word that only says which, as "green" does of plants and "Old World" of monkeys, now names a species only where its noun is asked for too. The words are read from the kinds' own names, not listed. It also puts the mold first for "what is the fuzzy stuff on old bread", which had found the monkeys of the Old World.
+- _"One" was looked for,_ when "two" and "three" were not: "why flamingos stand on one leg" found the human leg. It counts, as they do, and is not looked for.
+- _"Come", "need", "should", "would" and "could"_ say nothing of their own, and the canal in the groin is titled as the place "where most groin hernias come through". Molehills are found.
+- _The motion `water` lacked the words for what it shows,_ taking water up: "take up" and "absorb". "How roots take up water" finds the oak, at 22 against the alveolus's 12.8, "where blood takes up oxygen".
+
+**One question was changed.** "How roots take up water" was written when only a root cut open could answer it, and asked for that. It now asks for what was drawn since, water going from the soil through a root hair to the xylem.
+
+**Tried, and left out.** A rule for ties, that of a kind's species the most usual in its parts comes first, so that "parts of a fish" would show a zebrafish and not a plaice. It finds no question that was lost, puts "parts of a fish" from first to second, as a zebrafish's lateral line isn't drawn, and would be a second rule beside `suits`.
+
+**Measured.** 514 are found first, from 507, and 20 are not found, from 22; one of the seven is the question that was changed. No question that came first was lost. The body's are as they were, 216 of 242.
+
+**Left, with the cause of each.** What each is asked by, and what would mend it.
+
+| Asked | What it finds, and why |
+| --- | --- |
+| parts of a flower | Every flowering plant has a flower, and all tie. The five shown have no part called a pistil: the orchid's is joined to its stamens, the others' are named by stigma, style or ovary |
+| why do we need oxygen; do trees make oxygen; why do plants need carbon dioxide | The alveolus, the oak and the pitcher plant. One word or two is all there is to go by, and each has it in its title or its kind. What happens to the oxygen is in no word of the question |
+| how does DNA make a protein; DNA like beads on a string; why does DNA wrap around proteins; millions of copies of one piece of DNA | DNA itself, or a virus, which has both DNA and proteins. The ribosome has no DNA, because it reads a copy of it, and the question has that wrong in the usual way |
+| how does food get into a cell; how does my body fight a cell with a virus inside | A whole cell, as "cell" asks for, the amoeba and the yeast. The amoeba is a fair answer to the first |
+| photolysis of water in photosystem II | The mitochondrion, which has a "complex II" and water |
+| what makes pond water green; tiny green thing swimming in a pond | Whatever is called green. Euglena is filed under no color and no pond |
+| the largest land animal | The leopard slug, of the "land snails". No entry says how large a thing is beside others |
+| mosaic disease on tomato leaves | The tomato. The virus is named for tobacco, and says nothing of its hosts |
+| why shouldn't you drink sea water | A sponge, which lives in the sea. The blood cell that shrinks in salt water says "salt" and not "sea" |
+| why are calves vaccinated | The calves of the leg. A cow has an `age` of "young" and is not called a calf |
+| chickenpox only once; why the second dose is stronger | The immune response has none of these words |
+| dark and light regions in the nucleus | Euglena, which turns to light. The two kinds of chromatin are not called dark and light |
+
+Most want a word an entry lacks. Those are for whoever next draws or revises the entry, from a source, and not for the search: filing the words of a question that failed under its answer would mend the question and measure nothing.

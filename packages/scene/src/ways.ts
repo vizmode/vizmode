@@ -269,10 +269,7 @@ export const WAYS: Readonly<Record<string, readonly number[]>> = {
   veiled_chameleon: [9, 28, 49],
   velociraptor: [49],
   walrus: [3, 8, 19, 23, 31, 33, 38, 44, 45, 49],
-  water_bear: [
-    3, 7, 8, 9, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22, 23, 28, 29, 30, 31, 33,
-    37, 38, 39, 40, 41, 44, 45, 46, 47, 48, 50,
-  ],
+  water_bear: [20],
   western_diamondback_rattlesnake: [9, 14, 49],
   western_gorilla: [12, 15, 21, 39, 49, 50],
   western_honey_bee: [7, 9, 12, 14, 15, 16, 17, 18, 20, 24, 34, 35, 36, 50],

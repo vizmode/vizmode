@@ -571,7 +571,8 @@ const STOP = new Set([
   "opposite",
   "other",
   // A count says how many, not which: "the four quadriceps muscles" asks
-  // for no fourth toe.
+  // for no fourth toe, and "on one leg" for no one leg.
+  "one",
   "two",
   "three",
   "four",
@@ -624,12 +625,18 @@ const STOP = new Set([
 
 /**
  * What a question says of any animal or plant: "what eats what", "why
- * ostriches have long legs", "the difference between a frog and a toad".
+ * ostriches have long legs", "the difference between a frog and a toad",
+ * "where do molehills come from", "why do plants need carbon dioxide".
  */
 const SAID_OF_ANY = new Set([
   "be",
   "been",
   "between",
+  "came",
+  "come",
+  "comes",
+  "coming",
+  "could",
   "did",
   "differ",
   "difference",
@@ -651,7 +658,12 @@ const SAID_OF_ANY = new Set([
   "move",
   "moves",
   "moving",
+  "need",
+  "needed",
+  "needs",
   "not",
+  "should",
+  "shouldn",
   "so",
   "some",
   "them",
@@ -659,6 +671,7 @@ const SAID_OF_ANY = new Set([
   "use",
   "used",
   "uses",
+  "would",
 ]);
 
 /**
@@ -1330,6 +1343,44 @@ function namesPart(e: CatalogEntry, q: Query): boolean {
 const WAYS_SAID: ReadonlySet<string> = new Set(WAY_WORDS);
 
 /**
+ * The words that only say which, in the names of kinds, each with the
+ * nouns it says it of: "green" of plants, "Old World" of monkeys. A word
+ * some kind ends with, as "fish", is a noun itself.
+ */
+const KIND_QUALIFIERS: ReadonlyMap<string, ReadonlySet<string>> = (() => {
+  const nouns = new Set<string>();
+  const out = new Map<string, Set<string>>();
+  for (const name of TAXON_NAMES) {
+    const words = wordsOf(name);
+    const noun = words.pop();
+    if (noun === undefined) {
+      continue;
+    }
+    nouns.add(noun);
+    for (const w of words) {
+      out.set(w, (out.get(w) ?? new Set()).add(noun));
+    }
+  }
+  for (const noun of nouns) {
+    out.delete(noun);
+  }
+  return out;
+})();
+
+/**
+ * Whether a word is only part of a kind's name, with the kind not asked
+ * for: every plant is of the "green plants", and "why are leaves green"
+ * asks for none of them by it, as "green plants" does.
+ */
+function onlySaysWhich(q: Query, word: string): boolean {
+  const nouns = KIND_QUALIFIERS.get(word);
+  return (
+    nouns !== undefined &&
+    !q.said.some((a) => [...nouns].some((n) => whole(n, a)))
+  );
+}
+
+/**
  * How wholly a query names a species, 0 to 1, by what it is ("cow", and
  * "jellyfish" of the lion's mane jellyfish, never "lion") or by a kind it
  * is of ("monkeys"): such a question is about that animal or plant,
@@ -1342,7 +1393,9 @@ const WAYS_SAID: ReadonlySet<string> = new Set(WAY_WORDS);
 function speciesShare(e: CatalogEntry, q: Query): number {
   const asked = q.words.map((group) => group[0] ?? "");
   const met = (w: string) => asked.some((a) => whole(w, a));
-  const kinds = wordsOf(e.kinds ?? "").filter((w) => !WAYS_SAID.has(w));
+  const kinds = wordsOf(e.kinds ?? "").filter(
+    (w) => !WAYS_SAID.has(w) && !onlySaysWhich(q, w),
+  );
   let share = kinds.some(met) ? 0.5 : 0;
   // A query that is the whole name of a part asks for the part, and is met
   // by its last word in no name: the "basement membrane" is not the

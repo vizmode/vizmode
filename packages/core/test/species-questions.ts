@@ -1468,8 +1468,8 @@ export const QUESTIONS: readonly Question[] = [
     "plants",
     "how roots take up water",
     "*plants",
-    "root|roots rootHairs xylem",
-    "organ=root section=true",
+    "root|roots rootHairs xylem soilWater",
+    "water",
   ),
   q(
     "child",

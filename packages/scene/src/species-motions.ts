@@ -210,7 +210,7 @@ export const MOTION_WORDS: Readonly<
     ["pollen", "pollinate pollination fertilize fertilization"],
     [
       "water",
-      "transpire transpiration rise drink drinking evaporate evaporation cohesion tension",
+      "transpire transpiration rise take up absorb absorbing absorption uptake drink drinking evaporate evaporation cohesion tension",
     ],
     ["stomata", "open opening close closing"],
   ],

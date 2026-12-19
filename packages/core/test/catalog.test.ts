@@ -2211,6 +2211,30 @@ void suite("the catalog", () => {
     }
   });
 
+  void test("looks for no count of one, and no verb that says nothing of its own", () => {
+    for (const [query, words] of [
+      ["why flamingos stand on one leg", ["flamingos", "stand", "leg"]],
+      ["where do molehills come from", ["molehills"]],
+      ["why do we need oxygen", ["oxygen"]],
+    ] as const) {
+      assert.deepEqual(
+        parseQuery(query).words.map(([w]) => w),
+        words,
+        query,
+      );
+    }
+  });
+
+  void test("a word that only says which, in a kind's name, asks for the kind beside its noun alone", async () => {
+    const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
+    const first = async (q: string): Promise<CatalogEntry> =>
+      (await both.search(q, { limit: 1 }))[0]!;
+    // Every plant is of the "green plants", and none is what is asked of.
+    assert.equal((await first("why are leaves green")).name, "photosynthesis");
+    assert.match((await first("green plants")).kinds ?? "", /plants/);
+    assert.match((await first("old world monkeys")).kinds ?? "", /monkeys/);
+  });
+
   void test("puts a still figure before one that moves something not asked about", async () => {
     const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
     const asked = await both.search("what is a cataract", { limit: 2 });

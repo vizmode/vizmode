@@ -330,7 +330,7 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     {
       set: { water: 0.5 },
       words:
-        "transpire transpiration rise drink drinking evaporate evaporation cohesion tension",
+        "transpire transpiration rise take up absorb absorbing absorption uptake drink drinking evaporate evaporation cohesion tension",
     },
     {
       set: { stomata: 0, organ: "stoma" },
