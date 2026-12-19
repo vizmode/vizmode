@@ -116,7 +116,8 @@ const PLAIN_CLASSES: ReadonlySet<string> = new Set([
  * gives "sea jellies" too, "Box jellyfish", "Sea anemone", "Hydra
  * (genus)"); NCBI names the hydras only in Latin. The annelids are
  * the segmented worms, the worms a search for "worms" means most often
- * (Wikipedia, "Annelid", "Worm"); NCBI calls the Nereididae
+ * (Wikipedia, "Annelid", "Worm"), and the flatworms are worms too, the
+ * tapeworms and the planarians among them (Wikipedia, "Worm"); NCBI calls the Nereididae
  * "sandworms", which English calls ragworms or clamworms, and names the
  * lugworms and the feather duster or fan worms only in Latin
  * (Wikipedia, "Nereididae", "Arenicolidae", "Sabellidae", "Fan worm").
@@ -205,6 +206,7 @@ const PLAIN: Readonly<Record<string, readonly string[]>> = {
   Actiniaria: ["sea anemones", "anemones"],
   Hydra: ["hydras"],
   Annelida: ["annelids", "worms"],
+  Platyhelminthes: ["flatworms", "worms"],
   Nereididae: ["ragworms", "clamworms", "clam worms"],
   Arenicolidae: ["lugworms"],
   Sabellidae: ["feather duster worms", "fan worms", "fanworms"],

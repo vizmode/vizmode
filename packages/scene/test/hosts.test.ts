@@ -41,7 +41,11 @@ void suite("what a germ infects", () => {
       for (const s of h.sources) {
         assert.match(s.url, /^https:\/\//, name);
       }
-      for (const word of [...h.hosts, ...(h.signs ?? [])]) {
+      for (const word of [
+        ...h.hosts,
+        ...(h.signs ?? []),
+        ...(h.within === undefined ? [] : [h.within]),
+      ]) {
         assert.ok(
           h.sources.some((s) => says(s.says, word)),
           `${name}: "${word}" is in none of its sources`,

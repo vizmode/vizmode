@@ -4122,4 +4122,20 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "how a pearl forms in its sac, in layers of nacre, and how a cultured one is seeded",
   },
+  cdc_taeniasis: {
+    id: "cdc_taeniasis",
+    title: "DPDx: Taeniasis",
+    by: "Centers for Disease Control and Prevention",
+    url: "https://www.cdc.gov/dpdx/taeniasis/index.html",
+    license: "public domain",
+    note: "the pork and beef tapeworms: the scolex, its suckers and hooks, the proglottids and their uterine branches, the eggs, and the life cycle",
+  },
+  wikipedia_planarian: {
+    id: "wikipedia_planarian",
+    title: "Planarian",
+    by: "Wikipedia contributors",
+    url: "https://en.wikipedia.org/wiki/Planarian",
+    license: "facts cited",
+    note: "a planarian's body, eyespots, pharynx and branched gut, and how it regrows from a piece",
+  },
 };

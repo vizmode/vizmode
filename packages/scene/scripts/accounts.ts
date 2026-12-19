@@ -7,7 +7,7 @@
 import type { Habitat } from "./habitats.ts";
 
 /** The lists of an account that say where and how its species lives. */
-const READ: ReadonlySet<string> = new Set([
+export const READ: ReadonlySet<string> = new Set([
   "Biogeographic Regions",
   "Other Geographic Terms",
   "Habitat Regions",
@@ -19,6 +19,16 @@ const READ: ReadonlySet<string> = new Set([
   "Foraging Behavior",
   "Ecosystem Impact",
   "Development - Life Cycle",
+]);
+
+/** The lists of those that say where in the world it is found. */
+export const PLACES: ReadonlySet<string> = new Set([
+  "Biogeographic Regions",
+  "Other Geographic Terms",
+  "Habitat Regions",
+  "Terrestrial Biomes",
+  "Aquatic Biomes",
+  "Other Habitat Features",
 ]);
 
 /** What a keyword of an account says, in the words it is asked for by. */
@@ -92,7 +102,10 @@ export function rankOf(html: string): string | undefined {
  * wherever any of it lives: the water bears' has every habitat there is,
  * and says nothing of one water bear.
  */
-export function keywordsOf(html: string): Set<string> {
+export function keywordsOf(
+  html: string,
+  read: ReadonlySet<string> = READ,
+): Set<string> {
   const out = new Set<string>();
   if (rankOf(html) !== "Species") {
     return out;
@@ -101,7 +114,7 @@ export function keywordsOf(html: string): Set<string> {
     /<ul class="keywords[^"]*">(.*?)<\/ul>/gs,
   )) {
     const head = /keywords-header">\s*(.*?)\s*<\/li>/s.exec(list!)?.[1];
-    if (head === undefined || !READ.has(head)) {
+    if (head === undefined || !READ.has(head) || !read.has(head)) {
       continue;
     }
     for (const [, item] of list!.matchAll(/<li>(.*?)<\/li>/gs)) {

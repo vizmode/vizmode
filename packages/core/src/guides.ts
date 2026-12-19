@@ -414,10 +414,10 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "worms",
-    when: "earthworms, leeches, ragworms, lugworms and fan worms from their build, crawling, looping, swimming, pumping and drawing in, or cut across and along",
-    holds: "earthworms, leeches, sea worms",
-    sections: ["WORMS"],
-    components: ["Annelid"],
+    when: "earthworms, leeches, ragworms, lugworms and fan worms from their build, crawling, looping, swimming, pumping and drawing in, or cut across and along; flatworms: a planarian cut in pieces, each regrowing a whole worm, and a tapeworm holding on by its head, its segments ripening and breaking off",
+    holds: "earthworms, leeches, sea worms, planarians, tapeworms",
+    sections: ["WORMS", "FLATWORMS"],
+    components: ["Annelid", "Flatworm"],
   },
   {
     name: "snails",
@@ -1604,6 +1604,7 @@ PITFALLS
       "Salamander",
       "Myriapod",
       "Tardigrade",
+      "Flatworm",
       "Marsupial",
       "Pinniped",
       "Syngnathid",
@@ -1896,6 +1897,17 @@ Each moves by a count, at rest on whole numbers, its segments never added or los
   {"animate": "s", "from": 0, "to": 3, "at": "strides", "over": "line", "ease": "linear"}
   {"set": "worm", "props": {"section": "across", "cut": 60}, "at": "inside"}
 Parts: "worm.prostomium", "worm.segments", "worm.clitellum", "worm.setae", "worm.pygidium"; on a ragworm "worm.parapodia", "worm.palps", "worm.cirri"; on a leech "worm.posteriorSucker"; cut across "worm.circularMuscle", "worm.longitudinalMuscle", "worm.coelom", "worm.intestine", "worm.nerveCord", "worm.nephridia"; cut along "worm.septa", "worm.crop", "worm.gizzard", "worm.hearts". "worm.head" and "worm.tail" point at its ends.
+
+FLATWORMS
+Flatworm draws a planarian or a tapeworm ("form") from above and seen through, as under a microscope. A flatworm is flat and soft, unsegmented inside, and its gut, if it has one, has one opening. A planarian glides on a triangular head with an auricle at each side and two eyespots, each a pigment cup in a pale patch; its gut has one branch forward and two back, either side of the pharynx, which reaches the mouth on its underside mid-body. A tapeworm has no gut at all: it absorbs its food through its skin from the gut it lives in, holding on by the four suckers and the two rows of hooks on its head, the scolex.
+"regrow" cuts a planarian in three, at 0, and grows each piece into a whole small worm by 1: pale new tissue, the blastema, buds from each cut, a head with its eyes forms in it, and then the old tissue is remodeled until each piece is in proportion. Each is as long as the piece it was, for it does not feed as it regrows.
+  {"add": {"id": "pl", "use": "Flatworm", "props": {"asset": "planarian", "regrow": {"$": "r"}}}}
+  {"animate": "r", "from": 0, "to": 1, "at": "regrows", "over": "line"}
+"shed" counts the tapeworm's segments, proglottids, moving back from its neck: each grows from wider than long to longer than wide, matures with testes and an ovary, and fills with eggs in a branched uterus; each count, the last breaks off its end and drifts away, as they leave the body in the feces. "view": "scolex" draws the head up close, holding on among the gut's villi.
+  {"add": {"id": "tw", "use": "Flatworm", "props": {"asset": "pork_tapeworm", "shed": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 3, "at": "sheds", "over": "line", "ease": "linear"}
+Say what people get wrong. A planarian regrows from a piece as small as a 279th of one, but it takes a few weeks, so never give the drawing's pace as theirs. A pork tapeworm is two to eight meters long and has hundreds of proglottids; the drawing shows a few dozen, and the order of what grows in them. People are its host, not only pigs: they catch it from undercooked pork, and its larvae can live as cysts in a person's muscles and brain, as in a pig's. Where its organs lie and the colors are judged, for a planarian to tell its parts apart and a tapeworm is nearly white.
+Parts: a planarian's "pl.body", "pl.eyespots", "pl.auricles", "pl.brain", "pl.nerveCords", "pl.gut", "pl.pharynx", "pl.neoblasts", "pl.spots"; while it regrows, "pl.blastema". A tapeworm's "tw.scolex", "tw.suckers", "tw.hooks", "tw.rostellum", "tw.neck", "tw.proglottids", "tw.testes", "tw.ovary", "tw.uterus", "tw.eggs", "tw.genitalPores"; as one breaks off, "tw.shedProglottid"; up close, "tw.villi", "tw.gutWall".
 
 SNAILS AND CLAMS
 Gastropod draws a snail or a slug ("form"): a land snail, a sea snail, a slug or a nudibranch, a head and a foot it glides on, under a mantle that in a snail has grown a coiled shell. Bivalve draws a clam, a mussel, a scallop or a pearl oyster ("form": "pearloyster"): a body between two valves hinged at the top, the ligament opening them and the adductor muscles closing them. Every shell is drawn from the rule it grows by, the edge swept along a spiral, so a species is a few measures: a snail's "shell" gives its whorls, its height over its width ("shape"), its aperture's share of its height, its spire's angle or its growth in a whorl, a canal, ribs and cords, and "coil" right or left; a bivalve's gives its height and width over its length, and a scallop's ribs and ears. The shell never changes shape: it moves as one, and a snail's settles to the ground as it withdraws. Facing left shows the animal's other side, so a right-handed shell stays right-handed. Views: "side", "above", a snail's shell held to its aperture ("view": "aperture"), a bivalve end on ("view": "end").

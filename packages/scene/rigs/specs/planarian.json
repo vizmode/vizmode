@@ -1,0 +1,38 @@
+{
+  "name": "planarian",
+  "title": "Brown planarian",
+  "plan": "Flatworm",
+  "build": {
+    "form": "planarian",
+    "width": 0.16,
+    "colors": {
+      "body": "#6e5a48",
+      "spots": "#3e3026"
+    }
+  },
+  "terms": {
+    "common": ["planarian", "brown planarian", "flatworm", "dugesia"],
+    "scientific": ["Girardia tigrina"],
+    "ncbitaxon": ["NCBITaxon:6162"]
+  },
+  "sources": ["wikipedia", "wikipedia_planarian"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Girardia_tigrina",
+      "facts": "about 10 millimeters long, with two broad, short auricles at the sides of its head; its eyes sit in patches free of pigment; numerous pigment spots over its back. Judged from it: brown, with darker spots"
+    },
+    {
+      "source": "wikipedia_planarian",
+      "url": "https://en.wikipedia.org/wiki/Planarian",
+      "facts": "soft, flat and wedge-shaped, with a blunt, triangular head and an auricle at each side; two eyespots in many species; a muscular pharynx reaching a mouth on its underside near the middle of the body; a gut in three branches, one forward and two back, with no other opening; a two-lobed brain, the cerebral ganglia, and nerve cords along its underside joined in a ladder; a fragment as small as one 279th of a worm regrows a whole worm within a few weeks, from its stem cells, neoblasts, a fifth or more of its cells; new tissue works 7 to 10 days after the cut. Judged from it: its width a sixth of its length; the pharynx from the middle of the body back a fifth of its length; cut in three, behind the pharynx, through it and ahead of it"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-19",
+      "how": "drawn by Flatworm as a planarian with its eyespots, auricles, brain, nerve cords, gut, pharynx and neoblasts labeled, cut in three and regrowing in quarters, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

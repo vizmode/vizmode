@@ -15,6 +15,7 @@
     "./fma-classes": "./src/fma-classes.ts",
     "./go-classes": "./src/go-classes.ts",
     "./taxa": "./src/taxa.ts",
+    "./plan-motions": "./src/plan-motions.ts",
     "./species-motions": "./src/species-motions.ts",
     "./ways": "./src/ways.ts",
     "./species-within": "./src/species-within.ts",

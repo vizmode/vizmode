@@ -8,6 +8,11 @@
  * too, its name, its kind or a sign, and the germ is then what is asked
  * about, as a condition is in a figure of the body. They are applied when
  * the index is built, and are never in the asset.
+ *
+ * One that lives inside its hosts, as a source says in its own words
+ * (`within`), lives where they do: a list of the places its species is
+ * found is the range of its hosts, and is not read as where it lives
+ * (scripts/ways.ts).
  */
 
 /** A source's sentences, word for word, "…" where one is left out. */
@@ -27,6 +32,8 @@ export interface Hosts {
   readonly hosts: readonly string[];
   /** What it does to them, each in a source's words. */
   readonly signs?: readonly string[];
+  /** Where it lives inside them, in a source's words, if a source says so. */
+  readonly within?: string;
 }
 
 export const HOSTS: Readonly<Record<string, Hosts>> = {
@@ -69,6 +76,7 @@ export const HOSTS: Readonly<Record<string, Hosts>> = {
       },
     ],
     hosts: ["human"],
+    within: "cells in the human immune system",
   },
   influenza_a_virus: {
     of: "influenza A",
@@ -96,8 +104,24 @@ export const HOSTS: Readonly<Record<string, Hosts>> = {
         url: "https://en.wikipedia.org/wiki/Plasmodium_falciparum",
         says: "Humans are the intermediate hosts in which asexual reproduction occurs … female anopheline mosquitoes are the definitive hosts harbouring the sexual reproduction stage.",
       },
+      {
+        url: "https://en.wikipedia.org/wiki/Plasmodium_falciparum",
+        says: "The parasite forms a parasitophorous vacuole, to allow for its development inside the erythrocyte.",
+      },
     ],
     hosts: ["humans", "mosquitoes"],
+    within: "inside the erythrocyte",
+  },
+  pork_tapeworm: {
+    of: "pork tapeworm",
+    sources: [
+      {
+        url: "https://animaldiversity.org/accounts/Taenia_solium/",
+        says: "The preadult tapeworm and adult tapeworm can be found in the small intestine of a human host. … The habitat of the oncosphere is the gut and tissue of the pig host and continues its life stage in the muscle and brain of the pig in the cysticercus stage.",
+      },
+    ],
+    hosts: ["human", "pig"],
+    within: "in the small intestine of a human host",
   },
   rabies_virus: {
     of: "rabies",

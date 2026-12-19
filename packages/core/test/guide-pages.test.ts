@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import { STANDARD_COMPONENTS, isBodyPlan, offered } from "@vizmode/scene";
 import { kindOf } from "@vizmode/scene/fold";
+import { PLAN_MOTIONS } from "@vizmode/scene/plan-motions";
 import {
   GUIDE_ALIASES,
   GUIDE_ANSWER_BUDGET,
@@ -217,10 +218,10 @@ void suite("guide pages", () => {
       // A mood is an animal's and a plant's: a cell, a virus, a
       // feather, a gill, an alveolus, an ear, a molar, a crowd, the body's
       // responses, medicine, a process and a fungus have their counts
-      // instead, if they move at all.
-      assert.equal(
-        "mood" in shape,
-        ![
+      // instead, if they move at all. An animal or a plant always moves,
+      // by its mood or, drawn for one thing it does, by that.
+      const moodless =
+        [
           "cell",
           "virus",
           "feather",
@@ -232,7 +233,11 @@ void suite("guide pages", () => {
           "response",
           "medicine",
           "process",
-        ].includes(kindOf(name)) && at !== guidePageFor("Fungus"),
+        ].includes(kindOf(name)) || at === guidePageFor("Fungus");
+      assert.ok(
+        moodless
+          ? !("mood" in shape)
+          : "mood" in shape || PLAN_MOTIONS[name]!.length > 0,
         name,
       );
     }

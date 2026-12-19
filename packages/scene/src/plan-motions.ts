@@ -264,6 +264,18 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
         "dry dries drying desiccate desiccation shrivel tun survive survives surviving revive cryptobiosis anhydrobiosis",
     },
   ],
+  Flatworm: [
+    {
+      set: { regrow: 0.5 },
+      words:
+        "regrow regrows regrowing regenerate regenerates regenerating regeneration grow back grows back cut cuts cutting",
+    },
+    {
+      set: { shed: 0.5 },
+      words:
+        "shed sheds shedding break off breaks off breaking off detach detaches drop off",
+    },
+  ],
   Marsupial: [
     {
       set: { hop: 0.5, mood: "hopping" },

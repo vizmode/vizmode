@@ -13,7 +13,9 @@
  * scientific name, and writes the plain words of the ones people ask by
  * (WORDS). Only an account of a species is read so (accounts.ts). A
  * species with no account, as plants have none, has the words a source of
- * its own species gives it (habitats.ts), or none. They are applied when
+ * its own species gives it (habitats.ts), or none. Of one that lives
+ * inside its hosts (src/hosts.ts, `within`), the places are not read: an
+ * account's places for it are where its hosts live. They are applied when
  * the index is built, as a species' kinds are (taxa.ts), and are never in
  * the asset. Run it again when species are added.
  *
@@ -28,8 +30,16 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { TAXA, TAXON_NAMES } from "../src/taxa.ts";
-import { habitatKeywordsOf, keywordsOf, WHERE, WORDS } from "./accounts.ts";
+import {
+  habitatKeywordsOf,
+  keywordsOf,
+  PLACES,
+  READ,
+  WHERE,
+  WORDS,
+} from "./accounts.ts";
 import { HABITATS } from "./habitats.ts";
+import { HOSTS } from "../src/hosts.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SPECS = path.join(HERE, "..", "rigs", "specs");
@@ -85,9 +95,15 @@ const ways = new Map<string, string[]>();
 for (const f of fs.readdirSync(SPECS).sort()) {
   const spec = JSON.parse(fs.readFileSync(path.join(SPECS, f), "utf8")) as Spec;
   const own = HABITATS[spec.name];
+  // One that lives inside its hosts lives where they do: the places its
+  // species is found are theirs, and are not read (src/hosts.ts).
+  const inside = HOSTS[spec.name]?.within !== undefined;
   const said = new Set([
-    ...keywordsOf(accountOf(spec)),
-    ...(own === undefined
+    ...keywordsOf(
+      accountOf(spec),
+      inside ? new Set([...READ].filter((l) => !PLACES.has(l))) : READ,
+    ),
+    ...(own === undefined || inside
       ? []
       : habitatKeywordsOf(own, spec.terms.scientific?.[0])),
   ]);

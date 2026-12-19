@@ -1,0 +1,41 @@
+{
+  "name": "pork_tapeworm",
+  "title": "Pork tapeworm",
+  "plan": "Flatworm",
+  "build": {
+    "form": "tapeworm",
+    "segments": 24,
+    "branches": 10,
+    "hooks": 26
+  },
+  "terms": {
+    "common": ["pork tapeworm", "tapeworm", "flatworm"],
+    "scientific": ["Taenia solium"],
+    "ncbitaxon": ["NCBITaxon:6204"]
+  },
+  "sources": ["wikipedia", "cdc_taeniasis", "adw"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Taenia_solium",
+      "facts": "a flat, white, ribbon-like body 2 to 3 meters long; the scolex about 1 millimeter, with four suckers arranged radially round a rostellum armed with two rows of 22 to 32 hooks; a short neck behind it; 800 to 900 proglottids, the mature ones with a common genital pore at the side, numerous testes and a three-lobed ovary; the uterus of a gravid proglottid has 7 to 13 branches each side and holds more than 50,000 eggs; it holds to the wall of the small intestine of people, its definitive host, and pigs are its intermediate host. Judged from it: 24 proglottids drawn of the 800 to 900, growing in width to the middle of the chain; 26 hooks, within the 22 to 32; 10 branches each side, within the 7 to 13"
+    },
+    {
+      "source": "cdc_taeniasis",
+      "url": "https://www.cdc.gov/dpdx/taeniasis/index.html",
+      "facts": "the scolex of Taenia solium with four large suckers and a rostellum with two rows of large and small hooks; gravid proglottids longer than they are wide, with 7 to 13 primary lateral uterine branches in Taenia solium; adults 2 to 8 meters long; the scolex 1 to 2 millimeters; the gravid proglottids are passed in the feces, and the eggs, 30 to 35 micrometers, are radially striated. Judged from it: proglottids wider than long at the neck, about square when mature, and longer than wide when gravid"
+    },
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Taenia_solium/",
+      "facts": "no digestive system: it absorbs its food through its tegument from the host; the proglottids mature as they move back along the strobila, each with both male and female organs, and those full of eggs are passed in the host's feces; people catch it by eating undercooked pork with cysticerci in it; the cysticercus lives in a pig's muscles and brain, and can in a person's too; 2 to 10 meters long; an ovary of three lobes"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-19",
+      "how": "drawn by Flatworm as a tapeworm with its scolex, suckers, hooks, neck, proglottids, testes, ovary, uterus, eggs and genital pores labeled, its last proglottid breaking off over a count, its scolex up close holding on among the gut's villi, facing either way, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

@@ -171,6 +171,16 @@ export const MOTION_WORDS: Readonly<
       "dry dries drying desiccate desiccation shrivel tun survive survives surviving revive cryptobiosis anhydrobiosis",
     ],
   ],
+  Flatworm: [
+    [
+      "regrow",
+      "regrow regrows regrowing regenerate regenerates regenerating regeneration grow back grows back cut cuts cutting",
+    ],
+    [
+      "shed",
+      "shed sheds shedding break off breaks off breaking off detach detaches drop off",
+    ],
+  ],
   Marsupial: [
     ["hop", "hop hopping jump jumping leap leaping"],
     ["walk", "walk walking gait"],
@@ -748,10 +758,12 @@ export const SPECIES_MOTIONS: Readonly<
   photosynthesis: ["Photosynthesis", 0, 1],
   pig: ["Quadruped", 0, 1, 6, 7, 8],
   plains_zebra: ["Quadruped", 0, 1, 2, 6, 7, 8],
+  planarian: ["Flatworm", 0],
   plant_cell: ["Cell", 14, 15],
   plasmodium_falciparum: ["Plasmodium", 0],
   platypus: ["Monotreme", 0, 1, 2, 4],
   polar_bear: ["Quadruped", 0, 1, 2, 6, 7, 8],
+  pork_tapeworm: ["Flatworm", 1],
   potato: ["Plant", 0, 1, 2, 9, 10],
   purple_sea_urchin: ["Echinoderm", 0, 1, 3],
   rabbit: ["Quadruped", 0, 1, 5, 7, 8],

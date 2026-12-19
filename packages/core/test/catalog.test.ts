@@ -1283,8 +1283,36 @@ void suite("the catalog", () => {
       "ragworm",
       "red_wiggler",
     ];
-    for (const query of ["worms", "annelids", "segmented worms"]) {
-      assert.deepEqual(await sorted(query), worms, query);
+    assert.deepEqual(await sorted("annelids"), worms);
+    // The flatworms are worms too, and not segmented ones: they come after.
+    const flatworms = ["planarian", "pork_tapeworm"];
+    const segmented = (await both.search("segmented worms", { limit: 12 }))
+      .filter((c) => c.kind === "species")
+      .map((c) => c.name);
+    assert.deepEqual(segmented.slice(0, worms.length).toSorted(), worms);
+    assert.deepEqual(segmented.slice(worms.length).toSorted(), flatworms);
+    assert.deepEqual(
+      await sorted("worms"),
+      [...worms, ...flatworms].toSorted(),
+    );
+    for (const query of ["flatworms", "flatworm"]) {
+      assert.deepEqual(await sorted(query), flatworms, query);
+    }
+    for (const [query, name] of [
+      ["tapeworm", "pork_tapeworm"],
+      ["tapeworms", "pork_tapeworm"],
+      ["pork tapeworm", "pork_tapeworm"],
+      ["Taenia solium", "pork_tapeworm"],
+      ["planarian", "planarian"],
+      ["planarians", "planarian"],
+      ["Dugesia", "planarian"],
+      ["Girardia tigrina", "planarian"],
+    ]) {
+      assert.equal(
+        (await both.search(query!, { limit: 1 }))[0]?.name,
+        name,
+        query,
+      );
     }
     for (const query of ["earthworm", "earthworms"]) {
       assert.deepEqual(

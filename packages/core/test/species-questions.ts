@@ -1414,6 +1414,37 @@ export const QUESTIONS: readonly Question[] = [
     "eyespots|eyes",
     "regrow",
   ),
+  q(
+    "school",
+    "worms",
+    "how a tapeworm holds on inside the gut",
+    "pork_tapeworm dog_tapeworm",
+    "scolex suckers hooks",
+  ),
+  q(
+    "school",
+    "worms",
+    "how tapeworm segments ripen and break off",
+    "pork_tapeworm dog_tapeworm",
+    "proglottids uterus",
+    "shed",
+  ),
+  q(
+    "biology",
+    "worms",
+    "parts of a planarian",
+    "planarian",
+    "pharynx eyespots auricles gut",
+  ),
+  q(
+    "child",
+    "worms",
+    "a worm that grows back when you cut it",
+    "planarian",
+    "",
+    "regrow",
+  ),
+  q("school", "worms", "flatworms", "planarian pork_tapeworm"),
 
   // ----- Plants
   q(
