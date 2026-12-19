@@ -2301,7 +2301,7 @@ OpenEar, a library of scanned temporal bones, has all but the semicircular canal
 
 **Not to scale, and said in the guide:** how far anything moves, and how close together the waves are in the air. At 440 Hz a wave is 78 centimeters long, some 30 ear canals.
 
-**What it doesn't show.** The duct between the two passages and the hair cells in it aren't drawn apart from the membrane. The fluid in the semicircular canals doesn't move, so it doesn't answer how we keep our balance.
+**What it doesn't show.** The duct between the two passages and the hair cells in it aren't drawn apart from the membrane. The fluid in the semicircular canals doesn't move; `ear_balance`, below, shows that.
 
 The tests check the sizes, that a push goes in at one window and out at the other, that the eardrum goes farther than the stapes by the lever, that the cochlea uncoils without stretching, and that six notes from 60 to 10,000 Hz each peak within 0.6 mm of their place.
 
@@ -2329,3 +2329,37 @@ The definition of five names no such structure, and their sites are marked as ou
 **The measure** does not move: 212 of 251 open questions first, with one open first answer changed, to a question nothing here draws ("what a root canal is", which had found a slipped disk and now finds the ear's canals). By name, the ones above find a figure of their own place.
 
 **"What the three little bones in the ear do" still finds the skeleton.** "Bones" is the skeletal system's word, and the search gives it to figures of that system or titled with it. Naming the three bones in the title of `ear_inside` was tried: the question still found the skeleton, and "bones" alone then found the ear, so the title was put back. What would mend it is a rule for this one question, so there is none. "The bones of the ear" finds `ear`, which has none of the three, and not `ear_inside`, for the same reason.
+
+## 2026-12-18: how we keep our balance (#240)
+
+`ear_inside` shows the three semicircular canals and nothing in them, so it said what hears and not what feels a turn. `ear_balance` opens one, by a new component, `Balance`: the right ear's lateral canal, seen from above, beside the head it is in. It is a view of its own because the jelly that bends is a little over a millimeter across, in an ear of 55.
+
+| `spin` | what happens |
+| --- | --- |
+| 0 | the head is still |
+| 1 | it has begun to turn to the right: the fluid lags, and bends the jelly toward the vestibule |
+| 2 | it is turning steadily: the fluid has caught up, and the jelly stands up again |
+| 3 | it has stopped: the fluid runs on, and the jelly bends the other way |
+| 4 | still, and the jelly stands up again |
+
+**The motion is worked out, not posed.** The head gains speed for 2 seconds, turns at one speed for 14, stops in 2 and is still for 14: two whole turns. The jelly bends as fast as the head gains speed, and springs back by its measured time. Everything else follows from that bend: how far the fluid has gone, by the canal's width at each place, so what passes the narrow tube passes the wide; and how close the nerve's signals are.
+
+| what | drawn | source |
+| --- | --- | --- |
+| the canal's length | 13.5 mm, two thirds of a circle | Wikipedia, "Semicircular canals", the middle of its range |
+| its width | 0.45 mm | Rey-Martinez and others 2020, *Frontiers in Neurology*, a scanned bone |
+| the swelling | 1.32 mm across | Zhang and others 2024, *Frontiers in Bioengineering and Biotechnology* |
+| the jelly, and the mound under it | 0.4 mm thick; 0.2 high | the same |
+| the jelly's spring | 4 seconds | Curthoys and others 2025, *Frontiers in Neurology* |
+| which way speeds the nerve | toward the swelling | Ling and others 2020, *Frontiers in Neurology* |
+| which ear a turn to the right speeds | the right | Wikipedia, "Vestibular system" |
+
+**Judged:** the head's speeds and times; the vestibule's shape and size; where round the loop the swelling is, and which wall the mound stands on; how many signals there are; and the nerve's way out of the bone. Wikipedia gives 20 seconds for the jelly's return, from older work. The newer figure is used, and the longer time is what the dizziness takes, which the brain keeps up after the jelly has settled.
+
+**Not to scale, and said in the guide:** how far the fluid and the jelly go. In life the jelly moves at most some 6 thousandths of a millimeter (Zhang). The two are drawn in proportion to each other.
+
+**What it doesn't show:** the other two canals of the ear, and the other ear; the bony canal round the tube; what feels tilt; and the loose crystals that make a room spin when someone rolls over in bed, so that question is counted as drawn without a part it needs.
+
+The tests check the sizes, the lag at each count and how it dies away, that the jelly goes the way the fluid pushes it and as far as it should, that the nerve's signals follow, and that nothing leaves the box as the head goes round.
+
+**The measure** finds 217 of 257 open questions first, from 212 of 251. Six were written for this drawing, after its first draft and before it was in the catalog, and five are found. The sixth, why turning over in bed makes the room spin, wants the crystals. No older question's first answer changed. "Semicircular canals" had gone to this drawing while its names claimed all three; it has one, and its names now say so, so that question finds `ear_inside` again.

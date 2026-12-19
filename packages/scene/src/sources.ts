@@ -3508,6 +3508,42 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "CC BY-NC-ND; facts only, nothing of it is copied",
     note: "the size of the stapes's footplate",
   },
+  zhang_canals: {
+    id: "zhang_canals",
+    title:
+      "Investigation on biomechanical responses in bilateral semicircular canals and nystagmus in vestibulo-ocular reflex experiments under different forward-leaning angles",
+    by: "J. Zhang and others, Frontiers in Bioengineering and Biotechnology, 2024",
+    url: "https://www.frontiersin.org/journals/bioengineering-and-biotechnology/articles/10.3389/fbioe.2024.1322008/full",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "the sizes of a semicircular canal's swelling and of the jelly in it, and how it bends",
+  },
+  rey_martinez_duct: {
+    id: "rey_martinez_duct",
+    title:
+      "Computing endolymph hydrodynamics during head impulse test on normal and hydropic vestibular labyrinth models",
+    by: "J. Rey-Martinez and others, Frontiers in Neurology, 2020",
+    url: "https://www.frontiersin.org/journals/neurology/articles/10.3389/fneur.2020.00289/full",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "the width of a semicircular duct",
+  },
+  curthoys_cupula: {
+    id: "curthoys_cupula",
+    title:
+      "Skull vibration induced nystagmus, velocity storage and self-stability",
+    by: "I. S. Curthoys and others, Frontiers in Neurology, 2025",
+    url: "https://www.frontiersin.org/journals/neurology/articles/10.3389/fneur.2025.1533842/full",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "how long the jelly takes to spring back, and the dizziness that outlasts it",
+  },
+  ling_canal_nerve: {
+    id: "ling_canal_nerve",
+    title:
+      "Positioning velocity matters in central paroxysmal positional vertigo: implication for the mechanism",
+    by: "X. Ling and others, Frontiers in Neurology, 2020",
+    url: "https://www.frontiersin.org/journals/neurology/articles/10.3389/fneur.2020.591602/full",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "which way the fluid goes for the canal's nerve to fire faster",
+  },
   unmc_otology: {
     id: "unmc_otology",
     title: "Otology: normal anatomy",

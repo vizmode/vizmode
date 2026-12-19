@@ -464,10 +464,10 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "ear",
-    when: "how we hear: inside an ear, the canal, the eardrum, the three small bones, the semicircular canals and the cochlea; a sound going in, what each part does, and where high and low notes are heard along the cochlea; why ears pop",
-    holds: "inside the ear, how we hear",
-    sections: ["EAR"],
-    components: ["Ear"],
+    when: "how we hear: inside an ear, the canal, the eardrum, the three small bones, the semicircular canals and the cochlea; a sound going in, what each part does, and where high and low notes are heard along the cochlea; why ears pop; how we keep our balance: a semicircular canal as the head turns, and why spinning makes you dizzy",
+    holds: "inside the ear, how we hear, and how we feel the head turn",
+    sections: ["EAR", "BALANCE"],
+    components: ["Ear", "Balance"],
   },
   {
     name: "genes",
@@ -1593,6 +1593,7 @@ PITFALLS
       "Gill",
       "GasExchange",
       "Ear",
+      "Balance",
       "Plant",
       "Fungus",
       "Stem",
@@ -1956,9 +1957,18 @@ Ear draws the inside of an ear, cut through from the front, and a sound going in
 "uncoil" from 0 to 1 straightens the cochlea, which no ear does: it is the way to see the two passages, the membrane between them and the wave on it. It runs on to the right, so the drawing grows by half again as wide; give it room, or frame the cochlea. Straight, it has marks at 10,000, 1,000 and 100 Hz.
 "note" is in hertz, 20 to 20000, 440 unless given. High notes are heard near the windows, where the membrane is narrow and stiff; low ones at the far end, where it is wide and slack. Equal steps along it are equal steps in pitch, nearly: an octave is 4 to 5 millimeters over most of it. With "sound" held at 6, change "note" to move the place; a story about pitch shows a high one and then a low one.
 Say what is missed. The sound in the air stops at the eardrum: the bones carry a push, not a wave. They are there since air moves fluid badly: the eardrum is about 20 times the oval window's size, so a faint push over much becomes a strong one over little. Fluid can't be squeezed, so the round window must give when the oval window goes in. And the wave in the air is drawn far too short: at 440 Hz one is 78 centimeters long, 30 ear canals. How far things move is drawn far too large; in life none of it can be seen.
-"Why ears pop": the "eustachianTube" lets air in behind the eardrum on a swallow. The semicircular canals feel the head turn, and hear nothing; their fluid isn't shown moving.
+"Why ears pop": the "eustachianTube" lets air in behind the eardrum on a swallow. The semicircular canals feel the head turn, and hear nothing; Balance shows how (below).
 The sizes are measured, by the bar; the shapes are composed, from no scan, so use it to explain and not to find one's way. The hair cells that turn the membrane's motion into a nerve's signal are too small to draw here: say that they sit on it.
 Parts: "e.earCanal", "e.eardrum", "e.malleus", "e.incus", "e.stapes", "e.middleEar", "e.eustachianTube", "e.ovalWindow", "e.roundWindow", "e.vestibule", "e.cochlea", "e.basilarMembrane", "e.fluid", "e.anteriorCanal", "e.posteriorCanal", "e.lateralCanal", "e.outerEar", "e.temporalBone", "e.scaleBar" ("scaleBar": false leaves it out); coiled "e.auditoryNerve", "e.balanceNerve"; with a sound "e.soundWaves", "e.notePlace"; straight "e.noteMap". Anchors "eardrum", "ovalWindow", "roundWindow", "notePlace", "farEnd".
+
+BALANCE
+Balance draws how the ear feels the head turn: the right ear's level semicircular canal, opened up and seen from above, beside the head it is in. "spin" counts one turn to the right, at rest on whole numbers: 0 still; 1 the head has begun to turn, the fluid lags behind the canal and bends the jelly across it; 2 still turning, steadily, the fluid has caught up and the jelly stands up again; 3 the head has stopped, the fluid runs on and the jelly bends the other way; 4 still again.
+  {"add": {"id": "b", "use": "Balance", "props": {"asset": "ear_balance", "spin": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line", "ease": "linear"}
+Between 1 and 2 the head goes round nearly twice, so give it a whole line. "markedDrop" is one drop of the fluid, with a mark on the bone where it began: the gap between them is the lag, and the thing to point at.
+Say what is missed. It feels a change of speed, not speed: at 2 the head is turning as fast as ever, and this canal says nothing. That is why spinning makes you dizzy after you stop: at 3 the jelly says you are turning the other way, and you aren't. The dizziness lasts longer than the jelly's bend, since the brain holds on to it. The nerve always fires ("signals"): faster when the fluid pushes toward the vestibule, the wide part, slower when it pushes away. Turning right speeds the right ear's and slows the left's, so the brain compares the two.
+It is one canal of three on each side, at right angles, so that every turn bends one; "ear_inside" shows all three. It doesn't show what feels tilt and straight-line motion, two other organs with crystals on them, so don't say this does; nor loose crystals in a canal, the common cause of a room that spins when you roll over in bed. How far things move is drawn hundreds of times too large.
+Parts: "b.canal", "b.fluid", "b.jelly", "b.hairs", "b.hairCells", "b.nerve", "b.signals", "b.markedDrop", "b.bone", "b.head", "b.scaleBar" ("scaleBar": false leaves it out); while it turns "b.turning". Anchors "bend", "duct", "noseTip".
 
 GENES
 DNA's letters make a protein in two steps: a gene is read into RNA, and a ribosome reads the RNA. Dna draws the first and Ribosome the second, each from a "sequence" you can change; all else follows from its letters, so nothing can be drawn mispaired. "dna" and "ribosome" both have the start of the gene for one of hemoglobin's chains. For a twisted ladder that is no particular DNA, or one to cut, mark or turn by hand, use Helix (figures/3d).

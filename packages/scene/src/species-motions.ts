@@ -389,6 +389,13 @@ export const MOTION_WORDS: Readonly<
       "uncoil uncoils uncoiled unroll unrolled note notes pitch high low",
     ],
   ],
+  Balance: [
+    [
+      "spin",
+      "balance balances balancing turn turns turning turned spin spins spinning spun rotate rotates rotating rotation",
+    ],
+    ["spin", "stop stops stopping stopped dizzy dizziness vertigo"],
+  ],
   GasExchange: [
     [
       "exchange",
@@ -518,6 +525,7 @@ export const SPECIES_MOTIONS: Readonly<
   dromedary: ["Quadruped", 0, 1, 6, 7, 8],
   dungeness_crab: ["Crustacean", 0, 1, 4],
   e_coli: ["Cell", 1, 4],
+  ear_balance: ["Balance", 0, 1],
   ear_inside: ["Ear", 0, 1],
   eastern_box_turtle: ["Chelonian", 0, 1, 2],
   eastern_gray_squirrel: ["Quadruped", 0, 1, 4, 6, 7, 8],

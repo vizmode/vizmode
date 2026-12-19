@@ -598,6 +598,11 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     notePlace: "where the note is heard",
     farEnd: "the cochlea's far end",
   },
+  Balance: {
+    bend: "the middle of the jelly",
+    duct: "the canal, across from the jelly",
+    noseTip: "the tip of the nose",
+  },
   GasExchange: {
     air: "the air in the alveolus",
     wall: "the wall between air and blood",
@@ -695,6 +700,7 @@ const VIEWS: Readonly<
   Gill: ["section"],
   GasExchange: ["section"],
   Ear: ["section"],
+  Balance: ["section"],
   Virus: ["section"],
   Fungus: (build) =>
     build.form === "lichen" ? ["top", "section"] : ["lateral", "section"],

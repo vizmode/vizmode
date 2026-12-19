@@ -145,6 +145,7 @@ import { Plasmodium } from "./plasmodium.ts";
 import { Photosynthesis } from "./photosynthesis.ts";
 import { Feather } from "./feather.ts";
 import { GasExchange } from "./gas-exchange.ts";
+import { Balance } from "./balance.ts";
 import { Ear } from "./ear.ts";
 import { Gill } from "./gill.ts";
 import { Virus } from "./virus.ts";
@@ -5071,6 +5072,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Gill", Gill],
   ["GasExchange", GasExchange],
   ["Ear", Ear],
+  ["Balance", Balance],
   ["Virus", Virus],
   ["Fungus", Fungus],
   ["Bubble", Bubble],

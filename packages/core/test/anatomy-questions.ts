@@ -443,6 +443,48 @@ export const QUESTIONS: readonly Question[] = [
     "ear_inside",
     "anteriorCanal posteriorCanal lateralCanal",
   ),
+  q(
+    "student",
+    "ear",
+    "how we keep our balance",
+    "ear_balance",
+    "canal fluid jelly",
+  ),
+  q(
+    "student",
+    "ear",
+    "why you feel dizzy after spinning around",
+    "ear_balance",
+    "fluid jelly",
+  ),
+  q(
+    "student",
+    "ear",
+    "what the semicircular canals do",
+    "ear_balance",
+    "canal jelly",
+  ),
+  q(
+    "student",
+    "ear",
+    "how the ear knows your head is turning",
+    "ear_balance",
+    "canal jelly nerve",
+  ),
+  q(
+    "medical",
+    "ear",
+    "how the cupula bends in a semicircular canal",
+    "ear_balance",
+    "jelly canal",
+  ),
+  q(
+    "patient",
+    "ear",
+    "why turning over in bed makes the room spin",
+    "ear_balance",
+    "canal jelly crystals",
+  ),
   // ----- Eye
   q(
     "student",

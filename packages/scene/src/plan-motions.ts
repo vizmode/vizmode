@@ -565,6 +565,17 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
         "uncoil uncoils uncoiled unroll unrolled note notes pitch high low",
     },
   ],
+  Balance: [
+    {
+      set: { spin: 1 },
+      words:
+        "balance balances balancing turn turns turning turned spin spins spinning spun rotate rotates rotating rotation",
+    },
+    {
+      set: { spin: 3 },
+      words: "stop stops stopping stopped dizzy dizziness vertigo",
+    },
+  ],
   GasExchange: [
     {
       set: { exchange: 2 },

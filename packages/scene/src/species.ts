@@ -58,6 +58,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Gill: "gill",
   GasExchange: "alveolus",
   Ear: "ear",
+  Balance: "ear",
 };
 
 /** The kind a plan's assets are filed under, which is also its word. */
@@ -82,7 +83,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear" or "Balance", "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -797,6 +798,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Gill: ["color"],
   GasExchange: ["scaleBar"],
   Ear: ["scaleBar"],
+  Balance: ["scaleBar"],
   Virus: [
     "form",
     "size",
@@ -3170,6 +3172,20 @@ export const PLAN_PARTS: Readonly<
     ["noteMap", "notes along the cochlea"],
     ["scaleBar", "scale bar"],
   ],
+  Balance: [
+    ["canal", "semicircular canal, its inner tube (lateral semicircular duct)"],
+    ["fluid", "fluid in the canal (endolymph)"],
+    ["jelly", "jelly across the canal (cupula)"],
+    ["hairs", "hairs of the hair cells, in the jelly"],
+    ["hairCells", "mound of hair cells (crista)"],
+    ["nerve", "balance nerve (vestibular nerve)"],
+    ["signals", "signals in the nerve"],
+    ["markedDrop", "one drop of the fluid, followed"],
+    ["bone", "temporal bone"],
+    ["head", "head, from above"],
+    ["turning", "which way the head turns"],
+    ["scaleBar", "scale bar"],
+  ],
   Virus: [
     [
       "capsid",
@@ -3434,6 +3450,14 @@ const BODY_TERMS: Readonly<
     balanceNerve: { fma: ["FMA53401"] },
     outerEar: { fma: ["FMA52781"] },
     temporalBone: { fma: ["FMA52737"] },
+  },
+  Balance: {
+    canal: { fma: ["FMA61129"] },
+    fluid: { fma: ["FMA61112"] },
+    jelly: { fma: ["FMA77828"] },
+    hairCells: { fma: ["FMA77714"] },
+    nerve: { fma: ["FMA53401"] },
+    bone: { fma: ["FMA52737"] },
   },
   GasExchange: {
     redCells: { fma: ["FMA62845"], cl: ["CL:0000232"] },
@@ -3742,6 +3766,7 @@ export const PLAN_SHOWS: Readonly<
   Feather: [{ closeup: true }, { zip: 2 }],
   GasExchange: [{ exchange: 1 }],
   Ear: [{ sound: 6 }, { sound: 6, uncoil: 1 }],
+  Balance: [{ spin: 1 }],
   Gill: [{ view: "arch" }, { view: "filament" }, { view: "lamella" }],
   Virus: [
     { whole: true },
