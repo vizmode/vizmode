@@ -491,10 +491,17 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "immunity",
-    when: "an antibody and what it binds; how B cells make antibodies at a first meeting with a germ or a vaccine, and why the second response is faster and larger; a killer T cell finding an infected cell and killing it; what an allergy is, a first meeting that arms the mast cells and a second that sets them off",
+    when: "an antibody and what it binds; how B cells make antibodies at a first meeting with a germ or a vaccine, and why the second response is faster and larger; a killer T cell finding an infected cell and killing it; what an allergy is, a first meeting that arms the mast cells and a second that sets them off; how a vaccine trains the body over months and years, and herd immunity, who a germ can reach in a crowd",
     holds: "antibodies, vaccines, killer T cells, allergies",
     sections: ["IMMUNITY"],
-    components: ["Antibody", "ImmuneResponse", "KillerTCell", "Allergy"],
+    components: [
+      "Antibody",
+      "ImmuneResponse",
+      "KillerTCell",
+      "Allergy",
+      "Vaccination",
+      "HerdImmunity",
+    ],
   },
   {
     name: "viruses",
@@ -1597,6 +1604,8 @@ PITFALLS
       "Clot",
       "InsulinUptake",
       "Allergy",
+      "Vaccination",
+      "HerdImmunity",
       "Photosynthesis",
       "Respiration",
       "Virus",
@@ -2085,7 +2094,7 @@ Scale: the close view is to scale, nucleosomes 11 nanometers across and the DNA 
 Parts: "o.nucleus", "o.envelope", "o.heterochromatin", "o.euchromatin" (dark until it is open), "o.gene", "o.linkerDna", "o.histoneTails", "o.acetylGroups" (from 1), "o.rnaPolymerase", "o.messengerRna" (3). Anchors "closed", "gene", "reading".
 
 IMMUNITY
-Three drawings: Antibody is one antibody up close; ImmuneResponse is how the body comes to make them, and why it is ready the second time; KillerTCell is a killer T cell finding an infected cell and killing it. To explain a vaccine, show the response; to say how an antibody knows its germ, show the antibody.
+Three drawings: Antibody is one antibody up close; ImmuneResponse is how the body comes to make them, and why it is ready the second time; KillerTCell is a killer T cell finding an infected cell and killing it. To explain a vaccine, show Vaccination, over months and years, and the response up close; to say how an antibody knows its germ, show the antibody; for herd immunity, HerdImmunity.
 The two answers do different work. Antibodies deal with germs outside cells, in the blood and between cells, and can't reach one inside a cell. Killer T cells deal with cells already infected, and can't see a germ outside one. Most infections by a virus call up both.
 Antibody draws two heavy chains and two light ones joined in a Y. The tips differ from one antibody to another, three loops of each chain making a site that fits one shape; the rest is alike in all of a class. "class" is "IgG", the commonest in the blood, or "IgM", five of them, made first: each is bonded to the next, at five of a hexagon's six places, and the J chain in the empty place bridges the two beside it. It is not the even five-pointed star of older books. "IgE" is one unit with no hinge, as each of an IgM's is; it is the one in an allergy, held on mast cells, and Allergy draws it there. "bind" from 0 to 1 brings an antigen to each site in turn, and 1 has them all held. The part of the antigen that fits is its epitope.
   {"add": {"id": "ab", "use": "Antibody", "props": {"asset": "antibody"}}}
@@ -2111,6 +2120,19 @@ Allergy draws what an allergy is, in the lining of a nose: pollen, a B cell, a m
 The point is 3: nothing happens the first time. Say so there, and that the mast cell can stay armed for months or years. Then say what people get wrong: the allergen is harmless, pollen or a food, and it is the body's answer to it that does the harm; and it is not the first meeting that makes one ill. The IgE is Antibody's "IgE": show it up close with "class": "IgE". "allergic": false is a body that makes no IgE to the allergen: it meets it twice, and nothing happens either time.
 Scale: the cells are drawn to about one scale with one another; the IgE are drawn about a hundred times too large to be seen, and the pollen grains far too small (one is larger than a cell). A mast cell holds hundreds of thousands of IgE, of many kinds, and 50 to 200 granules. The first meeting takes weeks and the second minutes. Left out: the cell that first shows the allergen to the helper T cell, and the later swelling, hours after.
 Parts: "al.mastCell", "al.granules", "al.receptors", "al.lining", "al.vessel", "al.tissue"; while they are there "al.pollen", "al.allergen", "al.helperTCell", "al.bCell" (to 1), "al.plasmaCells" (from 2), "al.antibodies" (from 2), "al.histamine" (5), "al.leakedFluid" (5). Anchors "mastCell", "receptors".
+
+Vaccination tells a vaccine over months and years, with the cells above and a line of the years under them: the antibody in the blood, the memory cells, and at the end the germ. "vaccinate" goes through it, at rest on whole numbers: 0 before any vaccine, a B cell and a T cell; 1 the first dose, the germ's harmless pieces alone, which can't multiply, antibodies made and the first memory cells left; 2 months on, the antibodies fallen and the memory cells still there; 3 a booster, more antibodies sooner, and more memory cells, from where the memory was; 4 years on, the antibodies low again and the memory cells many; 5 the germ itself, met at once, its line staying under the dashed one above which one is ill, and gone. "vaccinated": false is one never vaccinated: nothing happens until 5, and then the germ goes over that line before the first antibodies come.
+  {"add": {"id": "vx", "use": "Vaccination", "props": {"asset": "vaccination", "vaccinate": {"$": "v"}}}}
+  {"animate": "v", "from": 0, "to": 1, "at": "first", "over": "line"}
+Say what people get wrong as you go. A vaccine is not a dose of the disease: it is pieces of the germ, or the germ killed or weakened, and the drawing has no germ until 5. Immunity is not the antibodies alone: they fall within months, at 2 and 4, and the memory cells are what stays, for years to decades. A booster raises the memory from where it was, and doesn't start again: at 3 the line rises from the memory left, higher and sooner than at 1. For the germ met with and without the vaccine, two nodes on one param, "vaccinated" true and false. For the response up close, ImmuneResponse with "first": "vaccine".
+Scale: months and years are drawn shorter than the weeks around each dose, and the line is broken where they pass; the curves' shapes are judged, and the antibodies and germs are drawn hundreds of times too large beside the cells. Protection takes a week or two after a dose.
+Parts: "vx.bCell", "vx.tCell", "vx.timeline", "vx.illness", "vx.antibodyLevel", "vx.memoryLevel"; while they are there "vx.vaccine" (1 and 3), "vx.antibodies", "vx.memoryCells" and "vx.memoryTCells" (from 1), "vx.germs" and "vx.germLevel" (toward 5). Anchors "firstDose", "booster", "germMet", "illness".
+
+HerdImmunity is a crowd, one person ill in the middle, each person meeting those beside them. "spread" counts the times the germ is passed on, 0 to 5: each time it reaches those beside the ill who aren't vaccinated, and stops at those who are. "vaccinated" is the share of the crowd vaccinated, 0 to 1, 0.8 unless given. Two babies, too young for a vaccine, stand at the corners. With most vaccinated the germ finds no way to them, and that is herd immunity: who the germ can reach, not anyone's own defense. With "vaccinated": 0 it reaches everyone.
+  {"add": {"id": "hd", "use": "HerdImmunity", "props": {"asset": "herd_immunity", "spread": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 5, "at": "first", "over": "line"}
+For a comparison, two nodes on one param, "vaccinated" 0.2 and 0.9. Say that it doesn't help the one already ill, who stays ill at every count, and that how large a share is enough depends on the germ, 1 - 1/R0 of the crowd where R0 is how many one person infects in a crowd with no immunity: about 92 to 95 in a hundred for measles. Who is vaccinated is one fixed order, not chosen; a real crowd mixes far more than neighbors do.
+Parts: "hd.firstCase", "hd.contacts", "hd.babies"; while they are there "hd.immune", "hd.susceptible", "hd.infected", "hd.passed", "hd.blocked". Anchors "firstCase", "babies".
 
 VIRUSES
 Virus draws one virus, cut open to its genome, or "whole": true from outside. A virus is not a cell: it has no organelles and makes nothing for itself, only a genome of DNA or RNA in a shell of protein, its capsid, and for some an envelope round that, a piece of the membrane of the cell it left. Whether it is alive is a matter of what is meant by alive; say what it can't do without a cell. Its "form" is how that shell is built: icosahedral, twenty faces of the same few proteins; enveloped, a ball with spikes standing in it; phage, a virus of bacteria, a head on a tail; helical, a rod of one protein, over and over, round its RNA; bullet, an envelope round at one end and flat at the other, over one coil. Choose one by name: "sars_cov_2", "influenza_a_virus", "hiv_1", "adenovirus", "bacteriophage_t4", "bacteriophage_lambda", "tobacco_mosaic_virus", "rabies_virus".

@@ -1451,6 +1451,7 @@ void suite("the catalog", () => {
       "sodium_potassium_pump",
       "synapse",
       "telomere",
+      "vaccination",
     ];
     // Parts of a cell up close, with no organelle in them.
     const close = [
@@ -1471,6 +1472,7 @@ void suite("the catalog", () => {
       "sodium_glucose_symporter",
       "sodium_potassium_pump",
       "telomere",
+      "vaccination",
     ];
     const first = async (query: string, limit: number): Promise<string[]> =>
       (await both.search(query, { limit })).map((c) => c.name);
@@ -1608,8 +1610,8 @@ void suite("the catalog", () => {
       ["epitope", "antibody"],
       ["immune response", "immune_response"],
       ["immune system", "immune_response"],
-      ["vaccines", "immune_response"],
-      ["booster shots", "immune_response"],
+      ["vaccines", "vaccination"],
+      ["booster shots", "vaccination"],
       ["memory cells", "immune_response"],
       ["plasma cells", "immune_response"],
       ["killer T cell", "killer_t_cell"],

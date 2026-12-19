@@ -1,0 +1,29 @@
+{
+  "name": "herd_immunity",
+  "title": "Herd immunity: who an infection can reach in a crowd",
+  "plan": "HerdImmunity",
+  "build": {},
+  "notes": [
+    "The germ passes only between neighbors, where a real crowd mixes far more",
+    "Who is vaccinated is one fixed order"
+  ],
+  "terms": {
+    "common": ["herd immunity", "community immunity", "population immunity"],
+    "ncit": ["NCIT:C173782"]
+  },
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Herd_immunity",
+      "facts": "when enough of a population is immune the germ can't sustain itself, which protects those who aren't, newborn infants and others who can't be vaccinated among them; the threshold is 1 - 1/R0, 92 to 95 in a hundred for measles"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn at each step, and unvaccinated or at other shares, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

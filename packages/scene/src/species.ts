@@ -38,6 +38,8 @@ export const SPECIES_KIND = "species";
  * where many cells meet, are no species' own either. A kind is what
  * its figure is wholly: a molar is a tooth, but a figure of one molar is
  * no answer to "the teeth".
+ * where many cells meet, are no species' own either, nor is a crowd of
+ * people, as herd immunity is drawn.
  */
 const PLAN_KINDS: Readonly<Record<string, string>> = {
   Cell: "cell",
@@ -55,6 +57,8 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   KillerTCell: "cell",
   Plasmodium: "cell",
   Enzyme: "cell",
+  HerdImmunity: "crowd",
+  Vaccination: "cell",
   Allergy: "cell",
   InsulinUptake: "cell",
   Clot: "cell",
@@ -92,7 +96,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -811,6 +815,8 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   KillerTCell: ["colors"],
   Plasmodium: ["colors"],
   Enzyme: ["color"],
+  HerdImmunity: ["vaccinated"],
+  Vaccination: ["vaccinated"],
   Allergy: ["allergic"],
   InsulinUptake: ["diabetes"],
   Clot: ["wall", "hemophilia", "scaleBar"],
@@ -3178,6 +3184,30 @@ export const PLAN_PARTS: Readonly<
     ["leakedFluid", "fluid leaked from the vessel"],
     ["tissue", "tissue"],
   ],
+  Vaccination: [
+    ["vaccine", "vaccine (pieces of the germ)"],
+    ["germs", "the germ itself"],
+    ["antibodies", "antibodies"],
+    ["memoryCells", "memory B cells"],
+    ["memoryTCells", "memory T cells"],
+    ["bCell", "B cell"],
+    ["tCell", "T cell"],
+    ["timeline", "months and years"],
+    ["illness", "enough germ to make one ill"],
+    ["antibodyLevel", "antibodies in the blood"],
+    ["memoryLevel", "memory cells"],
+    ["germLevel", "the germ in the body"],
+  ],
+  HerdImmunity: [
+    ["firstCase", "the one already ill"],
+    ["infected", "people the germ has reached"],
+    ["susceptible", "people not vaccinated"],
+    ["immune", "people vaccinated"],
+    ["babies", "babies (too young for a vaccine)"],
+    ["contacts", "who meets whom"],
+    ["passed", "the germ passed on"],
+    ["blocked", "the germ stopped"],
+  ],
   Enzyme: [
     ["enzyme", "enzyme (one folded chain)"],
     ["activeSite", "active site"],
@@ -3971,6 +4001,13 @@ export const PLAN_SHOWS: Readonly<
     { allergy: 5 },
     { allergy: 5, allergic: false },
   ],
+  Vaccination: [
+    { vaccinate: 1 },
+    { vaccinate: 3 },
+    { vaccinate: 5 },
+    { vaccinate: 5, vaccinated: false },
+  ],
+  HerdImmunity: [{ spread: 3 }, { spread: 5 }, { spread: 5, vaccinated: 0 }],
   Enzyme: [
     { react: 1 },
     { react: 3 },

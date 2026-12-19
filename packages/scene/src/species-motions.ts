@@ -419,6 +419,19 @@ export const MOTION_WORDS: Readonly<
     ],
     ["allergic", "not allergic tolerate tolerance"],
   ],
+  Vaccination: [
+    [
+      "vaccinate",
+      "vaccinate vaccination immunize immunization booster boosters memory remember wane waning",
+    ],
+    ["vaccinate", "unvaccinated never vaccinated"],
+  ],
+  HerdImmunity: [
+    [
+      "spread",
+      "spread spreads pass passed transmit transmission protect protects reach",
+    ],
+  ],
   Photosynthesis: [
     ["make", "making forming photosynthesis photosynthesize"],
     ['view "chloroplast"', "split splitting photolysis reactions"],
@@ -645,6 +658,7 @@ export const SPECIES_MOTIONS: Readonly<
   guinea_pig: ["Quadruped", 0, 1, 7, 8],
   harbor_seal: ["Pinniped", 1, 2],
   hard_clam: ["Bivalve", 0, 1],
+  herd_immunity: ["HerdImmunity", 0],
   highbush_blueberry: ["Plant", 0, 1, 2, 3, 9, 10],
   hippopotamus: ["Quadruped", 0, 1, 6, 7, 8],
   hiv_1: ["Virus", 0, 2],
@@ -770,6 +784,7 @@ export const SPECIES_MOTIONS: Readonly<
   triceratops: ["Dinosaur", 0],
   turkey_tail: ["Fungus", 0, 1, 2],
   tyrannosaurus_rex: ["Dinosaur", 0],
+  vaccination: ["Vaccination", 0, 1],
   veiled_chameleon: ["Reptile", 0, 1],
   velociraptor: ["Dinosaur", 0],
   venus_flytrap: ["Plant", 0, 1, 2, 4],

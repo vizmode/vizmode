@@ -603,6 +603,24 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       words: "not allergic tolerate tolerance",
     },
   ],
+  Vaccination: [
+    {
+      set: { vaccinate: 5 },
+      words:
+        "vaccinate vaccination immunize immunization booster boosters memory remember wane waning",
+    },
+    {
+      set: { vaccinate: 5, vaccinated: false },
+      words: "unvaccinated never vaccinated",
+    },
+  ],
+  HerdImmunity: [
+    {
+      set: { spread: 3 },
+      words:
+        "spread spreads pass passed transmit transmission protect protects reach",
+    },
+  ],
   Photosynthesis: [
     {
       set: { make: 4 },

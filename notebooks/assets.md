@@ -3606,26 +3606,26 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 638 things a child (218), a school student (246), a biology student (119), a farmer (35) and a pet or plant owner (20) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 648 things a child (219), a school student (252), a biology student (122), a farmer (35) and a pet or plant owner (20) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 99 | 561 |
+| found first, with every part and motion | 99 | 571 |
 | found, but not first | 28 | 35 |
 | drawn, but not found | 23 | 13 |
 | drawn, but without a part or a motion asked of it | 67 | 16 |
-| not drawn | 421 | 13 |
+| not drawn | 431 | 13 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 561.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 571.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
-| what the library answers | before | after, at the fourth reading |
+| what the library answers | before | after, at the fifth reading |
 | --- | ---: | ---: |
-| found first, with every part and motion | 13 | 35 |
-| found, but not first | 6 | 6 |
+| found first, with every part and motion | 13 | 34 |
+| found, but not first | 6 | 7 |
 | drawn, but not found | 3 | 6 |
 | drawn, but without a part or a motion asked of it | 10 | 7 |
 | not drawn | 28 | 6 |
@@ -5777,3 +5777,43 @@ _Judged, with no source read:_ how many cells, IgE and granules are drawn; where
 - _It came first for "how do things get in and out of cells"._ Its part "fluid leaking out" met "out". It is named "fluid leaked from the vessel".
 
 **Measured.** Seven questions were added before it was drawn, and all seven are found first. "Why aren't some people allergic" asks for `allergic=false`, and the coverage read "false" as a word, not a boolean; it now reads either. No older answer moved, and the blind set's counts are as they were. Its title was "a first meeting, and a second" at first, and its word "second", which names no part of it, took "why is the second dose stronger" from the immune response; it is titled by what happens, "sensitized, then set off".
+
+**Measured.** Seven questions were added before it was drawn, and all seven are found first. "Why aren't some people allergic" asks for `allergic=false`, and the coverage read "false" as a word, not a boolean; it now reads either. No older answer moved, and the blind set's counts are as they were.
+
+## 2026-12-18: how a vaccine trains the body (#240 step 7)
+
+`Vaccination` tells a vaccine over months and years: a field of cells above, and a line of time under it with three curves, the antibodies in the blood, the memory cells and, at the end, the germ, with a dashed line above which one is ill. `vaccinate`, 0 to 5: before any vaccine, a B cell and a T cell; the first dose, the germ's harmless pieces, antibodies made and the first memory B and T cells left; months on, the antibodies fallen and the memory still there; a booster, its curve rising from the memory left, sooner and higher; years on, the antibodies low again and more memory cells; the germ itself, met at once and gone under the line. `vaccinated: false` is a body never vaccinated: nothing happens until the germ, which goes over the line before the first antibodies come. `HerdImmunity` is a crowd of 35, each meeting those beside them, one ill in the middle and two babies too young for a vaccine. `spread`, 0 to 5, counts the times the germ is passed on, and `vaccinated` is the share vaccinated, 0.8 unless given.
+
+**The point is time and memory.** ImmuneResponse already draws a first and a second meeting up close. What it can't show is what lasts: the antibodies fall within months, the memory cells stay, and a booster builds on them. So the curves are the drawing, and the cells above are counted from them, whole at rest: three memory B cells at the first dose, six after the booster, eight after the germ, and two, three and four memory T cells.
+
+**Built on what is drawn.** The B cell, the T cells, the memory cells and the antibodies are ImmuneResponse's, in its colors (`PALETTE`, and its antibody marks, now exported). The germ is drawn as its antigens are. The crowd's colors are the same: the well in the B cell's blue, the vaccinated in the memory cells' gold, the ill in the antigens' red.
+
+**What people get wrong,** and what is drawn against it.
+
+- _A vaccine is a dose of the disease._ Its pieces can't multiply, and the drawing has no germ until 5; a test holds it to that.
+- _Immunity is the antibodies._ At 2 and 4 they have fallen to near nothing, and the memory cells are all still there.
+- _A booster starts again._ At 3 the antibody curve rises from where the memory was, sooner and higher than at 1, and the memory cells already there stay.
+- _Herd immunity protects everyone, the ill too._ It is about who the germ can reach: with most vaccinated it is stopped at the first neighbors, and the babies are never reached. The one already ill is ill at every count, whatever the share.
+
+**Cited,** all Wikipedia: a vaccine made from the germ killed or weakened, its toxins or a surface protein, protection a week or two after a dose, and some protection waning ("Vaccine"); a booster as a further dose that raises immunity back after the memory has declined ("Booster dose"); memory B and T cells lasting years to decades, and the second response faster and stronger ("Immunological memory"); who herd immunity protects, newborns and those who can't be vaccinated, the threshold 1 − 1/R0, and 92 to 95% for measles ("Herd immunity"). NCIT's "Herd Immunity", C173782, names the crowd drawing, as a GO term names a cell's process. No OpenStax page was read.
+
+_Judged, with no source read:_ the curves' shapes and heights, how long each step lasts, how many cells are drawn, where the ill line falls, and that herd immunity does nothing for one already ill, which follows from the definition and isn't stated in it. The crowd is a grid, each meeting four, and who is vaccinated is one fixed order: a real crowd mixes far more.
+
+**Drawn out of scale,** and said in the guide: months and years shorter than the weeks around each dose, and the line broken where they pass; antibodies and germs hundreds of times too large beside the cells.
+
+**No mix of its props is refused,** and only a count or a share out of range is refused in words. `outline` draws a heavy line round each cell and each person, and a thin one inside.
+
+**What read wrong, and the fix.**
+
+- _The vaccine's pieces were specks, half gone by 1._ They are larger and stay whole through the dose.
+- _The memory cells showed as fractions of a cell at rest._ They were counted from the curve. They are counted whole, and grow only between the steps.
+- _The germ's curve had a dot at 4._ It began before the germ came, and begins with it now.
+- _The ill line lay on the memory curve._ It is lower.
+- _The people's shoulders were a bowl._ They are the top of an oval, cut flat.
+- _"Babies" and the ill were one key._ The ill babies are keyed apart.
+- _"Germs" found the vaccine and the crowd before the microbes._ Their titles said "the germ met" and "who a germ can reach", steps of the story and not what each is. A title names its subject: "memory kept, and a booster", and "who an infection can reach in a crowd". The germ is still a part of each.
+- _"Memory cells" found the vaccine before the immune response._ It was one of the vaccine's names, though it names a part, which the vaccine also has. It is no longer one of its names.
+
+**Measured.** Ten questions were added before it was drawn, six of the vaccine and four of herd immunity, and nine are found first. "Vaccinated and unvaccinated immune response" finds the immune response first, by its name, and the vaccine second. Five older ones, "how do vaccines work", "what is a booster for", "why do we get shots", "why do puppies need booster shots" and "what are memory B cells", named only ImmuneResponse; each is a vaccine's question, now found by the vaccine first, and each now names both. The search's own tests ask "vaccines" and "booster shots" of the vaccine for the same reason. Of 648 questions, 571 are found first, "how does my body remember germs" among them, which had been found but not first. No other open answer moved, and the anatomy's counts are as they were.
+
+The blind set was read for this, its fifth reading: 34 found first, from 35, and 7 found but not first, from 6. Counting with the vaccine taken out, and then each of its search words, says it is the vaccine, and its word "booster shot". The word is kept: it is what the vaccine is asked by, and the open questions of shots find it by it. Taking it out because a question no one here has read moved would be tuning on the blind set. Which question moved isn't read.

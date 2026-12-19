@@ -222,6 +222,12 @@ void suite("species", () => {
           assert.match(terms["uberon"]?.[0] ?? "", /^UBERON:\d{7}$/, name);
           continue;
         }
+        // A crowd is of people, and what it shows is a term of the NCI
+        // Thesaurus: herd immunity.
+        if (s.kind === "crowd") {
+          assert.match(terms["ncit"]?.[0] ?? "", /^NCIT:C\d+$/, name);
+          continue;
+        }
         const [cell] = terms.cl ?? terms.po ?? terms.go ?? [];
         assert.match(cell ?? "", /^(CL|PO|GO):\d{7}$/, name);
         assert.equal(
@@ -240,6 +246,7 @@ void suite("species", () => {
             "KillerTCell",
             "Plasmodium",
             "Enzyme",
+            "Vaccination",
             "Allergy",
             "InsulinUptake",
             "Clot",

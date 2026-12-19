@@ -300,7 +300,7 @@ export function antibodyOn(day: number): number {
 // ----- Marks --------------------------------------------------------------------------
 
 /** What a receptor's two tips are shaped to, and what is on the germ. */
-const TIPS: readonly (readonly Vec[])[] = [
+export const TIPS: readonly (readonly Vec[])[] = [
   // A point, which the germ's own antigens have.
   [
     [-0.5, 0],
@@ -337,7 +337,7 @@ const WHY: readonly (readonly Vec[])[] = [
   ],
 ];
 
-const whys = (
+export const whys = (
   at: readonly { readonly at: Vec; readonly turn: number }[],
   size: number,
 ): Vec[][] => at.flatMap((y) => WHY.map((l) => putAll(l, y.at, y.turn, size)));

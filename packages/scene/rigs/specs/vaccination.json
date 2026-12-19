@@ -1,0 +1,48 @@
+{
+  "name": "vaccination",
+  "title": "How a vaccine trains the immune system: memory kept, and a booster",
+  "plan": "Vaccination",
+  "build": {},
+  "notes": [
+    "Months and years are drawn shorter than the weeks around each dose",
+    "The curves' shapes are judged",
+    "The antibodies and germs are drawn hundreds of times too large beside the cells"
+  ],
+  "terms": {
+    "common": [
+      "vaccination",
+      "vaccine",
+      "immunization",
+      "booster",
+      "booster shot",
+      "immunological memory",
+      "waning immunity"
+    ],
+    "go": ["GO:0090713", "GO:0090715"]
+  },
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Vaccine",
+      "facts": "a vaccine is made from weakened or killed forms of the microbe, its toxins, or one of its surface proteins; immunity can take one to two weeks to develop; some vaccines' immunity wanes, and boosters are given"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Booster_dose",
+      "facts": "a booster is an extra dose after the first, given as memory against the antigen declines, raising the memory B and T cells back up"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Immunological_memory",
+      "facts": "memory B and T cells survive the first response and last up to several decades; a second meeting is answered faster and stronger; it is the basis of vaccination"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-18",
+      "how": "drawn at each step, and unvaccinated or at other shares, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}
