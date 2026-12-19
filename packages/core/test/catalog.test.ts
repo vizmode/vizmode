@@ -1454,12 +1454,9 @@ void suite("the catalog", () => {
     );
     // Cells, by what they are, by an organelle, and by NCBI's kinds.
     const cells = [
-      "allergy",
       "amoeba",
       "animal_cell",
-      "antibiotic",
       "antibody",
-      "blood_clot",
       "budding_yeast",
       "cell_membrane",
       "cellular_respiration",
@@ -1470,7 +1467,6 @@ void suite("the catalog", () => {
       "euglena_gracilis",
       "germ_cell",
       "immune_response",
-      "insulin_uptake",
       "intestinal_epithelium",
       "killer_t_cell",
       "lactase",
@@ -1490,21 +1486,16 @@ void suite("the catalog", () => {
       "sodium_potassium_pump",
       "synapse",
       "telomere",
-      "vaccination",
     ];
     // Parts of a cell up close, with no organelle in them.
     const close = [
-      "allergy",
-      "antibiotic",
       "antibody",
-      "blood_clot",
       "cell_membrane",
       "cellular_respiration",
       "chromatin",
       "dna",
       "euchromatin_and_heterochromatin",
       "immune_response",
-      "insulin_uptake",
       "killer_t_cell",
       "lactase",
       "pcr",
@@ -1512,7 +1503,6 @@ void suite("the catalog", () => {
       "sodium_glucose_symporter",
       "sodium_potassium_pump",
       "telomere",
-      "vaccination",
     ];
     const first = async (query: string, limit: number): Promise<string[]> =>
       (await both.search(query, { limit })).map((c) => c.name);

@@ -3622,7 +3622,7 @@ Both columns ask the same questions: the catalog before this is asked the list a
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
-| what the library answers | before | after, at the eighth reading |
+| what the library answers | before | after, at the ninth reading |
 | --- | ---: | ---: |
 | found first, with every part and motion | 13 | 33 |
 | found, but not first | 6 | 8 |
@@ -5882,7 +5882,7 @@ _Judged, with no source read:_
 
 **Drawn out of scale,** and said in the guide: the germs, the cell and the pyrogens thousands of times too large beside the head. The chart's course is a typical fever's: how high one goes, and for how long, varies.
 
-**Filed as a fever, not a cell.** The search takes the word for a drawing's kind as one of its names: an amoeba is a cell. Filed as a cell, the fever was the first answer to "what is the skin of a cell made of", and it pushed the ribosome out of "how are proteins made in a cell". A fever is no cell, so its kind is "fever", as the ear's is "ear".
+**Filed as a response, not a cell.** The search takes the word for a drawing's kind as one of its names: an amoeba is a cell. Filed as a cell, the fever was the first answer to "what is the skin of a cell made of", and it pushed the ribosome out of "how are proteins made in a cell". A fever is no cell. It is filed as one of the body's responses, with the clot, insulin uptake and the allergy (below).
 
 **What read wrong, and the fix.**
 
@@ -5896,3 +5896,26 @@ _Judged, with no source read:_
 - _The axis was named "the days of the illness."_ Its ticks are the steps, not days, so it is "the course of the illness". The muscle's heat is "heat, from the muscle".
 
 **Measured.** Twelve questions were added before drawing, and eleven are found first. "Why do I get a fever when I'm sick" finds the fever fourth. The search reads "I'm" as "i" and "m", which the sarcomere's I band and M line and the allergy's type I answer, and the fever has nothing that says "sick". It is left as asked, a weak spot of the search rather than of the drawing. No older answer lost first place. Of 671 questions, 592 are found first, and the anatomy's counts are as they were. The blind set, at its seventh reading, is as it was: 33 found first and 8 not first.
+
+## 2026-12-19: what the body does, filed under what it is (#240)
+
+A drawing's kind is taken as one of its names ("an amoeba is a cell"). The clot, insulin uptake, the allergy, the vaccination and the antibiotic were filed as cells, so each answered "cell" as a cell does. Cells are drawn in each, but none is a cell, and "an allergy is a cell" is false.
+
+**The first try failed.** Each was filed under its own name: "clot", "insulin", "allergy", "vaccination", "antibiotic", as the fever had been. A kind is a sort, and the search treats it as one, in two places:
+
+- A drawing whose name has its kind's word is "one of those". Its other names only say whose, so "vaccination", filed as a vaccination, lost its own name's words. "How a booster raises immune memory" found the immune response first.
+- A drawing called by its kind's word alone stands for the kind, and gains half a point over its sort, in every answer. The antibiotic, called "antibiotic", came up in answers about chromosomes and capsids, and so did the fever.
+
+**What each is.** Before making a kind for one drawing alone, ask whether an existing kind is true of it. None of cell, virus, feather, gill, alveolus, ear, molar and crowd is. Two kinds are true of them all:
+
+- A **response** of the body: the clot, to a cut; insulin uptake, a cell's response to insulin (GO's "cellular response to insulin stimulus"); the allergy, to an allergen; the fever, to germs.
+- **Medicine**: the vaccination and the antibiotic.
+
+Neither word is the name of any drawing. Only two open questions have "response", "primary and secondary immune response" and "vaccinated and unvaccinated immune response", and both still find the immune response first.
+
+**Measured.**
+- Of 681 species questions, 603 are found first, as before.
+- No answer moved from first. "How do things get in and out of cells" no longer finds the clot first, which it did only as a cell; it is still found but not first.
+- The anatomy's counts, 230 open and 28 blind, and the blind set's, 33/8/6/7/6 at its ninth reading, are as they were.
+- `catalog.test.ts`'s cells are the cells alone.
+- `guide-pages.test.ts` holds that a response and medicine have counts and no mood.

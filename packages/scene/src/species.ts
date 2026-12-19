@@ -42,7 +42,12 @@ export const SPECIES_KIND = "species";
  * people, as herd immunity is drawn.
  * where many cells meet, are no species' own either, nor is a crowd, of
  * people as herd immunity is drawn or of bacteria under an antibiotic,
- * nor a fever, which is a whole body's.
+ * nor what the body does, though cells are drawn in it. A kind's word is
+ * taken as a name ("an amoeba is a cell"), and a kind is a sort, never the
+ * drawing's own name, so these are filed under what each is: a clot, a
+ * cell taking up sugar at insulin's signal, an allergy and a fever are the
+ * body's responses, to a cut, to insulin, to an allergen, to germs; a
+ * vaccination and an antibiotic are medicine.
  */
 const PLAN_KINDS: Readonly<Record<string, string>> = {
   Cell: "cell",
@@ -60,14 +65,14 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   KillerTCell: "cell",
   Plasmodium: "cell",
   Enzyme: "cell",
-  Fever: "fever",
+  Fever: "response",
   AntibioticResistance: "crowd",
-  Antibiotic: "cell",
+  Antibiotic: "medicine",
   HerdImmunity: "crowd",
-  Vaccination: "cell",
-  Allergy: "cell",
-  InsulinUptake: "cell",
-  Clot: "cell",
+  Vaccination: "medicine",
+  Allergy: "response",
+  InsulinUptake: "response",
+  Clot: "response",
   Photosynthesis: "cell",
   Respiration: "cell",
   Virus: "virus",
