@@ -443,6 +443,7 @@ export const MOTION_WORDS: Readonly<
     ],
     ["course", "finish finishing stop stopping early"],
   ],
+  Fever: [["fever", "shiver shivers shivering sweat sweats sweating"]],
   Photosynthesis: [
     ["make", "making forming photosynthesis photosynthesize"],
     ['view "chloroplast"', "split splitting photolysis reactions"],
@@ -637,6 +638,7 @@ export const SPECIES_MOTIONS: Readonly<
   european_mantis: ["Insect", 0, 1, 2, 7],
   european_mole: ["Quadruped", 0, 1, 6, 7, 8, 13],
   european_plaice: ["Fish", 0, 1],
+  fever: ["Fever", 0],
   field_mushroom: ["Fungus", 0, 1, 2],
   fire_salamander: ["Salamander", 0, 1],
   flight_feather: ["Feather", 0],

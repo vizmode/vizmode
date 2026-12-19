@@ -246,6 +246,7 @@ void suite("species", () => {
             "KillerTCell",
             "Plasmodium",
             "Enzyme",
+            "Fever",
             "Antibiotic",
             "Vaccination",
             "Allergy",

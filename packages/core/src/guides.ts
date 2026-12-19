@@ -491,9 +491,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "immunity",
-    when: "an antibody and what it binds; how B cells make antibodies at a first meeting with a germ or a vaccine, and why the second response is faster and larger; a killer T cell finding an infected cell and killing it; what an allergy is, a first meeting that arms the mast cells and a second that sets them off; how a vaccine trains the body over months and years, and herd immunity, who a germ can reach in a crowd; why an antibiotic kills a bacterium and not a virus, and how a course leaves the bacteria that resist it",
+    when: "an antibody and what it binds; how B cells make antibodies at a first meeting with a germ or a vaccine, and why the second response is faster and larger; a killer T cell finding an infected cell and killing it; what an allergy is, a first meeting that arms the mast cells and a second that sets them off; how a vaccine trains the body over months and years, and herd immunity, who a germ can reach in a crowd; why an antibiotic kills a bacterium and not a virus, and how a course leaves the bacteria that resist it; why the body runs a fever, its set point turned up, and why it feels cold, shivers, and sweats when it breaks",
     holds: "defenses and medicines",
-    sections: ["IMMUNITY", "ANTIBIOTICS"],
+    sections: ["IMMUNITY", "ANTIBIOTICS", "FEVER"],
     components: [
       "Antibody",
       "ImmuneResponse",
@@ -503,6 +503,7 @@ const FIGURE_PARTS: readonly Part[] = [
       "HerdImmunity",
       "Antibiotic",
       "AntibioticResistance",
+      "Fever",
     ],
   },
   {
@@ -1610,6 +1611,7 @@ PITFALLS
       "HerdImmunity",
       "Antibiotic",
       "AntibioticResistance",
+      "Fever",
       "Photosynthesis",
       "Respiration",
       "Virus",
@@ -2150,6 +2152,13 @@ AntibioticResistance is an infection of rod-shaped bacteria, drawn small in the 
   {"animate": "c", "from": 0, "to": 4, "at": "first", "over": "line"}
 Say what people get wrong as you go. It is the bacteria that become resistant, never the person: the gene is in them, passes to their offspring, and on a plasmid from one bacterium to another. An antibiotic does nothing for a cold, and one taken for a cold only gives the bacteria in the body a course to resist. Stopping a course early leaves the hardier alive to grow back; whether that breeds resistance is debated, and for many infections, once a person is better, there is little evidence it does, while some need a long course whatever. Say to take a course as it was prescribed. Here the two with the gene live through any course; in a body its defenses often clear the few left, and it is where they don't that they multiply.
 Parts: "rs.course"; while they are there "rs.susceptible", "rs.hardier", "rs.resistant", "rs.resistanceGenes", "rs.dead", "rs.drug", and "rs.nextCourse" (from 3).
+
+FEVER
+Fever draws why the body runs a fever: a head, its brain cut down the middle with the hypothalamus at its base, germs in the throat and a white blood cell beside them, and an artery up the neck; a patch of skin, its outer layer, its blood vessels and a sweat gland, over a muscle; and below them a chart of the set point and the body's temperature over the illness, the gap between them shaded. "fever" goes through it, at rest on whole numbers: 0 well, both at 37 °C; 1 the white blood cell sends pyrogens in the blood to the hypothalamus, which turns its set point up to 39 °C, and the body, below it, feels cold: its muscle shivers, which makes heat, and its skin's vessels narrow, which keeps the heat in and leaves the skin pale; 2 the temperature climbing, still shivering; 3 the fever, the body at its new set point, the shivering stopped; 4 the germs cleared, the set point back down and the body above it, so it feels hot, its skin's vessels widen and it sweats; 5 well again.
+  {"add": {"id": "fv", "use": "Fever", "props": {"asset": "fever", "fever": {"$": "f"}}}}
+  {"animate": "f", "from": 0, "to": 5, "at": "first", "over": "line"}
+Say what people get wrong as you go. A fever is not the germs heating the body: they make none of the heat; the body's own thermostat is turned up, and its own muscles make the heat. Feeling cold with a fever is the gap between the temperature and the set point, shaded blue, not the temperature itself. The sweat comes when the set point falls, as the fever breaks, not as it rises. For where the hypothalamus is, draw Anatomy's "brain_inside" beside this with it highlighted. Scale: the germs, the white blood cell and the pyrogens are drawn thousands of times too large beside the head. The temperatures are a typical fever's; how high one goes, and for how long, varies.
+Parts: "fv.head", "fv.brain", "fv.hypothalamus", "fv.throat", "fv.artery", "fv.whiteBloodCell", "fv.epidermis", "fv.dermis", "fv.skinVessels", "fv.sweatGland", "fv.muscle", "fv.setPoint", "fv.temperature", "fv.normal", "fv.timeline"; while they are there "fv.germs" and "fv.pyrogens" (1 to 3), "fv.shivering" and "fv.heat" (1 to 2), "fv.sweat" (toward 4); "fv.feelsCold" from 1 and "fv.feelsHot" from 4, shaded on the chart as it goes.
 
 VIRUSES
 Virus draws one virus, cut open to its genome, or "whole": true from outside. A virus is not a cell: it has no organelles and makes nothing for itself, only a genome of DNA or RNA in a shell of protein, its capsid, and for some an envelope round that, a piece of the membrane of the cell it left. Whether it is alive is a matter of what is meant by alive; say what it can't do without a cell. Its "form" is how that shell is built: icosahedral, twenty faces of the same few proteins; enveloped, a ball with spikes standing in it; phage, a virus of bacteria, a head on a tail; helical, a rod of one protein, over and over, round its RNA; bullet, an envelope round at one end and flat at the other, over one coil. Choose one by name: "sars_cov_2", "influenza_a_virus", "hiv_1", "adenovirus", "bacteriophage_t4", "bacteriophage_lambda", "tobacco_mosaic_virus", "rabies_virus".

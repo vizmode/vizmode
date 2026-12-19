@@ -41,7 +41,8 @@ export const SPECIES_KIND = "species";
  * where many cells meet, are no species' own either, nor is a crowd of
  * people, as herd immunity is drawn.
  * where many cells meet, are no species' own either, nor is a crowd, of
- * people as herd immunity is drawn or of bacteria under an antibiotic.
+ * people as herd immunity is drawn or of bacteria under an antibiotic,
+ * nor a fever, which is a whole body's.
  */
 const PLAN_KINDS: Readonly<Record<string, string>> = {
   Cell: "cell",
@@ -59,6 +60,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   KillerTCell: "cell",
   Plasmodium: "cell",
   Enzyme: "cell",
+  Fever: "fever",
   AntibioticResistance: "crowd",
   Antibiotic: "cell",
   HerdImmunity: "crowd",
@@ -100,7 +102,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Marsupial", "Pinniped", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -819,6 +821,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   KillerTCell: ["colors"],
   Plasmodium: ["colors"],
   Enzyme: ["color"],
+  Fever: [],
   AntibioticResistance: ["stopped"],
   Antibiotic: ["drug"],
   HerdImmunity: ["vaccinated"],
@@ -3238,6 +3241,30 @@ export const PLAN_PARTS: Readonly<
     ["course", "a course of doses"],
     ["nextCourse", "the next course"],
   ],
+  Fever: [
+    ["head", "the head"],
+    ["throat", "the throat"],
+    ["brain", "the brain"],
+    ["hypothalamus", "the hypothalamus, the body's thermostat"],
+    ["artery", "an artery to the brain"],
+    ["germs", "germs, in the throat"],
+    ["whiteBloodCell", "a white blood cell"],
+    ["pyrogens", "pyrogens, the signal it sends"],
+    ["epidermis", "the skin's outer layer (epidermis)"],
+    ["dermis", "the skin's inner layer (dermis)"],
+    ["skinVessels", "the skin's blood vessels"],
+    ["sweatGland", "a sweat gland"],
+    ["sweat", "sweat"],
+    ["muscle", "a muscle"],
+    ["shivering", "shivering"],
+    ["heat", "heat, from the muscle"],
+    ["setPoint", "the set point"],
+    ["temperature", "body temperature"],
+    ["normal", "normal, 37 °C"],
+    ["feelsCold", "below the set point: feels cold"],
+    ["feelsHot", "above the set point: feels hot"],
+    ["timeline", "the course of the illness"],
+  ],
   Enzyme: [
     ["enzyme", "enzyme (one folded chain)"],
     ["activeSite", "active site"],
@@ -4044,6 +4071,7 @@ export const PLAN_SHOWS: Readonly<
     { course: 4 },
     { course: 2, stopped: true },
   ],
+  Fever: [{ fever: 1 }, { fever: 4 }],
   Enzyme: [
     { react: 1 },
     { react: 3 },

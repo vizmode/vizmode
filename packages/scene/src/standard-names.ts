@@ -112,6 +112,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "Enzyme",
   "Antibiotic",
   "AntibioticResistance",
+  "Fever",
   "HerdImmunity",
   "Vaccination",
   "Allergy",

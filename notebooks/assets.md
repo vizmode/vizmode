@@ -3606,23 +3606,23 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 659 things a child (222), a school student (257), a biology student (125), a farmer (35) and a pet or plant owner (20) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 671 things a child (228), a school student (261), a biology student (127), a farmer (35) and a pet or plant owner (20) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 99 | 581 |
-| found, but not first | 28 | 35 |
+| found first, with every part and motion | 99 | 592 |
+| found, but not first | 28 | 36 |
 | drawn, but not found | 23 | 14 |
 | drawn, but without a part or a motion asked of it | 67 | 16 |
-| not drawn | 442 | 13 |
+| not drawn | 454 | 13 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 581.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 592.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
-| what the library answers | before | after, at the sixth reading |
+| what the library answers | before | after, at the seventh reading |
 | --- | ---: | ---: |
 | found first, with every part and motion | 13 | 33 |
 | found, but not first | 6 | 8 |
@@ -5852,3 +5852,47 @@ _Judged, with no source read:_ how many molecules come and bind, and where; how 
 **Measured.** Eleven questions were added before they were drawn, and ten are found first. "Can your body get used to antibiotics" finds the antibiotic, not the resistance: nothing in it names resistance, and it is left as asked, a weak spot. "Difference between a virus and a bacterium" now names the antibiotic too, which draws the two side by side. No older answer moved from first. Of 659 questions, 581 are found first, and the anatomy's counts are as they were.
 
 The blind set was read for this, its sixth reading: 33 found first, from 34, and 8 found but not first, from 7. Counting with each drawing taken out, and then each of its words, says it is the resistance's title. The title is kept, as "booster shot" was: changing it for a question no one here has read would be tuning on the blind set. Which question moved isn't read.
+
+## 2026-12-19: why a body runs a fever (#240 step 8)
+
+`Fever` draws three things side by side. A head seen from the left, its brain cut down the middle with the hypothalamus at its base, germs in the throat, a white blood cell beside them, and an artery up the neck to the brain. A patch of skin, its outer layer, its blood vessels and a sweat gland, over a muscle. And below them, a chart of the hypothalamus's set point and the body's temperature over the illness, the gap between them shaded: blue where the body is below its set point, red where it is above it. `fever`, 0 to 5: well, both at 37 °C; the white blood cell's pyrogens reach the hypothalamus, which turns its set point up to 39 °C, and the body, below it, shivers and narrows its skin's vessels; the temperature climbing, still shivering; the fever, the body at its set point, the shivering stopped; the germs cleared, the set point back down, and the body, above it, flushes and sweats; well again.
+
+**Built on what is drawn.** The figures have the hypothalamus (Anatomy's `brain_inside` and `brain_base`), and no figure has the skin's vessels. A figure is pinned by the node that draws it, so one component can't draw another's figure. Fever draws its own sketch of the head, and its guide says to put Anatomy's `brain_inside` beside it, with the hypothalamus highlighted, for where it is. The colors are the figures': the skin's, the gray matter's for the hypothalamus, the brain's own. The blood and the vessels are GasExchange's and Allergy's, as the allergy draws a vessel that widens. The germs are drawn as ImmuneResponse draws them, and the white blood cell in the neutrophil's colors, as Cell paints one. The pyrogens and the set point share a purple, and the hypothalamus takes it on as its set point rises.
+
+**What people get wrong,** and what is drawn against it.
+
+- _The germ heats you._ The germs make none of the heat. The heat is drawn rising from the shivering muscle, under the skin, and a test holds that nothing in the head makes heat. What the germs set going is the body's own thermostat.
+- _Cold while hot._ Feeling cold is the blue gap on the chart, the set point above the temperature. A test holds that the body shivers only while it is below its set point.
+- _Sweat comes as the fever rises._ The sweat comes only once the set point has fallen below the temperature, and a test holds that it never comes before.
+
+**Cited,** both Wikipedia:
+- "Fever": a rise in the set point in the hypothalamus; IL-1, IL-6 and TNF raise it, through prostaglandin E2; the raised set point brings muscle contractions and a feeling of cold, and narrowed skin vessels keep heat in and make one feel cold; when it returns to normal one feels hot, flushes and sweats; normal is about 36.5 to 37.5 °C.
+- "Shivering": the muscles shake in small movements and make heat, and a person with a fever feels cold until the new set point is reached.
+
+GO's "fever generation", GO:0001660, names it.
+
+_Judged, with no source read:_
+- the head's shape and the brain's, a sketch;
+- that the germs are in the throat, as in a sore throat;
+- the one white blood cell standing for the cells that send pyrogens;
+- the pyrogens drawn riding one artery to the hypothalamus;
+- 39 °C as the fever's height;
+- how far the vessels narrow and widen;
+- how long each part of the illness takes.
+
+**Drawn out of scale,** and said in the guide: the germs, the cell and the pyrogens thousands of times too large beside the head. The chart's course is a typical fever's: how high one goes, and for how long, varies.
+
+**Filed as a fever, not a cell.** The search takes the word for a drawing's kind as one of its names: an amoeba is a cell. Filed as a cell, the fever was the first answer to "what is the skin of a cell made of", and it pushed the ribosome out of "how are proteins made in a cell". A fever is no cell, so its kind is "fever", as the ear's is "ear".
+
+**What read wrong, and the fix.**
+
+- _The set point's line disappeared on the dark ground._ It was drawn in the hypothalamus's own gray-pink. It is purple now, which reads on both grounds.
+- _The shaded gaps were muddy on the dark ground._ They are drawn nearly opaque.
+- _The widened vessel stuck out past the skin's cut edges._ Its ends are cut square.
+- _At 1 and 2 the skin's vessels hardly narrowed._ They looked as they do at 0, though narrowing is half of why a fever feels cold. They now narrow to under a third of their width, and pale as they carry less blood, as plainly as they widen and redden at 4.
+- _Shivering was drawn as marks set over the muscle._ The muscle's own fibers quiver now.
+- _A capillary loop was out of step with the skin's ridges._ The loops stand under them, and the sweat gland moved to clear them.
+- _"Why does malaria fever come back every two days" found the fever before the malaria parasite._ The fever is called "fever", and the parasite had only "malaria". Its infection has had a fever's name all along, falciparum malaria or of old malignant tertian fever, a fever every third day (Wikipedia, "Plasmodium falciparum"). Those are now among its terms, and it is first again.
+- _The axis was named "the days of the illness."_ Its ticks are the steps, not days, so it is "the course of the illness". The muscle's heat is "heat, from the muscle".
+
+**Measured.** Twelve questions were added before drawing, and eleven are found first. "Why do I get a fever when I'm sick" finds the fever fourth. The search reads "I'm" as "i" and "m", which the sarcomere's I band and M line and the allergy's type I answer, and the fever has nothing that says "sick". It is left as asked, a weak spot of the search rather than of the drawing. No older answer lost first place. Of 671 questions, 592 are found first, and the anatomy's counts are as they were. The blind set, at its seventh reading, is as it was: 33 found first and 8 not first.

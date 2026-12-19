@@ -11,7 +11,9 @@
       "merozoite",
       "trophozoite",
       "schizont",
-      "schizogony"
+      "schizogony",
+      "falciparum malaria",
+      "malignant tertian fever"
     ],
     "scientific": ["Plasmodium falciparum"],
     "ncbitaxon": ["NCBITaxon:5833"]
@@ -28,7 +30,7 @@
     {
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Plasmodium_falciparum",
-      "facts": "a merozoite about 1.5 micrometers long and 1 wide, with rhoptries at its apical end; it turns that end to the cell, and goes in within a vacuole; 16 to 18 merozoites to a schizont; knobs on the cell's membrane; a cycle of 48 hours, highly synchronous"
+      "facts": "a merozoite about 1.5 micrometers long and 1 wide, with rhoptries at its apical end; it turns that end to the cell, and goes in within a vacuole; 16 to 18 merozoites to a schizont; knobs on the cell's membrane; a cycle of 48 hours, highly synchronous; the infection is falciparum malaria, called of old malignant tertian fever, a fever every third day"
     },
     {
       "source": "wikipedia",

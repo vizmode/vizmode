@@ -1,0 +1,35 @@
+{
+  "name": "fever",
+  "title": "Why the body runs a fever",
+  "plan": "Fever",
+  "build": {},
+  "notes": [
+    "The head is a sketch; Anatomy's brain_inside draws where the hypothalamus is",
+    "The germs, the white blood cell and the pyrogens are drawn thousands of times too large beside the head",
+    "The temperatures are a typical fever's; how high one goes, and for how long, varies"
+  ],
+  "terms": {
+    "common": ["fever", "fevers", "high temperature", "pyrexia", "febrile"],
+    "go": ["GO:0001660"]
+  },
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Fever",
+      "facts": "a fever is a rise in the body's temperature set point in the hypothalamus; IL-1, IL-6 and TNF raise it, through prostaglandin E2 acting on the hypothalamus; the raised set point brings muscle contractions and a feeling of cold, and narrowed skin vessels keep heat in and make one feel cold; when the set point returns to normal one feels hot, flushes and sweats; in hyperthermia the set point is unchanged; normal is about 36.5 to 37.5 °C"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Shivering",
+      "facts": "skeletal muscles shake in small movements and make heat; during a fever the hypothalamic set point is raised, and one feels cold until the new set point is reached"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-19",
+      "how": "drawn at each step, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

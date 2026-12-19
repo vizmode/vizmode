@@ -704,6 +704,13 @@ export const SPECIES_WITHIN: Readonly<
     gillCover: ["head"],
     mouth: ["head"],
   },
+  fever: {
+    artery: ["head"],
+    brain: ["head"],
+    hypothalamus: ["head"],
+    throat: ["head"],
+    whiteBloodCell: ["head"],
+  },
   field_mushroom: {
     basidia: ["fungus"],
     cap: ["fungus"],
