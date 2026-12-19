@@ -109,8 +109,8 @@ void suite("what people ask of the anatomy figures", () => {
   // in the notebook's table.
   void test("answers them as the notebook's table says", async () => {
     assert.deepEqual(await table(QUESTIONS), {
-      found: 235,
-      "other first": 33,
+      found: 236,
+      "other first": 32,
       "no part": 6,
       "not drawn": 5,
     });
@@ -166,6 +166,28 @@ void suite("what people ask of the anatomy figures", () => {
     const bones = forearm.parts.filter((p) => p.system === "bone");
     assert.ok(bones.length > 0);
     assert.ok(bones.every((p) => p.conditions === undefined));
+  });
+
+  void test("reads a region as where to look, but not for what is asked for by name and has a place", async () => {
+    const first = async (query: string) =>
+      (await catalog.search(query, { limit: 1 }))[0]?.name;
+    // The cord and the spine are where they are; the region is what each
+    // acts on.
+    assert.equal(
+      await first("which spinal cord segment controls the arms"),
+      "spinal_cord",
+    );
+    assert.equal(
+      await first("how the spine carries the weight of the head"),
+      "spine",
+    );
+    // A clot has no place of its own, and is where the question puts it.
+    assert.equal(await first("a blood clot in the arm"), "arm_veins");
+    // A condition's name asks for no figure by a word of it.
+    assert.equal(
+      await first("why a heart attack hurts in the left arm"),
+      "coronary_arteries",
+    );
   });
 
   void test("reads a word by what it asks for, not only where it is found", async () => {

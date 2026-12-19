@@ -671,6 +671,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **The nerves of the hand's back and deep palm, 2026-12-19** (#240; notebooks/anatomy.md): `hand_nerves`, the palm, with the ulnar nerve's deep branch round the hook of the hamate and across the deep palm with its arch, and `hand_nerves_back`, with the radial nerve's superficial branch on into its dorsal digital nerves to three and a half digits, and the ulnar nerve's dorsal branch round the ulna to the last one and a half. Each digital nerve runs with its dorsal digital artery, found in cuts square to each phalanx. `arm_nerves` and `arm_nerves_back` draw the two new branches; their replaced versions are kept. The measure finds 235 of 279.
 
+**What is asked for by name is where it is, 2026-12-19** (#240; notebooks/anatomy.md): a figure with a place in the body, asked for by the whole of its name, no longer loses for a region it isn't in: "which spinal cord segment controls the arms" finds the spinal cord again. A blood clot, which has no place of its own, is still where the question puts it. The measure finds 236 of 279.
+
 **Known:** E2E's MCP job on main twice got no macOS runner for 15 minutes and was cancelled (not a test failure); a rerun passed each time. The census test is flaky under load (once "no explainer of yours is named…"). Callouts and Bubble don't see each other's labels (the lint warns).
 
 ## Tree

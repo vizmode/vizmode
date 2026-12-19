@@ -1907,6 +1907,19 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
   const systems = (e.systems ?? []).flatMap(wordsOf);
   const byName = namesPart(e, q);
   const conditions = conditionsMet(e, q);
+  // One that has a place in the body, asked for by the whole of its own
+  // name, is what is asked about, wherever it is: a region it isn't in is
+  // then what it acts on, as in "which spinal cord segment controls the
+  // arms", and not where to look. What has no place of its own, as a
+  // blood clot, is where the question puts it. And a word of a condition's
+  // name is the condition's: a heart attack asks for no heart.
+  const placed =
+    (e.regions ?? []).length > 0 &&
+    ownNameWords(e).every((o) =>
+      q.said.some(
+        (a) => names(o, a) && !stems(a).some((w) => conditions.words.has(w)),
+      ),
+    );
   const hosts = wordsOf(e.hosts ?? "");
   let hostGroups = 0;
   let germMet = false;
@@ -1968,7 +1981,8 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
     // as one of no system asked is of another system. A close-up named
     // by the other words, as the blood clot's, doesn't take the whole
     // question when it puts that in the leg, where the leg's veins are.
-    // An animal is drawn whole, and has every region.
+    // An animal is drawn whole, and has every region; and what is asked
+    // for by name is where it is (placed, above).
     const region = group.some((alt) => BODY_REGIONS.has(alt));
     // The word for its kind is its name too: an amoeba is a cell.
     if (group.some((alt) => whole(e.kind, alt))) {
@@ -2022,7 +2036,7 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
       germMet ||= group.some((alt) =>
         wordsOf(alt).every((a) => germ.some((w) => whole(w, a))),
       );
-    } else if (region && !animal) {
+    } else if (region && !animal && !placed) {
       missed += 1;
     }
   }
