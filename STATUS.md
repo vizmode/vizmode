@@ -599,6 +599,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **A pigeon's head, 2026-12-19** (#240; notebooks/assets.md): `bob` on `Avian` walks a bird as a pigeon does, its head held still against the ground through each step and thrust forward, at a pace the guide gives, so its eye holds still in the picture. It is refused on the birds that walk without it.
 
+**A frog cut open, 2026-12-19** (#240; notebooks/assets.md): `section` on `Anuran` lays a grown frog on its back and opens it from below, as a dissection does: heart, three-lobed liver, lungs, stomach, intestines, spleen, fat bodies, kidneys, testes, bladder and cloaca. All five frogs and toads have it.
+
 **A bony fish cut open, 2026-12-19** (#240; notebooks/assets.md): `section` on `Fish` opens the Atlantic salmon, the goldfish and the zebrafish as it does a shark: the backbone, kidney, swim bladder, gut, liver, heart and gills. The salmon has a stomach and pyloric caeca and one swim bladder; the carps have no stomach and a swim bladder in two chambers.
 
 **How a nestling is fed, 2026-12-19** (#240; notebooks/assets.md): `nest` on `Avian` stands a bird at a cup of grass and mud with three naked young begging in it, and `feed`, 0 to 3, hands a worm down into each gaping mouth, which then shuts. It is the American robin's; a chick that hatches downy finds its own food, and its bird is refused a nest.

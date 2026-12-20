@@ -23,6 +23,9 @@
  * and the tail is absorbed. Two things happen at once, and are cuts:
  * hatching, at 1, and the forelegs breaking out of the gill chamber, at
  * 2.5. Every stage is drawn at one size; none is to scale.
+ *
+ * `section` lays a grown frog on its back and opens it, as a dissection
+ * does (anuran-cut.ts).
  */
 
 import {
@@ -33,6 +36,7 @@ import {
   silhouette,
   toned,
 } from "./anatomy.ts";
+import { frogCut } from "./anuran-cut.ts";
 import type { Ell } from "./chelonian.ts";
 import { ellAt, ellFacing, ellOutline, hull, ring } from "./chelonian.ts";
 import type { RenderContext } from "./component.ts";
@@ -191,6 +195,8 @@ export interface AnuranBuild {
   readonly call: number;
   /** Shots of the tongue, counted. */
   readonly shoot: number;
+  /** On its back and opened from below, its organs showing. */
+  readonly section: boolean;
   readonly view: (typeof VIEWS)[number];
   readonly facing: "right" | "left";
   readonly turn?: {
@@ -602,6 +608,10 @@ interface Limb {
   readonly toes: readonly (readonly [V3, V3])[];
   /** Grown enough to have toes apart. */
   readonly digits: boolean;
+  /** Its half width along each segment, where it is drawn as one outline. */
+  readonly profile?: Profile;
+  /** The joint the foot's own outline starts at, in the foot's color. */
+  readonly split?: number;
 }
 
 interface Tail {
@@ -646,7 +656,7 @@ function solve(b: AnuranBuild): Solved {
   const g = growthOf(b.stage);
   const f = b.feeling;
   const q = b.q;
-  const water = Math.max(g.water, f.water, b.aquatic ? 1 : 0);
+  const water = Math.max(g.water, f.water, b.aquatic || b.section ? 1 : 0);
   // The pose: on land by mood, or in the water; counted gaits move it.
   const land = landKey(f);
   const wet: Key = {
@@ -754,7 +764,10 @@ function solve(b: AnuranBuild): Solved {
   const legs: Limb[] = [];
   if (g.hind > 0.02) {
     for (const side of [-1, 1] as const) {
-      const j = chain(hipAt(pel, side), side);
+      const flat = b.section
+        ? pinnedHindLeg(hipAt(pel, side), side, legLen, q.foot, b.webbing)
+        : null;
+      const j = flat?.joints ?? chain(hipAt(pel, side), side);
       const r0 = 0.085 * legLen;
       const radii: [number, number][] = [
         [r0 * 0.95, r0 * 0.62],
@@ -762,12 +775,42 @@ function solve(b: AnuranBuild): Solved {
         [r0 * 0.38, r0 * 0.3],
         [r0 * 0.3, r0 * 0.24],
       ];
+      // Pinned flat and seen whole: the thigh swelling from the hip and
+      // narrowing to the knee, the shank fuller below the knee and slim at
+      // the ankle, and the long slender foot.
+      const profile: Profile = [
+        [
+          [0, r0 * 0.95],
+          [0.3, r0 * 1.08],
+          [0.7, r0 * 0.82],
+          [1, r0 * 0.52],
+        ],
+        [
+          [0, r0 * 0.5],
+          [0.22, r0 * 0.56],
+          [0.6, r0 * 0.44],
+          [1, r0 * 0.28],
+        ],
+        // The foot from the ankle: the long slim tarsus, then the
+        // metatarsus widening to the toes' bases.
+        [
+          [0, r0 * 0.25],
+          [1, r0 * 0.23],
+        ],
+        [
+          [0, r0 * 0.23],
+          [1, r0 * PINNED.splay * 0.5],
+        ],
+      ];
       legs.push({
         key: side === -1 ? "hindleg" : "hindlegFar",
         side,
         joints: j,
         radii,
-        toes: toesOf(j[3]!, j[4]!, side, segs[3]! * 0.58, true, b.webbing),
+        ...(b.section ? { profile, split: 2 } : {}),
+        toes:
+          flat?.toes ??
+          toesOf(j[3]!, j[4]!, side, segs[3]! * 0.58, true, b.webbing),
         digits: g.hind > 0.38,
       });
     }
@@ -777,11 +820,20 @@ function solve(b: AnuranBuild): Solved {
     const armLen = FORELIMB * SVL * q.arms;
     const upper = 0.4 * armLen;
     const lower = 0.33 * armLen;
+    const flat = laidOut(head, snout, trunk, hip);
     for (const side of [-1, 1] as const) {
-      const root = inFrame(
-        fore,
-        lerp3([0.18, side * 0.15, -0.12], [0.24, side * 0.13, -0.11], g.meta),
-      );
+      // Laid open, the shoulder is the trunk's front corner, just behind
+      // the jaw's angle.
+      const root: V3 = b.section
+        ? [flat.jaw - 0.035, side * 0.84 * flat.tw, flat.z]
+        : inFrame(
+            fore,
+            lerp3(
+              [0.18, side * 0.15, -0.12],
+              [0.24, side * 0.13, -0.11],
+              g.meta,
+            ),
+          );
       const planted: V3 = [root[0] + 0.12, root[1] + side * 0.05, 0];
       const arm = key.arm;
       const target = lerp3(
@@ -790,14 +842,37 @@ function solve(b: AnuranBuild): Solved {
         key.plant,
       );
       const t = lerp3(target, add3(root, [-0.12, side * 0.1, -0.1]), water);
-      const { joint, end } = twoBone3(root, t, upper, lower, [
-        -1,
-        side * 0.8,
-        0,
-      ]);
+      const bent = twoBone3(root, t, upper, lower, [-1, side * 0.8, 0]);
+      // Pinned, the short arm goes out to the side from the shoulder and
+      // the forearm and hand turn in toward the jaw.
+      const opened = b.section
+        ? pinned(root, side, PINNED.arm, [upper, lower, 0.32 * armLen * 0.35])
+        : null;
+      const joint = opened === null ? bent.joint : opened[1]!;
+      const end = opened === null ? bent.end : opened[2]!;
       const fd = norm3([1, -side * 0.25, water > 0.5 ? -0.3 : 0]);
-      const hand = add3(end, scale3(fd, 0.32 * armLen * 0.35));
-      const r = 0.05 * armLen;
+      const hand =
+        opened === null
+          ? add3(end, scale3(fd, 0.32 * armLen * 0.35))
+          : opened[3]!;
+      const r = (b.section ? 0.065 : 0.05) * armLen;
+      // Pinned flat: the upper arm full at the shoulder, the forearm
+      // fuller below the elbow and slim at the wrist.
+      const profile: Profile = [
+        [
+          [0, r * 1.1],
+          [1, r * 0.78],
+        ],
+        [
+          [0, r * 0.8],
+          [0.3, r * 0.86],
+          [1, r * 0.55],
+        ],
+        [
+          [0, r * 0.5],
+          [1, r * 0.42],
+        ],
+      ];
       arms.push({
         key: side === -1 ? "foreleg" : "forelegFar",
         side,
@@ -807,6 +882,7 @@ function solve(b: AnuranBuild): Solved {
           [r * 0.8, r * 0.6],
           [r * 0.55, r * 0.45],
         ],
+        ...(b.section ? { profile } : {}),
         toes: toesOf(end, hand, side, 0.32 * armLen * 0.65, false, "none"),
         digits: true,
       });
@@ -891,6 +967,9 @@ function toesOf(
   long: number,
   hind: boolean,
   _web: (typeof ANURAN_WEBS)[number],
+  fan = 1,
+  bases = 0.25 * long * 0.3,
+  shift = 0,
 ): [V3, V3][] {
   const fd = norm3(sub3(to, from));
   let across = cross3([0, 0, 1], fd);
@@ -900,17 +979,116 @@ function toesOf(
   across = norm3(across);
   // The inner toe toward the body's midline.
   const inward = scale3(across, -side);
+  // A hind foot's toes from the first: the fourth the longest by far,
+  // then the third, fifth, second and first, as Ecker and Haslam order
+  // them; the lengths between are judged.
   const lengths = hind ? [0.32, 0.46, 0.68, 1, 0.66] : [0.55, 0.7, 1, 0.8];
-  const spread = hind ? 1.25 : 1.1;
+  const spread = (hind ? 1.25 : 1.1) * fan;
   return lengths.map((k, i) => {
-    const t = 0.5 - i / (lengths.length - 1);
+    const t = 0.5 - i / (lengths.length - 1) + shift;
     const dir = norm3(add3(fd, scale3(inward, spread * t)));
-    const base = add3(to, scale3(inward, 0.25 * long * 0.3 * t));
+    const base = add3(to, scale3(inward, bases * t));
     return [base, add3(base, scale3(dir, long * k))];
   });
 }
 
 // ----- Surfaces -------------------------------------------------------------
+
+/**
+ * A frog laid on its back, in the body's plane, x forward and y across:
+ * the lower jaw's angle, the snout's tip and the vent, and the half widths
+ * of the head, the trunk and the hips, all from the build, so it is the
+ * frog of the other views.
+ */
+function laidOut(head: Ell, snout: Ell, trunk: Ell, hip: Ell) {
+  return {
+    z: trunk.c[2],
+    tip: snout.c[0] + snout.a,
+    jaw: head.c[0] - 0.55 * head.a,
+    vent: hip.c[0] - hip.a,
+    hw: head.w,
+    tw: 1.1 * trunk.w,
+    pw: hip.w,
+  };
+}
+
+/**
+ * A limb pinned out flat, as a dissection lays a frog on its back: each
+ * segment's way in the body's plane, forward and out to the side (the
+ * side's sign), and the joints it reaches from its root.
+ */
+const PINNED = {
+  // Thigh out and a little back, the knee bent so the shank runs back
+  // and in, the tarsus and the foot on back in nearly one line.
+  leg: [
+    [-0.62, 0.78],
+    [-0.86, -0.5],
+    [-0.97, 0.24],
+    [-0.98, 0.2],
+  ],
+  // The toes' bases spread across the foot's end, in its root radius
+  // (0.085 of the leg), and the toes fanned about 70 degrees in all,
+  // the fourth on in the foot's line.
+  splay: 0.72,
+  fan: 1.2,
+  // Upper arm out to the side, forearm forward and in, hand in.
+  arm: [
+    [-0.2, 0.98],
+    [0.88, -0.47],
+    [0.55, -0.83],
+  ],
+} as const;
+
+function pinned(
+  root: V3,
+  side: -1 | 1,
+  ways: readonly (readonly [number, number])[],
+  lengths: readonly number[],
+): V3[] {
+  const pts: V3[] = [root];
+  for (const [i, [x, y]] of ways.entries()) {
+    const d = norm3([x, side * y, 0]);
+    pts.push(add3(pts[i]!, scale3(d, lengths[i]!)));
+  }
+  return pts;
+}
+
+/**
+ * A grown frog's hind leg pinned out flat from its hip, on the side
+ * given: its joints, hip, knee, ankle, the tarsus's end and the
+ * metatarsus's, and each toe's root and tip, the first toe's first. The
+ * segments are Leavey and others' (the femur, the tibiofibula, the
+ * calcaneum, and the foot, its metatarsus with its longest toe).
+ */
+export function pinnedHindLeg(
+  hip: V3,
+  side: -1 | 1,
+  legLen: number,
+  foot = 1,
+  web: (typeof ANURAN_WEBS)[number] = "none",
+): { joints: V3[]; toes: [V3, V3][] } {
+  const sole = FOOT * legLen * foot;
+  const joints = pinned(hip, side, PINNED.leg, [
+    FEMUR * legLen,
+    SHIN * legLen,
+    TARSUS * legLen,
+    sole * 0.42,
+  ]);
+  // The foot points back, so the side its toes count in from is the
+  // other one: the first toe is still the one nearest the midline.
+  const toes = toesOf(
+    joints[3]!,
+    joints[4]!,
+    side === 1 ? -1 : 1,
+    sole * 0.58,
+    true,
+    web,
+    PINNED.fan,
+    PINNED.splay * 0.085 * legLen,
+    0.25,
+  );
+  return { joints, toes };
+}
 
 /** The outward normal of an ellipsoid at a point of it. */
 function ellNormal(e: Ell, along: number, round: number): V3 {
@@ -1410,6 +1588,38 @@ function throatOutline(cam: Camera, head: Ell): Vec[] | null {
 /** Whether the mouth's line is drawn: from the side, not from above. */
 const mouthShows = (cam: Camera): boolean => cam.sin < 0.95;
 
+/** What is on a frog's top, so turned away while it lies on its back. */
+const ONTOP = ["eye", "back"];
+
+/** What only the cut shows. */
+const INSIDE = [
+  "muscle",
+  "heart",
+  "atrium",
+  "atrium2",
+  "ventricle",
+  "conusArteriosus",
+  "liver",
+  "gallBladder",
+  "lungs",
+  "lung",
+  "lung2",
+  "stomach",
+  "smallIntestine",
+  "mesentery",
+  "largeIntestine",
+  "spleen",
+  "fatBody",
+  "fatBody2",
+  "kidney",
+  "kidney2",
+  "testis",
+  "testis2",
+  "bladder",
+  "cloaca",
+  "spine",
+];
+
 /** The parts the view may hide. */
 const VIEWED = ["mouth", "throat"];
 
@@ -1866,7 +2076,37 @@ function drawLimb(
   const feet = tone(paint.feet, k);
   const pts = limb.joints.map((p) => project(cam, p));
   const els: Element[] = [];
-  for (let i = 0; i < limb.radii.length; i++) {
+  if (limb.profile !== undefined) {
+    // Pinned flat and seen whole, a limb is one outline that swells and
+    // narrows along it and bends round each joint; a hind foot is one of
+    // its own from the ankle, in the foot's color.
+    // The foot first, so the shank's end covers its root at the ankle.
+    const at = limb.split ?? limb.profile.length;
+    if (at < limb.profile.length) {
+      els.push(
+        path(
+          P.polyline(limbOutline(pts.slice(at), limb.profile.slice(at)), true),
+          {
+            key: "foot",
+            ...painted(b.outline)(feet),
+          },
+        ),
+      );
+    }
+    els.push(
+      path(
+        P.polyline(
+          limbOutline(pts.slice(0, at + 1), limb.profile.slice(0, at)),
+          true,
+        ),
+        {
+          key: "shape",
+          ...painted(b.outline)(skin),
+        },
+      ),
+    );
+  }
+  for (let i = 0; i < (limb.profile ? 0 : limb.radii.length); i++) {
     const [r0, r1] = limb.radii[i]!;
     els.push(
       capsule(
@@ -1883,6 +2123,7 @@ function drawLimb(
   // Bands across the thigh and shin, as a banded frog's legs are.
   if (
     hind &&
+    !b.section &&
     sv.g.meta > 0.5 &&
     (b.markings === "spots" ||
       b.markings === "blotches" ||
@@ -2021,6 +2262,154 @@ function drawLimb(
     );
   }
   return group({ key: limb.key }, els);
+}
+
+/** A limb's half width along it: each segment's widths at shares of it. */
+type Profile = readonly (readonly (readonly [number, number])[])[];
+
+/**
+ * The outline of a limb through its joints, as wide as its profile: its
+ * middle line rounded at each joint by an arc wider than the limb there,
+ * so the inner side bends without folding, then offset each way and
+ * closed by a round end at the hand or foot and at the root.
+ */
+function limbOutline(pts: readonly Vec[], profile: Profile): Vec[] {
+  const n = pts.length - 1;
+  const width = (i: number, t: number): number => {
+    const ks = profile[Math.min(i, profile.length - 1)]!;
+    let w = ks[0]![1];
+    for (let k = 1; k < ks.length; k++) {
+      const [t0, w0] = ks[k - 1]!;
+      const [t1, w1] = ks[k]!;
+      if (t >= t0) {
+        w = t1 > t0 ? lerp(w0, w1, clamp((t - t0) / (t1 - t0), 0, 1)) : w1;
+      }
+    }
+    return w;
+  };
+  const dirs: Vec[] = [];
+  const lens: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const d: Vec = [pts[i + 1]![0] - pts[i]![0], pts[i + 1]![1] - pts[i]![1]];
+    const l = Math.hypot(d[0], d[1]) || 1e-6;
+    lens.push(l);
+    dirs.push([d[0] / l, d[1] / l]);
+  }
+  // How far each joint's arc reaches back along the segment before it and
+  // on along the one after.
+  const trim = [0];
+  const arcs: (Vec[] | null)[] = [null];
+  for (let j = 1; j < n; j++) {
+    const a = dirs[j - 1]!;
+    const c = dirs[j]!;
+    const cosT = a[0] * c[0] + a[1] * c[1];
+    const sinT = a[0] * c[1] - a[1] * c[0];
+    if (Math.abs(sinT) < 1e-3 || cosT < -0.95) {
+      trim.push(0);
+      arcs.push(null);
+      continue;
+    }
+    // tan of half the turn, and the arc's reach and radius.
+    const half = Math.abs(sinT) / (1 + cosT);
+    // Wider than the limb wherever the arc runs, or its inner side would
+    // fold: the arc's reach and the width over it, settled together.
+    const cap = Math.min(0.5 * lens[j - 1]!, 0.5 * lens[j]!);
+    let d = 0;
+    for (let k = 0; k < 3; k++) {
+      let w = 0;
+      for (const u of [0, 0.25, 0.5, 0.75, 1]) {
+        w = Math.max(
+          w,
+          width(j - 1, 1 - (u * d) / lens[j - 1]!),
+          width(j, (u * d) / lens[j]!),
+        );
+      }
+      d = Math.min(1.5 * w * half, cap);
+    }
+    const rho = d / half;
+    const p = pts[j]!;
+    const t1: Vec = [p[0] - a[0] * d, p[1] - a[1] * d];
+    const t2: Vec = [p[0] + c[0] * d, p[1] + c[1] * d];
+    const s = sinT > 0 ? 1 : -1;
+    const ctr: Vec = [t1[0] - s * a[1] * rho, t1[1] + s * a[0] * rho];
+    const r1: Vec = [t1[0] - ctr[0], t1[1] - ctr[1]];
+    const r2: Vec = [t2[0] - ctr[0], t2[1] - ctr[1]];
+    const arc: Vec[] = [];
+    for (let k = 1; k < 6; k++) {
+      const u = k / 6;
+      const v: Vec = [lerp(r1[0], r2[0], u), lerp(r1[1], r2[1], u)];
+      const l = Math.hypot(v[0], v[1]) || 1;
+      arc.push([ctr[0] + (v[0] / l) * rho, ctr[1] + (v[1] / l) * rho]);
+    }
+    trim.push(d);
+    arcs.push(arc);
+  }
+  trim.push(0);
+  // The middle line, each point with its half width.
+  const mid: [Vec, number][] = [];
+  for (let i = 0; i < n; i++) {
+    const a = pts[i]!;
+    const d = dirs[i]!;
+    const l = lens[i]!;
+    const from = trim[i]! / l;
+    const to = 1 - trim[i + 1]! / l;
+    for (let k = 0; k <= 4; k++) {
+      const t = lerp(from, to, k / 4);
+      mid.push([[a[0] + d[0] * l * t, a[1] + d[1] * l * t], width(i, t)]);
+    }
+    const arc = arcs[i + 1];
+    if (arc) {
+      const w0 = width(i, to);
+      const w1 = width(i + 1, trim[i + 1]! / lens[i + 1]!);
+      arc.forEach((q, k) => mid.push([q, lerp(w0, w1, (k + 1) / 6)]));
+    }
+  }
+  const along = (k: number): Vec => {
+    const p = mid[Math.max(0, k - 1)]![0];
+    const q = mid[Math.min(mid.length - 1, k + 1)]![0];
+    const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+    return [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
+  };
+  const left: Vec[] = [];
+  const right: Vec[] = [];
+  mid.forEach(([p, w], k) => {
+    const t = along(k);
+    left.push([p[0] - t[1] * w, p[1] + t[0] * w]);
+    right.push([p[0] + t[1] * w, p[1] - t[0] * w]);
+  });
+  // A round end: a half turn about p from the side "from" through t.
+  const end = (p: Vec, w: number, t: Vec, from: Vec): Vec[] =>
+    [0.25, 0.5, 0.75].map((u) => {
+      const v: Vec =
+        u <= 0.5
+          ? [lerp(from[0], t[0], u * 2), lerp(from[1], t[1], u * 2)]
+          : [lerp(t[0], -from[0], u * 2 - 1), lerp(t[1], -from[1], u * 2 - 1)];
+      const l = Math.hypot(v[0], v[1]) || 1;
+      return [p[0] + (v[0] / l) * w, p[1] + (v[1] / l) * w];
+    });
+  const [last, wl] = mid[mid.length - 1]!;
+  const tl = along(mid.length - 1);
+  const [first, wf] = mid[0]!;
+  const tf = along(0);
+  // Corners cut a quarter in from each end of each side, three times
+  // over: a curve that never runs outside the outline, as a spline
+  // through points so unevenly spaced would.
+  let ring: Vec[] = [
+    ...left,
+    ...end(last, wl, tl, [-tl[1], tl[0]]),
+    ...right.toReversed(),
+    ...end(first, wf, [-tf[0], -tf[1]], [tf[1], -tf[0]]),
+  ];
+  for (let k = 0; k < 3; k++) {
+    ring = ring.flatMap((p, i) => {
+      const q = ring[(i + 1) % ring.length]!;
+      return [
+        [lerp(p[0], q[0], 0.25), lerp(p[1], q[1], 0.25)],
+        [lerp(p[0], q[0], 0.75), lerp(p[1], q[1], 0.75)],
+      ] as Vec[];
+    });
+  }
+  return ring;
 }
 
 /** Every point a limb covers, as wide as it is drawn: what hides it is tested against these. */
@@ -2388,9 +2777,128 @@ function rooted(
   ];
 }
 
+/**
+ * The frog on its back, opened: its limbs spread, its pale underside,
+ * and the organs (anuran-cut.ts). A frog is the same either side of its
+ * middle, so its outline from below is its outline from above.
+ */
+function drawOpened(
+  b: AnuranBuild,
+  sv: Solved,
+  tone: Tone,
+  paint: Paint,
+): Element[] {
+  const { cam, trunk, hip, head, snout } = sv;
+  const under: Paint = {
+    ...paint,
+    legs: mix(paint.legs, paint.belly, 0.6),
+    feet: mix(paint.feet, paint.belly, 0.4),
+  };
+  const fill = tone(paint.belly, 0);
+  // In the body's plane, x forward and y across: the lower jaw's angle,
+  // the snout's tip and the vent, and the half widths of the head, the
+  // trunk and the hips, all from the build, so it is the frog of the
+  // other views laid on its back.
+  const { z, tip, jaw, vent, hw, tw, pw } = laidOut(head, snout, trunk, hip);
+  const at = (x: number, y: number): Vec => project(cam, [x, y, z]);
+  const long = tip - jaw;
+  // From below, the head is the broad U of the lower jaw, as wide as the
+  // trunk where it meets it.
+  const u: [number, number][] = [
+    [jaw - 0.03, 0.7],
+    [jaw, 1],
+    [jaw + 0.4 * long, 0.99],
+    [jaw + 0.78 * long, 0.8],
+    [tip - 0.03 * long, 0.34],
+    [tip, 0],
+  ];
+  const round = (pts: readonly [number, number][], w: number): Vec[] => [
+    ...pts.map(([x, y]) => at(x, -y * w)),
+    ...pts
+      .toReversed()
+      .slice(1)
+      .map(([x, y]) => at(x, y * w)),
+  ];
+  // The trunk broad and longer than the head, narrowing to the hips,
+  // where the thighs join it at the back.
+  const body: [number, number][] = [
+    [jaw + 0.02, 0.9 * hw],
+    [trunk.c[0] + 0.3 * trunk.a, tw],
+    [trunk.c[0] - 0.4 * trunk.a, tw],
+    [hip.c[0], pw],
+    [vent + 0.25 * hip.a, 0.6 * pw],
+    [vent, 0],
+  ];
+  // The skin is cut from the cloaca to the chin and the muscle under it
+  // from the pelvis to the shoulders, so the cavity runs the trunk's
+  // length, from behind the jaw to just before the vent.
+  const front = jaw - 0.02;
+  const back = vent + 0.05;
+  const wide = tw;
+  return [
+    ...[...sv.legs, ...sv.arms].map((l) =>
+      drawLimb(b, sv, l, l.key.startsWith("hind"), tone, under),
+    ),
+    group({ key: "body" }, [
+      path(
+        P.smooth(
+          round(
+            body.map(([x, y]) => [x, y / tw] as [number, number]),
+            tw,
+          ),
+          true,
+        ),
+        { key: "trunk", ...painted(b.outline)(fill) },
+      ),
+    ]),
+    group({ key: "head" }, [
+      path(P.smooth(round(u, hw), true), {
+        key: "shape",
+        ...painted(b.outline)(fill),
+      }),
+      // The lower jaw's rim, all of the mouth that shows from below.
+      path(
+        P.smooth(
+          u
+            .slice(1)
+            .map(([x, y]) => [x, 0.9 * y] as [number, number])
+            .map(([x, y]) => at(x - 0.02 * long * (1 - y), -y * hw))
+            .concat(
+              u
+                .slice(1, -1)
+                .toReversed()
+                .map(([x, y]) =>
+                  at(x - 0.02 * long * (1 - 0.9 * y), 0.9 * y * hw),
+                ),
+            ),
+        ),
+        {
+          key: "mouth",
+          color: inkOn(fill),
+          width: 0.008,
+          cap: "round",
+          fill: null,
+          opacity: 0.6,
+        },
+      ),
+    ]),
+    group(
+      { key: "cut" },
+      frogCut({
+        at: (a, c) => at(lerp(back, front, (a + 1) / 2), c * wide),
+        size: front - back,
+        skin: fill,
+      }),
+    ),
+  ];
+}
+
 function drawAnimal(b: AnuranBuild, sv: Solved, tone: Tone): Element[] {
   const { cam, legs, arms } = sv;
   const paint = paintOf(b, sv.g);
+  if (b.section) {
+    return drawOpened(b, sv, tone, paint);
+  }
   const above = cam.sin > 0.95;
   const out: Element[] = [];
   const body = hull(
@@ -2529,6 +3037,11 @@ export function anuranAnchors(b: AnuranBuild): Record<string, Vec> {
     out["tongue"] = [nose[0] + shot.out * TONGUE_REACH * SVL * 0.6, nose[1]];
   }
   // A part the view hides has no anchor (absentOf says where it shows).
+  if (b.section) {
+    for (const away of ONTOP) {
+      delete out[away];
+    }
+  }
   const drawn = drawnIn(b);
   for (const away of VIEWED.filter((p) => !drawn.has(p))) {
     delete out[away];
@@ -2731,6 +3244,8 @@ const props = z.object({
   call: z.number().default(0),
   /** Shots of the tongue at a fly. */
   shoot: z.number().default(0),
+  /** Opened from below, on its back, as a dissection opens it. */
+  section: z.boolean().default(false),
   view: z.enum(VIEWS).default("side"),
   facing: z.enum(["right", "left"]).default("right"),
 });
@@ -2768,6 +3283,32 @@ function feelingOf(
     sac: clamp(p.inflate ?? m.sac),
     water: m.water,
   };
+}
+
+/** Why a frog can't be cut open as asked: it is grown, on its back and still. */
+function refuseOpened(p: Props, stage: number): void {
+  if (stage < 4) {
+    throw new RenderError(
+      `the cut shows a grown frog's insides: leave "section" out, or give "stage": "adult"`,
+      "section",
+    );
+  }
+  if (p.view === "above") {
+    throw new RenderError(
+      `a frog is opened from below, lying on its back, so the cut has one view: leave "view" out with "section"`,
+      "view",
+    );
+  }
+  const moved = (["hop", "swim", "call", "shoot"] as const).find(
+    (m) => p[m] !== 0,
+  );
+  if (moved !== undefined || p.mood !== "calm") {
+    const prop = moved ?? "mood";
+    throw new RenderError(
+      `a frog cut open lies still: leave "${prop}" out, or "section"`,
+      prop,
+    );
+  }
 }
 
 function buildOf(p: Props, stageOver?: number): AnuranBuild {
@@ -2818,9 +3359,13 @@ function buildOf(p: Props, stageOver?: number): AnuranBuild {
     swim: p.swim,
     call: p.call,
     shoot: p.shoot,
-    view: p.view,
+    section: p.section,
+    view: p.section ? "above" : p.view,
     facing: p.facing,
   };
+  if (p.section) {
+    refuseOpened(p, stage);
+  }
   if (p.hop !== 0) {
     if (stage < 3) {
       throw new RenderError(
@@ -2933,7 +3478,7 @@ const HIND_SHOWS = (() => {
  * the view hides, and those drawn at other stages.
  */
 function absentOf(b: AnuranBuild): Record<string, string> {
-  return b.stage < 1
+  return b.stage < 1 || b.section
     ? stageAbsent(b)
     : unseenIn(
         VIEWED,
@@ -2977,6 +3522,17 @@ function stageAbsent(b: AnuranBuild): Record<string, string> {
   }
   const g = growthOf(b.stage);
   const out: Record<string, string> = {};
+  if (b.section) {
+    for (const k of ONTOP) {
+      out[k] =
+        `a frog cut open lies on its back, so its ${k} is turned away: leave "section" out to see it`;
+    }
+  } else {
+    for (const k of INSIDE) {
+      out[k] =
+        `it is inside the frog, so it is drawn only in the cut: give "section": true${b.stage < 4 ? ` and "stage": "adult"` : ""}`;
+    }
+  }
   if (shotOf(b)?.out === undefined || shotOf(b)!.out <= 0.01) {
     out["tongue"] = b.aquatic
       ? `an aquatic frog has no tongue to shoot`
@@ -2995,7 +3551,7 @@ function stageAbsent(b: AnuranBuild): Record<string, string> {
 
 export const Anuran = component({
   describe:
-    "A frog or toad, egg to adult. Built from its parts, a short stiff body hinged at the hips: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. view: side (the default) or above. stage: egg, tadpole (external gills at first), hindlegs, froglet (four legs, the tail shrinking) or adult, or a number 0 to 4: animate it, or set a stage name over a few seconds, and the stages between are metamorphosis, the tail absorbed as the legs grow; each stage is drawn at one size, not to scale. spawn: clump, film (a floating sheet), strings, single or clutch (on a leaf), eggs counts them. skin: smooth or warty; parotoids (a toad's glands), fold (round the eardrum), lateralLine (an aquatic frog's stitches): true. pupil: horizontal, vertical or round. vocalSac: none, throat or pair. webbing: none, half or full; toes: plain or pads (a tree frog's); claws: true (on three hind toes). aquatic: true lives in the water, floating at rest. markings: spots, blotches, bars (down the flanks) or flecks, in accent. proportions scales width, depth, head, eye, tympanum (its diameter over the eye's), legs, arms, foot, sac, tail (a tadpole's) and marks from 1. color, belly, flank, accent, legs, feet, iris, sac, tympanumColor, tadpole, egg (the embryo). mood: calm, alert (sitting up), calling (the sac filled), defensive (puffed up, hindquarters raised, head down) or swimming; or drive rise, tilt (-1 to 1), puff and inflate (0 to 1), each winning over the mood. hop counts jumps, in place, the hind legs unfolding and folding again; swim counts kicks of both hind legs, or a tadpole's tail beats; call counts calls, the sac swelling; shoot counts shots of its tongue, fixed at the front of the jaw, at a fly: out, stuck to it and back, the eyes sinking as it swallows (a frog on land): animate a param from 0 to 3 for three. Anchors: nose, mouth, eye, head, back, throat, hand, foot, tail (the vent, once absorbed), tongue (while it is out); a spawn has none, and a tadpole's hand and foot come with its legs. Keyed parts: head, eye, nostril, mouth, jaw, tongue, fly, tympanum, vocalSac, parotoid, fold, body, belly, flank, pattern, warts, lateralLine, foreleg, hindleg (each with Far), web, pads, claws, tail, tailFin, gills, spiracle, spawn, jelly, embryo, leaf.",
+    "A frog or toad, egg to adult. Built from its parts, a short stiff body hinged at the hips: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. view: side (the default) or above. stage: egg, tadpole (external gills at first), hindlegs, froglet (four legs, the tail shrinking) or adult, or a number 0 to 4: animate it, or set a stage name over a few seconds, and the stages between are metamorphosis, the tail absorbed as the legs grow; each stage is drawn at one size, not to scale. spawn: clump, film (a floating sheet), strings, single or clutch (on a leaf), eggs counts them. skin: smooth or warty; parotoids (a toad's glands), fold (round the eardrum), lateralLine (an aquatic frog's stitches): true. pupil: horizontal, vertical or round. vocalSac: none, throat or pair. webbing: none, half or full; toes: plain or pads (a tree frog's); claws: true (on three hind toes). aquatic: true lives in the water, floating at rest. markings: spots, blotches, bars (down the flanks) or flecks, in accent. proportions scales width, depth, head, eye, tympanum (its diameter over the eye's), legs, arms, foot, sac, tail (a tadpole's) and marks from 1. color, belly, flank, accent, legs, feet, iris, sac, tympanumColor, tadpole, egg (the embryo). mood: calm, alert (sitting up), calling (the sac filled), defensive (puffed up, hindquarters raised, head down) or swimming; or drive rise, tilt (-1 to 1), puff and inflate (0 to 1), each winning over the mood. hop counts jumps, in place, the hind legs unfolding and folding again; swim counts kicks of both hind legs, or a tadpole's tail beats; call counts calls, the sac swelling; shoot counts shots of its tongue, fixed at the front of the jaw, at a fly: out, stuck to it and back, the eyes sinking as it swallows (a frog on land): animate a param from 0 to 3 for three. section: true lays a grown frog on its back and opens it from below, as a dissection does: the skin and muscle turned back, the heart over the three lobes of the liver, the lungs, stomach, intestines, spleen, fat bodies, kidneys, testes, bladder and cloaca; it lies still, and takes no view. Anchors: nose, mouth, eye, head, back, throat, hand, foot, tail (the vent, once absorbed), tongue (while it is out); a spawn has none, and a tadpole's hand and foot come with its legs. Keyed parts: head, eye, nostril, mouth, jaw, tongue, fly, tympanum, vocalSac, parotoid, fold, body, belly, flank, pattern, warts, lateralLine, foreleg, hindleg (each with Far), web, pads, claws, tail, tailFin, gills, spiracle, spawn, jelly, embryo, leaf; and in the cut, where each pair's right one has the plain name and its left a 2 (lung2): muscle, heart, atrium, ventricle, conusArteriosus, liver, gallBladder, lungs (lung, lung2), stomach, smallIntestine, mesentery, largeIntestine, spleen, fatBody, kidney, testis, spine, bladder, cloaca.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },

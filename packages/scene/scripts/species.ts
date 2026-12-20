@@ -766,7 +766,7 @@ const VIEWS: Readonly<
   Arachnid: ["lateral", "top"],
   Cetacean: ["lateral", "top"],
   Chelonian: ["lateral", "top"],
-  Anuran: ["lateral", "top"],
+  Anuran: ["lateral", "top", "section"],
   Primate: ["lateral", "front"],
   Cephalopod: ["lateral", "top"],
   Crustacean: ["lateral", "top"],

@@ -8,6 +8,7 @@ import {
   anuranBuild,
   drawAnuran,
   growthOf,
+  pinnedHindLeg,
   stageNumber,
 } from "../src/anuran.ts";
 import type { Asset, AssetTable } from "../src/catalog.ts";
@@ -16,7 +17,7 @@ import { setAssetLoader } from "../src/catalog-load.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import type { Vec } from "../src/geometry.ts";
 import type { Frame } from "../src/mark.ts";
-import { formatIssue, markBox } from "../src/mark.ts";
+import { exactMarkBox, formatIssue, markBox } from "../src/mark.ts";
 import type { Scene } from "../src/scene.ts";
 import type { SpeciesBody } from "../src/species.ts";
 import {
@@ -228,6 +229,7 @@ void suite("Anuran", () => {
       { stage: 1.6, view: "above" },
       { stage: "egg", spawn: "clutch" },
       { stage: "egg", spawn: "strings" },
+      { section: true },
     ];
     const k = new Set(builds.flatMap((b) => [...keys(draw(b))]));
     for (const [part] of PLAN_PARTS.Anuran!) {
@@ -539,7 +541,8 @@ void suite("Anuran", () => {
       const t = text(name);
       const s = JSON.parse(t) as Asset<SpeciesBody>;
       assert.equal(s.body.plan, "Anuran");
-      assert.deepEqual(s.views, ["lateral", "top"]);
+      // Every grown frog can be cut open.
+      assert.deepEqual(s.views, ["lateral", "top", "section"]);
       assert.equal(encodeAsset(s), t, name);
       assert.deepEqual(speciesProblems(s, STANDARD_COMPONENTS), [], name);
       const taxon = s.terms!.ncbitaxon![0]!.slice("NCBITaxon:".length);
@@ -625,6 +628,100 @@ void suite("Anuran", () => {
       "facing",
     ]) {
       assert.ok(!BUILD_PROPS.Anuran!.includes(k), k);
+    }
+  });
+
+  void test("a frog cut open lies on its back, each organ where a dissection finds it", async () => {
+    for (const name of FROGS) {
+      const f = await drawn({ asset: name, section: true });
+      assert.deepEqual(errors(f), [], name);
+      const box = (part: string) => {
+        const bs = f.marks
+          .filter((m) => m.key.split("/").includes(part))
+          .map((m) => exactMarkBox(m));
+        assert.ok(bs.length > 0, `${name}.${part}`);
+        return {
+          x:
+            (Math.min(...bs.map((b) => b.x0)) +
+              Math.max(...bs.map((b) => b.x1))) /
+            2,
+          y:
+            (Math.min(...bs.map((b) => b.y0)) +
+              Math.max(...bs.map((b) => b.y1))) /
+            2,
+        };
+      };
+      // It faces right on its back, so its left is the lower side.
+      const [heart, liver, gut, bladder, cloaca, stomach, spine] = [
+        "heart",
+        "liver",
+        "smallIntestine",
+        "bladder",
+        "cloaca",
+        "stomach",
+        "spine",
+      ].map<ReturnType<typeof box>>((p) => box(p));
+      assert.ok(heart!.x > liver!.x && liver!.x > gut!.x, name);
+      assert.ok(gut!.x > bladder!.x && bladder!.x > cloaca!.x, name);
+      assert.ok(stomach!.y < spine!.y, name);
+      for (const pair of ["lung", "kidney", "testis", "fatBody"]) {
+        assert.ok(box(pair).y > spine!.y, `${name}.${pair}`);
+        assert.ok(box(`${pair}2`).y < spine!.y, `${name}.${pair}2`);
+      }
+      // The testes at the kidneys' fronts, the liver in three lobes.
+      assert.ok(box("testis").x > box("kidney").x, name);
+      const lobes = f.marks.filter((m) => m.key.split("/").includes("liver"));
+      assert.equal(lobes.length, 3, name);
+      // Of the drawn hind toes, the fourth is the longest.
+      const toe = (i: number) => {
+        const b = exactMarkBox(
+          f.marks.find(
+            (m) => m.key.split("/").slice(-2).join("/") === `hindleg/toe${i}`,
+          )!,
+        );
+        return Math.hypot(b.x1 - b.x0, b.y1 - b.y0);
+      };
+      for (const i of [0, 1, 2, 4]) {
+        assert.ok(toe(3) > toe(i), `${name}: toe ${i + 1} against the fourth`);
+      }
+    }
+    // Pinned, the foot, from the ankle to the fourth toe's tip, is longer
+    // than the shank, and its fourth toe the longest, on either side.
+    const dist = (a: readonly number[], c: readonly number[]) =>
+      Math.hypot(a[0]! - c[0]!, a[1]! - c[1]!, a[2]! - c[2]!);
+    for (const side of [-1, 1] as const) {
+      const { joints, toes } = pinnedHindLeg([0, 0, 0], side, 1);
+      const shank = dist(joints[1]!, joints[2]!);
+      const foot = dist(joints[2]!, joints[3]!) + dist(joints[3]!, joints[4]!);
+      const tip = toes[3]![1];
+      assert.ok(foot + dist(joints[4]!, tip) > 1.4 * shank);
+      const lengths = toes.map(([a, c]) => dist(a, c));
+      assert.deepEqual(
+        lengths.map((_, i) => i).toSorted((a, c) => lengths[c]! - lengths[a]!),
+        [3, 2, 4, 1, 0],
+        "the fourth, third, fifth, second and first",
+      );
+      // Fanned modestly: the first and fifth toes within 90 degrees.
+      const dir = (i: number) => {
+        const [a, c] = toes[i]!;
+        const l = dist(a, c);
+        return [(c[0] - a[0]) / l, (c[1] - a[1]) / l];
+      };
+      const [d0, d4] = [dir(0), dir(4)];
+      assert.ok(
+        d0[0]! * d4[0]! + d0[1]! * d4[1]! > 0,
+        "fanned under 90 degrees",
+      );
+    }
+    // Grown, still, and from below: what else is asked is refused in words.
+    for (const [given, said] of [
+      [{ stage: "tadpole" }, /prop "section": .*grown frog.*"stage": "adult"/],
+      [{ view: "above" }, /prop "view": .*from below/],
+      [{ hop: 0.5 }, /prop "hop": a frog cut open lies still/],
+      [{ mood: "calling" }, /prop "mood": a frog cut open lies still/],
+    ] as const) {
+      const props = { asset: "american_bullfrog", section: true, ...given };
+      assert.match(errors(await drawn(props))[0]!, said);
     }
   });
 });
