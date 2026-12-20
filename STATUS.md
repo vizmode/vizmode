@@ -430,6 +430,8 @@ The other eight species still run in the long trot or pace they had.
 - `scene_library` says what is known of a species and what is inferred, in `notes`, and that birds are the living dinosaurs. The extinct species that were here say it too.
 - Not drawn: Archaeopteryx and Diplodocus.
 
+**Measured by questions written blind, 2026-12-19** (#240; notebooks/assets.md). 240 questions by six kinds of asker, written by someone who hadn't seen the library, each with what a picture must show and how often it is asked. Of the 180 open, 47 find their drawing first and 87 ask for something not drawn; of 60 held out by rule, 15 and 29. A patient's are answered first 5 times in 30, a student's 6. The notebook lists what is not drawn, most wanted first: a honeybee colony, pollination, sleep, an MRI scanner, a receptor and its blocker.
+
 **Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 782 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 713 find the right species first with every part and motion asked of it, from 106; 5 ask for something not drawn, from 555. On 60 questions nobody who draws or tunes has seen, in a file of their own, it is 32, from 13.
 - Each four-legged species walks in the true order of its feet, the fore after the hind of its own side, with its own timing (`walks`). Older versions keep the walk they had.
 - 26 species are new, among them the panda, the parrot, the peacock and the bumblebee, and four that are extinct, which say what is known and what is inferred.

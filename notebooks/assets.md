@@ -6575,3 +6575,66 @@ The whole takes a little more than a day, and the next yolk is released about 30
 _Judged:_ the oviduct's course through the body, coiled where the magnum is long; the egg's size against the bird; the vagina's few minutes; and a shell built at an even pace. `lay` is for a bird whose eggs are drawn, its young given, and who is not drawn as a male: today the chicken, whose hours these are. Another is refused it, as `stage` is. A bird lays on its feet or sitting, so `lay` is refused in flight, swimming or running, facing you and before the bird is grown.
 
 **Measured.** "How birds lay eggs" finds the chicken first. Of 782 questions, 713 are found first and 9 lack a part or a motion.
+
+## 2026-12-19: what people ask, by someone who hadn't seen the library (#240)
+
+**Why.** The two sets of questions so far were written beside the library, and its drawings were chosen from them, so they flatter it. 240 more were written by someone who had seen neither the library nor its names: forty each by six kinds of asker, a child, a school student, a biology or medical student, a patient, someone outdoors (a gardener, a farmer, a pet owner, a hiker) and an adult who is curious, over the body, medicine, cells, animals, plants and evolution together. Each says what a good picture must show and how often it is asked, 1 to 3. They are `core/test/unseen-questions.ts`, measured by the same `species-coverage.ts` as the species' (`--unseen` prints them, and what they want drawn).
+
+**How each was marked.** From the drawings themselves: the asset, its component's props and its guide, and a drawing where that was not enough. A question names every drawing that answers it, any one of them, with the parts and the props that show what it asks. A picture of the organ is not an answer to what goes wrong in it or what a treatment does to it, and an animal is not an answer to how it does what it isn't drawn doing. So "What does high blood pressure do to my body" is not drawn though the arteries are, and "Why do cats purr" is a cat without `purr`. A figure of the body counts its one motion (`heartbeat`, `breath` and the rest) as a species counts its props. What nothing draws is named as it would be, and questions one drawing would answer are given the same name, so they count together: the nitrogen and the carbon cycles are one drawing of matter going round, a beta blocker and caffeine one of a receptor and what blocks it, asthma and COPD one of an airway and its air sacs.
+
+**Held out.** Ten of each asker's forty, 60 in all, are in `core/test/unseen-held-out.ts`, chosen by a rule and not by a person: of each asker's forty, less six already looked at as examples of a wrong answer, the ten whose text has the lowest SHA-256. A test checks the rule. They were read once, to mark them, and only their count is reported; whoever draws or tunes the search doesn't open the file.
+
+**What the library answers,** the count of questions and, after the slash, their sum of "common", so a question asked most counts three times one asked least:
+
+| | found first | found, not first | drawn, not found | drawn without what is asked | not drawn |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| child (30) | 11 / 25 | 2 / 6 | 2 / 5 | 8 / 18 | 7 / 16 |
+| school (30) | 14 / 40 | 3 / 8 | 2 / 5 | 0 / 0 | 11 / 26 |
+| student (30) | 6 / 14 | 1 / 3 | 0 / 0 | 3 / 8 | 20 / 42 |
+| patient (30) | 5 / 14 | 1 / 3 | 0 / 0 | 1 / 3 | 23 / 64 |
+| outdoors (30) | 6 / 14 | 0 / 0 | 2 / 5 | 13 / 28 | 9 / 25 |
+| curious (30) | 5 / 15 | 2 / 6 | 1 / 2 | 5 / 13 | 17 / 38 |
+| all 180 | 47 / 122 | 9 / 26 | 7 / 17 | 30 / 70 | 87 / 211 |
+| held out, 60 | 15 / 36 | 5 / 13 | 2 / 4 | 9 / 24 | 29 / 76 |
+
+So a question nobody wrote for it is answered first about a quarter of the time (26% open, 25% held out), and asked by weight about the same (27%, 24%). Against the 90% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 5 of 30) and on the pathways a student learns (6 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+
+**Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
+- _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. Three are found first; "How does cancer spread" finds `immunotherapy` before `cancer`. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
+- _Inheritance._ `inheritance` answers three: how to do a Punnett square, what dominant and recessive alleles are, and how nondisjunction causes Down syndrome. All are found first. They were worked on when it was drawn, so they flatter the count.
+- _A hen's egg._ `chicken` has `lay` and the oviduct, which answer how a hen makes an egg. It too was worked on, and is found first.
+- _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head answers none either.
+
+One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
+
+**Not found while drawn.** Sixteen, which are the search's to mend, not the drawings': "Where does my food go after I eat it" finds cellular respiration before the digestive system, "How does a cell make a protein from DNA" four viruses and no ribosome, "Why does my heart go thump thump" the heart and not a beating one, "What are germs and how do they make me sick" four microbes and no immune response, "What is a bird's feather made of" five birds and no feather, "How do cells talk to each other" five cells and no synapse or receptor, "Xylem vs phloem" no cut stem; and "found, not first": a scab (the clot before the healing), each phase of mitosis (budding yeast first), the kidney (the corpuscle before the nephron), the diaphragm (the gullet first), diabetes (the bile ducts first), a herniated disk (the healthy disk first), how cancer spreads (the treatment before the cancer) and bioluminescence (the anglerfish before the firefly's lantern). "Why do birds have different beaks" scores every bird alike, 26, and which of the 25 comes first is a tie. A tie goes to the shorter entry, and the flight feathers lengthened those of the birds that fly, so the dodo, the ostrich and three penguins come first and the finch is sixth, one past the five answers given. It was found, not first, before the feathers.
+
+**What is not drawn, most wanted first.** By how many kinds of asker want it, then by how often, the sum of "common". Where the drawing exists and lacks a part or a motion, it is named with what it lacks (+), and the change is to that drawing; otherwise it is a drawing of its own. Of the held-out questions only the count is known.
+
+Wanted by two kinds of asker:
+
+| What | Asked by | How often | Questions |
+| --- | --- | ---: | --- |
+| a honeybee colony: the hive, queen, workers, drones, honey made | child, outdoors | 7 | How do bees make honey? Who does what in a honeybee colony? How does a queen bee mate and lay eggs? |
+| pollination: a bee carrying pollen between flowers, male and female flowers | child, outdoors | 6 | Why do flowers smell so nice? How do bees pollinate flowers? How do squash flowers get pollinated? |
+| sleep, its stages through a night | child, curious | 6 | Why do we have to sleep? Why do we dream? |
+| an MRI scanner, and CT beside it | student, patient | 5 | How does CT imaging differ from MRI? How does an MRI scan work? |
+| a receptor and a drug that blocks it | patient, curious | 5 | How do beta blockers work? How does caffeine keep you awake? |
+| common_earthworm + castings, burrowing | child, outdoors | 4 | How do worms help the soil? What do earthworms do in a garden? |
+| a herb + auxin (bending to light is drawn; the hormone is not) | outdoors, curious | 4 | What happens when I prune a plant? How do plants sense light and grow toward it? |
+
+Wanted by one, most often first. How often, 6: an airway in asthma and COPD (patient, two questions); the history of life, the Cambrian, the oxygen photosynthesis made and the mass extinctions (curious, three). 5: the gut's microbes and the gut-brain link (curious, two); the nitrogen and carbon cycles (school, two).
+
+How often, 3, one question each:
+
+- _A drawing there is, lacking something:_ atherosclerosis + the liver, for how a statin works; axolotl + `regrow`; bald_eagle + lift, the air over a wing; blood_clot + the clotting factors; cat_flea + `stage`; chicken + the yolk inside the egg; common_octopus + chromatophores; skin_layers + sunlight, tanning and burning; staghorn_coral + a reef built over time; western_diamondback_rattlesnake + what venom does.
+- _A drawing of its own:_ acid reflux; baby teeth and the adult teeth under them; bird migration; blood pressure kept by the kidney's hormones (renin to aldosterone); blood sugar kept by insulin and glucagon; a colonoscopy; composting; decompression sickness; dialysis; how an eye evolved; fatty liver; A1C, sugar on hemoglobin; heartworm; hemoglobin and its curve; high blood pressure's harm; IVF; why a leaf turns yellow; memory; the menstrual cycle; a migraine; natural selection in Darwin's finches; osteoporosis; a pacemaker; a baby growing in the womb; a pregnancy ultrasound; a pulmonary embolism; radiation therapy; sepsis; sickle cell disease; sleep apnea; a virus crossing from animals to people; the thyroid's hormones.
+
+How often, 2, one question each:
+
+- _A drawing there is, lacking something:_ barn_owl + its fringed feathers; brown_bear + hibernation; cat + `purr`; chest_inside + the vocal folds and a hiccup; emperor_penguin + blubber and a huddle; garden_pea + the bacteria in its nodules; great_white_shark + its teeth replaced; horse + its gut, the cecum and colon; nephron + the salt gradient in the medulla; pea_aphid + `stage`; penny_bun + a second tree's root, the shared network; placenta_inside + the villi; skin_layers + goosebumps; tomato + minerals taken up.
+- _A drawing of its own:_ an ant trail; apoptosis's two pathways; ATP; a biopsy; the cell cycle and its checkpoints; cloning; complement; digestive enzymes; ecological succession; the Frank-Starling curve; gastrulation; glaucoma; a gram-positive wall beside the gram-negative; homologous limbs; a kidney stone; the lac operon; the neuromuscular junction; a prion; a reflex arc; rheumatoid arthritis; RNA splicing; smell; a sneeze; speciation; spirometry; the stomach's acid; the stress hormones (the HPA axis); taste; ventilation and perfusion; a Western blot.
+
+How often, 1: common_green_darner + `stage`; endocytosis; a gene drive; gluconeogenesis; why the heart is on the left.
+
+**What the list says.** Most of it is not a species. Three things recur: a process inside the body over time, which `Atherosclerosis`, `Clot` and `InsulinUptake` show can be drawn as one count from health to harm and treatment; a cycle or a population over many years, which no component draws yet but `AntibioticResistance` and `HerdImmunity` come nearest; and an animal's act that its plan doesn't do, a purr, a huddle, a hibernation, a reef growing. The first heads what a patient and a student ask and is asked most.
