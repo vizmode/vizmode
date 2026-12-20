@@ -942,6 +942,11 @@ export interface Query {
   readonly inside?: boolean;
   /** Whether it asks for a thing's parts: "the parts of the brain". */
   readonly ofParts?: boolean;
+  /**
+   * Whether it speaks of a person, the one asking or another: "why do I
+   * shiver", "my legs", "mommy's tummy".
+   */
+  readonly person?: boolean;
   /** Whether it asks to see a thing move: "how the knee moves". */
   readonly moves?: boolean;
   /** Whether it asks for the stages of a life: "life cycle of a moth". */
@@ -1050,6 +1055,29 @@ const CANNOT = /(?<![\p{L}\p{N}])can['’]t(?![\p{L}\p{N}])/giu;
 const NOT = /(?<![\p{L}\p{N}])\p{L}+n['’]t(?![\p{L}\p{N}])/giu;
 const CONTRACTION =
   /(?<![\p{L}\p{N}])(?:\p{L}+['’](?:m|re|ve|ll|d)|(?:it|he|she|that|there|here|what|who|where|when|why|how|let)['’]s)(?![\p{L}\p{N}])/giu;
+
+/**
+ * The words for a person: "why do we yawn", "your skin", "mommy's
+ * tummy". Not "you", who is anyone ("a worm that grows back when you cut
+ * it"), nor "mother", which any animal is ("a mother kangaroo"). "I" is
+ * the one asking only where ASKER_AFTER says so.
+ */
+const PERSON: ReadonlySet<string> = new Set([
+  "me",
+  "my",
+  "mine",
+  "myself",
+  "we",
+  "us",
+  "our",
+  "ourselves",
+  "your",
+  "mommy",
+  "mom",
+  "mum",
+  "daddy",
+  "dad",
+]);
 
 /**
  * The words before which "I" is the one asking, as in "why do I shiver"
@@ -1188,6 +1216,13 @@ export function parseQuery(text: string): Query {
     ...(inside ? { inside } : {}),
     ...(ofParts ? { ofParts } : {}),
     ...(moves(all) ? { moves: true } : {}),
+    ...(all.some(
+      (w, i) =>
+        PERSON.has(w) ||
+        (w === "i" && (i === 0 || ASKER_AFTER.has(all[i - 1]!))),
+    )
+      ? { person: true }
+      : {}),
     ...(/\blife ?cycles?\b/.test(all.join(" ")) ? { life: true } : {}),
     ...(all.some((w) => w === "make" || w === "makes") ? { making: true } : {}),
     ...(all.length > 1 && ["do", "does"].includes(all.at(-1)!)
@@ -2345,6 +2380,18 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
     score += (MANY * Math.min(kinds, MANY_PARTS)) / MANY_PARTS;
   }
   score += wholeSystem(e, q);
+  // A question of a person is asked of a person's body: a living thing
+  // of another kind that it doesn't name is of something else, as a
+  // figure of a system not asked for is. "Mommy's tummy" is no crayfish's
+  // abdomen.
+  if (
+    q.person === true &&
+    e.kind === "species" &&
+    !animal &&
+    e.terms.some((t) => t.startsWith("NCBITaxon:"))
+  ) {
+    missed += 1;
+  }
   score -= SUBJECT * missed;
   if (q.asName === e.name) {
     score += 50;

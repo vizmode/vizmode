@@ -6850,3 +6850,15 @@ The species' one fewer is the two real ties less the bears. The rules below take
 The held-out sets are as they were: species 34, blind 17, anatomy 27. "What is COPD doing to my lungs?" finds the airway before the lungs, whose name the question says, by the condition its state draws.
 
 **Where the rules leave the six sets.** From main with the baby in the womb: species 728 to 732 found first, held out 33 to 34; blind 53 to 58, held out 17; anatomy 280 to 284, held out 27. Two answers fell, both real ties named above, and both were right before only as the shorter entry.
+
+## 2026-12-20: A question of a person is asked of a person's body (#240)
+
+**Why.** "How does a baby grow in mommy's tummy?" found the red swamp crayfish, then the baby in the womb: the crayfish meets "grow" by its molt and "tummy" as its abdomen, and the womb's drawing meets "baby" alone. The question is of a person, and no crayfish is one.
+
+**The rule.** A query speaks of a person when it says "me", "my", "mine", "myself", "we", "us", "our", "ourselves", "your", or what a child calls a parent ("mommy", "mom", "mum", "daddy", "dad"), or "I" where it is the one asking ("why do I shiver", not "class I"). "You" is anyone ("a worm that grows back when you cut it") and "mother" is any animal's ("a mother kangaroo"), so neither counts. Such a query is asked of a person's body: a drawing of a living thing of another kind, an entry with a taxon, that it doesn't name counts one subject missed, as a figure of a system not asked for does. One it names is what it asks about, whoever's it is: "fleas on my dog" is the flea. A drawing of no kind of living thing, the womb, a cell or a process, is untouched.
+
+"We" is often everyone, in science questions, and was tried for that: "How do we know dinosaurs had feathers" still finds the velociraptor, which it names; "why can't we breathe underwater like fish" still finds the gill, then the fish, a group it names. "How do we know how old a fossil is" and "our closest relatives" find no drawing that answers them, with the rule or without it: none is of a fossil or an ape. A test holds each.
+
+**Measured.** "How does a baby grow in mommy's tummy?" is found first: the baby in the womb, then the abdomen's figures. No other question in any set changes class: species 732 found first, held out 34; blind 59, from 58, held out 17; anatomy 284, held out 27.
+
+The question had been counted found, not first by the tests and lacking a motion by the measuring script beside them, whose copy of how a drawing is checked predated reading "week=20" as a number. The tests were right; the copy is current.

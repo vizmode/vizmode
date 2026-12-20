@@ -2368,6 +2368,45 @@ void suite("the catalog", () => {
     );
   });
 
+  void test("asks a person's body, and no living thing the question doesn't name", async () => {
+    const person = (query: string) => parseQuery(query).person === true;
+    assert.ok(person("how does a baby grow in mommy's tummy"));
+    assert.ok(person("why do I shiver"));
+    // A type, not a person; anyone, not a person; and any animal's mother.
+    assert.ok(!person("MHC class I antigen presentation"));
+    assert.ok(!person("a worm that grows back when you cut it"));
+    assert.ok(!person("how a mother kangaroo carries her joey"));
+    const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
+    const found = await both.search("How does a baby grow in mommy's tummy?");
+    // A drawing of no kind of living thing may be of a person's body.
+    assert.equal(found[0]?.name, "baby_in_womb");
+    const kinds = new Set(
+      figures(SPECIES)
+        .filter((e) => e.terms.some((t) => t.startsWith("NCBITaxon:")))
+        .map((e) => e.name),
+    );
+    assert.deepEqual(
+      found.filter((c) => kinds.has(c.name)).map((c) => c.name),
+      [],
+    );
+    // A living thing it names is what it asks about, whoever's it is, and
+    // "we" as everyone asks of it too.
+    assert.equal((await both.search("fleas on my dog"))[0]?.name, "cat_flea");
+    assert.equal(
+      (await both.search("How do we know dinosaurs had feathers"))[0]?.name,
+      "velociraptor",
+    );
+    const fish = await both.search("why can't we breathe underwater like fish");
+    assert.equal(fish[0]?.name, "gill");
+    assert.ok(kinds.has(fish[1]!.name));
+    // No drawing is of a fossil or an ape, and none is given for one.
+    assert.ok(person("how do we know how old a fossil is"));
+    assert.deepEqual(
+      (await both.search("our closest relatives")).map((c) => c.name),
+      [],
+    );
+  });
+
   void test("asks for feeding by how a thing eats, never by what it eats", async () => {
     assert.deepEqual(parseQuery("how do fungi eat").words, [
       ["fungi"],
