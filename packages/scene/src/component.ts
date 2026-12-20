@@ -467,6 +467,12 @@ export interface ComponentSpec<P> {
    */
   readonly presets?: string;
   /**
+   * Its drawing's true colors are held off each theme's ground
+   * (held.ts), as a body plan's are. A plan names a species (`presets`)
+   * and is held for that; a name retired into a plan says so here.
+   */
+  readonly held?: boolean;
+  /**
    * Props whose values name other nodes, such as a connector's ends. The
    * named nodes are placed first, and `ctx.nodeInfo` gives their boxes.
    */

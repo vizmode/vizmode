@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { suite, test } from "node:test";
 import { testShaper } from "./fixtures.ts";
+import { lostOnGround } from "./ground.ts";
 import type { SpeciesSpec } from "../scripts/species.ts";
 import { speciesAsset } from "../scripts/species.ts";
 import type { Asset, AssetTable } from "../src/catalog.ts";
@@ -289,8 +290,11 @@ void suite("species", () => {
     }
   });
 
-  void test("each species lists the parts its drawing keys, by the plan's names", async () => {
+  void test("each species lists the parts its drawing keys, by the plan's names, each showing on both grounds", async () => {
     setAssetLoader(read);
+    // Parts lost where they meet the bare ground, on dark or on white
+    // (ground.ts), in every species at rest and in each pose it shows.
+    const lost: string[] = [];
     for (const name of NAMES) {
       const s = JSON.parse(text(name)) as Species;
       // Drawn at rest, and in each pose that shows what rest hides, as
@@ -313,6 +317,11 @@ void suite("species", () => {
         assert.deepEqual(refused, [], name);
         for (const k of f.marks.flatMap((m) => m.key.split("/"))) {
           drawnKeys.add(k);
+        }
+        for (const l of lostOnGround(f)) {
+          lost.push(
+            `${name} ${JSON.stringify(shown)} ${l.key} ${l.paint} on ${l.ground}`,
+          );
         }
       }
       const listed = new Set(s.parts.map((p) => p.key));
@@ -344,6 +353,7 @@ void suite("species", () => {
         assert.equal(p.name, named.get(p.key), `${name}.${p.key}`);
       }
     }
+    assert.deepEqual(lost, []);
   });
 
   void test("the species the retired aliases drew, as they were, draw as the aliases do", async () => {

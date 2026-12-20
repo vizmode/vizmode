@@ -1,7 +1,7 @@
 import { CEILING, FLOOR } from "../src/anatomy.ts";
 import type { RGBA } from "../src/color.ts";
-import { formatColor, toOklab } from "../src/color.ts";
-import { LIGHT, paintFor } from "../src/effects.ts";
+import { BACKGROUND, formatColor, parseColor, toOklab } from "../src/color.ts";
+import { DARK, LIGHT, paintFor } from "../src/effects.ts";
 import type { Box } from "../src/geometry.ts";
 import * as libm from "../src/libm.ts";
 import type { Frame, Mark } from "../src/mark.ts";
@@ -22,6 +22,8 @@ import { contains, outlinePoints, regionOf, visible } from "../src/region.ts";
  * paint it shows by, its fill or its outline, on the dark ground as
  * authored and on white as the light theme restates it.
  */
+
+const GROUND: RGBA = parseColor(BACKGROUND);
 
 /** A part's paint this faint, its alpha times its opacity, is faint by design. */
 const SOLID = 0.6;
@@ -85,7 +87,12 @@ export function lostOnGround(f: Frame): Lost[] {
       m.stroke !== null &&
       m.width >= HAIRLINE &&
       m.stroke[3] * m.opacity >= SOLID;
-    if (!drawn(m) || (!filled && !stroked)) {
+    // A patch of the ground's own color is the ground showing through.
+    const ground =
+      filled &&
+      !stroked &&
+      m.fill.every((v, k) => Math.abs(v - GROUND[k]!) < 1e-3);
+    if (!drawn(m) || (!filled && !stroked) || ground) {
       return;
     }
     const paints: RGBA[] = [
@@ -119,7 +126,7 @@ export function lostOnGround(f: Frame): Lost[] {
       return;
     }
     for (const ground of ["dark", "light"] as const) {
-      const look = ground === "dark" ? (c: RGBA) => c : paintFor(m, LIGHT);
+      const look = paintFor(m, ground === "dark" ? DARK : LIGHT);
       // The paint that stands off this ground most is the one it shows by.
       const lightness = paints.map((p) => toOklab(look(p))[0]);
       const L =

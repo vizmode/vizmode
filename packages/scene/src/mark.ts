@@ -85,6 +85,11 @@ export interface Mark {
   readonly depth?: number;
   /** Painted as given in every theme; see `Style.trueColor`. */
   readonly trueColor?: boolean;
+  /**
+   * A true color the library drew, held off the ground of the theme it
+   * is painted in (held.ts); see `Style.held`.
+   */
+  readonly held?: boolean;
   /** Kept clear of while unseen; see `PathElement.keepClear`. */
   readonly keepClear?: true;
   /** Holds no text, whatever lies over it; see `Style.container`. */

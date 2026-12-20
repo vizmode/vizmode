@@ -77,6 +77,7 @@ import type { ResolvedChord } from "./sound.ts";
 import { SoundError, noteFrequency, resolveChord } from "./sound.ts";
 import { RenderError, contextFor, flatten, messageOf } from "./flatten.ts";
 import { withSpecies } from "./species.ts";
+import { heldIn, isHeld } from "./held.ts";
 import { compileIntegrand } from "./integral.ts";
 import type { Placed } from "./layout.ts";
 import type { LayoutItem } from "./layout.ts";
@@ -3372,7 +3373,17 @@ function renderNode(
 ): Rendered {
   try {
     refillLoopBudget();
-    return memoRender(env.shaper, comp, node.use, node.id, props, ctx, true);
+    const drawn = memoRender(
+      env.shaper,
+      comp,
+      node.use,
+      node.id,
+      props,
+      ctx,
+      true,
+    );
+    // A body plan's true colors are held off each theme's ground.
+    return isHeld(comp) ? heldIn(drawn) : drawn;
   } catch (err) {
     if (err instanceof PendingError || err instanceof RenderError) {
       throw err;

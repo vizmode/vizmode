@@ -17,6 +17,7 @@
 import type { RGBA } from "./color.ts";
 import { formatColor, onLight } from "./color.ts";
 import type { Box, Matrix, Vec } from "./geometry.ts";
+import { trueColorOn } from "./held.ts";
 import { isEmpty, multiply, settle } from "./geometry.ts";
 import type { Mark, MarkGradient, Stop } from "./mark.ts";
 import { meanColor, stopColor } from "./mark.ts";
@@ -41,11 +42,30 @@ export const DARK: Look = { color: (c) => c, light: false };
 export const LIGHT: Look = { color: onLight, light: true };
 
 /**
- * The colors a mark is painted in: as the look restates them, or as
- * given, for a mark that keeps its true colors (`Style.trueColor`).
+ * How a mark's colors are painted: restated by the theme; as written,
+ * for a mark that keeps its true colors (`Style.trueColor`); or as
+ * written but held off the theme's ground, for the library's own
+ * drawings (`Style.held`, held.ts).
  */
+export type PaintMode = "restated" | "true" | "held";
+
+/** How a mark's colors are painted. */
+export function paintModeOf(mark: Mark): PaintMode {
+  return mark.trueColor !== true
+    ? "restated"
+    : mark.held === true
+      ? "held"
+      : "true";
+}
+
+/** The colors a mark is painted in, by its paint mode. */
 export function paintFor(mark: Mark, look: Look): (c: RGBA) => RGBA {
-  return mark.trueColor === true ? (c) => c : look.color;
+  const mode = paintModeOf(mark);
+  return mode === "restated"
+    ? look.color
+    : mode === "held"
+      ? trueColorOn(look.light)
+      : (c) => c;
 }
 
 /**

@@ -95,6 +95,15 @@ export interface Style {
    */
   readonly trueColor?: boolean;
   /**
+   * Holds the drawing's true colors off the ground of the theme they
+   * are painted in (held.ts): raised to the palette's floor on the dark
+   * ground, pressed under its ceiling on white. The library gives it to
+   * the drawings of its body plans, whose palettes were written once
+   * and must read on both grounds; an author's `trueColor` alone is
+   * painted as written.
+   */
+  readonly held?: boolean;
+  /**
    * Widens and narrows strokes with the drawing, as its shapes do, where
    * they would otherwise keep their width at any scale: for a drawing
    * whose strokes are its substance, a figure's limbs and outlines,
@@ -346,6 +355,7 @@ const STYLE_KEYS = [
   "cap",
   "join",
   "trueColor",
+  "held",
   "scaleWidth",
   "pen",
   "blur",
@@ -420,6 +430,12 @@ export const ELEMENT_KEYS: Readonly<
   ],
   use: ["kind", "component", "props", "opacity", ...PLACEMENT_KEYS],
 };
+
+/**
+ * The keys the library sets on its own drawings, read but not offered
+ * to authors as options: `held` (held.ts).
+ */
+export const LIBRARY_KEYS: ReadonlySet<string> = new Set(["held"]);
 
 /** The keys an element's constructor takes as arguments, not options. */
 export const ARGUMENT_KEYS: ReadonlySet<string> = new Set([

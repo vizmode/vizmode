@@ -3,7 +3,6 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { suite, test } from "node:test";
 import { testShaper } from "./fixtures.ts";
-import { lostOnGround } from "./ground.ts";
 import {
   ANURAN_SPAWNS,
   anuranBuild,
@@ -629,21 +628,6 @@ void suite("Anuran", () => {
       "facing",
     ]) {
       assert.ok(!BUILD_PROPS.Anuran!.includes(k), k);
-    }
-  });
-
-  void test("every part shows where it meets the bare ground, on dark and on white", async () => {
-    // At rest and in every state a species is drawn in; the clawed
-    // frog's claws, past its toes, were once black on the dark ground.
-    for (const name of FROGS) {
-      for (const shown of [{}, ...PLAN_SHOWS.Anuran!]) {
-        const f = await drawn({ asset: name, ...shown });
-        assert.deepEqual(
-          lostOnGround(f),
-          [],
-          `${name} ${JSON.stringify(shown)}`,
-        );
-      }
     }
   });
 

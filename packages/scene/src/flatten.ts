@@ -35,7 +35,13 @@ import type {
   Rendered,
   Style,
 } from "./element.ts";
-import { ARGUMENT_KEYS, ELEMENT_KEYS, elementsOf, makerOf } from "./element.ts";
+import {
+  ARGUMENT_KEYS,
+  ELEMENT_KEYS,
+  LIBRARY_KEYS,
+  elementsOf,
+  makerOf,
+} from "./element.ts";
 import { suggest } from "./suggest.ts";
 import type { Box, Matrix, Vec } from "./geometry.ts";
 import {
@@ -140,6 +146,8 @@ interface Inherited {
   /** The innermost placed element above, for the marks' `joint`. */
   readonly joint: Joint | undefined;
   readonly trueColor: boolean;
+  /** True under an element marked `held: true`: the library's drawings. */
+  readonly held: boolean;
   /** False under an element marked `container: false`. */
   readonly container: boolean;
   /** True under an element marked `spill: true`. */
@@ -174,6 +182,7 @@ const ROOT_STYLE: Inherited = {
   clip: undefined,
   joint: undefined,
   trueColor: false,
+  held: false,
   container: true,
   spill: false,
   scaleWidth: false,
@@ -585,6 +594,7 @@ export function flatten(
           ...depthOf(style),
           ...layersOf(style),
           ...(style.trueColor ? { trueColor: true } : {}),
+          ...(style.held ? { held: true } : {}),
           ...(style.scaleWidth ? { scaleWidth: true as const } : {}),
           ...(style.pen > 0 ? { pen: style.pen } : {}),
           ...(el.keepClear === true ? { keepClear: true } : {}),
@@ -828,6 +838,7 @@ export function flatten(
               ...depthOf(style),
               ...layersOf(style),
               ...(style.trueColor ? { trueColor: true } : {}),
+              ...(style.held ? { held: true } : {}),
               ...(style.clip === undefined ? {} : { clip: style.clip }),
               joint,
               ...(own !== undefined || filled.gradient === undefined
@@ -855,6 +866,7 @@ export function flatten(
                 ...depthOf(style),
                 ...layersOf(style),
                 ...(style.trueColor ? { trueColor: true } : {}),
+                ...(style.held ? { held: true } : {}),
                 ...(style.clip === undefined ? {} : { clip: style.clip }),
                 joint,
                 ...(filled.gradient === undefined
@@ -1178,7 +1190,7 @@ function unknownOptions(el: Element): string[] {
   }
   const name = maker === undefined ? `a ${el.kind} element` : `${maker}()`;
   const options = [
-    ...known.filter((k) => !ARGUMENT_KEYS.has(k)),
+    ...known.filter((k) => !ARGUMENT_KEYS.has(k) && !LIBRARY_KEYS.has(k)),
     ...(maker === undefined ? [] : (MAKER_OPTIONS[maker] ?? [])),
   ];
   return unknown.map((key) => {
@@ -1606,6 +1618,7 @@ function inherit(
     depth: parent.depth,
     layers: parent.layers,
     trueColor: s.trueColor ?? parent.trueColor,
+    held: s.held ?? parent.held,
     container: s.container ?? parent.container,
     spill: s.spill ?? parent.spill,
     scaleWidth: s.scaleWidth ?? parent.scaleWidth,

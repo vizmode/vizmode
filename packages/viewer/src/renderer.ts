@@ -10,6 +10,7 @@ import type {
   Mark,
   MarkGradient,
   Matrix,
+  PaintMode,
   RGBA,
   View,
 } from "@vizmode/scene";
@@ -26,9 +27,11 @@ import {
   multiply,
   onLight,
   opacityWithin,
+  paintModeOf,
   paths,
   rasterHref,
   screenMatrix,
+  trueColorOn,
 } from "@vizmode/scene";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -97,13 +100,19 @@ export class Renderer {
 
   #paint(
     c: readonly [number, number, number, number],
-    trueColor: boolean | undefined,
+    mode: PaintMode,
   ): string {
-    const restate = this.#theme === "light" && trueColor !== true;
-    const key = `${c.join(",")}${restate ? "" : "!"}`;
+    // The library's true colors are held off the theme's ground (held.ts).
+    const key = `${c.join(",")}${mode}`;
     let paint = this.#paints.get(key);
     if (paint === undefined) {
-      paint = formatColor(restate ? this.#color(c) : c);
+      paint = formatColor(
+        mode === "restated"
+          ? this.#color(c)
+          : mode === "held"
+            ? trueColorOn(this.#theme === "light")(c)
+            : c,
+      );
       this.#paints.set(key, paint);
     }
     return paint;
@@ -250,13 +259,13 @@ export class Renderer {
         mark.fill === null
           ? "none"
           : mark.fillGradient === undefined
-            ? this.#paint(mark.fill, mark.trueColor)
+            ? this.#paint(mark.fill, paintModeOf(mark))
             : this.#gradient(
                 `${mark.key}#fill`,
                 mark.fill,
                 mark.fillGradient,
                 m,
-                mark.trueColor,
+                paintModeOf(mark),
                 gradients,
               ),
       );
@@ -265,7 +274,7 @@ export class Renderer {
           el,
           "stroke",
           mark.strokeGradient === undefined
-            ? this.#paint(mark.stroke, mark.trueColor)
+            ? this.#paint(mark.stroke, paintModeOf(mark))
             : mark.fill !== null &&
                 sameGradient(
                   mark.fill,
@@ -279,7 +288,7 @@ export class Renderer {
                   mark.stroke,
                   mark.strokeGradient,
                   m,
-                  mark.trueColor,
+                  paintModeOf(mark),
                   gradients,
                 ),
         );
@@ -421,11 +430,11 @@ export class Renderer {
     flat: RGBA,
     g: MarkGradient,
     m: Matrix,
-    trueColor: boolean | undefined,
+    mode: PaintMode,
     used: Set<string>,
   ): string {
     if (g.kind === "along") {
-      return this.#paint(flat, trueColor);
+      return this.#paint(flat, mode);
     }
     const tag = g.kind === "linear" ? "linearGradient" : "radialGradient";
     let el = this.#gradients.get(slot);
@@ -469,7 +478,7 @@ export class Renderer {
     }
     g.stops.forEach((s, i) => {
       const stop = el.children[i] as SVGElement;
-      const c = this.#paint([s.color[0], s.color[1], s.color[2], 1], trueColor);
+      const c = this.#paint([s.color[0], s.color[1], s.color[2], 1], mode);
       this.#set(stop, "offset", num(s.offset));
       this.#set(stop, "stop-color", c);
       const a = Math.max(0, Math.min(1, s.color[3] * k));

@@ -136,6 +136,7 @@ export function dogBuild(p: DogProps): Build {
 
 export const Dog: Component = component({
   aliasOf: "Quadruped",
+  held: true,
   describe: "A dog in profile: a Quadruped with a dog's build.",
   props: dogProps,
   render: (p: DogProps) => drawQuadruped(dogBuild(p), "dog"),
@@ -272,6 +273,7 @@ export function rodentBuild(p: RodentProps): Build {
 
 export const Rodent: Component = component({
   aliasOf: "Quadruped",
+  held: true,
   describe: "A mouse or a rat in profile: a Quadruped with a rodent's build.",
   props: rodentProps,
   render: (p: RodentProps) => drawQuadruped(rodentBuild(p), "rodent"),
@@ -508,6 +510,7 @@ export function birdBuild(p: BirdProps): AvianBuild {
 
 export const Bird: Component = component({
   aliasOf: "Avian",
+  held: true,
   describe: "A songbird, an owl or a hawk: an Avian with that bird's build.",
   props: birdProps,
   render: (p: BirdProps) => drawAvian(birdBuild(p), "bird", "Bird"),
