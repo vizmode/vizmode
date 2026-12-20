@@ -2643,3 +2643,54 @@ A cell that dies lets go of its ink and the next takes it up. That has been show
 `ink` beside `rise` tells the whole of it: what is among the epidermis's cells goes up and out with them, and what is under them stays.
 
 **The measure** finds 254 of 299 open questions first, from 250 of 295: the four new. They were written before any search was tried on them, though after the first sketch. Three were found at once, and "why a tattoo is permanent" once `ink` was filed under "permanent": before, it found the lower teeth. The cells with the ink were first named as holding it, which put the skin before the tick for "how a tick holds on to your skin", so they are named as having it in them. No other answer moved.
+
+## 2026-12-19: a pinched nerve in the neck (#240)
+
+`neck_pinched_nerve` is the neck's twin of `herniated_disk`: the disk between C5 and C6 cut across from above, on the sixth cervical vertebra, with the spinal cord in its canal, both C6 roots, and the disk's soft center pushed out at its back corner against the right one. A pinched nerve in the neck is most often C6 or C7 ("Radiculopathy", Wikipedia, whose figures put C5–C6 first, then C6–C7), and the C6 nerve leaves above the sixth vertebra, so through the gap the C5–C6 disk lies in front of.
+
+Everything in it is laid already: the vertebra and disk are BodyParts3D's, and the roots are the brachial plexus's own, from the cord out between the vertebrae, the left one the right's mirror. Two things differ from the low back's:
+
+- In the neck a root leaves straight out to the side at about its disk's height, where in the low back it runs down past one disk to leave under the next. So the soft center comes out at the disk's back corner nearest the root, and as far as it, as the Merck Manual describes ("Cervical Disc Herniation") and as a C5–C6 disk lies against the right C6 root in a scan across the neck (Case Western Reserve University, "Herniated C5-6 Disk"); how far out it bulges and how wide it is are judged.
+- The roots are drawn whole, not cut with the rest: above the cut they run from the cord across the disk's back corners to the gaps, which is where the disk meets them. The cord is drawn only within 25 mm of the cut; below, it bends back down the spine and would show behind the vertebra from above.
+
+It says what it leaves out: the sac round the cord and the roots, each root's two parts, the ligaments, the artery up the vertebra's side holes, a bone spur, which can pinch a root there too, and the root's swelling.
+
+The question that asked for it, "what a pinched nerve in the neck is", had expected a part, `nerve_root`, that no figure had; it now accepts the new figure and its root. Two more were written before it was drawn.
+
+**The measure** finds 255 of 301 open questions first, from 254 of 299: the old one, which had found the brachial plexus. The two new ones lose. "What a herniated disc in the neck presses on" finds the spine first, by a hair, the new figure third; "why a slipped disc in my neck makes my arm numb" finds the skeleton, for "slipped" and "disc" are no word of the figure's, which says "disk". Adding "slipped disc" to the herniated disk's names moved neither, so it was left out. No other answer moved.
+
+**What read wrong, and the fix.** Seen at a sheet's size, a first draft's cord did not read: drawn 9 to 11 mm wide, as the whole cord's course has it, it sat small in a canal the model draws wide, and both roots, which left it from its middle line, lay across it. Before the cord was kept to the stretch by the cut, its label ended beside the spinous process: the cord's lower course showed there as a second piece, behind the bone, and a leader ends on the piece nearest its label. The leader was right about the drawing, and the drawing was wrong. Three more changes:
+
+- The cord is drawn as wide as it is in the neck, 13 mm ("Spinal cord", Wikipedia), the same along the short stretch drawn. It is drawn round, though it is a flattened oval; how flat has no source that can be opened.
+- A root leaves the cord at its side, never its middle (`cordRoots`), for every root of the brachial plexus, so in every figure that draws the plexus's roots: where the vertebrae leave a root no way from the side, it leaves as near the side as they allow.
+- The frame closes on the disk and the canal, where the soft center meets the root; the vertebra's sides and the roots run on past it.
+
+Of the published figures only `nervous_system` changed: its arm roots now leave the cord at its sides, where they had lain across it. The version it replaces is kept.
+
+## 2026-12-19: water on the knee (#240)
+
+Water on the knee is fluid in the knee joint, held by the joint's capsule, the sleeve round it. No figure drew the capsule, so "what water on the knee is" found the knee with no part to point at. Two figures now draw it from the outer side, built from the knee's own bones in the Human Reference Atlas model, as the other knee figures are: `knee_capsule`, healthy, and `knee_effusion`, full of fluid, in one frame, so that one beside the other shows what the fluid does.
+
+The capsule is a sheet drawn tight round the bones' ends and the menisci, from where it fastens on the thigh bone to where it fastens on the shin bone, and stood off them by what is in it.
+
+| What | Source | Drawn |
+| --- | --- | --- |
+| Where the capsule folds back onto the bones, filled with fluid in twenty cadaver knees: on the thigh bone 64.7, 29.2 and 20.7 mm above its end at the front, middle and back of the outer side, 52.1, 16.2 and 20.8 on the inner; on the shin bone 14.5, 9.1 and 9.6 mm below its top on the outer, 9.2, 9.4 and 9.8 on the inner | Zibis and others, "Knee Capsule Anatomy: An MR Imaging and Cadaveric Study", _Diagnostics_ 2021 | the capsule's upper and lower edges, between the six points of each side, eased round |
+| The front of it, highest, is the pouch above the kneecap, the bursa there, open to the joint in about 85% of people; swelling there is generally a sign of fluid in the joint | Wikipedia, "Suprapatellar bursa" | the pouch, swollen most |
+| Fluid pushed under the kneecap lifts it, and pressed, it taps the bone beneath: the patellar tap, a test for water on the knee | Wikipedia, "Patellar tap" | lifted 7 mm off its groove, by how much judged |
+
+How far the capsule stands off the bones is judged: hardly at all when healthy, 16 mm in the pouch when full, and as it was at the sides and behind, where the recesses are smaller and the side ligaments lie outside it. Both figures are framed on the side ligament, which the fluid doesn't move; framed on the kneecap, as the other side views are, the lifted kneecap moved the frame and cut off the fibula.
+
+The capsule is FMA's "Articular capsule of knee joint", so the conditions there find both.
+
+**The measure** finds 260 of 304 open questions first, from 255 of 301. "What water on the knee is", which had found the knee with no part, now finds `knee_effusion`; "why my knee is swollen with fluid" and "the capsule of the knee joint", written before either was drawn, find theirs, and so does "the fluid inside the knee joint", added once the fluid was drawn. Another figure comes first for 36. No other answer moved.
+
+**What read wrong, and the fix.** Side by side, the first draft's two figures did not read as a before and after. The capsule was one opaque pale shape over the condyles that read as another bone, the fluid was not drawn, and the pouch's swelling was too small to see. Now:
+
+- **The fluid is drawn**, as a part of its own, `joint_fluid` (FMA's "Synovial fluid of knee joint"), in the blue the brain's fluid is drawn in. It fills the capsule and is drawn behind everything else, so it shows wherever no bone, tendon or ligament lies over it: in the pouch, behind the lifted kneecap, and at the joint's edges.
+- **The capsule is its thin wall round the fluid**, 1.5 mm thick (judged), drawn over the thigh bone and the shin bone where it fastens across them, so the bones show within it and its edges show where it fastens. A part drawn round another (`round`) can now be drawn over named parts too, around the whole of what it goes round as drawn behind them (`over`).
+- **The pouch above the kneecap rises and swells.** Full, it reaches 50 mm above the kneecap's upper pole: the study the capsule's edges are taken from counts an effusion large when it reaches more than 5 cm above that pole, or more than 1 cm behind it, in the pouch. It stands 16 mm off the thigh bone at most (judged, past that 1 cm). Healthy, it lies 1 mm off the bones, collapsed, and stops at the capsule's measured edge.
+- **Behind the kneecap the fluid reaches as far as it lifts it**, so the kneecap floats on it, where a first draft left a gap of bare page between them. At the sides and behind it stands 3 mm off the bones, and 1 mm when healthy, both judged: the side ligaments hold it in there.
+- **The quadriceps tendon lies over the pouch**: where the pouch stands farther forward than the tendon runs, the tendon is pushed forward over it, its middle 6 mm in front of the pouch (judged: half its thickness, the capsule's wall and a little room).
+
+The capsule's label now ends on the capsule, and the fluid has its own. Both figures keep their one frame.

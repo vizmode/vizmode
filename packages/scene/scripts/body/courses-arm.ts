@@ -73,7 +73,12 @@ const BENDS: readonly (readonly [number, number])[] = [0, 2, 4, 6].flatMap(
  * bone, and from as high up the cord.
  */
 export function cordRoots(body: Body, cord: Course): Course {
-  const line = cord.runs[0]!.through.map((l) => l.at);
+  const run0 = cord.runs[0]!;
+  const line = run0.through.map((l) => l.at);
+  // The cord's half width where a root leaves it: each root leaves at
+  // the cord's side, never its middle, so it does not lie over the cord.
+  const halfAt = (share: number) =>
+    (run0.width + ((run0.end ?? run0.width) - run0.width) * share) / 2;
   const laid = plexus(body);
   // Both sides' as they are drawn, along the cord's side and on into the
   // plexus.
@@ -91,26 +96,37 @@ export function cordRoots(body: Body, cord: Course): Course {
     const onward = laid[`${key}_root`]!;
     const out = onward.runs[0]!.through[0]!;
     const n = key.toUpperCase();
-    for (const [back, above] of BENDS) {
-      for (let up = 10; up >= -10; up -= 2) {
-        const z = out.at[2] + up;
-        const k = line.findIndex((p) => p[2] < z);
-        const [a, b] = [line[k - 1]!, line[k]!];
-        const from = mid(a, b, (a[2] - z) / (a[2] - b[2]));
-        const [x, y, half] = mid(from, out.at);
-        const bend: V = [x, y + back, half + above];
-        const run: CourseRun = {
-          through: [
-            mark(body, `off the cord, the ${n} root`, from),
-            ...(back === 0 && above === 0
-              ? []
-              : [mark(body, `in the canal, the ${n} root`, bend)]),
-            out,
-          ],
-          width: 4,
-        };
-        if (clear(run, onward)) {
-          return run;
+    // From the cord's side, or, where the vertebrae leave no way from
+    // there, as near it as they allow.
+    for (const off of [1, 0.75, 0.5, 0.25, 0]) {
+      for (const [back, above] of BENDS) {
+        for (let up = 10; up >= -10; up -= 2) {
+          const z = out.at[2] + up;
+          const k = line.findIndex((p) => p[2] < z);
+          const [a, b] = [line[k - 1]!, line[k]!];
+          const t = (a[2] - z) / (a[2] - b[2]);
+          const middle = mid(a, b, t);
+          const side = halfAt((k - 1 + t) / (line.length - 1));
+          const from: V = [
+            middle[0] + Math.sign(out.at[0] - middle[0]) * side * off,
+            middle[1],
+            middle[2],
+          ];
+          const [x, y, half] = mid(from, out.at);
+          const bend: V = [x, y + back, half + above];
+          const run: CourseRun = {
+            through: [
+              mark(body, `off the cord, the ${n} root`, from),
+              ...(back === 0 && above === 0
+                ? []
+                : [mark(body, `in the canal, the ${n} root`, bend)]),
+              out,
+            ],
+            width: 4,
+          };
+          if (clear(run, onward)) {
+            return run;
+          }
         }
       }
     }

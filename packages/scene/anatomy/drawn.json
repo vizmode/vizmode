@@ -1,5 +1,5 @@
 {
-  "code": "5ce7c8b6216b1202",
+  "code": "b448dd6f1d5a2cfe",
   "figures": {
     "abdominal_arteries": "5586a29b8f048a07",
     "abdominal_muscles": "9d3607c351bb3e52",
@@ -107,7 +107,9 @@
     "kidneys": "873d038548f4eac9",
     "kidneys_back": "0482b2e3647ef34b",
     "knee": "9bde4ab176749579",
+    "knee_capsule": "630340f7cdea6d75",
     "knee_cruciates": "fdb1ef8d1003bc59",
+    "knee_effusion": "706e91673a53b58e",
     "knee_hinge": "e3914cbaa9bd986b",
     "knee_joint": "3496e1a580438204",
     "knee_joint_side": "261c25a7ec68d739",
@@ -148,9 +150,10 @@
     "muscles_side": "daddab98e3139182",
     "neck_arteries": "7a8be026bc8552b6",
     "neck_muscles": "2c86f90b0f1c1176",
+    "neck_pinched_nerve": "893b6b51b54cad79",
     "neck_veins": "4b77a3e5723fc1e3",
     "nephron": "407ba6c4eb820c03",
-    "nervous_system": "a64c08fb940466a3",
+    "nervous_system": "e179e1d965dda368",
     "nose_inside": "e8b3e690d65389ce",
     "nose_walls": "89c36f790142e833",
     "pancreas": "5cc61f0a689dd397",

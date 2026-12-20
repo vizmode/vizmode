@@ -695,7 +695,11 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **The thumb's two nerves, 2026-12-19** (#240; notebooks/anatomy.md): the median nerve's palmar digital nerves now run down both sides of the thumb, with its artery; one was missing.
 
-**The skin's layers, 2026-12-19** (#240; notebooks/anatomy.md): `skin_layers`, drawn by a new component, `Skin`: a block of an arm's skin with its layers at their true thickness, a hair with its oil gland and muscle, both kinds of sweat gland, vessels and nerve endings, and beside it the epidermis twenty times larger, cell by cell. `rise`, 0 to 2, follows one cell from the bottom to the surface. 21 skin conditions find it. The measure finds 247 of 290. Next here: how deep a burn goes, and where a tattoo's ink sits. `burn`, 0 to 4, is how deep a burn goes, by degrees, and `ink`, 0 to 3, where a tattoo's sits, from the needle to decades on.
+**The skin's layers, 2026-12-19** (#240; notebooks/anatomy.md): `skin_layers`, drawn by a new component, `Skin`: a block of an arm's skin with its layers at their true thickness, a hair with its oil gland and muscle, both kinds of sweat gland, vessels and nerve endings, and beside it the epidermis twenty times larger, cell by cell. `rise`, 0 to 2, follows one cell from the bottom to the surface. 21 skin conditions find it. `burn`, 0 to 4, is how deep a burn goes, by degrees, and `ink`, 0 to 3, where a tattoo's ink sits, from the needle to decades on. The measure finds 254 of 299.
+
+**A pinched nerve in the neck, 2026-12-19** (#240; notebooks/anatomy.md): `neck_pinched_nerve`, the disk between C5 and C6 cut across from above, its soft center pushed out against the right C6 root, the neck's twin of `herniated_disk`. The measure finds 255 of 301.
+
+**Water on the knee, 2026-12-19** (#240; notebooks/anatomy.md): `knee_capsule` and `knee_effusion`, the knee's capsule from the outer side, healthy and full of fluid, in one frame: it fastens where it was measured to, its pouch above the kneecap swells, and the kneecap is lifted off its groove. The fluid is drawn, in the capsule's thin wall, so the two read as a before and after. The measure finds 260 of 304.
 
 **Known:** E2E's MCP job on main twice got no macOS runner for 15 minutes and was cancelled (not a test failure); a rerun passed each time. The census test is flaky under load (once "no explainer of yours is named…"). Callouts and Bubble don't see each other's labels (the lint warns).
 

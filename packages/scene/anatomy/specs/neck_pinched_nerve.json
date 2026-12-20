@@ -1,0 +1,246 @@
+{
+  "title": "A pinched nerve in the neck: a herniated disk between C5 and C6 against the right C6's root, cut across, from above",
+  "view": "top",
+  "width": 1200,
+  "regions": ["neck", "back"],
+  "systems": ["nervous", "skeletal"],
+  "clip": {
+    "parts": ["disk_c5_c6", "spinal_canal"],
+    "margin": 14
+  },
+  "cut": {
+    "parts": ["herniation", "spinal_cord", "disk_c5_c6", "c6"],
+    "at": 0,
+    "plane": 1398.7699269045802
+  },
+  "parts": [
+    {
+      "key": "herniation",
+      "name": "Herniation, the soft center pushed out through the ring",
+      "system": "disk_center",
+      "fma": ["FMA16066"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Radiculopathy",
+          "https://en.wikipedia.org/wiki/Cervical_spinal_nerve_6",
+          "https://www.merckmanuals.com/professional/musculoskeletal-and-connective-tissue-disorders/neck-and-back-pain/cervical-disc-herniation",
+          "https://case.edu/med/neurology/NR/Herniated%20c56%20disk.htm"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "from the disk's soft center, toward the root",
+                "at": [-6.8, -80.9, 1398.8]
+              },
+              {
+                "is": "through the ring, at its back corner",
+                "at": [-8.5, -77.3, 1398.8]
+              },
+              {
+                "is": "against the root that leaves there",
+                "at": [-9.7, -74.9, 1398.8]
+              }
+            ],
+            "width": 3,
+            "end": 4
+          }
+        ]
+      }
+    },
+    {
+      "key": "spinal_cord",
+      "name": "Spinal cord",
+      "system": "nerve",
+      "fma": ["FMA7647"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Conus_medullaris",
+          "https://teachmeanatomy.info/neuro/structures/spinal-cord/",
+          "https://en.wikipedia.org/wiki/Spinal_cord"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "down the canal of the fourth cervical vertebra",
+                "at": [-0.7, -67.1, 1421.1]
+              },
+              {
+                "is": "down the canal of the fifth cervical vertebra",
+                "at": [-0.7, -69.2, 1408.3]
+              },
+              {
+                "is": "down the canal of the sixth cervical vertebra",
+                "at": [-0.7, -70.2, 1395.5]
+              },
+              {
+                "is": "down the canal of the seventh cervical vertebra",
+                "at": [-0.7, -67, 1381]
+              }
+            ],
+            "width": 13,
+            "end": 13
+          }
+        ]
+      }
+    },
+    {
+      "key": "right_c6_root",
+      "name": "Right C6 nerve root",
+      "system": "nerve",
+      "fma": ["FMA6458"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Brachial_plexus",
+          "https://teachmeanatomy.info/upper-limb/nerves/brachial-plexus/",
+          "https://en.wikipedia.org/wiki/Radiculopathy",
+          "https://en.wikipedia.org/wiki/Cervical_spinal_nerve_6",
+          "https://www.merckmanuals.com/professional/musculoskeletal-and-connective-tissue-disorders/neck-and-back-pain/cervical-disc-herniation",
+          "https://case.edu/med/neurology/NR/Herniated%20c56%20disk.htm"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "off the cord, the C6 root",
+                "at": [-5.9, -69.6, 1402.8]
+              },
+              {
+                "is": "in the canal, the C6 root",
+                "at": [-13.3, -73.8, 1405.2]
+              },
+              {
+                "is": "out between the fifth cervical vertebra and the sixth cervical vertebra",
+                "at": [-20.7, -75.1, 1404.8],
+                "lies": {
+                  "below": ["fifth cervical vertebra"]
+                }
+              }
+            ],
+            "width": 4
+          },
+          {
+            "through": [
+              {
+                "is": "out between the fifth cervical vertebra and the sixth cervical vertebra",
+                "at": [-20.7, -75.1, 1404.8],
+                "lies": {
+                  "below": ["fifth cervical vertebra"]
+                }
+              },
+              {
+                "is": "between the scalenus anterior and the scalenus medius",
+                "at": [-36.1, -86.5, 1386.3],
+                "lies": {
+                  "behind": ["right scalenus anterior"]
+                }
+              },
+              {
+                "is": "the upper trunk, over the first rib, clear of the scalenes",
+                "at": [-56.7, -86.1, 1361.9],
+                "lies": {
+                  "above": ["right first rib"]
+                }
+              }
+            ],
+            "width": 4
+          }
+        ]
+      }
+    },
+    {
+      "key": "left_c6_root",
+      "name": "Left C6 nerve root",
+      "system": "nerve",
+      "fma": ["FMA6458"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Brachial_plexus",
+          "https://teachmeanatomy.info/upper-limb/nerves/brachial-plexus/",
+          "https://en.wikipedia.org/wiki/Radiculopathy",
+          "https://en.wikipedia.org/wiki/Cervical_spinal_nerve_6",
+          "https://www.merckmanuals.com/professional/musculoskeletal-and-connective-tissue-disorders/neck-and-back-pain/cervical-disc-herniation",
+          "https://case.edu/med/neurology/NR/Herniated%20c56%20disk.htm"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "off the cord, the C6 root",
+                "at": [4.6, -69.6, 1402.8]
+              },
+              {
+                "is": "in the canal, the C6 root",
+                "at": [12, -73.8, 1405.2]
+              },
+              {
+                "is": "out between the fifth cervical vertebra and the sixth cervical vertebra",
+                "at": [19.4, -75.1, 1404.8]
+              }
+            ],
+            "width": 4
+          },
+          {
+            "through": [
+              {
+                "is": "out between the fifth cervical vertebra and the sixth cervical vertebra",
+                "at": [19.4, -75.1, 1404.8]
+              },
+              {
+                "is": "between the scalenus anterior and the scalenus medius",
+                "at": [34.8, -86.5, 1386.3]
+              },
+              {
+                "is": "the upper trunk, over the first rib, clear of the scalenes",
+                "at": [55.4, -86.1, 1361.9]
+              }
+            ],
+            "width": 4
+          }
+        ]
+      }
+    },
+    {
+      "key": "nucleus_pulposus",
+      "name": "Soft center of the disk (nucleus pulposus)",
+      "system": "disk_center",
+      "fma": ["FMA16066"],
+      "inside": {
+        "of": "disk_c5_c6",
+        "share": 0.46,
+        "after": [
+          "https://www.statpearls.com/articlelibrary/viewarticle/24453",
+          "https://www.orthobullets.com/spine/2035/lumbar-disc-herniation"
+        ]
+      }
+    },
+    {
+      "key": "disk_c5_c6",
+      "name": "Disk between C5 and C6",
+      "system": "cartilage",
+      "elements": ["FJ3219"],
+      "fma": ["FMA13898"]
+    },
+    {
+      "key": "c6",
+      "name": "Sixth cervical vertebra (C6)",
+      "system": "bone",
+      "elements": ["FJ3170"],
+      "fma": ["FMA12524"]
+    },
+    {
+      "key": "spinal_canal",
+      "name": "Spinal canal (a space, where the cord and nerves run)",
+      "system": "space",
+      "fma": ["FMA83804"],
+      "ringed": "c6"
+    }
+  ],
+  "lacks": [
+    "the sac round the cord and the roots (the dura), and each root's own two parts, one for feeling and one for moving",
+    "the ligaments and joint capsules, and the artery that runs up through the vertebra's side holes",
+    "a bone spur, which can pinch a root there too",
+    "the root's swelling, and how far it is pushed aside"
+  ]
+}

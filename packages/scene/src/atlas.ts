@@ -201,6 +201,8 @@ export const SYSTEMS: Readonly<Record<string, string>> = {
   // that makes the fluid.
   gray_matter: "#c9a7a3",
   csf: "#9fc9e3",
+  // A joint's fluid, as the brain's is drawn.
+  joint_fluid: "#9fc9e3",
   choroid_plexus: "#c4626a",
   // The deep structures, each its own color, as textbooks draw them.
   caudate: PALETTE["blue-light"]!,

@@ -20,8 +20,8 @@
 import type { FigureSpec, PartSpec } from "../anatomy.ts";
 import type { Side } from "../bodyparts3d.ts";
 import { fmaByLabel } from "../bodyparts3d.ts";
-import type { Course, CourseRun, Landmark } from "../course.ts";
-import { joined, mirrored } from "../course.ts";
+import type { Course, CourseRun, Landmark, V } from "../course.ts";
+import { curveOf, joined, mirrored } from "../course.ts";
 import { canalOf } from "../skeleton.ts";
 import type { Context, Figure, System } from "./common.ts";
 import { MIDLINE, partOf, structuresUnder } from "./common.ts";
@@ -83,6 +83,74 @@ function herniation(body: Body, root: PartSpec): PartSpec {
           ],
           width: 6,
           end: 7.5,
+        },
+      ],
+    },
+  };
+}
+
+/** The disk a nerve is pinched by in the neck most: between C5 and C6. */
+const NECK_DISK = "intervertebral disk of fifth cervical vertebra";
+const NECK_AFTER = [
+  "https://en.wikipedia.org/wiki/Radiculopathy",
+  "https://en.wikipedia.org/wiki/Cervical_spinal_nerve_6",
+  "https://www.merckmanuals.com/professional/musculoskeletal-and-connective-tissue-disorders/neck-and-back-pain/cervical-disc-herniation",
+  "https://case.edu/med/neurology/NR/Herniated%20c56%20disk.htm",
+];
+
+/**
+ * How wide the cord is in the neck (mm), the same along the short
+ * stretch drawn; drawn round, though it is a flattened oval.
+ */
+const NECK_CORD = 13;
+const CORD_AFTER = "https://en.wikipedia.org/wiki/Spinal_cord";
+
+/** How high the back of the neck's disk is: the middle of its stretch by the canal. */
+function neckLevel(body: Body): number {
+  const { hi } = body.solid(NECK_DISK);
+  const back = body.section(NECK_DISK, "y", hi[1] - 2).flat();
+  const all = back.map((p) => p[2]);
+  return (Math.min(...all) + Math.max(...all)) / 2;
+}
+
+/**
+ * The same in the neck, where a root leaves straight out to the side at
+ * the disk's own height: the soft center comes out at the disk's back
+ * corner, where it lies nearest the root, and as far as the root.
+ */
+function neckHerniation(body: Body, root: PartSpec): PartSpec {
+  const z = neckLevel(body);
+  const disk = body.section(NECK_DISK, "z", z).flat();
+  const line = curveOf(joined([root.course!])[0]![0]!);
+  const away = (a: V, b: V) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const [edge, at] = line
+    .flatMap((q) => disk.map((d) => [d, q] as const))
+    .reduce((m, c) => (away(...c) < away(...m) ? c : m));
+  const gap = away(edge, at);
+  const to = (by: number): V => {
+    const k = by / gap;
+    return [
+      edge[0] + (at[0] - edge[0]) * k,
+      edge[1] + (at[1] - edge[1]) * k,
+      z,
+    ];
+  };
+  return {
+    key: "herniation",
+    name: "Herniation, the soft center pushed out through the ring",
+    system: "disk_center",
+    fma: ["FMA16066"],
+    course: {
+      after: NECK_AFTER,
+      runs: [
+        {
+          through: [
+            mark(body, "from the disk's soft center, toward the root", to(-5)),
+            mark(body, "through the ring, at its back corner", to(-1)),
+            mark(body, "against the root that leaves there", to(gap - 2.5)),
+          ],
+          width: 3,
+          end: 4,
         },
       ],
     },
@@ -591,6 +659,43 @@ async function figuresOf(ctx: Context): Promise<Figure[]> {
       ],
     };
   };
+  // The neck's, between C5 and C6, with the cord and the two C6 nerves.
+  const neck = new Body(ctx, "right");
+  const c6 = nerve("c6_root");
+  const c6Course: Course = {
+    after: [...c6.course!.after, ...NECK_AFTER],
+    runs: [nerve.laid["brachial_roots"]!.runs[1]!, c6.course!.runs[0]!],
+  };
+  const c6Nerves = (["right", "left"] as const).map((side): PartSpec => ({
+    ...c6,
+    key: `${side}_c6_root`,
+    name: `${side === "right" ? "Right" : "Left"} C6 nerve root`,
+    course: side === "right" ? c6Course : mirrored(c6Course, MIDLINE),
+  }));
+  // The cord only where the vertebra is: below, it bends back down the
+  // spine and would show behind it from above.
+  const cord = nerve("spinal_cord");
+  const level = neckLevel(neck);
+  const cordRun = cord.course!.runs[0]!;
+  const near = cordRun.through.filter((l) => Math.abs(l.at[2] - level) < 25);
+  if (near.length < 2) {
+    throw new Error("the cord has no two points laid by the neck's disk");
+  }
+  const neckParts = [
+    neckHerniation(neck, c6Nerves[0]!),
+    {
+      ...cord,
+      course: {
+        after: [...cord.course!.after, CORD_AFTER],
+        runs: [{ ...cordRun, through: near, width: NECK_CORD, end: NECK_CORD }],
+      },
+    },
+    ...c6Nerves,
+    of("disk_c5_c6", "Disk between C5 and C6", "cartilage", [NECK_DISK]),
+    of("c6", "Sixth cervical vertebra (C6)", "bone", [
+      "sixth cervical vertebra",
+    ]),
+  ];
   const arm = [
     of("humerus", "Humerus (upper arm bone)", "bone", ["right humerus"]),
     of("ulna", "Ulna (forearm bone, little-finger side)", "bone", [
@@ -1041,6 +1146,44 @@ async function figuresOf(ctx: Context): Promise<Figure[]> {
       lacks: [
         "the sac round the roots (the dura)",
         "the ligaments and joint capsules",
+        "the root's swelling, and how far it is pushed aside",
+      ],
+    },
+    neck_pinched_nerve: {
+      title:
+        "A pinched nerve in the neck: a herniated disk between C5 and C6 against the right C6's root, cut across, from above",
+      view: "top",
+      width: 1200,
+      regions: ["neck", "back"],
+      systems: ["nervous", "skeletal"],
+      // Close round the disk and the canal, where the soft center meets
+      // the root: the vertebra's sides and the roots run on past it.
+      clip: { parts: ["disk_c5_c6", "spinal_canal"], margin: 14 },
+      // The roots whole, from the cord out through the gap between the
+      // vertebrae, as they run over the disk's back corner.
+      cut: {
+        parts: neckParts
+          .map((p) => p.key)
+          .filter((k) => !k.endsWith("_c6_root")),
+        at: 0,
+        plane: level,
+      },
+      parts: [
+        ...neckParts.slice(0, 4),
+        {
+          key: "nucleus_pulposus",
+          name: "Soft center of the disk (nucleus pulposus)",
+          system: "disk_center",
+          fma: ["FMA16066"],
+          inside: { of: "disk_c5_c6", share: CENTER, after: HERNIATION },
+        },
+        ...neckParts.slice(4),
+        canalOf("c6", "cervical"),
+      ],
+      lacks: [
+        "the sac round the cord and the roots (the dura), and each root's own two parts, one for feeling and one for moving",
+        "the ligaments and joint capsules, and the artery that runs up through the vertebra's side holes",
+        "a bone spur, which can pinch a root there too",
         "the root's swelling, and how far it is pushed aside",
       ],
     },

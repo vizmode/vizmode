@@ -256,6 +256,12 @@ export interface PartSpec {
     readonly of: readonly string[];
     readonly by: number;
     readonly after: readonly string[];
+    /**
+     * Parts it is drawn over too, round the whole of `of` as drawn behind
+     * them: a joint's capsule, round the fluid it holds, seen where it
+     * fastens across the bones, which show within it.
+     */
+    readonly over?: readonly string[];
   };
   /**
    * A sheet from one edge to another, as a joint's capsule runs from the
@@ -264,7 +270,9 @@ export interface PartSpec {
    * or over them.
    */
   readonly sleeve?: {
-    readonly rings: readonly (readonly (readonly [number, number, number])[])[];
+    readonly rings: Sided<
+      readonly (readonly (readonly [number, number, number])[])[]
+    >;
     readonly after: readonly string[];
   };
   /**
@@ -1766,6 +1774,14 @@ export function sideOf(spec: FigureSpec, side: "right" | "left"): FigureSpec {
       ...p,
       ...(p.nodes === undefined ? {} : { nodes: onSide(p.nodes, side) }),
       ...(p.band === undefined ? {} : { band: onSide(p.band, side) }),
+      ...(p.sleeve === undefined
+        ? {}
+        : {
+            sleeve: {
+              ...p.sleeve,
+              rings: onSide(p.sleeve.rings, side),
+            },
+          }),
       ...(p.above === undefined ? {} : { above: onSide(p.above, side) }),
       ...(p.shift === undefined ? {} : { shift: onSide(p.shift, side) }),
       ...(p.lines?.nodes === undefined
@@ -1865,6 +1881,7 @@ export async function drawFigure(
       if (
         bySide(p.nodes) ||
         bySide(p.band) ||
+        bySide(p.sleeve?.rings) ||
         bySide(p.lines?.nodes) ||
         bySide(p.above) ||
         bySide(p.shift)
@@ -2111,7 +2128,7 @@ export function partsOf(
     if (p.sleeve !== undefined) {
       return {
         spec: p,
-        meshes: [sleeveOf(p.sleeve.rings)],
+        meshes: [sleeveOf(onSide(p.sleeve.rings, "right"))],
         fma: [...((p.fma ?? []) as string[])],
       };
     }
@@ -2744,6 +2761,7 @@ function drawSide(
   parts.forEach(({ spec: { key, ringed, inside, round } }, id) => {
     let found: readonly number[];
     let on = -1;
+    let over = new Set<number>();
     if (ringed !== undefined) {
       idOf(key, ringed);
       found = gapIn(whole.get(ringed)!, W, H);
@@ -2752,7 +2770,18 @@ function drawSide(
       found = coreOf(whole.get(inside.of)!, W, H, inside.share);
     } else if (round !== undefined) {
       const ids = new Set(round.of.map((k) => idOf(key, k)));
-      const mask = Uint8Array.from(label, (l) => (ids.has(l) ? 1 : 0));
+      over = new Set((round.over ?? []).map((k) => idOf(key, k)));
+      if (
+        over.size > 0 &&
+        round.of.some((k) => parts[idOf(key, k)]!.spec.behind !== true)
+      ) {
+        throw new Error(
+          `${name}: ${key}: a rim drawn over parts goes round parts drawn behind them`,
+        );
+      }
+      const mask = Uint8Array.from(label, (l, k) =>
+        ids.has(l) || (over.size > 0 && ids.has(backLabel[k]!)) ? 1 : 0,
+      );
       found = rimOf(mask, W, H, round.by / unit);
     } else {
       return;
@@ -2761,7 +2790,7 @@ function drawSide(
       throw new Error(`${name}: ${key}: what bounds it leaves it no room`);
     }
     for (const k of found) {
-      if (label[k] === on) {
+      if (label[k] === on || over.has(label[k]!)) {
         label[k] = id;
         depth[k] = 0;
         face[k] = 0;

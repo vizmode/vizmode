@@ -382,8 +382,19 @@ function sunk(p: V, a: V, by: number): V {
   ];
 }
 
+/**
+ * How far the quadriceps tendon's middle stands off what lies behind it
+ * (mm), judged: its half thickness, the capsule's wall and a little room.
+ */
+const TENDON_OFF = 6;
+
+/** A point of the femur's front (`frontAt`), stood `by` mm off the bone, if more than it is. */
+function over(p: V, by: number): V {
+  return [p[0], Math.min(p[1], p[1] + 8 - by), p[2]];
+}
+
 /** Where each band runs on a side's knee, and the cut planes, by rule. */
-export function ligaments(data: string, side: Side, seat: V) {
+export function ligaments(data: string, side: Side, seat: V, pouch?: Pouch) {
   const k = kneeOf(data, side);
   const femur = k.mesh("femur");
   const tibia = k.mesh("tibia");
@@ -538,7 +549,29 @@ export function ligaments(data: string, side: Side, seat: V) {
     },
     quadriceps_tendon: {
       ends: [["patella"], []],
-      path: [sunk(base, quadMid, 3), quadMid, quadTop],
+      // Over the pouch above the kneecap, where one is drawn, which a
+      // pouch full of fluid pushes forward.
+      path: [
+        sunk(base, quadMid, 3),
+        ...(pouch === undefined
+          ? []
+          : Array.from({ length: 8 }, (_, i) => base[2] + 8 + i * 8)
+              .filter(
+                (z) => z < quadMid[2] - 4 && depthOf(pouch, z) + TENDON_OFF > 8,
+              )
+              .map((z) => {
+                // Across, on the line it runs on without the pouch, so it
+                // doesn't turn its broad side to the view.
+                const [, y] = over(frontAt(z), depthOf(pouch, z) + TENDON_OFF);
+                const s = (z - base[2]) / (quadMid[2] - base[2]);
+                return [base[0] + (quadMid[0] - base[0]) * s, y, z] as V;
+              })),
+        over(
+          quadMid,
+          pouch === undefined ? 0 : depthOf(pouch, quadMid[2]) + TENDON_OFF,
+        ),
+        quadTop,
+      ],
       width: 30,
       thickness: 6,
       across: X,
@@ -558,6 +591,249 @@ export function ligaments(data: string, side: Side, seat: V) {
     /** The tibia's top, z. */
     top: Math.round(top * 10) / 10,
   };
+}
+
+// ----- The capsule, healthy and full of fluid -------------------------------------------
+
+const CAPSULE_AFTER = [
+  "https://www.mdpi.com/2075-4418/11/11/1965",
+  "https://en.wikipedia.org/wiki/Suprapatellar_bursa",
+  "https://en.wikipedia.org/wiki/Patellar_tap",
+];
+
+/**
+ * Where the capsule folds back onto the bones, as measured in twenty knees
+ * filled with fluid (Zibis and others, 2021, cadavers): how far above the
+ * thigh bone's lower end and below the shin bone's top (mm), at the front,
+ * the middle and the back of each side of the knee. Full, the capsule
+ * reaches these; the pouch at the front, highest, is the bursa above the
+ * kneecap, open to the joint in most people.
+ */
+const FASTENS = {
+  femur: { outer: [64.7, 29.2, 20.7], inner: [52.1, 16.2, 20.8] },
+  tibia: { outer: [14.5, 9.1, 9.6], inner: [9.2, 9.4, 9.8] },
+} as const;
+
+/**
+ * How far the capsule stands off what it lies on (mm), judged: hardly, or,
+ * full of fluid, most in the pouch above the kneecap, where the fluid
+ * gathers; the recesses behind are much smaller, and the side ligaments
+ * hold it in, so there it stands off little. The fluid lifts the kneecap off its
+ * groove, which the patellar tap feels for; by how much is judged too.
+ * A large effusion fills the pouch more than 5 cm above the kneecap's
+ * upper pole (the same study's measure of one), and reaches more than
+ * 1 cm behind it: `above` (mm), past the capsule's edge where that is
+ * lower.
+ */
+const HEALTHY = { pouch: 1, beside: 1, behind: 1, lift: 0, above: 0 };
+const SWOLLEN = { pouch: 16, beside: 3, behind: 3, lift: 7, above: 50 };
+
+/** How thick the capsule's wall is drawn (mm), judged. */
+const CAPSULE_WALL = 1.5;
+
+/**
+ * The pouch above the kneecap: the heights it rises between (mm, the
+ * source's z), and how far it stands off the thigh bone at most.
+ */
+interface Pouch {
+  readonly from: number;
+  readonly to: number;
+  readonly by: number;
+}
+
+/** How far the pouch stands off the bone at a height: most halfway up it. */
+function depthOf(pouch: Pouch, z: number): number {
+  const s = (z - pouch.from) / (pouch.to - pouch.from);
+  return s <= 0 || s >= 1 ? 0 : pouch.by * Math.sqrt(Math.sin(Math.PI * s));
+}
+
+/**
+ * Where the pouch rises, from behind the kneecap's middle, where it opens
+ * from the joint, to the capsule's edge at the front (FASTENS), or as far
+ * past the kneecap as its fluid fills it: the source's z. And the
+ * kneecap's lower tip, below which no fluid lifts it.
+ */
+function pouchSpan(
+  data: string,
+  side: Side,
+  full: typeof HEALTHY,
+): { tip: number; from: number; to: number } {
+  const k = kneeOf(data, side);
+  const low = Math.min(
+    ...[
+      ...points(k.mesh("femur")),
+      ...points(k.mesh("articular_cartilage_of_knee")),
+    ].map((p) => p[2]),
+  );
+  const pz = points(k.mesh("patella")).map((p) => p[2]);
+  const { inner, outer } = FASTENS.femur;
+  return {
+    tip: Math.min(...pz),
+    from: (Math.min(...pz) + Math.max(...pz)) / 2,
+    to: Math.max(
+      low + inner[0] + (outer[0] - inner[0]) * 0.5,
+      Math.max(...pz) + full.above,
+    ),
+  };
+}
+
+/** The pouch at the front, for the tendon over it. */
+function pouchOf(data: string, side: Side, full: typeof HEALTHY): Pouch {
+  return { ...pouchSpan(data, side, full), by: full.pouch + 0.4 };
+}
+
+const ROUND = 72;
+const DOWN = 28;
+
+/** The smallest convex outline round some points, seen from above. */
+function hullOf(ps: readonly V[]): (readonly [number, number])[] {
+  const sorted = ps
+    .map((p) => [p[0], p[1]] as const)
+    .toSorted((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const half = (from: typeof sorted) => {
+    const out: (readonly [number, number])[] = [];
+    for (const c of from) {
+      while (out.length > 1) {
+        const [a, b] = [out.at(-2)!, out.at(-1)!];
+        if ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0) {
+          break;
+        }
+        out.pop();
+      }
+      out.push(c);
+    }
+    return out.slice(0, -1);
+  };
+  return [...half(sorted), ...half(sorted.toReversed())];
+}
+
+/**
+ * A side's capsule: a sheet drawn tight round the bones' ends and the
+ * menisci from its edge on the thigh bone to its edge on the shin bone,
+ * and stood off them by what is in it. Behind the kneecap, which fills
+ * the gap in its front, it runs as far forward as beside it.
+ */
+function capsuleOf(data: string, side: Side, full: typeof HEALTHY): V[][] {
+  const k = kneeOf(data, side);
+  const femur = [
+    ...points(k.mesh("femur")),
+    ...points(k.mesh("articular_cartilage_of_knee")),
+  ];
+  const tibia = points(k.mesh("tibia"));
+  const all = [...femur, ...tibia, ...points(k.mesh("meniscus"))];
+  const low = Math.min(...femur.map((p) => p[2]));
+  const top = mean(points(k.mesh("meniscus")))[2] - 3;
+  const span = pouchSpan(data, side, full);
+  const ease = (t: number) => {
+    const c = Math.min(1, Math.max(0, t));
+    return c * c * (3 - 2 * c);
+  };
+  // The bones' outline at each height, every 2 mm, its middle smoothed.
+  const STEP = 2;
+  const lowest = top - 24;
+  const slices = Array.from({ length: 90 }, (_, i) => {
+    const z = lowest + i * STEP;
+    const hull = hullOf(all.filter((p) => Math.abs(p[2] - z) < 4));
+    const n = hull.length;
+    return {
+      hull,
+      at: [
+        hull.reduce((s, p) => s + p[0], 0) / n,
+        hull.reduce((s, p) => s + p[1], 0) / n,
+      ] as const,
+    };
+  });
+  const middles = slices.map((_, i) => {
+    const around = slices.slice(Math.max(0, i - 5), i + 6);
+    return [0, 1].map(
+      (a) => around.reduce((s, q) => s + q.at[a]!, 0) / around.length,
+    ) as [number, number];
+  });
+  const way = (a: number): [number, number] => [
+    Math.sin(a) * k.out,
+    -Math.cos(a),
+  ];
+  const reach = (i: number, a: number): number => {
+    const { hull } = slices[i]!;
+    const [cx, cy] = middles[i]!;
+    const [dx, dy] = way(a);
+    let far = 0;
+    for (const [j, p] of hull.entries()) {
+      const q = hull[(j + 1) % hull.length]!;
+      const sp = (p[0] - cx) * dy - (p[1] - cy) * dx;
+      const sq = (q[0] - cx) * dy - (q[1] - cy) * dx;
+      if (sp > 0 !== sq > 0) {
+        const t = sp / (sp - sq);
+        const x = p[0] + (q[0] - p[0]) * t - cx;
+        const y = p[1] + (q[1] - p[1]) * t - cy;
+        far = Math.max(far, x * dx + y * dy);
+      }
+    }
+    return far;
+  };
+  const columns = Array.from({ length: ROUND }, (_, c) => {
+    const a = (2 * Math.PI * c) / ROUND; // 0 is straight ahead, then outward.
+    const outward = ease((Math.sin(a) + 0.5) / 1);
+    const ahead = Math.cos(a);
+    const level = (of: {
+      outer: readonly number[];
+      inner: readonly number[];
+    }) => {
+      const on = (v: readonly number[]) => {
+        // The front's and back's planes lie halfway from the middle's.
+        const at = Math.min(1, Math.abs(ahead) / 0.5);
+        return v[1]! + ((ahead > 0 ? v[0]! : v[2]!) - v[1]!) * ease(at);
+      };
+      return on(of.inner) + (on(of.outer) - on(of.inner)) * outward;
+    };
+    const pouch = ease((ahead - 0.55) / 0.4);
+    const edge = low + level(FASTENS.femur);
+    // The pouch rises past the capsule's edge as it fills.
+    const hi = edge + Math.max(0, span.to - edge) * pouch;
+    const lo = top - level(FASTENS.tibia);
+    // Off the bones by as much as beside or behind them, and, at the
+    // front, by the pouch's depth between the kneecap and its edge.
+    const off =
+      ahead > 0
+        ? full.beside
+        : full.beside + (full.behind - full.beside) * ease(-ahead / 0.6);
+    const under = full.lift === 0 ? 0 : full.lift + HEALTHY.beside;
+    const rise = (z: number) => {
+      const s = (z - span.from) / (hi - span.from);
+      return s <= 0 || s >= 1 ? 0 : Math.sqrt(Math.sin(Math.PI * s));
+    };
+    return Array.from({ length: DOWN + 1 }, (__, d): V => {
+      const t = d / DOWN;
+      const z = hi + (lo - hi) * t;
+      const f = Math.min(88, Math.max(0, (z - lowest) / STEP));
+      const i = Math.floor(f);
+      const u = f - i;
+      const bulge =
+        Math.max(
+          off * Math.sqrt(Math.sin(Math.PI * t)),
+          full.pouch * pouch * rise(z),
+          // Behind the kneecap, as far forward as the fluid lifts it.
+          under *
+            pouch *
+            ease((z - span.tip) / 12) *
+            ease((span.from + 12 - z) / 6),
+        ) + 0.4;
+      const out =
+        reach(i, a) * (1 - u) +
+        reach(i + 1, a) * u +
+        (t % 1 === 0 ? 0.4 : bulge);
+      const [m, n] = [middles[i]!, middles[i + 1]!];
+      const [dx, dy] = way(a);
+      return [
+        m[0] * (1 - u) + n[0] * u + dx * out,
+        m[1] * (1 - u) + n[1] * u + dy * out,
+        z,
+      ];
+    });
+  });
+  return Array.from({ length: DOWN + 1 }, (_, d) =>
+    columns.map((c) => c[d]!.map((x) => Math.round(x * 10) / 10) as V),
+  );
 }
 
 // ----- The figures -------------------------------------------------------------------
@@ -592,12 +868,32 @@ const SOFT: readonly (readonly [string, string, string])[] = [
   ["quadriceps_tendon", "Quadriceps tendon", "tendon"],
 ];
 
+/** What the capsule leaves in sight, outside it. */
+const SHOWN = [
+  "femur",
+  "patella",
+  "tibia",
+  "fibula",
+  "lateral_collateral_ligament",
+  "patellar_tendon",
+  "quadriceps_tendon",
+];
+
+const capsuleLabel = (side: "Right" | "Left") =>
+  `Articular capsule of ${side.toLowerCase()} knee joint`;
+
 const BY_SIDE = <T>(f: (side: Side) => T): { right: T; left: T } => ({
   right: f("right"),
   left: f("left"),
 });
 
-async function parts(ctx: Context, omit: readonly string[] = []) {
+/** The knee's parts; `lift` is how far the kneecap floats off its groove (mm). */
+async function parts(
+  ctx: Context,
+  omit: readonly string[] = [],
+  lift = 0,
+  full?: typeof HEALTHY,
+) {
   const labels = SOFT.flatMap(([key]) =>
     key in LABELS ? [labelOf(key, "right"), labelOf(key, "left")] : [],
   );
@@ -610,8 +906,18 @@ async function parts(ctx: Context, omit: readonly string[] = []) {
       }
       return [id];
     });
-  const seat = BY_SIDE((side) => seatOf(ctx.data, side));
-  const run = BY_SIDE((side) => ligaments(ctx.data, side, seat[side]));
+  const seat = BY_SIDE((side): V => {
+    const [x, y, z] = seatOf(ctx.data, side);
+    return [x, y - lift, z];
+  });
+  const run = BY_SIDE((side) =>
+    ligaments(
+      ctx.data,
+      side,
+      seat[side],
+      full === undefined ? undefined : pouchOf(ctx.data, side, full),
+    ),
+  );
   const out: PartSpec[] = [
     ...BONES.map(([key, name]): PartSpec => ({
       key,
@@ -795,7 +1101,98 @@ export const SYSTEM: System = {
           ].includes(p.key),
       ),
     };
+    // The capsule over the joint, healthy and full of fluid, in
+    // knee_joint_side's frame but with the pouch's height above.
+    const capsuleId = await fmaByLabel(
+      ctx.data,
+      (["Right", "Left"] as const).map((s) => capsuleLabel(s)),
+    );
+    const fluidLabel = (s: Side) => `Synovial fluid of ${s} knee joint`;
+    const fluidId = await fmaByLabel(ctx.data, [
+      fluidLabel("right"),
+      fluidLabel("left"),
+    ]);
+    const capsuled = async (
+      full: typeof HEALTHY,
+      name: string,
+      fluid: string,
+      title: string,
+      lacks: readonly string[],
+    ): Promise<FigureSpec> => {
+      const made = await parts(ctx, [], full.lift, full);
+      return {
+        ...base,
+        title,
+        view: "lateral",
+        clip: {
+          // Framed by what the fluid doesn't move, so both share a frame:
+          // the side ligament, with room above for the pouch and in front
+          // for the kneecap, lifted.
+          parts: ["lateral_collateral_ligament"],
+          margin: 40,
+          room: { top: 50, front: 40 },
+        },
+        parts: [
+          ...made.parts.filter((p) => SHOWN.includes(p.key)),
+          // The fluid the capsule holds, seen where nothing lies over it;
+          // the capsule its thin wall round it, drawn over the bones it
+          // fastens on, which show within it.
+          {
+            key: "joint_fluid",
+            name: fluid,
+            system: "joint_fluid",
+            behind: true,
+            fma: BY_SIDE((s) => [fluidId.get(fluidLabel(s))!]),
+            sleeve: {
+              after: CAPSULE_AFTER,
+              rings: BY_SIDE((s) => capsuleOf(ctx.data, s, full)),
+            },
+          },
+          {
+            key: "joint_capsule",
+            name,
+            system: "ligament",
+            fma: BY_SIDE((s) => [
+              capsuleId.get(capsuleLabel(s === "right" ? "Right" : "Left"))!,
+            ]),
+            round: {
+              of: ["joint_fluid"],
+              by: CAPSULE_WALL,
+              over: ["femur", "tibia"],
+              after: CAPSULE_AFTER,
+            },
+          },
+        ],
+        lacks,
+      };
+    };
     return [
+      {
+        name: "knee_capsule",
+        spec: await capsuled(
+          HEALTHY,
+          "Joint capsule, the sleeve that holds the joint's fluid",
+          "Fluid in the joint (synovial fluid), a thin film",
+          "The knee joint's capsule, from the outer side: the sleeve round the joint, and its pouch above the kneecap",
+          [
+            "the cartilage, menisci and cruciate ligaments, which are inside it (knee_joint_side draws them)",
+            "the muscles, the skin, and the knee's other fluid sacs (bursae)",
+          ],
+        ),
+      },
+      {
+        name: "knee_effusion",
+        spec: await capsuled(
+          SWOLLEN,
+          "Joint capsule, stretched by the fluid",
+          "Fluid filling the joint and the pouch above the kneecap",
+          "Water on the knee: the joint's capsule swollen with fluid, from the outer side",
+          [
+            "the cartilage, menisci and cruciate ligaments, which are inside it (knee_joint_side draws them)",
+            "the muscles, the skin, and the knee's other fluid sacs (bursae), which can swell on their own",
+          ],
+        ),
+      },
       { name: "knee_joint", spec: front },
       { name: "knee_joint_side", spec: side },
       { name: "knee_menisci", spec: menisci },
