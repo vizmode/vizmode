@@ -516,6 +516,13 @@ export const MOTION_WORDS: Readonly<
     ["treat", "treat treats treated treatment"],
     ["treat", "recover recovers regrow regrows"],
   ],
+  Inheritance: [
+    ["cross", "inherit inherits inherited"],
+    ["cross", "segregate segregates segregation"],
+    ["cross", "chance chances odds"],
+    ["cross", "sex-linked x-linked"],
+    ["cross", "nondisjunction"],
+  ],
   Immunotherapy: [
     ["free", "evade evades hide hides"],
     ["free", "unblock unblocks"],
@@ -785,6 +792,7 @@ export const SPECIES_MOTIONS: Readonly<
   immunotherapy: ["Immunotherapy", 0, 1],
   indian_peafowl: ["Avian", 0, 1, 2, 4, 5, 6],
   influenza_a_virus: ["Virus", 0, 2],
+  inheritance: ["Inheritance", 0, 1, 2, 3, 4],
   insulin_uptake: ["InsulinUptake", 0, 1],
   jaguar: ["Quadruped", 0, 1, 3, 6, 7, 8],
   japanese_sea_cucumber: ["Echinoderm", 0, 2, 3, 4],

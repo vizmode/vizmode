@@ -459,8 +459,7 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "membranes",
     when: "a cell's membrane up close, its two layers of lipids and the proteins in them, and what crosses: oxygen by diffusion, water by osmosis, ions through a channel, glucose on a carrier, and the sodium-potassium pump spending ATP; how oxygen gets from the air into the blood in a lung's alveolus, carbon dioxide out, and why blood turns red; an enzyme and its substrate, the fit, the cut, and what heat and an inhibitor do",
-    holds:
-      "what crosses a cell's membrane, oxygen into the blood, how an enzyme works",
+    holds: "what crosses a membrane, oxygen into the blood, how enzymes work",
     sections: ["MEMBRANES", "GAS EXCHANGE", "ENZYMES"],
     components: ["Membrane", "GasExchange", "Enzyme"],
   },
@@ -489,10 +488,10 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "genes",
-    when: "DNA as a double helix with its letters and grooves, unwound, copied with a leading and a lagging strand, and a gene read into RNA; a ribosome building a protein from it codon by codon; a mutation and what it changes; PCR, DNA copied over and over in a tube",
-    holds: "DNA copied and read, ribosomes, PCR",
-    sections: ["GENES"],
-    components: ["Dna", "Ribosome", "Pcr"],
+    when: "DNA as a double helix with its letters and grooves, unwound, copied with a leading and a lagging strand, and a gene read into RNA; a ribosome building a protein from it codon by codon; a mutation and what it changes; PCR, DNA copied over and over in a tube; how a trait passes from two parents to a child, a Punnett square, dominant and recessive alleles, a carrier, a sex-linked trait such as color blindness, and a pair of chromosomes that doesn't part, as in Down syndrome",
+    holds: "DNA copied and read, ribosomes, PCR, inheritance",
+    sections: ["GENES", "INHERITANCE"],
+    components: ["Dna", "Ribosome", "Pcr", "Inheritance"],
   },
   {
     name: "packing",
@@ -507,7 +506,7 @@ const FIGURE_PARTS: readonly Part[] = [
     name: "responses",
     when: "what the body does about a cut, hard work and a meal: how a cut stops bleeding, platelets, fibrin and the clot, with hemophilia, and a clot in a vessel not cut; how an artery clogs, cholesterol and plaque in its wall, and how that becomes a heart attack or a stroke, with angina, statins and a stent; how a cut heals after it, inflammation, new tissue under the scab, and a scar; why a muscle is sore a day or two after new exercise, and how it grows stronger; how insulin lets sugar into a cell, its receptor and carriers, and what goes wrong in type 1 and type 2 diabetes",
     holds:
-      "what the body does about a cut, exercise and sugar: clotting, healing, muscle growth, insulin, diabetes; clogged arteries, heart attack, stroke",
+      "the body after a cut, exercise and sugar: clotting, healing, muscle growth, insulin, diabetes; clogged arteries, heart attack, stroke",
     sections: [
       "CLOTTING",
       "CLOGGED ARTERIES",
@@ -1658,6 +1657,7 @@ PITFALLS
       "Cancer",
       "Chemotherapy",
       "Immunotherapy",
+      "Inheritance",
       "Epithelium",
       "Membrane",
       "Dna",
@@ -2232,6 +2232,18 @@ Pcr draws how one stretch of DNA is copied over and over in a tube, the polymera
 Say what is missed. A new strand begins at its primer but runs on to the end of the strand it is built on, so the first copies are too long. A pair that is the target alone, both strands, first comes of the third cycle: 2 of the 8, ringed at 9 ("copies"). From there they outrun the rest: after n cycles all but 2n of the 2^n pairs, and 2^30 is over a billion. And the heat that parts DNA ruins most polymerases, so PCR uses one from a bacterium of hot springs, Taq: the same molecules are there all through and work again each cycle. A PCR test asks whether its primers find their place: if what they match isn't there, nothing is copied.
 Scale: the helix is to scale, 2 nanometers across. Nothing that works on it is: each protein covers far more of it, a bubble of 12 to 14 pairs is drawn 12, and an Okazaki fragment is 100 to 200 letters in a person and 1,000 to 2,000 in a bacterium, drawn 9. A ribosome is 25 to 30 nanometers across, so its RNA and transfer RNAs are drawn several times too large in it. "ribosome" has the first 8 codons of 147 and then a stop, put there to show one: say so. DNA is copied at about 100 letters a second in a person, and a bacterium's ribosome joins about 20 amino acids a second. In "pcr" a primer is drawn 5 letters and is 18 to 24, the target 21 and is usually 100 to 10,000; the first new strands run on far past the stretch shown; and a tube holds billions of each thing, with 25 to 40 cycles.
 Parts: "d.backbone" ("d.codingStrand", "d.templateStrand"), "d.basePairs" ("d.adenine", "d.thymine", "d.guanine", "d.cytosine"); unwound "d.hydrogenBonds"; with "grooves" "d.majorGroove", "d.minorGroove"; copying "d.helicase", "d.polymerase", "d.leadingStrand", "d.laggingStrand", "d.okazakiFragments", "d.primers", "d.primase", "d.ligase"; reading "d.gene", "d.rnaPolymerase", "d.messengerRna", "d.uracil". "r.largeSubunit", "r.smallSubunit", "r.sites", "r.messengerRna", "r.codons", "r.startCodon", "r.stopCodon", "r.transferRna", "r.anticodons", "r.aminoAcids" (one not yet joined), "r.protein", "r.releaseFactor"; "p.dna", "p.target", "p.primers" (from 2), "p.newStrands" (from 3), "p.copies" (9), "p.polymerase", "p.basePairs", "p.thermometer". The ends, 5' and 3', are written on both already. Anchors: "d.at" where it is being copied or read, "d.start" and "d.end" of the gene; "r.ribosome", "r.exit", "r.codon".
+
+INHERITANCE
+Inheritance draws how a trait passes from two parents to a child, as a Punnett square that comes out of the cells. Each parent is a cell with one pair of the chromosome that carries the gene, one copy from each of its own parents; the mother's copies are in one color and the father's in the other, as germ_cell's are. "cross" goes through it, at rest on whole numbers: 0 the parents; 1 the pair parted as eggs and sperm are made, one copy to each, the eggs down the left and the sperm across the top; 2 the square, in each box the child that egg and that sperm make, one copy from each; 3 what each child shows; 4 a family, each child one box, drawn by chance.
+  {"add": {"id": "in", "use": "Inheritance", "props": {"asset": "inheritance", "cross": {"$": "c"}}}}
+  {"animate": "c", "from": 0, "to": 1, "at": "parted", "over": "line"}
+"mother" and "father" give each parent's two alleles, ["A", "a"] unless given, written as a square writes them and banded on the copy. An allele that makes a working product is dominant: its band is the product's color, and one copy fills its cell with the product. One that makes nothing working is recessive, banded cream, and shows only where nothing else is made. Those beginning with a capital are dominant unless "dominant" names them. Two dominant alleles both show, as A and B do: "mother": ["A", "O"], "father": ["B", "O"], "dominant": ["A", "B"] is the blood groups, A's product BloodTypes' purple square and B's its teal dot. "dominance": "incomplete" makes each copy give half, so one copy shows half, as a pink snapdragon of red and white.
+A carrier has one recessive allele beside a dominant one and shows nothing: its cell is drawn just as one with two dominant copies, and only the band differs. Point to "carriers" at 3, and say so: that is how two parents who show nothing have a child who does, 1 in 4 each time.
+Say what people get wrong. 1 in 4 is each child's chance, not one child in every four: each child is a new draw, whatever the others were, so two or none of four may have it, as 4 shows ("family" 1 to 6 children, "seed" another family). Dominant means it shows with one copy, not that it is common or strong: Huntington's disease is dominant and rare, and 1 in 25 people of Northern European descent carries the recessive allele for cystic fibrosis. And most traits, height, skin color and eye color among them, come of many genes and of how a person lives, so don't use eye color as the example of one gene: take a blood group, cystic fibrosis or color blindness.
+"on": "X" puts the gene on the X: "father" gives his one allele, ["A"] unless given, his other chromosome a Y, so a son has no second copy and a recessive allele from his mother shows in him ("sons", "daughters"). Red-green color blindness is so: "mother": ["A", "a"], "father": ["A"], and half her sons have it, none of her daughters, and half her daughters carry it. Up to 1 in 12 men have it, and about 1 in 200 women.
+"nondisjunction": "mother" (or "father") draws that parent's pair not parting: one egg gets both copies and one none, so a child has three copies, or one. Set "gene": false to count copies. With chromosome 21, three copies is Down syndrome, trisomy 21; most often the extra copy comes from the egg, and more often as the mother is older. One copy of a chromosome other than the X is almost never born. Germ_cell (figures/cells) draws the parting itself in meiosis; this draws what comes of it. Speak plainly and with respect: a person with Down syndrome, never a sufferer or a "Down's child", and nobody's fault.
+Scale: one pair of 23 is drawn, with one gene of about 20,000; a parent makes millions of eggs or sperm, half with each copy, drawn as one of each.
+Parts: "in.mother", "in.father", "in.nuclei", "in.chromosomes" ("in.maternal", "in.paternal"), "in.alleles" ("in.dominant", "in.recessive"), "in.shown"; from 1 "in.eggs", "in.sperm"; from 2 "in.square", "in.children", "in.genotypes"; at 3 "in.carriers", and on the X "in.sons", "in.daughters"; at 4 "in.family".
 
 PACKING
 Chromatin shows how about 2 meters of DNA fit in a nucleus 6 micrometers across. One count, "pack", zooms out stop by stop, at rest on whole numbers, and each stop is to scale, its width given by the bar under it:

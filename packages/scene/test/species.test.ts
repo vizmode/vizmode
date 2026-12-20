@@ -265,6 +265,7 @@ void suite("species", () => {
             "RhPregnancy",
             "Chemotherapy",
             "Immunotherapy",
+            "Inheritance",
             "Healing",
             "Photosynthesis",
             "Respiration",

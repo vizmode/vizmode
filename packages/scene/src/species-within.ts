@@ -1024,6 +1024,12 @@ export const SPECIES_WITHIN: Readonly<
     eye: ["head"],
     malar: ["head"],
   },
+  inheritance: {
+    alleles: ["father", "mother"],
+    chromosomes: ["father", "mother"],
+    nuclei: ["father", "mother"],
+    shown: ["father", "mother"],
+  },
   intestinal_epithelium: {
     basalLamina: ["basementMembrane"],
     nucleolus: ["nuclei"],

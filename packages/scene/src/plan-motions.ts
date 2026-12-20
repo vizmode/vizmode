@@ -749,6 +749,16 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     { set: { treat: 2 }, words: "treat treats treated treatment" },
     { set: { treat: 4 }, words: "recover recovers regrow regrows" },
   ],
+  Inheritance: [
+    { set: { cross: 3 }, words: "inherit inherits inherited" },
+    { set: { cross: 1 }, words: "segregate segregates segregation" },
+    { set: { cross: 4 }, words: "chance chances odds" },
+    { set: { cross: 3, on: "X" }, words: "sex-linked x-linked" },
+    {
+      set: { cross: 1, nondisjunction: "mother", gene: false },
+      words: "nondisjunction",
+    },
+  ],
   Immunotherapy: [
     { set: { free: 1 }, words: "evade evades hide hides" },
     { set: { free: 2 }, words: "unblock unblocks" },

@@ -654,6 +654,7 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   Cancer: {},
   Chemotherapy: {},
   Immunotherapy: {},
+  Inheritance: {},
   Enzyme: {
     pocket: "the middle of its pocket",
   },
@@ -806,6 +807,7 @@ const VIEWS: Readonly<
   Cancer: ["section"],
   Chemotherapy: ["section"],
   Immunotherapy: ["section"],
+  Inheritance: ["section"],
   Healing: ["section"],
   Fever: ["section"],
   AntibioticResistance: ["section"],

@@ -3606,31 +3606,31 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 766 things a child (255), a school student (303), a biology student (152), a farmer (35) and a pet or plant owner (21) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 782 things a child (258), a school student (311), a biology student (157), a farmer (35) and a pet or plant owner (21) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses, inheritance and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 106 | 695 |
+| found first, with every part and motion | 106 | 711 |
 | found, but not first | 31 | 39 |
 | drawn, but not found | 23 | 16 |
 | drawn, but without a part or a motion asked of it | 67 | 11 |
-| not drawn | 539 | 5 |
+| not drawn | 555 | 5 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 695.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 711.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
-| what the library answers | before | after, at the fifteenth reading |
+| what the library answers | before | after, at the sixteenth reading |
 | --- | ---: | ---: |
-| found first, with every part and motion | 13 | 33 |
-| found, but not first | 6 | 8 |
+| found first, with every part and motion | 13 | 32 |
+| found, but not first | 6 | 9 |
 | drawn, but not found | 3 | 6 |
 | drawn, but without a part or a motion asked of it | 10 | 7 |
 | not drawn | 28 | 6 |
 
-That is 58% found first, against 90% of the open ones: a new question is answered a little more than half the time, as the anatomy's blind set says of the body (52%).
+That is 53% found first, against 91% of the open ones: a new question is answered a little more than half the time, as the anatomy's blind set says of the body (52%).
 
 Two things it can't claim. It was written when the five fish were drawn, though before they were measured with it or the search was run on it, and it doesn't say which of its questions are about them. And its writer had read the words each motion is searched by, so some of its verbs may be theirs.
 
@@ -6479,3 +6479,57 @@ _Judged:_ where the joints lie and how long each bone is, the same on every bird
 **Measured.** "Flight feathers of a wing" is found, not first: the single flight feather (Feather) comes before the birds, and the rock pigeon, the robin and the macaw follow it. A loose feather is a fair answer to it, so it is left so. Of 738 questions, 671 are found first and 11 lack a part or a motion asked of them.
 
 All 25 birds are new versions, with every part they had and the wing's new parts; the versions they replace are kept.
+
+## 2026-12-19: how a trait passes from two parents to a child (#240 step 8)
+
+Nothing was drawn for it. Of 240 questions written by someone who hadn't seen the library, among the most asked were how to do a Punnett square for two heterozygous parents, what dominant and recessive alleles are, how sex-linked inheritance works, as color blindness does, and how nondisjunction causes Down syndrome. The germ cell's meiosis draws how eggs and sperm are made, and nothing showed what comes of two of them.
+
+Sixteen questions were written before it was drawn: those four, and "why do children get half their genes from each parent", "what is a carrier of a genetic disease", "if both parents carry a gene what are the chances their child has it", "why are boys more likely to be color blind", "codominance in blood groups", "what does heterozygous mean", "how can two healthy parents have a child with a genetic disease", "why is the ratio 3 to 1 in a monohybrid cross", "does a dominant trait mean it is more common", "what is incomplete dominance", "what causes Down syndrome" and "if the chance is 1 in 4 can two of our children have it". Asked of the library then, none found anything that answers it. "Dominant and recessive alleles", "heterozygous" and "incomplete dominance" found nothing at all; Down syndrome went to a down feather, and color blindness to a garden snail.
+
+**The form: a square that comes out of the cells.** A Punnett square is usually a table of letters, and the letters are where people lose the thread: what a letter stands for, and why a child gets one from each side. So each parent is a cell with one pair of the chromosome that carries the gene, and `cross` goes through it, 0 to 4: the parents; the pair parted as eggs and sperm are made, one copy to each, the eggs down the left edge and the sperm across the top; the square, each box the child that egg and that sperm make, its copies come in from both; what each child shows; a family. The letters are still written, as a square writes them, beside each parent, egg, sperm and child, so the drawing reads as the square people know.
+
+**Colors and shapes it shares.** The mother's copies are in one color and the father's in the other, `parentColors`, as the germ cell's meiosis colors each parent's chromosomes, so every child is seen to have one of each. An allele that makes a working product has a band in the product's color, and the product fills the cytoplasm of every cell with a copy: the first is `BloodTypes`' purple square, A's, and a second its teal dot, B's, so the blood groups are drawn in the colors BloodTypes gives them. An allele that makes nothing working is banded cream. A band has a light rim, so A's purple reads on the mother's purple copy.
+
+**Any cross.** `mother` and `father` give the alleles; those with a capital are dominant unless `dominant` names them. Two dominant ones both show, half each, as A and B do; `dominance: "incomplete"` gives each copy half, so one copy shows half. `on: "X"` puts the gene on the X: the father has one allele and a Y, a son has no second copy, and sons and daughters are parts. `gene: false` draws the copies unmarked, to count them. `nondisjunction` is below.
+
+**What people get wrong,** and what is drawn against it, each a test:
+- _1 in 4 means one child in four._ It is each child's chance. At 4 a family is drawn, each child one box by chance, numbered in its box, and the first family drawn has two children with two recessive copies and none with two dominant ones. Over 600 families each box comes a quarter of the time.
+- _Dominant means common, or strong._ It means it shows with one copy: AA and Aa make the same. A parent aa and a parent Aa give it to half their children. The guide names Huntington's disease, dominant and rare, and the recessive allele for cystic fibrosis, which 1 in 25 people of Northern European descent carries.
+- _A carrier shows something._ A carrier is drawn just as a child with two working copies: the test compares what each makes, shape by shape from the middle of its box, and only the cream band differs. `carriers` is a part, so a story can point at one.
+- _A son gets an X from each parent._ He gets his father's Y, which is short and carries no allele, so his mother's one X decides it.
+- _A child gets half of each gene from each parent._ A child has two whole copies, one from each parent, in each parent's color: the test holds that every child's copies are its egg's and its sperm's.
+- _Eye color is one gene._ Not drawn, said: the guide says most traits come of many genes and how a person lives, and not to use eye color as the example of one gene.
+
+**Nondisjunction belongs here,** with the germ cell sent to for the parting. `nondisjunction: "mother"` (or `"father"`) draws that parent's pair not parting: one egg gets both copies and the other none, and the square gives two children with three copies and two with one. What is asked is how it causes Down syndrome, and that is the square's question: three copies come of an egg that had two meeting a sperm with one. The germ cell draws a cell parting into four, and has no second parent and no child; drawing it there would show an egg with two copies and stop before the answer. Its meiosis draws the parting itself, at both divisions, and the guide sends there for that. The guide asks for plain, respectful words: a person with Down syndrome, never a sufferer, and nobody's fault. It says the extra copy most often comes from the egg, more often as the mother is older, and that one copy of a chromosome other than the X is almost never born.
+
+**Built on what is drawn.** The cells are `Cell`'s round cell, its membrane and colors, through `skin`; the copies are the germ cell's two colors; the products are BloodTypes' hues and shapes. Those drawings are unchanged.
+
+**Cited,** all Wikipedia:
+- "Punnett square", "Mendelian inheritance": each box is a child's genotype, each with the same chance; 25%, 50% and 25%, and 3 to 1; one of each parent's two alleles goes to each egg or sperm, chosen at random.
+- "Dominance (genetics)", "ABO blood group system": a dominant allele masks the other; a pink snapdragon of red and white is incomplete dominance; A and B are codominant and dominant over O, so two parents of A and B can have a child of any type.
+- "Genetic carrier", "Cystic fibrosis", "Huntington's disease": a carrier usually shows nothing; cystic fibrosis is recessive and 1 in 25 Northern Europeans carries it; Huntington's is dominant, one copy is enough, and 5 to 10 in 100,000 have it.
+- "X-linked recessive inheritance", "Color blindness", "X-inactivation": a man's one X shows what it carries; affected men had it from their mothers; red-green color blindness is up to 1 in 12 men and 1 in 200 women; one X is switched off in each of a woman's cells.
+- "Nondisjunction", "Down syndrome": a pair that fails to part gives one gamete an extra copy and one none; most human cases are the mother's, at her egg's first division; Down syndrome is a third copy of chromosome 21 in 92 to 95% of cases, and its chance rises from under 0.1% at a mother's age of 20 to 3% at 45.
+- "Polygenic inheritance", "Eye color": height and skin color come of many genes; eye color of OCA2, HERC2 and many more.
+
+_Judged, with no source read:_
+- the band's place on the upper arm, and its size;
+- how many places a product fills, 14, and its shapes' sizes;
+- how large each cell, nucleus and copy is drawn, all far too large beside one another;
+- the first family drawn, by its seed, chosen as one that isn't one of each.
+
+**Left out,** and said in the guide or the notes: two genes at once, 9:3:3:1, and linked genes; pedigrees; crossing over, which the germ cell draws; X-inactivation in a carrier's cells (said); a parent with new changes; genes in mitochondria; a dominant allele that doesn't always show; Down syndrome from a translocation or in some cells only; a pair that doesn't part at the second division (said).
+
+**What read wrong, and the fix.**
+- _Nothing drew past 1._ Each copy was a shape keyed by its parent, and two copies of one parent in a cell shared the key. Each parent's copies in a cell are now one shape, and each kind of band one shape.
+- _A carrier box, and a son's or a daughter's, was its own group of that name,_ two of them side by side. The boxes are grouped by what the child is, the same at every count: sons, daughters, and the carriers among them.
+- _The letters beside each copy ran over the other copy_, and out of the nucleus for "XA". The genotype is written beside each parent, egg, sperm and child, as a square writes it.
+- _A's purple band was lost on the mother's purple copy._ Each band has a light rim.
+- _What a child makes was too small to tell at a glance._ It is larger, and in more places.
+- _The labels of the parents and of what they make crossed the square and its letters._ They are anchored on each parent's side away from the square.
+
+**Search, and the questions' form.**
+- _Three questions were written in a form the measure can't draw._ "On=X" was asked with the father's default two alleles, which the X refuses: on the X the father now has one, `["A"]`, unless given, as an author writing only `on: "X"` would want. "Nondisjunction" named a choice of two with no value, now `nondisjunction=mother`, as the other questions name a choice; and "codominance in blood groups" asked for `dominant`, a list the measure can't set, now nothing beyond its parts.
+- _Of the rest, three missed:_ "if the chance is 1 in 4 can two of our children have it" found the wrist and the hand, by its numbers; "why is the ratio 3 to 1 in a monohybrid cross" found HIV, and "how can two healthy parents have a child with a genetic disease" found the cancer. The terms "1 in 4 chance", "3 to 1 ratio", "genetic disease" and "inherited disease" were added for them, and "codominance of blood groups" for the fourth, which found BloodTypes and now ties it.
+
+**Measured.** All sixteen are found first. The terms were added after the answers were read, so four of the sixteen flatter it. No older answer moved from first. One that was not first moved: "why does a sperm have only 23 chromosomes" found the chromatin, then the germ cell, which answers it; Inheritance now comes before both. Of 782 species questions, 711 are found first. The anatomy's counts and the blind set are as they were.

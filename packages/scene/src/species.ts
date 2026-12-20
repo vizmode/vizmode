@@ -46,7 +46,8 @@ export const SPECIES_KIND = "species";
  * cell taking up sugar at insulin's signal, an allergy and a fever are the
  * body's responses, to a cut, to insulin, to an allergen, to germs, as
  * an immune response is; a vaccination and an antibiotic are medicine;
- * photosynthesis and cell respiration are processes, though a cell's; and
+ * photosynthesis and cell respiration are processes, though a cell's, and
+ * so is inheritance, though a trait passes by it; and
  * the blood types are a trait, a difference people inherit, though told
  * by the sugars on a cell. How an artery clogs is a disease, and so is how
  * a cancer grows; what is done against one is medicine.
@@ -83,6 +84,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Cancer: "disease",
   Chemotherapy: "medicine",
   Immunotherapy: "medicine",
+  Inheritance: "process",
   Healing: "response",
   Photosynthesis: "process",
   Respiration: "process",
@@ -138,7 +140,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -875,6 +877,17 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Cancer: ["benign"],
   Chemotherapy: [],
   Immunotherapy: [],
+  Inheritance: [
+    "mother",
+    "father",
+    "on",
+    "dominant",
+    "dominance",
+    "gene",
+    "nondisjunction",
+    "family",
+    "seed",
+  ],
   Healing: [],
   Fever: [],
   AntibioticResistance: ["stopped"],
@@ -3571,6 +3584,22 @@ export const PLAN_PARTS: Readonly<
     ["granzymes", "granzymes"],
     ["pieces", "the cancer cell in pieces"],
   ],
+  Inheritance: [
+    ["mother", "the mother"],
+    ["father", "the father"],
+    ["chromosomes", "the chromosome that carries the gene"],
+    ["alleles", "its alleles"],
+    ["shown", "what an allele makes, which shows"],
+    ["nuclei", "nuclei"],
+    ["eggs", "her eggs"],
+    ["sperm", "his sperm"],
+    ["square", "the Punnett square"],
+    ["children", "the children"],
+    ["carriers", "carriers, who show nothing"],
+    ["daughters", "daughters"],
+    ["sons", "sons"],
+    ["family", "a family"],
+  ],
   MuscleRepair: [
     ["sarcomeres", "sarcomeres, along three myofibrils"],
     ["thinFilaments", "thin filaments (actin)"],
@@ -4508,6 +4537,13 @@ export const PLAN_SHOWS: Readonly<
   ],
   Chemotherapy: [{ treat: 1 }, { treat: 2 }, { treat: 4 }],
   Immunotherapy: [{ free: 1 }, { free: 2 }, { free: 3 }, { free: 4 }],
+  Inheritance: [
+    { cross: 1 },
+    { cross: 3 },
+    { cross: 4 },
+    { cross: 3, on: "X", mother: ["A", "a"], father: ["A"] },
+    { cross: 3, nondisjunction: "mother", gene: false },
+  ],
   Enzyme: [
     { react: 1 },
     { react: 3 },
