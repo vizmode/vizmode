@@ -302,8 +302,10 @@ void suite("Avian's penguins and waders", () => {
     ];
     const shown: Record<string, unknown>[] = [];
     for (const facing of ["right", "left"]) {
-      // Sliding on the belly is a penguin's.
-      for (const pose of AVIAN_POSES.filter((p) => p !== "toboggan")) {
+      // Sliding on the belly and swimming under water are a penguin's.
+      for (const pose of AVIAN_POSES.filter(
+        (p) => p !== "toboggan" && p !== "swim",
+      )) {
         for (const amount of [0.5, 1]) {
           shown.push({ facing, pose, amount });
         }
@@ -323,7 +325,7 @@ void suite("Avian's penguins and waders", () => {
       for (const props of shown) {
         if (
           bird.asset === "common_ostrich" &&
-          ["fly", "swim", "rest"].includes(String(props.pose))
+          ["fly", "rest"].includes(String(props.pose))
         ) {
           continue;
         }
@@ -1034,6 +1036,17 @@ void suite("Avian's penguins and waders", () => {
       e!,
       /prop "pose": "toboggan" is a penguin sliding on its belly, pushed by its feet: give "flippers": true, or another pose/,
     );
+    // A bird swims under water where it dives, and of those drawn only the
+    // penguins do: a mallard dabbles, a white pelican fishes from the
+    // surface, and a mute swan reaches down with its neck.
+    for (const name of ["mallard", "mute_swan", "american_white_pelican"]) {
+      [e] = errors(draw({ ...build(name), pose: "swim" }));
+      assert.match(
+        e!,
+        /prop "pose": "swim" draws a bird that dives and swims under water.*give "flippers": true for one that dives, or another pose/,
+        name,
+      );
+    }
     [e] = errors(draw({ ...PENGUIN, pose: "fly" }));
     assert.match(
       e!,
