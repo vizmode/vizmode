@@ -342,6 +342,7 @@ export const ASSET_PROPS: Readonly<Record<string, string>> = {
   Tooth: "asset",
   Skin: "asset",
   Airway: "asset",
+  Pregnancy: "asset",
   MenstrualCycle: "asset",
   Virus: "asset",
   Fungus: "asset",

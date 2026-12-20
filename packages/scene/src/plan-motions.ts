@@ -872,6 +872,18 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     },
     { set: { day: 21 }, words: "luteal" },
   ],
+  Pregnancy: [
+    {
+      set: { week: 40 },
+      words: "grow grows growing growth develop develops developing",
+    },
+    // The head dropped into the pelvis, which it does from 36 to 38 weeks.
+    {
+      set: { week: 38 },
+      words:
+        "drop drops dropped dropping engage engages engaged engagement lightening",
+    },
+  ],
   Airway: [
     {
       set: { asthma: 2 },

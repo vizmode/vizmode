@@ -701,6 +701,11 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     cavityTop: "the top of the space in the uterus",
     chartNow: "the day drawn, over the chart",
   },
+  Pregnancy: {
+    navelPoint: "the mother's navel",
+    babysHead: "the middle of the baby's head",
+    wombTop: "the top of the womb",
+  },
   Airway: {
     airway: "the airway's open middle",
   },
@@ -838,6 +843,7 @@ const VIEWS: Readonly<
   Tooth: ["section"],
   Skin: ["section"],
   MenstrualCycle: ["section"],
+  Pregnancy: ["section"],
   Airway: ["section"],
   Virus: ["section"],
   Fungus: (build) =>

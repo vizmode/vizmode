@@ -1,0 +1,116 @@
+{
+  "name": "baby_in_womb",
+  "title": "A baby growing in the womb, from week 8 to week 40, with the placenta, cord and amniotic fluid, and what an ultrasound shows of it",
+  "plan": "Pregnancy",
+  "build": {},
+  "notes": [
+    "Composed from published measurements, not drawn from a scan: the shapes are schematic",
+    "Everything in the mother is at one scale, from week 8 to week 40; weeks are counted from the first day of the last period",
+    "From week 14 the baby's head, belly, thighbone and upper arm are the World Health Organization's medians; half of healthy babies are larger and half smaller",
+    "The trunk's length, every size before week 14 but crown to rump, the placenta before the end, and how deep the womb is before week 34 are judged; from 34 weeks the waters seen round the baby fall as their measured volume does",
+    "A baby turns at any time and may lie any way until late; it is drawn turning head down between weeks 15 and 18",
+    "Its head is drawn dropping into her pelvis between weeks 36 and 38, engaged, which is what people call the baby dropping: in a first pregnancy it may have by 36 weeks, though in some it engages later or only in labor",
+    "The ultrasound's picture is drawn from the same shapes as the baby, not taken from a scan; a real one shows a slice, grainier and harder to read"
+  ],
+  "terms": {
+    "common": [
+      "pregnancy",
+      "fetus",
+      "embryo",
+      "baby in the womb",
+      "unborn baby",
+      "womb",
+      "pregnant",
+      "fetal development",
+      "prenatal development",
+      "ultrasound",
+      "sonogram",
+      "pregnancy scan",
+      "baby scan"
+    ],
+    "go": ["GO:0007565"]
+  },
+  "sources": [
+    "who_fetal_growth",
+    "wikipedia",
+    "medlineplus_fetus",
+    "merck_fetus",
+    "merck_pregnancy",
+    "medlineplus_amniotic_fluid",
+    "medlineplus_birth_canal"
+  ],
+  "cites": [
+    {
+      "source": "who_fetal_growth",
+      "url": "https://journals.plos.org/plosmedicine/article?id=10.1371/journal.pmed.1002220",
+      "facts": "medians at 14, 20, 28 and 40 weeks: the head round 100, 173, 264 and 342 mm and across 27, 47, 72 and 96; the belly round 81, 150, 240 and 363; the thighbone 13, 32, 52 and 73"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Crown-rump_length",
+      "facts": "the days of a pregnancy are 40.9 + 3.24585 √L + 0.348956 L, for a crown to rump of L mm"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Fundal_height",
+      "facts": "the womb's top level with the pubic bone at 12 to 14 weeks, the navel at 20 to 22, the breastbone's tip at 36, then lower to 40; the baby descends into the pelvis normally two to four weeks before birth"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Placenta",
+      "facts": "22 cm long and 2 to 2.5 thick; the cord 55 to 60 cm long, with two arteries and one vein; oxygen and nutrients cross to the baby and waste back, and the two bloods don't mix"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Amniotic_fluid",
+      "facts": "about 25 mL at week 10, 400 at 20, 800 at 28, and 400 at 42; it cushions the baby and lets it move; the waters break when the membrane round it does"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Cephalic_presentation",
+      "facts": "95% of babies head down at term; the womb's pear shape is given as the main cause, its wider top leaving room for the legs; the head's descent into the pelvis, engagement, is called the baby dropping, or lightening"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Obstetric_ultrasonography",
+      "facts": "crown to rump dates a pregnancy best from 7 to 14 weeks, the head after; the scan of the baby's body at about 18 to 23 weeks"
+    },
+    {
+      "source": "medlineplus_fetus",
+      "url": "https://medlineplus.gov/ency/article/002398.htm",
+      "facts": "weeks are counted from the last period's first day; an embryo is called a fetus from week 10"
+    },
+    {
+      "source": "merck_fetus",
+      "url": "https://www.merckmanuals.com/home/women-s-health-issues/normal-pregnancy/stages-of-development-of-the-fetus",
+      "facts": "vessels run in the cord between the baby and the placenta, where oxygen and nutrients cross from mother to baby and waste back, and blood does not run directly from one to the other; amniotic fluid gives the baby room to grow freely and protects it; the fetal stage begins at the end of week 10"
+    },
+    {
+      "source": "merck_pregnancy",
+      "url": "https://www.merckmanuals.com/home/women-s-health-issues/normal-pregnancy/physical-changes-during-pregnancy",
+      "facts": "the uterus reaches the navel by 20 weeks and the lower edge of the rib cage by 36"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Presentation_(obstetrics)",
+      "facts": "the head enters the pelvis turned to the side, occipito-transverse, then descends and flexes"
+    },
+    {
+      "source": "medlineplus_amniotic_fluid",
+      "url": "https://medlineplus.gov/ency/article/002220.htm",
+      "facts": "the waters are most at about 34 weeks, 800 mL on average, and about 600 mL at 40 weeks"
+    },
+    {
+      "source": "medlineplus_birth_canal",
+      "url": "https://medlineplus.gov/ency/article/002060.htm",
+      "facts": "the head is engaged when its widest part has entered the pelvis; in a first pregnancy it may engage by 36 weeks, or later, or during labor"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-20",
+      "how": "drawn by Pregnancy at story size and close, from week 8 to week 40, with each scan, in both themes, with every part labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

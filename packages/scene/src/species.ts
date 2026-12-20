@@ -100,6 +100,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Tooth: "molar",
   Skin: "integument",
   Airway: "airway",
+  Pregnancy: "process",
   MenstrualCycle: "process",
 };
 
@@ -144,7 +145,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -920,6 +921,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Tooth: ["scaleBar"],
   Skin: ["scaleBar"],
   Airway: ["scaleBar"],
+  Pregnancy: ["scan"],
   MenstrualCycle: [],
   Virus: [
     "form",
@@ -3910,6 +3912,23 @@ export const PLAN_PARTS: Readonly<
     ["daysAxis", "the days of the cycle"],
     ["today", "the day drawn"],
   ],
+  Pregnancy: [
+    ["mother", "the mother's body, cut down the middle"],
+    ["spine", "her spine"],
+    ["pubicBone", "her pubic bone"],
+    ["uterus", "the uterus (womb)"],
+    ["cervix", "the cervix, the neck of the womb"],
+    ["amnioticFluid", "amniotic fluid, the waters that break"],
+    ["placenta", "the placenta"],
+    ["umbilicalCord", "the umbilical cord, with one vein and two arteries"],
+    ["baby", "the baby (an embryo to week 10, then a fetus)"],
+    ["ultrasound", "the ultrasound's picture"],
+    ["fluidEcho", "fluid on the ultrasound, black"],
+    ["babyEcho", "soft tissue on the ultrasound, gray"],
+    ["boneEcho", "bone on the ultrasound, white"],
+    ["calipers", "what the ultrasound measures"],
+    ["scaleBar", "a scale bar, 10 cm"],
+  ],
   Airway: [
     ["bronchus", "the bronchus, a branch of the windpipe, cut across"],
     ["lining", "the airway's lining (epithelium)"],
@@ -4263,6 +4282,16 @@ const BODY_TERMS: Readonly<
     corpusLuteum: { fma: ["FMA18619"] },
     fallopianTube: { fma: ["FMA18245"] },
     egg: { fma: ["FMA18646"] },
+  },
+  Pregnancy: {
+    spine: { fma: ["FMA13478"] },
+    pubicBone: { fma: ["FMA16595"] },
+    uterus: { fma: ["FMA17558"] },
+    cervix: { fma: ["FMA17740"] },
+    amnioticFluid: { fma: ["FMA305905"] },
+    placenta: { fma: ["FMA63934"] },
+    umbilicalCord: { fma: ["FMA85541"] },
+    baby: { fma: ["FMA63919"] },
   },
   Airway: {
     bronchus: { fma: ["FMA7409"] },
@@ -4725,6 +4754,7 @@ export const PLAN_SHOWS: Readonly<
   Ear: [{ sound: 6 }, { sound: 6, uncoil: 1 }],
   Balance: [{ spin: 1 }],
   MenstrualCycle: [{ day: 8 }, { day: 13 }, { day: 14.4 }, { day: 21 }],
+  Pregnancy: [{ week: 12 }, { week: 38 }, { scan: "head" }],
   Airway: [
     ...[1, 2, 3, 4].map((asthma) => ({ asthma })),
     ...[1, 2, 3].map((copd) => ({ copd })),

@@ -141,7 +141,16 @@ function lacking(s: SpeciesAsset, q: Asked): string[] {
       value === undefined
         ? // A count that runs either way from 0 may have nothing above it.
           [0.5, 1, -1, true, "calm", "stand"]
-        : [value === "true" ? true : value === "false" ? false : value],
+        : [
+            value === "true"
+              ? true
+              : value === "false"
+                ? false
+                : // "week=20": a number is asked as one.
+                  /^-?\d+(\.\d+)?$/.test(value)
+                  ? Number(value)
+                  : value,
+          ],
     ];
   });
   // A prop asked for with its value is given to draw the others with.

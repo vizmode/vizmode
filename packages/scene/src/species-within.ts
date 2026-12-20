@@ -183,6 +183,12 @@ export const SPECIES_WITHIN: Readonly<
     pattern: ["body", "tail"],
     toes: ["foreleg", "forelegFar", "hindleg", "hindlegFar"],
   },
+  baby_in_womb: {
+    babyEcho: ["ultrasound"],
+    boneEcho: ["ultrasound"],
+    fluidEcho: ["ultrasound"],
+    spine: ["boneEcho", "mother", "ultrasound"],
+  },
   bacteriophage_t4: {
     baseplate: ["tail"],
     sheath: ["tail"],

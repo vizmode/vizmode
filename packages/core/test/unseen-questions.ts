@@ -193,9 +193,9 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     3,
     "How does a baby grow in mommy's tummy?",
     "A baby developing inside the uterus month by month, fed by the placenta and cord.",
-    "pregnancy",
-    "",
-    "",
+    "baby_in_womb",
+    "baby placenta umbilicalCord",
+    "week=20",
   ),
   q(
     "child",
@@ -1126,8 +1126,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     3,
     "What am I seeing on my pregnancy ultrasound?",
     "A labeled ultrasound image of a fetus and how sound waves make the picture.",
-    "pregnancy_ultrasound",
-    "",
+    "baby_in_womb",
+    "ultrasound babyEcho calipers",
     "",
   ),
   q(

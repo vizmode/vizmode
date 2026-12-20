@@ -486,10 +486,10 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "womb",
-    when: "the menstrual cycle, a period, ovulation, the womb's lining, a follicle, the corpus luteum, and what estrogen, progesterone, LH and FSH do over it; the fertile days",
-    holds: "the menstrual cycle",
-    sections: ["MENSTRUAL CYCLE"],
-    components: ["MenstrualCycle"],
+    when: "the menstrual cycle, a period, ovulation, the womb's lining, a follicle, the corpus luteum, and what estrogen, progesterone, LH and FSH do over it; the fertile days; a baby growing in the womb, how large it is week by week, the placenta, umbilical cord and amniotic fluid, and what an ultrasound in pregnancy shows",
+    holds: "the menstrual cycle, pregnancy, ultrasound",
+    sections: ["MENSTRUAL CYCLE", "PREGNANCY"],
+    components: ["MenstrualCycle", "Pregnancy"],
   },
   {
     name: "airway",
@@ -1706,6 +1706,7 @@ PITFALLS
       "Tooth",
       "Skin",
       "Airway",
+      "Pregnancy",
       "MenstrualCycle",
       "Plant",
       "Fungus",
@@ -2236,6 +2237,15 @@ MenstrualCycle draws the menstrual cycle day by day: the uterus cut open from th
 Say what causes what, for the two halves are run by different hormones. The growing follicle makes estradiol, which grows the lining. When there is enough of it for long enough, the pituitary answers with a surge of LH, and half a day after its peak the follicle opens. The corpus luteum then makes progesterone, which holds the lining ready; with no pregnancy it fades, progesterone falls, and that fall is what starts the period. In a pregnancy the embryo's own hormone, hCG, keeps it going, so no period comes. The fertile days, marked under the chart, are the day the egg is let go and the five before it: sperm can wait, and the egg lives a day at most.
 Scale: the uterus, ovary, follicle and lining are at one scale. The egg, a tenth of a millimeter, is drawn much larger, and the tube shorter. When each hormone peaks is measured, and the curves between are judged; each is a share of its own peak, but FSH of LH's. A cycle of 28 days is the middle of a range, 21 to 35, and most people's vary, so don't promise anyone their day 14: the marked days are no way to avoid a pregnancy.
 Parts: "mc.uterus", "mc.lining", "mc.basalLayer", "mc.cavity", "mc.cervix", "mc.ovary", "mc.fallopianTube"; in the period "mc.blood"; up to day 14 "mc.follicle"; early on "mc.otherFollicles", and "mc.scar", last cycle's corpus luteum; from 14 "mc.corpusLuteum", and "mc.egg", in the follicle until then and gone after 15; on the chart "mc.estradiol", "mc.progesterone", "mc.lh", "mc.fsh", "mc.liningChart", "mc.periodDays", "mc.fertileDays", "mc.daysAxis", "mc.today". Label the curves, for nothing on the chart names them. Anchors "opening", "cavityTop" and "chartNow".
+
+PREGNANCY
+Pregnancy draws a baby growing in the womb: its mother from her left, cut down the middle, with the uterus, the placenta, the cord, the amniotic fluid and the baby in it, and beside her what an ultrasound shows of the same baby. "week" goes from 8 to 40, counted as a doctor counts, from the first day of the last period, so conception is at about week 2. Everything in her is at one scale through all of it, so let the weeks run: the growth is the story.
+  {"add": {"id": "pg", "use": "Pregnancy", "props": {"asset": "baby_in_womb", "week": {"$": "w"}}}}
+  {"animate": "w", "from": 12, "to": 36, "over": "line", "ease": "linear"}
+"scan" is where the ultrasound is pointed: "side", the baby from its side, measured from crown to rump to week 14, which is how a pregnancy is dated; "head", across its head, measured from side to side, as a later scan does; false leaves the ultrasound out. On it fluid is black, soft tissue gray and bone white, because bone sends the sound back and fluid lets it through. It can't show a large baby whole, as a real one can't.
+Say what is missed. The baby's blood and its mother's never mix: in the placenta oxygen and food cross from hers to its, and waste crosses back. The cord's one vein brings the baby its oxygen, and its two arteries take the used blood away, so the vein is the red one. The baby floats: the waters cushion it and give it room to move, and they are what breaks. The womb's top passes the navel at about 20 weeks and reaches the breastbone at about 36, then comes down as the head settles: between 36 and 38 weeks the head drops into her pelvis, engaged just above the cervix, which is what people mean by the baby dropping. The waters are most at about 34 weeks, then fewer as the baby fills the womb.
+Scale: from week 14 the head, belly and limbs are the World Health Organization's medians, and half of healthy babies are larger, half smaller. How the baby lies, its trunk's length and its sizes before week 14 but its length are judged. The scan is drawn, not taken. The baby is drawn turning head down between weeks 15 and 18, but a baby may lie any way until late, so don't say when one turns; and its head drops as it often does by 36 weeks in a first pregnancy, though in some it engages later or only in labor. Nothing here says whether a pregnancy is going well.
+Parts: "pg.mother" with "pg.spine" and "pg.pubicBone", "pg.uterus", "pg.cervix", "pg.amnioticFluid", "pg.placenta", "pg.umbilicalCord", "pg.baby"; on the ultrasound "pg.babyEcho" and "pg.boneEcho", from the side "pg.fluidEcho", and "pg.calipers" from the side to week 14 and across the head in any week; "pg.scaleBar". To look closer at the scan, focus "pg.ultrasound". Anchors "navelPoint", "babysHead" and "wombTop".
 
 AIRWAY
 Airway draws a small bronchus of the lung cut across, in the air sacs round it, its wall's layers at their true thickness beside one another, and beside it a piece of the wall twenty times larger, cell by cell. "asthma" goes through asthma, at rest on whole numbers: 0 a healthy airway; 1 asthma between attacks, the wall thickened, its muscle and the membrane under the lining thicker, more mucus cells, some swelling, and eosinophils in it; 2 an attack, the muscle tightened round the airway, the lining swollen and folded, mucus in it; 3 a reliever inhaler, in minutes, the muscle relaxed and the airway open, the swelling and the mucus still there; 4 weeks of a preventer inhaler, the swelling, the eosinophils and the mucus down, the thickened muscle and membrane as they were. "copd" goes through COPD: 0 healthy; 1 chronic bronchitis, the mucus glands larger, more mucus cells and fewer cilia, the wall scarred, mucus in the airway; 2 emphysema round it as well, the walls between the air sacs destroyed, leaving larger spaces; 3 a bronchodilator inhaler, the muscle relaxed and the airway a little wider, the mucus, the scar and the destroyed walls as they were. Give one of them at a time.

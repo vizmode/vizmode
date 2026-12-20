@@ -587,6 +587,13 @@ export const MOTION_WORDS: Readonly<
     ["day", "ovulate ovulates ovulation ovulating release releases released"],
     ["day", "luteal"],
   ],
+  Pregnancy: [
+    ["week", "grow grows growing growth develop develops developing"],
+    [
+      "week",
+      "drop drops dropped dropping engage engages engaged engagement lightening",
+    ],
+  ],
   Airway: [
     [
       "asthma",
@@ -685,6 +692,7 @@ export const SPECIES_MOTIONS: Readonly<
   atlantic_sand_fiddler_crab: ["Crustacean", 0, 1, 4, 6],
   australian_box_jellyfish: ["Cnidarian", 0, 3],
   axolotl: ["Salamander", 0, 1, 2],
+  baby_in_womb: ["Pregnancy", 0, 1],
   bacteriophage_lambda: ["Virus", 0, 3, 4],
   bacteriophage_t4: ["Virus", 0, 3],
   bald_eagle: ["Avian", 0, 1, 2, 4, 5],
