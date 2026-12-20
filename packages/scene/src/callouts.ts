@@ -606,12 +606,58 @@ function* spreadOut(
   p: Style,
   drawing: Drawing,
 ): Steps<Layout> {
+  const chosen = yield* spreadOutFrom(items, p, drawing, false);
+  const runs = [chosen];
+  // The search moves a label at a time, so where it ends depends on
+  // where it starts: from the sides chosen one label at a time it named
+  // the frightened beaver's "muzzle" from beyond its tail, at 3
+  // warnings, where from the side nearest each part it reaches none. So
+  // a layout that ends misleading is laid out again from those, with
+  // work of its own, and the one that misleads least stands, the
+  // shorter where they tie.
+  if (
+    chosen.stands.cost > 0 &&
+    items.some(
+      (it) =>
+        it.shown &&
+        it.label.side === "auto" &&
+        !sameChoice(nearestSide(it, drawing), firstChoice(it, p, drawing)),
+    )
+  ) {
+    runs.push(yield* spreadOutFrom(items, p, drawing, true));
+  }
+  const best = runs.reduce((a, b) => (leastCost(b.stands, a.stands) ? b : a));
+  heardStarts?.(
+    runs.map((r) => r.stands.cost),
+    best.stands.cost,
+  );
+  heard?.(best.stands.cost);
+  return toned(items, best.layout, p, drawing);
+}
+
+/**
+ * `spreadOut` from one start: the side each label chooses, or the side
+ * of its figure nearest its part (`nearestSide`). With the arrangement
+ * the layout stands by.
+ */
+function* spreadOutFrom(
+  items: readonly Item[],
+  p: Style,
+  drawing: Drawing,
+  nearest: boolean,
+): Steps<{ readonly layout: Layout; readonly stands: Arranged }> {
   drawing.work.limit = drawing.work.done + BUDGET;
   // First as layouts were laid out before #242, each leader's end where
   // it leaves its part, whatever is drawn over it there, and a label to
   // an anchor that keys no element owning all its node.
   drawing.seeing = false;
-  const before = yield* spreadOutWithin(items.map(wholeAtAnchor), p, drawing);
+  const before = yield* spreadOutWithin(
+    items.map(wholeAtAnchor),
+    p,
+    drawing,
+    undefined,
+    nearest,
+  );
   // Then seeing what is drawn over each part, a leader's end moved to
   // where its part shows (`Drawing.showing`), drawn from what the layout
   // keeps (`seen`), and such a label owning the element drawn at its
@@ -639,7 +685,7 @@ function* spreadOut(
     samePlaces(priced.placements, before.first.placements) &&
     misleadsBy(priced, before.first) === 0
   ) {
-    return toned(items, before.layout, p, drawing);
+    return before;
   }
   const { work } = drawing;
   work.limit = Math.max(work.limit, work.done + SETTLE_BUDGET);
@@ -657,9 +703,9 @@ function* spreadOut(
     from.first.near === 0 ||
     !items.some((it) => it.ends.some((e) => e.under !== undefined))
   ) {
-    return toned(items, from.layout, p, drawing);
+    return from;
   }
-  const afresh = yield* spreadOutWithin(seen, p, drawing);
+  const afresh = yield* spreadOutWithin(seen, p, drawing, undefined, nearest);
   const a = afresh.first;
   const b = from.first;
   const better =
@@ -667,7 +713,27 @@ function* spreadOut(
     a.cost <= b.cost &&
     a.struck.length <= b.struck.length &&
     a.near < b.near;
-  return toned(items, better ? afresh.layout : from.layout, p, drawing);
+  return better ? afresh : from;
+}
+
+let heard: ((cost: number) => void) | undefined;
+let heardStarts:
+  | ((starts: readonly number[], returned: number) => void)
+  | undefined;
+
+/**
+ * Tells a test what the search holds each layout it settles on to cost,
+ * to be held against the warnings the check then gives it: the two must
+ * agree, or the search weighs something other than what is read. And
+ * what each start's layout cost and what was returned, which must be no
+ * more than any of them.
+ */
+export function hearCosts(
+  hear: ((cost: number) => void) | undefined,
+  starts?: (starts: readonly number[], returned: number) => void,
+): void {
+  heard = hear;
+  heardStarts = starts;
 }
 
 /**
@@ -703,23 +769,30 @@ function samePlaces(
 
 /**
  * `spreadOut`, within the work its caller set: from the choices given,
- * or searched afresh. With the first layout's best arrangement.
+ * or searched afresh from the start `nearest` says. With the first
+ * layout's best arrangement, and the arrangement the layout given
+ * stands by.
  */
 function* spreadOutWithin(
   items: readonly Item[],
   p: Style,
   drawing: Drawing,
   from?: readonly Choice[],
-): Steps<{ readonly layout: Layout; readonly first: Arranged }> {
+  nearest = false,
+): Steps<{
+  readonly layout: Layout;
+  readonly first: Arranged;
+  readonly stands: Arranged;
+}> {
   const first = yield* layOut(
     items,
     p,
     drawing,
-    from === undefined ? {} : { from },
+    from === undefined ? { nearest } : { from },
   );
   const picked = piecesApart(items, first.layout);
   if (picked.size === 0) {
-    return { layout: first.layout, first: first.best };
+    return { layout: first.layout, first: first.best, stands: first.best };
   }
   // Not kicked: the first layout was, and with its ends pinned to
   // pieces this one seldom gains by it. In renal_corpuscle kicking it
@@ -728,7 +801,7 @@ function* spreadOutWithin(
     items.map((it) => onPieceOf(it, picked.get(it.key))),
     p,
     drawing,
-    { kicks: false },
+    { kicks: false, nearest },
   );
   // Leaders are also kept apart by moving labels from the first layout
   // until the pieces they meet first lie apart, leaders ending together
@@ -739,7 +812,7 @@ function* spreadOutWithin(
     from: first.best.choices,
   });
   if (wordsFirst(apart.best, again.best) < 0) {
-    return { layout: apart.layout, first: first.best };
+    return { layout: apart.layout, first: first.best, stands: apart.best };
   }
   return {
     layout: new Map(
@@ -749,6 +822,7 @@ function* spreadOutWithin(
       }),
     ),
     first: first.best,
+    stands: again.best,
   };
 }
 
@@ -1451,15 +1525,23 @@ function* layOut(
   items: readonly Item[],
   p: Style,
   drawing: Drawing,
-  how: { readonly from?: readonly Choice[]; readonly kicks?: boolean } = {},
+  how: {
+    readonly from?: readonly Choice[];
+    readonly kicks?: boolean;
+    readonly nearest?: boolean;
+  } = {},
 ): Steps<{ readonly layout: Layout; readonly best: Arranged }> {
-  const { from, kicks = true } = how;
+  const { from, kicks = true, nearest = false } = how;
   const shownItems = items.filter((it) => it.shown);
   const first = [...(from ?? [])];
   if (from === undefined) {
     for (const it of shownItems) {
       yield;
-      first.push(firstChoice(it, p, drawing));
+      first.push(
+        nearest && it.label.side === "auto"
+          ? nearestSide(it, drawing)
+          : firstChoice(it, p, drawing),
+      );
     }
   }
   let best = yield* arrange(shownItems, first, p, drawing);
@@ -1512,6 +1594,46 @@ function* layOut(
     }
   }
   return { layout: out, best };
+}
+
+/**
+ * Whether one searched layout misleads less than another: fewer labels
+ * out of view, then fewer warnings, then shorter leaders.
+ */
+function leastCost(a: Arranged, b: Arranged): boolean {
+  return (
+    a.off < b.off ||
+    (a.off === b.off &&
+      (a.cost < b.cost || (a.cost === b.cost && a.length < b.length - 1e-6)))
+  );
+}
+
+/**
+ * The side of its figure nearest a label's part, among those on which
+ * it fits in the view and clear of the nodes around, nearest first.
+ */
+function nearestSide(it: Item, drawing: Drawing): Choice {
+  const [x, y] = it.end.point;
+  const f = it.figure;
+  const gaps: Record<Side, number> = {
+    left: x - f.x0,
+    right: f.x1 - x,
+    above: f.y1 - y,
+    below: y - f.y0,
+  };
+  const obstacles = drawing.obstacles(f);
+  const order = (["left", "right", "above", "below"] as const)
+    .slice()
+    .sort((a, b) => gaps[a] - gaps[b]);
+  const side =
+    order.find((s) => {
+      const b = start(s, it.end.point, f, it.on[s].w, it.on[s].h, it.gap);
+      return (
+        fits(b, s, drawing.room) &&
+        !obstacles.some((o) => overlaps(b, o.box, PAD))
+      );
+    }) ?? order[0]!;
+  return { side, slide: 0 };
 }
 
 /** Where a label is first asked to go: its own side, or for "auto" the one it chooses. */
@@ -2203,7 +2325,15 @@ function runsInto(points: readonly Vec[], b: Box): boolean {
 /** A place a label may take, with what it costs the label alone. */
 interface Place {
   readonly choice: Choice;
+  /** Where the label would stand there: 0 runs clear. */
   readonly cost: number;
+  /**
+   * The less of that and of what it would cost where it was asked for,
+   * before the view's edge or a neighbor moved it: whether the place is
+   * worth arranging, never that it is clear. Other labels on its side may
+   * hold it nearer what was asked than it stands alone.
+   */
+  readonly least: number;
 }
 
 /** Each label's places, by its index; see `placesAlone`. */
@@ -2255,8 +2385,10 @@ function placesAlone(
       out = [];
       for (const choice of choicesFor(items[i]!, p, drawing)) {
         yield;
-        const cost = yield* soloCost(items[i]!, choice, p, drawing);
-        out.push({ choice, cost });
+        out.push({
+          choice,
+          ...(yield* soloCost(items[i]!, choice, p, drawing)),
+        });
       }
       alone.set(i, out);
     }
@@ -2497,7 +2629,7 @@ function* resolve(
       const tried =
         clear.length > 0
           ? clear
-          : places.filter((c) => c.cost < best.costs[i]!);
+          : places.filter((c) => c.least < best.costs[i]!);
       let found: { choice: Choice; arranged: Arranged } | undefined;
       for (const { choice } of tried) {
         if (drawing.work.arrangements >= until || drawing.work.exhausted) {
@@ -2737,8 +2869,11 @@ function backToward(first: Choice, now: Choice): Choice[] {
  * What a place costs a label with no other label about: each warning
  * its leader would draw, running through other parts or along them, a
  * box out of the camera's view or in a neighbor's way, and a little for
- * each part crossed (`PART`). A place inside is clear by how it is
- * chosen, or not there to take. A leader across the figure is not
+ * each part crossed (`PART`). It is measured where `arrange` would set
+ * the label down: a place slid past the edge of the view is drawn back
+ * into it, and one in a neighbor's way gives way, so a place the label
+ * never stands at is not counted clear. A place inside is clear by how
+ * it is chosen, or not there to take. A leader across the figure is not
  * priced here, only once a layout is arranged (`FAR`): the place is
  * still worth trying, as the other labels may want its side.
  */
@@ -2747,11 +2882,12 @@ function* soloCost(
   choice: Choice,
   p: Style,
   drawing: Drawing,
-): Steps<number> {
+): Steps<Omit<Place, "choice">> {
   if ("inside" in choice) {
     const within = choice.inside === "within";
     const spot = yield* chooseInside(it, drawing, [], within, 0);
-    return spot === undefined ? Infinity : 0;
+    const cost = spot === undefined ? Infinity : 0;
+    return { cost, least: cost };
   }
   const level = slide(
     start(
@@ -2787,16 +2923,27 @@ function* soloCost(
     leader: [],
     ...(slant === undefined ? {} : { slant }),
   };
-  const out =
-    !fits(want, choice.side, drawing.room) ||
-    drawing.obstacles(it.figure).some((o) => overlaps(want, o.box, PAD));
-  const { paths } = yield* clearLeaders(l, drawing, []);
-  return (
-    blockedAt(drawing, paths, it.ends) +
-    partsCrossed(drawing, paths, it.ends) * PART +
-    siblingDots(paths) +
-    (out ? 1 : 0)
-  );
+  const obstacles = drawing.obstacles(it.figure);
+  const costAt = function* (at: Box, seen: boolean): Steps<number> {
+    l.box = at;
+    const out = !seen || obstacles.some((o) => overlaps(at, o.box, PAD));
+    const { paths } = yield* clearLeaders(l, drawing, []);
+    return (
+      blockedAt(drawing, paths, it.ends) +
+      partsCrossed(drawing, paths, it.ends) * PART +
+      siblingDots(paths) +
+      (out ? 1 : 0)
+    );
+  };
+  const apart = APART * p.size;
+  spread([l], apart, drawing.room);
+  const stands = giveWay(l, obstacles, apart);
+  const cost = yield* costAt(stands, inRoom(stands, drawing.room));
+  if (stands.x0 === want.x0 && stands.y0 === want.y0) {
+    return { cost, least: cost };
+  }
+  const asked = yield* costAt(want, fits(want, choice.side, drawing.room));
+  return { cost, least: Math.min(cost, asked) };
 }
 
 /**
@@ -2881,7 +3028,10 @@ function partsCrossed(
  * measured from its own part: one for each leader that runs through
  * other parts, one for each that runs along the edge of parts it does
  * not run through, one for each that ends on another part drawn over
- * its own, and one for each of its parts its own dots hide whole.
+ * its own, and one for each of its parts its own dots hide whole. Parts
+ * are told apart by the names the check gives them, so a leader through
+ * a pond's water and along its reeds is warned of twice, though both
+ * are parts of one group.
  */
 function blockedAt(
   drawing: Drawing,
@@ -2890,18 +3040,17 @@ function blockedAt(
 ): number {
   let n = 0;
   paths.forEach((path, k) => {
-    const blockers = [...drawing.blockers(path, ends[k]!).values()];
-    const through = blockers
-      .map((bs) => bs.filter((b) => b.how !== "on"))
-      .filter((bs) => bs.length > 0)
-      .map((bs) => bs.some((b) => b.how === "through"));
-    if (through.some((t) => t)) {
+    const met = [...drawing.blockers(path, ends[k]!).values()].flat();
+    const through = new Set(
+      met.filter((b) => b.how === "through").map((b) => b.name),
+    );
+    if (through.size > 0) {
       n++;
     }
-    if (through.some((t) => !t)) {
+    if (met.some((b) => b.how === "along" && !through.has(b.name))) {
       n++;
     }
-    if (blockers.some((bs) => bs.some((b) => b.how === "on"))) {
+    if (met.some((b) => b.how === "on")) {
       n++;
     }
     if (drawing.hides(drawing.dotsOf(path, ends[k]), ends[k]!)) {
@@ -6268,13 +6417,17 @@ class Drawing {
       // A part found already is looked at again only for a piece of it
       // a message names apart.
       const name = this.#nameOf(node, mark.key, end);
+      // One it runs along may yet have a piece it runs through.
       const found = out.get(part);
-      if (found?.some((b) => b.name === name) === true) {
+      const known = found?.findIndex((b) => b.name === name) ?? -1;
+      if (known >= 0 && found![known]!.how !== "along") {
         continue;
       }
       const add = (how: Blocker["how"]) => {
         if (found === undefined) {
           out.set(part, [{ how, name }]);
+        } else if (known >= 0) {
+          found[known] = { how, name };
         } else {
           found.push({ how, name });
         }
@@ -6294,7 +6447,11 @@ class Drawing {
           continue;
         }
       }
-      if (!mark.text && runAlong(points, this.#width, mark) >= SKIM_RUN) {
+      if (
+        known < 0 &&
+        !mark.text &&
+        runAlong(points, this.#width, mark) >= SKIM_RUN
+      ) {
         add("along");
       }
     }

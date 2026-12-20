@@ -958,3 +958,63 @@ Where a label ends is better. The layout round it is not always, as a dot that m
 - A part smaller than the dot (a ribosome) is hidden by it, or held at its edge.
 - An anchor is kept whatever is drawn over it, as the point its drawing chose, and the check does not warn. Most are right (a head's crown, under its horns). A frightened dog's "tail" is not: tucked behind its thigh, it is named on the thigh.
 - With 24 to 30 labels on one cell, some leaders still cross others, and laying them out takes seconds. A story names six to eleven.
+
+## 2026-12-20: a place is weighed by what the check will say of it, and the search starts twice (#240)
+
+**What was wrong.** The search scored places by something other than what the check reports of the finished layout, in two ways.
+
+- `soloCost` measured a place where the label was asked to stand, not where `arrange` sets it down. A place slid past the edge of the view is drawn back into it, and one in a neighbor's way gives way. So a place could count as clear where the label never stands.
+- `blockedAt` grouped what a leader meets by its coarse part, "f.plant", where the check names the parts apart, "f.plant.water" and "f.plant.blades". A leader through the water and along the blades was one warning to the search and two to the check. `#blockersOf` also kept a part as run along when a later piece of it was run through.
+
+**The count fixed.**
+
+- `soloCost` sets the label down as `arrange` would, spread to the room and then giving way, and scores it there. A place keeps two costs. `cost` is where it stands, and only that makes it clear. `least` is the lower of that and the cost where it was asked. A place whose `least` beats a label's current cost is worth arranging, since other labels on its side may hold it nearer what was asked. With `cost` alone the bull kelp lost places it could use.
+- `blockedAt` counts by the check's names. `#blockersOf` turns a part from run along to run through when a later piece crosses it.
+
+With the count alone fixed, three figures got worse. The frightened beaver went from 1 warning to 3, its "muzzle" labeled from beyond its tail. The frightened hedgehog went from 0 to 1, its legs' leaders crossed under its belly. Their old layouts score 1 and 0 by the new count, and neither search spent its work. The search moves one label at a time and keeps a move only if the layout misleads less, so where it ends depends on where it starts. Counting truly changed which moves count as gains, and it settled elsewhere.
+
+**The search starts twice.** A layout that ends misleading is laid out again, the whole of it, both searches included. The second time each label given "auto" starts on the side of its figure nearest its part (`nearestSide`), in the order of the parts along that side. That start has work of its own, `BUDGET` like the first. The layout with fewer labels out of view, then fewer warnings, then shorter leaders stands, so the layout returned misleads no more than either start, searched. Both starts are built by fixed rules, so the layout is still the same on every machine.
+
+Choosing between the starts in the first search alone, before it sees what is drawn over each part, was tried first. There the start that won could still lose in the second search, which settles only from the winner: the black-handed spider monkey went from 2 warnings to 3.
+
+**What moved.** The corpus is slow at this load, so a fixed sample was run: every sixth case by name, 150 of 898, plus 6 known to change, for 156 layouts and 1,803 labels. The code before was measured wherever a place or a count could differ. Nearly every figure has a group of named parts, so the nested ones could not be put first; every third of the 222 most nested of the rest was run apart, below.
+
+| | before | after |
+|---|---|---|
+| layouts changed | | 61 of 156 |
+| labels moved (leader length changed) | | 510 |
+| all warnings | 325 | 295 |
+| distinct warnings gained / lost | | 62 / 92 |
+| leaders through another label's words | 2 | 0 |
+| search's cost equal to the check's count | 139 | 144 |
+| leaders crossing a body (geometry) | 276 | 272 |
+| leaders ending on another part, unwarned (geometry) | 72 | 75 |
+| length of every leader | 2,104 | 2,048 |
+
+- **Better:** 16 figures have fewer warnings. The skin's layers went from 19 to 13, with no leader through words, the gray squirrel afraid from 4 to 0, the white water lily from 14 to 10, the intestinal epithelium from 13 to 10, and the cheetah afraid and the olive baboon from 4 to 2. The beaver went to 0 and the hedgehog stayed at 0.
+- **Worse:** only the shoulder muscles have more warnings, 4 to 5. The second start's layout ties the first at 4 by the search's count and is shorter, so it stands. There the check also warns that "disk_t1_t2" runs through "f.t2", which the search's measure of what a leader crosses does not count. More starts means more chances to pick a layout whose faults the search cannot see. In the common octopus and the bay scallop the warnings stay level, but a leader more ends over another part, which no check warns of.
+- **The rest:** of the 44 changed at the same count, leaders are shorter in 31 and longer in 9.
+
+**The most nested.** Every third of the 222 most nested figures outside the sample, 74 layouts and 1,052 labels, was measured with both versions in full. 46 changed and 471 labels moved. Warnings went from 199 to 178 (74 distinct gained, 95 lost), leaders through words from 1 to 0, and leaders crossing a body from 146 to 138. The search's cost equals the check's count in all 74, and no layout returned costs more than a start.
+
+- **Better:** 15 have fewer warnings: the little brown bat 9 to 6, with no leader through words; the Egyptian fruit bat 9 to 7; the inside of the ear 12 to 10; the red swamp crayfish 6 to 4; the frightened rabbit 3 to 1.
+- **Worse:** two have more. The Atlantic sand fiddler crab went from 3 to 4, and the house mouse at rest from 0 to 1, its "muzzle" through the nose. There the search agrees with the check, and the old layouts score 3 and 0 by the new count, but neither start reaches them, as neither reached the beaver's before the second start was added. Two starts widen the search's reach; they don't make it whole.
+- **Work:** a figure searched 1,248 layouts with one start and 2,523 with both, 2.02 times as many. The second start ran in 64 of the 74 and was kept in 31.
+
+**What it costs.** Callouts lay out whenever a story's labels change, so work is counted in layouts searched (`Work.arrangements`), not time. Over the sample, a figure searched 817 layouts on average with one start (median 728) and 1,494 with both (median 1,161), 1.83 times as many. The second start ran in 93 of the 156 and was kept in 43.
+
+**Where search and check still disagree**, in 11 of the 156, all differences in what counts as crossed rather than in counting:
+
+- the blood clot, where a leader runs through the scale bar's "10 µm", a warning from the lines-through-text check;
+- the common wheat, the bay scallop, the germ cell, the shoulder muscles, the striped skunk and the pearl oyster, where the check counts a part crossed that the search does not; the germ cell's is the bare node "f", which is crossed whether or not it is named;
+- the medicinal leech and the lugworm, where the search counts one the check does not;
+- the skin layers and the plant cell, where the check counts one crossing of two leaders more.
+
+**Tests.** In callouts.test.ts:
+
+- The cost the search held a layout to equals the warnings the check gives it, for the bull kelp at rest (2) and the rabies virus (3). Under the old count the virus fails, 4 warnings against 3.
+- The layout returned costs no more than each start's, for the frightened beaver (at most 1 warning) and hedgehog (none).
+
+`hearCosts` lets a test hear the cost of each layout returned and of each start. In the corpus sample no layout returned cost more than a start.
+
+**Still weak.** `alone()`, where a hidden label stands, still places the label unstacked, as `soloCost` did; it draws nothing the check reads. The corpus has no nodes beside its figures, so giving way is untested there.

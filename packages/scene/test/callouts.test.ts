@@ -30,7 +30,7 @@ import {
   rect,
   text,
 } from "../src/std.ts";
-import { Callouts, labelSides } from "../src/callouts.ts";
+import { Callouts, hearCosts, labelSides } from "../src/callouts.ts";
 
 void suite("Callouts described", () => {
   void test("a label to several parts or a point is told it needs a key where it is described (notebooks/authoring.md, 2026-12-12)", () => {
@@ -3416,6 +3416,136 @@ void suite(
           [],
           name,
         );
+      }
+    });
+  },
+);
+
+void suite(
+  "Callouts weigh a layout by what the check says of it (#240)",
+  () => {
+    const DIR = new URL("../rigs/species/", import.meta.url);
+
+    /**
+     * A species with every part it draws labeled, at
+     * story size as the corpus draws it (6 wide, or 7 tall), and what the
+     * search held its layout to cost.
+     */
+    const weighed = (
+      name: string,
+      use: string,
+      props: Record<string, unknown> = {},
+    ) => {
+      const text = fs.readFileSync(new URL(`${name}.json`, DIR), "utf8");
+      const asset = JSON.parse(text) as Asset;
+      const version = versionOf(text);
+      setAssetLoader((n, v) =>
+        n === name && v === version ? asset : undefined,
+      );
+      const assets = {
+        [name]: { version, sources: asset.sources.map((s) => s.id) },
+      };
+      const figure = (width: number): SceneNode => ({
+        id: "f",
+        use,
+        props: { asset: name, ...props },
+        place: [{ center: [0, 0.4] }, { width }],
+      });
+      const b = evaluateScene(scene([figure(6)]), LIBRARY, shaper, {
+        assets,
+      }).nodes.get("f")!.box;
+      const width = b.y1 - b.y0 > 7 ? (6 * 7) / (b.y1 - b.y0) : 6;
+      const draw = (
+        parts: readonly { key: string; name: string }[],
+        as: string,
+      ) =>
+        evaluateScene(
+          {
+            ...scene([
+              figure(width),
+              callouts(
+                parts.map((p) => ({ to: `f.${p.key}`, text: p.name })),
+                { around: "f" },
+              ),
+            ]),
+            name: as,
+          },
+          LIBRARY,
+          shaper,
+          { assets },
+        );
+      // As the corpus does, the parts not drawn in this pose left out,
+      // each drawn under a scene of its own, as a scene drawn again under
+      // its name keeps the layout found before.
+      const offered = asset.parts.filter((p) => p.offered !== false);
+      let parts = offered;
+      for (let k = 0; k < offered.length; k++) {
+        const missing = errors(draw(parts, `${name} parts ${k}`)).flatMap(
+          (e) =>
+            /names "f\.([^"]+)", but "f(?:" has no part|\.[^"]+" is not drawn now)/.exec(
+              e,
+            )?.[1] ?? [],
+        );
+        if (missing.length === 0) {
+          break;
+        }
+        parts = parts.filter((p) => !missing.includes(p.key));
+      }
+      const costs: number[] = [];
+      const starts: [readonly number[], number][] = [];
+      hearCosts(
+        (cost) => costs.push(cost),
+        (each, returned) => starts.push([each, returned]),
+      );
+      try {
+        const f = draw(parts, name);
+        assert.deepEqual(errors(f), [], name);
+        return { costs, starts, warned: warnings(f, "labels") };
+      } finally {
+        hearCosts(undefined);
+      }
+    };
+
+    void test("what the search holds a layout to cost is how many warnings the check gives it", () => {
+      // The bull kelp's "sori" ran through the water and along the
+      // blades, both parts of its "plant": counted by that group, the
+      // search held it to one warning where the check gives two, and
+      // took a place no better than the one it left, at a warning more.
+      // The rabies virus's "nucleoprotein" ran through the spikes and the
+      // matrix and along the RNA, all parts of its "virion": the search
+      // held its layout to three warnings where the check gave four.
+      for (const [name, use, warned] of [
+        ["bull_kelp", "Plant", 2],
+        ["rabies_virus", "Virus", 3],
+      ] as const) {
+        const got = weighed(name, use);
+        // A part none of which shows is warned of whatever the layout.
+        const counted = got.warned.filter((w) => !/cannot be seen/.test(w));
+        assert.equal(counted.length, warned, `${name}: ${counted.join("\n")}`);
+        assert.deepEqual(got.costs, [warned], name);
+      }
+    });
+
+    void test("a search ends at no more cost than any of its starts, searched", () => {
+      // The frightened beaver and hedgehog, searched only from the sides
+      // chosen one label at a time, ended at 3 warnings and 1, with
+      // "muzzle" named from beyond the beaver's tail and the hedgehog's
+      // legs' leaders crossed under its belly.
+      for (const [name, most] of [
+        ["north_american_beaver", 1],
+        ["european_hedgehog", 0],
+      ] as const) {
+        const got = weighed(name, "Quadruped", { mood: "afraid" });
+        assert.ok(got.starts.length > 0, name);
+        for (const [each, returned] of got.starts) {
+          assert.ok(
+            each.every((c) => returned <= c),
+            `${name}: ${returned} from starts ${each.join(", ")}`,
+          );
+        }
+        const counted = got.warned.filter((w) => !/cannot be seen/.test(w));
+        assert.ok(counted.length <= most, `${name}: ${counted.join("\n")}`);
+        assert.deepEqual(got.costs, [counted.length], name);
       }
     });
   },
