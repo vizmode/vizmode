@@ -12,7 +12,8 @@
       "gene silencing",
       "silenced genes",
       "epigenetics",
-      "light and dark chromatin"
+      "light and dark chromatin",
+      "turning a gene on or off"
     ],
     "go": ["GO:0000791", "GO:0000792"]
   },
