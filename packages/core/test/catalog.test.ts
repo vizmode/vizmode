@@ -2318,6 +2318,22 @@ void suite("the catalog", () => {
     }
   });
 
+  void test("reads what a part's name says of it in brackets as said of it, not as its name", async () => {
+    const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
+    const first = async (query: string) =>
+      (await both.search(query, { limit: 1 }))[0]?.name;
+    // The gullet's figure has "Diaphragm (the breathing muscle)", and
+    // "breathing" and "diaphragm" are not the whole name of a part of
+    // it: the figure that breathes, with the diaphragm under the lungs,
+    // comes first.
+    assert.equal(
+      await first("how does breathing work with the diaphragm"),
+      "chest_inside",
+    );
+    // What is in brackets with no article is another name of the part.
+    assert.equal(await first("gullet"), "esophagus");
+  });
+
   void test("asks for feeding by how a thing eats, never by what it eats", async () => {
     assert.deepEqual(parseQuery("how do fungi eat").words, [
       ["fungi"],

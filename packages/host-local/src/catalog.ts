@@ -101,9 +101,10 @@ const SITE_LIMIT = 10_000;
  * (go-classes.ts), in the key with the rest. 10: a species' part filed
  * under the parts it is drawn within (scene's species-within.ts, in the
  * key too). 11: what a germ infects, and its signs (scene's hosts.ts, in
- * the key too).
+ * the key too). 12: what a part's name says of it in brackets is filed
+ * with what is said of it, not with its name (core's nameAndClause).
  */
-const INDEX_FORMAT = 11;
+const INDEX_FORMAT = 12;
 
 /** The seed's current assets, as the index holds them. */
 export function seedEntries(): CatalogEntry[] {

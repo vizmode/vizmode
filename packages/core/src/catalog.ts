@@ -429,14 +429,29 @@ export function entryOf(
   };
 }
 
+/** The words a sentence has and a name doesn't. */
+const SAYS = /\b(?:a|an|the|it|its|that|their|they|which|where)\b/i;
+
 /**
  * A part's name, and the clause after it that says what the part does or
  * what happens there: "Kupffer cells", "which eat old blood cells and
- * germs". What only the clause says is no name of the part.
+ * germs". What only the clause says is no name of the part. So is what
+ * it says of the part in brackets, with an article or a pronoun as a
+ * sentence has (SAYS): the flexor's "(bends the fingers)", the
+ * diaphragm's "(the breathing muscle)". What is in brackets without one
+ * is another name: "(gullet)", "(nucleus pulposus)".
  */
 function nameAndClause(name: string): readonly [string, string] {
   const at = name.search(/, (which|where) /);
-  return at < 0 ? [name, ""] : [name.slice(0, at), name.slice(at + 2)];
+  const [own, clause] =
+    at < 0 ? [name, ""] : [name.slice(0, at), name.slice(at + 2)];
+  const said = [...own.matchAll(/\(([^()]*)\)/g)].filter(([, g]) =>
+    SAYS.test(g!),
+  );
+  return [
+    said.reduce((n, [all]) => n.replace(all, " "), own).trim(),
+    [...said.map(([, g]) => g!), clause].filter((c) => c !== "").join(" · "),
+  ];
 }
 
 /**
