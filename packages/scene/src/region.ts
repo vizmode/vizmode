@@ -30,18 +30,33 @@ export interface Region {
  */
 export function regionOf(mark: Mark, box: Box): Region | null {
   const filled = mark.fill !== null && mark.fill[3] > 0;
-  const rings: Float64Array[] = [];
-  for (const sub of mark.path) {
-    if ((filled || sub.closed) && sub.pts.length >= 8) {
-      rings.push(flattenSubpath(mark.matrix, sub.pts));
-    }
-  }
+  const rings = pathRings(mark.path, mark.matrix, filled);
   if (rings.length === 0) {
     return null;
   }
   return mark.clip === undefined
     ? { rings, box }
     : { rings, box, clips: mark.clip.map(clipRegion) };
+}
+
+/**
+ * The rings a path's area is flattened to in scene space, as its mark's
+ * region has them (`regionOf`): its closed subpaths, or all of them
+ * where it is filled. Callouts ask it of the dots they will draw, so a
+ * dot hides what the check finds it hides.
+ */
+export function pathRings(
+  path: Path,
+  matrix: Matrix,
+  filled: boolean,
+): Float64Array[] {
+  const rings: Float64Array[] = [];
+  for (const sub of path) {
+    if ((filled || sub.closed) && sub.pts.length >= 8) {
+      rings.push(flattenSubpath(matrix, sub.pts));
+    }
+  }
+  return rings;
 }
 
 const clipRegions = new WeakMap<Clip, Region>();

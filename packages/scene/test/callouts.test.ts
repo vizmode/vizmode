@@ -3519,10 +3519,11 @@ void suite(
         ["rabies_virus", "Virus", 3],
       ] as const) {
         const got = weighed(name, use);
-        // A part none of which shows is warned of whatever the layout.
+        // A part none of which shows is warned of whatever the layout,
+        // and counted so, though no layout is searched for to escape it.
         const counted = got.warned.filter((w) => !/cannot be seen/.test(w));
         assert.equal(counted.length, warned, `${name}: ${counted.join("\n")}`);
-        assert.deepEqual(got.costs, [warned], name);
+        assert.deepEqual(got.costs, [got.warned.length], name);
       }
     });
 
@@ -3545,7 +3546,7 @@ void suite(
         }
         const counted = got.warned.filter((w) => !/cannot be seen/.test(w));
         assert.ok(counted.length <= most, `${name}: ${counted.join("\n")}`);
-        assert.deepEqual(got.costs, [counted.length], name);
+        assert.deepEqual(got.costs, [got.warned.length], name);
       }
     });
   },

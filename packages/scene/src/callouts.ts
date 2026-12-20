@@ -52,7 +52,7 @@ import type { Element, PathElement, TextElement } from "./element.ts";
 import { CAPTION_ROOM, EDGE_ROOM, STACKED, isOpen, liningOf } from "./lint.ts";
 import { RenderError } from "./flatten.ts";
 import type { Box, Vec } from "./geometry.ts";
-import { EMPTY_BOX, intersects, isEmpty, union } from "./geometry.ts";
+import { EMPTY_BOX, IDENTITY, intersects, isEmpty, union } from "./geometry.ts";
 import {
   HEAVY,
   SKIM,
@@ -81,7 +81,8 @@ import type { Frame } from "./mark.ts";
 import { markBox } from "./mark.ts";
 import { chainTo, keysBelow, keysEnd, pieceName } from "./parts.ts";
 import * as P from "./path.ts";
-import { markLines } from "./region.ts";
+import type { Region } from "./region.ts";
+import { contains, markLines, pathRings } from "./region.ts";
 import { BOX_POINTS, splitPart } from "./scene.ts";
 import type { Steps } from "./steps.ts";
 import { InSteps, atOnce } from "./steps.ts";
@@ -618,7 +619,7 @@ function* spreadOut(
   // work of its own, and the one that misleads least stands, the
   // shorter where they tie.
   if (
-    chosen.stands.cost > 0 &&
+    chosen.stands.cost > chosen.stands.unseen &&
     items.some(
       (it) =>
         it.shown &&
@@ -1783,6 +1784,12 @@ interface Arranged {
    */
   readonly near: number;
   /**
+   * How many of `cost`'s warnings no layout escapes: parts no layout
+   * shows (`Drawing.neverSeen`). They are counted so the cost is the
+   * check's count, but a layout misleads only by the rest.
+   */
+  readonly unseen: number;
+  /**
    * How many other parts its leaders run through or along, counted
    * leader by leader. The check warns once for a leader however many
    * parts it runs through, but a leader through six parts misleads
@@ -2075,6 +2082,15 @@ function* arrange(
       );
     }
   }
+  // Parts no layout shows, which the check warns of whatever the layout.
+  let unseen = 0;
+  for (const it of items) {
+    for (const end of it.ends) {
+      if (drawing.neverSeen(end)) {
+        unseen++;
+      }
+    }
+  }
   const moved = items.filter((it, i) => {
     const asked = it.label.side;
     const at = placements.get(it.key);
@@ -2087,7 +2103,8 @@ function* arrange(
   return {
     placements,
     // Each label given a side that stands on another says why.
-    cost: cost + moved,
+    cost: cost + moved + unseen,
+    unseen,
     near,
     struck,
     crossings: across,
@@ -2176,7 +2193,7 @@ function lessTangled(a: Arranged, b: Arranged): boolean {
 
 /** Whether a layout misleads at all, warned of or not. */
 function misleads(a: Arranged): boolean {
-  return a.cost > 0 || a.near > 0;
+  return a.cost > a.unseen || a.near > 0;
 }
 
 /** How a side is said in a message: "on the left", "above". */
@@ -5608,11 +5625,58 @@ class Drawing {
     const seen = this.seenOf(end);
     return (
       seen.length > 0 &&
-      seen.every(([x, y]) =>
-        dots.some((d) => Math.hypot(d.at[0] - x, d.at[1] - y) <= d.r),
-      )
+      seen.every(([x, y]) => dots.some((d) => this.#dotHolds(d, x, y)))
     );
   }
+
+  /** Each dot's paint as the check finds it, by its middle and radius. */
+  readonly #dotRegions = new Map<string, Region>();
+
+  /**
+   * Whether a dot paints over a point, as the check finds it does: in
+   * the area of the circle drawn, flattened as the check flattens it
+   * (`pathRings`). A dot drawn small is flattened coarsely, so a point
+   * near its rim may show beside it.
+   */
+  #dotHolds(d: Dot, x: number, y: number): boolean {
+    const [cx, cy] = d.at;
+    if (Math.hypot(cx - x, cy - y) > d.r) {
+      return false;
+    }
+    const key = `${cx} ${cy} ${d.r}`;
+    let region = this.#dotRegions.get(key);
+    if (region === undefined) {
+      region = {
+        rings: pathRings(P.circle(cx, cy, d.r), IDENTITY, true),
+        box: { x0: cx - d.r, y0: cy - d.r, x1: cx + d.r, y1: cy + d.r },
+      };
+      this.#dotRegions.set(key, region);
+    }
+    return contains(region, x, y);
+  }
+
+  /**
+   * Whether no layout shows a labeled part: nothing of it shows as the
+   * drawing is (`#wholly`), or its own dot hides it wherever its leader
+   * leaves (`#hidden`). The check warns of it whatever the layout. Only
+   * a part: an anchor is seen wherever its node is.
+   */
+  neverSeen(end: End): boolean {
+    const key = `${end.node}.${end.part ?? end.drawn?.part ?? end.under ?? ""}`;
+    let out = this.#never.get(key);
+    if (out === undefined) {
+      // An anchor is seen wherever its node is, as the check has it, even
+      // one whose name keys an element (`End.drawn`), the beaver's neck.
+      const measured = end.part !== undefined && end.ink !== undefined;
+      out =
+        measured && (this.#wholly(end) || (this.#dot > 0 && this.#hidden(end)));
+      this.#never.set(key, out);
+    }
+    return out;
+  }
+
+  /** Whether no layout shows each part, by part; see `neverSeen`. */
+  readonly #never = new Map<string, boolean>();
 
   /** Whether each part's own dot hides it wherever its leader leaves. */
   readonly #always = new Map<string, boolean>();
