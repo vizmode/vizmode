@@ -1218,4 +1218,22 @@ void suite("Avian's running birds", () => {
       assert.match(said[0]!, says);
     }
   });
+
+  // Feathers that knit into no vane make no wing that flies, on any legs:
+  // a dodo walked, so the search never files it under flight.
+  void test("refuses flight to a bird of loose feathers", () => {
+    const b = build("dodo");
+    for (const [props, says] of [
+      [
+        { ...b, pose: "fly" },
+        /prop "pose": loose feathers .* never lifts a bird/,
+      ],
+      [{ ...b, span: 1.4 }, /prop "span": loose feathers .*leave "span" out/],
+    ] as const) {
+      const said = errors(draw(props));
+      assert.equal(said.length, 1, JSON.stringify(said));
+      assert.match(said[0]!, says);
+    }
+    assert.deepEqual(errors(draw({ ...b, pose: "perch", flap: 2 })), []);
+  });
 });

@@ -764,7 +764,7 @@ export const SPECIES_MOTIONS: Readonly<
   deer_tick: ["Tick", 0, 1, 2],
   desert_locust: ["Insect", 0, 1, 2, 4],
   dna: ["Dna", 0, 1, 2],
-  dodo: ["Avian", 0, 1, 2, 4, 5],
+  dodo: ["Avian", 0, 2, 4, 5],
   dog: ["Quadruped", 0, 1, 3, 6, 7, 8],
   dog_rose: ["Plant", 0, 1, 2, 3, 9, 10],
   donkey: ["Quadruped", 0, 1, 2, 6, 7, 8],
