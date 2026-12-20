@@ -133,6 +133,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "Chemotherapy",
   "Immunotherapy",
   "Inheritance",
+  "DrugReceptor",
   "Photosynthesis",
   "Respiration",
   "Feather",

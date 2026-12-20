@@ -765,6 +765,17 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       words: "nondisjunction",
     },
   ],
+  DrugReceptor: [
+    {
+      set: { drug: "antagonist" },
+      words: "blocker blockers antagonist antagonists antagonize",
+    },
+    {
+      set: { drug: "agonist", signal: false },
+      words: "agonist agonists mimic mimics",
+    },
+    { set: { dose: 7, drug: "antagonist" }, words: "dose doses dosage" },
+  ],
   Immunotherapy: [
     { set: { free: 1 }, words: "evade evades hide hides" },
     { set: { free: 2 }, words: "unblock unblocks" },

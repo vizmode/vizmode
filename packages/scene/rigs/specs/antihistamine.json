@@ -1,0 +1,95 @@
+{
+  "name": "antihistamine",
+  "title": "An antihistamine: a drug that fits histamine's H1 receptor and turns nothing on, so histamine can't reach it",
+  "plan": "DrugReceptor",
+  "build": {
+    "receptor": "H1",
+    "drug": "antagonist"
+  },
+  "notes": [
+    "The molecules are drawn far too large beside the membrane, and their shapes are made up: a pocket and what fits it, not their real structures",
+    "Antihistamines are drawn as antagonists, which turn nothing on; nearly all are inverse agonists, which also turn down what the receptor does on its own",
+    "The cell lines a small vessel: histamine makes such cells contract, and fluid leaks between them, as Allergy draws it. How they do it is drawn simply: a bundle of filaments without stripes, held to the cell's edge, shortens and draws the edge off the cell beside it. The real gap is far wider beside a receptor",
+    "Eight receptors stand for the many a cell has; the dose takes a share of them as the occupancy model has it, half at a dose of 1, a scale chosen for the drawing",
+    "The drug is drawn on its receptors before the signal comes; in the body the two compete for the same pocket, and more of the signal can win some back",
+    "With \"elsewhere\" the other cell's receptors are made up, any receptor the drug doesn't fit"
+  ],
+  "terms": {
+    "common": [
+      "antihistamine",
+      "antihistamines",
+      "H1 antagonist",
+      "H1 blocker",
+      "H1 receptor",
+      "histamine receptor",
+      "receptor antagonist",
+      "antagonist",
+      "agonist",
+      "drug receptor",
+      "cetirizine",
+      "loratadine",
+      "diphenhydramine",
+      "allergy pill",
+      "allergy pills",
+      "allergy medicine",
+      "side effects",
+      "drug effects"
+    ],
+    "go": ["GO:0007186"]
+  },
+  "sources": ["wikipedia"],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/H1_antagonist",
+      "facts": "H1 antagonists block the action of histamine at the H1 receptor and relieve allergic reactions; virtually all are inverse agonists rather than neutral antagonists; the first ones made cross the blood-brain barrier"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Histamine",
+      "facts": "histamine binding to the cells lining vessels makes them contract, so the vessel leaks, and fluid escapes from the capillaries into the tissues; the first antihistamines cause drowsiness by blocking H1 receptors in the brain"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Histamine_H1_receptor",
+      "facts": "a receptor joined to a G protein, found in smooth muscle, the cells lining vessels, the heart and the brain"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Stress_fiber",
+      "facts": "contractile bundles of actin and non-muscle myosin II, found in cells that are not muscle; they are usually joined to the points where a cell holds on, and belts of contractile actin run at the junctions between cells"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Agonist",
+      "facts": "an agonist activates a receptor to produce a response, the body's own, as hormones and neurotransmitters are, or a drug"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Receptor_antagonist",
+      "facts": "an antagonist binds a receptor and blocks it rather than activating it as an agonist does: it has affinity but no efficacy; a competitive one binds the site the body's own ligand binds, without activating the receptor; blockers are antagonists"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/G_protein-coupled_receptor",
+      "facts": "such a receptor passes through the membrane seven times; a ligand bound changes its shape so it swaps the G protein's GDP for GTP, and the alpha subunit leaves to signal inside; about a third of approved drugs act on these receptors"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Receptor_theory",
+      "facts": "in the occupancy model the response follows the share of receptors bound, and is the most once all are occupied"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Distribution_(pharmacology)",
+      "facts": "a drug passes from the blood into the tissues, each organ and tissue receiving some of it"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-19",
+      "how": "drawn by DrugReceptor with no drug, an agonist, and an antagonist at doses 1, 3 and 7, histamine on the H1 receptor, with the cell beside, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

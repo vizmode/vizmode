@@ -538,10 +538,10 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "medicines",
-    when: "what medicine does in the body: how a vaccine trains it over months and years, and herd immunity, who a germ can reach in a crowd; why an antibiotic kills a bacterium and not a virus, and how a course leaves the bacteria that resist it; the blood types, who can give blood to whom and why a mismatch harms; and Rh in a second pregnancy, with the injection that prevents it",
+    when: "what medicine does in the body: how a vaccine trains it over months and years, and herd immunity, who a germ can reach in a crowd; why an antibiotic kills a bacterium and not a virus, and how a course leaves the bacteria that resist it; the blood types, who can give blood to whom and why a mismatch harms; and Rh in a second pregnancy, with the injection that prevents it; how a drug acts on its receptor, an agonist and an antagonist, the dose, a beta blocker and an antihistamine, and why a drug acts only where its receptor is",
     holds:
-      "vaccines, antibiotics, herd immunity, resistance; blood types, transfusions, Rh in pregnancy",
-    sections: ["VACCINES", "ANTIBIOTICS", "BLOOD TYPES"],
+      "drugs, vaccines, antibiotics, herd immunity, resistance; blood types, transfusions, Rh in pregnancy",
+    sections: ["VACCINES", "ANTIBIOTICS", "BLOOD TYPES", "RECEPTORS"],
     components: [
       "Vaccination",
       "HerdImmunity",
@@ -550,6 +550,7 @@ const FIGURE_PARTS: readonly Part[] = [
       "BloodTypes",
       "Transfusion",
       "RhPregnancy",
+      "DrugReceptor",
     ],
   },
   {
@@ -1658,6 +1659,7 @@ PITFALLS
       "Chemotherapy",
       "Immunotherapy",
       "Inheritance",
+      "DrugReceptor",
       "Epithelium",
       "Membrane",
       "Dna",
@@ -2347,6 +2349,14 @@ RhPregnancy draws an Rh negative mother's blood over her Rh positive baby's, the
 Say why the second and not the first: anti-A and anti-B are there from early in life, and anti-D only after meeting RhD. It is the same two meetings as an allergy's (figures/immunity). It takes a negative mother and a positive baby, and even then happens to about 16 in 100 without the injection, and to fewer than 1 in 1,000 with it. The injection is given at about 28 weeks and again within three days of a birth; only the one at the birth is drawn. Anti-A and anti-B are mostly IgM, which is too large to cross the placenta; anti-D is IgG, which crosses.
 Scale: sugars, proteins and antibodies are drawn hundreds of times too large beside the cells, and a few stand for a great many. Weeks and months are not drawn evenly. What opens a held cell, a set of the plasma's proteins called complement, is left out.
 Parts: "bt.redCells", "bt.sharedSugars", "bt.plasma", "bt.closeUp", "bt.names" ("names": false leaves them out); while they are there "bt.aSugars" and "bt.bSugars" (from 1), "bt.antiA" and "bt.antiB" (from 2), "bt.rhD" (3). Anchors "typeA", "typeB", "typeAB", "typeO". "tr.bag", "tr.receiver", "tr.ownCells", "tr.ownSugars", "tr.antibodies", "tr.plasma", "tr.vesselWall", "tr.rhD"; while they are there "tr.donorCells" and "tr.donorSugars" (from 1), "tr.donorAntibodies" (plasma given), "tr.burstCells" and "tr.hemoglobin" (4). Anchor "clump" (3). "rh.mothersBlood", "rh.mothersCells", "rh.timeline", "rh.antibodyLevel"; while they are there "rh.placenta", "rh.babysBlood", "rh.babysCells" and "rh.rhD" (but at 2), "rh.bCell" (to 1), "rh.crossedCells" (1), "rh.memoryCells" and "rh.antibodies" (from 2), "rh.womb" (2), "rh.brokenCells" (5), "rh.injectedAntibodies" (1). Anchor "second".
+
+RECEPTORS
+DrugReceptor draws how a drug acts: a stretch of a cell's membrane cut through to Membrane's scale (figures/membranes), eight receptors in it, each with a pocket open to the outside and a G protein docked under it. "receptor" is "H1", histamine's, in Allergy's color for it (figures/immunity), as an antihistamine blocks it; or "beta1", adrenaline's, on a heart muscle cell, as a beta blocker blocks it. The body's own signal fits the pocket and turns the receptor on: the G protein takes a GTP and leaves, messages spread inside, and the cell pulls in. An H1 cell lines a small vessel: its filaments, without stripes, draw its edge off the cell beside it, and fluid leaks out between them. A beta-1 cell's sarcomeres shorten, and the heart beats harder. "drug" is "none"; "agonist", which fits and turns it on too; or "antagonist", which fits and turns nothing on, its lid over the pocket, and the signal that comes waits above it. "dose" decides how many receptors the drug takes, from 0 to 20 and 3 unless given: half of them at 1, 6 of the 8 at 3, nearing all and never quite all. "signal": false leaves the signal out. "bound" brings the molecules from the water, 0 to 1, and turns the receptors on at its end.
+  {"add": {"id": "dr", "use": "DrugReceptor", "props": {"asset": "antihistamine", "dose": {"$": "d"}}}}
+  {"animate": "d", "from": 0, "to": 3, "at": "dose", "over": "line"}
+A Slider on the dose lets the reader take receptors and give them back. Say what people get wrong. A drug doesn't know where to go: the blood takes it everywhere, and it acts where its receptor is. "elsewhere": true draws a cell beside with other receptors, the drug in the water over it too, doing nothing there. So its side effects are its receptor in other places: an older antihistamine reaches H1 receptors in the brain and makes one drowsy, and a beta blocker that also blocks beta-2 can narrow the airways in asthma. A blocker doesn't switch a receptor off: it sits in the pocket and turns nothing on, and the signal is still there. Each more of the dose takes fewer receptors than the last. For an agonist alone, "signal": false.
+Scale: the molecules are drawn far too large beside the membrane, and their shapes are made up, a pocket and what fits it. Eight receptors stand for thousands. Nearly every antihistamine is an inverse agonist, which also quiets what the receptor does on its own; in the body drug and signal compete for the pocket.
+Parts: "dr.receptors", "dr.gProteins", "dr.response", "dr.membrane", "dr.cytoplasm", "dr.extracellularFluid"; while they are there "dr.signal", "dr.drug", "dr.blocked" (an antagonist's), "dr.messengers" (receptors on), "dr.neighbor" (H1) and "dr.leakedFluid" (H1, receptors on), "dr.otherCell" and "dr.otherReceptors" ("elsewhere": true). "dr.signal" and "dr.drug" point to one in the water; anchors "seatedSignal" and "seatedDrug" to one on a receptor.
 
 FEVER
 Fever draws why the body runs a fever: a head, its brain cut down the middle with the hypothalamus at its base, germs in the throat and a white blood cell beside them, and an artery up the neck; a patch of skin, its outer layer, its blood vessels and a sweat gland, over a muscle; and below them a chart of the set point and the body's temperature over the illness, the gap between them shaded. "fever" goes through it, at rest on whole numbers: 0 well, both at 37 °C; 1 the white blood cell sends pyrogens in the blood to the hypothalamus, which turns its set point up to 39 °C, and the body, below it, feels cold: its muscle shivers, which makes heat, and its skin's vessels narrow, which keeps the heat in and leaves the skin pale; 2 the temperature climbing, still shivering; 3 the fever, the body at its new set point, the shivering stopped; 4 the germs cleared, the set point back down and the body above it, so it feels hot, its skin's vessels widen and it sweats; 5 well again.

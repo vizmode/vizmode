@@ -50,7 +50,8 @@ export const SPECIES_KIND = "species";
  * so is inheritance, though a trait passes by it; and
  * the blood types are a trait, a difference people inherit, though told
  * by the sugars on a cell. How an artery clogs is a disease, and so is how
- * a cancer grows; what is done against one is medicine.
+ * a cancer grows; what is done against one is medicine, and so is a
+ * drug on its receptor.
  */
 const PLAN_KINDS: Readonly<Record<string, string>> = {
   Cell: "cell",
@@ -85,6 +86,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Chemotherapy: "medicine",
   Immunotherapy: "medicine",
   Inheritance: "process",
+  DrugReceptor: "medicine",
   Healing: "response",
   Photosynthesis: "process",
   Respiration: "process",
@@ -140,7 +142,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -892,6 +894,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "family",
     "seed",
   ],
+  DrugReceptor: ["receptor", "drug", "signal", "dose", "elsewhere"],
   Healing: [],
   Fever: [],
   AntibioticResistance: ["stopped"],
@@ -3611,6 +3614,22 @@ export const PLAN_PARTS: Readonly<
     ["sons", "sons"],
     ["family", "a family"],
   ],
+  DrugReceptor: [
+    ["receptors", "receptors"],
+    ["signal", "the body's own signal"],
+    ["drug", "the drug"],
+    ["blocked", "the signal, kept out"],
+    ["gProteins", "G proteins"],
+    ["messengers", "messages sent inside"],
+    ["response", "what the cell does: it pulls in"],
+    ["neighbor", "the cell beside it in the vessel's lining"],
+    ["leakedFluid", "fluid leaking out between the cells"],
+    ["membrane", "the cell's membrane"],
+    ["cytoplasm", "inside the cell"],
+    ["extracellularFluid", "outside the cell"],
+    ["otherCell", "a cell without the receptor"],
+    ["otherReceptors", "other receptors, which the drug doesn't fit"],
+  ],
   MuscleRepair: [
     ["sarcomeres", "sarcomeres, along three myofibrils"],
     ["thinFilaments", "thin filaments (actin)"],
@@ -4555,6 +4574,13 @@ export const PLAN_SHOWS: Readonly<
     { cross: 4 },
     { cross: 3, on: "X", mother: ["A", "a"], father: ["A"] },
     { cross: 3, nondisjunction: "mother", gene: false },
+  ],
+  DrugReceptor: [
+    { drug: "none" },
+    { drug: "agonist", signal: false },
+    { drug: "antagonist" },
+    { drug: "antagonist", dose: 1 },
+    { drug: "antagonist", elsewhere: true },
   ],
   Enzyme: [
     { react: 1 },

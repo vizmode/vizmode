@@ -525,6 +525,11 @@ export const MOTION_WORDS: Readonly<
     ["cross", "sex-linked x-linked"],
     ["cross", "nondisjunction"],
   ],
+  DrugReceptor: [
+    ['drug "antagonist"', "blocker blockers antagonist antagonists antagonize"],
+    ['drug "agonist"', "agonist agonists mimic mimics"],
+    ["dose", "dose doses dosage"],
+  ],
   Immunotherapy: [
     ["free", "evade evades hide hides"],
     ["free", "unblock unblocks"],
@@ -644,6 +649,7 @@ export const SPECIES_MOTIONS: Readonly<
   antibiotic: ["Antibiotic", 0, 1],
   antibiotic_resistance: ["AntibioticResistance", 0, 1],
   antibody: ["Antibody", 0, 1],
+  antihistamine: ["DrugReceptor", 0, 1, 2],
   apple: ["Plant", 0, 1, 3, 7, 8, 9, 10],
   atherosclerosis: ["Atherosclerosis", 0, 1, 2, 3, 4, 5, 6],
   atlantic_bluefin_tuna: ["Fish", 0, 1],
@@ -659,6 +665,7 @@ export const SPECIES_MOTIONS: Readonly<
   barn_owl: ["Avian", 0, 1, 2, 4, 5],
   bay_scallop: ["Bivalve", 0, 2],
   beadlet_anemone: ["Cnidarian", 1, 2, 3],
+  beta_blocker: ["DrugReceptor", 0, 1, 2],
   black_bread_mold: ["Fungus", 0, 1, 2],
   black_handed_spider_monkey: ["Primate", 0, 1, 2, 3],
   blood_clot: ["Clot", 0, 1, 2],

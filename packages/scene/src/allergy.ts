@@ -54,7 +54,7 @@ export interface AllergyBuild {
   readonly outline?: string | undefined;
 }
 
-const HUES = {
+export const HUES = {
   mast: "#dcc4ea",
   mastNucleus: "#7a5aa6",
   granules: "#a0489a",

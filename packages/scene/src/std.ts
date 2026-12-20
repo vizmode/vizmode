@@ -164,6 +164,7 @@ import { RhPregnancy } from "./rh-pregnancy.ts";
 import { Atherosclerosis } from "./atherosclerosis.ts";
 import { Cancer } from "./cancer.ts";
 import { Inheritance } from "./inheritance.ts";
+import { DrugReceptor } from "./drug-receptor.ts";
 import { Chemotherapy } from "./chemotherapy.ts";
 import { Immunotherapy } from "./immunotherapy.ts";
 import { Photosynthesis } from "./photosynthesis.ts";
@@ -5119,6 +5120,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Chemotherapy", Chemotherapy],
   ["Immunotherapy", Immunotherapy],
   ["Inheritance", Inheritance],
+  ["DrugReceptor", DrugReceptor],
   ["Photosynthesis", Photosynthesis],
   ["Respiration", Respiration],
   ["Feather", Feather],

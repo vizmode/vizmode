@@ -3607,19 +3607,19 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 ### Measured by what people ask
 
-**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 782 things a child (258), a school student (311), a biology student (157), a farmer (35) and a pet or plant owner (21) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses, inheritance and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
+**Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 798 things a child (260), a school student (320), a biology student (162), a farmer (35) and a pet or plant owner (21) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses, inheritance, how a drug acts and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 106 | 713 |
-| found, but not first | 31 | 39 |
+| found first, with every part and motion | 106 | 727 |
+| found, but not first | 31 | 41 |
 | drawn, but not found | 23 | 16 |
 | drawn, but without a part or a motion asked of it | 67 | 9 |
-| not drawn | 555 | 5 |
+| not drawn | 571 | 5 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 713.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 727.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
@@ -6575,3 +6575,53 @@ The whole takes a little more than a day, and the next yolk is released about 30
 _Judged:_ the oviduct's course through the body, coiled where the magnum is long; the egg's size against the bird; the vagina's few minutes; and a shell built at an even pace. `lay` is for a bird whose eggs are drawn, its young given, and who is not drawn as a male: today the chicken, whose hours these are. Another is refused it, as `stage` is. A bird lays on its feet or sitting, so `lay` is refused in flight, swimming or running, facing you and before the bird is grown.
 
 **Measured.** "How birds lay eggs" finds the chicken first. Of 782 questions, 713 are found first and 9 lack a part or a motion.
+
+## 2026-12-19: a receptor, and a drug that blocks it (#240 step 8)
+
+Nothing was drawn for it. Among the questions people ask were "how does a drug know where to go", "what does a beta blocker do" and "how do antihistamines work". InsulinUptake draws one receptor turned on by its signal, and Allergy draws histamine let go; nothing drew a drug on a receptor.
+
+Sixteen questions were written before it was drawn: those three, and "what is the difference between an agonist and an antagonist", "what is a receptor antagonist", "how do beta blockers slow the heart rate", "why do antihistamines make you drowsy", "how does the dose of a drug change its effect", "why does taking more medicine make it work more", "what is an agonist drug", "how do drugs bind to receptors", "why do drugs have side effects in other parts of the body", "what is a G protein coupled receptor", "how does adrenaline make your heart beat faster", "how do allergy pills stop a runny nose" and "what is competitive antagonism at a receptor". Asked of the library then, none found anything that answers it: "how does a drug know where to go" found immunotherapy, the beta blocker the sodium-potassium pump, and the dose chemotherapy.
+
+**The form: one stretch of membrane, eight receptors.** `DrugReceptor` cuts a cell's membrane through at Membrane's scale and colors, as InsulinUptake does. Eight receptors stand in it, each a G protein-coupled receptor drawn as seven helices with a pocket open to the outside and a G protein docked under it. What fits the pocket has the pocket's shape at its foot. The body's own signal fits and turns the receptor on: its foot parts, the G protein's alpha subunit takes a GTP for its GDP and leaves, messages spread inside, and the cell pulls in. An agonist has the same foot under another top, and turns the receptor on too. An antagonist has the same foot under a lid wider than the pocket, and turns nothing on; the signal that comes to that receptor waits above the lid. Eight receptors are enough to show a share of them taken, and few enough to count.
+
+**Two assets on one plan.** `antihistamine` is the H1 receptor and histamine, in the magenta Allergy gives it (its `HUES` are now exported for this). `beta_blocker` is the beta-1 receptor and adrenaline, in orange, on a heart muscle cell. Both are built `drug: "antagonist"`.
+
+**Each cell's own answer,** under one part key, `response`. Histamine makes the cells lining a small vessel contract, so the vessel leaks: that cell has a bundle of actin and myosin without stripes, held to its edge, which shortens and draws the edge off the cell beside it (`neighbor`), and fluid comes out between them (`leakedFluid`, in the plasma's color Allergy gives it, from the vessel's side into the tissue as Allergy draws it). With every receptor blocked the edges touch. Adrenaline on beta-1 gives a heart muscle cell more calcium for each beat, so it beats harder: that cell has sarcomeres, which shorten. Both were first drawn as sarcomeres, marked as judged; a viewer would have read a vessel's lining as muscle. A test holds that H1's answer has no Z-lines and beta-1's has, that the gap opens and the bundle shortens with the receptors on, and that no filament changes its length.
+
+**The dose.** `dose` is counted in the doses that take half the receptors, 0 to 20, 3 unless given. The share taken is dose / (dose + 1), the occupancy model's curve with its half at 1: half the receptors at 1, 6 of 8 at 3, 7 at 7, and short of all 8 at 20. The receptors are taken in a fixed order spread along the membrane, so more of the drug only adds to those taken. The drug left in the water grows with the dose too, as the logarithm of 1 + dose.
+
+**What people get wrong,** and what is drawn against it, each a test:
+- _A drug knows where to go._ It goes everywhere the blood takes it, and acts where its receptor is. `elsewhere: true` draws a second cell beside the first, with other receptors whose pocket is too narrow for any drug drawn. Some of the drug left in the water is over it at any dose, and its G proteins never turn on: the test counts the GTPs, one for each receptor on in the first cell. The guide says that side effects are the receptor in other places: an older antihistamine reaches H1 receptors in the brain and makes one drowsy, and a beta blocker that also blocks beta-2 can narrow the airways in asthma.
+- _A blocker switches the receptor off._ It fits and turns nothing on. With the signal left out, an antagonist at any dose turns on no receptor, and an agonist turns on just those it takes.
+- _A blocked signal is gone._ It is still there, kept above the lid: the test holds that each receptor an antagonist takes is off while the signal is on, and that the signal kept out is drawn above the pocket.
+- _Twice the dose, twice the effect._ Each more of the dose takes fewer receptors than the last, and never all of them: the test holds the share taken rising with the dose, half at 1, and short of whole at 20, and the cell's answer falling as an antagonist's dose rises.
+
+**Built on what is drawn.** The membrane, the water and the cytoplasm are Membrane's colors and scale, as InsulinUptake uses them; the phosphate's color is the GTP's; the messages are InsulinUptake's signal brown; histamine is Allergy's. Those drawings are unchanged.
+
+**Cited,** all Wikipedia:
+- "Receptor antagonist": an antagonist binds a receptor and blocks it rather than activating it; it has affinity but no efficacy; a competitive one binds the site the body's own ligand binds; blockers are antagonists.
+- "Agonist": an agonist activates a receptor to produce a response; isoproterenol mimics adrenaline at beta receptors.
+- "G protein-coupled receptor": seven times through the membrane; a ligand changes its shape so it swaps the G protein's GDP for GTP, and the alpha subunit leaves; about a third of approved drugs act on these receptors.
+- "Receptor theory": in the occupancy model the response follows the share of receptors bound, the most once all are occupied.
+- "Stress fiber": contractile bundles of actin and non-muscle myosin II in cells that are not muscle, usually joined to the points where a cell holds on, with belts of contractile actin at the junctions between cells.
+- "Distribution (pharmacology)": a drug passes from the blood into the tissues, each organ and tissue receiving some.
+- "H1 antagonist", "Histamine", "Histamine H1 receptor": antihistamines block histamine at H1 and relieve allergies; nearly all are inverse agonists; the first ones cross into the brain and cause drowsiness there; histamine makes the cells lining vessels contract, so they leak, and fluid escapes into the tissues; H1 is joined to a G protein and found in smooth muscle, vessels' linings, the heart and the brain.
+- "Beta blocker", "Beta-1 adrenergic receptor": competitive antagonists of adrenaline and noradrenaline, known for slowing the heart; beta-1 mainly in the heart and kidneys, beta-2 in the lungs; non-selective ones are avoided in asthma, and selectivity lessens at higher doses; beta-1's signal gives a heart muscle cell more calcium for each contraction.
+
+_Judged, with no source read:_
+- every shape: the pocket, what fits it, the lid, the receptor's helices drawn as grooves, the G protein's two blobs;
+- eight receptors, and the dose's scale, its half at 1;
+- that the bundle is held to the cell's edge where it is drawn, and how its filaments lie;
+- the gap, some 12 nm at its widest beside receptors drawn to the membrane's scale, where a real one is far wider;
+- how many of the drug float free at each dose.
+
+**Left out,** and said in the guide or the notes: an inverse agonist, drawn as a plain antagonist (said); the signal and the drug competing, the drug drawn as there first (said); partial agonists; receptors inside the cell; how a drug is taken, carried and cleared; beta-2 receptors (said).
+
+**What read wrong, and the fix.**
+- _The membrane showed through the pocket._ The pocket was cut below the membrane's top; the receptor now stands higher.
+- _The drug left in the water ran over the signal_, each placed at random. Every molecule waiting has a place of its own, as far from the next as the widest is wide, in an order that spreads the first few along the whole width, and the same at any dose. A first try had two rows so close that two of the drug's molecules ran into one blob, in every picture; a test now holds them apart, in the water and on the receptors.
+- _Over the second cell there was no drug._ One or two of those that float free are put over it.
+
+**Search, and the questions' form.** Eleven of the sixteen were found first at once. "Allergy pill", "allergy pills", "allergy medicine", "side effects" and "drug effects" were added to the terms after the answers were read, and three more came first: the dose's effect, side effects elsewhere, and taking more medicine. Two are found, not first: adrenaline making the heart beat faster finds the heart, and allergy pills for a runny nose find Allergy, both fair answers.
+
+**Measured.** Fourteen of the sixteen are found first; the terms were added after the answers were read, so three of them flatter it. No older answer moved from first. Of 798 species questions, 727 are found first. The anatomy's counts and the blind set are as they were.
