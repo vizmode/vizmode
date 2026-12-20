@@ -5,7 +5,9 @@ import type { Component } from "../src/component.ts";
 import { component, z } from "../src/component.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import type { Vec } from "../src/geometry.ts";
+import type { InkMark } from "../src/component.ts";
 import type { Frame } from "../src/mark.ts";
+import { START_EDGE, encloses, holdsStart } from "../src/outline.ts";
 import { formatIssue } from "../src/mark.ts";
 import type { Scene, SceneNode } from "../src/scene.ts";
 import {
@@ -568,5 +570,39 @@ void suite("keyed elements are points under any transform", () => {
     const right = anchor(f, "e", "center");
     near(right[0], 1 + 2 * (0.4 * s + 0.35), 1e-3);
     near(right[1], 1 + 2 * 0.2, 1e-3);
+  });
+});
+
+void suite("a shape holds a leader's start only clear of its edge", () => {
+  // A unit square, as a part's filled outline.
+  const square: InkMark = {
+    key: "part",
+    box: { x0: 0, y0: 0, x1: 1, y1: 1 },
+    lines: [Float64Array.of(0, 0, 1, 0, 1, 1, 0, 1, 0, 0)],
+    area: true,
+    filled: true,
+    width: 0,
+    text: false,
+  };
+
+  void test("a start well inside is held", () => {
+    assert.ok(holdsStart(square, [0.5, 0.5]));
+  });
+
+  void test("a start on the edge, or a hair inside it, is not", () => {
+    // The disk between the first two thoracic vertebrae starts its
+    // leader on the second's edge: inside it as the layout's copy of the
+    // outline has it, outside as the check's had it.
+    const hair = START_EDGE / 2;
+    assert.ok(encloses(square, 0.5, hair));
+    assert.ok(!holdsStart(square, [0.5, hair]));
+    assert.ok(!holdsStart(square, [1 - hair, 0.5]));
+    assert.ok(!holdsStart(square, [0.5, 0]));
+    assert.ok(holdsStart(square, [0.5, START_EDGE * 2]));
+  });
+
+  void test("nor is a start outside, or a shape that encloses nothing", () => {
+    assert.ok(!holdsStart(square, [0.5, -0.1]));
+    assert.ok(!holdsStart({ ...square, area: false }, [0.5, 0.5]));
   });
 });

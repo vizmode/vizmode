@@ -1046,3 +1046,9 @@ The two starts left two figures worse where the search and the check agree: the 
 The second gains the pearl oyster (6 to 4), the Pacific sea nettle (11 to 9) and the sperm whale (1 to 0), but the Egyptian fruit bat goes from 7 to 9 and the little brown bat from 6 to 9. Those are figures whose search already spends its whole budget, so a new move takes work from the moves that mattered. Each variant only changes which figures win, so none is progress.
 
 **Next, once the search's costs match the check's everywhere:** spend a figure's work on the labels that mislead rather than evenly. Not tried.
+
+## 2026-12-20, later: whether a shape holds a leader's start is one question (#240)
+
+The shoulder muscles' "disk_t1_t2" starts its leader on the edge of the second thoracic vertebra. The search found the vertebra holding the start, so the leader was leaving it, a body crossed by the short way and not counted. The check found it outside, so the leader crossed it, and warned. Both flatten the outline with the same `markLines`, but each from marks of its own, and at a point on the edge their last digits decide.
+
+Both now ask `holdsStart` (outline.ts): the shape's area goes round the start farther than `START_EDGE`, 0.001 in drawing units, from its outline. A start on the edge of the part beside its own is drawn across that part, so that part is crossed, not left. The same predicate decides what holds the start for the bodies a leader leaves and the outlines it may cross, on both sides. The shoulder's cost and count are now 4 and 4, as are the striped skunk's 2 and 2.

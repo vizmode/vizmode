@@ -170,6 +170,30 @@ export function encloses(m: InkMark, x: number, y: number): boolean {
 }
 
 /**
+ * How near its outline, in drawing units, the point a leader starts
+ * from may lie and still be outside a shape. A leader that starts on the
+ * edge of the part beside its own, where a disk meets a vertebra, is
+ * drawn across that part, so the part is crossed, not left. And the
+ * layout and the check each find the shape from marks of their own,
+ * whose last digits differ, so a start on its edge would otherwise lie
+ * inside it for one and outside for the other.
+ */
+export const START_EDGE = 0.001;
+
+/**
+ * Whether a shape holds the point a leader starts from, as the layout
+ * and the check both ask: its area goes round the point (`encloses`)
+ * farther than START_EDGE from its outline.
+ */
+export function holdsStart(m: InkMark, [x, y]: Vec): boolean {
+  return (
+    m.area &&
+    encloses(m, x, y) &&
+    linesDistance(m.lines, x, y, START_EDGE) >= START_EDGE
+  );
+}
+
+/**
  * How long a run of points lies within the area a mark's outline goes
  * round (`encloses`): each stretch between where it crosses the outline,
  * counted when its middle lies within.

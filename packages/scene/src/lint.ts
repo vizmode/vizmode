@@ -63,6 +63,7 @@ import {
   coversLeader,
   crossings,
   encloses,
+  holdsStart,
   inked,
   inside,
   isSolid,
@@ -1369,7 +1370,7 @@ function lintLeaders(
           return [];
         }
         const ink = inkAt(j);
-        return ink.area && encloses(ink, start[0], start[1]) ? [ink] : [];
+        return holdsStart(ink, start) ? [ink] : [];
       });
       return holders.some((h) => liningOf(piece, h));
     };
@@ -1379,9 +1380,7 @@ function lintLeaders(
     // (longWayOut), as Callouts lays it out.
     const last = l.points.at(-1)!;
     const leaves = (piece: InkMark): boolean =>
-      piece.area &&
-      encloses(piece, start[0], start[1]) &&
-      !encloses(piece, last[0], last[1]);
+      holdsStart(piece, start) && !encloses(piece, last[0], last[1]);
     const skipped = (m: Mark): boolean =>
       m.glyph !== undefined ||
       lies(m) ||
@@ -1424,7 +1423,7 @@ function lintLeaders(
       if (isSpeck(piece) || lines(piece)) {
         continue;
       }
-      const holds = piece.area && encloses(piece, start[0], start[1]);
+      const holds = holdsStart(piece, start);
       const beneath = i < (cutInto.get(m.node) ?? -1);
       const runs = beneath ? outside.get(m.node)! : [l.points];
       if (

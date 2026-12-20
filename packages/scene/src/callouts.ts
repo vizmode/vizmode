@@ -66,6 +66,7 @@ import {
   coversLeader,
   hidesAt,
   encloses,
+  holdsStart,
   inked,
   inside,
   insideAny,
@@ -6332,9 +6333,7 @@ class Drawing {
     let out = this.#arounds.get(key);
     if (out === undefined) {
       out = new Set(
-        this.pieces.flatMap(({ mark }) =>
-          mark.area && encloses(mark, at[0], at[1]) ? [mark] : [],
-        ),
+        this.pieces.flatMap(({ mark }) => (holdsStart(mark, at) ? [mark] : [])),
       );
       this.#arounds.set(key, out);
     }
