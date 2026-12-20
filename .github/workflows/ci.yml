@@ -84,6 +84,15 @@ jobs:
 
       - run: pnpm lint
 
+      # A story may have pinned any version main has had. On a branch
+      # the base is main, and on main what the push replaced.
+      - name: Replaced drawings are kept
+        env:
+          BASE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before || 'refs/heads/main' }}
+        run: |
+          git fetch --quiet --depth=1 origin "$BASE"
+          node packages/scene/scripts/kept.ts FETCH_HEAD
+
   test:
     name: Test ${{ matrix.share }} of 6
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository

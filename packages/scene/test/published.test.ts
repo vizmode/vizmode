@@ -7,12 +7,14 @@ import { fileURLToPath } from "node:url";
 import { tempDirSync } from "../../host-local/test/temp.ts";
 import { versionOf } from "../scripts/figure-asset.ts";
 import {
+  keep,
   keptAt,
   published,
   successor,
   versionsOnMain,
   writeSuccessor,
 } from "../scripts/published.ts";
+import { unkept } from "../scripts/unkept.ts";
 import type { Asset } from "../src/catalog.ts";
 import { ASSET_FORMAT, assetProblems } from "../src/catalog.ts";
 
@@ -126,6 +128,26 @@ void suite("What a generated asset's new version follows", () => {
     const back = at.write("published");
     assert.equal(back.version, at.published!.version);
     assert.equal(back.replaced, undefined);
+  });
+
+  void test("a version main got after the branch left it is found unkept, changed or taken away", () => {
+    const at = repository("published");
+    const folders = [path.dirname(at.file)];
+    const first = at.write("first");
+    const text = fs.readFileSync(at.file, "utf8");
+    at.git("commit", "-am", "first");
+    assert.deepEqual(unkept("main", folders), []);
+    // The first commit lands alone, and the branch goes on from there.
+    at.git("update-ref", "refs/heads/landed", "HEAD");
+    const second = at.write("second");
+    assert.equal(second.asset.follows, at.published!.version);
+    const lost = [{ file: at.file, was: { version: first.version, text } }];
+    assert.deepEqual(unkept("landed", folders), lost);
+    fs.rmSync(at.file);
+    assert.deepEqual(unkept("landed", folders), lost);
+    keep(at.file, lost[0]!.was);
+    assert.deepEqual(unkept("landed", folders), []);
+    assert.throws(() => unkept("nowhere", folders), /can't compare shapes/);
   });
 
   void test("main is the remote's where there is one, so a commit on this computer's main publishes nothing", () => {
