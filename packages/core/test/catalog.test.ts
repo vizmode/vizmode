@@ -2492,6 +2492,24 @@ void suite("the catalog", () => {
     assert.equal(zorbs.length, ASSETS_MAX);
   });
 
+  void test("asks for what flies by its flight, and why one can't by its wing", async () => {
+    const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
+    const found = (query: string) => both.search(query, { limit: ASSETS_MAX });
+    const of = (e: CatalogEntry, kind: string) =>
+      (e.kinds ?? "").split(" ").includes(kind);
+    // Those that fly, and never a penguin for its wings.
+    for (const e of await found("how birds fly")) {
+      assert.ok(of(e, "birds"), e.name);
+      assert.ok(
+        (e.motions ?? []).some(([how]) => how === "flap"),
+        e.name,
+      );
+    }
+    for (const e of (await found("why penguins can't fly")).slice(0, 3)) {
+      assert.ok(of(e, "penguins"), e.name);
+    }
+  });
+
   void test("puts a still figure before one that moves something not asked about", async () => {
     const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
     const asked = await both.search("what is a cataract", { limit: 2 });

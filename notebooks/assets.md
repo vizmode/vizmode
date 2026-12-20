@@ -6819,3 +6819,5 @@ How motions suit a query changed with it. An entry with motions none of which is
 - _Anatomy, 280 and its held out 27,_ as they were.
 
 The species' one fewer is the two real ties less the bears. The rules below take it back.
+
+**What flies is asked by its flight.** "How birds fly" asked for a wing, so a penguin, with its flippers, was as good an answer as a robin. A word for flying now asks for flight, which a species that flaps is filed under; "why penguins can't fly" still asks for the wing, since why one can't is a question of its wing. No question changed class: with the dodo no longer flapping and ties no longer by length, "how birds fly" was already found, not first, with birds that fly.

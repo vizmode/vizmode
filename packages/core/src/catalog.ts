@@ -1126,7 +1126,10 @@ export function parseQuery(text: string): Query {
       continue;
     }
     if (flies(all, i)) {
-      words.push(["wing"]);
+      // What flies is asked for by what it does, so a penguin, with its
+      // wings, is no answer to "how birds fly"; but why one can't is
+      // asked of the wing.
+      words.push([all.slice(0, i).includes("cannot") ? "wing" : "flying"]);
       continue;
     }
     // A word ending in a consonant and "y" also asks for its plural in
