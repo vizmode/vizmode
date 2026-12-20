@@ -24,14 +24,24 @@
     "back": "#e0661a",
     "belly": "#f9c46a",
     "fins": "#f5a03c",
-    "iris": "#e8c860"
+    "iris": "#e8c860",
+    "insides": {
+      "stomach": false,
+      "chambers": 2
+    }
   },
   "terms": {
     "common": ["goldfish", "common goldfish"],
     "scientific": ["Carassius auratus"],
     "ncbitaxon": ["NCBITaxon:7957"]
   },
-  "sources": ["adw", "wikipedia"],
+  "sources": [
+    "adw",
+    "wikipedia",
+    "goldfish_swim_bladder",
+    "inhand_fish_digestive",
+    "australian_museum_fish_dissection"
+  ],
   "cites": [
     {
       "source": "adw",
@@ -42,6 +52,21 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Goldfish",
       "facts": "wild goldfish 12-22 cm; colors red, orange, gold, white, black and yellow; a more pointed snout than the crucian carp's; the comet's long, deeply forked tail"
+    },
+    {
+      "source": "goldfish_swim_bladder",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/476786/",
+      "facts": "the goldfish's swim bladder has two chambers and a duct to the esophagus"
+    },
+    {
+      "source": "inhand_fish_digestive",
+      "url": "https://doi.org/10.1293/tox.2025-0193",
+      "facts": "the carp family, Cyprinidae, has no stomach"
+    },
+    {
+      "source": "australian_museum_fish_dissection",
+      "url": "https://australian.museum/learn/animals/fishes/fish-dissections/",
+      "facts": "the heart a little behind and below the gills; the swim bladder in the dorsal part of the body cavity; the gonads on either side of it; the kidneys below the vertebral column. Judged: each organ's size and outline, the gut's turns, and the liver at the front of the belly"
     }
   ],
   "checked": [

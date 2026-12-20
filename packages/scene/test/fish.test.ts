@@ -20,6 +20,7 @@ import {
   overBuild,
   speciesProblems,
 } from "../src/species.ts";
+import { exactMarkBox } from "../src/mark.ts";
 import { STANDARD_COMPONENTS } from "../src/std.ts";
 import { TAXA } from "../src/taxa.ts";
 
@@ -44,7 +45,7 @@ const FISH = [
 ];
 
 const PINS: AssetTable = Object.fromEntries(
-  [...FISH, "red_fox"].map((n) => [
+  [...FISH, "zebrafish", "red_fox"].map((n) => [
     n,
     {
       version: versionOf(text(n)),
@@ -313,7 +314,11 @@ void suite("Fish", () => {
     for (const [props, said] of [
       [
         { section: true },
-        /prop "section": the cut shows a cartilaginous fish inside.*give "gills": "slits"/,
+        /prop "section": this fish's insides are not drawn: .*"insides"/,
+      ],
+      [
+        { ...SHARK, insides: { stomach: true, chambers: 1 } },
+        /prop "insides": .*a shark or a ray has its own/,
       ],
       [
         { ...SHARK, body: "disc", section: true },
@@ -441,6 +446,97 @@ void suite("Fish", () => {
     }
   });
 
+  void test("a bony fish cut down its middle shows its own organs, each in its place", async () => {
+    const cutOpen = async (name: string): Promise<Frame> => {
+      const props = { asset: name, section: true };
+      await draw(props).pending;
+      return draw(props);
+    };
+    const box = (f: Frame, part: string) => {
+      const bs = f.marks
+        .filter((m) => m.key.split("/").includes(part))
+        .map((m) => exactMarkBox(m));
+      assert.ok(bs.length > 0, part);
+      return {
+        x0: Math.min(...bs.map((b) => b.x0)),
+        x1: Math.max(...bs.map((b) => b.x1)),
+        y0: Math.min(...bs.map((b) => b.y0)),
+        y1: Math.max(...bs.map((b) => b.y1)),
+      };
+    };
+    const mid = (b: { y0: number; y1: number }): number => (b.y0 + b.y1) / 2;
+    for (const name of ["atlantic_salmon", "goldfish", "zebrafish"]) {
+      const f = await cutOpen(name);
+      assert.deepEqual(errors(f), [], name);
+      const k = keys(f);
+      for (const part of [
+        "skull",
+        "brain",
+        "vertebralColumn",
+        "spinalCord",
+        "gillArches",
+        "gillFilaments",
+        "heart",
+        "liver",
+        "intestine",
+        "kidney",
+        "swimBladder",
+        "pneumaticDuct",
+        "gonad",
+      ]) {
+        assert.ok(k.has(part), `${name}.${part}`);
+      }
+      // Nothing a shark has and it has not.
+      for (const part of ["spiralValve", "rectalGland", "chondrocranium"]) {
+        assert.ok(!k.has(part), `${name}.${part}`);
+      }
+      // Down from the back: the column, the kidney, the swim bladder,
+      // the gut. The heart is below the gills and behind their middle;
+      // a fish here faces right.
+      const [column, kidney, sac, gut, gills, heart] = [
+        "vertebralColumn",
+        "kidney",
+        "swimBladder",
+        "intestine",
+        "gillFilaments",
+        "heart",
+      ].map<ReturnType<typeof box>>((p) => box(f, p));
+      assert.ok(mid(column!) > mid(sac!), name);
+      assert.ok(mid(kidney!) > sac!.y1 - 0.02, name);
+      assert.ok(mid(sac!) > mid(gut!), name);
+      assert.ok(mid(heart!) < mid(gills!), name);
+      assert.ok(heart!.x0 < (gills!.x0 + gills!.x1) / 2, name);
+    }
+    // The duct runs from the gullet into the salmon's one bladder near
+    // its front, and into the rear of a carp's two chambers.
+    for (const [name, sac] of [
+      ["atlantic_salmon", "sac0"],
+      ["goldfish", "sac1"],
+      ["zebrafish", "sac1"],
+    ] as const) {
+      const f = await cutOpen(name);
+      const [duct, gullet, into] = ["pneumaticDuct", "esophagus", sac].map<
+        ReturnType<typeof box>
+      >((p) => box(f, p));
+      const meet = (a: typeof duct, b: typeof duct): boolean =>
+        a!.x0 < b!.x1 && b!.x0 < a!.x1 && a!.y0 < b!.y1 && b!.y0 < a!.y1;
+      assert.ok(meet(duct, gullet) && meet(duct, into), name);
+      assert.ok(duct!.x0 > (into!.x0 + into!.x1) / 2, name);
+    }
+    // A salmon has a stomach and caeca, and one swim bladder; the carp
+    // family has neither, and two chambers to its own.
+    const salmon = keys(await cutOpen("atlantic_salmon"));
+    const gold = keys(await cutOpen("goldfish"));
+    for (const part of ["stomach", "pyloricCaeca"]) {
+      assert.ok(salmon.has(part) && !gold.has(part), part);
+    }
+    assert.ok(!salmon.has("sac1") && gold.has("sac1"));
+    // Grown: a parr is not cut open.
+    const parr = { asset: "atlantic_salmon", section: true, stage: "parr" };
+    await draw(parr).pending;
+    assert.match(errors(draw(parr))[0]!, /prop "section": .*grown fish/);
+  });
+
   void test("a shark's gill filaments are named only while it is cut open", async () => {
     const label = (props: Record<string, unknown>, part: string): Frame =>
       evaluateScene(
@@ -475,6 +571,11 @@ void suite("Fish", () => {
     assert.deepEqual(
       await named({ ...shark, section: true }, "gillFilaments"),
       [],
+    );
+    const salmon = { asset: "atlantic_salmon" };
+    assert.match(
+      (await named(salmon, "swimBladder"))[0]!,
+      /"n\.swimBladder" is not drawn now: .*give "section": true/,
     );
     // The gills' place is a point on any fish, whole or cut.
     assert.deepEqual(await named(shark, "gills"), []);

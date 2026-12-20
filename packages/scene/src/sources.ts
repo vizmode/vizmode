@@ -4367,6 +4367,49 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "the nest's twigs and grass round a cup of mud lined with fine grass; young that hatch altricial",
   },
+  inhand_fish_digestive: {
+    id: "inhand_fish_digestive",
+    title:
+      "INHAND: Non-proliferative and proliferative lesions of fish, Chapter 3. Fish digestive system",
+    by: "Baumgartner W, Bach U, Baily J, et al., J Toxicol Pathol 39(2 Suppl):24S-65S (2026)",
+    url: "https://doi.org/10.1293/tox.2025-0193",
+    license: "facts cited",
+    note: "an Atlantic salmon's gas bladder, one compartment with a duct; the carp family, without a stomach; the pyloric caeca, diverticula of the front of the intestine",
+  },
+  goldfish_swim_bladder: {
+    id: "goldfish_swim_bladder",
+    title:
+      "Ultrastructure of the swim bladder of the goldfish, Carassius auratus",
+    by: "Morris SM, Albright JT, Cell and Tissue Research 198:105-117 (1979)",
+    url: "https://pubmed.ncbi.nlm.nih.gov/476786/",
+    license: "facts cited",
+    note: "two chambers, joined to the esophagus by a duct",
+  },
+  zebrafish_swim_bladder: {
+    id: "zebrafish_swim_bladder",
+    title:
+      "Development of the swimbladder and its innervation in the zebrafish, Danio rerio",
+    by: "Robertson GN, McGee CAS, Dumbarton TC, Croll RP, Smith FM, Journal of Morphology 268(11):967-985 (2007)",
+    url: "https://www.zfin.org/ZDB-PUB-070820-16",
+    license: "facts cited",
+    note: "one chamber in the larva, and a second in front of it at about 18 days",
+  },
+  australian_museum_fish_dissection: {
+    id: "australian_museum_fish_dissection",
+    title: "Fish dissections",
+    by: "Australian Museum",
+    url: "https://australian.museum/learn/animals/fishes/fish-dissections/",
+    license: "facts cited",
+    note: "where a bony fish's organs lie: the heart behind and below the gills, the swim bladder along the top of the body cavity, the gonads beside it, the kidneys under the backbone",
+  },
+  dfo_salmon_dissection: {
+    id: "dfo_salmon_dissection",
+    title: "Salmon dissection",
+    by: "Fisheries and Oceans Canada, Salmonids in the Classroom",
+    url: "https://www.salmonidsintheclassroom.ca/sd",
+    license: "facts cited",
+    note: "a salmon's organs: the heart close to the gills, the gut ending at the vent, two kidneys joined, two sacs of eggs or milt",
+  },
   psu_hen_reproduction: {
     id: "psu_hen_reproduction",
     title: "Hen Reproduction",

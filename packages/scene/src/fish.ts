@@ -73,6 +73,8 @@ import { turning } from "./posing.ts";
 import { suggest } from "./suggest.ts";
 import type { CutFrame } from "./fish-cut.ts";
 import { CUT, sectionOf } from "./fish-cut.ts";
+import type { Insides } from "./fish-cut-bony.ts";
+import { bonySectionOf } from "./fish-cut-bony.ts";
 import { discAbsent, discAnchors, discBounds, drawDisc } from "./fish-disc.ts";
 import {
   FIELD,
@@ -285,6 +287,8 @@ export interface FishBuild {
   readonly view: (typeof FISH_VIEWS)[number];
   /** Cut down the middle: a cartilaginous fish's skeleton and organs. */
   readonly section: boolean;
+  /** What a bony fish has inside, for its cut. */
+  readonly insides?: Insides;
   /** A spine before each dorsal fin, as a dogfish's. */
   readonly spines: boolean;
   /** Spines all over it, as a porcupinefish's (fish-parts.ts). */
@@ -1343,7 +1347,7 @@ function drawHead(r: Solved, ink: string): Element {
       opacity: 0,
     }),
   );
-  if (b.gills === "cover") {
+  if (b.gills === "cover" && !b.section) {
     // The gill cover's back edge, a curve from the nape to the throat;
     // flared, it stands off the body and shows the red gills behind it.
     const g = gillCover(r);
@@ -1519,7 +1523,7 @@ function drawHead(r: Solved, ink: string): Element {
   } else {
     out.push(group({ key: "mouth" }, mouth));
   }
-  if (b.section && !b.electric) {
+  if (b.section && !b.electric && b.insides === undefined) {
     // The jaws' cartilage, cut: the upper jaw over the lip, the lower
     // under it, dropping with it.
     const j = m.jaw;
@@ -1622,6 +1626,19 @@ function drawHead(r: Solved, ink: string): Element {
 /** Where the five gill slits are, a share along the body. */
 function slitsAlong(o: Outline): number[] {
   return [0, 1, 2, 3, 4].map((i) => o.hl * (0.92 + 0.11 * i));
+}
+
+/** What a cut draws inside the body, and behind it: a bony fish's or a shark's. */
+function cutOf(r: Solved): { inside: Element[]; tail: Element | null } {
+  const { b, o } = r;
+  if (b.insides === undefined) {
+    return sectionOf(cutFrame(r));
+  }
+  // The vent is just before the anal fin.
+  const fin = r.analFin?.outline.map((p) => p[0]);
+  const vent =
+    fin === undefined ? 0.66 : (o.nose - Math.max(...fin)) / o.S - 0.012;
+  return { inside: bonySectionOf(cutFrame(r), vent, b.insides), tail: null };
 }
 
 /** The body as the cut sees it (fish-cut.ts). */
@@ -1917,9 +1934,11 @@ export function drawFish(b: FishBuild, rootKey = "fish"): Element[] {
   }
   // Cut down the middle, the near paired fins are cut away with the
   // near side: their far fellows show behind the body.
-  const cut = b.section && !b.electric ? sectionOf(cutFrame(r)) : null;
+  const cut = b.section && !b.electric ? cutOf(r) : null;
   if (cut !== null) {
-    out.push(cut.tail);
+    if (cut.tail !== null) {
+      out.push(cut.tail);
+    }
     if (r.pelvic !== null) {
       out.push(drawFin(r, "pelvicFin", r.pelvic, finTones.base));
     }
@@ -1962,7 +1981,7 @@ export function drawFish(b: FishBuild, rootKey = "fish"): Element[] {
       }),
     );
   }
-  if (b.gills === "cover") {
+  if (b.gills === "cover" && cut === null) {
     // The gill cover's plate, a shade lighter, under the markings.
     const g = gillCover(r);
     inside.push(
@@ -2015,7 +2034,10 @@ export function drawFish(b: FishBuild, rootKey = "fish"): Element[] {
   );
   // The lateral line is a part on the body, as the gill cover is, not
   // one of its tones: drawn over it, in the same outline.
-  if (b.lateralLine && !(b.electric && b.section)) {
+  if (
+    b.lateralLine &&
+    !(b.section && (b.electric || b.insides !== undefined))
+  ) {
     const along = ts(30, o.hl * 1.02, 0.99);
     out.push(
       group({ key: "lateralLine", clip: within }, [
@@ -2419,6 +2441,15 @@ const props = z.object({
   view: z.enum(FISH_VIEWS).optional(),
   /** Cut down the middle: a shark's skeleton and organs. */
   section: z.boolean().default(false),
+  /** What a bony fish has inside, which its cut draws. */
+  insides: z
+    .strictObject({
+      /** A stomach and the pyloric caeca behind it, or none, a carp's. */
+      stomach: z.boolean(),
+      /** Its swim bladder's chambers. */
+      chambers: z.union([z.literal(1), z.literal(2)]),
+    })
+    .optional(),
   /** One before each dorsal fin, or "all" over it, as a porcupinefish's. */
   spines: z.union([z.boolean(), z.literal("all")]).default(false),
   /** It swells to a ball, as a pufferfish does: puff, 0 to 1, fills it. */
@@ -2732,11 +2763,31 @@ function grownOf(p: Props): FishBuild {
       "markings",
     );
   }
-  if (p.section && !p.electric && (disc || p.gills === "cover")) {
+  if (p.insides !== undefined && (disc || p.gills === "slits" || p.electric)) {
+    throw new RenderError(
+      `"insides" says what a bony fish with gill covers has inside, and a ${p.electric ? "fish cut to show its electric organs" : "shark or a ray"} has its own: leave "insides" out`,
+      "insides",
+    );
+  }
+  if (
+    p.section &&
+    p.insides !== undefined &&
+    stageIndex(p.stage, FISH_STAGES) !== FISH_ADULT
+  ) {
+    throw new RenderError(
+      `the cut shows a grown fish's insides: leave "section" out, or give "stage": "adult"`,
+      "section",
+    );
+  }
+  if (
+    p.section &&
+    !p.electric &&
+    (disc || (p.gills === "cover" && p.insides === undefined))
+  ) {
     throw new RenderError(
       disc
         ? 'the cut is drawn for a shark in profile, not a ray\'s disc: give "view": "below" to see a ray\'s gill slits and mouth, or leave "section" out'
-        : 'the cut shows a cartilaginous fish inside (its cartilage skeleton, gill arches, heart, liver and spiral valve), and a bony fish\'s is not drawn: give "gills": "slits" for a shark, or leave "section" out',
+        : 'this fish\'s insides are not drawn: name one whose are (scene_library {"assets": "swim bladder"}), say what it has, as {"insides": {"stomach": true, "chambers": 1}}, or leave "section" out',
       "section",
     );
   }
@@ -2774,6 +2825,7 @@ function grownOf(p: Props): FishBuild {
     gills: p.gills,
     view,
     section: p.section,
+    ...(p.insides === undefined ? {} : { insides: p.insides }),
     spines: p.spines === true,
     coat: p.spines === "all",
     puffs: p.puffs,
@@ -2863,6 +2915,27 @@ function buildIn(p: Props, ctx: RenderContext | undefined): FishBuild {
  * are drawn only when it is cut open; a ray's parts on top or beneath
  * show from that side.
  */
+const INSIDE = [
+  "swimBladder",
+  "pneumaticDuct",
+  "heart",
+  "liver",
+  "stomach",
+  "pyloricCaeca",
+  "intestine",
+  "kidney",
+  "spleen",
+  "gonad",
+  "gillArches",
+  "gillFilaments",
+  "brain",
+  "skull",
+  "vertebralColumn",
+  "spinalCord",
+  "esophagus",
+  "pharynx",
+];
+
 function absentOf(b: FishBuild): Record<string, string> {
   if (b.stage !== undefined && b.stage < 0.5 && b.grown !== undefined) {
     return Object.fromEntries(
@@ -2887,6 +2960,14 @@ function absentOf(b: FishBuild): Record<string, string> {
   if (b.view !== "side") {
     return topAbsent(b);
   }
+  if (b.insides !== undefined && !b.section) {
+    return Object.fromEntries(
+      INSIDE.map((k) => [
+        k,
+        `it is inside the fish, so it is drawn only in the cut: give "section": true`,
+      ]),
+    );
+  }
   if (b.section || b.gills !== "slits") {
     return {};
   }
@@ -2897,7 +2978,7 @@ function absentOf(b: FishBuild): Record<string, string> {
 
 export const Fish = component({
   describe:
-    "A fish. Built from its parts, in profile: asset names a species, a ready build, as scene_library {\"assets\": \"…\"} finds them; the props given beside it change its build. body: fusiform (a spindle), deep (tall, narrow side to side), elongate (long, slim), globe (an anglerfish's), flat (a flatfish seen from above on its eyed side: an oval fringed by long fins, both eyes on top) or disc (a ray: pectoral fins joined to the head in a flat disc, a whip tail, seen from above, eyes and spiracles on top, or with view: below its underside, nostrils, mouth, gill slits, cloaca); tail: forked, rounded, truncate, lunate (a crescent), heterocercal (a shark's, its upper lobe longer) or none; dorsal: single, double, long (along the whole back), notched (a spiny front and a soft rear), rear (small, far back) or none; anal: short, long or none; pelvic: belly, chest or none; mouthAt: front, up, under (beneath an overhanging snout) or upright (an anglerfish's, its jaw the front of it); gills: cover or slits (a shark's five); adipose (a small fin before the tail: a salmon's, a catfish's), barbels, teeth (shown when the mouth opens), spines (one before each dorsal fin: a dogfish's; \"all\" covers it in them), puffs (puff, 0 to 1, fills it with water to a ball, its spines out), teeth: \"beak\", lure (an anglerfish's, true or its light's color; glow, 0 to 1, lights it and jig counts twitches), hammer (a hammerhead's, seen from above unless view is below or side), winged and cephalicFins (a ray that flies, a manta: swim counts wingbeats, and the fins on its head unroll as its mouth opens), electric (an electric eel: shock counts shocks, section: true shows the organs, and close: \"organ\" draws a few of their cells), sting (a ray's, on its tail), ampullae (the pores of the ampullae of Lorenzini on the snout): true; section: true cuts a shark (gills: slits) open down its middle: chondrocranium, brain, gill arches and filaments, the heart's sinus venosus, atrium, ventricle and conus arteriosus, liver, stomach, spiral valve, rectal gland, kidney, the vertebral column running into the tail's upper lobe, the ampullae's canals; rays: false draws stiff fins without rays, a shark's; lateralLine: false hides it. markings: bars, stripes, spots, shoulders (a manta's pale patches), marks of them (how many) in accent; finlets: how many little fins run above and below before the tail (a tuna's), in accent; and fringe a color edging the fins and the bars. proportions scales length, depth, head, eye, snout, mouth, dorsal (its height), dorsalBase (its run along the back), analBase (a long anal fin's run), dorsal2 (the second dorsal fin), pectoral, pelvic, anal, tail, stalk (narrow, before the tail) and marks (their size) from 1. color is the flank; back and belly are a darker back and a paler belly (a color, or false for none); fins, iris; outline: a color for a cartoon line, sparingly. mood: calm, alert (fins raised and spread), fleeing (fins clamped, the tail at full swing), feeding (mouth open, gill covers flared on the red gills, head down); or drive alert, flee and feed (0 to 1), each winning over the mood. swim counts tailbeats: animate a param from 0 to 4 for four; from the side the tail swings toward and away, narrowing and widening, and the pectorals row; a ray's counts waves running back along its wings. gulp counts bites; mouth (0 to 1) opens the mouth and flare (0 to 1) the gill covers; tilt pitches the head up by degrees. stage: egg (a spawn in gravel), alevin (its yolk under it), fry, parr (barred), smolt (silver), adult (the default) or spawner (a hooked jaw), or a number 0 to 6, for a species whose young are drawn: animate it, or set a stage name over a few seconds, and it grows by degrees; none is to scale. young, which such a species gives, says what they look like. facing: right or left. Anchors: nose, mouth, eye, head (its top), gills, dorsal (the dorsal fin's tip), pectoral, tail (the tail fin's tip), belly, spiracle, sting, lure. Keyed parts: head, eye, mouth, teeth, barbels, gillCover, gillSlits, body, lateralLine, dorsalFin, dorsalFin2, adiposeFin, finlets, pectoralFin, pelvicFin, analFin, tailFin, spines, ampullae, lure, hammer, cephalicFin, current, electricOrgan, huntersOrgan, sachsOrgan, vitalOrgans; up close electrocyte, nerve, sodium, charge, voltage; a ray's spiracle, tail, sting, nostril, cloaca, and of its pairs (eye, spiracle, nostril, gillSlits, pectoralFin, pelvicFin) the right one, its left keyed with a 2 (eye2), from above and below alike; of the young egg, gravel, yolkSac, parrMarks, redSpots, and a spawner's kype; cut, chondrocranium, brain, olfactorySac, jaws, pharynx, gillArches, gillFilaments, heart, sinusVenosus, atrium, ventricle, conusArteriosus, ventralAorta, dorsalAorta, vertebralColumn, spinalCord, esophagus, stomach, liver, spleen, spiralValve, rectalGland, colon, kidney; a cut's parts are named only while it is cut.",
+    "A fish. Built from its parts, in profile: asset names a species, a ready build, as scene_library {\"assets\": \"…\"} finds them; the props given beside it change its build. body: fusiform (a spindle), deep (tall, narrow side to side), elongate (long, slim), globe (an anglerfish's), flat (a flatfish seen from above on its eyed side: an oval fringed by long fins, both eyes on top) or disc (a ray: pectoral fins joined to the head in a flat disc, a whip tail, seen from above, eyes and spiracles on top, or with view: below its underside, nostrils, mouth, gill slits, cloaca); tail: forked, rounded, truncate, lunate (a crescent), heterocercal (a shark's, its upper lobe longer) or none; dorsal: single, double, long (along the whole back), notched (a spiny front and a soft rear), rear (small, far back) or none; anal: short, long or none; pelvic: belly, chest or none; mouthAt: front, up, under (beneath an overhanging snout) or upright (an anglerfish's, its jaw the front of it); gills: cover or slits (a shark's five); adipose (a small fin before the tail: a salmon's, a catfish's), barbels, teeth (shown when the mouth opens), spines (one before each dorsal fin: a dogfish's; \"all\" covers it in them), puffs (puff, 0 to 1, fills it with water to a ball, its spines out), teeth: \"beak\", lure (an anglerfish's, true or its light's color; glow, 0 to 1, lights it and jig counts twitches), hammer (a hammerhead's, seen from above unless view is below or side), winged and cephalicFins (a ray that flies, a manta: swim counts wingbeats, and the fins on its head unroll as its mouth opens), electric (an electric eel: shock counts shocks, section: true shows the organs, and close: \"organ\" draws a few of their cells), sting (a ray's, on its tail), ampullae (the pores of the ampullae of Lorenzini on the snout): true; section: true cuts a shark (gills: slits) open down its middle: chondrocranium, brain, gill arches and filaments, the heart's sinus venosus, atrium, ventricle and conus arteriosus, liver, stomach, spiral valve, rectal gland, kidney, the vertebral column running into the tail's upper lobe, the ampullae's canals; or a bony fish whose insides are given: skull, brain, backbone, gill arches and filaments, heart, liver, stomach and pyloric caeca or a long intestine without either, spleen, gonad, kidney and swim bladder. insides, which a species that has them gives, says which: stomach (true or false) and chambers (its swim bladder's, 1 or 2); rays: false draws stiff fins without rays, a shark's; lateralLine: false hides it. markings: bars, stripes, spots, shoulders (a manta's pale patches), marks of them (how many) in accent; finlets: how many little fins run above and below before the tail (a tuna's), in accent; and fringe a color edging the fins and the bars. proportions scales length, depth, head, eye, snout, mouth, dorsal (its height), dorsalBase (its run along the back), analBase (a long anal fin's run), dorsal2 (the second dorsal fin), pectoral, pelvic, anal, tail, stalk (narrow, before the tail) and marks (their size) from 1. color is the flank; back and belly are a darker back and a paler belly (a color, or false for none); fins, iris; outline: a color for a cartoon line, sparingly. mood: calm, alert (fins raised and spread), fleeing (fins clamped, the tail at full swing), feeding (mouth open, gill covers flared on the red gills, head down); or drive alert, flee and feed (0 to 1), each winning over the mood. swim counts tailbeats: animate a param from 0 to 4 for four; from the side the tail swings toward and away, narrowing and widening, and the pectorals row; a ray's counts waves running back along its wings. gulp counts bites; mouth (0 to 1) opens the mouth and flare (0 to 1) the gill covers; tilt pitches the head up by degrees. stage: egg (a spawn in gravel), alevin (its yolk under it), fry, parr (barred), smolt (silver), adult (the default) or spawner (a hooked jaw), or a number 0 to 6, for a species whose young are drawn: animate it, or set a stage name over a few seconds, and it grows by degrees; none is to scale. young, which such a species gives, says what they look like. facing: right or left. Anchors: nose, mouth, eye, head (its top), gills, dorsal (the dorsal fin's tip), pectoral, tail (the tail fin's tip), belly, spiracle, sting, lure. Keyed parts: head, eye, mouth, teeth, barbels, gillCover, gillSlits, body, lateralLine, dorsalFin, dorsalFin2, adiposeFin, finlets, pectoralFin, pelvicFin, analFin, tailFin, spines, ampullae, lure, hammer, cephalicFin, current, electricOrgan, huntersOrgan, sachsOrgan, vitalOrgans; up close electrocyte, nerve, sodium, charge, voltage; a ray's spiracle, tail, sting, nostril, cloaca, and of its pairs (eye, spiracle, nostril, gillSlits, pectoralFin, pelvicFin) the right one, its left keyed with a 2 (eye2), from above and below alike; of the young egg, gravel, yolkSac, parrMarks, redSpots, and a spawner's kype; cut, chondrocranium, brain, olfactorySac, jaws, pharynx, gillArches, gillFilaments, heart, sinusVenosus, atrium, ventricle, conusArteriosus, ventralAorta, dorsalAorta, vertebralColumn, spinalCord, esophagus, stomach, liver, spleen, spiralValve, rectalGland, colon, kidney, and a bony fish's skull, bulbusArteriosus, swimBladder, pneumaticDuct, pyloricCaeca, intestine, gonad; a cut's parts are named only while it is cut.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },

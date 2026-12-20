@@ -3613,8 +3613,8 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 | --- | ---: | ---: |
 | found first, with every part and motion | 106 | 728 |
 | found, but not first | 31 | 40 |
-| drawn, but not found | 23 | 17 |
-| drawn, but without a part or a motion asked of it | 67 | 8 |
+| drawn, but not found | 23 | 18 |
+| drawn, but without a part or a motion asked of it | 67 | 7 |
 | not drawn | 571 | 5 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
@@ -6739,3 +6739,23 @@ How often, 1: common_green_darner + `stage`; endocytosis; a gene drive; gluconeo
 **What read wrong.** White gaps under the sperm whale's nose, calm or feeding, and from the side a snout that came to a point. They look like teeth and are the page showing through. The front of its head is blunt, so its spine climbs steeply over the first few cross-sections; each was cut square to the spine, so they leaned into each other and folded the outline.
 
 **The fix.** The head is one stiff block, so every section of it ahead of the mouth's corner is now cut square to the head. A tenth of the head's length behind the tip it is at least seven tenths as deep as halfway along, calm, feeding and swimming, and a test holds that. Only a block head is cut so, and the other whales are drawn as they were.
+
+## 2026-12-19: A bony fish cut open (#240)
+
+**Why.** "Fish anatomy internal organs" found the salmon, the zebrafish and the goldfish, and only a shark could be cut open. A shark has no swim bladder, which is the organ the question is most often about.
+
+**What is sourced.** Where the organs lie is the Australian Museum's, from a dissection of a blue mackerel: the heart a little behind and below the gills, the swim bladder along the top of the body cavity, the gonads beside it, the kidneys under the backbone. Fisheries and Oceans Canada's salmon dissection gives the salmon's: a heart close to the gills, a stomach, pyloric caeca, intestines that end at the vent, two kidneys joined. What differs from one fish to another:
+
+| Fish | Stomach | Swim bladder | Source |
+| --- | --- | --- | --- |
+| Atlantic salmon | yes, with pyloric caeca | one compartment, its duct near the front | INHAND's chapter on the digestive system of fish (2026) |
+| Goldfish | none, as the carp family | two chambers, the duct to the rear one | INHAND; Morris and Albright (1979) |
+| Zebrafish | none | two chambers, the front one from about 18 days, the duct to the rear one | Wikipedia's "Cyprinidae"; Robertson and others (2007) |
+
+**What is drawn.** `fish-cut-bony.ts` draws in the same frame as the shark's cut, placed by the body's own outline, so it fits any build. A build says what it has in `insides`: `stomach` and `chambers`. All three keep the duct from the gullet for life, the pneumatic duct, and it is a part to point at. A test holds where it opens, the order down from the back (column, kidney, swim bladder, gut), the heart below the gills, and which fish has a stomach.
+
+**Who is refused.** A bony fish whose build has no `insides`, since a fish's gut can't be told from its outside: the clownfish, the tuna, the porcupinefish, the plaice and the anglerfish. The refusal names where to find one that has them. A young salmon is not cut, only a grown one. Asked for by name on a whole fish, an organ's refusal says to give `section`.
+
+_Judged:_ each organ's size and outline, the gut's turns, the number of caeca drawn, the liver's place at the front of the belly, and the tissues' colors. Wikipedia's "Swim bladder" says it is normally two sacs and that a single one is primitive; the salmon's own source says one, and is the one followed.
+
+**Measured.** The three were also listed without a section, which a cut drawing is searched by; they now have one, and "inside a fish" and "cut open fish" find them, as does one more of the held-out questions, now 34 of 60 found first. "Fish anatomy internal organs" has every part it asks for and still doesn't list them, since a search reads "inside" and "cut" as asking for a cut but not "internal organs". Of 798 questions, 728 are found first, 18 are drawn but not found and 7 lack a part or a motion.

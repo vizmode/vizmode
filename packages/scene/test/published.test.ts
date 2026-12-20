@@ -252,7 +252,6 @@ const NEVER_ON_MAIN: ReadonlyMap<string, string> = new Map([
   ["white_water_lily", "9a546d662f59a87d"],
   ["yellow_fever_mosquito", "4f08d8b5b45280eb"],
   ["yellow_tube_sponge", "060ee069f6287af2"],
-  ["zebrafish", "8912e138682f45cb"],
 ]);
 
 void suite("The version each figure and species follows", () => {

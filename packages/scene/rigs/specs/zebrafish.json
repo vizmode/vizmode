@@ -22,14 +22,23 @@
     "belly": "#f4f0e2",
     "accent": "#2d4b8e",
     "fins": "#e6d6a4",
-    "iris": "#d8d0b8"
+    "iris": "#d8d0b8",
+    "insides": {
+      "stomach": false,
+      "chambers": 2
+    }
   },
   "terms": {
     "common": ["zebrafish", "zebra danio"],
     "scientific": ["Danio rerio"],
     "ncbitaxon": ["NCBITaxon:7955"]
   },
-  "sources": ["adw", "wikipedia"],
+  "sources": [
+    "adw",
+    "wikipedia",
+    "zebrafish_swim_bladder",
+    "australian_museum_fish_dissection"
+  ],
   "cites": [
     {
       "source": "adw",
@@ -40,6 +49,21 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Zebrafish",
       "facts": "five uniform, pigmented, horizontal, blue stripes on the side of the body; fusiform and laterally compressed, with its mouth directed upwards; the male torpedo-shaped, with gold stripes between the blue stripes; up to 4 to 5 cm"
+    },
+    {
+      "source": "zebrafish_swim_bladder",
+      "url": "https://www.zfin.org/ZDB-PUB-070820-16",
+      "facts": "a second, anterior chamber forms in front of the first at about 18 days"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Cyprinidae",
+      "facts": "cyprinids are stomachless fish with toothless jaws, and keep the swim bladder's duct to the gut as adults"
+    },
+    {
+      "source": "australian_museum_fish_dissection",
+      "url": "https://australian.museum/learn/animals/fishes/fish-dissections/",
+      "facts": "the heart a little behind and below the gills; the swim bladder in the dorsal part of the body cavity; the gonads on either side of it; the kidneys below the vertebral column. Judged: each organ's size and outline, the gut's turns, and the liver at the front of the belly"
     }
   ],
   "checked": [

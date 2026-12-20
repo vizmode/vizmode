@@ -92,6 +92,10 @@
         "snout": 1.4,
         "mouth": 1.75
       }
+    },
+    "insides": {
+      "stomach": true,
+      "chambers": 1
     }
   },
   "terms": {
@@ -99,7 +103,13 @@
     "scientific": ["Salmo salar"],
     "ncbitaxon": ["NCBITaxon:8030"]
   },
-  "sources": ["adw", "wikipedia"],
+  "sources": [
+    "adw",
+    "wikipedia",
+    "inhand_fish_digestive",
+    "dfo_salmon_dissection",
+    "australian_museum_fish_dissection"
+  ],
   "cites": [
     {
       "source": "adw",
@@ -110,6 +120,21 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Atlantic_salmon",
       "facts": "a fusiform body; 71-76 cm after two years at sea, up to 1 m; black spots predominantly above the lateral line; all fins except the adipose fin bordered with black; egg, alevin, fry, parr, smolt; 2 to 8 years in fresh water and one to four at sea; adults stop eating before they spawn, and 5 to 10% go back to the sea and spawn again"
+    },
+    {
+      "source": "inhand_fish_digestive",
+      "url": "https://doi.org/10.1293/tox.2025-0193",
+      "facts": "a normal Atlantic salmon's gas bladder is one compartment, its duct open; pyloric caeca are diverticula of the front of the intestine"
+    },
+    {
+      "source": "dfo_salmon_dissection",
+      "url": "https://www.salmonidsintheclassroom.ca/sd",
+      "facts": "the heart very close to the gills; a stomach cut away at the throat; pyloric caeca; intestines that end at the vent; two kidneys joined together; two sacs of eggs or milt"
+    },
+    {
+      "source": "australian_museum_fish_dissection",
+      "url": "https://australian.museum/learn/animals/fishes/fish-dissections/",
+      "facts": "the heart a little behind and below the gills; the swim bladder in the dorsal part of the body cavity; the gonads on either side of it; the kidneys below the vertebral column. Judged: each organ's size and outline, the gut's turns, and the liver at the front of the belly"
     }
   ],
   "checked": [

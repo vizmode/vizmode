@@ -266,6 +266,8 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   ],
   Fish: [
     "young",
+    // What a bony fish has inside.
+    "insides",
     "body",
     "tail",
     "dorsal",
@@ -1383,6 +1385,13 @@ export const PLAN_PARTS: Readonly<
     ["stomach", "stomach"],
     ["liver", "liver"],
     ["spleen", "spleen"],
+    ["swimBladder", "swim bladder"],
+    ["pneumaticDuct", "pneumatic duct, from the gullet to the swim bladder"],
+    ["pyloricCaeca", "pyloric caeca"],
+    ["intestine", "intestine"],
+    ["gonad", "gonad, its ovary or testis"],
+    ["skull", "skull"],
+    ["bulbusArteriosus", "bulbus arteriosus"],
     ["spiralValve", "spiral valve"],
     ["rectalGland", "rectal gland"],
     ["kidney", "kidney"],
