@@ -1077,6 +1077,17 @@ export function parseQuery(text: string): Query {
   let inside = false;
   let ofParts = false;
   for (const [i, w] of all.entries()) {
+    // "A fish's internal organs" asks what is inside it. "Internal" alone
+    // is also in names, as the internal carotid artery's, and the two words
+    // alone have nothing to be inside of.
+    if (
+      all.length > 2 &&
+      ((w === "internal" && all[i + 1] === "organs") ||
+        (w === "organs" && all[i - 1] === "internal"))
+    ) {
+      inside = true;
+      continue;
+    }
     if (INSIDE_HINTS.has(w) && all.length > 1) {
       // Through a whole system is from organ to organ, inside none, and
       // through many of a thing is among them: monkeys swing through trees.

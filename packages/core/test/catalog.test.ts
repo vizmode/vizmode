@@ -2510,6 +2510,20 @@ void suite("the catalog", () => {
     }
   });
 
+  void test("asks inside a thing by its internal organs, and by no name with the word", () => {
+    const q = parseQuery("a fish's internal organs");
+    assert.equal(q.inside, true);
+    assert.deepEqual(q.words, [["fish"]]);
+    for (const query of [
+      "the internal carotid artery",
+      "internal jugular vein",
+      "internal organs",
+      "electric organs",
+    ]) {
+      assert.equal(parseQuery(query).inside, undefined, query);
+    }
+  });
+
   void test("puts a still figure before one that moves something not asked about", async () => {
     const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
     const asked = await both.search("what is a cataract", { limit: 2 });
