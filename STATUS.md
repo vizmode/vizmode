@@ -599,7 +599,7 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **A pigeon's head, 2026-12-19** (#240; notebooks/assets.md): `bob` on `Avian` walks a bird as a pigeon does, its head held still against the ground through each step and thrust forward, at a pace the guide gives, so its eye holds still in the picture. It is refused on the birds that walk without it.
 
-**A frog cut open, 2026-12-19** (#240; notebooks/assets.md): `section` on `Anuran` lays a grown frog on its back and opens it from below, as a dissection does: heart, three-lobed liver, lungs, stomach, intestines, spleen, fat bodies, kidneys, testes, bladder and cloaca. All five frogs and toads have it.
+**A frog cut open, 2026-12-19** (#240; notebooks/assets.md): `section` on `Anuran` lays a grown frog on its back and opens it from below, as a dissection does: heart, three-lobed liver, lungs, stomach, intestines, spleen, fat bodies, kidneys, testes, bladder and cloaca. All five frogs and toads have it. The clawed frog's claws, drawn black and lost on the dark ground, are a toned dark horn now; a check holds every frog's parts that meet the bare ground to the palette's floor on dark and its ceiling on white (`test/ground.ts`). Run on every species, it finds near-black claws, noses and marks in other plans on the dark ground and pale true-color parts on white, left to their plans (notebooks/assets.md).
 
 **A bony fish cut open, 2026-12-19** (#240; notebooks/assets.md): `section` on `Fish` opens the Atlantic salmon, the goldfish and the zebrafish as it does a shark: the backbone, kidney, swim bladder, gut, liver, heart and gills. The salmon has a stomach and pyloric caeca and one swim bladder; the carps have no stomach and a swim bladder in two chambers.
 

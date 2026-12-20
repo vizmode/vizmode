@@ -93,12 +93,12 @@ const WARM = 0.006;
  * The least lightness a far part keeps: enough to show on the dark
  * ground, at 0.21, as a step down from the body rather than a hole.
  */
-const FLOOR = 0.29;
+export const FLOOR = 0.29;
 /** The steps of a dark fill, lifted to its floor: more light, less shade. */
 const DARK_LIT = 0.075;
 const DARK_SHADE = 0.06;
 /** The most a near part takes, so it still shows on white. */
-const CEILING = 0.91;
+export const CEILING = 0.91;
 /** The steps of a light fill, lowered to its ceiling: less light, more shade. */
 const LIGHT_LIT = 0.02;
 const LIGHT_SHADE = 0.09;

@@ -88,6 +88,8 @@ const PUPIL = "#120f0c";
 const GAPE = "#c9747c";
 const TONGUE = "#e59aa0";
 const FLY = "#4a4642";
+/** A clawed frog's claws: keratin, a dark horn brown. */
+const HORN = "#2b2119";
 const D = Math.PI / 180;
 
 // ----- The build ------------------------------------------------------------
@@ -2245,7 +2247,9 @@ function drawLimb(
     );
   }
   if (hind && b.claws) {
-    // Black claws on the three inner toes.
+    // Claws on the three inner toes, of dark horn: toned as the rest of
+    // the leg is, which lifts so dark a color until it shows on the dark
+    // ground, as the black of the first drawing did not.
     els.push(
       group(
         { key: "claws" },
@@ -2256,7 +2260,14 @@ function drawLimb(
             t[0] + (t[0] - r[0]) * 0.16,
             t[1] + (t[1] - r[1]) * 0.16,
           ];
-          return capsule(t, tip, toeR * 0.9, toeR * 0.3, `c${i}`, "#15120f");
+          return capsule(
+            t,
+            tip,
+            toeR * 0.9,
+            toeR * 0.3,
+            `c${i}`,
+            tone(HORN, k),
+          );
         }),
       ),
     );
