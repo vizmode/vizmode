@@ -909,6 +909,29 @@ const ALSO: Readonly<Record<string, readonly string[]>> = {
   babies: ["young"],
 };
 
+/**
+ * The groups of living things a query may name, each word in the singular:
+ * "fish", "bird", "insect" and the Latin ones.
+ */
+const GROUPS: ReadonlySet<string> = new Set(
+  TAXON_NAMES.filter((name) => /^[a-z]+$/.test(name)).flatMap(stems),
+);
+
+/** The groups people are of, which a figure of the body is as well. */
+const OURS: ReadonlySet<string> = new Set([
+  "animal",
+  "chordate",
+  "eukaryote",
+  "haplorrhini",
+  "mammal",
+  "mammalia",
+  "metazoan",
+  "placental",
+  "primate",
+  "simiiforme",
+  "vertebrate",
+]);
+
 /** What a query asks for. */
 export interface Query {
   /** Word groups, each a word and its alternatives, every one wanted. */
@@ -2365,13 +2388,34 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
     score -= 1;
   }
   // Something else, by the half of it: whatever it has of "ACL tear", the
-  // eye's tear glands are none of the ACL.
+  // eye's tear glands are none of the ACL. So is a drawing of no living
+  // thing's kind, a figure or a part of the body, for a group of living
+  // things people are not of that it doesn't name, unless the query names
+  // it too: whatever its organs, the neck is no answer to "a fish's
+  // internal organs", where a fish is; but the antibiotic is to "why
+  // can't antibiotics kill viruses".
   const all = Object.values(words).flat();
+  const ofKind =
+    e.terms.some((t) => t.startsWith("NCBITaxon:")) ||
+    q.words.some((group) =>
+      group.some((alt) => words.name.some((w) => whole(w, alt))),
+    );
   if (
     (q.capitals ?? []).some(
       (w) =>
         !all.some((x) => whole(x, w)) &&
         !stems(w).some((x) => conditions.words.has(x)),
+    ) ||
+    q.words.some(
+      (group) =>
+        stems(group[0]!).some(
+          (w) => GROUPS.has(w) && !OURS.has(w) && !ofKind,
+        ) &&
+        !group.some((alt) =>
+          wordsOf(alt).every((a) =>
+            [...all, ...hosts].some((x) => whole(x, a)),
+          ),
+        ),
     )
   ) {
     score /= 2;

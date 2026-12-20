@@ -2524,6 +2524,19 @@ void suite("the catalog", () => {
     }
   });
 
+  void test("finds a member of the group a query names before a figure of the body", async () => {
+    const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
+    const found = (query: string) => both.search(query, { limit: ASSETS_MAX });
+    // No figure of the body is a fish or a frog, and people are mammals.
+    for (const query of ["fish internal organs", "frog organs"]) {
+      for (const e of (await found(query)).slice(0, 5)) {
+        assert.ok(e.use !== undefined, `${query}: ${e.name}`);
+      }
+    }
+    const heart = await found("how a mammal's heart pumps");
+    assert.equal(heart[0]!.name, "heart_chambers");
+  });
+
   void test("puts a still figure before one that moves something not asked about", async () => {
     const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
     const asked = await both.search("what is a cataract", { limit: 2 });
