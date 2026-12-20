@@ -146,8 +146,12 @@ export const ASSETS_LIMIT = 5;
 /** The most candidates a search answers with. */
 export const ASSETS_MAX = 12;
 
-/** How many candidates the full-text index hands the ranking. */
-const CANDIDATES = 200;
+/**
+ * How many candidates the full-text index hands the ranking: more than
+ * the library holds, so none is left out by the index's own weight, which
+ * falls with an entry's length.
+ */
+export const CANDIDATES = 2000;
 
 /** A database the catalog's SQL runs on: D1, or SQLite on a computer. */
 export interface CatalogDb {
@@ -922,6 +926,11 @@ export interface Query {
   /** Whether it asks how a thing is made: "how does a gland make sweat". */
   readonly making?: boolean;
   /**
+   * Whether it asks what a thing does, ending on the verb: "what the
+   * spleen does", "what do platelets do".
+   */
+  readonly doing?: boolean;
+  /**
    * Regions it names with a view's word, "of the back": met only by the
    * regions an asset is filed under, never by a part's name.
    */
@@ -1144,6 +1153,9 @@ export function parseQuery(text: string): Query {
     ...(moves(all) ? { moves: true } : {}),
     ...(/\blife ?cycles?\b/.test(all.join(" ")) ? { life: true } : {}),
     ...(all.some((w) => w === "make" || w === "makes") ? { making: true } : {}),
+    ...(all.length > 1 && ["do", "does"].includes(all.at(-1)!)
+      ? { doing: true }
+      : {}),
     asName: all.join("_"),
     said: all.filter((w) => !STOP.has(w) && !INSIDE_HINTS.has(w)),
   };
@@ -2357,8 +2369,11 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
  * How an entry's motions suit what is asked, between entries that answer
  * alike: 1 where one is what the query asks about, "what do stomata do",
  * or asks to see made, "how does a flower make a seed"; 0 where nothing
- * moves; and -1 where something else does, as an eye that focuses does
- * for "what is a cataract".
+ * asked about moves; and -1 for one named for something else that it
+ * does, as the eye that focuses is for "what is a cataract". One that
+ * only can do something else as well is no worse for it, and nor is one
+ * named for what it does when the query asks what a thing does: what the
+ * semicircular canals do is the balance drawn in one.
  */
 function suits(e: CatalogEntry, q: Query): number {
   const motions = e.motions ?? [];
@@ -2374,7 +2389,12 @@ function suits(e: CatalogEntry, q: Query): number {
   ) ||
     (q.making === true && acts.includes("forming"))
     ? 1
-    : -1;
+    : q.doing !== true &&
+        wordsOf(e.name.replace(/_/g, " ")).some((w) =>
+          acts.some((act) => whole(act, w)),
+        )
+      ? -1
+      : 0;
 }
 
 /**
@@ -2441,13 +2461,38 @@ function runOf(e: CatalogEntry, q: Query): number {
 }
 
 /**
- * The candidates for a query, best first: the full-text index's, in the
- * order `scoreOf` gives them, then by how their motions suit it
+ * How much an entry says of what is asked, whatever else it says, between
+ * entries that answer alike: for each word asked, how many of the
+ * entry's words meet it, each column's counted by its weight and the first
+ * for most. The full-text index's own weight (bm25) divides that by
+ * the entry's length, and so puts a drawing lower for every other thing
+ * it can show.
+ */
+function saysOf(e: CatalogEntry, q: Query): number {
+  const said = Object.entries(columns(e)).map(
+    ([col, text]) =>
+      [WEIGHTS[col as keyof typeof WEIGHTS], wordsOf(text)] as const,
+  );
+  const of = (alt: string) => {
+    const asked = wordsOf(alt);
+    return said.reduce((sum, [weight, words]) => {
+      const n =
+        words.filter((w) => asked.some((a) => meets(w, a))).length /
+        asked.length;
+      return sum + (weight * n) / (n + 1);
+    }, 0);
+  };
+  return q.words.reduce((sum, group) => sum + Math.max(0, ...group.map(of)), 0);
+}
+
+/**
+ * The candidates for a query, best first: all the full-text index finds,
+ * in the order `scoreOf` gives them, then by how their motions suit it
  * (`suits`), then by the longest phrase of it they say (`runOf`), then by
- * how much of it their title says (`titled`), then the index's own, then
- * by name. The index's weight falls with how much else an entry says, and
- * every drawing added shifts it, so it comes after what an entry says of
- * the query.
+ * how much of it their title says (`titled`), then by how much they say
+ * of it (`saysOf`), then by name. None of these falls for what else an
+ * entry says, so a drawing that gains a state is found as before by every
+ * question that doesn't ask for it.
  */
 export async function searchCatalog(
   db: CatalogDb,
@@ -2465,10 +2510,9 @@ export async function searchCatalog(
   );
   const limit = Math.min(options.limit ?? ASSETS_LIMIT, ASSETS_MAX);
   return rows
-    .map((r, i) => {
+    .map((r) => {
       const e = JSON.parse(String(r.entry)) as CatalogEntry;
-      const tenth = Math.round(Number(r.weight) * 10);
-      return { e, i, tenth, run: runOf(e, q), score: scoreOf(e, q) };
+      return { e, run: runOf(e, q), says: saysOf(e, q), score: scoreOf(e, q) };
     })
     .filter((c) => c.score > 0)
     .sort(
@@ -2477,8 +2521,7 @@ export async function searchCatalog(
         suits(b.e, q) - suits(a.e, q) ||
         b.run - a.run ||
         titled(b.e, q) - titled(a.e, q) ||
-        a.tenth - b.tenth ||
-        a.i - b.i ||
+        b.says - a.says ||
         (a.e.name < b.e.name ? -1 : a.e.name > b.e.name ? 1 : 0),
     )
     .slice(0, limit)

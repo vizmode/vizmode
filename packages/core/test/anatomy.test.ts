@@ -185,8 +185,14 @@ void suite("what people ask of the anatomy figures", () => {
       await first("how the spine carries the weight of the head"),
       "spine",
     );
-    // A clot has no place of its own, and is where the question puts it.
-    assert.equal(await first("a blood clot in the arm"), "arm_veins");
+    // A clot has no place of its own, and is where the question puts it:
+    // in the arm, whose veins and arteries say alike of a clot.
+    assert.deepEqual(
+      (await catalog.search("a blood clot in the arm", { limit: 2 }))
+        .map((e) => e.name)
+        .sort(),
+      ["arm_arteries", "arm_veins"],
+    );
     // A condition's name asks for no figure by a word of it.
     assert.equal(
       await first("why a heart attack hurts in the left arm"),

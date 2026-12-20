@@ -7,6 +7,7 @@ import { FMA_CLASSES, FMA_UNCLASSED } from "@vizmode/scene/fma-classes";
 import type { CatalogDb, CatalogEntry } from "../src/catalog.ts";
 import {
   ASSETS_MAX,
+  CANDIDATES,
   entryOf,
   parseQuery,
   publishStatements,
@@ -15,6 +16,8 @@ import {
   searchAnswer,
   sqlCatalog,
 } from "../src/catalog.ts";
+import { QUESTIONS as ANATOMY } from "./anatomy-questions.ts";
+import { QUESTIONS } from "./species-questions.ts";
 
 const FIGURES = new URL("../../scene/anatomy/figures/", import.meta.url);
 const SPECIES = new URL("../../scene/rigs/species/", import.meta.url);
@@ -1551,7 +1554,6 @@ void suite("the catalog", () => {
       "chromatin",
       "dna",
       "euchromatin_and_heterochromatin",
-      "killer_t_cell",
       "lactase",
       "pcr",
       "sodium_glucose_symporter",
@@ -1597,7 +1599,7 @@ void suite("the catalog", () => {
     );
     // What draws one mitochondrion, then the cells that have them, as
     // many as an answer holds. Twelve are drawn with them, the killer T
-    // cell's among them though it is drawn up close, so one is left out.
+    // cell's among them, so one is left out.
     const [one, ...having] = await first("mitochondria", 12);
     assert.equal(one, "cellular_respiration");
     assert.equal(having.length, 11);
@@ -1613,7 +1615,7 @@ void suite("the catalog", () => {
           "red_blood_cell",
           "sarcomere",
           "ribosome",
-          ...close.filter((x) => x !== "killer_t_cell"),
+          ...close,
         ].includes(c),
     );
     assert.equal(drawnWith.length, 12);
@@ -1648,7 +1650,6 @@ void suite("the catalog", () => {
       ["neurotransmitters", "synapse"],
       ["red blood cells", "red_blood_cell"],
       ["erythrocyte", "red_blood_cell"],
-      ["hemoglobin", "red_blood_cell"],
       ["neutrophils", "neutrophil"],
       ["lymphocytes", "lymphocyte"],
       ["T cells", "lymphocyte"],
@@ -1714,6 +1715,14 @@ void suite("the catalog", () => {
     ]) {
       assert.deepEqual(await first(query!, 1), [name], query);
     }
+    // Hemoglobin is a part of the red blood cell, and of the malaria
+    // parasite's drawing, which is of a red blood cell it eats it from.
+    // They tie on all an entry says, and come before a transfusion's
+    // "hemoglobin, spilled", a state of it.
+    assert.deepEqual((await first("hemoglobin", 2)).toSorted(), [
+      "plasmodium_falciparum",
+      "red_blood_cell",
+    ]);
     for (const query of ["protozoa", "protists"]) {
       assert.deepEqual(
         (await first(query, 2)).toSorted(),
@@ -2445,6 +2454,44 @@ void suite("the catalog", () => {
     assert.doesNotMatch(tmv!.kinds ?? "", /\btomato\b/);
   });
 
+  void test("a drawing that gains a state is found as before by whatever doesn't ask for it", async () => {
+    const entries = [...figures(), ...figures(SPECIES)];
+    // None is left out before it is ranked.
+    assert.ok(entries.length < CANDIDATES);
+    // Every other species can do one thing more, and has the parts for it.
+    const more = entries.map((e, i) =>
+      e.use === undefined || i % 2 === 1
+        ? e
+        : {
+            ...e,
+            motions: [
+              ...(e.motions ?? []),
+              ["zorb", "zorb zorbing zorbed"] as const,
+            ],
+            parts: [
+              ...e.parts,
+              ...["quux", "blarg", "fnord"].map((key) => ({
+                key,
+                name: `${key} of the zorb`,
+              })),
+            ],
+          },
+    );
+    const before = sqlCatalog(index(entries));
+    const after = sqlCatalog(index(more));
+    const asked = [...QUESTIONS, ...ANATOMY].filter((_, i) => i % 20 === 0);
+    for (const { ask } of asked) {
+      const answer = async (from: typeof before) =>
+        (await from.search(ask, { limit: ASSETS_MAX })).map(
+          (e) => `${e.name} ${e.score}`,
+        );
+      assert.deepEqual(await answer(after), await answer(before), ask);
+    }
+    // And it is found by what it gained.
+    const zorbs = await after.search("what zorbs", { limit: ASSETS_MAX });
+    assert.equal(zorbs.length, ASSETS_MAX);
+  });
+
   void test("puts a still figure before one that moves something not asked about", async () => {
     const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
     const asked = await both.search("what is a cataract", { limit: 2 });
@@ -2456,6 +2503,14 @@ void suite("the catalog", () => {
     assert.equal(
       (await both.search("how the eye focuses", { limit: 1 }))[0]?.name,
       "eye_focus",
+    );
+    // What a thing does is what one named for it is drawn doing.
+    assert.equal(parseQuery("what the semicircular canals do").doing, true);
+    assert.equal(parseQuery("do").doing, undefined);
+    assert.equal(
+      (await both.search("what the semicircular canals do", { limit: 1 }))[0]
+        ?.name,
+      "ear_balance",
     );
   });
 
