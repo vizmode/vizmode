@@ -6724,3 +6724,11 @@ How often, 2, one question each:
 How often, 1: common_green_darner + `stage`; endocytosis; a gene drive; gluconeogenesis; why the heart is on the left.
 
 **What the list says.** Most of it is not a species. Three things recur: a process inside the body over time, which `Atherosclerosis`, `Clot` and `InsulinUptake` show can be drawn as one count from health to harm and treatment; a cycle or a population over many years, which no component draws yet but `AntibioticResistance` and `HerdImmunity` come nearest; and an animal's act that its plan doesn't do, a purr, a huddle, a hibernation, a reef growing. The first heads what a patient and a student ask and is asked most.
+
+## 2026-12-20: The gape is an open one (#240)
+
+**Why.** A label to the robin's "gape" stayed on the first nestling, which shuts its beak as soon as it is fed, so from `feed` 1 on it ended on a closed beak. The parent's own open beak had the same key, so while it handed a worm down the name meant two birds at once. And any other bird with its beak open was refused its own gape, which it had drawn before nests did.
+
+**What is named now.** Each young keeps one key path for good, "chick" then its number, whoever's turn it is, so a transition always matches a young with itself. A mouth is keyed "gape" while it is more open than shut and "shutBeak" after, so "gape" names every mouth open now, at any feed, and "chick" names all three young. Once all three are fed, "gape" is refused with the reason. "food" is refused once the last worm is swallowed. The parent's is "parentGape" there. Away from a nest, "gape" is the bird's own, and is refused only while its beak is shut.
+
+**The rule.** A name for a state is held by everything in that state now, and a key path never moves from one thing to another. A test walks a feeding in steps of 0.05: each primitive belongs to one young throughout, told by where its neck stands, and every "gape" is at least half as wide as a begging one.

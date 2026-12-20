@@ -15,6 +15,7 @@ import { encodeAsset } from "../src/catalog.ts";
 import { setAssetLoader } from "../src/catalog-load.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import type { Box, Vec } from "../src/geometry.ts";
+import { union } from "../src/geometry.ts";
 import { AVIAN_POSES } from "../src/avian.ts";
 import type { Frame } from "../src/mark.ts";
 import { formatIssue, markBox } from "../src/mark.ts";
@@ -719,19 +720,27 @@ void suite("Avian's penguins and waders", () => {
       drawn({ asset: "american_robin", nest: true, feed });
     const worms = (f: Frame): number =>
       f.marks.filter((m) => m.key.includes("/food/")).length;
-    const high = (f: Frame, part: string): number => {
-      const b = boxOf(f, part);
+    const mouth = (f: Frame, young: string): Box =>
+      f.marks
+        .filter(
+          (m) =>
+            m.key.includes(`/chick/${young}/`) && /lining|inside/.test(m.key),
+        )
+        .map(markBox)
+        .reduce(union);
+    const high = (f: Frame, young: string): number => {
+      const b = mouth(f, young);
       return b.y1 - b.y0;
     };
-    const GAPES = ["gape", "gape2", "gape3"];
+    const YOUNG = ["1", "2", "3"];
     const begging = await at(0);
     assert.deepEqual(errors(begging), []);
     assert.equal(worms(begging), 3);
-    const open = GAPES.map((g) => high(begging, g));
+    const open = YOUNG.map((g) => high(begging, g));
     for (const fed of [1, 2, 3]) {
       const f = await at(fed);
       assert.equal(worms(f), 3 - fed);
-      for (const [i, g] of GAPES.entries()) {
+      for (const [i, g] of YOUNG.entries()) {
         // The fed shut their beaks; the rest gape as they did.
         const now = high(f, g);
         assert.ok(
@@ -742,13 +751,20 @@ void suite("Avian's penguins and waders", () => {
       // As the worm goes in, the mouth it goes into holds the beak's tip.
       const giving = await at(fed - 0.5);
       const tip = giving.nodes.get("n")!.anchors.beak!;
-      assert.ok(within(giving, GAPES[fed - 1]!, tip, 0.08), `${fed}`);
+      const into = mouth(giving, YOUNG[fed - 1]!);
+      assert.ok(
+        tip[0] >= into.x0 - 0.08 &&
+          tip[0] <= into.x1 + 0.08 &&
+          tip[1] >= into.y0 - 0.08 &&
+          tip[1] <= into.y1 + 0.08,
+        `${fed}`,
+      );
     }
     // Brightest inside: the parent answers to the open mouth, so it
     // outshines its own rims and the skin round it, and goes with it shut.
     const bright = (f: Frame, part: string): number => {
       const [r, g, b] = f.marks.find(
-        (m) => m.key.includes("/chick/") && m.key.endsWith(`/${part}`),
+        (m) => m.key.includes("/chick/1/") && m.key.endsWith(`/${part}`),
       )!.fill!;
       return 0.2126 * r + 0.7152 * g + 0.0722 * b;
     };
@@ -757,7 +773,7 @@ void suite("Avian's penguins and waders", () => {
       assert.ok(inside > bright(begging, part) + 0.04, part);
     }
     const shut = (await at(1)).marks.map((m) => m.key);
-    assert.ok(!shut.some((k) => k.endsWith("/chick/chickHead/gape/inside")));
+    assert.ok(!shut.some((k) => /\/chick\/1\/.*inside$/.test(k)));
     // Nothing of it but at the nest, and the box the same throughout.
     const plain = keys(await drawn({ asset: "american_robin" }));
     for (const k of NESTED) {
@@ -767,6 +783,134 @@ void suite("Avian's penguins and waders", () => {
     for (const feed of [0.3, 0.5, 1.5, 3]) {
       assert.deepEqual((await at(feed)).nodes.get("n")!.box, box);
     }
+  });
+
+  void test("a nestling keeps its key paths through a feeding, and every gape is an open mouth", async () => {
+    const at = (feed: number): Promise<Frame> =>
+      drawn({ asset: "american_robin", nest: true, feed });
+    // Which young a primitive belongs to, told by where its neck stands
+    // in the nest rather than by its key.
+    const youngs = (f: Frame): Map<string, number> => {
+      const necks = f.marks
+        .filter((m) => m.key.endsWith("/chickNeck"))
+        // All lean toward the parent, so a neck's far side is its foot.
+        .map((m) => ({
+          under: m.key.slice(0, -"chickNeck".length),
+          x: markBox(m).x1,
+        }))
+        .toSorted((a, b) => a.x - b.x);
+      assert.equal(necks.length, 3);
+      return new Map(
+        f.marks.flatMap((m) => {
+          const i = necks.findIndex((n) => m.key.startsWith(n.under));
+          return i < 0 ? [] : [[m.key, i] as const];
+        }),
+      );
+    };
+    const wide = (f: Frame, i: number): number => {
+      const own = youngs(f);
+      const b = f.marks
+        .filter((m) => own.get(m.key) === i && /lining|inside/.test(m.key))
+        .map(markBox)
+        .reduce(union);
+      return Math.hypot(b.x1 - b.x0, b.y1 - b.y0);
+    };
+    const rest = await at(0);
+    const begging = [0, 1, 2].map((i) => wide(rest, i));
+    const owner = new Map<string, number>();
+    const pathOf = new Map<string, string>();
+    for (let step = 0; step <= 60; step++) {
+      const feed = step / 20;
+      const f = await at(feed);
+      const own = youngs(f);
+      for (const [key, i] of own) {
+        assert.equal(owner.get(key) ?? i, i, `${key} at ${feed}`);
+        owner.set(key, i);
+        // And a piece of it keeps its path, a mouth one open and one shut.
+        const state = /\/(gape|shutBeak)\//.exec(key)?.[1] ?? "";
+        const piece = `${i} ${state} ${key.split("/").at(-1)}`;
+        assert.equal(pathOf.get(piece) ?? key, key, `${piece} at ${feed}`);
+        pathOf.set(piece, key);
+      }
+      // Each draws the same pieces as the others, whoever's turn it is.
+      for (const i of [0, 1, 2]) {
+        const pieces = [...own]
+          .filter(([, k]) => k === i)
+          .map(([k]) => k.split("/").at(-1));
+        for (const piece of [
+          "chickNeck",
+          "skull",
+          "lid",
+          "lining",
+          "beakUpper",
+          "beakLower",
+        ]) {
+          assert.equal(pieces.filter((k) => k === piece).length, 1, piece);
+        }
+      }
+      const open = new Set(
+        f.marks
+          .filter((m) => m.key.split("/").includes("gape"))
+          .map((m) => own.get(m.key)),
+      );
+      // Not the parent's, whose own beak opens as it gives.
+      assert.ok(!open.has(undefined), `${feed}`);
+      for (const i of [0, 1, 2]) {
+        if (open.has(i)) {
+          assert.ok(wide(f, i) > 0.5 * begging[i]!, `${i} at ${feed}`);
+        } else {
+          assert.ok(feed > i + 0.75, `${i} at ${feed}`);
+        }
+      }
+    }
+  });
+
+  void test("a label to the gape ends on an open mouth, or is refused once all are fed", async () => {
+    const at = async (
+      feed: number,
+      names: readonly string[],
+    ): Promise<Frame> => {
+      const scene: Scene = {
+        name: "t",
+        nodes: [
+          {
+            id: "n",
+            use: "Avian",
+            props: { asset: "american_robin", nest: true, feed },
+          },
+          {
+            id: "l",
+            use: "Callouts",
+            props: { labels: names.map((k) => ({ to: `n.${k}`, text: k })) },
+          },
+        ],
+        params: {},
+        camera: {},
+      };
+      const draw = (): Frame =>
+        evaluateScene(scene, STANDARD_COMPONENTS, shaper, { assets: PINS });
+      await draw().pending;
+      return draw();
+    };
+    for (const feed of [0, 0.5, 1, 1.5, 2, 2.5]) {
+      const f = await at(feed, ["gape", "chick"]);
+      assert.deepEqual(f.issues.map(formatIssue), [], `${feed}`);
+    }
+    const fed = errors(await at(3, ["gape"]));
+    assert.equal(fed.length, 1, fed.join(" "));
+    assert.match(fed[0]!, /"n\.gape" is not drawn now: all three nestlings/);
+    const eaten = errors(await at(3, ["food"]));
+    assert.equal(eaten.length, 1, eaten.join(" "));
+    assert.match(eaten[0]!, /the last worm is swallowed/);
+    assert.deepEqual(errors(await at(3, ["chick"])), []);
+    // A bird's own gape is its open beak's, away from a nest.
+    const own = await drawn({ asset: "rock_pigeon", mouth: 1 });
+    assert.ok(keys(own).has("gape"));
+    assert.equal(own.nodes.get("n")!.absent?.("gape"), undefined);
+    assert.match(
+      (await drawn({ asset: "rock_pigeon" })).nodes.get("n")!.absent!("gape")!,
+      /"mouth"/,
+    );
   });
 
   void test("nest is refused a bird with no nestlings, and one whose chicks feed themselves", () => {

@@ -19,6 +19,9 @@ import * as P from "./path.ts";
 /** How many young are in the nest, and worms brought to them. */
 export const NESTLINGS = 3;
 
+/** How far through a feeding the worm is down. */
+const SWALLOWED = 0.62;
+
 /** The nest: where its cup is before the parent, and its size. */
 const NEST = { x: 1.17, half: 0.55, rim: 0.5 } as const;
 
@@ -76,6 +79,18 @@ function hungerOf(feed: number, i: number): number {
   return 1 - smoothstep((feed - i - 0.68) / 0.22);
 }
 
+/** Whether a nestling's mouth is more open than shut. */
+function gapes(feed: number, i: number): boolean {
+  return hungerOf(feed, i) > 0.5;
+}
+
+/** Whether any nestling still gapes. */
+export function anyGape(feed: number): boolean {
+  return Array.from({ length: NESTLINGS }, (_, i) => i).some((i) =>
+    gapes(feed, i),
+  );
+}
+
 /** Where a nestling's mouth is and the way it points, in degrees. */
 function mouthOf(
   f: Feeding,
@@ -98,11 +113,14 @@ function mouthOf(
   return { base, head, angle };
 }
 
-/** A nestling: its skinny neck, its bare head, and its mouth held open. */
+/**
+ * A nestling: its skinny neck, its bare head, and its mouth held open.
+ * Its key is its number, for good. Its mouth is a "gape" while it is more
+ * open than shut, and a "shutBeak" after, so "gape" names the open ones.
+ */
 function nestling(f: Feeding, i: number): Element {
   const { base, head, angle } = mouthOf(f, i);
   const open = hungerOf(f.feed, i);
-  const tag = i === 0 ? "" : `${i + 1}`;
   const shade = mix(f.skin, "#5a2a30", 0.22);
   // Brightest inside, which is what the parent answers to; its rims are
   // duller.
@@ -113,15 +131,15 @@ function nestling(f: Feeding, i: number): Element {
   const corner: Vec = [0.35 * HEAD, 0];
   const jaw = (side: 1 | -1): Vec =>
     add(corner, at(side * half, lerp(0.15, 0.24, open)));
-  return group({ key: i === 0 ? "chick" : `chick${tag}` }, [
+  return group({ key: `${i + 1}` }, [
     path(
       P.polyline(
         ribbon([base, head], (u) => lerp(0.2, 0.12, u)),
         true,
       ),
-      { key: `chickNeck${tag}`, fill: shade, stroke: null },
+      { key: "chickNeck", fill: shade, stroke: null },
     ),
-    group({ key: `chickHead${tag}`, at: head, rotate: angle }, [
+    group({ key: "chickHead", at: head, rotate: angle }, [
       ellipse(HEAD, 0.92 * HEAD, {
         key: "skull",
         fill: f.skin,
@@ -134,7 +152,7 @@ function nestling(f: Feeding, i: number): Element {
         fill: mix(f.skin, "#3a2c3c", 0.6),
         stroke: null,
       }),
-      group({ key: `gape${tag}` }, [
+      group({ key: gapes(f.feed, i) ? "gape" : "shutBeak" }, [
         path(
           P.smooth(
             [corner, jaw(1), at(0, lerp(0.15, 0.2, open)), jaw(-1)],
@@ -158,24 +176,30 @@ function nestling(f: Feeding, i: number): Element {
               ),
             ]
           : []),
-      ]),
-      ...([1, -1] as const).map((side) =>
-        path(
-          P.polyline(
-            ribbon([add(corner, [-0.02, side * 0.02]), jaw(side)], (u) =>
-              lerp(0.055, 0.016, u),
+        ...([1, -1] as const).map((side) =>
+          path(
+            P.polyline(
+              ribbon([add(corner, [-0.02, side * 0.02]), jaw(side)], (u) =>
+                lerp(0.055, 0.016, u),
+              ),
+              true,
             ),
-            true,
+            {
+              key: side === 1 ? "beakUpper" : "beakLower",
+              fill: rim,
+              stroke: null,
+            },
           ),
-          {
-            key: side === 1 ? "beakUpper" : "beakLower",
-            fill: rim,
-            stroke: null,
-          },
         ),
-      ),
+      ]),
     ]),
   ]);
+}
+
+/** Whether the parent still has a worm, held or on its way down. */
+export function hasWorm(feed: number): boolean {
+  const { i, p } = turnOf(feed);
+  return i < NESTLINGS - 1 || p < SWALLOWED;
 }
 
 /** A worm hanging from the beak, its first `gone` already swallowed. */
@@ -183,7 +207,7 @@ function worm(f: Feeding, i: number): Element[] {
   const { i: whose, p } = turnOf(f.feed);
   const left = i - whose;
   const mine = left === 0;
-  if (left < 0 || (mine && p >= 0.62)) {
+  if (left < 0 || (mine && p >= SWALLOWED)) {
     return [];
   }
   const color = "#b5655c";
@@ -282,7 +306,10 @@ export function drawNest(f: Feeding): Element {
   });
   return group({ key: "nest" }, [
     path(lip, { key: "mud", fill: "#4a3a2a", stroke: null }),
-    ...[2, 1, 0].map((i) => nestling(f, i)),
+    group(
+      { key: "chick" },
+      [2, 1, 0].map((i) => nestling(f, i)),
+    ),
     path(bowl, { key: "cup", fill: straw, stroke: null }),
     ...blades,
   ]);
