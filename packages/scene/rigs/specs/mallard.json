@@ -31,7 +31,8 @@
       "egg": "#cfd3b4",
       "down": "#efd25a",
       "cap": "#40352a"
-    }
+    },
+    "sex": "male"
   },
   "terms": {
     "common": ["mallard", "mallard duck", "wild duck"],

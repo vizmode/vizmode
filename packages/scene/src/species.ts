@@ -252,6 +252,8 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "remiges",
     // A walk that bobs the head, as its kind's does.
     "bob",
+    // Drawn in plumage only the male has.
+    "sex",
     // An ostrich's loose plumes and lashes.
     "loose",
     "lashes",
@@ -1296,6 +1298,13 @@ export const PLAN_PARTS: Readonly<
     ["radius", "radius, a forearm bone"],
     ["ulna", "ulna, the forearm bone the secondaries grow from"],
     ["hand", "hand bones"],
+    ["ovary", "ovary"],
+    ["oviduct", "oviduct"],
+    ["infundibulum", "infundibulum, the oviduct's funnel"],
+    ["magnum", "magnum, where the white is added"],
+    ["isthmus", "isthmus, where the shell's membranes are added"],
+    ["shellGland", "shell gland, where the shell forms"],
+    ["vagina", "vagina, out to the vent"],
     ["wingFar", "far wing"],
     ["tail", "tail"],
     ["knob", "knob on the beak"],
@@ -4241,6 +4250,7 @@ export const PLAN_SHOWS: Readonly<
     { stage: 1.3 },
     { stage: "chick" },
     { feathers: true, pose: "fly", bones: true },
+    { lay: 0.5 },
   ],
   Cetacean: [
     { mood: "feeding" },

@@ -430,7 +430,7 @@ The other eight species still run in the long trot or pace they had.
 - `scene_library` says what is known of a species and what is inferred, in `notes`, and that birds are the living dinosaurs. The extinct species that were here say it too.
 - Not drawn: Archaeopteryx and Diplodocus.
 
-**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 782 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 712 find the right species first with every part and motion asked of it, from 106; 5 ask for something not drawn, from 555. On 60 questions nobody who draws or tunes has seen, in a file of their own, it is 32, from 13.
+**Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 782 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 713 find the right species first with every part and motion asked of it, from 106; 5 ask for something not drawn, from 555. On 60 questions nobody who draws or tunes has seen, in a file of their own, it is 32, from 13.
 - Each four-legged species walks in the true order of its feet, the fore after the hind of its own side, with its own timing (`walks`). Older versions keep the walk they had.
 - 26 species are new, among them the panda, the parrot, the peacock and the bumblebee, and four that are extinct, which say what is known and what is inferred.
 - A furry insect has a pile of hair over its body, a tail can be a plume, an animal with paws sits up to eat (pose `upright`), and a pale belly narrows away behind the legs.
@@ -596,6 +596,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 **A wing's feathers, 2026-12-19** (#240; notebooks/assets.md): `feathers` on `Avian` draws a wing feather by feather, primaries from the hand and secondaries from the ulna, under coverts and an alula, with the arm's bones where `bones` is on. Every bird with feathered wings has both rows as parts. The guide is figures/birds-and-bats.
 
 **A pigeon's head, 2026-12-19** (#240; notebooks/assets.md): `bob` on `Avian` walks a bird as a pigeon does, its head held still against the ground through each step and thrust forward, at a pace the guide gives, so its eye holds still in the picture. It is refused on the birds that walk without it.
+
+**How a bird lays an egg, 2026-12-19** (#240; notebooks/assets.md): `lay` on `Avian`, 0 to 1, draws the one ovary and the one oviduct, the left, through the body, and an egg on its way down them: the yolk, the white, the membranes, and the shell built over most of a day, as long in each section as a hen's egg is, then laid out of the vent.
 
 **Meiosis, beside mitosis, 2026-12-18** (#240 step 7; notebooks/assets.md): `germ_cell`, a round cell with `division: "meiosis"`. `divide`, 0 to 7, takes it from one cell to four: the pairs join and exchange an arm's end, line up, and part, and then the copies part. `lineup` turns a pair round, so the four come out otherwise. The same cell with `division: "mitosis"` stands beside it, in the same colors. The guide is figures/cells.
 

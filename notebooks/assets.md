@@ -3611,15 +3611,15 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 106 | 712 |
+| found first, with every part and motion | 106 | 713 |
 | found, but not first | 31 | 39 |
 | drawn, but not found | 23 | 16 |
-| drawn, but without a part or a motion asked of it | 67 | 10 |
+| drawn, but without a part or a motion asked of it | 67 | 9 |
 | not drawn | 555 | 5 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 711.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 713.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
@@ -6551,3 +6551,27 @@ _Judged, with no source read:_
 _Judged:_ the pace, and the thrust as three tenths of a step. The source gives the speeds and not the share. The first step starts from standing, so its planted foot moves half a step on the ground; every step after holds.
 
 **What read wrong, and the fix.** _The held head crept forward on a pigeon and back on a heron._ The box the pace was measured on grew with the head it thrust out, so a step and the box disagreed. The box is now that of the same bird walking without the bob.
+
+## 2026-12-19: How a bird lays an egg (#240)
+
+**Why.** "How birds lay eggs" found the chicken, which could hatch a chick from an egg but never lay one.
+
+**What is sourced** (Penn State Extension, "Hen Reproduction"): only the hen's left ovary works. The oviduct's sections are:
+
+| Section | Length | Time the egg spends there | What it adds |
+| --- | --- | --- | --- |
+| Infundibulum | 2 in | about 15 minutes | catches the yolk; where it is fertilized |
+| Magnum | 13 in | about 3 hours | 40 to 50% of the white |
+| Isthmus | 4 in | about 1.25 hours | about 10% of the white and the shell membranes; sets the egg's shape |
+| Shell gland | 4.2 in | about 20.75 hours | about 40% of the white, the shell and its pigment |
+| Vagina | 4 in | no time given | the way out |
+
+The whole takes a little more than a day, and the next yolk is released about 30 minutes after the egg is laid.
+
+**Who lays.** Two versions were wrong. Every bird laid at first, by a hen's table, and then the mallard did, which is drawn as a drake. Seven species are drawn in plumage their sources give only the male: the mallard, the peafowl, the ostrich, the turkey, the hummingbird, the ground finch and the woodpecker. Their builds say `sex`: "male" now, and a male is refused `lay`.
+
+**What is drawn.** `lay`, 0 to 1, draws the one ovary and the one oviduct, the left (the right ovary stops developing when the chick hatches, and Wikipedia's "Oviduct" gives a bird only one working oviduct; drawing two is what people get wrong), through the body as the bones are drawn, each section as long as the hen's against the others, and an egg on its way down. A yolk is taken in at the funnel, wrapped in white down the magnum, given its membranes in the isthmus, and shelled over its long stay in the shell gland. Then it leaves by the vent under the tail and comes to rest on the ground. `lay` runs by the hours, so the egg spends nearly five sixths of it in the shell gland, as a hen's egg does. The shell takes the species' egg color. A test finds on the drawing where the white, the membranes and the shell first show and where the shell is whole, and holds the time between them to the table's shares of the whole within 0.2%. The parts are named, when asked for at rest, with the prop that draws them.
+
+_Judged:_ the oviduct's course through the body, coiled where the magnum is long; the egg's size against the bird; the vagina's few minutes; and a shell built at an even pace. `lay` is for a bird whose eggs are drawn, its young given, and who is not drawn as a male: today the chicken, whose hours these are. Another is refused it, as `stage` is. A bird lays on its feet or sitting, so `lay` is refused in flight, swimming or running, facing you and before the bird is grown.
+
+**Measured.** "How birds lay eggs" finds the chicken first. Of 782 questions, 713 are found first and 9 lack a part or a motion.

@@ -28,7 +28,8 @@
       "shoulder": "#f5f1e8"
     },
     "iris": "#8a2a22",
-    "span": 1.66
+    "span": 1.66,
+    "sex": "male"
   },
   "terms": {
     "common": ["woodpecker", "great spotted woodpecker"],

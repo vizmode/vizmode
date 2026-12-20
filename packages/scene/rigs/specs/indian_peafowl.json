@@ -30,7 +30,8 @@
       "crown": "#2a4a9a"
     },
     "span": 0.9,
-    "bob": true
+    "bob": true,
+    "sex": "male"
   },
   "terms": {
     "common": ["peacock", "peafowl", "Indian peafowl", "peahen"],

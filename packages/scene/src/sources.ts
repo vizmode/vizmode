@@ -4283,6 +4283,14 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "the hold and the thrust of a walking bird's head, one a step, and which birds bob",
   },
+  psu_hen_reproduction: {
+    id: "psu_hen_reproduction",
+    title: "Hen Reproduction",
+    by: "Penn State Extension",
+    url: "https://extension.psu.edu/hen-reproduction",
+    license: "facts cited",
+    note: "a hen's one working ovary, the oviduct's sections, how long each is, how long the egg spends in each and what each adds",
+  },
   feather_atlas: {
     id: "feather_atlas",
     title: "The Feather Atlas: feather position",

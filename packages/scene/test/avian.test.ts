@@ -51,6 +51,17 @@ const FEATHERED = [
   "hand",
 ];
 
+/** The parts drawn only as a bird lays. */
+const LAYING = [
+  "ovary",
+  "oviduct",
+  "infundibulum",
+  "magnum",
+  "isthmus",
+  "shellGland",
+  "vagina",
+];
+
 const PINS: AssetTable = Object.fromEntries(
   [
     ...PENGUINS,
@@ -590,6 +601,116 @@ void suite("Avian's penguins and waders", () => {
     }
   });
 
+  void test("lay forms an egg down the oviduct, as long in each section as a hen's is, and lays it", async () => {
+    const at = async (lay: number): Promise<Frame> =>
+      drawn({ asset: "chicken", lay });
+    const has = (f: Frame, path: string): boolean =>
+      f.marks.some((m) => m.key.includes(path));
+    const middle = (f: Frame, part: string): Vec => {
+      const b = boxOf(f, part);
+      return [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
+    };
+    const f = await at(0.5);
+    assert.deepEqual(errors(f), []);
+    for (const k of [
+      "ovary",
+      "infundibulum",
+      "magnum",
+      "isthmus",
+      "shellGland",
+      "vagina",
+      "egg",
+    ]) {
+      assert.ok(keys(f).has(k), k);
+    }
+    // A yolk taken in, then wrapped in white, then shelled.
+    const yolk = await at(0.005);
+    assert.ok(has(yolk, "egg/yolk") && !has(yolk, "egg/white"));
+    const white = await at(0.08);
+    assert.ok(has(white, "egg/white") && !has(white, "egg/shell"));
+    assert.ok(within(white, "magnum", middle(white, "egg"), 0.05));
+    // Most of a day in the shell gland, the shell built over it.
+    for (const lay of [0.3, 0.6, 0.9]) {
+      const g = await at(lay);
+      assert.ok(has(g, "egg/shell"), `${lay}`);
+      assert.ok(within(g, "shellGland", middle(g, "egg"), 0.05), `${lay}`);
+    }
+    // Laid, it rests on the ground under the tail, behind the body.
+    const laid = await at(1);
+    const all = boxOf(laid);
+    const egg = boxOf(laid, "egg");
+    assert.ok(egg.y0 - all.y0 < 0.03 * (all.y1 - all.y0));
+    assert.ok(egg.x1 < middle(laid, "body")[0]);
+    // One ovary and one oviduct, the left; none drawn at rest.
+    assert.equal(
+      f.marks.filter((m) => m.key.endsWith("/ovary/tissue")).length,
+      1,
+    );
+    const plain = await drawn({ asset: "chicken" });
+    assert.ok(!keys(plain).has("oviduct"));
+  });
+
+  void test("lay keeps the egg in each section for the table's share of its time", async () => {
+    // Measured on the drawing: the white comes as the egg enters the
+    // magnum, its membranes the isthmus, its shell the shell gland, and
+    // the shell is whole as it leaves it.
+    const egg = async (lay: number) =>
+      (await drawn({ asset: "chicken", lay })).marks.filter((m) =>
+        m.key.includes("/egg/"),
+      );
+    const first = async (
+      seen: (marks: Awaited<ReturnType<typeof egg>>) => boolean,
+    ): Promise<number> => {
+      let [lo, hi] = [0, 1];
+      for (let i = 0; i < 18; i++) {
+        const mid = (lo + hi) / 2;
+        [lo, hi] = seen(await egg(mid)) ? [lo, mid] : [mid, hi];
+      }
+      return hi;
+    };
+    const part = (name: string) => (marks: Awaited<ReturnType<typeof egg>>) =>
+      marks.some((m) => m.key.endsWith(`/${name}`));
+    const magnum = await first(part("white"));
+    const isthmus = await first(part("membrane"));
+    const gland = await first(part("shell"));
+    const out = await first((marks) =>
+      // Whole: as opaque as the yolk it covers, which shows the egg's own.
+      marks.some(
+        (m) =>
+          m.key.endsWith("/shell") &&
+          m.opacity >
+            0.999 * marks.find((y) => y.key.endsWith("/yolk"))!.opacity,
+      ),
+    );
+    // Penn State's hours: a quarter in the infundibulum, 3 in the
+    // magnum, 1.25 in the isthmus and 20.75 in the shell gland.
+    const hours = [0.25, 3, 1.25, 20.75];
+    const spent = [magnum, isthmus - magnum, gland - isthmus, out - gland];
+    const total = spent.reduce((a, b) => a + b, 0);
+    const whole = hours.reduce((a, b) => a + b, 0);
+    for (const [i, h] of hours.entries()) {
+      assert.ok(
+        Math.abs(spent[i]! / total - h / whole) < 0.002,
+        `section ${i}: ${spent[i]! / total} against ${h / whole}`,
+      );
+    }
+  });
+
+  void test("lay is refused off the ground, facing you, and before a bird is grown", () => {
+    for (const [props, why] of [
+      [{ asset: "chicken", lay: 0.5, pose: "fly" }, /standing or sitting/],
+      [{ asset: "american_robin", lay: 0.5 }, /eggs are not drawn/],
+      [{ asset: "mallard", lay: 0.5 }, /a male lays no eggs/],
+      [{ asset: "chicken", lay: 0.5, face: "front" }, /"face": "side"/],
+      [{ asset: "chicken", lay: 0.5, stage: "chick" }, /grown bird/],
+    ] as [Record<string, unknown>, RegExp][]) {
+      const e = errors(draw(props));
+      assert.equal(e.length, 1, e.join(" "));
+      assert.match(e[0]!, /prop "lay": /);
+      assert.match(e[0]!, why);
+    }
+  });
+
   void test("feathers is refused where a wing has no such feathers to tell apart", () => {
     for (const [props, why] of [
       [{ ...PENGUIN, feathers: true }, /flipper/],
@@ -783,9 +904,12 @@ void suite("Avian's penguins and waders", () => {
       const whole = keys(
         await drawn({ asset: name, pose: "fly", feathers: true, bones: true }),
       );
+      const laying = keys(await drawn({ asset: name, lay: 0.5 }));
       for (const p of s.parts) {
         assert.ok(
-          k.has(p.key) || (FEATHERED.includes(p.key) && whole.has(p.key)),
+          k.has(p.key) ||
+            (FEATHERED.includes(p.key) && whole.has(p.key)) ||
+            (LAYING.includes(p.key) && laying.has(p.key)),
           `${name}.${p.key}`,
         );
       }

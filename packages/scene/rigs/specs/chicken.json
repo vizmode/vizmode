@@ -36,7 +36,12 @@
     "scientific": ["Gallus gallus"],
     "ncbitaxon": ["NCBITaxon:9031"]
   },
-  "sources": ["adw", "wikipedia", "head_bobbing_review"],
+  "sources": [
+    "adw",
+    "wikipedia",
+    "head_bobbing_review",
+    "psu_hen_reproduction"
+  ],
   "cites": [
     {
       "source": "adw",
@@ -62,6 +67,11 @@
       "source": "head_bobbing_review",
       "url": "https://reinhold-necker.de/seite10.html",
       "facts": "chickens and their kin bob their heads as they walk, the head held still against the surroundings, then thrust forward, once a step"
+    },
+    {
+      "source": "psu_hen_reproduction",
+      "url": "https://extension.psu.edu/hen-reproduction",
+      "facts": "only the left ovary works; the oviduct's infundibulum (2 inches, about 15 minutes) catches the yolk, where it is fertilized; the magnum (13 inches, about 3 hours) adds 40 to 50% of the white; the isthmus (4 inches, about 1.25 hours) adds about 10% of it and the shell membranes and sets the egg's shape; the shell gland (4.2 inches, about 20.75 hours) adds about 40% of the white, the shell and its pigment; the egg leaves by the vagina (4 inches); the whole takes a little more than a day, and the next yolk is released about 30 minutes after. Judged: the vagina's minutes, the oviduct's course through the body and the egg's size"
     }
   ],
   "checked": [

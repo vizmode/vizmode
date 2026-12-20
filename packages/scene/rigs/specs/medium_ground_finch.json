@@ -23,7 +23,8 @@
       "legs": "#4a4340",
       "beak": "#3c3735"
     },
-    "iris": "#4a2f1e"
+    "iris": "#4a2f1e",
+    "sex": "male"
   },
   "terms": {
     "common": ["Darwin's finch", "medium ground finch", "finch"],

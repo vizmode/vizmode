@@ -32,7 +32,8 @@
       "beak": "#b98c78",
       "tail": "#f1ebdf",
       "primaries": "#f6f1e6"
-    }
+    },
+    "sex": "male"
   },
   "terms": {
     "common": ["ostrich", "common ostrich"],
