@@ -58,6 +58,9 @@ function draw(props: Record<string, unknown>, version?: string): Frame {
   );
 }
 
+/** How far a bent piece's rounding can take it, in the frame's units: a millionth. */
+const ROUNDING = 1e-6;
+
 /** Every figure that moves, with its motion. */
 const MOVING = fs
   .readdirSync(new URL("figures/", DIR))
@@ -188,11 +191,13 @@ void suite("a figure that moves", () => {
         const now = boxAt((motion.to * i) / 12);
         assert.deepEqual(now.frame, still.frame);
         // Some are cut by their frame, as a limb is, and reach it at rest.
-        const [x0, y0] = (["x0", "y0"] as const).map((k) =>
-          Math.min(still.frame[k], still[k]),
+        // A part the frame cuts that bends can be a spline's rounding
+        // past it, which is not leaving it.
+        const [x0, y0] = (["x0", "y0"] as const).map(
+          (k) => Math.min(still.frame[k], still[k]) - ROUNDING,
         ) as [number, number];
-        const [x1, y1] = (["x1", "y1"] as const).map((k) =>
-          Math.max(still.frame[k], still[k]),
+        const [x1, y1] = (["x1", "y1"] as const).map(
+          (k) => Math.max(still.frame[k], still[k]) + ROUNDING,
         ) as [number, number];
         assert.ok(
           now.x0 >= x0 && now.y0 >= y0 && now.x1 <= x1 && now.y1 <= y1,

@@ -109,7 +109,7 @@ void suite("what people ask of the anatomy figures", () => {
   // in the notebook's table.
   void test("answers them as the notebook's table says", async () => {
     assert.deepEqual(await table(QUESTIONS), {
-      found: 309,
+      found: 317,
       "other first": 29,
       "no part": 4,
       "not drawn": 4,
@@ -132,7 +132,7 @@ void suite("what people ask of the anatomy figures", () => {
         found[x.condition] += 1;
       }
     }
-    assert.deepEqual(found, { drawn: 21, place: 93 });
+    assert.deepEqual(found, { drawn: 27, place: 91 });
   });
 
   void test("asks each once, and over every asker", () => {

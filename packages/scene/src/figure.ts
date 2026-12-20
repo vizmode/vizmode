@@ -45,7 +45,8 @@ export type MotionProp =
   | "focus"
   | "pupil"
   | "urine"
-  | "digest";
+  | "digest"
+  | "reflux";
 
 /**
  * How each motion is asked for, and the words that find it, each in its
@@ -83,6 +84,10 @@ export const FIGURE_MOTIONS: Readonly<
     "digest",
     "digest digests digested digesting digestion churn churns churned churning empty empties emptying peristalsis segmentation",
   ],
+  reflux: [
+    "reflux",
+    "reflux refluxes refluxing heartburn antacid antacids neutralize neutralizes neutralized neutralizing PPI PPIs",
+  ],
 };
 
 /** What to search for, to find the figures each moves. */
@@ -95,6 +100,7 @@ export const MOTION_SEARCH: Readonly<Record<MotionProp, string>> = {
   pupil: "pupil dilates",
   urine: "urine filtration",
   digest: "stomach churns",
+  reflux: "acid reflux",
 };
 
 /** What moves a figure, if anything does: every side of it alike. */

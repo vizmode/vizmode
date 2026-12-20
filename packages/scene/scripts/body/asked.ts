@@ -836,8 +836,22 @@ function hinges(): Figure[] {
   ];
 }
 
+/**
+ * How long the lower esophageal sphincter is, in millimeters: 2 to 4
+ * centimeters, and 2.78 measured on MRI (LES_TEXTS). No mesh has it
+ * apart from the gullet.
+ */
+const LES_LONG = 30;
+const LES_TEXTS = [
+  "https://www.mdpi.com/1424-8220/14/8/14700",
+  "https://www.frontiersin.org/journals/physiology/articles/10.3389/fphys.2023.1195067/full",
+];
+
 /** The gullet, and a mouthful to go down it. */
 function gullet(of: Draw, body: Body): Figure[] {
+  // The ring is the gullet's last few centimeters, where it meets the
+  // stomach (LES_TEXTS).
+  const sphincter = body.up("esophagus", 0) + LES_LONG;
   return [
     {
       name: "esophagus",
@@ -880,6 +894,48 @@ function gullet(of: Draw, body: Body): Figure[] {
           "the mouth and the throat, where a swallow begins (throat_inside draws them)",
           "the ring of muscle at the stomach's door (the lower esophageal sphincter) apart from the gullet",
           "the windpipe and the heart, which lie before the gullet",
+        ],
+      },
+    },
+    {
+      name: "acid_reflux",
+      spec: {
+        title:
+          "Acid reflux (GERD): the ring of muscle at the stomach's door, the lower esophageal sphincter, open when it should be shut, the stomach's acid up the esophagus, and what an antacid and a proton pump inhibitor do, from the front",
+        view: "front",
+        width: 1000,
+        regions: ["thorax", "abdomen"],
+        systems: ["digestive"],
+        motion: "acid_reflux",
+        clip: { parts: ["les", "stomach"], margin: 12, room: { top: 140 } },
+        parts: [
+          of("esophagus", "Esophagus (gullet)", "gut", ["esophagus"], {
+            parted: { at: sphincter, keep: "above" },
+          }),
+          of(
+            "les",
+            "Lower esophageal sphincter (the ring of muscle at the stomach's door)",
+            "muscle",
+            ["esophagus"],
+            {
+              fma: ["FMA14915"],
+              parted: { at: sphincter, keep: "below", after: LES_TEXTS },
+            },
+          ),
+          of("stomach", "Stomach", "gut", ["stomach"]),
+          of(
+            "skeleton",
+            "Skeleton",
+            "context",
+            ["vertebral column", "rib cage"],
+            { behind: true },
+          ),
+        ],
+        lacks: [
+          "the linings of the stomach and the gullet, where the acid does its harm",
+          "the diaphragm, whose gap the gullet passes through at the ring, and which hides it from the front",
+          "a hiatal hernia, part of the stomach pushed up through the diaphragm",
+          "the proton pumps themselves, in the stomach's parietal cells, too small to see here",
         ],
       },
     },

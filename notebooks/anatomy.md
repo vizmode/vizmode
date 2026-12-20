@@ -2859,3 +2859,28 @@ Judged, and said so in the asset's notes: the machines' sizes; the body, an abdo
 **Words on motions.** "Turn" and "rotate" set CT's `turn`; "pulse" tips the protons, and "signal" and "relaxation" let them go back. Each names a step the drawing shows. The protons drawn at rest are already lined up, so no word sets that.
 
 **Questions.** Eight were written before any drawing. Seven found `mri_scanner` first at once. "What T1 and T2 relaxation are" found the thoracic spine, by its vertebrae T1 and T2; the drawing showed both relaxations at one rate, which is not what they are, so it now draws T2 faster than T1, and "T1 relaxation" and "T2 relaxation" are among its plain names; it finds this first, and "T1 vertebra" still finds the spine. The measure finds 309 of 346, from 301 of 338. Of the blind questions, "How does CT imaging differ from MRI?" and "How does an MRI scan work?" find it first.
+
+## 2026-12-20: acid reflux (#240)
+
+What acid reflux is doing in the esophagus was asked by someone who hadn't seen the library, and the digestive figures had the gullet and the stomach but not the ring of muscle between them, nor anything moving through it but food. `acid_reflux` is a figure of the same BodyParts3D meshes, no second stomach: the gullet's foot, the lower esophageal sphincter (`les`), and the stomach, from the front, with the skeleton behind. Its motion, `reflux`, takes six counts: 1 the ring has opened when it should be shut, and acid has come up the gullet; 2 it is down and the ring shut; 3 an antacid has neutralized the acid where it lies; 4 that has worn off and the stomach has made more; 5 a proton pump inhibitor has stopped most of what the stomach makes; 6 the ring opens again, and little acid comes up. The acid and what an antacid has made of it are dots, keyed `acid` and `antacid`, as the stomach's meal is.
+
+| What | Source | Drawn |
+| --- | --- | --- |
+| The lower esophageal sphincter is 2 to 4 centimeters long; measured on MRI, 2.78 | Lu and others, _Sensors_ 2014 (MDPI); Halder and others, _Frontiers in Physiology_ 2023 | the gullet's last 3 centimeters, cut from its mesh at that height (`parted`, with the two texts as its `after`; `body.test.ts` holds both) |
+| It is a ring of muscle, FMA's gastroesophageal sphincter (FMA14915, UBERON:0004550) | EBI OLS; Wikipedia, "Lower esophageal sphincter"; TeachMeAnatomy, "The Oesophagus" | its own part, in muscle's red |
+| In reflux it opens, or is weak, when it should be shut, and the stomach's acid comes up into the gullet | Merck Manual, both versions, "Gastroesophageal Reflux Disease"; MedlinePlus, "Gastroesophageal reflux disease" | the ring widens, and the gullet just above it, by half again; acid rises in two files |
+| Reflux is told by a pH probe 5 centimeters above the sphincter | Wikipedia, "Esophageal pH monitoring" | the acid reaches 5 centimeters above the ring |
+| An antacid neutralizes acid already made, and does not stop its making | Wikipedia, "Antacid" | the acid's dots turn to the antacid's, and the acid comes back |
+| A proton pump inhibitor blocks the stomach's H+/K+ ATPase, up to 99% of its acid, for a day or two | Wikipedia, "Proton-pump inhibitor" | four dots in five gone and not made again; judged, so that what is left shows |
+
+Judged, as the stomach's meal is: how many dots, how wide the ring opens, and when each moves.
+
+**What it can't show.** The linings, where acid does its harm, and the burning, which is felt. The diaphragm, whose gap the gullet passes through at the ring: drawn behind and faint it showed nowhere, and before it, it hid the ring, so it is left out and said to be. A hiatal hernia, which no mesh draws.
+
+**Words on the motion.** "Reflux", "heartburn", "antacid", "neutralize" and "PPI" find it: each names what a count draws.
+
+**The figure's frame.** It first framed the gullet 95 millimeters above the ring and the stomach; the stomach was 81% of it, and "why does milk upset some people's stomachs" found it before `lactase`, by "stomachs" alone. Framed 140 millimeters above, the gullet shows the height the acid reaches with room above it, the stomach is less of the whole, and the milk question finds `lactase` first again. The margin is small. Its title names the esophagus by that name: with "the gullet" in it, "gullet" found it before `esophagus`, whose part has the plain word in brackets.
+
+**A rounding is not leaving the frame.** The frame cuts the gullet, and the gullet bends, so the thin-plate spline that bends it puts its cut edge a ten-billionth of a unit past the frame where it should be on it. The test that a moving figure stays in its frame took that as leaving; it now allows a millionth of a unit, which no picture shows. The eye that focuses was the same rounding inside the frame, and the same sum written another way put it outside.
+
+**Questions.** Eight were written before any drawing, and all eight find `acid_reflux` first. The two older ones it answers, "what acid reflux is" and "what heartburn is", name it among their figures now and find it first; "where a feeding tube goes" finds it first in place of the stomach, and is marked with it, as it draws the gullet the tube goes down and the stomach it ends in. The measure finds 317 of 354, from 309 of 346. Of the blind questions, "What is acid reflux doing in my esophagus?" finds it first.

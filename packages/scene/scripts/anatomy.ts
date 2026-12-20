@@ -283,6 +283,8 @@ export interface PartSpec {
   readonly parted?: {
     readonly at: number;
     readonly keep: "above" | "below";
+    /** The texts its height is from, when no mesh gives it. */
+    readonly after?: readonly string[];
   };
   /**
    * For a figure drawn from an illustration (FigureSpec's `svg`), the

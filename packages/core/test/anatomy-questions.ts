@@ -1393,10 +1393,10 @@ export const QUESTIONS: readonly Question[] = [
       "patient",
       "abdomen",
       "what acid reflux is",
-      "stomach esophagus digestive_system digestive stomach_inside diaphragm",
-      "esophagus stomach",
+      "acid_reflux",
+      "les esophagus",
     ),
-    condition: "place",
+    condition: "drawn",
   },
   {
     ...q(
@@ -2253,10 +2253,10 @@ export const QUESTIONS: readonly Question[] = [
       "patient",
       "belly",
       "what heartburn is",
-      "stomach digestive digestive_system",
-      "esophagus stomach",
+      "acid_reflux",
+      "les esophagus",
     ),
-    condition: "place",
+    condition: "drawn",
   },
   q("student", "belly", "what the liver does", "liver liver_lobule", ""),
   // The liver drawn by its segments is the whole liver too.
@@ -2285,8 +2285,8 @@ export const QUESTIONS: readonly Question[] = [
     "patient",
     "belly",
     "where a feeding tube goes",
-    // The stomach's and the gullet's figures draw where it goes in.
-    "digestive digestive_system throat_inside stomach esophagus",
+    // The stomach's, the gullet's and the reflux figures draw where it goes.
+    "digestive digestive_system throat_inside stomach esophagus acid_reflux",
     "esophagus",
   ),
   q(
@@ -2581,6 +2581,68 @@ export const QUESTIONS: readonly Question[] = [
     "mri_scanner",
     "protons mriSignal",
   ),
+  {
+    ...q(
+      "patient",
+      "abdomen",
+      "what happens in acid reflux",
+      "acid_reflux",
+      "les esophagus",
+    ),
+    condition: "drawn",
+  },
+  {
+    ...q(
+      "patient",
+      "abdomen",
+      "why heartburn burns my chest",
+      "acid_reflux",
+      "les esophagus",
+    ),
+    condition: "drawn",
+  },
+  q(
+    "student",
+    "abdomen",
+    "what the lower esophageal sphincter does",
+    "acid_reflux",
+    "les",
+  ),
+  {
+    ...q(
+      "patient",
+      "abdomen",
+      "why stomach acid comes up into my throat",
+      "acid_reflux",
+      "les esophagus",
+    ),
+    condition: "drawn",
+  },
+  q(
+    "patient",
+    "abdomen",
+    "how an antacid stops heartburn",
+    "acid_reflux",
+    "stomach",
+  ),
+  q(
+    "patient",
+    "abdomen",
+    "how a proton pump inhibitor works",
+    "acid_reflux",
+    "stomach",
+  ),
+  q(
+    "student",
+    "abdomen",
+    "the difference between an antacid and a PPI",
+    "acid_reflux",
+    "stomach",
+  ),
+  {
+    ...q("medical", "abdomen", "what GERD is", "acid_reflux", "les esophagus"),
+    condition: "drawn",
+  },
   q("patient", "pelvis", "what an IUD is", "uterus_inside", ""),
   {
     ...q(

@@ -1507,6 +1507,29 @@ void suite("the nerves laid by landmark", () => {
     }
   });
 
+  void test("a part cut from its mesh at a height texts give rests on two of them", () => {
+    const cut = readSpecs().flatMap(({ name, spec }) =>
+      spec.parts.flatMap((p) =>
+        p.parted?.after === undefined
+          ? []
+          : [{ is: `${name}.${p.key}`, texts: p.parted.after }],
+      ),
+    );
+    assert.ok(cut.length > 0);
+    for (const { is, texts } of cut) {
+      const hosts = new Set(texts.map((url) => new URL(url).host));
+      assert.ok(hosts.size >= 2, `${is}: ${[...hosts].join()}`);
+    }
+    // The ring at the stomach's door is the gullet's last 2 to 4
+    // centimeters, and the gullet the rest of it, at the same height.
+    const parts = readSpecs().find((s) => s.name === "acid_reflux")!.spec.parts;
+    const [gullet, ring] = ["esophagus", "les"].map(
+      (k) => parts.find((p) => p.key === k)!.parted!,
+    );
+    assert.deepEqual([gullet!.keep, ring!.keep], ["above", "below"]);
+    assert.equal(gullet!.at, ring!.at);
+  });
+
   void test("each rests on two texts or more, and names its landmarks", () => {
     assert.ok(laid.length > 0);
     for (const { name, part, course } of laid) {
