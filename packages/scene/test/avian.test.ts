@@ -39,6 +39,18 @@ const text = (name: string): string =>
 const PENGUINS = ["emperor_penguin", "adelie_penguin", "african_penguin"];
 const WADERS = ["american_flamingo", "great_blue_heron", "white_stork"];
 
+/** A wing's parts drawn only with "feathers", and with "bones" too. */
+const FEATHERED = [
+  "primaries",
+  "secondaries",
+  "coverts",
+  "alula",
+  "humerus",
+  "radius",
+  "ulna",
+  "hand",
+];
+
 const PINS: AssetTable = Object.fromEntries(
   [
     ...PENGUINS,
@@ -47,6 +59,10 @@ const PINS: AssetTable = Object.fromEntries(
     "peregrine_falcon",
     "bald_eagle",
     "mallard",
+    "american_robin",
+    "ruby_throated_hummingbird",
+    "barn_owl",
+    "chicken",
   ].map((n) => [
     n,
     {
@@ -399,6 +415,116 @@ void suite("Avian's penguins and waders", () => {
     );
   });
 
+  void test("feathers draws each flight feather from its own bone, as many as its species has", async () => {
+    const quills = (f: Frame, part: string): number =>
+      new Set(
+        f.marks
+          .map((m) => m.key.split("/"))
+          .filter((k) => k.includes(part))
+          .map((k) => k[k.indexOf(part) + 1]),
+      ).size;
+    for (const [asset, primaries, secondaries] of [
+      ["american_robin", 10, 10],
+      ["white_stork", 12, 10],
+      ["american_flamingo", 12, 10],
+      ["ruby_throated_hummingbird", 10, 6],
+    ] as const) {
+      const f = await drawn({ asset, feathers: true, pose: "fly" });
+      assert.deepEqual(errors(f), [], asset);
+      assert.equal(quills(f, "primaries"), primaries, asset);
+      assert.equal(quills(f, "secondaries"), secondaries, asset);
+      for (const k of ["coverts", "alula"]) {
+        assert.ok(keys(f).has(k), `${asset} ${k}`);
+      }
+      assert.ok(!keys(f).has("ulna"), asset);
+      const bones = keys(
+        draw({ asset, feathers: true, pose: "fly", bones: true }),
+      );
+      for (const k of ["humerus", "radius", "ulna", "hand"]) {
+        assert.ok(bones.has(k), `${asset} ${k}`);
+      }
+    }
+  });
+
+  void test("the primaries reach the wing's tip and the secondaries lie inside them, open and folded", () => {
+    for (const asset of ["american_robin", "mallard", "bald_eagle"]) {
+      for (const pose of ["perch", "fly"]) {
+        const f = draw({ asset, feathers: true, pose });
+        const [p, s] = [boxOf(f, "primaries"), boxOf(f, "secondaries")];
+        // The tip is the end farthest back, folded, and highest, raised.
+        assert.ok(
+          pose === "fly" ? p.y1 > s.y1 + 0.1 : p.x0 < s.x0 - 0.02,
+          `${asset} ${pose}`,
+        );
+      }
+    }
+  });
+
+  void test("a wing's two rows of flight feathers are parts without feathers too", () => {
+    for (const asset of ["american_robin", "mallard", "peregrine_falcon"]) {
+      const k = keys(draw({ asset }));
+      assert.ok(k.has("primaries") && k.has("secondaries"), asset);
+    }
+  });
+
+  void test("a wing part drawn only feather by feather is named, at rest, with the prop that draws it", async () => {
+    const said = async (props: Record<string, unknown>, part: string) => {
+      const scene = (p: Record<string, unknown>): Frame =>
+        evaluateScene(
+          {
+            name: "t",
+            nodes: [
+              { id: "n", use: "Avian", props: p },
+              {
+                id: "c",
+                use: "Callouts",
+                props: { labels: [{ to: `n.${part}`, text: part }] },
+              },
+            ],
+            params: {},
+            camera: {},
+          },
+          STANDARD_COMPONENTS,
+          shaper,
+          { assets: PINS },
+        );
+      await scene(props).pending;
+      return errors(scene(props)).join(" ");
+    };
+    const robin = { asset: "american_robin", pose: "fly" };
+    assert.match(await said(robin, "coverts"), /give "feathers": true/);
+    assert.match(await said(robin, "alula"), /give "feathers": true/);
+    assert.match(
+      await said({ ...robin, feathers: true }, "ulna"),
+      /give "bones": true/,
+    );
+    assert.match(
+      await said({ asset: "barn_owl" }, "secondaries"),
+      /"feathers": true/,
+    );
+    assert.equal(await said(robin, "secondaries"), "");
+    for (const part of ["coverts", "alula", "ulna", "humerus"]) {
+      assert.equal(
+        await said({ ...robin, feathers: true, bones: true }, part),
+        "",
+        part,
+      );
+    }
+  });
+
+  void test("feathers is refused where a wing has no such feathers to tell apart", () => {
+    for (const [props, why] of [
+      [{ ...PENGUIN, feathers: true }, /flipper/],
+      [{ asset: "common_ostrich", feathers: true }, /plumes/],
+      [{ asset: "chicken", feathers: true, stage: "chick" }, /grown bird/],
+    ] as [Record<string, unknown>, RegExp][]) {
+      const e = errors(draw(props));
+      assert.equal(e.length, 1, e.join(" "));
+      assert.match(e[0]!, /prop "feathers": /);
+      assert.match(e[0]!, why);
+    }
+  });
+
   void test("each mood changes the body as a bird's does, and a number given wins", () => {
     const y = (f: Frame, a: string) => anchor(f, a)[1];
     const calm = draw(WADER);
@@ -573,10 +699,17 @@ void suite("Avian's penguins and waders", () => {
           assert.deepEqual(errors(f), [], `${name} ${pose} ${mood}`);
         }
       }
-      // What the species says it has, it draws.
+      // What the species says it has, it draws: at rest, but for the
+      // parts of a wing drawn only feather by feather, with its bones.
       const k = keys(await drawn({ asset: name }));
+      const whole = keys(
+        await drawn({ asset: name, pose: "fly", feathers: true, bones: true }),
+      );
       for (const p of s.parts) {
-        assert.ok(k.has(p.key), `${name}.${p.key}`);
+        assert.ok(
+          k.has(p.key) || (FEATHERED.includes(p.key) && whole.has(p.key)),
+          `${name}.${p.key}`,
+        );
       }
     }
     const heron = (JSON.parse(text("great_blue_heron")) as Asset<SpeciesBody>)

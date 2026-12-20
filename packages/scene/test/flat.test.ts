@@ -116,6 +116,7 @@ const FIGURES: [string, Record<string, unknown>][] = [
     },
   ],
   ["Avian", { color: "#1c1c22", pose: "fly", brow: true, talons: true }],
+  ["Avian", { pose: "fly", feathers: true, bones: true }],
   ["Fish", {}],
   ["Fish", buildOf("longspined_porcupinefish")],
   ["Fish", { ...buildOf("longspined_porcupinefish"), puff: 1 }],

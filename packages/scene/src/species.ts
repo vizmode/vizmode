@@ -246,6 +246,8 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "retract",
     // How far its wings reach open: wingspan over length.
     "span",
+    // How many flight feathers each wing has.
+    "remiges",
     // An ostrich's loose plumes and lashes.
     "loose",
     "lashes",
@@ -1271,7 +1273,14 @@ export const PLAN_PARTS: Readonly<
     ["breast", "breast"],
     ["band", "breast band"],
     ["wing", "wing"],
-    ["primaries", "flight feathers"],
+    ["primaries", "primary flight feathers"],
+    ["secondaries", "secondary flight feathers"],
+    ["coverts", "covert feathers"],
+    ["alula", "alula, the thumb's feathers"],
+    ["humerus", "humerus, the upper arm's bone"],
+    ["radius", "radius, a forearm bone"],
+    ["ulna", "ulna, the forearm bone the secondaries grow from"],
+    ["hand", "hand bones"],
     ["wingFar", "far wing"],
     ["tail", "tail"],
     ["knob", "knob on the beak"],
@@ -4196,7 +4205,12 @@ export const PLAN_SHOWS: Readonly<
     { stage: "spawner" },
   ],
   Arachnid: [{ mood: "threat" }, { web: true }],
-  Avian: [{ stage: 0.8 }, { stage: 1.3 }, { stage: "chick" }],
+  Avian: [
+    { stage: 0.8 },
+    { stage: 1.3 },
+    { stage: "chick" },
+    { feathers: true, pose: "fly", bones: true },
+  ],
   Cetacean: [
     { mood: "feeding" },
     { blow: 0.4 },

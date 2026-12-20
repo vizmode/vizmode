@@ -26,7 +26,10 @@
       "eyeRing": "#1a1a1d",
       "wing": "#1f1f22"
     },
-    "span": 1.72
+    "span": 1.72,
+    "remiges": {
+      "primaries": 12
+    }
   },
   "terms": {
     "common": ["white stork"],
@@ -44,6 +47,11 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/White_stork",
       "facts": "100 to 115 cm long and 100 to 125 cm tall; mainly white with black flight feathers and wing coverts; the peri-orbital skin black; a bright red beak and red legs; it walks at a slow and steady pace with its neck upstretched, and flies with its neck stretched forward; the wingspan 155 to 215 cm"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Flight_feather",
+      "facts": "storks have twelve primaries. Judged: the number of its secondaries, ten as drawn"
     }
   ],
   "checked": [

@@ -22,7 +22,8 @@
       "beak": "#e3bf3a",
       "legs": "#ec8a2e",
       "tail": "#232323",
-      "primaries": "#6f6a60"
+      "primaries": "#6f6a60",
+      "secondaries": "#4a52a3"
     },
     "span": 1.56,
     "feet": "webbed",
@@ -53,6 +54,11 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Mallard",
       "facts": "eggs creamy white to greenish buff; a duckling yellow below and on the face, with streaks by the eyes, and black on the back up to the top and back of the head, able to swim as soon as it hatches"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Speculum_feathers",
+      "facts": "the speculum is a patch on the secondaries; a mallard's is iridescent purple-blue with white edges. Judged: its blue, and the white edges left out"
     }
   ],
   "checked": [

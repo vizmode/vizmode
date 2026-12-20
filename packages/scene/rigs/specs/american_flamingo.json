@@ -27,7 +27,10 @@
       "billTip": "#1c1a1a",
       "primaries": "#1c1a1a"
     },
-    "span": 1.15
+    "span": 1.15,
+    "remiges": {
+      "primaries": 12
+    }
   },
   "terms": {
     "common": ["American flamingo", "Caribbean flamingo"],
@@ -50,6 +53,11 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Flamingo",
       "facts": "the middle joint on their legs being their ankle, not their knee; usually stand on one leg with the other tucked beneath the body; the pink or reddish colour from carotenoids in their diet of animal and plant plankton, turning a pale pink if not fed carotene at levels comparable to the wild; bills used upside-down"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Flight_feather",
+      "facts": "flamingos have twelve primaries. Judged: the number of its secondaries, ten as drawn"
     }
   ],
   "checked": [

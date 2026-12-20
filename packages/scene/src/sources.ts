@@ -4275,6 +4275,14 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "the order in which a lobster leaves its old shell, thorax first and then the abdomen",
   },
+  feather_atlas: {
+    id: "feather_atlas",
+    title: "The Feather Atlas: feather position",
+    by: "US Fish and Wildlife Service",
+    url: "https://www.fws.gov/lab/featheratlas/id-position.html",
+    license: "facts cited",
+    note: "what a wing's primaries and secondaries are attached to, how many, and the shapes of their tips",
+  },
   wildlife_trusts_hermit_crab: {
     id: "wildlife_trusts_hermit_crab",
     title: "Common hermit crab",

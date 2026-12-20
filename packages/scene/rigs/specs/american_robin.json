@@ -24,7 +24,7 @@
     "scientific": ["Turdus migratorius"],
     "ncbitaxon": ["NCBITaxon:9188"]
   },
-  "sources": ["adw", "wikipedia"],
+  "sources": ["adw", "wikipedia", "feather_atlas"],
   "cites": [
     {
       "source": "adw",
@@ -35,6 +35,16 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/American_robin",
       "facts": "23 to 28 cm; the head jet black to gray; a brown back and a reddish-orange breast; the bill mainly yellow with a variably dark tip; legs and feet brown; a wingspan of 31 to 41 cm"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Flight_feather",
+      "facts": "primaries are connected to the hand and secondaries to the ulna; primaries give thrust, secondaries lift; coverts lie over their quills; the alula keeps a slow bird from stalling"
+    },
+    {
+      "source": "feather_atlas",
+      "url": "https://www.fws.gov/lab/featheratlas/id-position.html",
+      "facts": "most groups of birds have ten primaries, usually pointed; the number of secondaries varies, and they are rounded or square at the end. Judged: ten secondaries, where the joints lie and how long each feather is"
     }
   ],
   "checked": [

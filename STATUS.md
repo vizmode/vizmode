@@ -593,6 +593,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **A crab and a lobster molt, 2026-12-19** (#240; notebooks/assets.md): `molt` on `Crustacean`, 0 to 1, takes the animal out of its old shell, soft, and lets it swell and harden. A crab backs out under the back of its carapace, seen from above; a lobster or crayfish folds up out of the joint behind its, thorax first, and flips its tail free. The guide is figures/crustaceans.
 
+**A wing's feathers, 2026-12-19** (#240; notebooks/assets.md): `feathers` on `Avian` draws a wing feather by feather, primaries from the hand and secondaries from the ulna, under coverts and an alula, with the arm's bones where `bones` is on. Every bird with feathered wings has both rows as parts. The guide is figures/birds-and-bats.
+
 **Meiosis, beside mitosis, 2026-12-18** (#240 step 7; notebooks/assets.md): `germ_cell`, a round cell with `division: "meiosis"`. `divide`, 0 to 7, takes it from one cell to four: the pairs join and exchange an arm's end, line up, and part, and then the copies part. `lineup` turns a pair round, so the four come out otherwise. The same cell with `division: "mitosis"` stands beside it, in the same colors. The guide is figures/cells.
 
 **What a mitochondrion does, 2026-12-18** (#240 step 7; notebooks/assets.md): `Respiration`, and `cellular_respiration` on it, is photosynthesis run back in the same atoms and colors. `respire`, 0 to 4, takes half a glucose through one mitochondrion, or through a stretch of its inner membrane, and counts what goes in and comes out: 56 protons and 16 ATP. The guide is figures/photosynthesis.

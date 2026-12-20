@@ -53,6 +53,8 @@ import {
   drawHatching,
   grownBy,
 } from "./avian-hatch.ts";
+import type { Remiges } from "./avian-wing.ts";
+import { feathered, REMIGES } from "./avian-wing.ts";
 import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element } from "./draw.ts";
@@ -184,8 +186,10 @@ export interface Plumage {
   readonly crown?: string;
   /** A band across the upper breast and down the flanks. */
   readonly band?: string;
-  /** The flight feathers: the folded wing's trailing half, the spread wing's trailing edge and tip. */
+  /** The flight feathers, the outer ones of the hand, and the inner ones too unless they have their own. */
   readonly primaries?: string;
+  /** The inner flight feathers where they are another color, as a mallard's blue ones. */
+  readonly secondaries?: string;
   /** The lower mandible, as an emperor penguin's orange one. */
   readonly mandible?: string;
   /** The beak's tip, as a flamingo's black one. */
@@ -268,6 +272,10 @@ export interface AvianBuild {
   readonly reach?: number;
   /** The leg's bones drawn through the feathers: the femur and the knee. */
   readonly bones?: boolean;
+  /** The wing drawn feather by feather. */
+  readonly feathers?: boolean;
+  /** How many flight feathers each wing has, where it is not the usual. */
+  readonly remiges?: Remiges;
   /** Loose feathers that knit into no vane: soft edges, wings of plumes. */
   readonly loose?: boolean;
   readonly lashes?: boolean;
@@ -921,25 +929,43 @@ function flipperPath(length: number): P.Path {
 }
 
 /**
- * The flight feathers, in the wing's frame: its outer part and the
- * trailing edge, so a folded wing shows them along its back half and
- * a spread one along its trailing edge and tip.
+ * The flight feathers, in the wing's frame: the primaries its outer
+ * part, the secondaries the trailing edge from there to the body, so a
+ * folded wing shows them along its back half and a spread one along its
+ * trailing edge and tip.
  */
-function primariesPath(length: number, spread: number, chord = length): P.Path {
+function flightPaths(
+  length: number,
+  spread: number,
+  chord = length,
+): { primaries: P.Path; secondaries: P.Path } {
   const w = chord * lerp(0.3, 0.5, spread);
   const edge = lerp(-0.42, -0.32, spread) * w;
   const outer = lerp(-0.72, -0.58, spread) * length;
-  return P.polyline(
-    [
-      [0.1 * length, edge],
-      [outer + 0.08 * length, edge + 0.08 * w],
-      [outer, w],
-      [-1.2 * length, w],
-      [-1.2 * length, -w],
-      [0.1 * length, -w],
-    ],
-    true,
-  );
+  const wrist = outer + 0.08 * length;
+  return {
+    primaries: P.polyline(
+      [
+        [wrist, edge + 0.08 * w],
+        [outer, w],
+        [-1.2 * length, w],
+        [-1.2 * length, -w],
+        [wrist, -w],
+      ],
+      true,
+    ),
+    // Under the primaries a little, so no seam shows between them.
+    secondaries: P.polyline(
+      [
+        [0.1 * length, edge],
+        [wrist, edge + 0.08 * w],
+        [wrist - 0.02 * length, edge + 0.08 * w],
+        [wrist - 0.02 * length, -w],
+        [0.1 * length, -w],
+      ],
+      true,
+    ),
+  };
 }
 
 /** A loose plume from a point, a soft leaf drooping to its tip. */
@@ -1035,6 +1061,56 @@ function drawPlumeWing(
   ]);
 }
 
+/** A patch on the wing's shoulder, where its species has one. */
+function shoulderPatch(
+  b: AvianBuild,
+  shape: P.Path,
+  length: number,
+): Element[] {
+  const { shoulder } = b.plumage;
+  return shoulder === undefined
+    ? []
+    : [
+        group({ key: "shoulderPatch", clip: shape }, [
+          ellipse(0.24 * length, 0.1 * length, {
+            key: "fill",
+            at: [-0.24 * length, 0.05 * length],
+            rotate: -10,
+            fill: body(shoulder),
+            stroke: null,
+          }),
+        ]),
+      ];
+}
+
+/** Two broad bars across the wing, where its species has them. */
+function wingBars(b: AvianBuild, shape: P.Path, length: number): Element[] {
+  const { bars } = b.plumage;
+  return bars === undefined
+    ? []
+    : [
+        group(
+          { key: "wingBars", clip: shape },
+          [0.46, 0.66].map((t, i) =>
+            path(
+              P.smooth(
+                ribbon(
+                  [
+                    [-t * length, 0.3 * length],
+                    [-(t + 0.05) * length, 0],
+                    [-(t + 0.13) * length, -0.3 * length],
+                  ],
+                  [0.075 * length, 0.075 * length],
+                ),
+                true,
+              ),
+              { key: `wingBar${i}`, fill: body(bars), stroke: null },
+            ),
+          ),
+        ),
+      ];
+}
+
 function drawWing(r: Rig, key: string, color: string, far: boolean): Element {
   const { b } = r;
   if (b.loose === true) {
@@ -1055,6 +1131,27 @@ function drawWing(r: Rig, key: string, color: string, far: boolean): Element {
       ? chord
       : lerp(b.wing, b.reach, r.spread) * (far ? 0.92 : 1);
   const at = far ? add(r.shoulder, scaled(r.n, 0.05)) : r.shoulder;
+  if (b.feathers === true && !flipper) {
+    const outer = b.plumage.primaries ?? color;
+    return group({ key, at, rotate: angle - 180 }, [
+      ...feathered({
+        length,
+        chord,
+        spread: r.spread,
+        remiges: b.remiges ?? REMIGES,
+        color,
+        primaries: outer,
+        secondaries: b.plumage.secondaries ?? toned(body(outer), 0.07),
+        ...(b.outline === undefined ? {} : { outline: b.outline }),
+        ...(b.plumage.bars === undefined ? {} : { bars: body(b.plumage.bars) }),
+        far,
+        bones: b.bones === true,
+      }),
+      ...(far
+        ? []
+        : shoulderPatch(b, wingPath(length, r.spread, chord), length)),
+    ]);
+  }
   const lines: Element[] = [];
   if (!far && !flipper) {
     // A bar across the coverts, and the primaries' line.
@@ -1081,56 +1178,27 @@ function drawWing(r: Rig, key: string, color: string, far: boolean): Element {
   const shape = flipper
     ? flipperPath(length)
     : wingPath(length, r.spread, chord);
-  const feathers = b.plumage.primaries;
-  if (feathers !== undefined && !flipper) {
-    lines.unshift(
-      group({ key: "primaries", clip: shape }, [
-        path(primariesPath(length, r.spread, chord), {
+  const { primaries, secondaries = primaries } = b.plumage;
+  if (!flipper && (primaries !== undefined || secondaries !== undefined)) {
+    const long = flightPaths(length, r.spread, chord);
+    const row = (key: "primaries" | "secondaries", fill: string): Element =>
+      group({ key, clip: shape }, [
+        path(long[key], {
           key: "feathers",
-          fill: far ? tonesOf(feathers).shade : body(feathers),
+          fill: far ? tonesOf(fill).shade : body(fill),
           stroke: null,
         }),
-      ]),
+      ]);
+    lines.unshift(
+      ...(secondaries === undefined ? [] : [row("secondaries", secondaries)]),
+      ...(primaries === undefined ? [] : [row("primaries", primaries)]),
     );
   }
   if (!far && !flipper) {
-    const { bars, shoulder } = b.plumage;
-    if (shoulder !== undefined) {
-      lines.push(
-        group({ key: "shoulderPatch", clip: shape }, [
-          ellipse(0.24 * length, 0.1 * length, {
-            key: "fill",
-            at: [-0.24 * length, 0.05 * length],
-            rotate: -10,
-            fill: body(shoulder),
-            stroke: null,
-          }),
-        ]),
-      );
-    }
-    if (bars !== undefined) {
-      lines.push(
-        group(
-          { key: "wingBars", clip: shape },
-          [0.46, 0.66].map((t, i) =>
-            path(
-              P.smooth(
-                ribbon(
-                  [
-                    [-t * length, 0.3 * length],
-                    [-(t + 0.05) * length, 0],
-                    [-(t + 0.13) * length, -0.3 * length],
-                  ],
-                  [0.075 * length, 0.075 * length],
-                ),
-                true,
-              ),
-              { key: `wingBar${i}`, fill: body(bars), stroke: null },
-            ),
-          ),
-        ),
-      );
-    }
+    lines.push(
+      ...shoulderPatch(b, shape, length),
+      ...wingBars(b, shape, length),
+    );
   }
   return group({ key, at, rotate: angle - 180 }, [
     path(shape, {
@@ -2275,8 +2343,13 @@ function drawBones(r: Rig): Element {
       line(a, c, { key: "edge", color: edge, width: 0.06, cap: "round" }),
       line(a, c, { key: "shaft", color: BONE, width: 0.036, cap: "round" }),
     ]);
+  // A joint's head over a disc of its edge, as a bone's shaft lies over
+  // its edge: drawn, not outlined.
   const joint = (key: string, at: Vec, size: number): Element =>
-    circle(size, { key, at, fill: BONE, stroke: edge, width: 0.012 });
+    group({ key }, [
+      circle(size + 0.006, { key: "edge", at, fill: edge, stroke: null }),
+      circle(size - 0.006, { key: "head", at, fill: BONE, stroke: null }),
+    ]);
   return group({ key: "bones" }, [
     bone("femur", hip, knee),
     bone("tibiotarsus", knee, top),
@@ -3094,6 +3167,7 @@ const colors = z
     crown: z.string().optional(),
     band: z.string().optional(),
     primaries: z.string().optional(),
+    secondaries: z.string().optional(),
     mandible: z.string().optional(),
     billTip: z.string().optional(),
     thigh: z.string().optional(),
@@ -3166,6 +3240,15 @@ const props = z.object({
   fan: z.number().min(0).max(1).default(0),
   /** The leg's bones drawn through the feathers. */
   bones: z.boolean().default(false),
+  /** The wing drawn feather by feather, from the bones that carry them. */
+  feathers: z.boolean().default(false),
+  /** How many flight feathers each wing has. */
+  remiges: z
+    .strictObject({
+      primaries: z.number().int().min(9).max(16).default(REMIGES.primaries),
+      secondaries: z.number().int().min(6).max(40).default(REMIGES.secondaries),
+    })
+    .optional(),
   perch: z.boolean().default(false),
   /** Its stage by name, or as a number from 0, the egg, to 3, the adult. */
   stage: z
@@ -3215,6 +3298,7 @@ const MARKS = [
   "crown",
   "band",
   "primaries",
+  "secondaries",
   "mandible",
   "billTip",
   "thigh",
@@ -3250,6 +3334,7 @@ function buildIn(p: Props, ctx: RenderContext | undefined): AvianBuild {
       peck: 0,
       fan: 0,
       bones: false,
+      feathers: false,
       stage: lerp(s0, s1, was.t),
     });
   }
@@ -3291,6 +3376,7 @@ function refuseYoung(p: Props, stage: number): void {
     ["peck", p.peck === 0],
     ["fan", p.fan === 0],
     ["bones", !p.bones],
+    ["feathers", !p.feathers],
   ] as const) {
     if (!off) {
       refuse(
@@ -3342,6 +3428,18 @@ function refusals(p: Props): void {
     throw new RenderError(
       `"span" is how far wings open in flight, and flippers never open: leave it out`,
       "span",
+    );
+  }
+  if (p.feathers && p.flippers) {
+    throw new RenderError(
+      `a flipper is a stiff blade under short, close feathers, with no long flight feathers to tell apart: leave "feathers" out`,
+      "feathers",
+    );
+  }
+  if (p.feathers && p.loose) {
+    throw new RenderError(
+      `this bird's wings are loose plumes, drawn one by one already: leave "feathers" out`,
+      "feathers",
     );
   }
   if (p.pose === "fly" && p.flippers) {
@@ -3456,6 +3554,8 @@ function buildOf(p: Props): AvianBuild {
     ...(crouch === 0 ? {} : { crouch }),
     ...(p.stride === 0 ? {} : { stride: p.stride }),
     ...(p.bones ? { bones: true } : {}),
+    ...(p.feathers ? { feathers: true } : {}),
+    ...(p.remiges === undefined ? {} : { remiges: p.remiges }),
     ...(p.fan === 0 ? {} : { fan: p.fan }),
     ...(stageNumber(p.stage) >= 3 || p.young === undefined
       ? {}
@@ -3501,7 +3601,7 @@ const LONG_LEGS = 2.2;
 
 export const Avian = component({
   describe:
-    'A bird. Built from its parts, in profile: asset names a species, a ready build, as scene_library {"assets": "…"} finds them; the props given beside it change its build. face: side, or front (a facial disc and both eyes turned to you, the beak pointing down, feet apart, whichever way its body faces); beak: short, hook, long, flat, bent (a filter bill, bent down at the middle), cone (a seed-cracker\'s), pouched (its pouch fills as the mouth opens); tail: notched, square, pointed, plumes (loose, drooping), fan or train (fan, 0 to 1, raises either in a wheel, the train one of eyes); tufts: true (ear tufts on a front face, a crest on a side one); comb: a color for a comb and wattles (wattles: them alone); tailUp: degrees the tail is carried up; iris: a color, for a great round eye; brow (shading the eye) and talons (hooked claws): true; markings: none, bars, spots on the breast. legs: short, long (a wader\'s, bending backward at the ankle), or running (an ostrich\'s: stout, the thighs bare; it never flies); feet: perching, webbed, twotoed (a runner\'s); loose: true (soft feathers, wings of plumes); lashes: true; flippers: true (stiff, narrow wings, a penguin\'s); span: wingspan over length, bill to tail, as references give both, sets how far open wings reach in flight. posture: degrees the body leans up when perched (26, to 80 nearly upright). proportions scales length, girth, head, skull (its length), beak, wing, tail and height (legs) from 1, eye, and neck from 1 to a long S (20); retract: true folds a long neck back in flight. color is its back and wings; plumage gives breast, face, legs, beak, tail and wing colors, each taken from the back unless given, and cheek (pale under a dark hood, parted by a dark stripe from the eye, a falcon\'s), throat (a hummingbird\'s gorget), collar (a ring at the neck, a drake mallard\'s), neck, ear (a patch behind the eye), eyeRing, stripe (from the beak round the eye to the throat), crown (from the beak over the eye to the nape), band (across the breast), primaries (the flight feathers), mandible (the lower), billTip, vent (under the tail), nape, shoulder and bars (on the folded wing), knob (on the beak) and thigh (running legs\' bare ones); outline: a color for a cartoon line, heavy round the bird and thin inside; without one, figures are flat, parts told apart by tone: use it sparingly, to stand a figure off a busy picture. pose: perch, peck (feeding, at the ground or the water), fly, swim (underwater), rest (on one leg), toboggan (on the belly, flippers only), run and lie (on the belly, the neck along the ground), on long or running legs; amount (0 to 1) carries it in. mood: calm, alert, stalking, display; crouch (0 to 1) lowers it. peck counts strikes of a perched bird\'s beak. stride counts steps (animate a param from 0 to 3 for three), a bird on short legs rocking side to side, its wings swinging out. wings (0 folded to 1 raised) and flap (count wingbeats: animate a param from 0 to 3 for three) move the wings; mouth (0 to 1) opens the beak; eyes (1 open, 0 shut); head tips the head up by degrees; neck (0 to 1) stretches it, as in a gulp; each given wins over the mood\'s. perch: true draws a branch under its feet. stage: egg, hatching, chick or adult (the default), or a number 0 to 3, for a bird whose young are drawn: animate it, or set a stage name over a few seconds: the chick chips round the blunt end of the egg with its egg tooth, pushes the end off, climbs out and grows up; egg and chick are drawn larger than beside the adult. young, which a species that has it gives, colors them: egg, down and cap (the crown and back). bones: true draws the leg\'s bones through the feathers, the femur and the knee inside the body above the ankle. facing: right or left. Anchors: beak (its tip), mouth, eye, head (its top), wing, tail (its tip, or on its wheel), feet, belly, neck (its middle) on a long neck, and knee with bones. Keyed parts include head, beak, eye, wing, tail, body, breast, leg, and as built neck, ankle, knee and femur (with bones), web, earPatch, eyeRing, stripe, crown, band, primaries; of the young, egg, crack, eggTooth, shell, shellEnd, chick. An invisible path keyed "gullet" runs from the mouth to the belly, so {"along": "bird.gullet", "param": "s", "orient": true} swallows prey head first.',
+    'A bird. Built from its parts, in profile: asset names a species, a ready build, as scene_library {"assets": "…"} finds them; the props given beside it change its build. face: side, or front (a facial disc and both eyes turned to you, the beak pointing down, feet apart, whichever way its body faces); beak: short, hook, long, flat, bent (a filter bill, bent down at the middle), cone (a seed-cracker\'s), pouched (its pouch fills as the mouth opens); tail: notched, square, pointed, plumes (loose, drooping), fan or train (fan, 0 to 1, raises either in a wheel, the train one of eyes); tufts: true (ear tufts on a front face, a crest on a side one); comb: a color for a comb and wattles (wattles: them alone); tailUp: degrees the tail is carried up; iris: a color, for a great round eye; brow (shading the eye) and talons (hooked claws): true; markings: none, bars, spots on the breast. legs: short, long (a wader\'s, bending backward at the ankle), or running (an ostrich\'s: stout, the thighs bare; it never flies); feet: perching, webbed, twotoed (a runner\'s); loose: true (soft feathers, wings of plumes); lashes: true; flippers: true (stiff, narrow wings, a penguin\'s); span: wingspan over length, bill to tail, as references give both, sets how far open wings reach in flight. posture: degrees the body leans up when perched (26, to 80 nearly upright). proportions scales length, girth, head, skull (its length), beak, wing, tail and height (legs) from 1, eye, and neck from 1 to a long S (20); retract: true folds a long neck back in flight. color is its back and wings; plumage gives breast, face, legs, beak, tail and wing colors, each taken from the back unless given, and cheek (pale under a dark hood, parted by a dark stripe from the eye, a falcon\'s), throat (a hummingbird\'s gorget), collar (a ring at the neck, a drake mallard\'s), neck, ear (a patch behind the eye), eyeRing, stripe (from the beak round the eye to the throat), crown (from the beak over the eye to the nape), band (across the breast), primaries (the flight feathers), secondaries (the inner ones, where they are another color), mandible (the lower), billTip, vent (under the tail), nape, shoulder and bars (on the folded wing), knob (on the beak) and thigh (running legs\' bare ones); outline: a color for a cartoon line, heavy round the bird and thin inside; without one, figures are flat, parts told apart by tone: use it sparingly, to stand a figure off a busy picture. pose: perch, peck (feeding, at the ground or the water), fly, swim (underwater), rest (on one leg), toboggan (on the belly, flippers only), run and lie (on the belly, the neck along the ground), on long or running legs; amount (0 to 1) carries it in. mood: calm, alert, stalking, display; crouch (0 to 1) lowers it. peck counts strikes of a perched bird\'s beak. stride counts steps (animate a param from 0 to 3 for three), a bird on short legs rocking side to side, its wings swinging out. wings (0 folded to 1 raised) and flap (count wingbeats: animate a param from 0 to 3 for three) move the wings; mouth (0 to 1) opens the beak; eyes (1 open, 0 shut); head tips the head up by degrees; neck (0 to 1) stretches it, as in a gulp; each given wins over the mood\'s. perch: true draws a branch under its feet. stage: egg, hatching, chick or adult (the default), or a number 0 to 3, for a bird whose young are drawn: animate it, or set a stage name over a few seconds: the chick chips round the blunt end of the egg with its egg tooth, pushes the end off, climbs out and grows up; egg and chick are drawn larger than beside the adult. young, which a species that has it gives, colors them: egg, down and cap (the crown and back). bones: true draws the leg\'s bones through the feathers, the femur and the knee inside the body above the ankle. feathers: true draws the wings feather by feather, open or folded: primaries from the hand, secondaries from the forearm\'s ulna, the coverts over their roots and the alula at the wrist; with bones, the arm\'s bones too (humerus, radius, ulna, hand). remiges: {primaries, secondaries}, how many of each a wing has (10 and 10 unless its species gives them). facing: right or left. Anchors: beak (its tip), mouth, eye, head (its top), wing, tail (its tip, or on its wheel), feet, belly, neck (its middle) on a long neck, and knee with bones. Keyed parts include head, beak, eye, wing, tail, body, breast, leg, and as built neck, ankle, knee and femur (with bones), web, earPatch, eyeRing, stripe, crown, band, primaries, secondaries, coverts and alula (with feathers); of the young, egg, crack, eggTooth, shell, shellEnd, chick. An invisible path keyed "gullet" runs from the mouth to the belly, so {"along": "bird.gullet", "param": "s", "orient": true} swallows prey head first.',
   props,
   presets: "asset",
   fixes: { outline: "outline" },
@@ -3512,6 +3612,7 @@ export const Avian = component({
     const at = stageNumber(p.stage);
     return {
       ...(p.bones ? {} : { knee: KNEE_HIDDEN, femur: KNEE_HIDDEN }),
+      ...featherless(p),
       ...(at < 1.7
         ? Object.fromEntries(
             [
@@ -3534,6 +3635,39 @@ export const Avian = component({
   },
   bounds: (p: Props) => avianBounds(buildOf(p)),
 });
+
+/**
+ * The parts of a wing drawn only feather by feather, or with its bones,
+ * and why each is not drawn now.
+ */
+function featherless(p: Props): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (p.flippers || p.loose) {
+    return out;
+  }
+  if (!p.feathers) {
+    const say = (what: string): string =>
+      `the ${what} are drawn only with the wing feather by feather: give "feathers": true`;
+    out["coverts"] = say("coverts over the flight feathers' roots");
+    out["alula"] = say("alula's feathers, on the thumb,");
+    if (
+      p.plumage.primaries === undefined &&
+      p.plumage.secondaries === undefined
+    ) {
+      out["primaries"] = say(
+        "flight feathers of this bird, one color with its wing,",
+      );
+      out["secondaries"] = out["primaries"];
+    }
+  }
+  if (!p.feathers || !p.bones) {
+    for (const k of ["humerus", "radius", "ulna", "hand"]) {
+      out[k] =
+        `the wing's bones show through its feathers with "feathers": true and "bones": true together${p.feathers ? `: give "bones": true` : p.bones ? `: give "feathers": true` : ""}`;
+    }
+  }
+  return out;
+}
 
 /** Why a bird's knee is not drawn, and how to draw it. */
 const KNEE_HIDDEN = `a bird's knee and femur are inside its body, under the feathers; the joint that shows partway down the leg, bending back, is its ankle ("ankle" on a long leg): give "bones": true to draw the leg's bones through the feathers`;

@@ -23,7 +23,10 @@
       "beak": "#1f1a18",
       "legs": "#2a2522"
     },
-    "span": 1.19
+    "span": 1.19,
+    "remiges": {
+      "secondaries": 6
+    }
   },
   "terms": {
     "common": ["ruby-throated hummingbird", "hummingbird"],
@@ -41,6 +44,11 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Ruby-throated_hummingbird",
       "facts": "metallic green above and grayish white below, with near-black wings; a bill up to 2 cm, long, straight and slender; short legs; the male's gorget iridescent ruby red; a forked black tail; 7 to 9 cm long with an 8 to 11 cm wingspan"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Flight_feather",
+      "facts": "hummingbirds have six secondaries"
     }
   ],
   "checked": [

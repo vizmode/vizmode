@@ -3611,9 +3611,9 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 | what the library answers | before | after |
 | --- | ---: | ---: |
 | found first, with every part and motion | 106 | 695 |
-| found, but not first | 31 | 38 |
+| found, but not first | 31 | 39 |
 | drawn, but not found | 23 | 16 |
-| drawn, but without a part or a motion asked of it | 67 | 12 |
+| drawn, but without a part or a motion asked of it | 67 | 11 |
 | not drawn | 539 | 5 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
@@ -6450,3 +6450,32 @@ A model would slip the same ways, so each refusal was read. `sap` and `lay` alre
 **To draw, 11,** where a source supports it: a wing's secondaries, a pigeon's head bob, a hen laying and a robin feeding its nestlings; the insides of a bony fish, of a frog and of a squid; an axolotl's leg growing back and a newt's life cycle; a leech feeding; and a whale's skeleton.
 
 **Left undrawn, 1.** CRISPR cutting DNA, undrawn by decision.
+
+## 2026-12-19: A wing's feathers (#240)
+
+**Why.** "Flight feathers of a wing", asked by a biology student, found birds whose long feathers were one part, "primaries", laid over the whole trailing edge. The secondaries are the other half of the answer, and no bird had them.
+
+**What is drawn.** Two things, on every bird with feathered wings:
+
+- _At rest and by default,_ a wing whose long feathers have their own color now has two parts where it had one: "primaries" on the hand's end of the wing and "secondaries" on the rest of its trailing edge. The picture is the same but for the mallard's, whose secondaries are the blue patch its sources give, the speculum.
+- _`feathers`: true_ draws the wing feather by feather. The arm is laid out first, shoulder, elbow, wrist and the hand's end, and each feather runs from its own root on a bone to its own place on the trailing edge: the primaries from the hand, the secondaries from the ulna, the coverts over the roots of both, and the alula, the thumb's few feathers, at the front of the wrist. With `bones`, the arm's bones show through, so what each row hangs from can be pointed at. Folding turns the joints as a bird's do and the feathers slide together.
+
+**What is sourced** (Wikipedia, "Flight feather"; the US Fish and Wildlife Service's Feather Atlas, "Feather position"): primaries are attached to the bones of the hand and secondaries to the ulna; most birds have ten primaries, and storks and flamingos twelve; secondaries run from six in hummingbirds to as many as 40 in some albatrosses; primaries are usually pointed, secondaries rounded or square at the end; primaries give the thrust, and secondaries, which lie close together, the lift; coverts lie over the quills of both; the alula lets a bird fly slowly without stalling. So the stork and the flamingo are drawn with twelve primaries and the hummingbird with six secondaries.
+
+_Judged:_ where the joints lie and how long each bone is, the same on every bird, though a hummingbird's wing is mostly hand; every feather's length; how many coverts; and ten secondaries on a bird whose number no source here gives. The guide says not to count them.
+
+**Parts that are drawn only in some states.** The coverts and the alula are drawn only with `feathers`, and the arm's bones only with `bones` too. So is a wing's long feathers on a bird whose species gives them no color of their own, one with its wing at rest. Named at rest, each is refused in words that give the prop that draws it, and the guide says to label them only then. The species list them all, drawn feather by feather with the bones.
+
+**What is refused:** `feathers` on a penguin's flippers, on an ostrich's or a dodo's loose plumes, which are drawn one by one already, and on a chick.
+
+**What read wrong, and the fix.**
+
+- _Folded, the inner feathers spread like a hand._ Even the innermost lies back along the body now.
+- _A macaw's secondaries came out gray,_ mixed between its blue and its yellow. They are the primaries' color, a step lighter, unless the species gives its own.
+- _A pigeon's two bars crossed the tip of its wing._ They lie on the secondaries and on their coverts.
+- _Each bar was a ladder,_ one dark piece to a feather with the next feather over it. Each is one band now, drawn over its whole row.
+- _The joints were outlined,_ the leg's as well as the wing's, where a figure has no outline unless asked. Each is a bone's head over a disc of its edge now, as a bone's shaft lies over its edge.
+
+**Measured.** "Flight feathers of a wing" is found, not first: the single flight feather (Feather) comes before the birds, and the rock pigeon, the robin and the macaw follow it. A loose feather is a fair answer to it, so it is left so. Of 738 questions, 671 are found first and 11 lack a part or a motion asked of them.
+
+All 25 birds are new versions, with every part they had and the wing's new parts; the versions they replace are kept.

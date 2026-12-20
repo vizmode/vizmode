@@ -86,6 +86,7 @@ export const SPECIES_WITHIN: Readonly<
     beak: ["head"],
     eye: ["head"],
     primaries: ["wing", "wingFar"],
+    secondaries: ["wing", "wingFar"],
     web: ["leg", "legFar"],
   },
   american_lobster: {
@@ -98,12 +99,14 @@ export const SPECIES_WITHIN: Readonly<
     beak: ["head"],
     eye: ["head"],
     primaries: ["wing", "wingFar"],
+    secondaries: ["wing", "wingFar"],
   },
   american_white_pelican: {
     beak: ["head"],
     eye: ["head"],
     pouch: ["beak", "head"],
     primaries: ["wing", "wingFar"],
+    secondaries: ["wing", "wingFar"],
     web: ["leg", "legFar"],
   },
   amoeba: {
@@ -181,6 +184,7 @@ export const SPECIES_WITHIN: Readonly<
     claw0: ["leg", "legFar"],
     eye: ["head"],
     primaries: ["wing", "wingFar"],
+    secondaries: ["wing", "wingFar"],
   },
   ball_python: {
     belly: ["body", "tail"],
@@ -909,6 +913,7 @@ export const SPECIES_WITHIN: Readonly<
     crown: ["head"],
     eye: ["head"],
     primaries: ["wing", "wingFar"],
+    secondaries: ["wing", "wingFar"],
   },
   great_spotted_woodpecker: {
     beak: ["head"],
@@ -917,6 +922,7 @@ export const SPECIES_WITHIN: Readonly<
     malar: ["head"],
     nape: ["head"],
     primaries: ["wing", "wingFar"],
+    secondaries: ["wing", "wingFar"],
     shoulderPatch: ["wing"],
     vent: ["breast"],
   },
@@ -1129,6 +1135,7 @@ export const SPECIES_WITHIN: Readonly<
     collar: ["head"],
     eye: ["head"],
     primaries: ["wing", "wingFar"],
+    secondaries: ["wing", "wingFar"],
     web: ["leg", "legFar"],
   },
   medium_ground_finch: {
@@ -1292,6 +1299,7 @@ export const SPECIES_WITHIN: Readonly<
     eye: ["head"],
     malar: ["head"],
     primaries: ["wing", "wingFar"],
+    secondaries: ["wing", "wingFar"],
   },
   pig: {
     cloven: ["legBack", "legBackFar", "legFront", "legFrontFar"],
@@ -1499,6 +1507,7 @@ export const SPECIES_WITHIN: Readonly<
     eye: ["head"],
     malar: ["head"],
     primaries: ["wing", "wingFar"],
+    secondaries: ["wing", "wingFar"],
   },
   scots_pine: {
     axis: ["seedCone", "seedCones"],
@@ -1758,6 +1767,7 @@ export const SPECIES_WITHIN: Readonly<
     eye: ["head"],
     eyeRing: ["eye", "head"],
     primaries: ["wing", "wingFar"],
+    secondaries: ["wing", "wingFar"],
   },
   white_water_lily: {
     anther: ["flower", "stamens"],
