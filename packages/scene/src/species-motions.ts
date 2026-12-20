@@ -578,6 +578,15 @@ export const MOTION_WORDS: Readonly<
     ["burn", "burn burns burned burnt scald scalds scalded hurt hurts"],
     ["ink", "tattoo tattoos tattooed tattooing permanent blur blurs blurred"],
   ],
+  MenstrualCycle: [
+    [
+      "day",
+      "menstruate menstruates menstruation bleed bleeds bleeding shed sheds shedding",
+    ],
+    ["day", "thicken thickens thickening ripen ripens ripening"],
+    ["day", "ovulate ovulates ovulation ovulating release releases released"],
+    ["day", "luteal"],
+  ],
   Airway: [
     [
       "asthma",
@@ -849,6 +858,7 @@ export const SPECIES_MOTIONS: Readonly<
   medicinal_leech: ["Annelid", 1],
   medium_ground_finch: ["Avian", 0, 1, 2, 4, 5],
   megalodon: ["Fish", 0, 1],
+  menstrual_cycle: ["MenstrualCycle", 0, 1, 2, 3],
   mermaids_glove: ["Sponge", 0],
   mexican_red_knee_tarantula: ["Arachnid", 0],
   monarch_butterfly: ["Insect", 0, 1, 2, 3],

@@ -2747,3 +2747,32 @@ The enlarged piece was first thirty times larger, and an attack's swollen tissue
 **The measure** finds 265 of 314 questions (it was 260 of 304): ten are new, and five of them are found. "What emphysema does to the lungs" takes this figure as well as the alveolus, as it draws it.
 
 Five of its questions are answered by another figure first: the airways' tree for an asthma attack, COPD and chronic bronchitis, and for "why an inhaler can't cure COPD" and what goblet cells do, the segmental bronchi and the gut's villus. For the first four the reason is one, and it is general. A figure that draws where a condition happens gains by how much of its drawing that place is, and a part's share of the drawing is measured for the body's figures and not for the components', so a component gains nothing for being about the place, however much of it it is. The words of this figure can't mend that. It is left as it is, since it would be a rule of the ranking, and one to judge over every component.
+
+
+## 2026-12-19: the menstrual cycle (#240)
+
+How the menstrual cycle works was among the questions asked most by someone who hadn't seen the library, which had the organs but nothing that happens in them. Its questions were written before it was drawn. `MenstrualCycle` draws one uterus, one tube and one ovary from the front, beside a chart of the four hormones and the lining over 28 days, and `day` moves all of it at once: what the chart says and what the organs do are one state, so a story can't set them against each other.
+
+| What | Source | Drawn |
+| --- | --- | --- |
+| A cycle is 21 to 35 days, 28 in the median; bleeding lasts 2 to 6; the egg is let go about day 14, 10 to 12 hours after LH's peak; estrogen peaks about day 13; the egg lives 24 hours or less | Wikipedia, "Menstrual cycle" | 28 days, 5 of bleeding, day 14, 11 hours, a day |
+| The order of it: several follicles start and one goes on, the surge, the corpus luteum, and with no pregnancy the hormones fall and the lining's top layers are shed; cycles of 24 to 38 days, 4 to 8 of bleeding, 10 to 12 hours from surge to egg | Merck Manual, "Menstrual Cycle" | the same order; 5 days of bleeding and 11 hours are in both ranges |
+| Progesterone is at its peak 6 to 9 days after LH's | Castellanos-Mendoza and others, _Front. Sports Act. Living_ 2023 | day 21 |
+| The lining is 1 to 4 mm thick in the period, 4 to 8 as it grows, 7 to 14 after the egg is let go | a figure's caption in _Life_ 2025, 15(2), 256 | 2, 8 and 11.5 mm |
+| The leading follicle is 22.3 to 30.3 mm across the day before it opens, in four cycles | _Medicina_ 2024, 60(8), 1207 | 23 mm |
+| The corpus luteum is under 2 to 5 cm across | Wikipedia, "Corpus luteum" | 2 cm |
+| The uterus is 7.6 cm long and 4.5 broad, the ovary 3 by 1.5 | Wikipedia, "Uterus", "Ovary" | at one scale with the follicle and the lining |
+| Sex can lead to a pregnancy on the day the egg is let go and the five before it | Bouchard and others, _Front. Med._ 2017 | days 9 to 14, marked |
+
+When each hormone peaks is measured; the curves between, and how high the lesser rises stand, are judged, and each is a share of its own peak, as the four are measured in three units. FSH alone is a share of LH's peak, since those two share a unit: drawn to its own, its surge looked the equal of LH's, which is the one that opens the follicle.
+
+Two things are not at scale. The egg is a tenth of a millimeter, under a hundredth of a unit here, and is drawn larger, and the tube shorter than its 10 to 14 cm.
+
+The period ends one cycle and begins the next, so the last day is drawn going into the first: the corpus luteum pales to a scar, the next follicles start, and the scar fades in the new cycle.
+
+"Why my period is late" is written down as a question it doesn't answer: a late period is mostly a late egg, and no drawing of a cycle on time shows that.
+
+**The fertile days are named as people say it.** "When in my cycle I can get pregnant" found cellular respiration first, by "cycle", the citric acid cycle's, because the chart's band was named "the days sex can lead to a pregnancy" and "pregnancy" is not "pregnant". It is "the fertile days, when sex can make you pregnant" now.
+
+**The measure** finds 273 of 321 questions (it was 265 of 314): seven are new, and all seven are found; "how ovulation works" takes this figure as well as the reproductive organs. "Why my period is late" is not among them, as said above.
+

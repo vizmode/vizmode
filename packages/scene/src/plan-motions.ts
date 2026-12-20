@@ -856,6 +856,22 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       words: "tattoo tattoos tattooed tattooing permanent blur blurs blurred",
     },
   ],
+  MenstrualCycle: [
+    {
+      set: { day: 2 },
+      words:
+        "menstruate menstruates menstruation bleed bleeds bleeding shed sheds shedding",
+    },
+    {
+      set: { day: 13 },
+      words: "thicken thickens thickening ripen ripens ripening",
+    },
+    {
+      set: { day: 14.4 },
+      words: "ovulate ovulates ovulation ovulating release releases released",
+    },
+    { set: { day: 21 }, words: "luteal" },
+  ],
   Airway: [
     {
       set: { asthma: 2 },

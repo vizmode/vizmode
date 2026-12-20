@@ -3640,6 +3640,50 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "CC BY; facts only, nothing of it is copied",
     note: "how deep a tattoo's ink is in people's skin, and the cells that hold it",
   },
+  bouchard_fertile: {
+    id: "bouchard_fertile",
+    title:
+      "Achieving Pregnancy Using Primary Care Interventions to Identify the Fertile Window",
+    by: "T. P. Bouchard, R. J. Fehring and M. M. Schneider, Frontiers in Medicine, 2017",
+    url: "https://www.frontiersin.org/journals/medicine/articles/10.3389/fmed.2017.00250/full",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "which days of the cycle can lead to a pregnancy",
+  },
+  castellanos_progesterone: {
+    id: "castellanos_progesterone",
+    title:
+      "Free-living competitive racewalkers and runners with energy availability estimates of <35 kcal·kg fat-free mass⁻¹·day⁻¹ exhibit peak serum progesterone concentrations indicative of ovulatory disturbances: a pilot study",
+    by: "M. C. Castellanos-Mendoza, S. D. R. Galloway and O. C. Witard, Frontiers in Sports and Active Living, 2023",
+    url: "https://www.frontiersin.org/journals/sports-and-active-living/articles/10.3389/fspor.2023.1279534/full",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "when progesterone is at its peak after LH's",
+  },
+  usala_cycles: {
+    id: "usala_cycles",
+    title:
+      "Comparison of Day-Specific Serum LH, Estradiol, and Progesterone with MiraTM Monitor Urinary LH, Estrone-3-glucuronide, and Pregnanediol-3-glucuronide Levels in Ovulatory Cycles",
+    by: "S. J. Usala and others, Medicina, 2024",
+    url: "https://www.mdpi.com/1648-9144/60/8/1207",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "how large a follicle is the day before it lets its egg go, and when LH and estradiol are at their peaks",
+  },
+  cho_lining: {
+    id: "cho_lining",
+    title:
+      "Resolution of Symptoms of Suspected Nonatypical Endometrial Hyperplasia Using Herbal Medicine Modified Sihogyeji-Tang Monotherapy: A Case Report with Ultrasound Monitoring",
+    by: "E. Cho and others, Life, 2025",
+    url: "https://www.mdpi.com/2075-1729/15/2/256",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "how thick the womb's lining normally is by ultrasound in each part of the cycle, as a figure's caption gives it",
+  },
+  merck_cycle: {
+    id: "merck_cycle",
+    title: "Menstrual Cycle",
+    by: "Merck Manual, Consumer Version",
+    url: "https://www.merckmanuals.com/home/women-s-health-issues/biology-of-the-female-reproductive-system/menstrual-cycle",
+    license: "facts only, nothing of it is copied",
+    note: "the order of a cycle: the follicle, the surge, the corpus luteum, and the lining shed",
+  },
   bazan_socha_membrane: {
     id: "bazan_socha_membrane",
     title:

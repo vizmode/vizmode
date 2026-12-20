@@ -696,6 +696,11 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     surface: "the skin's surface, enlarged",
     bed: "the bottom of the epidermis, enlarged",
   },
+  MenstrualCycle: {
+    opening: "where the follicle opens",
+    cavityTop: "the top of the space in the uterus",
+    chartNow: "the day drawn, over the chart",
+  },
   Airway: {
     airway: "the airway's open middle",
   },
@@ -832,6 +837,7 @@ const VIEWS: Readonly<
   LooseCrystals: ["section"],
   Tooth: ["section"],
   Skin: ["section"],
+  MenstrualCycle: ["section"],
   Airway: ["section"],
   Virus: ["section"],
   Fungus: (build) =>

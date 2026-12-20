@@ -100,6 +100,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Tooth: "molar",
   Skin: "integument",
   Airway: "airway",
+  MenstrualCycle: "process",
 };
 
 /** The kind a plan's assets are filed under, which is also its word. */
@@ -143,7 +144,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -919,6 +920,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Tooth: ["scaleBar"],
   Skin: ["scaleBar"],
   Airway: ["scaleBar"],
+  MenstrualCycle: [],
   Virus: [
     "form",
     "size",
@@ -3859,6 +3861,30 @@ export const PLAN_PARTS: Readonly<
     ["inkCells", "cells with the tattoo's ink in them (macrophages)"],
     ["scaleBar", "scale bars"],
   ],
+  MenstrualCycle: [
+    ["uterus", "the uterus's muscle (myometrium)"],
+    ["cervix", "the cervix, the neck of the womb"],
+    ["basalLayer", "the layer the lining grows back from (basal layer)"],
+    ["lining", "the lining of the womb (endometrium)"],
+    ["cavity", "the space in the uterus"],
+    ["blood", "menstrual blood, the lining shed"],
+    ["ovary", "the ovary"],
+    ["otherFollicles", "the other follicles that start and stop"],
+    ["follicle", "the follicle that wins, with the egg in it"],
+    ["scar", "last cycle's corpus luteum, a scar (corpus albicans)"],
+    ["corpusLuteum", "the corpus luteum, which makes progesterone"],
+    ["fallopianTube", "the fallopian tube (uterine tube)"],
+    ["egg", "the egg (ovum), drawn larger than it is"],
+    ["estradiol", "estradiol, the main estrogen, over the cycle"],
+    ["progesterone", "progesterone over the cycle"],
+    ["lh", "luteinizing hormone (LH) over the cycle"],
+    ["fsh", "follicle-stimulating hormone (FSH) over the cycle"],
+    ["liningChart", "the lining's thickness over the cycle"],
+    ["periodDays", "the days of the period"],
+    ["fertileDays", "the fertile days, when sex can make you pregnant"],
+    ["daysAxis", "the days of the cycle"],
+    ["today", "the day drawn"],
+  ],
   Airway: [
     ["bronchus", "the bronchus, a branch of the windpipe, cut across"],
     ["lining", "the airway's lining (epithelium)"],
@@ -4199,6 +4225,19 @@ const BODY_TERMS: Readonly<
     melanocyte: { fma: ["FMA70545"] },
     immuneCell: { fma: ["FMA63072"] },
     papilla: { fma: ["FMA64776"] },
+  },
+  MenstrualCycle: {
+    uterus: { fma: ["FMA17743"] },
+    cervix: { fma: ["FMA17740"] },
+    basalLayer: { fma: ["FMA86492"] },
+    lining: { fma: ["FMA17742"] },
+    cavity: { fma: ["FMA17745"] },
+    ovary: { fma: ["FMA7209"] },
+    follicle: { fma: ["FMA18641"] },
+    scar: { fma: ["FMA18620"] },
+    corpusLuteum: { fma: ["FMA18619"] },
+    fallopianTube: { fma: ["FMA18245"] },
+    egg: { fma: ["FMA18646"] },
   },
   Airway: {
     bronchus: { fma: ["FMA7409"] },
@@ -4659,6 +4698,7 @@ export const PLAN_SHOWS: Readonly<
   GasExchange: [{ exchange: 1 }],
   Ear: [{ sound: 6 }, { sound: 6, uncoil: 1 }],
   Balance: [{ spin: 1 }],
+  MenstrualCycle: [{ day: 8 }, { day: 13 }, { day: 14.4 }, { day: 21 }],
   Airway: [
     ...[1, 2, 3, 4].map((asthma) => ({ asthma })),
     ...[1, 2, 3].map((copd) => ({ copd })),

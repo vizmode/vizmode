@@ -485,6 +485,13 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Skin"],
   },
   {
+    name: "womb",
+    when: "the menstrual cycle, a period, ovulation, the womb's lining, a follicle, the corpus luteum, and what estrogen, progesterone, LH and FSH do over it; the fertile days",
+    holds: "the menstrual cycle",
+    sections: ["MENSTRUAL CYCLE"],
+    components: ["MenstrualCycle"],
+  },
+  {
     name: "airway",
     when: "the wall of an airway, its lining, cilia, mucus cells, muscle, glands and cartilage; what asthma does to an airway, an attack, and what a reliever inhaler and a preventer inhaler each do; what COPD does, chronic bronchitis and emphysema, and what an inhaler can't mend",
     holds: "an airway, asthma, COPD, inhalers",
@@ -511,7 +518,7 @@ const FIGURE_PARTS: readonly Part[] = [
     name: "responses",
     when: "what the body does about a cut, hard work and a meal: how a cut stops bleeding, platelets, fibrin and the clot, with hemophilia, and a clot in a vessel not cut; how an artery clogs, cholesterol and plaque in its wall, and how that becomes a heart attack or a stroke, with angina, statins and a stent; how a cut heals after it, inflammation, new tissue under the scab, and a scar; why a muscle is sore a day or two after new exercise, and how it grows stronger; how insulin lets sugar into a cell, its receptor and carriers, and what goes wrong in type 1 and type 2 diabetes",
     holds:
-      "the body after a cut, exercise and sugar: clotting, healing, muscle growth, insulin, diabetes; clogged arteries, heart attack, stroke",
+      "clotting, healing, muscle growth, insulin, diabetes; clogged arteries, heart attack, stroke",
     sections: [
       "CLOTTING",
       "CLOGGED ARTERIES",
@@ -1699,6 +1706,7 @@ PITFALLS
       "Tooth",
       "Skin",
       "Airway",
+      "MenstrualCycle",
       "Plant",
       "Fungus",
       "Stem",
@@ -2219,6 +2227,14 @@ Why a tattoo lasts is where the ink is. What is left in the epidermis goes up wi
 Scale: each half by its own bar. The hair's depth, the glands' places and the pigment cell's size are judged. The fat is cut short; on a thigh or a belly it is several times deeper than the skin. Both sweat glands are in one block, though few places have both. It is an arm's skin, so a fingertip's touch endings, and a sole's thick horny layer, aren't here.
 Healing cuts this same skin (figures/responses) and Fever warms it (figures/immunity), with the names and colors "epidermis", "dermis", "fat", "skinVessels", "hairFollicle" and "sweatGland" have here, so a story can go from one to another. They draw the epidermis thicker than it is, to show what happens in it: say so when one follows the other.
 Parts: in the block "sk.epidermis", "sk.dermis", "sk.fat", "sk.skinVessels", "sk.hairFollicle", "sk.oilGland", "sk.hairMuscle", "sk.sweatGland", "sk.apocrineGland", "sk.nerveEndings"; enlarged "sk.hornyLayer", "sk.grainyLayer", "sk.spinyLayer", "sk.basalLayer", "sk.melanocyte", "sk.melanin", "sk.immuneCell", "sk.papilla", "sk.risingCell"; burned "sk.burned", "sk.burnedCells" and, from 1.4 to 2.9, "sk.blister"; tattooed "sk.ink", "sk.looseInk" (to 2) and "sk.inkCells" (from 1); "sk.enlargement" (the lines between), "sk.scaleBar" ("scaleBar": false leaves it out). To look closer at either, focus "sk.block" or "sk.enlarged". Anchors "pore", "hairBulb", "freeEndings", "surface", "bed".
+
+MENSTRUAL CYCLE
+MenstrualCycle draws the menstrual cycle day by day: the uterus cut open from the front, the tube and the ovary of one side, and beside them a chart of the four hormones that run it over 28 days, with the lining's thickness under it. "day" moves all of it together: 1 is the first day of bleeding, the lining shed until day 5; from there the lining grows again and one follicle outgrows the rest; on day 14 it opens and lets the egg go, into the tube; what is left of it becomes the corpus luteum, at its largest about day 21; and by day 28 it has faded, and the next period starts. Past 29 it goes round again.
+  {"add": {"id": "mc", "use": "MenstrualCycle", "props": {"asset": "menstrual_cycle", "day": {"$": "d"}}}}
+  {"animate": "d", "from": 5, "to": 14.4, "over": "line", "ease": "linear"}
+Say what causes what, for the two halves are run by different hormones. The growing follicle makes estradiol, which grows the lining. When there is enough of it for long enough, the pituitary answers with a surge of LH, and half a day after its peak the follicle opens. The corpus luteum then makes progesterone, which holds the lining ready; with no pregnancy it fades, progesterone falls, and that fall is what starts the period. In a pregnancy the embryo's own hormone, hCG, keeps it going, so no period comes. The fertile days, marked under the chart, are the day the egg is let go and the five before it: sperm can wait, and the egg lives a day at most.
+Scale: the uterus, ovary, follicle and lining are at one scale. The egg, a tenth of a millimeter, is drawn much larger, and the tube shorter. When each hormone peaks is measured, and the curves between are judged; each is a share of its own peak, but FSH of LH's. A cycle of 28 days is the middle of a range, 21 to 35, and most people's vary, so don't promise anyone their day 14: the marked days are no way to avoid a pregnancy.
+Parts: "mc.uterus", "mc.lining", "mc.basalLayer", "mc.cavity", "mc.cervix", "mc.ovary", "mc.fallopianTube"; in the period "mc.blood"; up to day 14 "mc.follicle"; early on "mc.otherFollicles", and "mc.scar", last cycle's corpus luteum; from 14 "mc.corpusLuteum", and "mc.egg", in the follicle until then and gone after 15; on the chart "mc.estradiol", "mc.progesterone", "mc.lh", "mc.fsh", "mc.liningChart", "mc.periodDays", "mc.fertileDays", "mc.daysAxis", "mc.today". Label the curves, for nothing on the chart names them. Anchors "opening", "cavityTop" and "chartNow".
 
 AIRWAY
 Airway draws a small bronchus of the lung cut across, in the air sacs round it, its wall's layers at their true thickness beside one another, and beside it a piece of the wall twenty times larger, cell by cell. "asthma" goes through asthma, at rest on whole numbers: 0 a healthy airway; 1 asthma between attacks, the wall thickened, its muscle and the membrane under the lining thicker, more mucus cells, some swelling, and eosinophils in it; 2 an attack, the muscle tightened round the airway, the lining swollen and folded, mucus in it; 3 a reliever inhaler, in minutes, the muscle relaxed and the airway open, the swelling and the mucus still there; 4 weeks of a preventer inhaler, the swelling, the eosinophils and the mucus down, the thickened muscle and membrane as they were. "copd" goes through COPD: 0 healthy; 1 chronic bronchitis, the mucus glands larger, more mucus cells and fewer cilia, the wall scarred, mucus in the airway; 2 emphysema round it as well, the walls between the air sacs destroyed, leaving larger spaces; 3 a bronchodilator inhaler, the muscle relaxed and the airway a little wider, the mucus, the scar and the destroyed walls as they were. Give one of them at a time.
