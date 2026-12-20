@@ -19,7 +19,8 @@ const ROOTS = [
 export const FIGURES: readonly FigureDef[] = [
   {
     name: "digestive_system",
-    title: "The digestive system with the liver, from the front",
+    title:
+      "The digestive system with the liver, from the front: where food goes",
     view: "front",
     motion: "gullet_swallow",
     regions: ["abdomen", "thorax", "pelvis"],
