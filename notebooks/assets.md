@@ -6655,10 +6655,10 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | child (30) | 12 / 28 | 1 / 3 | 2 / 5 | 8 / 18 | 7 / 16 |
 | school (30) | 15 / 43 | 2 / 5 | 2 / 5 | 0 / 0 | 11 / 26 |
 | student (30) | 6 / 14 | 1 / 3 | 0 / 0 | 3 / 8 | 20 / 42 |
-| patient (30) | 7 / 19 | 0 / 0 | 0 / 0 | 1 / 3 | 22 / 62 |
+| patient (30) | 7 / 19 | 1 / 3 | 1 / 3 | 1 / 3 | 20 / 56 |
 | outdoors (30) | 6 / 14 | 0 / 0 | 2 / 5 | 13 / 28 | 9 / 25 |
 | curious (30) | 5 / 15 | 2 / 6 | 1 / 2 | 5 / 13 | 17 / 38 |
-| all 180 | 51 / 133 | 6 / 17 | 7 / 17 | 30 / 70 | 86 / 209 |
+| all 180 | 51 / 133 | 7 / 20 | 8 / 20 | 30 / 70 | 84 / 203 |
 | held out, 60 | 17 / 41 | 3 / 8 | 2 / 4 | 9 / 24 | 29 / 76 |
 
 So a question nobody wrote for it is answered first a little over a quarter of the time (28% open, 28% held out), and asked by weight about the same (30%, 27%). Against the 90% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 7 of 30) and on the pathways a student learns (6 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
@@ -6668,6 +6668,7 @@ So a question nobody wrote for it is answered first a little over a quarter of t
 - _Inheritance._ `inheritance` answers three: how to do a Punnett square, what dominant and recessive alleles are, and how nondisjunction causes Down syndrome. All are found first. They were worked on when it was drawn, so they flatter the count.
 - _A hen's egg._ `chicken` has `lay` and the oviduct, which answer how a hen makes an egg. It too was worked on, and is found first.
 - _A receptor and its drug._ `beta_blocker` answers how beta blockers work, found first, and it and `antihistamine` are now among the drawings that answer how cells talk to each other, which still finds five cells. Both were worked on. How caffeine keeps you awake asks for adenosine's receptors in the brain, which neither has.
+- _An airway in asthma and COPD._ `airway_wall` answers how an inhaler helps asthma, by its muscle at `asthma`, and what COPD does to the lungs, by its emphysema at `copd`. Neither was worked on for these questions, and neither is found first: the inhaler finds the airways' tree before the airway, and COPD finds the lungs and not the airway in its first six, because a component's parts carry no share of a condition's site as a figure's do.
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6709,7 +6710,7 @@ Wanted by two kinds of asker:
 | common_earthworm + castings, burrowing | child, outdoors | 4 | How do worms help the soil? What do earthworms do in a garden? |
 | a herb + auxin (bending to light is drawn; the hormone is not) | outdoors, curious | 4 | What happens when I prune a plant? How do plants sense light and grow toward it? |
 
-Wanted by one, most often first. How often, 6: an airway in asthma and COPD (patient, two questions); the history of life, the Cambrian, the oxygen photosynthesis made and the mass extinctions (curious, three). 5: the gut's microbes and the gut-brain link (curious, two); the nitrogen and carbon cycles (school, two).
+Wanted by one, most often first. How often, 6: the history of life, the Cambrian, the oxygen photosynthesis made and the mass extinctions (curious, three). 5: the gut's microbes and the gut-brain link (curious, two); the nitrogen and carbon cycles (school, two).
 
 How often, 3, one question each:
 

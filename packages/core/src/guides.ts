@@ -466,25 +466,30 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "ear",
     when: "how we hear: inside an ear, the canal, the eardrum, the three small bones, the semicircular canals and the cochlea; a sound going in, what each part does, and where high and low notes are heard along the cochlea; why ears pop; how we keep our balance: a semicircular canal as the head turns, and why spinning makes you dizzy; loose ear crystals, and why the room spins when you lie down or roll over in bed",
-    holds:
-      "inside the ear, how we hear, how we feel the head turn, and vertigo",
+    holds: "hearing, balance, vertigo",
     sections: ["EAR", "BALANCE", "CRYSTALS"],
     components: ["Ear", "Balance", "LooseCrystals"],
   },
   {
     name: "tooth",
     when: "inside a tooth: the enamel, the dentin, the pulp with its nerve, the roots in the jaw; how a cavity forms and why it hurts, an abscess, what a root canal is, and a crown",
-    holds: "inside a tooth, a cavity and a root canal",
+    holds: "a tooth, a cavity, a root canal",
     sections: ["TOOTH"],
     components: ["Tooth"],
   },
   {
     name: "skin",
     when: "the layers of the skin and how thick they are; a hair, its oil gland and the muscle that makes goosebumps; sweat glands; what gives skin its color; how the skin renews itself; how deep a burn goes, by degrees, and why a deep one may not hurt; where a tattoo's ink sits, and why it lasts",
-    holds:
-      "the skin's layers, a hair, sweat and oil glands, color, renewal, burns, tattoos",
+    holds: "the skin's layers, hair, sweat, color, burns, tattoos",
     sections: ["SKIN"],
     components: ["Skin"],
+  },
+  {
+    name: "airway",
+    when: "the wall of an airway, its lining, cilia, mucus cells, muscle, glands and cartilage; what asthma does to an airway, an attack, and what a reliever inhaler and a preventer inhaler each do; what COPD does, chronic bronchitis and emphysema, and what an inhaler can't mend",
+    holds: "an airway, asthma, COPD, inhalers",
+    sections: ["AIRWAY"],
+    components: ["Airway"],
   },
   {
     name: "genes",
@@ -1693,6 +1698,7 @@ PITFALLS
       "LooseCrystals",
       "Tooth",
       "Skin",
+      "Airway",
       "Plant",
       "Fungus",
       "Stem",
@@ -2212,6 +2218,14 @@ Why a tattoo lasts is where the ink is. What is left in the epidermis goes up wi
 Scale: each half by its own bar. The hair's depth, the glands' places and the pigment cell's size are judged. The fat is cut short; on a thigh or a belly it is several times deeper than the skin. Both sweat glands are in one block, though few places have both. It is an arm's skin, so a fingertip's touch endings, and a sole's thick horny layer, aren't here.
 Healing cuts this same skin (figures/responses) and Fever warms it (figures/immunity), with the names and colors "epidermis", "dermis", "fat", "skinVessels", "hairFollicle" and "sweatGland" have here, so a story can go from one to another. They draw the epidermis thicker than it is, to show what happens in it: say so when one follows the other.
 Parts: in the block "sk.epidermis", "sk.dermis", "sk.fat", "sk.skinVessels", "sk.hairFollicle", "sk.oilGland", "sk.hairMuscle", "sk.sweatGland", "sk.apocrineGland", "sk.nerveEndings"; enlarged "sk.hornyLayer", "sk.grainyLayer", "sk.spinyLayer", "sk.basalLayer", "sk.melanocyte", "sk.melanin", "sk.immuneCell", "sk.papilla", "sk.risingCell"; burned "sk.burned", "sk.burnedCells" and, from 1.4 to 2.9, "sk.blister"; tattooed "sk.ink", "sk.looseInk" (to 2) and "sk.inkCells" (from 1); "sk.enlargement" (the lines between), "sk.scaleBar" ("scaleBar": false leaves it out). To look closer at either, focus "sk.block" or "sk.enlarged". Anchors "pore", "hairBulb", "freeEndings", "surface", "bed".
+
+AIRWAY
+Airway draws a small bronchus of the lung cut across, in the air sacs round it, its wall's layers at their true thickness beside one another, and beside it a piece of the wall twenty times larger, cell by cell. "asthma" goes through asthma, at rest on whole numbers: 0 a healthy airway; 1 asthma between attacks, the wall thickened, its muscle and the membrane under the lining thicker, more mucus cells, some swelling, and eosinophils in it; 2 an attack, the muscle tightened round the airway, the lining swollen and folded, mucus in it; 3 a reliever inhaler, in minutes, the muscle relaxed and the airway open, the swelling and the mucus still there; 4 weeks of a preventer inhaler, the swelling, the eosinophils and the mucus down, the thickened muscle and membrane as they were. "copd" goes through COPD: 0 healthy; 1 chronic bronchitis, the mucus glands larger, more mucus cells and fewer cilia, the wall scarred, mucus in the airway; 2 emphysema round it as well, the walls between the air sacs destroyed, leaving larger spaces; 3 a bronchodilator inhaler, the muscle relaxed and the airway a little wider, the mucus, the scar and the destroyed walls as they were. Give one of them at a time.
+  {"add": {"id": "aw", "use": "Airway", "props": {"asset": "airway_wall", "asthma": {"$": "a"}}}}
+  {"animate": "a", "from": 1, "to": 2, "over": "line"}
+Say what surprises. The lining, all that the air touches, is the thin line it is, about a twentieth of a millimeter, on a membrane a two-hundredth of one. Its cells sweep: each has some three hundred cilia, which push the mucus on them up and out, and about one cell in five makes that mucus. An attack is the muscle round the airway squeezing it: the lining folds into the narrowed ring, swells, and fills with mucus, and the air has a narrow, crumpled way through. Name the inhaler. A reliever (a bronchodilator, such as salbutamol, also called albuterol) relaxes the muscle within minutes and does nothing for the swelling; a preventer (an inhaled steroid) calms the swelling and is taken every day, one or two weeks before it's felt and a month or more for its full effect, so it doesn't end an attack. Asthma and COPD differ in kind, not only in how bad they are: asthma narrows an airway in a lung that is whole, and most of that can be undone; emphysema destroys the walls between the air sacs, which no inhaler rebuilds, and leaves less of them to take up oxygen. To show it, play "asthma" from 2 to 3, then "copd" from 2 to 3, and look at what stays.
+Scale: each half by its own bar. The membrane under the lining and the cilia are measured. The bronchus's size, the other layers' thickness, how far the muscle squeezes, how many folds it makes, how much of the mucus a preventer clears and how little COPD's airway opens are judged, and so are the glands, to either side of the measure that tells chronic bronchitis. The artery beside a bronchus isn't drawn. Nothing here is advice for asthma or COPD.
+Parts: in the bronchus "aw.lining", "aw.laminaPropria", "aw.smoothMuscle", "aw.submucosa", "aw.mucusGlands", "aw.cartilage", "aw.airSacs"; with "asthma" past 1, or "copd", "aw.mucus"; with "copd" past 1 "aw.emphysema"; enlarged "aw.cilia", "aw.mucusFilm", "aw.ciliatedCells", "aw.gobletCells", "aw.basalCells", "aw.nuclei", "aw.basementMembrane", "aw.muscleCells", "aw.wallBelow"; with asthma "aw.eosinophils"; "aw.enlargement" (the lines between), "aw.scaleBar" ("scaleBar": false leaves it out). To look closer at either, focus "aw.bronchus" or "aw.enlarged". Anchor "airway".
 
 INSULIN
 InsulinUptake draws how insulin lets sugar into a muscle or fat cell, its membrane cut through to Membrane's scale (figures/membranes), with Membrane's carrier and glucose. "uptake" goes through it, at rest on whole numbers: 0 no insulin, the carriers inside the cell in two vesicles, the glucose outside; 1 insulin on its receptor, and word of it sent in; 2 the vesicles opened into the membrane, their carriers in it; 3 glucose in through them and stored; 4 the insulin gone, the carriers still there; 5 the carriers taken back in.

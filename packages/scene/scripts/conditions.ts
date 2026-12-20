@@ -178,7 +178,17 @@ export const CONDITIONS: readonly Condition[] = [
   c("DOID:9477", ["pulmonary embolism"], "Pulmonary artery", "Pulmonary trunk"),
   c("NCIT:C128384", ["collapsed lung"], "Lung"),
   c("DOID:1324", ["lung cancer"], "Lung"),
-  c("DOID:3083", ["COPD", "chronic obstructive pulmonary disease"], "Lung"),
+  // "A chronic and progressive disorder of small airways in the lungs".
+  c(
+    "DOID:3083",
+    ["COPD", "chronic obstructive pulmonary disease"],
+    "Bronchus",
+    "Segmental bronchus",
+    "Bronchial tree",
+    "Lobar bronchus",
+    "Main bronchus",
+    "Lung",
+  ),
   // The mouth, throat, nose and ear.
   t("DOID:0050847", ["sleep apnea"], "Soft palate", "Tongue"),
   c("DOID:10456", ["tonsillitis"], "Palatine tonsil"),

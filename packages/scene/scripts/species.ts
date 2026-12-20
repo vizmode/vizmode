@@ -696,6 +696,9 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     surface: "the skin's surface, enlarged",
     bed: "the bottom of the epidermis, enlarged",
   },
+  Airway: {
+    airway: "the airway's open middle",
+  },
   Balance: {
     bend: "the middle of the jelly",
     duct: "the canal, across from the jelly",
@@ -828,6 +831,7 @@ const VIEWS: Readonly<
   LooseCrystals: ["section"],
   Tooth: ["section"],
   Skin: ["section"],
+  Airway: ["section"],
   Virus: ["section"],
   Fungus: (build) =>
     build.form === "lichen" ? ["top", "section"] : ["lateral", "section"],

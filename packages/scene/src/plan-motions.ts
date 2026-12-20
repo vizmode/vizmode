@@ -856,6 +856,34 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       words: "tattoo tattoos tattooed tattooing permanent blur blurs blurred",
     },
   ],
+  Airway: [
+    {
+      set: { asthma: 2 },
+      words:
+        "asthma attack attacks tighten tightens tightening narrow narrows narrowing squeeze squeezes",
+    },
+    {
+      set: { asthma: 3 },
+      words:
+        "inhaler inhalers reliever bronchodilator relax relaxes relaxing reopen reopens",
+    },
+    {
+      set: { asthma: 4 },
+      words: "inhaler inhalers preventer steroid steroids corticosteroid calms",
+    },
+    {
+      set: { copd: 1 },
+      words: "copd bronchitis mucus phlegm clog clogs clogged",
+    },
+    {
+      set: { copd: 2 },
+      words: "emphysema destroys destroyed",
+    },
+    {
+      set: { copd: 3 },
+      words: "copd emphysema inhaler inhalers bronchodilator",
+    },
+  ],
   Balance: [
     {
       set: { spin: 1 },

@@ -2698,3 +2698,52 @@ The capsule's label now ends on the capsule, and the fluid has its own. Both fig
 ## 2026-12-19: what a part's name says of it in brackets (#240)
 
 A part's name with a bracket that has an article or a pronoun in it, "Diaphragm (the breathing muscle)", "Flexor digitorum superficialis (bends the fingers)", "Right transition zone (which grows with age)", says in the bracket what the part is or does. Search filed the bracket as the part's name, so the gullet's figure was, whole, the part asked for in "how does breathing work with the diaphragm", and came first. The bracket is now filed with what is said of the part, as a clause after "which" is; a bracket with no article, "(gullet)", is another name and stays one (`nameAndClause`, notebooks/assets.md, "The search, by rule"). The open anatomy questions are as they were, 254 of 299 found; the held out fall from 28 to 27 of 48, by one question that isn't read. The species' held out rise from 32 to 33 and the blind questions' from 15 to 16.
+
+## 2026-12-19: an airway in asthma and COPD (#240)
+
+What asthma and COPD do to an airway was among the questions asked most by someone who hadn't seen the library, and the library had only the airways' tree, whole. `Airway` draws a small bronchus cut across, in the air sacs round it, and beside it a piece of its wall twenty times larger, cell by cell. At true thickness the lining is a line, and its cells can't be seen; enlarged alone, the wall can't show that the airway narrows. So both are drawn, joined by the lines between them, each with a scale bar.
+
+It is composed from measurements, not drawn from a scan:
+
+| What | Source | Drawn |
+| --- | --- | --- |
+| The wall is normally 10 to 20% of a bronchus's width; its lining of ciliated and goblet cells, the muscle under it, the glands, and cartilage in plates round the smaller bronchi | Wikipedia, "Bronchus"; Jennings and Premanandan, _Veterinary Histology_, for the layers | a bronchus 2 mm in radius inside, its wall 12% of its width; its size and the share of each layer judged |
+| The membrane under the lining, 4.77 µm thick in people without asthma, 6.2 and 6.77 in two groups with it | Bazan-Socha and others, _Int. J. Mol. Sci._ 2021 | 4.77, and 6.5 in asthma |
+| Cilia 7 µm long in the upper airways to 4 in the narrower; the mucus on them 2 to 5 µm deep | Adivitiya and others, _Biology_ 2021 | 6 µm, under 4 of mucus |
+| In asthma the muscle contracts and in time thickens, the tissue under the lining swells, mucus is made in excess, and eosinophils gather | Wikipedia, "Asthma"; Merck Manual, "Asthma" | the counts below; how much is judged |
+| The Reid index, the glands' depth over the wall's from the lining to the cartilage: under 0.4 normally, over 0.5 in chronic bronchitis | Wikipedia, "Reid index" | 0.36, and 0.52 with bronchitis |
+| Emphysema breaks down the air sacs' walls; a sac is 200 to 500 µm across | Wikipedia, "Pulmonary alveolus", "Chronic obstructive pulmonary disease" | sacs 230 µm across, run together in eight places, with stubs of their walls left; the places and their size judged |
+| That damage is irreversible | Bentaher and others, _Biomedicines_ 2025; Merck Manual, "Chronic Obstructive Pulmonary Disease" | it is the same at every count after it |
+| A reliever, inhaled, relaxes the airway's muscle, typically within 15 minutes, for two to six hours | Wikipedia, "Salbutamol"; MedlinePlus, "Asthma: quick-relief drugs" | the muscle's ring back to its width between attacks; nothing else changed |
+| A preventer, an inhaled steroid, lowers the inflammation, eosinophils among it; symptoms improve in one or two weeks, and the full effect takes at least a month | Barnes, _Pharmaceuticals_ 2010; Wikipedia, "Asthma"; MedlinePlus, "Asthma: control drugs" | the swelling, the eosinophils and the mucus down by some nine tenths, judged |
+| In COPD the limit on airflow is not fully reversible: emphysema's share of it isn't, and the muscle's spasm is; inhaled steroids improve lung function little | Wikipedia, "Obstructive lung disease"; Merck Manual; Barnes | the open airway about 9% larger in area with a bronchodilator, judged; no preventer step |
+
+`asthma` goes from 0, healthy, through 1, the thickened wall between attacks, 2, an attack, and 3, a reliever, to 4, weeks of a preventer. `copd` goes from 0 through 1, chronic bronchitis, and 2, emphysema round it, to 3, a bronchodilator.
+
+**The two differ in kind, not in degree.** In asthma the airway is narrowed by its muscle, its swelling and its mucus, in a lung that is whole, and an inhaler undoes most of that. In emphysema the walls between the air sacs are gone, and nothing puts them back. So the lung round the airway is the same at every count of `asthma`, and what `copd` destroys stays destroyed at its inhaler; the tests hold both. They are two diseases with two mechanisms, so giving both at once is refused, though one person can have both.
+
+**The two inhalers are two steps, because they do two things.** The first draft had one, "the inhaler", which relaxed the muscle and cleared most of the mucus with it: no reliever does that. Now a reliever lets the muscle go and leaves the swelling, the eosinophils and the mucus as the attack left them, and a preventer calms those. No source read measures how much of the mucus or the swelling a preventer clears, so that is judged. Neither thins the muscle or the membrane: the wall's remodeling answers only in part to inhaled steroids, and over months, which is past where the count ends.
+
+Emphysema also lets the bronchioles fall shut on breathing out, for want of the walls that held them open (Merck Manual). This is a bronchus, held open by its cartilage, so that isn't drawn.
+
+In an attack the membrane under the lining is not stretched or shrunk: the muscle's ring shrinks by 30%, judged, and the membrane's length, kept, folds into it. That is why the airway closes to a star, and it is drawn from that rule, not as a shape. The wall thickens inward, as the cartilage round it is stiff.
+
+It was first 9.3 units tall in a view 9 tall, so no story could place it whole; its own test, that nothing is wrong at any count, found it. It is drawn at 0.74 of that.
+
+It leaves out the artery that runs beside a bronchus, and the nerves.
+
+The enlarged piece was first thirty times larger, and an attack's swollen tissue pushed the muscle past its bottom edge, so that the muscle looked thinner in an attack than in health. At twenty times, every layer is whole at every count.
+
+**The bronchus's own name is a part**, so that what is filed at the bronchus finds it. COPD was filed at the lung alone; the Disease Ontology defines it as "a chronic and progressive disorder of small airways in the lungs", so it is filed at the airways as well. Its first seven questions were written after the first sketch of this figure, and the three on the inhalers and emphysema after the redraw, not before it.
+
+**A bronchodilator in COPD opens the airway a little, and the lining stays folded.** None of the sources opened gives how much wider a bronchus gets, only that the narrowing is incompletely reversible, so the share is judged. At first only the muscle's tone narrowed the airway in COPD. The lining doesn't stretch, so taking the tone off left it with nothing to fold over, and the airway was drawn round again, as an asthma attack's is with a reliever. Now chronic bronchitis's scar thickens the loose tissue under the lining, which no inhaler undoes, and folds it as well. Taking the tone off eases the folds, from 0.09 to 0.05 mm, and the open lumen grows about 9% in area, where asthma's reliever more than doubles it. The test holds the gain between 5 and 15% and the folds still there.
+
+**The sheath round the bronchus is 0.2 mm deep, judged.** At 0.08 mm a label's dot couldn't sit on the wall outside the cartilage, so its leader moved inward and ended on a mucus gland, which read as naming the gland. At 0.2 mm it ends on the wall, outside the plates or between a plate and a gland.
+
+**The lung is drawn round the bronchus, not in it.** The air sacs were first drawn inside the bronchus's part, and a label for the bronchus then pointed at them. A label points anywhere in its part, so a part holds only what its name covers.
+
+**A figure's plain names leave out its kind's own word.** One that people call by its kind's word alone stands for the kind, and gains half a point on every question, so that "cell" finds an animal's cell. This is the only one of the kind "airway", and while "airway" was among its plain names it came before the gut's lining for "basement membrane". It is still found by "airway", which is its kind and in its name.
+
+**The measure** finds 265 of 314 questions (it was 260 of 304): ten are new, and five of them are found. "What emphysema does to the lungs" takes this figure as well as the alveolus, as it draws it.
+
+Five of its questions are answered by another figure first: the airways' tree for an asthma attack, COPD and chronic bronchitis, and for "why an inhaler can't cure COPD" and what goblet cells do, the segmental bronchi and the gut's villus. For the first four the reason is one, and it is general. A figure that draws where a condition happens gains by how much of its drawing that place is, and a part's share of the drawing is measured for the body's figures and not for the components', so a component gains nothing for being about the place, however much of it it is. The words of this figure can't mend that. It is left as it is, since it would be a rule of the ranking, and one to judge over every component.

@@ -1,0 +1,114 @@
+{
+  "name": "airway_wall",
+  "title": "An airway's wall, healthy, in asthma and in COPD: a small bronchus cut across in the lung, with its lining, muscle, mucus glands and cartilage, and its wall enlarged cell by cell",
+  "plan": "Airway",
+  "build": {},
+  "notes": [
+    "Composed from published measurements, not drawn from a scan: the shapes are schematic",
+    "In the bronchus the wall's layers are at their true thickness beside one another, the wall 12% of the bronchus's width; beside it a piece of the wall is twenty times larger",
+    "The bronchus's size and the thickness of each layer but the membrane under the lining are judged; so are the glands' depths, chosen to fall either side of the measure that tells chronic bronchitis",
+    "How much thicker asthma makes the muscle, how far it squeezes in an attack, how much the tissue swells, and how many folds the lining makes are judged; so are how much of the swelling and mucus a preventer inhaler clears, and how little a bronchodilator opens the airway in COPD",
+    "Emphysema is drawn as places where the walls between the air sacs are gone; where they are and how large is judged. It is not undone at any count",
+    "The air sacs are about 0.23 millimeters across, within the 0.2 to 0.5 measured; their walls are drawn thicker than they are",
+    "The artery that runs beside a bronchus, and the nerves, are not drawn"
+  ],
+  "terms": {
+    "common": ["bronchus", "airway wall", "bronchial wall", "inside an airway"],
+    "uberon": ["UBERON:0002185"]
+  },
+  "sources": [
+    "bazan_socha_membrane",
+    "adivitiya_cilia",
+    "barnes_inhaled_steroids",
+    "bentaher_emphysema",
+    "medlineplus_asthma",
+    "merck_asthma",
+    "merck_copd",
+    "jennings_airways",
+    "wikipedia"
+  ],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Bronchus",
+      "facts": "lined by ciliated pseudostratified columnar epithelium with goblet cells; smooth muscle under it in two spiraling ribbons; glands that make mucus; cartilage round it in plates and islands in the smaller bronchi; the wall normally 10 to 20% of the bronchus's width; in asthma the bronchi constrict, and an inhaled bronchodilator relaxes them, quickly"
+    },
+    {
+      "source": "bazan_socha_membrane",
+      "url": "https://www.mdpi.com/1422-0067/22/12/6315",
+      "facts": "in bronchial biopsies, the reticular basement membrane 4.77 µm thick in controls (median), and 6.2 and 6.77 µm in two groups of people with asthma"
+    },
+    {
+      "source": "adivitiya_cilia",
+      "url": "https://www.mdpi.com/2079-7737/10/2/95",
+      "facts": "about 300 cilia a cell, 0.3 µm across and from about 7 µm long in the upper airways to 4 µm in the narrower; about 60% of the trachea's lining cells ciliated and 20% goblet cells; the layer round the cilia about 7 µm deep, the mucus on it 2 to 5"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Asthma",
+      "facts": "the airway's smooth muscle contracts, and in time thickens, as does the tissue under the lining; mucus is made in excess, and the glands that make it grow; eosinophils are among the cells of the inflammation; the narrowing is in part reversible with treatment; one or two weeks, typically, for symptoms to improve on inhaled corticosteroids"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Reid_index",
+      "facts": "the glands' thickness over the wall's, from the lining to the cartilage: under 0.4 normally, over 0.5 in chronic bronchitis"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Chronic_obstructive_pulmonary_disease",
+      "facts": "chronic bronchitis, an inflamed airway making too much mucus, which clogs it; smoke hampers the cilia that clear it; the airways narrowed by inflammation and scarring; emphysema destroys the air sacs' walls; the limit on airflow incompletely reversible"
+    },
+    {
+      "source": "medlineplus_asthma",
+      "url": "https://medlineplus.gov/ency/patientinstructions/000008.htm",
+      "facts": "quick-relief drugs, bronchodilators, work fast, relaxing the muscles of the airways, in an attack"
+    },
+    {
+      "source": "medlineplus_asthma",
+      "url": "https://medlineplus.gov/ency/patientinstructions/000005.htm",
+      "facts": "control drugs are taken every day; inhaled steroids prevent the airways from becoming inflamed; at least a month before their full effects"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Salbutamol",
+      "facts": "inhaled, it works typically within 15 minutes, for two to six hours, relaxing the airway's smooth muscle"
+    },
+    {
+      "source": "barnes_inhaled_steroids",
+      "url": "https://www.mdpi.com/1424-8247/3/3/514",
+      "facts": "inhaled corticosteroids reduce the inflammatory cells in asthmatic airways, eosinophils among them; they improve lung function little in COPD"
+    },
+    {
+      "source": "bentaher_emphysema",
+      "url": "https://www.mdpi.com/2227-9059/13/9/2120",
+      "facts": "the damage to the lung's tissue in emphysema is irreversible"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Pulmonary_alveolus",
+      "facts": "an alveolus 200 to 500 µm across; in emphysema the elastin of the alveoli's walls is broken down"
+    },
+    {
+      "source": "merck_asthma",
+      "url": "https://www.merckmanuals.com/home/lung-and-airway-disorders/asthma/asthma",
+      "facts": "in an attack the smooth muscle goes into spasm, the middle layer swells with inflammation and too much mucus is made, which can plug the airway; the narrowing is reversible; bronchodilators relax and widen the airways, and inhaled steroids suppress the inflammation that narrows them"
+    },
+    {
+      "source": "merck_copd",
+      "url": "https://www.merckmanuals.com/home/lung-and-airway-disorders/chronic-obstructive-pulmonary-disease-copd/chronic-obstructive-pulmonary-disease-copd",
+      "facts": "in chronic bronchitis the glands of the bronchi enlarge and make more mucus; emphysema is widespread and irreversible destruction of the walls of the air sacs; the part of the narrowing due to emphysema is not reversible, and the muscle's spasm, the inflammation and the mucus potentially are"
+    },
+    {
+      "source": "jennings_airways",
+      "url": "https://med.libretexts.org/Bookshelves/Veterinary_Medicine/Veterinary_Histology_(Jennings_and_Premanandan)/10%3A_Respiratory_System/10.05%3A_Air_conduction-_Larynx_Trachea_Bronchi_and_Bronchioles",
+      "facts": "bronchi are lined by ciliated pseudostratified columnar epithelium with goblet cells, with glands in the wall, and held by cartilage and smooth muscle"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-19",
+      "how": "drawn by Airway at story size and close, at each place of asthma and of COPD, in both themes, with every part labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

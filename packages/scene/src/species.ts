@@ -99,6 +99,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   LooseCrystals: "ear",
   Tooth: "molar",
   Skin: "integument",
+  Airway: "airway",
 };
 
 /** The kind a plan's assets are filed under, which is also its word. */
@@ -142,7 +143,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -915,6 +916,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   LooseCrystals: ["scaleBar"],
   Tooth: ["scaleBar"],
   Skin: ["scaleBar"],
+  Airway: ["scaleBar"],
   Virus: [
     "form",
     "size",
@@ -3848,6 +3850,33 @@ export const PLAN_PARTS: Readonly<
     ["inkCells", "cells with the tattoo's ink in them (macrophages)"],
     ["scaleBar", "scale bars"],
   ],
+  Airway: [
+    ["bronchus", "the bronchus, a branch of the windpipe, cut across"],
+    ["lining", "the airway's lining (epithelium)"],
+    ["laminaPropria", "loose tissue under the lining (lamina propria)"],
+    ["smoothMuscle", "smooth muscle round the airway"],
+    ["submucosa", "the wall's outer tissue (submucosa)"],
+    ["mucusGlands", "mucus glands (bronchial glands)"],
+    ["cartilage", "plates of cartilage that hold the airway open"],
+    ["airSacs", "the lung's air sacs round it (alveoli)"],
+    ["mucus", "mucus in the airway"],
+    [
+      "emphysema",
+      "what is left of the air sacs' walls where they are destroyed (emphysema)",
+    ],
+    ["cilia", "cilia, which sweep the mucus up and out"],
+    ["mucusFilm", "the mucus on the cilia"],
+    ["ciliatedCells", "ciliated cells of the lining"],
+    ["gobletCells", "goblet cells, which make mucus"],
+    ["basalCells", "basal cells, from which the lining renews"],
+    ["nuclei", "the lining cells' nuclei"],
+    ["basementMembrane", "basement membrane"],
+    ["eosinophils", "eosinophils, white cells of the inflammation in asthma"],
+    ["muscleCells", "smooth muscle cells, enlarged"],
+    ["wallBelow", "the wall's outer tissue, enlarged"],
+    ["enlargement", "what the enlarged piece is of"],
+    ["scaleBar", "scale bars"],
+  ],
   Balance: [
     ["canal", "semicircular canal, its inner tube (lateral semicircular duct)"],
     ["fluid", "fluid in the canal (endolymph)"],
@@ -4161,6 +4190,23 @@ const BODY_TERMS: Readonly<
     melanocyte: { fma: ["FMA70545"] },
     immuneCell: { fma: ["FMA63072"] },
     papilla: { fma: ["FMA64776"] },
+  },
+  Airway: {
+    bronchus: { fma: ["FMA7409"] },
+    lining: { fma: ["FMA67782"] },
+    laminaPropria: { fma: ["FMA86619"] },
+    submucosa: { fma: ["FMA62653"] },
+    mucusGlands: { fma: ["FMA13119"] },
+    cartilage: { fma: ["FMA62649"] },
+    airSacs: { fma: ["FMA7318"] },
+    mucus: { fma: ["FMA66938"] },
+    cilia: { fma: ["FMA67181"] },
+    ciliatedCells: { fma: ["FMA70542"] },
+    gobletCells: { fma: ["FMA13148"] },
+    basalCells: { fma: ["FMA263120"] },
+    basementMembrane: { go: ["GO:0005604"] },
+    eosinophils: { fma: ["FMA62861"] },
+    muscleCells: { fma: ["FMA14072"] },
   },
   Balance: {
     canal: { fma: ["FMA61129"] },
@@ -4604,6 +4650,10 @@ export const PLAN_SHOWS: Readonly<
   GasExchange: [{ exchange: 1 }],
   Ear: [{ sound: 6 }, { sound: 6, uncoil: 1 }],
   Balance: [{ spin: 1 }],
+  Airway: [
+    ...[1, 2, 3, 4].map((asthma) => ({ asthma })),
+    ...[1, 2, 3].map((copd) => ({ copd })),
+  ],
   Skin: [{ rise: 2 }, { burn: 2 }, { ink: 1 }, { ink: 2 }],
   LooseCrystals: [{ lie: 0.5 }, { lie: 2 }],
   Tooth: [{ decay: 4 }, ...[1, 2, 3, 4].map((treat) => ({ decay: 4, treat }))],

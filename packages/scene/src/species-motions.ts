@@ -578,6 +578,23 @@ export const MOTION_WORDS: Readonly<
     ["burn", "burn burns burned burnt scald scalds scalded hurt hurts"],
     ["ink", "tattoo tattoos tattooed tattooing permanent blur blurs blurred"],
   ],
+  Airway: [
+    [
+      "asthma",
+      "asthma attack attacks tighten tightens tightening narrow narrows narrowing squeeze squeezes",
+    ],
+    [
+      "asthma",
+      "inhaler inhalers reliever bronchodilator relax relaxes relaxing reopen reopens",
+    ],
+    [
+      "asthma",
+      "inhaler inhalers preventer steroid steroids corticosteroid calms",
+    ],
+    ["copd", "copd bronchitis mucus phlegm clog clogs clogged"],
+    ["copd", "emphysema destroys destroyed"],
+    ["copd", "copd emphysema inhaler inhalers bronchodilator"],
+  ],
   Balance: [
     [
       "spin",
@@ -635,6 +652,7 @@ export const SPECIES_MOTIONS: Readonly<
   african_bush_elephant: ["Quadruped", 0, 1, 6, 8],
   african_clawed_frog: ["Anuran", 1, 3],
   african_penguin: ["Avian", 0, 2, 3, 4, 5],
+  airway_wall: ["Airway", 0, 1, 2, 3, 4, 5],
   allergy: ["Allergy", 0, 1],
   aloe_vera: ["Plant", 0, 1, 2],
   american_alligator: ["Reptile", 0],

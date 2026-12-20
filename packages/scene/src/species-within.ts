@@ -36,6 +36,14 @@ export const SPECIES_WITHIN: Readonly<
     stripe: ["head"],
     web: ["leg", "legFar"],
   },
+  airway_wall: {
+    cartilage: ["bronchus"],
+    laminaPropria: ["bronchus"],
+    lining: ["bronchus"],
+    mucusGlands: ["bronchus"],
+    smoothMuscle: ["bronchus"],
+    submucosa: ["bronchus"],
+  },
   allergy: {
     receptors: ["bCell"],
   },

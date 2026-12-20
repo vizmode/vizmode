@@ -3640,6 +3640,74 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "CC BY; facts only, nothing of it is copied",
     note: "how deep a tattoo's ink is in people's skin, and the cells that hold it",
   },
+  bazan_socha_membrane: {
+    id: "bazan_socha_membrane",
+    title:
+      "Interactions via α2β1 Cell Integrin May Protect against the Progression of Airway Structural Changes in Asthma",
+    by: "S. Bazan-Socha and others, International Journal of Molecular Sciences, 2021",
+    url: "https://www.mdpi.com/1422-0067/22/12/6315",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "how thick the membrane under the airway's lining is, with asthma and without",
+  },
+  adivitiya_cilia: {
+    id: "adivitiya_cilia",
+    title:
+      "Mucociliary Respiratory Epithelium Integrity in Molecular Defense and Susceptibility to Pulmonary Viral Infections",
+    by: "Adivitiya and others, Biology, 2021",
+    url: "https://www.mdpi.com/2079-7737/10/2/95",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "the airway's cilia, its cells, and the mucus on them",
+  },
+  barnes_inhaled_steroids: {
+    id: "barnes_inhaled_steroids",
+    title: "Inhaled Corticosteroids",
+    by: "Peter J. Barnes, Pharmaceuticals, 2010",
+    url: "https://www.mdpi.com/1424-8247/3/3/514",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "what a preventer inhaler does to the inflammation of asthma, and how little it does in COPD",
+  },
+  bentaher_emphysema: {
+    id: "bentaher_emphysema",
+    title:
+      "Pulmonary Emphysema: Current Understanding of Disease Pathogenesis and Therapeutic Approaches",
+    by: "Abderrazzak Bentaher, Olivier Glehen and Ghania Degobert, Biomedicines, 2025",
+    url: "https://www.mdpi.com/2227-9059/13/9/2120",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "that emphysema's destruction of the air sacs' walls is not reversed",
+  },
+  merck_asthma: {
+    id: "merck_asthma",
+    title: "Asthma",
+    by: "Merck Manual, Consumer Version",
+    url: "https://www.merckmanuals.com/home/lung-and-airway-disorders/asthma/asthma",
+    license: "facts only, nothing of it is copied",
+    note: "what narrows an airway in asthma, and that it is reversible",
+  },
+  merck_copd: {
+    id: "merck_copd",
+    title: "Chronic Obstructive Pulmonary Disease (COPD)",
+    by: "Merck Manual, Consumer Version",
+    url: "https://www.merckmanuals.com/home/lung-and-airway-disorders/chronic-obstructive-pulmonary-disease-copd/chronic-obstructive-pulmonary-disease-copd",
+    license: "facts only, nothing of it is copied",
+    note: "what chronic bronchitis and emphysema are, and which of it can be reversed",
+  },
+  jennings_airways: {
+    id: "jennings_airways",
+    title:
+      "Veterinary Histology: Air conduction, Larynx, Trachea, Bronchi and Bronchioles",
+    by: "Ryan Jennings and Christopher Premanandan",
+    url: "https://med.libretexts.org/Bookshelves/Veterinary_Medicine/Veterinary_Histology_(Jennings_and_Premanandan)/10%3A_Respiratory_System/10.05%3A_Air_conduction-_Larynx_Trachea_Bronchi_and_Bronchioles",
+    license: "facts only, nothing of it is copied",
+    note: "what a bronchus's wall is made of",
+  },
+  medlineplus_asthma: {
+    id: "medlineplus_asthma",
+    title: "Asthma: quick-relief drugs, and control drugs",
+    by: "MedlinePlus, US National Library of Medicine",
+    url: "https://medlineplus.gov/ency/patientinstructions/000005.htm",
+    license: "facts only, nothing of it is copied",
+    note: "which inhaler relaxes the airway's muscle, which prevents its swelling, and how long that takes",
+  },
   stone_burns: {
     id: "stone_burns",
     title:
