@@ -1026,3 +1026,23 @@ Of the 11 sampled layouts whose cost the search held differs from the warnings t
 The common wheat's differed in the keys down to the labeled part, which the name is measured against. Its "sheaths" are drawn at an anchor, and the search took the part's path, "plant.sheaths", for its chain of keys, where the check reads them off the first piece drawn of it, "plant", "tillers", "sheaths". So the search named a tiller's stem "f.plant.tillers", a body its leader leaves, and the check "f.plant.tillers.stem", crossed. Both now read the chain off that first piece (`chainTo`).
 
 The search was right. A warning is written for the model, and "f" names nothing it can aim at, while "f.cell.centrosome" does. Both now call one function, `pieceName` in parts.ts: by a piece's element keys, as far as they share the labeled part's and one more; inside a cutaway, by the cutaway's key and its own; elsewhere by its first key; and by the node only where nothing keys it. The keys come from one function too (`keysBelow`). Every leader warning in a Cell or a Bivalve now names its parts by path, "f.cell.vacuole" where it said "f".
+
+## 2026-12-20, later: making room, and a search across the two starts, measured and left out (#240)
+
+The two starts left two figures worse where the search and the check agree: the house mouse at rest at 1 warning where the old search found 0, and the Atlantic sand fiddler crab at 4 where it found 3. Two ways to reach them were measured against the committed search, over the 156-case sample and the 74 most-nested figures, and neither is kept.
+
+**Why each misses.** The mouse's labels on its right are nine, and the row pushes its "muzzle" onto the nose. Room is made only by moving a label that misleads not at all, its foreleg's, below the figure, and the search moves only labels that mislead. The crab runs out of work: its first stage reaches 3 from both starts, but once it sees what is drawn over each part both layouts cost 4, and the settling search spends all of `SETTLE_BUDGET` without a move that helps. Its layout at 3 differs in several labels at once, which kicks reach, but only with work the limits leave none of.
+
+**A search across the starts.** From the better start's settled layout, each step moves the one label whose place in the other start's reads best, until the two meet, and the search starts again from the best layout met between. It reached neither figure: the mouse's starts cost 1 and 2, and nothing between costs less than 1; the crab's both cost 4. Over the sample it ran in 67 figures and lowered the cost in 5; most of its other wins were the same cost with shorter leaders.
+
+**Making room.** Where a misleading label has no move of its own that reads better, each other label on its side tries its places that run clear alone.
+
+| Variant | Sample warnings (295) | Most nested (178) | Mouse | Crab | Layouts searched |
+|---|---|---|---|---|---|
+| Room every round, and the search across starts | 299 | 180 | 0 | 4 | ×2.17, ×2.13 |
+| Room only once a round changes nothing | 291 | 185 | 1 | 4 | ×1.19, ×1.19 |
+| Room only while settling | not measured | 181 | 1 | 4 | ×1.05 (most nested) |
+
+The second gains the pearl oyster (6 to 4), the Pacific sea nettle (11 to 9) and the sperm whale (1 to 0), but the Egyptian fruit bat goes from 7 to 9 and the little brown bat from 6 to 9. Those are figures whose search already spends its whole budget, so a new move takes work from the moves that mattered. Each variant only changes which figures win, so none is progress.
+
+**Next, once the search's costs match the check's everywhere:** spend a figure's work on the labels that mislead rather than evenly. Not tried.
