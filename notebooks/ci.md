@@ -1379,3 +1379,13 @@ In `export.e2e.ts`:
 - Six shares now have 490 s of tests each, and the drawings' three have 438 s.
 
 `cell.test.ts` is now the floor: no split of files makes a share shorter than its slowest file.
+
+## 2026-12-19: the cells' labels in five files
+
+**Why it was slow.** `scene/test/cell.test.ts` took 236 s on CI, 219 of them one test: every label of a cell ends on its own part, at rest and at each step of a division or a signal. Its 54 cases each draw a cell, then draw it again with a label for every part it shows, and check where each leader ends. A profile of the test put about 92% of its time in `Callouts`' layout, finding each leader a way clear of the others and of the parts it crosses (`clearLeaders`, `soloCost`, `runAlong`). Timed case by case, the labeled frame of the animal cell, 24 labels, took 31 s on a loaded computer, the neuron's 24 s and the muscle fiber's 6 s; the second draw of each, which `settled` makes once the first has nothing pending, took 2 s or less, from the memo, with the same marks. Nothing was done twice, and the checks themselves were a sliver: it is honest work, one layout per frame.
+
+**The fix: five files.** The cases are listed once, in `cell-labels.ts`, in the order the test ran them, and each of `cell-labels-1.test.ts` to `cell-labels-5.test.ts` runs every fifth, so the long divisions are spread. `ends`, the check of one case, moved to that module unchanged but for its indent, and the scene it draws, the pinned assets and the shaper, to `cell-scene.ts`, which `cell.test.ts` also uses.
+
+**The same checks.** A script ran the old test's loops with `ends` replaced by a recorder: they make the same 54 cases, in the same order, as `labelCases()`, and the five shares, 11, 11, 11, 11 and 10, make them up exactly. A new test in `cell.test.ts` holds that: the shares together are every case, none twice, there are five files, and each runs its own share. The old file and the six new ones were each run alone, all passing: 294 s of CPU before and 291 after.
+
+**Their seconds** in `test-shard.ts` are the 236 s shared by the CPU time each took: 49, 45, 42 and 40 s for four shares, 28 for the fifth, and 30 for what is left in `cell.test.ts`. They are estimates until a run's logs measure them. The slowest unit test is then `story-edits.test.ts`, at 134 s.

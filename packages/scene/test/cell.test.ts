@@ -1,11 +1,7 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { suite, test } from "node:test";
-import { testShaper } from "./fixtures.ts";
-import type { Asset, AssetTable } from "../src/catalog.ts";
 import { encodeAsset } from "../src/catalog.ts";
-import { setAssetLoader } from "../src/catalog-load.ts";
 import {
   DIVISION,
   cellAnchors,
@@ -33,74 +29,17 @@ import {
   mayHold,
 } from "../src/cell-types.ts";
 import type { Element } from "../src/draw.ts";
-import { evaluateScene } from "../src/evaluate.ts";
 import { GO_CLASSES } from "../src/go-classes.ts";
-import { asInk } from "../src/lint.ts";
 import type { Frame } from "../src/mark.ts";
-import { formatIssue, markBox } from "../src/mark.ts";
-import { ON_EDGE, ROUND, hidesAt, inked } from "../src/outline.ts";
+import { formatIssue } from "../src/mark.ts";
 import { markLines } from "../src/region.ts";
 import type { Scene } from "../src/scene.ts";
-import type { SpeciesBody } from "../src/species.ts";
 import { BUILD_PROPS, formOf, speciesProblems } from "../src/species.ts";
 import { STANDARD_COMPONENTS } from "../src/std.ts";
 import { drawnKeys } from "../src/unseen.ts";
 import { drawingDigest } from "./drawing-digest.ts";
-
-const shaper = await testShaper();
-const DIR = new URL("../rigs/species/", import.meta.url);
-
-const versionOf = (text: string): string =>
-  createHash("sha256").update(text).digest("hex").slice(0, 16);
-const text = (name: string): string =>
-  fs.readFileSync(new URL(`${name}.json`, DIR), "utf8");
-
-const CELLS = [
-  "animal_cell",
-  "plant_cell",
-  "e_coli",
-  "budding_yeast",
-  "paramecium",
-  "amoeba",
-  "euglena_gracilis",
-  "neuron",
-  "synapse",
-  "red_blood_cell",
-  "neutrophil",
-  "lymphocyte",
-];
-
-/** What the library draws of the body's cells by other forms than Cell. */
-const OTHERS = ["muscle_fiber", "sarcomere", "intestinal_epithelium"];
-
-const PINS: AssetTable = Object.fromEntries(
-  [...CELLS, ...OTHERS, "red_fox"].map((n) => [
-    n,
-    {
-      version: versionOf(text(n)),
-      sources: (JSON.parse(text(n)) as Asset).sources.map((s) => s.id),
-    },
-  ]),
-);
-
-setAssetLoader((name, version) => {
-  const t = text(name);
-  return versionOf(t) === version ? (JSON.parse(t) as Asset) : undefined;
-});
-
-function draw(nodes: Scene["nodes"]): Frame {
-  return evaluateScene(
-    { name: "t", nodes, params: {}, camera: {} },
-    STANDARD_COMPONENTS,
-    shaper,
-    { assets: PINS },
-  );
-}
-
-async function settled(nodes: Scene["nodes"]): Promise<Frame> {
-  await draw(nodes).pending;
-  return draw(nodes);
-}
+import { SHARES, labelCases, shareOf } from "./cell-labels.ts";
+import { CELLS, asset, draw, keys, settled, text } from "./cell-scene.ts";
 
 const drawn = (props: Record<string, unknown>): Promise<Frame> =>
   settled([{ id: "n", use: "Cell", props }]);
@@ -111,14 +50,8 @@ const errors = (f: Frame): string[] =>
 const refusal = async (props: Record<string, unknown>): Promise<string> =>
   errors(await drawn(props)).join(" ");
 
-const keys = (f: Frame): Set<string> =>
-  new Set(f.marks.flatMap((m) => m.key.split("/")));
-
 /** Every key a tree draws. */
 const keysOf = (tree: readonly Element[]): Set<string> => drawnKeys(tree);
-
-const asset = (name: string): Asset<SpeciesBody> =>
-  JSON.parse(text(name)) as Asset<SpeciesBody>;
 
 const labelErrors = async (
   props: Record<string, unknown>,
@@ -808,98 +741,25 @@ void suite("cell", () => {
     assert.ok(Math.abs(r[0] + l[2]) < 1e-9 && Math.abs(r[2] + l[0]) < 1e-9);
   });
 
-  void test("every label ends on its own part where it shows, at rest and at each step of a division or a signal", async () => {
-    const ends = async (
-      name: string,
-      prop: "divide" | "signal" | "release" | "engulf" | "osmosis" | "contract",
-      step: number | undefined,
-    ): Promise<void> => {
-      const cell = {
-        id: "n",
-        use: asset(name).body.plan,
-        props: {
-          asset: name,
-          ...(step === undefined ? {} : { [prop]: step }),
-        },
-        place: [{ center: [0, 0] as [number, number] }, { width: 6 }],
-      };
-      const drawnNow = keys(await settled([cell]));
-      const parts = asset(name)
-        .parts.map((p) => p.key)
-        .filter((k) => drawnNow.has(k));
-      const f = await settled([
-        cell,
-        {
-          id: "labels",
-          use: "Callouts",
-          props: { labels: parts.map((k) => ({ to: `n.${k}`, text: k })) },
-        },
-      ]);
-      const marks = f.marks.filter((m) => m.node === "n");
-      const inks = marks.map((m) => asInk(m, markBox(m)));
-      const leaders = f.marks.filter(
-        (m) => m.node === "labels" && m.key.endsWith("/leader"),
-      );
-      assert.equal(leaders.length, parts.length, name);
-      for (const leader of leaders) {
-        const key = leader.key.split("/")[1]!;
-        const own = (i: number): boolean =>
-          marks[i]!.key.split("/").includes(key);
-        // The last mark that puts its ink at a point: of the part, with
-        // what is inside it, or one that hides it, a fine line too.
-        const topAt = (x: number, y: number): number =>
-          inks.findLastIndex((m, i) =>
-            own(i) ? inked(m, x, y) : hidesAt(m, x, y),
-          );
-        const [line] = markLines(leader);
-        const [x, y] = [line![0]!, line![1]!];
-        // On its edge is on it, to an eighth of the leader's width.
-        const e = leader.width * ON_EDGE;
-        const tops = [
-          topAt(x, y),
-          ...ROUND.map(([dx, dy]) => topAt(x + e * dx, y + e * dy)),
-        ];
-        assert.ok(
-          tops.some((i) => i >= 0 && own(i)),
-          `${name} at "${prop}" ${step ?? "rest"}: the label of "${key}" ends on ${marks[tops[0]!]?.key ?? "nothing"}`,
-        );
-      }
-    };
-    for (const name of OTHERS) {
-      await ends(name, "contract", undefined);
-    }
-    // A form divides as its first cell here does.
-    const divided = new Set<string>();
-    for (const name of CELLS) {
-      const { form } = cellBuild(asset(name).body.build);
-      const way = divided.has(form) ? undefined : DIVISION[form];
-      divided.add(form);
-      const steps = way === undefined ? [undefined] : way.steps.keys();
-      for (const d of steps) {
-        await ends(name, "divide", d);
-      }
-    }
-    for (const osmosis of [-1, 1, 2]) {
-      await ends("red_blood_cell", "osmosis", osmosis);
-    }
-    for (const osmosis of [-2, -1]) {
-      await ends("plant_cell", "osmosis", osmosis);
-    }
-    for (const signal of [1, 3, 6]) {
-      await ends("neuron", "signal", signal);
-    }
-    for (const release of [1, 2, 3]) {
-      await ends("synapse", "release", release);
-    }
-    for (const name of ["amoeba", "neutrophil"]) {
-      for (const engulf of [1, 2, 3, 4]) {
-        await ends(name, "engulf", engulf);
-      }
-    }
-    for (const name of ["muscle_fiber", "sarcomere"]) {
-      for (const contract of [0.3, 1, 2]) {
-        await ends(name, "contract", contract);
-      }
+  void test("every case of its labels is run, once, in the files they are shared out to", () => {
+    const all = labelCases().map((c) => JSON.stringify(c));
+    const run = Array.from({ length: SHARES }, (_, k) => shareOf(k + 1))
+      .flat()
+      .map((c) => JSON.stringify(c));
+    assert.equal(run.length, all.length);
+    assert.deepEqual(run.toSorted(), all.toSorted());
+    assert.equal(new Set(all).size, all.length, "no case twice");
+    const files = fs
+      .readdirSync(new URL(".", import.meta.url))
+      .filter((f) => /^cell-labels-\d+\.test\.ts$/.test(f))
+      .toSorted();
+    assert.deepEqual(
+      files,
+      Array.from({ length: SHARES }, (_, k) => `cell-labels-${k + 1}.test.ts`),
+    );
+    for (const [k, f] of files.entries()) {
+      const source = fs.readFileSync(new URL(f, import.meta.url), "utf8");
+      assert.match(source, new RegExp(`^labelSuite\\(${k + 1}\\);$`, "m"), f);
     }
   });
 });

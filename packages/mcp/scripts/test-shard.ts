@@ -29,7 +29,15 @@ export const PATTERN = "packages/*/test/**/*.test.ts";
  * file of 2 s or more.
  */
 export const SECONDS: Readonly<Record<string, number>> = {
-  "packages/scene/test/cell.test.ts": 236,
+  // The cell's tests and its labels' five shares: the whole file's 236 s
+  // on CI, shared by the CPU time each took of it, run alone before and
+  // after the split (notebooks/ci.md, "the cells' labels in five files").
+  "packages/scene/test/cell-labels-4.test.ts": 49,
+  "packages/scene/test/cell-labels-5.test.ts": 45,
+  "packages/scene/test/cell-labels-3.test.ts": 42,
+  "packages/scene/test/cell-labels-1.test.ts": 40,
+  "packages/scene/test/cell.test.ts": 30,
+  "packages/scene/test/cell-labels-2.test.ts": 28,
   "packages/host-local/test/story-edits.test.ts": 134,
   "packages/scene/test/species.test.ts": 125,
   "packages/host-local/test/cli.test.ts": 111,
