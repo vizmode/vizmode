@@ -525,7 +525,17 @@ function bodyOf(b: CetaceanBuild, mo: Motion): Body {
     add3(pivot, rotate3(sub3(p, pivot), [0, 1, 0], a)),
   );
   const st = framed(turned, rx, ry, mid);
-  return { st, pl };
+  if (!pl.h.rod) {
+    return { st, pl };
+  }
+  // A blunt snout's spine climbs steeply in its first stations, and cut
+  // across that climb they would cross each other and fold the outline.
+  // The head is one stiff block, so all of it is cut as at its corner.
+  const { t, u, l } = st[pl.CORNER]!;
+  return {
+    st: st.map((x, i) => (i < pl.CORNER ? { ...x, t, u, l } : x)),
+    pl,
+  };
 }
 
 /** The station nearest s along the body. */

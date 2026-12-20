@@ -6732,3 +6732,9 @@ How often, 1: common_green_darner + `stage`; endocytosis; a gene drive; gluconeo
 **What is named now.** Each young keeps one key path for good, "chick" then its number, whoever's turn it is, so a transition always matches a young with itself. A mouth is keyed "gape" while it is more open than shut and "shutBeak" after, so "gape" names every mouth open now, at any feed, and "chick" names all three young. Once all three are fed, "gape" is refused with the reason. "food" is refused once the last worm is swallowed. The parent's is "parentGape" there. Away from a nest, "gape" is the bird's own, and is refused only while its beak is shut.
 
 **The rule.** A name for a state is held by everything in that state now, and a key path never moves from one thing to another. A test walks a feeding in steps of 0.05: each primitive belongs to one young throughout, told by where its neck stands, and every "gape" is at least half as wide as a begging one.
+
+## 2026-12-20: A sperm whale's snout, drawn whole (#240)
+
+**What read wrong.** White gaps under the sperm whale's nose, calm or feeding, and from the side a snout that came to a point. They look like teeth and are the page showing through. The front of its head is blunt, so its spine climbs steeply over the first few cross-sections; each was cut square to the spine, so they leaned into each other and folded the outline.
+
+**The fix.** The head is one stiff block, so every section of it ahead of the mouth's corner is now cut square to the head. A tenth of the head's length behind the tip it is at least seven tenths as deep as halfway along, calm, feeding and swimming, and a test holds that. Only a block head is cut so, and the other whales are drawn as they were.

@@ -332,6 +332,37 @@ void suite("Cetacean", () => {
     assert.match(e!, /prop "head"/);
   });
 
+  void test("a sperm whale's head is a square block, as deep just behind its tip as farther back", async () => {
+    for (const props of [{}, { mood: "feeding" }, { swim: 0.25 }]) {
+      const f = await drawn({ asset: "sperm_whale", ...props });
+      const { pts } = f.marks.find((m) => m.key.endsWith("head/shape"))!
+        .path[0]!;
+      const ring: Vec[] = [];
+      for (let i = 0; i + 1 < pts.length; i += 6) {
+        ring.push([pts[i]!, pts[i + 1]!]);
+      }
+      const xs = ring.map((p) => p[0]);
+      const [neck, tip] = [Math.min(...xs), Math.max(...xs)];
+      const depth = (back: number): number => {
+        const x = tip - back * (tip - neck);
+        const ys: number[] = [];
+        ring.forEach((p, i) => {
+          const q = ring[(i + 1) % ring.length]!;
+          if (p[0] <= x !== q[0] <= x) {
+            ys.push(p[1] + ((q[1] - p[1]) * (x - p[0])) / (q[0] - p[0]));
+          }
+        });
+        // Its top and its underside, and no fold between them.
+        assert.equal(ys.length, 2, `${JSON.stringify(props)} ${back}`);
+        return Math.abs(ys[0]! - ys[1]!);
+      };
+      for (const back of [0.1, 0.15, 0.25]) {
+        const share = depth(back) / depth(0.5);
+        assert.ok(share > 0.7, `${JSON.stringify(props)} ${back} ${share}`);
+      }
+    }
+  });
+
   void test("its species round-trip: pinned, drawn by Cetacean alone, and the node's props over the build", async () => {
     assert.equal(ASSET_PROPS.Cetacean, "asset");
     assert.deepEqual(
