@@ -732,6 +732,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **Sleep through a night, 2026-12-20** (#240; notebooks/anatomy.md): `sleep_stages`, drawn by a new component, `Sleep`: a hypnogram of eight hours, five cycles with deep sleep early and REM lengthening toward morning, and under it each stage's brain waves on an EEG, composed from their measured frequencies and sizes. `hour` follows the night. The measure finds 301 of 338.
 
+**An MRI scanner and a CT scanner, 2026-12-20** (#240; notebooks/anatomy.md): `mri_scanner`, drawn by a new component, `Scanner`: CT's X-ray tube and detectors turning round the body, with what they read, beside MRI's magnet and coils and the protons that line up, are tipped by a radio pulse and give back a signal as they relax. `turn` turns CT; `spin` takes the protons through their steps. The measure finds 309 of 346.
+
 **Known:** E2E's MCP job on main twice got no macOS runner for 15 minutes and was cancelled (not a test failure); a rerun passed each time. The census test is flaky under load (once "no explainer of yours is named…"). Callouts and Bubble don't see each other's labels (the lint warns).
 
 ## Tree

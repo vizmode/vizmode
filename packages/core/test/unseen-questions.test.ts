@@ -36,11 +36,11 @@ void suite("what people ask who haven't seen the library", () => {
   void test("answers them as the notebook's table says", async () => {
     const measured = await measure(UNSEEN);
     assert.deepEqual(counts(measured), [
-      [61, 163],
+      [63, 168],
       [4, 10],
       [6, 15],
       [30, 70],
-      [79, 188],
+      [77, 183],
     ]);
     assert.deepEqual(
       ASKERS.map((by) => [
@@ -50,8 +50,8 @@ void suite("what people ask who haven't seen the library", () => {
       [
         ["child", 14, 1, 2, 8, 5],
         ["school", 17, 2, 1, 0, 10],
-        ["student", 7, 0, 0, 3, 20],
-        ["patient", 10, 0, 0, 1, 19],
+        ["student", 8, 0, 0, 3, 19],
+        ["patient", 11, 0, 0, 1, 18],
         ["outdoors", 6, 0, 2, 13, 9],
         ["curious", 7, 1, 1, 5, 16],
       ],
@@ -64,7 +64,6 @@ void suite("what people ask who haven't seen the library", () => {
       [
         "honeybee_colony",
         "pollination",
-        "mri_scanner",
         "common_earthworm +castings +burrow",
         "common_sunflower +auxin",
       ],

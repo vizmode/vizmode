@@ -706,6 +706,14 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     babysHead: "the middle of the baby's head",
     wombTop: "the top of the womb",
   },
+  Scanner: {
+    tubeFocus: "where the X-rays leave the tube",
+    detectorMiddle: "the middle of CT's detectors",
+    ctBody: "the body in CT",
+    protonSpot: "where the enlarged protons are in the body",
+    magnetTop: "the MRI's magnet",
+    mriBody: "the body in MRI",
+  },
   Sleep: {
     hourNow: "the hour of the night, on the hypnogram",
     lastRem: "the night's last REM sleep",
@@ -850,6 +858,7 @@ const VIEWS: Readonly<
   Skin: ["section"],
   MenstrualCycle: ["section"],
   Pregnancy: ["section"],
+  Scanner: ["section"],
   Sleep: ["section"],
   Airway: ["section"],
   Virus: ["section"],

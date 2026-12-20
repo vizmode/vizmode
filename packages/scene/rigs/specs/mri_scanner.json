@@ -1,0 +1,97 @@
+{
+  "name": "mri_scanner",
+  "title": "An MRI scanner and a CT scanner side by side, how each works: CT's X-ray tube and detectors turning round the body, MRI's magnet and coils, and the protons that line up, are tipped by a radio pulse and give back a signal",
+  "plan": "Scanner",
+  "build": {},
+  "notes": [
+    "The machines' sizes are judged, a unit about 30 centimeters; the body is an abdomen and its spine, cut across in CT, lying along the bore in MRI",
+    "CT's readings are each ray's length through the body, bone counted 2.6 times soft tissue, judged within bone's Hounsfield units",
+    "MRI's protons are seven standing for the body's billions; only a few per million more line up with the field than against it, and the arrows draw what the many do together",
+    "The signal is drawn slowed some ten million times: hydrogen's protons turn at 42.58 MHz in a field of a tesla, 64 MHz at 1.5; how fast the drawing's arrows relax is judged, the signal gone (T2) well before they are back along the field (T1), T1 drawn 2.5 times T2 where in soft tissue it is some ten times or more"
+  ],
+  "terms": {
+    "common": [
+      "MRI",
+      "MRI scan",
+      "MRI scanner",
+      "magnetic resonance imaging",
+      "CT",
+      "CT scan",
+      "CT scanner",
+      "CAT scan",
+      "computed tomography",
+      "medical imaging",
+      "T1 relaxation",
+      "T2 relaxation"
+    ],
+    "ncit": ["NCIT:C16809", "NCIT:C17204"]
+  },
+  "sources": [
+    "merck_mri",
+    "merck_mri_professional",
+    "merck_ct",
+    "merck_ct_professional",
+    "medlineplus_mri",
+    "medlineplus_ct",
+    "wikipedia"
+  ],
+  "cites": [
+    {
+      "source": "merck_ct",
+      "url": "https://www.merckmanuals.com/home/special-subjects/common-imaging-tests/computed-tomography-ct",
+      "facts": "an X-ray source and an X-ray detector turn round the person on a table that moves through a doughnut-shaped scanner; the detector has 4 to 64 or more rows of sensors; a computer makes the readings into slices; a scan takes seconds to minutes, the chest under a minute"
+    },
+    {
+      "source": "merck_ct_professional",
+      "url": "https://www.merckmanuals.com/professional/special-subjects/principles-of-radiologic-imaging/computed-tomography",
+      "facts": "the X-ray tube turns round the patient while rows of detectors, 4 to 320 and up to 640, catch the X-rays; as the patient moves through, the path is a spiral; one abdomen CT gives about the dose of 385 chest X-rays"
+    },
+    {
+      "source": "medlineplus_ct",
+      "url": "https://medlineplus.gov/ency/article/003330.htm",
+      "facts": "the X-ray beam turns round the body; a computer makes separate images, slices; the newest scanners image the whole body in under 30 seconds; more radiation than ordinary X-rays"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/CT_scan",
+      "facts": "a rotating X-ray tube and a row of detectors in a gantry measure how the X-rays are weakened; water is 0 Hounsfield units, air -1000, cancellous bone about +400 and the skull up to +2000; a head CT is 1 to 2 mSv and an abdomen's 8"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Operation_of_computed_tomography",
+      "facts": "the detectors sit across the circle from the X-ray source; filtered back projection makes the image from the readings"
+    },
+    {
+      "source": "merck_mri",
+      "url": "https://www.merckmanuals.com/home/special-subjects/common-imaging-tests/magnetic-resonance-imaging-mri",
+      "facts": "a strong magnetic field lines the body's protons up; a pulse of radio waves knocks them out of line, and as they line up again they give off signals, which a computer makes into images; no X-rays; a scan takes 20 to 60 minutes and is loud; MRI is preferred to CT for soft tissue"
+    },
+    {
+      "source": "merck_mri_professional",
+      "url": "https://www.merckmanuals.com/professional/special-subjects/principles-of-radiologic-imaging/magnetic-resonance-imaging",
+      "facts": "protons in tissue point every way; in the field they line up; a radio pulse turns many out of line; their return to it is T1 relaxation and their wobble out of step T2; a coil in the machine records the signal"
+    },
+    {
+      "source": "medlineplus_mri",
+      "url": "https://medlineplus.gov/ency/article/003335.htm",
+      "facts": "powerful magnets and radio waves; coils round the part examined send and receive the radio waves; the test takes 30 to 60 minutes; no X-rays"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Magnetic_resonance_imaging",
+      "facts": "most clinical systems are 1.5 T, from 0.2 to 7; most magnets are superconducting and need liquid helium; the gradient coils make the noise"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Physics_of_magnetic_resonance_imaging",
+      "facts": "hydrogen's protons turn at 42.58 MHz in a field of 1 T; a tiny excess of them lies along the field; a 90 degree pulse tips the magnetization sideways, and it induces a current in the receiver coil; in soft tissue T1 is about a second and T2 tens of milliseconds; the magnet is cooled by liquid helium to 4 K; clinical magnets 0.1 to 3 T"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-20",
+      "how": "drawn by Scanner at story size and close, through a turn of CT and every step of MRI's protons, in both themes, with every part labeled (notebooks/anatomy.md)"
+    }
+  ]
+}

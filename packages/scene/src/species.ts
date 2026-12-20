@@ -103,6 +103,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Pregnancy: "process",
   MenstrualCycle: "process",
   Sleep: "process",
+  Scanner: "imaging",
 };
 
 /** The kind a plan's assets are filed under, which is also its word. */
@@ -146,7 +147,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -925,6 +926,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Pregnancy: ["scan"],
   MenstrualCycle: [],
   Sleep: ["scaleBar"],
+  Scanner: ["show"],
   Virus: [
     "form",
     "size",
@@ -3978,6 +3980,37 @@ export const PLAN_PARTS: Readonly<
     ["deltaWaves", "delta waves, the slow waves of deep sleep"],
     ["scaleBar", "scale bars"],
   ],
+  Scanner: [
+    ["ctScanner", "a CT scanner (computed tomography), end on"],
+    ["housing", "the scanner's housing"],
+    ["gantry", "the gantry's ring, which turns"],
+    ["xrayTube", "the X-ray tube"],
+    ["xrayBeam", "the X-ray beam, a fan through the body"],
+    ["detectors", "the X-ray detectors, across from the tube"],
+    [
+      "detectorReadings",
+      "what the detectors read, how much of each ray the body took",
+    ],
+    ["ctPatient", "the body, cut across, on the table"],
+    ["spine", "the spine, bone"],
+    [
+      "mriScanner",
+      "an MRI scanner (magnetic resonance imaging), cut along its length",
+    ],
+    ["magnet", "the magnet, superconducting"],
+    ["liquidHelium", "liquid helium, which cools the magnet"],
+    ["magnetCoils", "the magnet's coils"],
+    ["gradientCoils", "the gradient coils"],
+    [
+      "rfCoil",
+      "the radio-frequency coil, which sends the pulse and hears the signal",
+    ],
+    ["magneticField", "the magnetic field, along the bore"],
+    ["mriPatient", "the body lying in the bore"],
+    ["protons", "protons, hydrogen nuclei in the body's water, enlarged"],
+    ["radioPulse", "the radio pulse"],
+    ["mriSignal", "the signal the protons give back"],
+  ],
   Airway: [
     ["bronchus", "the bronchus, a branch of the windpipe, cut across"],
     ["lining", "the airway's lining (epithelium)"],
@@ -4805,6 +4838,7 @@ export const PLAN_SHOWS: Readonly<
   MenstrualCycle: [{ day: 8 }, { day: 13 }, { day: 14.4 }, { day: 21 }],
   Pregnancy: [{ week: 12 }, { week: 38 }, { scan: "head" }],
   Sleep: [{ hour: 1 }, { hour: 7.5 }],
+  Scanner: [{ turn: 0.3, spin: 1.5 }, { spin: 2.3 }, { show: "ct" }],
   Airway: [
     ...[1, 2, 3, 4].map((asthma) => ({ asthma })),
     ...[1, 2, 3].map((copd) => ({ copd })),

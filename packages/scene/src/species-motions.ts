@@ -594,6 +594,11 @@ export const MOTION_WORDS: Readonly<
       "drop drops dropped dropping engage engages engaged engagement lightening",
     ],
   ],
+  Scanner: [
+    ["turn", "turn turns turning rotate rotates rotating"],
+    ["spin", "pulse pulses"],
+    ["spin", "signal relax relaxes relaxation"],
+  ],
   Sleep: [["hour", "dream dreams dreaming dreamed"]],
   Airway: [
     [
@@ -874,6 +879,7 @@ export const SPECIES_MOTIONS: Readonly<
   moon_jelly: ["Cnidarian", 0, 3, 4],
   moth_orchid: ["Plant", 0, 1, 2],
   mountainous_star_coral: ["Coral", 0, 1],
+  mri_scanner: ["Scanner", 0, 1, 2],
   muscle_fiber: ["MuscleFiber", 0],
   muscle_repair: ["MuscleRepair", 0],
   mute_swan: ["Avian", 0, 1, 4, 5],

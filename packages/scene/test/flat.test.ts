@@ -623,6 +623,8 @@ const FIGURES: [string, Record<string, unknown>][] = [
   ["MenstrualCycle", { day: 21 }],
   ["Sleep", {}],
   ["Sleep", { hour: 7.5 }],
+  ["Scanner", {}],
+  ["Scanner", { turn: 0.3, spin: 1.5 }],
   ["Tooth", { decay: 3 }],
   ["Tooth", { decay: 4, treat: 4 }],
   ["Feather", {}],

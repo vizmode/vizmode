@@ -518,7 +518,7 @@ const FIGURE_PARTS: readonly Part[] = [
     name: "responses",
     when: "what the body does about a cut, hard work and a meal: how a cut stops bleeding, platelets, fibrin and the clot, with hemophilia, and a clot in a vessel not cut; how an artery clogs, cholesterol and plaque in its wall, and how that becomes a heart attack or a stroke, with angina, statins and a stent; how a cut heals after it, inflammation, new tissue under the scab, and a scar; why a muscle is sore a day or two after new exercise, and how it grows stronger; how insulin lets sugar into a cell, its receptor and carriers, and what goes wrong in type 1 and type 2 diabetes; a night's sleep through its stages, REM and deep sleep, sleep cycles, a hypnogram and the brain's waves on an EEG in each stage, and why we sleep and dream",
     holds:
-      "clotting, healing, muscle growth, insulin, diabetes; clogged arteries, heart attack, stroke; sleep",
+      "clotting, healing, muscle growth, insulin, diabetes; clogged arteries, heart attack, stroke",
     sections: [
       "CLOTTING",
       "CLOGGED ARTERIES",
@@ -552,10 +552,16 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "medicines",
-    when: "what medicine does in the body: how a vaccine trains it over months and years, and herd immunity, who a germ can reach in a crowd; why an antibiotic kills a bacterium and not a virus, and how a course leaves the bacteria that resist it; the blood types, who can give blood to whom and why a mismatch harms; and Rh in a second pregnancy, with the injection that prevents it; how a drug acts on its receptor, an agonist and an antagonist, the dose, a beta blocker and an antihistamine, and why a drug acts only where its receptor is",
+    when: "what medicine does in the body: how a vaccine trains it over months and years, and herd immunity, who a germ can reach in a crowd; why an antibiotic kills a bacterium and not a virus, and how a course leaves the bacteria that resist it; the blood types, who can give blood to whom and why a mismatch harms; and Rh in a second pregnancy, with the injection that prevents it; how a drug acts on its receptor, an agonist and an antagonist, the dose, a beta blocker and an antihistamine, and why a drug acts only where its receptor is; how a CT scanner and an MRI scanner work and differ, X-rays turning round the body, and a magnet, protons, a radio pulse and the signal they give back",
     holds:
-      "drugs, vaccines, antibiotics, herd immunity, resistance; blood types, transfusions, Rh in pregnancy",
-    sections: ["VACCINES", "ANTIBIOTICS", "BLOOD TYPES", "RECEPTORS"],
+      "drugs, vaccines, antibiotics, herd immunity, resistance; blood types, transfusions, Rh in pregnancy; CT, MRI",
+    sections: [
+      "VACCINES",
+      "ANTIBIOTICS",
+      "BLOOD TYPES",
+      "RECEPTORS",
+      "SCANNER",
+    ],
     components: [
       "Vaccination",
       "HerdImmunity",
@@ -565,6 +571,7 @@ const FIGURE_PARTS: readonly Part[] = [
       "Transfusion",
       "RhPregnancy",
       "DrugReceptor",
+      "Scanner",
     ],
   },
   {
@@ -1711,6 +1718,7 @@ PITFALLS
       "Pregnancy",
       "MenstrualCycle",
       "Sleep",
+      "Scanner",
       "Plant",
       "Fungus",
       "Stem",
@@ -2267,6 +2275,15 @@ Say what the shape shows. Deep sleep comes early, mostly in the first two cycles
 Why we sleep is not settled: say so. What is measured: growth hormone is released most in deep sleep, sleep helps fix memories, and the brain clears its waste faster asleep. The most vivid dreams are in REM, by one estimate 80% of them; what dreams are for is not known.
 Scale: each stage's share, the cycles' length, when deep sleep and REM come, and each stage's wave frequencies are measured; this night is one example laid to them, and the waves are composed, not recorded, drawn negative up as an EEG is. A real night varies, and older people sleep less deeply.
 Parts: "sl.hypnogram" with its rows "sl.awake", "sl.remSleep", "sl.n1", "sl.n2" and "sl.deepSleep"; "sl.cycles", "sl.hoursAxis", and "sl.now" when an hour is given; "sl.brainWaves" with "sl.alphaWaves", "sl.remWaves" and its "sl.sawtoothWaves", "sl.thetaWaves", "sl.n2Waves" with "sl.kComplex" and "sl.sleepSpindle", and "sl.deltaWaves"; "sl.scaleBar". Anchors "hourNow", "lastRem" and "firstDeepSleep".
+
+SCANNER
+Scanner draws a CT scanner and an MRI scanner side by side, each doing what it does. CT, end on: an X-ray tube and a row of detectors across from it turn round the body together, "turn" by turns, and under it what the detectors read at that angle. MRI, cut along its length: the magnet, cooled by liquid helium, the gradient and radio-frequency coils inside it, the body lying in the bore, and its protons enlarged. "spin" takes the protons through MRI's steps: 0 out of the field, every way; 1 lined up in it; 2 tipped across it by a radio pulse; 3 relaxed again, having given back their signal. "show": "ct" or "mri" draws one alone.
+  {"add": {"id": "sc", "use": "Scanner", "props": {"asset": "mri_scanner", "turn": {"$": "t"}, "spin": {"$": "s"}}}}
+  {"animate": "t", "from": 0, "to": 2, "over": "line", "ease": "linear"}
+  {"animate": "s", "from": 0, "to": 3, "over": "line"}
+Say what differs. CT is X-rays: each reading is how much of a ray the body took, bone most, and a computer builds a slice from the readings at every angle; a scan takes seconds, and its dose is some hundreds of chest X-rays' for the abdomen. MRI uses no X-rays: in a field of 1.5 or 3 tesla the hydrogen in the body's water lines up, a radio pulse tips it, and as it goes back it sends a faint radio signal that the coil hears; tissues give it back at different rates (T1, T2), which is why MRI tells soft tissues apart so well. A scan takes 20 to 60 minutes, and is loud.
+Scale: the machines' sizes are judged. The protons are a few for billions, and only a few per million more line up with the field than against it; the signal is drawn slowed some ten million times. As they relax the protons fall out of step, which ends the signal (T2), faster than they come back along the field (T1): drawn, T1 is 2.5 times T2; in soft tissue it is ten times or more.
+Parts: "sc.ctScanner" with "sc.gantry", "sc.xrayTube", "sc.xrayBeam" and "sc.detectors"; "sc.detectorReadings"; "sc.ctPatient" with "sc.spine"; "sc.mriScanner" with "sc.magnet" (its "sc.liquidHelium" and "sc.magnetCoils"), "sc.gradientCoils", "sc.rfCoil" and "sc.magneticField"; "sc.mriPatient"; "sc.protons", "sc.radioPulse" (as "spin" goes from 1 to 2) and "sc.mriSignal". Anchors "tubeFocus", "detectorMiddle", "ctBody", "protonSpot", "magnetTop", "mriBody".
 
 INSULIN
 InsulinUptake draws how insulin lets sugar into a muscle or fat cell, its membrane cut through to Membrane's scale (figures/membranes), with Membrane's carrier and glucose. "uptake" goes through it, at rest on whole numbers: 0 no insulin, the carriers inside the cell in two vesicles, the glucose outside; 1 insulin on its receptor, and word of it sent in; 2 the vesicles opened into the membrane, their carriers in it; 3 glucose in through them and stored; 4 the insulin gone, the carriers still there; 5 the carriers taken back in.

@@ -888,6 +888,11 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
         "drop drops dropped dropping engage engages engaged engagement lightening",
     },
   ],
+  Scanner: [
+    { set: { turn: 0.3 }, words: "turn turns turning rotate rotates rotating" },
+    { set: { spin: 1.5 }, words: "pulse pulses" },
+    { set: { spin: 2.4 }, words: "signal relax relaxes relaxation" },
+  ],
   Sleep: [
     // The night's last REM, where its waves are picked out.
     { set: { hour: 7.6 }, words: "dream dreams dreaming dreamed" },
