@@ -1018,3 +1018,11 @@ Choosing between the starts in the first search alone, before it sees what is dr
 `hearCosts` lets a test hear the cost of each layout returned and of each start. In the corpus sample no layout returned cost more than a start.
 
 **Still weak.** `alone()`, where a hidden label stands, still places the label unstacked, as `soloCost` did; it draws nothing the check reads. The corpus has no nodes beside its figures, so giving way is untested there.
+
+## 2026-12-20, later: the search and the check name a part alike (#240)
+
+Of the 11 sampled layouts whose cost the search held differs from the warnings the check gives, four differ in the name of a part. The check named a mark by its node alone where the node draws under a single top key: every piece of a Cell is under "cell", of a Bivalve under "bivalve". So in the germ cell the centrosome that holds the centrioles was "f", and a leader leaving it by the short way crossed its second piece, also "f". The check holds no unkeyed name to be a body a leader leaves, so it warned that "centrioles" runs through "f". The search named the same piece "f.cell.centrosome", the body the leader leaves, and counted nothing. The bay scallop's "ears", the pearl oyster's "umbo" and the plant cell's "middleLamella" were warned of so too.
+
+The common wheat's differed in the keys down to the labeled part, which the name is measured against. Its "sheaths" are drawn at an anchor, and the search took the part's path, "plant.sheaths", for its chain of keys, where the check reads them off the first piece drawn of it, "plant", "tillers", "sheaths". So the search named a tiller's stem "f.plant.tillers", a body its leader leaves, and the check "f.plant.tillers.stem", crossed. Both now read the chain off that first piece (`chainTo`).
+
+The search was right. A warning is written for the model, and "f" names nothing it can aim at, while "f.cell.centrosome" does. Both now call one function, `pieceName` in parts.ts: by a piece's element keys, as far as they share the labeled part's and one more; inside a cutaway, by the cutaway's key and its own; elsewhere by its first key; and by the node only where nothing keys it. The keys come from one function too (`keysBelow`). Every leader warning in a Cell or a Bivalve now names its parts by path, "f.cell.vacuole" where it said "f".

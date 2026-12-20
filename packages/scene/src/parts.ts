@@ -64,14 +64,68 @@ export function isRingMark(m: Mark): boolean {
  * drawing, so it has none.
  */
 export function elementKeys(mark: Mark): string[] {
-  const segments = mark.key.split("/").slice(1);
+  return keysBelow(
+    mark.key.slice(mark.node.length + 1),
+    mark.glyph !== undefined || mark.halo === true,
+  );
+}
+
+/**
+ * The element keys of a key path below its node, "er/upper/path0": as
+ * `elementKeys`, where `letter` says its last key names a letter.
+ */
+export function keysBelow(path: string, letter: boolean): string[] {
+  const segments = path.split("/");
   if (segments[0] === RING_KEY) {
     return [];
   }
-  if (mark.glyph !== undefined || mark.halo === true) {
+  if (letter) {
     segments.pop();
   }
   return segments.filter((s) => !AUTO_KEY.test(s));
+}
+
+/**
+ * The keys a labeled part is drawn under, down to its own, from the
+ * element keys of a mark of it: the gill cover of a fish,
+ * ["fish", "swimmer", "head", "gillCover"], for "fish.gillCover"; none
+ * where the mark is none of it. A warning names the pieces around it
+ * by them (`pieceName`).
+ */
+export function chainTo(keys: readonly string[], name: string): string[] {
+  return keys.slice(0, keysEnd(keys, name) + 1);
+}
+
+/**
+ * A piece of a node's drawing as a leader's warning names it, by the
+ * element keys it is drawn under (`elementKeys`): as far as they share
+ * the keys down to the labeled part (`chain`, none for a piece of
+ * another node) and one more, so the femur beside a condyle in the
+ * version "ext" is "knee.ext.femur", not all of "ext", and the
+ * centrosome a centriole is drawn in is "cell.centrosome", not the whole
+ * cell; inside a cutaway (`cutaways`, by "node/key"), by the cutaway's
+ * key and its own, "t.inside.spine"; elsewhere by its first key,
+ * "er.upper"; and by the node where it is keyed by none. Callouts weigh
+ * a layout by these names and the check warns by them, so the two count
+ * the same parts, named as the author can aim at them.
+ */
+export function pieceName(
+  node: string,
+  keys: readonly string[],
+  chain: readonly string[],
+  cutaways: ReadonlySet<string>,
+): string {
+  if (keys.length === 0) {
+    return node;
+  }
+  let shared = 0;
+  while (shared < chain.length - 1 && keys[shared] === chain[shared]) {
+    shared++;
+  }
+  if (shared === 0 && cutaways.has(`${node}/${keys[0]}`)) {
+    shared = 1;
+  }
+  return `${node}.${keys.slice(0, shared + 1).join(".")}`;
 }
 
 /**
@@ -83,7 +137,11 @@ export function elementKeys(mark: Mark): string[] {
  * group keyed counter fits and the r10 of the group keyed log does not.
  */
 export function elementEnd(mark: Mark, name: string): number {
-  const keys = elementKeys(mark);
+  return keysEnd(elementKeys(mark), name);
+}
+
+/** Where in element keys the element a name names ends, as `elementEnd`. */
+export function keysEnd(keys: readonly string[], name: string): number {
   const whole = keys.indexOf(name);
   if (whole >= 0 || !name.includes(".")) {
     return whole;

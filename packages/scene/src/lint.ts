@@ -44,12 +44,13 @@ import {
 import type { Clip, Issue, Mark, NodeInfo, View } from "./mark.ts";
 import { inkBoxes, markBox, moveMark, shows } from "./mark.ts";
 import {
-  elementEnd,
+  chainTo,
   elementKeys,
   elementMarks,
   inElement,
   marksBox,
   marksWithin,
+  pieceName,
 } from "./parts.ts";
 import { pathBounds } from "./path.ts";
 import { longestRoute, routeLength } from "./spread.ts";
@@ -1242,27 +1243,13 @@ function lintLeaders(
     }
     return m;
   };
-  // The element keys each node draws its marks under, outermost first;
-  // a cutaway is a window onto its parts, so they are named by their
-  // own keys rather than all as the cutaway.
+  // A cutaway is a window onto its parts, so they are named by their
+  // own keys rather than all as the cutaway (`pieceName`).
   const cutaways = new Set(
     marks
       .filter((m) => m.opening !== undefined)
       .map((m) => `${m.node}/${elementKeys(m)[0] ?? ""}`),
   );
-  const keyOf = (m: Mark): string | undefined => {
-    const [first, second] = elementKeys(m);
-    return second !== undefined && cutaways.has(`${m.node}/${first}`)
-      ? second
-      : first;
-  };
-  const keys = new Map<string, Set<string>>();
-  for (const m of marks) {
-    const first = keyOf(m);
-    if (first !== undefined) {
-      keys.set(m.node, (keys.get(m.node) ?? new Set()).add(first));
-    }
-  }
   let index: Map<Mark, number> | undefined;
   const indexOf = (): ReadonlyMap<Mark, number> =>
     (index ??= new Map(marks.map((m, i) => [m, i])));
@@ -1308,23 +1295,14 @@ function lintLeaders(
     // The keys above the labeled part: a part beside it in the same
     // group, the intestine beside the gizzard, is named by its path to
     // its own key rather than by the group they share.
-    const chain =
-      own === undefined
-        ? []
-        : elementKeys(own).slice(0, elementEnd(own, element!) + 1);
-    const nameOf = (m: Mark): string => {
-      if (m.node === target && chain.length > 0) {
-        const ks = elementKeys(m);
-        let k = 0;
-        while (k < ks.length && ks[k] === chain[k]) {
-          k++;
-        }
-        if (k > 0 && ks[k] !== undefined) {
-          return `${m.node}.${ks.slice(0, k + 1).join(".")}`;
-        }
-      }
-      return partName(m, keyOf(m), keys);
-    };
+    const chain = own === undefined ? [] : chainTo(elementKeys(own), element!);
+    const nameOf = (m: Mark): string =>
+      pieceName(
+        m.node,
+        elementKeys(m),
+        m.node === target ? chain : [],
+        cutaways,
+      );
     const box = l.points.reduce<Box>(
       (b, [x, y]) => union(b, { x0: x, y0: y, x1: x, y1: y }),
       EMPTY_BOX,
@@ -1856,24 +1834,6 @@ export function strokeCovers(m: Mark): boolean {
     m.width > 0 &&
     m.stroke[3] * m.opacity >= COVER_ALPHA
   );
-}
-
-/**
- * A mark's part, for a message: the node, or for a node that draws
- * several keyed elements, the one the mark belongs to, "er.sheet0".
- */
-function partName(
-  m: Mark,
-  first: string | undefined,
-  keys: ReadonlyMap<string, Set<string>>,
-): string {
-  if (first === undefined || (keys.get(m.node)?.size ?? 0) < 2) {
-    return m.node;
-  }
-  // By its whole path, as every part is named, so a key inside a
-  // cutaway is named with the cutaway's.
-  const ks = elementKeys(m);
-  return `${m.node}.${ks.slice(0, ks.indexOf(first) + 1).join(".")}`;
 }
 
 /** The box around a run of points. */

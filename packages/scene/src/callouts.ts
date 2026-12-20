@@ -78,6 +78,7 @@ import {
 } from "./outline.ts";
 import type { Frame } from "./mark.ts";
 import { markBox } from "./mark.ts";
+import { chainTo, keysBelow, keysEnd, pieceName } from "./parts.ts";
 import * as P from "./path.ts";
 import { markLines } from "./region.ts";
 import { BOX_POINTS, splitPart } from "./scene.ts";
@@ -6275,36 +6276,47 @@ class Drawing {
     return out;
   }
 
+  /** Each labeled part's chain of keys, by its end; see `#chainOf`. */
+  readonly #chains = new WeakMap<End, readonly string[]>();
+
+  /**
+   * The keys a labeled part is drawn under, down to its own (`chainTo`),
+   * read from the first piece drawn of it, as the check reads them: an
+   * element keyed by its path, or drawn at an anchor (`End.under`).
+   */
+  #chainOf(end: End): readonly string[] {
+    let out = this.#chains.get(end);
+    if (out === undefined) {
+      const path = end.part ?? end.drawn?.part ?? end.under;
+      out = [];
+      for (const { node, mark } of path === undefined ? [] : this.pieces) {
+        const keys = keysBelow(mark.key, mark.text);
+        if (node === end.node && keysEnd(keys, path!) >= 0) {
+          out = chainTo(keys, path!);
+          break;
+        }
+      }
+      this.#chains.set(end, out);
+    }
+    return out;
+  }
+
   /** The cutaways drawn, by node and key, "t/inside". */
   #cutaways: Set<string> | undefined;
 
-  /**
-   * A mark's part as a message names it: by its keys as far as they
-   * share the labeled part's path and one more, so the femur beside a
-   * condyle in the version "ext" is "knee.ext.femur", not all of "ext";
-   * inside a cutaway, by the cutaway's key and its own, "t.inside.spine",
-   * as the check names it; elsewhere by its first key, "er.upper", or
-   * the node where it is keyed by none.
-   */
-  #nameOf(node: string, key: string, end: End): string {
-    const keys = key.split("/").filter((k) => !AUTO_KEY.test(k));
-    if (keys.length === 0) {
-      return node;
-    }
+  /** A mark's part as the check's message names it (`pieceName`). */
+  #nameOf(node: string, mark: InkMark, end: End): string {
     this.#cutaways ??= new Set(
       this.pieces
         .filter((p) => p.mark.opening === true)
-        .map((p) => `${p.node}/${p.mark.key.split("/")[0]}`),
+        .map((p) => `${p.node}/${keysBelow(p.mark.key, p.mark.text)[0] ?? ""}`),
     );
-    const chain = end.node === node ? chainOf(end) : [];
-    let shared = 0;
-    while (shared < chain.length - 1 && keys[shared] === chain[shared]) {
-      shared++;
-    }
-    if (shared === 0 && this.#cutaways.has(`${node}/${keys[0]}`)) {
-      shared = 1;
-    }
-    return `${node}.${keys.slice(0, shared + 1).join(".")}`;
+    return pieceName(
+      node,
+      keysBelow(mark.key, mark.text),
+      end.node === node ? this.#chainOf(end) : [],
+      this.#cutaways,
+    );
   }
 
   /** The marks whose areas go round each point leaders start from. */
@@ -6371,11 +6383,11 @@ class Drawing {
     const on =
       onto === undefined || this.#wholly(end)
         ? undefined
-        : this.#nameOf(onto.node, onto.mark.key, end);
-    const lies = (node: string, key: string) =>
+        : this.#nameOf(onto.node, onto.mark, end);
+    const lies = (node: string, mark: InkMark) =>
       on !== undefined &&
       node === onto!.node &&
-      this.#nameOf(node, key, end) === on;
+      this.#nameOf(node, mark, end) === on;
     if (on !== undefined) {
       out.set(onto!.part, [{ how: "on", name: on }]);
     }
@@ -6384,10 +6396,10 @@ class Drawing {
       around.has(h) && !h.text && !encloses(h, last[0], last[1]);
     const bodies = new Set(
       this.pieces.flatMap(({ node, mark: h }) => {
-        if (owns(end, node, h.key) || !leaves(h) || lies(node, h.key)) {
+        if (owns(end, node, h.key) || !leaves(h) || lies(node, h)) {
           return [];
         }
-        const name = this.#nameOf(node, h.key, end);
+        const name = this.#nameOf(node, h, end);
         // An unkeyed node's marks share its name, and are no one body.
         return name === node ? [] : [name];
       }),
@@ -6403,7 +6415,7 @@ class Drawing {
     for (const { node, mark, part, index } of this.pieces) {
       if (
         owns(end, node, mark.key) ||
-        lies(node, mark.key) ||
+        lies(node, mark) ||
         (mark.enlarged === true && node === end.node) ||
         mark.opening === true ||
         index < (cutInto.get(node) ?? -1) ||
@@ -6416,7 +6428,7 @@ class Drawing {
       }
       // A part found already is looked at again only for a piece of it
       // a message names apart.
-      const name = this.#nameOf(node, mark.key, end);
+      const name = this.#nameOf(node, mark, end);
       // One it runs along may yet have a piece it runs through.
       const found = out.get(part);
       const known = found?.findIndex((b) => b.name === name) ?? -1;
@@ -6543,28 +6555,6 @@ function hasKey(key: string, part: string): boolean {
     }
   }
   return true;
-}
-
-/**
- * The keys a labeled part is drawn under, down to its own: the gill
- * cover of a fish, "fish/swimmer/head/gillCover", for "fish.gillCover".
- * What it draws tells them; a part that draws nothing is its own path.
- */
-function chainOf(end: End): string[] {
-  const path = (end.part ?? end.drawn?.part ?? end.under)?.split(".") ?? [];
-  const mark = (end.ink ?? end.drawn?.ink)?.marks[0];
-  if (mark === undefined || path.length === 0) {
-    return path;
-  }
-  const keys = mark.key.split("/").filter((k) => !AUTO_KEY.test(k));
-  let at = -1;
-  for (const k of path) {
-    at = keys.indexOf(k, at + 1);
-    if (at < 0) {
-      return path;
-    }
-  }
-  return keys.slice(0, at + 1);
 }
 
 /** A mark's part, for counting what a leader meets: "er.upper", or "er". */

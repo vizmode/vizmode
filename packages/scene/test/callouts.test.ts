@@ -526,7 +526,7 @@ void suite("Callouts' leaders find a clear way out", () => {
     assert.equal(w.length, 1, w.join("\n"));
     assert.match(
       w[0]!,
-      /^the leader of its label "core" runs through "(north|south|west|east)", another part of the drawing, so it reads as pointing there too; no side of the figure, no place inside it beside its part and no spot near its part runs clear, so give the Callouts "numbered": true to badge the parts and list the labels beside the drawing, or point the label at a part of "organ" that lies in the open; or, where crossing it is meant, .* add "(north|south|west|east)" to the Callouts' "open"$/,
+      /^the leader of its label "core" runs through "(north|south|west|east)\.shape", another part of the drawing, so it reads as pointing there too; no side of the figure, no place inside it beside its part and no spot near its part runs clear, so give the Callouts "numbered": true to badge the parts and list the labels beside the drawing, or point the label at a part of "organ" that lies in the open; or, where crossing it is meant, .* add "(north|south|west|east)\.shape" to the Callouts' "open"$/,
     );
   });
 
