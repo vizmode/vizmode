@@ -1061,3 +1061,11 @@ The medicinal leech and the lugworm differed over parts the labels' dots hide, e
 - In the leech, the "anus" is smaller than its dot, so the dot hides it wherever the leader leaves. The search counted nothing for it, as no layout escapes it, and the check warned. Such parts, and parts nothing of which shows, are now counted in the cost (`Arranged.unseen`), so the cost is the check's count; a layout misleads only by the rest, so the search spends no work trying to escape them.
 
 An anchor is seen wherever its node is, as the check has it, even one whose name keys an element the node draws, the frightened beaver's neck, which its body hides. The search counts only parts, not anchors, as never seen. With these, the cost equals the check's count, every warning included, in 9 of the 11 that disagreed. The blood clot and the skin's layers remain, each a leader through a scale bar's words.
+
+## 2026-12-20, later: a leader through a figure's own words costs as the check warns of it (#240)
+
+The blood clot's "lining" ran its leader through the scale bar's "10 µm", and the skin's layers through "0.02 mm". The check warns of any line through words, its lines-through-text check, once for each node whose words the labels' lines cross. The search counted a leader through another label's words, but not through words a figure draws.
+
+The check's test is now three functions both call (lint.ts): `wordBox`, the box a row of words is held to, shrunk a little so grazing its edge is no crossing; `inWords`, whether points along a line fall in it; and `throughLetters`, whether they enter the ink of two of its letters, as a line run along a title's foot does. The search reads the words of the nodes around from their letters (`Drawing.words`), row by row as the check does, samples each leader as the check samples a stroke (`STROKE_STEP`), and counts each node's words once. The blood clot's leader now goes round the scale bar, at 1 warning where it had 2; the skin's layers find no way round, and both count 13.
+
+**The search's cost equals the check's count** in all 11 sampled layouts that differed, every warning included. A test holds it so (callouts.test.ts).

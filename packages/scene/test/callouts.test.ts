@@ -3425,18 +3425,24 @@ void suite(
   "Callouts weigh a layout by what the check says of it (#240)",
   () => {
     const DIR = new URL("../rigs/species/", import.meta.url);
+    const FIGURES = new URL("../anatomy/figures/", import.meta.url);
 
     /**
-     * A species with every part it draws labeled, at
-     * story size as the corpus draws it (6 wide, or 7 tall), and what the
-     * search held its layout to cost.
+     * A species with every part it draws labeled, or an anatomy figure
+     * (`use` "Anatomy") with 16 of its parts spread evenly over the list,
+     * at story size as the corpus draws it (6 wide, or 7 tall), and what
+     * the search held its layout to cost.
      */
     const weighed = (
       name: string,
       use: string,
       props: Record<string, unknown> = {},
     ) => {
-      const text = fs.readFileSync(new URL(`${name}.json`, DIR), "utf8");
+      const anatomy = use === "Anatomy";
+      const text = fs.readFileSync(
+        new URL(`${name}.json`, anatomy ? FIGURES : DIR),
+        "utf8",
+      );
       const asset = JSON.parse(text) as Asset;
       const version = versionOf(text);
       setAssetLoader((n, v) =>
@@ -3445,12 +3451,15 @@ void suite(
       const assets = {
         [name]: { version, sources: asset.sources.map((s) => s.id) },
       };
-      const figure = (width: number): SceneNode => ({
-        id: "f",
-        use,
-        props: { asset: name, ...props },
-        place: [{ center: [0, 0.4] }, { width }],
-      });
+      const figure = (width: number): SceneNode =>
+        anatomy
+          ? { id: "f", use, props: { figure: name, size: width, at: [0, 0.4] } }
+          : {
+              id: "f",
+              use,
+              props: { asset: name, ...props },
+              place: [{ center: [0, 0.4] }, { width }],
+            };
       const b = evaluateScene(scene([figure(6)]), LIBRARY, shaper, {
         assets,
       }).nodes.get("f")!.box;
@@ -3477,7 +3486,14 @@ void suite(
       // As the corpus does, the parts not drawn in this pose left out,
       // each drawn under a scene of its own, as a scene drawn again under
       // its name keeps the layout found before.
-      const offered = asset.parts.filter((p) => p.offered !== false);
+      const all = asset.parts.filter((p) => p.offered !== false);
+      const offered =
+        anatomy && all.length > 16
+          ? Array.from(
+              { length: 16 },
+              (_, i) => all[Math.round((i * (all.length - 1)) / 15)]!,
+            )
+          : all;
       let parts = offered;
       for (let k = 0; k < offered.length; k++) {
         const missing = errors(draw(parts, `${name} parts ${k}`)).flatMap(
@@ -3524,6 +3540,35 @@ void suite(
         const counted = got.warned.filter((w) => !/cannot be seen/.test(w));
         assert.equal(counted.length, warned, `${name}: ${counted.join("\n")}`);
         assert.deepEqual(got.costs, [got.warned.length], name);
+      }
+    });
+
+    void test("the search's cost is the check's count where they once differed", () => {
+      // Each of these differed in the sample of the corpus: in how a part
+      // is named (the germ cell, the bay scallop, the pearl oyster, the
+      // plant cell, the common wheat), whether a shape holds a leader's
+      // start (the shoulder, the striped skunk), what the labels' dots
+      // hide (the lugworm, the medicinal leech), or a leader through a
+      // scale bar's words (the blood clot, the skin's layers).
+      for (const [name, use, props] of [
+        ["germ_cell", "Cell", {}],
+        ["bay_scallop", "Bivalve", {}],
+        ["pearl_oyster", "Bivalve", {}],
+        ["plant_cell", "Cell", {}],
+        ["common_wheat", "Plant", {}],
+        ["shoulder_muscles", "Anatomy", {}],
+        ["striped_skunk", "Quadruped", { mood: "afraid" }],
+        ["lugworm", "Annelid", {}],
+        ["medicinal_leech", "Annelid", {}],
+        ["blood_clot", "Clot", {}],
+        ["skin_layers", "Skin", {}],
+      ] as const) {
+        const got = weighed(name, use, props);
+        assert.deepEqual(
+          got.costs,
+          [got.warned.length],
+          `${name}: ${got.warned.join("\n")}`,
+        );
       }
     });
 

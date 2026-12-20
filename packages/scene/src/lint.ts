@@ -2905,8 +2905,6 @@ function lintCrossings(
   const boxes = runs.flatMap((run, r) =>
     run.rows.map((box) => {
       const { node, glyphs, halo } = run;
-      const iy = (box.y1 - box.y0) * 0.18;
-      const ix = Math.min((box.x1 - box.x0) * 0.04, iy);
       return {
         node,
         halo,
@@ -2915,12 +2913,7 @@ function lintCrossings(
         // Where the text comes in the draw order.
         first: glyphs[0]!,
         row: box,
-        box: {
-          x0: box.x0 + ix,
-          y0: box.y0 + iy,
-          x1: box.x1 - ix,
-          y1: box.y1 - iy,
-        },
+        box: wordBox(box),
       };
     }),
   );
@@ -3051,39 +3044,21 @@ function lintCrossings(
         Math.min(box.y1, Math.max(box.y0, y)),
       );
     const backdrop = backdrops.has(m.node);
-    // The margin each line's box forgives is a share of its height, and
-    // a line run along a title's foot through the bottoms of all its
-    // letters, as a Connector routed "above" was, stays inside it. So
-    // a line also crosses text where it enters the ink of two of its
-    // letters: touching one is an arrow meeting the label it points at,
-    // and running on through a second is a line through the words.
+    const shows = (x: number, y: number, box: Box): boolean =>
+      !opaque.hides(i, x, y) && reaches(x, y, box);
     const struck = new Map<number, boolean>();
     const strikes = (r: number): boolean => {
       let hit = struck.get(r);
       if (hit === undefined) {
-        hit = false;
         const run = runs[r]!;
-        if (intersects(grown(b, pad), run.box)) {
-          let letters = 0;
-          for (const g of run.glyphs) {
-            const ink = grown(bounds[g]!, pad - TOUCH);
-            if (
-              pts.some(
-                ([x, y]) =>
-                  x > ink.x0 &&
-                  x < ink.x1 &&
-                  y > ink.y0 &&
-                  y < ink.y1 &&
-                  !opaque.hides(i, x, y) &&
-                  reaches(x, y, bounds[g]!),
-              ) &&
-              ++letters >= 2
-            ) {
-              hit = true;
-              break;
-            }
-          }
-        }
+        hit =
+          intersects(grown(b, pad), run.box) &&
+          throughLetters(
+            pts,
+            pad,
+            run.glyphs.map((g) => bounds[g]!),
+            shows,
+          );
         struck.set(r, hit);
       }
       return hit;
@@ -3124,15 +3099,7 @@ function lintCrossings(
       ) {
         continue;
       }
-      const inBox = pts.some(
-        ([x, y]) =>
-          x > box.x0 - pad &&
-          x < box.x1 + pad &&
-          y > box.y0 - pad &&
-          y < box.y1 + pad &&
-          !opaque.hides(i, x, y) &&
-          reaches(x, y, box),
-      );
+      const inBox = inWords(pts, pad, box, shows);
       if (inBox || (!dot && strikes(run))) {
         // How far the words must go to clear the line, as measured: from
         // the box it entered, or, where it only ran through two letters
@@ -3706,6 +3673,79 @@ function lintWrappedBoxes(
 }
 
 /**
+ * The box a row of words is held to, a line crossing it: shrunk a
+ * little, so grazing its edge is not a crossing, by a share of the
+ * row's height, at both ends too, since a share of a long row's width
+ * would excuse its first letters.
+ */
+export function wordBox(row: Box): Box {
+  const iy = (row.y1 - row.y0) * 0.18;
+  const ix = Math.min((row.x1 - row.x0) * 0.04, iy);
+  return { x0: row.x0 + ix, y0: row.y0 + iy, x1: row.x1 - ix, y1: row.y1 - iy };
+}
+
+/**
+ * Whether a line, by points along it and half its width (`pad`), runs
+ * into a row of words held to `box` (`wordBox`), where it shows (`shows`).
+ */
+export function inWords(
+  pts: readonly (readonly [number, number])[],
+  pad: number,
+  box: Box,
+  shows: (x: number, y: number, box: Box) => boolean = () => true,
+): boolean {
+  return pts.some(
+    ([x, y]) =>
+      x > box.x0 - pad &&
+      x < box.x1 + pad &&
+      y > box.y0 - pad &&
+      y < box.y1 + pad &&
+      shows(x, y, box),
+  );
+}
+
+/**
+ * Whether a line runs into the ink of two of a run of words' letters,
+ * by their boxes. The margin each row's box forgives is a share of its
+ * height, and a line run along a title's foot through the bottoms of
+ * all its letters, as a Connector routed "above" was, stays inside it.
+ * So a line also crosses text where it enters the ink of two of its
+ * letters: touching one is an arrow meeting the label it points at, and
+ * running on through a second is a line through the words.
+ */
+export function throughLetters(
+  pts: readonly (readonly [number, number])[],
+  pad: number,
+  letters: readonly Box[],
+  shows: (x: number, y: number, box: Box) => boolean = () => true,
+): boolean {
+  let met = 0;
+  for (const letter of letters) {
+    const ink = grown(letter, pad - TOUCH);
+    if (
+      pts.some(
+        ([x, y]) =>
+          x > ink.x0 &&
+          x < ink.x1 &&
+          y > ink.y0 &&
+          y < ink.y1 &&
+          shows(x, y, letter),
+      ) &&
+      ++met >= 2
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * How far apart the check samples a stroke along its path, so no label
+ * is small enough to fall between two samples.
+ */
+export const STROKE_STEP = 0.08;
+
+/**
  * Points along a stroke in scene space. `trim` takes that much off both
  * ends of each open subpath: a butt cap ends its paint square across
  * the path's end, so a point there padded by half the stroke's width
@@ -3717,13 +3757,12 @@ function strokeSamples(m: Mark, trim = 0): [number, number][] {
     const p = sub.pts;
     const own: [number, number][] = [];
     for (let i = 2; i + 5 < p.length; i += 6) {
-      // Space samples about 0.08 units apart along the control polygon,
-      // so no label is small enough to fall between two of them.
+      // Space samples STROKE_STEP apart along the control polygon.
       const polygon =
         Math.hypot(p[i]! - p[i - 2]!, p[i + 1]! - p[i - 1]!) +
         Math.hypot(p[i + 2]! - p[i]!, p[i + 3]! - p[i + 1]!) +
         Math.hypot(p[i + 4]! - p[i + 2]!, p[i + 5]! - p[i + 3]!);
-      const n = Math.min(400, Math.max(2, Math.ceil(polygon / 0.08)));
+      const n = Math.min(400, Math.max(2, Math.ceil(polygon / STROKE_STEP)));
       for (let k = 0; k <= n; k++) {
         const t = k / n;
         const u = 1 - t;

@@ -49,7 +49,17 @@ import {
 import type { CameraView, Ink, InkMark, RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element, PathElement, TextElement } from "./element.ts";
-import { CAPTION_ROOM, EDGE_ROOM, STACKED, isOpen, liningOf } from "./lint.ts";
+import {
+  CAPTION_ROOM,
+  EDGE_ROOM,
+  STACKED,
+  STROKE_STEP,
+  inWords,
+  isOpen,
+  liningOf,
+  throughLetters,
+  wordBox,
+} from "./lint.ts";
 import { RenderError } from "./flatten.ts";
 import type { Box, Vec } from "./geometry.ts";
 import { EMPTY_BOX, IDENTITY, intersects, isEmpty, union } from "./geometry.ts";
@@ -2048,6 +2058,44 @@ function* arrange(
         near++;
       }
     }
+  }
+  // Leaders through words the nodes around draw, as a scale bar's
+  // "10 µm": the words of each node once, as the check warns, by its
+  // own test (lint.ts, `inWords` and `throughLetters`).
+  const { words } = drawing;
+  if (words.length > 0) {
+    const pad = p.width / 2;
+    const read = new Set<string>();
+    for (let i = 0; i < items.length; i++) {
+      let through = false;
+      for (const path of paths[i]!) {
+        if (path.length < 2) {
+          continue;
+        }
+        const pts = alongStroke(path);
+        const box = grownBy(
+          pts.reduce<Box>(
+            (b, [x, y]) => union(b, { x0: x, y0: y, x1: x, y1: y }),
+            EMPTY_BOX,
+          ),
+          pad,
+        );
+        for (const w of words) {
+          if (
+            intersects(box, w.box) &&
+            (w.rows.some((row) => inWords(pts, pad, row)) ||
+              throughLetters(pts, pad, w.letters))
+          ) {
+            through = true;
+            read.add(w.node);
+          }
+        }
+      }
+      if (through) {
+        costs[i]!++;
+      }
+    }
+    cost += read.size;
   }
   // Two leaders to scattered parts that end together read as one: the
   // eye cannot tell which part each label names. A layout that keeps
@@ -5313,6 +5361,36 @@ function shownSegments(m: InkMark): [Vec, Vec][] {
 const SHOWN = new WeakMap<InkMark, [Vec, Vec][]>();
 
 /** One mark of a node the labels might meet, and the part it belongs to. */
+/** A run of words a node draws, as the check reads it; see `Drawing.words`. */
+interface Words {
+  readonly node: string;
+  /** Each row of it, held to its `wordBox`. */
+  readonly rows: readonly Box[];
+  /** Each letter's box. */
+  readonly letters: readonly Box[];
+  readonly box: Box;
+}
+
+/**
+ * Points along a leader as the check samples its stroke: each stretch
+ * cut into pieces no longer than STROKE_STEP.
+ */
+function alongStroke(path: readonly Vec[]): Vec[] {
+  const out: Vec[] = [];
+  for (let k = 1; k < path.length; k++) {
+    const [ax, ay] = path[k - 1]!;
+    const [bx, by] = path[k]!;
+    const n = Math.max(
+      2,
+      Math.ceil(Math.hypot(bx - ax, by - ay) / STROKE_STEP),
+    );
+    for (let j = 0; j <= n; j++) {
+      out.push([ax + ((bx - ax) * j) / n, ay + ((by - ay) * j) / n]);
+    }
+  }
+  return out;
+}
+
 interface Piece {
   readonly node: string;
   readonly mark: InkMark;
@@ -6229,6 +6307,57 @@ class Drawing {
     return (this.#ctx.inkOf(node)?.marks ?? []).filter(
       (m) => !this.#leftOut(m),
     );
+  }
+
+  #words: readonly Words[] | undefined;
+
+  /**
+   * The words the nodes around draw, as the check reads them (lint.ts,
+   * `textRuns`): each text element's letters, and its rows, each held to
+   * its `wordBox`, a row ending where a letter stands on another line.
+   */
+  get words(): readonly Words[] {
+    if (this.#words === undefined) {
+      const byText = new Map<string, { node: string; letters: InkMark[] }>();
+      for (const { node, mark } of this.pieces) {
+        if (!mark.text) {
+          continue;
+        }
+        const key = `${node}/${mark.key.slice(0, mark.key.lastIndexOf("/"))}`;
+        const run = byText.get(key);
+        if (run === undefined) {
+          byText.set(key, { node, letters: [mark] });
+        } else {
+          run.letters.push(mark);
+        }
+      }
+      this.#words = [...byText.values()].map(({ node, letters }) => {
+        const rows: Box[] = [];
+        let row = EMPTY_BOX;
+        let line: Box | undefined;
+        for (const m of letters) {
+          const middle = (m.box.y0 + m.box.y1) / 2;
+          const moved =
+            m.line !== undefined && line !== undefined
+              ? m.line.y0 !== line.y0 || m.line.y1 !== line.y1
+              : middle < row.y0 || middle > row.y1;
+          if (!isEmpty(row) && moved) {
+            rows.push(row);
+            row = EMPTY_BOX;
+          }
+          row = union(row, m.box);
+          line = m.line;
+        }
+        rows.push(row);
+        return {
+          node,
+          rows: rows.map(wordBox),
+          letters: letters.map((m) => m.box),
+          box: rows.reduce(union, EMPTY_BOX),
+        };
+      });
+    }
+    return this.#words;
   }
 
   get pieces(): readonly Piece[] {
