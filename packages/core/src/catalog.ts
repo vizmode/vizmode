@@ -1384,7 +1384,8 @@ const CONDITION = WEIGHTS.name;
 
 /**
  * The words of a query's conditions, the parts each is in, and the names
- * it met them by.
+ * it met them by; and whether the entry draws one, by a state named for
+ * it, as a component's asthma is.
  */
 function conditionsMet(
   e: CatalogEntry,
@@ -1393,6 +1394,7 @@ function conditionsMet(
   readonly words: ReadonlySet<string>;
   readonly parts: readonly number[];
   readonly names: ReadonlySet<string>;
+  readonly drawn: boolean;
 } {
   // Two words together are also one, as "why noses bleed" asks of a
   // nosebleed.
@@ -1432,7 +1434,25 @@ function conditionsMet(
       }
     }
   }
-  return { words, parts, names };
+  // A state named for a condition draws it: all of what it draws is that
+  // condition's, whatever parts it has and however much of it each is.
+  const acts = new Set(
+    (e.motions ?? []).flatMap(([, w]) => wordsOf(w)).flatMap(stems),
+  );
+  let drawn = false;
+  for (const alts of CONDITION_NAMES) {
+    for (const n of alts) {
+      const ws = wordsOf(n)
+        .filter((w) => !STOP.has(w))
+        .flatMap(stems);
+      if (ws.length > 0 && ws.every((w) => asked.has(w) && acts.has(w))) {
+        drawn = true;
+        names.add(n);
+        ws.flatMap((w) => asked.get(w) ?? []).forEach((w) => words.add(w));
+      }
+    }
+  }
+  return { words, parts, names, drawn };
 }
 
 /**
@@ -2266,7 +2286,7 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
     // is (below): the germ is all of what its host suffers from.
     score += SUBJECT * 2;
   }
-  if (conditions.parts.length > 0) {
+  if (conditions.parts.length > 0 || conditions.drawn) {
     // What is asked about is the condition, whatever else is said of it:
     // the alveolus, for "what emphysema does to the lungs", over the
     // lungs. And the more of its site a figure draws, the better: the
@@ -2274,16 +2294,20 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
     // named for the condition is drawn to show it, and all of it is the
     // condition's, whatever share of the drawing its site is: the herniated
     // disk's, before the healthy disk's whole.
-    const own = namedForCondition(e, conditions.names);
+    const own = conditions.drawn || namedForCondition(e, conditions.names);
     const share = own
       ? 1
       : namedForAnother(e, conditions.parts)
         ? 0
         : partsShare(e, conditions.parts);
+    // A state that draws it draws all of its site, however few parts the
+    // drawing names.
     const many = conditions.parts.length;
     score +=
       SUBJECT * (1 + share) +
-      (SITE * Math.min(1, 2 * share) * many) / (many + HALF_SITE) +
+      (conditions.drawn
+        ? SITE
+        : (SITE * Math.min(1, 2 * share) * many) / (many + HALF_SITE)) +
       ABOUT * (own ? 1 : aboutShare(e, conditions.parts)) +
       NAMED * nameShare(e, q);
   } else {

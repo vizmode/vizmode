@@ -2537,6 +2537,33 @@ void suite("the catalog", () => {
     assert.equal(heart[0]!.name, "heart_chambers");
   });
 
+  void test("a component whose state draws a condition is all of its site, as a figure named for it is", () => {
+    const all = [...figures(), ...figures(SPECIES)];
+    // Each figure of a site against itself drawn as a component would be,
+    // its parts with no share, and a state named for a condition at them.
+    for (const name of ["lungs", "knee_joint", "spine"]) {
+      const site = all.find((e) => e.name === name)!;
+      const conditions = [
+        ...new Set(site.parts.flatMap((p) => p.conditions ?? [])),
+      ].slice(0, 4);
+      assert.ok(conditions.length > 0, name);
+      const drawn = (condition?: string): CatalogEntry => ({
+        ...site,
+        use: "species",
+        parts: site.parts.map(({ share: _, ...p }) => p),
+        ...(condition === undefined
+          ? {}
+          : { motions: [["state", condition.toLowerCase()] as const] }),
+      });
+      for (const condition of conditions) {
+        const q = parseQuery(`what ${condition} does to me`);
+        const figure = scoreOf(site, q);
+        assert.ok(scoreOf(drawn(condition), q) >= figure, condition);
+        assert.ok(scoreOf(drawn(), q) < figure, condition);
+      }
+    }
+  });
+
   void test("puts a still figure before one that moves something not asked about", async () => {
     const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
     const asked = await both.search("what is a cataract", { limit: 2 });
