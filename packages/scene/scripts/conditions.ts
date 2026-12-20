@@ -102,6 +102,8 @@ const AGE = "https://medlineplus.gov/ency/article/001045.htm";
 const WAX = "https://medlineplus.gov/ency/article/000979.htm";
 /** "Ear tube insertion", also "Myringotomy; Tympanostomy". */
 const EAR_TUBE = "https://medlineplus.gov/ency/article/003015.htm";
+/** "DVT (deep vein thrombosis) is a blood clot in a vein, usually in the leg." */
+const DVT = "https://www.nhs.uk/conditions/deep-vein-thrombosis-dvt/";
 
 export const CONDITIONS: readonly Condition[] = [
   // The heart and vessels.
@@ -128,12 +130,15 @@ export const CONDITIONS: readonly Condition[] = [
   c("DOID:1657", ["ventricular septal defect"], "Interventricular septum"),
   c("DOID:3627", ["aortic aneurysm"], "Aorta"),
   c("DOID:7693", ["abdominal aortic aneurysm"], "Abdominal aorta"),
-  t(
-    "NCIT:C49343",
-    ["deep vein thrombosis", "DVT"],
-    "Femoral vein",
-    "Popliteal vein",
-    "Posterior tibial vein",
+  also(
+    { "blood clot in the leg": DVT },
+    t(
+      "NCIT:C49343",
+      ["deep vein thrombosis", "DVT"],
+      "Femoral vein",
+      "Popliteal vein",
+      "Posterior tibial vein",
+    ),
   ),
   t(
     "DOID:799",
@@ -550,6 +555,15 @@ export const CONDITIONS: readonly Condition[] = [
     "Patella",
   ),
   c("NCIT:C51687", ["appendectomy"], "Appendix"),
+  // "The collection of blood from a vein": "most of the time ... from a
+  // vein located on the inside of the elbow" (MedlinePlus, "Venipuncture").
+  t(
+    "NCIT:C28221",
+    ["blood draw", "venipuncture", "phlebotomy"],
+    "Median cubital vein",
+    "Cephalic vein",
+    "Basilic vein",
+  ),
   c("NCIT:C46088", ["C-section", "cesarean section"], "Uterus"),
 
   // The rest of what MedlinePlus's health topics or encyclopedia name, under
