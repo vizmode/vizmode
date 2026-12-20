@@ -115,8 +115,8 @@ void suite("what people ask of the anatomy figures", () => {
       "not drawn": 4,
     });
     assert.deepEqual(await table(HELD_OUT), {
-      found: 28,
-      "other first": 15,
+      found: 27,
+      "other first": 16,
       "no part": 1,
       "not drawn": 4,
     });
@@ -146,6 +146,10 @@ void suite("what people ask of the anatomy figures", () => {
     // An everyday name of one, which no ontology has.
     assert.equal(await first("whiplash"), "cervical_spine");
     assert.equal(await first("what a slipped disk is"), "disk_inside");
+    // A figure named for the condition is all of it, whatever else it
+    // draws: the herniated disk with its vertebra and roots, before the
+    // disk alone, for the name it is drawn for.
+    assert.equal(await first("what a herniated disc is"), "herniated_disk");
     // What is commonly done is filed as what goes wrong is.
     assert.equal(await first("what a tracheostomy is"), "larynx");
     assert.equal(await first("where a chest tube goes"), "lungs_inside");

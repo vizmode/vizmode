@@ -2694,3 +2694,7 @@ The capsule is FMA's "Articular capsule of knee joint", so the conditions there 
 - **The quadriceps tendon lies over the pouch**: where the pouch stands farther forward than the tendon runs, the tendon is pushed forward over it, its middle 6 mm in front of the pouch (judged: half its thickness, the capsule's wall and a little room).
 
 The capsule's label now ends on the capsule, and the fluid has its own. Both figures keep their one frame.
+
+## 2026-12-19: what a part's name says of it in brackets (#240)
+
+A part's name with a bracket that has an article or a pronoun in it, "Diaphragm (the breathing muscle)", "Flexor digitorum superficialis (bends the fingers)", "Right transition zone (which grows with age)", says in the bracket what the part is or does. Search filed the bracket as the part's name, so the gullet's figure was, whole, the part asked for in "how does breathing work with the diaphragm", and came first. The bracket is now filed with what is said of the part, as a clause after "which" is; a bracket with no article, "(gullet)", is another name and stays one (`nameAndClause`, notebooks/assets.md, "The search, by rule"). The open anatomy questions are as they were, 254 of 299 found; the held out fall from 28 to 27 of 48, by one question that isn't read. The species' held out rise from 32 to 33 and the blind questions' from 15 to 16.

@@ -429,14 +429,29 @@ export function entryOf(
   };
 }
 
+/** The words a sentence has and a name doesn't. */
+const SAYS = /\b(?:a|an|the|it|its|that|their|they|which|where)\b/i;
+
 /**
  * A part's name, and the clause after it that says what the part does or
  * what happens there: "Kupffer cells", "which eat old blood cells and
- * germs". What only the clause says is no name of the part.
+ * germs". What only the clause says is no name of the part. So is what
+ * it says of the part in brackets, with an article or a pronoun as a
+ * sentence has (SAYS): the flexor's "(bends the fingers)", the
+ * diaphragm's "(the breathing muscle)". What is in brackets without one
+ * is another name: "(gullet)", "(nucleus pulposus)".
  */
 function nameAndClause(name: string): readonly [string, string] {
   const at = name.search(/, (which|where) /);
-  return at < 0 ? [name, ""] : [name.slice(0, at), name.slice(at + 2)];
+  const [own, clause] =
+    at < 0 ? [name, ""] : [name.slice(0, at), name.slice(at + 2)];
+  const said = [...own.matchAll(/\(([^()]*)\)/g)].filter(([, g]) =>
+    SAYS.test(g!),
+  );
+  return [
+    said.reduce((n, [all]) => n.replace(all, " "), own).trim(),
+    [...said.map(([, g]) => g!), clause].filter((c) => c !== "").join(" · "),
+  ];
 }
 
 /**
@@ -925,6 +940,12 @@ export interface Query {
    * tears" does: each is a name, and a figure without it is of something else.
    */
   readonly capitals?: readonly string[];
+  /**
+   * The proper names it writes with a capital past its first word, as
+   * "Down syndrome" and "the loop of Henle" do, each with the word said
+   * after it, if any, which the name says which one of: [name, word].
+   */
+  readonly proper?: readonly (readonly [string, string | undefined])[];
 }
 
 /**
@@ -1106,12 +1127,14 @@ export function parseQuery(text: string): Query {
     words.push([w, ...singulars(w), ...ies, ...(ALSO[w] ?? [])]);
     many ||= plural(w);
   }
+  const proper = properNames(spoken);
   const capitals = /[a-z]/.test(text)
     ? (text.match(/\b[A-Z]{2,}\b/g) ?? []).map((w) => w.toLowerCase())
     : [];
   return {
     words,
     ...(capitals.length === 0 ? {} : { capitals }),
+    ...(proper.length === 0 ? {} : { proper }),
     ...(side === undefined ? {} : { side }),
     ...(view === undefined ? {} : { view }),
     ...(places.length === 0 ? {} : { places }),
@@ -1124,6 +1147,56 @@ export function parseQuery(text: string): Query {
     asName: all.join("_"),
     said: all.filter((w) => !STOP.has(w) && !INSIDE_HINTS.has(w)),
   };
+}
+
+/**
+ * The words a text writes as names, with a capital, lower case: past its
+ * first word, a word of two letters or more that begins with one ("Down",
+ * "Henle"; never "I"), and anywhere, one with a capital past its first
+ * letter ("HPA", "IgM"). `first` says whether its first word counts
+ * as a later one would, as in a name. Each comes with the word after it,
+ * past an "s" of the possessive.
+ */
+function namesWritten(
+  text: string,
+  first: boolean,
+): [string, string | undefined][] {
+  const raw = text
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => w !== "");
+  const out: [string, string | undefined][] = [];
+  for (const [i, w] of raw.entries()) {
+    const capital =
+      /^\p{Lu}./u.test(w) && (/^.+\p{Lu}/u.test(w) || i > 0 || first);
+    if (capital) {
+      const next = raw.slice(i + 1).find((x) => x.toLowerCase() !== "s");
+      out.push([w.toLowerCase(), next?.toLowerCase()]);
+    }
+  }
+  return out;
+}
+
+/** A query's proper names, each with the word after it (Query.proper). */
+function properNames(text: string): [string, string | undefined][] {
+  return namesWritten(text, false).filter(([w]) => !STOP.has(w));
+}
+
+/**
+ * Whether an entry writes a word as a name: with a capital in what it is
+ * called, or past the first word of its title or a part's name, which
+ * begin with one as a sentence does.
+ */
+function writesAsName(e: CatalogEntry, word: string): boolean {
+  const has = (text: string, first: boolean) =>
+    text.toLowerCase().includes(word) &&
+    namesWritten(text, first).some(([w]) => w === word);
+  return (
+    e.terms.some((t) => has(t, true)) ||
+    has(e.title, false) ||
+    e.parts.some((p) => has(p.name, false))
+  );
 }
 
 /** A term as FTS5 reads it: quoted, so nothing in it is an operator. */
@@ -1260,11 +1333,18 @@ const NAMED_IN: ReadonlySet<string> = new Set(["name", "title", "terms"]);
  */
 const CONDITION = WEIGHTS.name;
 
-/** The words of a query's conditions, and the parts each is in. */
+/**
+ * The words of a query's conditions, the parts each is in, and the names
+ * it met them by.
+ */
 function conditionsMet(
   e: CatalogEntry,
   q: Query,
-): { readonly words: ReadonlySet<string>; readonly parts: readonly number[] } {
+): {
+  readonly words: ReadonlySet<string>;
+  readonly parts: readonly number[];
+  readonly names: ReadonlySet<string>;
+} {
   // Two words together are also one, as "why noses bleed" asks of a
   // nosebleed.
   const asked = new Map(q.said.flatMap(stems).map((w) => [w, [w]]));
@@ -1285,23 +1365,41 @@ function conditionsMet(
   }
   const words = new Set<string>();
   const parts: number[] = [];
+  const names = new Set<string>();
   for (const [i, p] of e.parts.entries()) {
     const met = (p.conditions ?? [])
-      .map((n) =>
+      .map((n): [string, string[]] => [
+        n,
         wordsOf(n)
           .filter((w) => !STOP.has(w))
           .flatMap(stems),
-      )
-      .filter((ws) => ws.every((w) => asked.has(w)));
+      ])
+      .filter(([, ws]) => ws.every((w) => asked.has(w)));
     if (met.length > 0) {
       parts.push(i);
-      met
-        .flat()
-        .flatMap((w) => asked.get(w) ?? [])
-        .forEach((w) => words.add(w));
+      for (const [n, ws] of met) {
+        names.add(n);
+        ws.flatMap((w) => asked.get(w) ?? []).forEach((w) => words.add(w));
+      }
     }
   }
-  return { words, parts };
+  return { words, parts, names };
+}
+
+/**
+ * Whether a figure is named for a condition the query met, by any of its
+ * names: herniated_disk is "herniated disk", and so "slipped disk" too.
+ */
+function namedForCondition(
+  e: CatalogEntry,
+  names: ReadonlySet<string>,
+): boolean {
+  const own = wordsOf(e.name.replace(/_/g, " ")).join(" ");
+  return CONDITION_NAMES.some(
+    (alts) =>
+      alts.some((n) => names.has(n)) &&
+      alts.some((n) => wordsOf(n).join(" ") === own),
+  );
 }
 
 /**
@@ -1891,6 +1989,39 @@ function isCalled(e: CatalogEntry, q: Query): boolean {
   return e.terms.some((t) => wordsOf(t).join("_") === q.asName);
 }
 
+/**
+ * The proper names of a query an entry doesn't write as names, and the
+ * words said after them (Query.proper), but for the words of conditions
+ * it meets.
+ */
+function otherNames(
+  e: CatalogEntry,
+  q: Query,
+  words: Record<keyof typeof WEIGHTS, string[]>,
+  conditions: ReadonlySet<string>,
+): {
+  readonly names: ReadonlySet<string>;
+  readonly which: ReadonlySet<string>;
+} {
+  const names = new Set<string>();
+  const which = new Set<string>();
+  if (q.proper === undefined) {
+    return { names, which };
+  }
+  const all = new Set(Object.values(words).flat());
+  const of = (w: string) => stems(w).some((x) => conditions.has(x));
+  for (const [name, next] of q.proper) {
+    if (of(name) || (all.has(name) && writesAsName(e, name))) {
+      continue;
+    }
+    names.add(name);
+    if (next !== undefined && !of(next)) {
+      which.add(next);
+    }
+  }
+  return { names, which };
+}
+
 /** How well an entry answers a query: 0 for not at all. */
 export function scoreOf(e: CatalogEntry, q: Query): number {
   const cols = columns(e);
@@ -1899,14 +2030,28 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
   ) as Record<keyof typeof WEIGHTS, string[]>;
   let matched = 0;
   let found = 0;
+  const conditions = conditionsMet(e, q);
+  // A proper name is met only by the same name, never by a word spelled
+  // as it is: "Down syndrome" is no down. The word after it is of that
+  // name, and no other thing it names: the "HPA axis" is no atlas and
+  // axis. A condition's name is the condition's, as it always is.
+  const others = otherNames(e, q, words, conditions.words);
+  const heard =
+    others.names.size + others.which.size === 0
+      ? q
+      : {
+          ...q,
+          words: q.words.filter(
+            (g) => !others.which.has(g[0]!) && !others.names.has(g[0]!),
+          ),
+        };
   // The systems asked for by name that it is no figure of. An animal is
   // filed under none, and one the query names has them all: "how whales
   // breathe".
-  const animal = e.kind === "species" && speciesShare(e, q) > 0;
+  const animal = e.kind === "species" && speciesShare(e, heard) > 0;
   let missed = 0;
   const systems = (e.systems ?? []).flatMap(wordsOf);
   const byName = namesPart(e, q);
-  const conditions = conditionsMet(e, q);
   // One that has a place in the body, asked for by the whole of its own
   // name, is what is asked about, wherever it is: a region it isn't in is
   // then what it acts on, as in "which spinal cord segment controls the
@@ -1933,6 +2078,10 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
     words.name.includes(e.kind) &&
     !q.words.some((g) => g.some((alt) => meets(e.kind, alt)));
   for (const group of q.words) {
+    if (others.names.has(group[0]!)) {
+      continue;
+    }
+    const which = others.which.has(group[0]!);
     let best = 0;
     let wholly = false;
     if (stems(group[0]!).some((w) => conditions.words.has(w))) {
@@ -2014,7 +2163,7 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
             altWords.every((a) =>
               words[col].some((w) => meet(w, a) && whole(w, a)),
             ) &&
-            !(whose && NAMED_IN.has(col)) &&
+            !((whose || which) && NAMED_IN.has(col)) &&
             !(col === "parts" && altWords.every((a) => onlyQualifies(e, q, a)));
           best = Math.max(best, met ? weight : weight * PREFIX_SHARE);
           wholly ||= met;
@@ -2072,22 +2221,29 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
     // What is asked about is the condition, whatever else is said of it:
     // the alveolus, for "what emphysema does to the lungs", over the
     // lungs. And the more of its site a figure draws, the better: the
-    // whole spine, for scoliosis, over two of its vertebrae.
-    const share = namedForAnother(e, conditions.parts)
-      ? 0
-      : partsShare(e, conditions.parts);
+    // whole spine, for scoliosis, over two of its vertebrae. A figure
+    // named for the condition is drawn to show it, and all of it is the
+    // condition's, whatever share of the drawing its site is: the herniated
+    // disk's, before the healthy disk's whole.
+    const own = namedForCondition(e, conditions.names);
+    const share = own
+      ? 1
+      : namedForAnother(e, conditions.parts)
+        ? 0
+        : partsShare(e, conditions.parts);
     const many = conditions.parts.length;
     score +=
       SUBJECT * (1 + share) +
       (SITE * Math.min(1, 2 * share) * many) / (many + HALF_SITE) +
-      ABOUT * aboutShare(e, conditions.parts) +
+      ABOUT * (own ? 1 : aboutShare(e, conditions.parts)) +
       NAMED * nameShare(e, q);
   } else {
     // One of the kind asked for is wholly that: a cell, for "cells", as
     // much as a tissue's figure, whose parts are all cells.
     const ofKind = q.words.some((g) => g.some((alt) => whole(e.kind, alt)));
     score +=
-      SUBJECT * (ofKind ? 1 : namedShare(e, q, namedParts(e, q.words, true)));
+      SUBJECT *
+      (ofKind ? 1 : namedShare(e, heard, namedParts(e, heard.words, true)));
     if (q.many === true) {
       score += manyOf(e, q);
     }

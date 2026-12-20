@@ -2318,6 +2318,47 @@ void suite("the catalog", () => {
     }
   });
 
+  void test("reads what a part's name says of it in brackets as said of it, not as its name", async () => {
+    const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
+    const first = async (query: string) =>
+      (await both.search(query, { limit: 1 }))[0]?.name;
+    // The gullet's figure has "Diaphragm (the breathing muscle)", and
+    // "breathing" and "diaphragm" are not the whole name of a part of
+    // it: the figure that breathes, with the diaphragm under the lungs,
+    // comes first.
+    assert.equal(
+      await first("how does breathing work with the diaphragm"),
+      "chest_inside",
+    );
+    // What is in brackets with no article is another name of the part.
+    assert.equal(await first("gullet"), "esophagus");
+  });
+
+  void test("meets a proper name only by that name, and the word after it as said of it", async () => {
+    const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
+    const found = async (query: string) =>
+      (await both.search(query, { limit: 5 })).map((c) => c.name);
+    // The down feather is called "down", a common word, and Down
+    // syndrome is named for a person.
+    assert.ok(
+      !(await found("How does nondisjunction cause Down syndrome?")).includes(
+        "down_feather",
+      ),
+    );
+    assert.equal((await found("What is down made of?"))[0], "down_feather");
+    // The axis of "HPA axis" is HPA's, and no vertebra's name.
+    assert.notEqual(
+      (await found("How does the HPA axis respond to stress?"))[0],
+      "atlas_axis_side",
+    );
+    // A name written so in the figure is met.
+    assert.equal((await found("the circle of Willis"))[0], "brain_arteries");
+    assert.equal(
+      (await found("what a torn Achilles tendon is"))[0],
+      "achilles_tendon",
+    );
+  });
+
   void test("asks for feeding by how a thing eats, never by what it eats", async () => {
     assert.deepEqual(parseQuery("how do fungi eat").words, [
       ["fungi"],
