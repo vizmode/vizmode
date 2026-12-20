@@ -6591,13 +6591,13 @@ _Judged:_ the oviduct's course through the body, coiled where the magnum is long
 | child (30) | 11 / 25 | 2 / 6 | 2 / 5 | 8 / 18 | 7 / 16 |
 | school (30) | 14 / 40 | 3 / 8 | 2 / 5 | 0 / 0 | 11 / 26 |
 | student (30) | 6 / 14 | 1 / 3 | 0 / 0 | 3 / 8 | 20 / 42 |
-| patient (30) | 5 / 14 | 1 / 3 | 0 / 0 | 1 / 3 | 23 / 64 |
+| patient (30) | 6 / 17 | 0 / 0 | 0 / 0 | 1 / 3 | 23 / 64 |
 | outdoors (30) | 6 / 14 | 0 / 0 | 2 / 5 | 13 / 28 | 9 / 25 |
 | curious (30) | 5 / 15 | 2 / 6 | 1 / 2 | 5 / 13 | 17 / 38 |
-| all 180 | 47 / 122 | 9 / 26 | 7 / 17 | 30 / 70 | 87 / 211 |
+| all 180 | 48 / 125 | 8 / 23 | 7 / 17 | 30 / 70 | 87 / 211 |
 | held out, 60 | 15 / 36 | 5 / 13 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first about a quarter of the time (26% open, 25% held out), and asked by weight about the same (27%, 24%). Against the 90% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 5 of 30) and on the pathways a student learns (6 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first about a quarter of the time (27% open, 25% held out), and asked by weight about the same (28%, 24%). Against the 90% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 6 of 30) and on the pathways a student learns (6 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. Three are found first; "How does cancer spread" finds `immunotherapy` before `cancer`. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6608,6 +6608,10 @@ So a question nobody wrote for it is answered first about a quarter of the time 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
 
 **Not found while drawn.** Sixteen, which are the search's to mend, not the drawings': "Where does my food go after I eat it" finds cellular respiration before the digestive system, "How does a cell make a protein from DNA" four viruses and no ribosome, "Why does my heart go thump thump" the heart and not a beating one, "What are germs and how do they make me sick" four microbes and no immune response, "What is a bird's feather made of" five birds and no feather, "How do cells talk to each other" five cells and no synapse or receptor, "Xylem vs phloem" no cut stem; and "found, not first": a scab (the clot before the healing), each phase of mitosis (budding yeast first), the kidney (the corpuscle before the nephron), the diaphragm (the gullet first), diabetes (the bile ducts first), a herniated disk (the healthy disk first), how cancer spreads (the treatment before the cancer) and bioluminescence (the anglerfish before the firefly's lantern). "Why do birds have different beaks" scores every bird alike, 26, and which of the 25 comes first is a tie. A tie goes to the shorter entry, and the flight feathers lengthened those of the birds that fly, so the dodo, the ostrich and three penguins come first and the finch is sixth, one past the five answers given. It was found, not first, before the feathers.
+
+**The search, by rule.** Each rule below holds for any query, and none names a question. What each moved is given both ways, in the four sets: the species' 782 and their 60 held out, the anatomy's 299 and 48, and these 180 and 60.
+
+- _A figure named for a condition is all of that condition._ "What is a herniated disc" found the healthy disk's cut (`disk_inside`) before `herniated_disk`, which is drawn to show it. A condition's score grows with how much of the drawing its site is, and the herniated disk draws its vertebra and five roots besides. A figure whose name is one of the names of a condition the query meets now counts as all of that condition's site (`namedForCondition`). "What is a herniated disc" is found first; nothing else moved, in any set, at any place in an answer. "What a slipped disk is" still finds `disk_inside`, by its name's "disk", 0.2 ahead.
 
 **What is not drawn, most wanted first.** By how many kinds of asker want it, then by how often, the sum of "common". Where the drawing exists and lacks a part or a motion, it is named with what it lacks (+), and the change is to that drawing; otherwise it is a drawing of its own. Of the held-out questions only the count is known.
 

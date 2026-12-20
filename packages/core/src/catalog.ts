@@ -1260,11 +1260,18 @@ const NAMED_IN: ReadonlySet<string> = new Set(["name", "title", "terms"]);
  */
 const CONDITION = WEIGHTS.name;
 
-/** The words of a query's conditions, and the parts each is in. */
+/**
+ * The words of a query's conditions, the parts each is in, and the names
+ * it met them by.
+ */
 function conditionsMet(
   e: CatalogEntry,
   q: Query,
-): { readonly words: ReadonlySet<string>; readonly parts: readonly number[] } {
+): {
+  readonly words: ReadonlySet<string>;
+  readonly parts: readonly number[];
+  readonly names: ReadonlySet<string>;
+} {
   // Two words together are also one, as "why noses bleed" asks of a
   // nosebleed.
   const asked = new Map(q.said.flatMap(stems).map((w) => [w, [w]]));
@@ -1285,23 +1292,41 @@ function conditionsMet(
   }
   const words = new Set<string>();
   const parts: number[] = [];
+  const names = new Set<string>();
   for (const [i, p] of e.parts.entries()) {
     const met = (p.conditions ?? [])
-      .map((n) =>
+      .map((n): [string, string[]] => [
+        n,
         wordsOf(n)
           .filter((w) => !STOP.has(w))
           .flatMap(stems),
-      )
-      .filter((ws) => ws.every((w) => asked.has(w)));
+      ])
+      .filter(([, ws]) => ws.every((w) => asked.has(w)));
     if (met.length > 0) {
       parts.push(i);
-      met
-        .flat()
-        .flatMap((w) => asked.get(w) ?? [])
-        .forEach((w) => words.add(w));
+      for (const [n, ws] of met) {
+        names.add(n);
+        ws.flatMap((w) => asked.get(w) ?? []).forEach((w) => words.add(w));
+      }
     }
   }
-  return { words, parts };
+  return { words, parts, names };
+}
+
+/**
+ * Whether a figure is named for a condition the query met, by any of its
+ * names: herniated_disk is "herniated disk", and so "slipped disk" too.
+ */
+function namedForCondition(
+  e: CatalogEntry,
+  names: ReadonlySet<string>,
+): boolean {
+  const own = wordsOf(e.name.replace(/_/g, " ")).join(" ");
+  return CONDITION_NAMES.some(
+    (alts) =>
+      alts.some((n) => names.has(n)) &&
+      alts.some((n) => wordsOf(n).join(" ") === own),
+  );
 }
 
 /**
@@ -2072,15 +2097,21 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
     // What is asked about is the condition, whatever else is said of it:
     // the alveolus, for "what emphysema does to the lungs", over the
     // lungs. And the more of its site a figure draws, the better: the
-    // whole spine, for scoliosis, over two of its vertebrae.
-    const share = namedForAnother(e, conditions.parts)
-      ? 0
-      : partsShare(e, conditions.parts);
+    // whole spine, for scoliosis, over two of its vertebrae. A figure
+    // named for the condition is drawn to show it, and all of it is the
+    // condition's, whatever share of the drawing its site is: the herniated
+    // disk's, before the healthy disk's whole.
+    const own = namedForCondition(e, conditions.names);
+    const share = own
+      ? 1
+      : namedForAnother(e, conditions.parts)
+        ? 0
+        : partsShare(e, conditions.parts);
     const many = conditions.parts.length;
     score +=
       SUBJECT * (1 + share) +
       (SITE * Math.min(1, 2 * share) * many) / (many + HALF_SITE) +
-      ABOUT * aboutShare(e, conditions.parts) +
+      ABOUT * (own ? 1 : aboutShare(e, conditions.parts)) +
       NAMED * nameShare(e, q);
   } else {
     // One of the kind asked for is wholly that: a cell, for "cells", as
