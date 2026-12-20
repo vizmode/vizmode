@@ -4527,6 +4527,14 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "a frog's hind toes: the fourth the longest, then the third, fifth, second and first, with two, two, three, four and three phalanges",
   },
+  fox_brief_squid: {
+    id: "fox_brief_squid",
+    title: "Invertebrate Anatomy OnLine: Lolliguncula brevis, brief squid",
+    by: "Fox R, Lander University (2001)",
+    url: "https://lanwebs.lander.edu/faculty/rsfox/invertebrates/lolliguncula.html",
+    license: "facts cited",
+    note: "a squid of the longfin's family opened from below: the gills beside the visceral mass with a branchial heart at each base, the systemic heart between them, the ink sac beside the rectum, the stomach on the right and the cecum on the left, the digestive gland from the head to the stomach, the testis at the back, the pen along the dorsal midline",
+  },
   psu_hen_reproduction: {
     id: "psu_hen_reproduction",
     title: "Hen Reproduction",

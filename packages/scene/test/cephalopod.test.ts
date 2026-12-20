@@ -46,10 +46,11 @@ const text = (name: string): string =>
 const OCTOPUSES = ["common_octopus", "california_two_spot_octopus"];
 const FINNED = ["longfin_inshore_squid", "common_cuttlefish"];
 const COLEOIDS = [...OCTOPUSES, ...FINNED];
+const SQUIDS = ["longfin_inshore_squid", "giant_squid"];
 const SPECIES = [...COLEOIDS, "chambered_nautilus"];
 
 const PINS: AssetTable = Object.fromEntries(
-  [...SPECIES, "orca"].map((n) => [
+  [...SPECIES, "giant_squid", "orca"].map((n) => [
     n,
     {
       version: versionOf(text(n)),
@@ -871,8 +872,8 @@ void suite("Cephalopod", () => {
       /prop "strike": .*an octopus has eight arms and no tentacles/,
     );
     assert.match(
-      e({ form: "squid", section: true }),
-      /prop "section": .*a squid's shell is inside its mantle/,
+      e({ form: "cuttlefish", section: true }),
+      /prop "section": .*a cuttlefish's insides are not drawn/,
     );
     assert.match(
       e({ form: "nautilus", section: true, view: "above" }),
@@ -910,7 +911,13 @@ void suite("Cephalopod", () => {
       const t = text(name);
       const s = JSON.parse(t) as Asset<SpeciesBody>;
       assert.equal(s.body.plan, "Cephalopod");
-      assert.deepEqual(s.views, ["lateral", "top"]);
+      // A squid can be cut open; the others can't.
+      assert.deepEqual(
+        s.views,
+        s.body.build.form === "squid"
+          ? ["lateral", "top", "section"]
+          : ["lateral", "top"],
+      );
       assert.equal(encodeAsset(s), t, name);
       assert.deepEqual(speciesProblems(s, STANDARD_COMPONENTS), [], name);
       const taxon = s.terms!.ncbitaxon![0]!.slice("NCBITaxon:".length);
@@ -981,5 +988,87 @@ void suite("Cephalopod", () => {
     ]) {
       assert.ok(!BUILD_PROPS.Cephalopod!.includes(k), k);
     }
+  });
+
+  void test("a squid cut open lies on its back, each organ where a dissection finds it", async () => {
+    for (const name of SQUIDS) {
+      const f = await drawn({ asset: name, section: true });
+      assert.deepEqual(errors(f), [], name);
+      const box = (part: string) => {
+        const bs = f.marks
+          .filter((m) => m.key.split("/").includes(part))
+          .map((m) => exactMarkBox(m));
+        assert.ok(bs.length > 0, `${name}.${part}`);
+        const x0 = Math.min(...bs.map((b) => b.x0));
+        const x1 = Math.max(...bs.map((b) => b.x1));
+        const y0 = Math.min(...bs.map((b) => b.y0));
+        const y1 = Math.max(...bs.map((b) => b.y1));
+        return { x0, x1, y0, y1, x: (x0 + x1) / 2, y: (y0 + y1) / 2 };
+      };
+      // It faces right on its back, so its left is the lower side.
+      const middle = box("pen").y;
+      const heart = box("systemicHeart");
+      for (const [right, left] of [
+        ["gill", "gill2"],
+        ["branchialHeart", "branchialHeart2"],
+        ["renalSac", "renalSac2"],
+        ["stomach", "cecum"],
+      ] as const) {
+        assert.ok(box(right).y > middle, `${name}.${right}`);
+        assert.ok(box(left).y < middle, `${name}.${left}`);
+      }
+      for (const side of ["", "2"]) {
+        // A heart at each gill's base, the third between them.
+        const own = box(`branchialHeart${side}`);
+        assert.ok(Math.abs(own.x - box(`gill${side}`).x0) < own.x1 - own.x0);
+        assert.ok(Math.abs(own.x - heart.x) < heart.x1 - heart.x0, name);
+      }
+      // Forward from the tip: testis, stomach, heart, gland, anus.
+      const order = ["testis", "stomach", "systemicHeart", "digestiveGland"];
+      order.reduce((a, b) => {
+        assert.ok(box(a).x < box(b).x, `${name}: ${a} behind ${b}`);
+        return b;
+      });
+      assert.ok(box("anus").x > box("inkSac").x, name);
+      // The ink sac lies beside the rectum.
+      assert.ok(box("inkSac").x0 < box("rectum").x1, name);
+    }
+    const squid = { asset: "longfin_inshore_squid" };
+    const e = async (props: Record<string, unknown>) =>
+      errors(await drawn({ ...squid, ...props }))[0]!;
+    assert.match(
+      await e({ section: true, view: "above" }),
+      /prop "view": .*from below/,
+    );
+    assert.match(
+      await e({ section: true, jet: 0.5 }),
+      /prop "jet": a squid cut open lies still/,
+    );
+    assert.match(
+      await e({ section: true, mood: "hunting" }),
+      /prop "mood": a squid cut open lies still/,
+    );
+    const named = evaluateScene(
+      {
+        name: "t",
+        nodes: [
+          { id: "n", use: "Cephalopod", props: squid },
+          {
+            id: "c",
+            use: "Callouts",
+            props: { labels: [{ to: "n.inkSac", text: "ink sac" }] },
+          },
+        ],
+        params: {},
+        camera: {},
+      },
+      STANDARD_COMPONENTS,
+      shaper,
+      { assets: PINS },
+    );
+    assert.match(
+      errors(named)[0]!,
+      /"n\.inkSac" is not drawn now: .*give "section": true/,
+    );
   });
 });

@@ -3611,15 +3611,15 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 106 | 728 |
+| found first, with every part and motion | 106 | 733 |
 | found, but not first | 31 | 41 |
-| drawn, but not found | 23 | 18 |
-| drawn, but without a part or a motion asked of it | 67 | 6 |
+| drawn, but not found | 23 | 14 |
+| drawn, but without a part or a motion asked of it | 67 | 5 |
 | not drawn | 571 | 5 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 728.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 733.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
@@ -6862,3 +6862,17 @@ The held-out sets are as they were: species 34, blind 17, anatomy 27. "What is C
 **Measured.** "How does a baby grow in mommy's tummy?" is found first: the baby in the womb, then the abdomen's figures. No other question in any set changes class: species 732 found first, held out 34; blind 59, from 58, held out 17; anatomy 284, held out 27.
 
 The question had been counted found, not first by the tests and lacking a motion by the measuring script beside them, whose copy of how a drawing is checked predated reading "week=20" as a number. The tests were right; the copy is current.
+
+## 2026-12-19: A squid cut open (#240)
+
+**Why.** "Squid dissection" found the longfin inshore squid and nothing inside it. Its three hearts and its ink sac are what the question is after, and both are out of sight in a whole squid.
+
+**What is sourced.** Richard Fox's "Invertebrate Anatomy OnLine" opens a brief squid, of the longfin's own family, Loliginidae, along its underside. The mantle cavity runs nearly to the end of the body. Two long, feathery gills lie beside the visceral mass near the cavity's middle, with a small oval branchial heart at the base of each and the one systemic heart on the midline between them. The renal sacs are beside the midline just ahead of it. The stomach is on the right, just behind the right branchial heart, and the much larger cecum opens from it and runs back on the left. The digestive gland is long and off-white, from the back of the head to the stomach. The rectum is a small tube on the midline, its anus at the front, with the ink sac beside it, shiny. The testis is a white oval at the back. The pen is a feather along the back, its broad vane behind. Two white cords draw the funnel in. Wikipedia's "Squid" agrees on the three hearts and on the ink sac emptying into the rectum near the anus.
+
+**What is drawn.** `cephalopod-cut.ts` places the organs by shares of the mantle's length and width; its shapes are the frog's (`organs.ts`). The squid lies on its back facing right, so its left side is the lower one. The mantle is spread to two and a half times its width whole, a little less than a round tube slit along one side lays flat at. It lies still and takes no `view`, and each refusal says so. An octopus and a cuttlefish are refused: no source for their insides was read.
+
+**Who has it.** Both squids. The giant squid is of another family, so the places of its organs are judged to be a squid's in general.
+
+_Judged:_ each organ's outline and size, the number of lamellae, the tissues' colors, the esophagus, brain and beak left out because they lie under the rest, and one sex, the male, drawn.
+
+**Measured.** "Squid dissection" now finds the longfin inshore squid first and the giant squid second, both cut open. Of 798 questions, 733 are found first, 41 found but not first, 14 drawn but not found, and 5 lack a part or a motion. Of the changes since the frog, this is the squid's; the rest are the search's, above.

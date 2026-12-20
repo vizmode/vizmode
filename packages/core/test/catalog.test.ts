@@ -938,6 +938,7 @@ void suite("the catalog", () => {
       "garden_snail",
       "hard_clam",
       "leopard_slug",
+      "pearl_oyster",
       "sea_lemon",
     ]);
     for (const query of ["mollusk", "mollusc", "molluscs"]) {

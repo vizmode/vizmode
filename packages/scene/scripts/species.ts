@@ -773,7 +773,8 @@ const VIEWS: Readonly<
   Chelonian: ["lateral", "top"],
   Anuran: ["lateral", "top", "section"],
   Primate: ["lateral", "front"],
-  Cephalopod: ["lateral", "top"],
+  Cephalopod: (build) =>
+    build.form === "squid" ? ["lateral", "top", "section"] : ["lateral", "top"],
   Crustacean: ["lateral", "top"],
   Cnidarian: ["lateral", "top"],
   Annelid: ["lateral", "top"],

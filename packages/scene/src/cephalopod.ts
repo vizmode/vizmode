@@ -26,6 +26,7 @@
 import { isDark, mirrored, painted, silhouette, toned } from "./anatomy.ts";
 import { ellipsoid, rounded, stepOf } from "./arthropod.ts";
 import { hull } from "./chelonian.ts";
+import { SPREAD, squidCut } from "./cephalopod-cut.ts";
 import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element } from "./draw.ts";
@@ -2356,7 +2357,12 @@ export function drawCephalopod(
   b: CephalopodBuild,
   rootKey = "cephalopod",
 ): Element[] {
-  const out = b.form === "nautilus" ? drawNautilus(b) : drawColeoid(b);
+  const out =
+    b.form === "nautilus"
+      ? drawNautilus(b)
+      : b.section
+        ? drawOpened(b)
+        : drawColeoid(b);
   const flip = b.facing === "left" ? -1 : 1;
   const q = b.turn?.squash ?? 1;
   return [
@@ -2416,6 +2422,82 @@ function drawnIn(b: CephalopodBuild): Set<string> {
     out.add("siphon");
   }
   return out;
+}
+
+/** The mantle's middle, opening and tip on the page, and its half width. */
+function mantleOf(
+  cam: Camera,
+  body: Body,
+): { readonly front: Vec; readonly back: Vec; readonly half: number } {
+  const { st, HEAD } = body;
+  return {
+    front: project(cam, st[HEAD]!.p),
+    back: project(cam, st[st.length - 1]!.p),
+    half: Math.max(...st.slice(HEAD).map((s) => s.rx)),
+  };
+}
+
+/**
+ * A squid on its back, its mantle opened (cephalopod-cut.ts). It is the
+ * same either side of its middle, so its outline from below is its
+ * outline from above.
+ */
+function drawOpened(b: CephalopodBuild): Element[] {
+  const { cam, pose, body, arms } = solve(b);
+  const tone = toner();
+  const sk = skinOf(b);
+  const skin = mix(sk.skin, sk.belly, 0.5);
+  const { front, back, half } = mantleOf(cam, body);
+  const at = (a: number, c: number): Vec => [
+    lerp(back[0], front[0], (a + 1) / 2),
+    lerp(back[1], front[1], (a + 1) / 2) + c * half,
+  ];
+  const eyes = ([-1, 1] as const)
+    .map((side) => drawEye(b, cam, body, side, skin, tone, 0))
+    .filter((e): e is Element => e !== null);
+  return [
+    ...arms.map((arm) =>
+      drawArm(
+        b,
+        cam,
+        arm,
+        tone(skin, 0),
+        sk,
+        arm.key === SUCKERS[b.form] ? "suckers" : "row",
+      ),
+    ),
+    ...([-1, 1] as const).map((side) =>
+      group({ key: side < 0 ? "fin" : "finFar" }, [
+        polygon(
+          finPts(b, body, pose, side).map((p) => project(cam, p)),
+          { key: "blade", ...painted(b.outline)(tone(sk.belly, 0)) },
+        ),
+      ]),
+    ),
+    group(
+      { key: "cut" },
+      squidCut({ at, size: 2 * half, skin: tone(skin, 0) }),
+    ),
+    group({ key: "head" }, [
+      path(bodyPath(cam, body.st.slice(0, body.HEAD + 2)), {
+        key: "shape",
+        ...painted(b.outline)(tone(skin, 0)),
+      }),
+    ]),
+    ...eyes,
+    // The funnel, under the head on its middle, its mouth forward.
+    polygon(
+      [
+        at(0.9, 0.6),
+        at(1.02, 0.5),
+        at(1.2, 0.2),
+        at(1.2, -0.2),
+        at(1.02, -0.5),
+        at(0.9, -0.6),
+      ],
+      { key: "siphon", ...painted(b.outline)(tone(toned(skin, 0.08), 0)) },
+    ),
+  ];
 }
 
 function drawColeoid(b: CephalopodBuild): Element[] {
@@ -2887,11 +2969,51 @@ function withdrawnOf(b: CephalopodBuild, nt: Nautilus): Record<string, string> {
   return out;
 }
 
+/** What only a squid's cut shows. */
+const INSIDE = [
+  "mantleCavity",
+  "gills",
+  "gill",
+  "gill2",
+  "branchialHeart",
+  "branchialHeart2",
+  "systemicHeart",
+  "inkSac",
+  "digestiveGland",
+  "stomach",
+  "cecum",
+  "rectum",
+  "anus",
+  "renalSac",
+  "renalSac2",
+  "testis",
+  "funnelRetractor",
+  "pen",
+];
+
 /**
  * The parts the animal does not draw now, each with when it shows:
  * those the view hides, and those a nautilus's hood closes over.
  */
 function absentOf(b: CephalopodBuild): Record<string, string> {
+  if (b.form === "squid") {
+    if (b.section) {
+      return {};
+    }
+    const inside = Object.fromEntries(
+      INSIDE.map((k) => [
+        k,
+        `it is inside the squid's mantle, so it is drawn only in the cut: give "section": true`,
+      ]),
+    );
+    return unseenIn(
+      viewedOf(b),
+      b.view,
+      VIEWS,
+      (view) => drawnIn({ ...b, view }),
+      inside,
+    );
+  }
   return unseenIn(
     viewedOf(b),
     b.view,
@@ -2972,6 +3094,12 @@ function extent(b: CephalopodBuild, out: Vec[]): void {
     round(eyeFrame(body, side).c, 0.66 * b.q.eye);
     if (body.shape.fins !== "none") {
       out.push(...finPts(b, body, pose, side).map((p) => project(cam, p)));
+    }
+  }
+  if (b.section) {
+    const { front, back, half } = mantleOf(cam, body);
+    for (const [x, y] of [front, back]) {
+      out.push([x, y - SPREAD * half], [x, y + SPREAD * half]);
     }
   }
   if (b.feeling.ink > 0.01) {
@@ -3200,11 +3328,27 @@ function refuse(p: Props): void {
       "strike",
     );
   }
-  if (p.section && form !== "nautilus") {
+  if (p.section && form !== "nautilus" && form !== "squid") {
     throw new RenderError(
-      `"section" cuts a nautilus's shell open to show its chambers, and ${form === "octopus" ? "an octopus has no shell" : `a ${form}'s shell is inside its mantle`}: give "form": "nautilus", or leave "section" out`,
+      `"section" cuts a nautilus's shell open to show its chambers, or a squid's mantle to show its organs, and ${form === "octopus" ? "an octopus's" : "a cuttlefish's"} insides are not drawn: give "form": "nautilus" or "squid", or leave "section" out`,
       "section",
     );
+  }
+  if (p.section && form === "squid") {
+    if (p.view === "above") {
+      throw new RenderError(
+        `a squid is opened from below, lying on its back, so the cut has one view: leave "view" out with "section"`,
+        "view",
+      );
+    }
+    const moved = (["jet", "swim", "strike"] as const).find((m) => p[m] !== 0);
+    if (moved !== undefined || p.mood !== "calm") {
+      const prop = moved ?? "mood";
+      throw new RenderError(
+        `a squid cut open lies still: leave "${prop}" out, or "section"`,
+        prop,
+      );
+    }
   }
   if (p.section && p.view === "above") {
     throw new RenderError(
@@ -3216,6 +3360,12 @@ function refuse(p: Props): void {
     throw new RenderError(
       `"cirri" counts a nautilus's small tentacles, and ${form === "octopus" ? "an octopus has eight arms" : `a ${form} has eight arms and two tentacles`}: leave "cirri" out, or give "form": "nautilus"`,
       "cirri",
+    );
+  }
+  if (p.chambers !== undefined && p.section && form === "squid") {
+    throw new RenderError(
+      `"chambers" counts a nautilus shell's chambers, and a squid has a pen in place of a shell: leave "chambers" out`,
+      "chambers",
     );
   }
   if (p.chambers !== undefined && !p.section) {
@@ -3288,7 +3438,8 @@ function buildOf(p: Props): CephalopodBuild {
     swim: p.swim,
     strike: p.strike,
     clouds: p.clouds,
-    view: p.view,
+    // A squid is opened from below, whose outline is the one from above.
+    view: p.section && p.form === "squid" ? "above" : p.view,
     facing: p.facing,
   };
 }
@@ -3323,7 +3474,7 @@ function buildIn(p: Props, ctx: RenderContext | undefined): CephalopodBuild {
 
 export const Cephalopod = component({
   describe:
-    'An octopus, squid, cuttlefish or nautilus. Built from its parts, from the side or straight above ("view": "above"): asset names a species, as scene_library {"assets": "…"} finds them; props beside it change its build. form: octopus (eight arms on the bottom, webbed at their roots), squid (a slender mantle, rhombic fins at its back, two long tentacles with clubs), cuttlefish (a broad flat mantle, a fin round its edge, tentacles) or nautilus (a coiled, chambered shell, about 90 small tentacles, a hood). Arms bend anywhere along their length and keep their length; rows counts their suckers across. section: true cuts a nautilus\'s shell open, chambers walled by septa and the siphuncle through them. pupil: bar, round, w or pinhole. markings: mottled (marks counts the patches); eyespots: true puts a ringed false eye under each eye. proportions, over the mantle\'s length (a nautilus\'s shell): arms (the longest), tentacles, fin (the share of the mantle the fins run), finWidth, eye (its diameter), web, girth, coil (how much the shell widens each quarter turn), marks. color, belly, dark, accent, pale, camo (the bottom it matches), sucker, iris, inkColor, eyespot, shell, stripes, hood. mood: calm, resting (arms curled and folded; a nautilus withdrawn), alert, camouflaged (chromatophores open, skin textured, body flat: animate the param camouflage 0 to 1 to watch the skin change), threatened (paled, ink let out as a cloud; a nautilus closed behind its hood), display (a startle display: an octopus pale with dark rings round its eyes, a cuttlefish with false eyes on its mantle) or hunting (arms spread to seize); or drive rise, curl, spread, raise, paling, camouflage, ink, display and flat (0 to 1), each winning over the mood. Counts, each at rest on whole numbers, animated from 0 to 3 for three: jet (the mantle fills and squeezes, water jets from the siphon, the body goes mantle first, arms trailing), crawl (an octopus walking on its arms), swim (fin beats), strike (the tentacles shooting out, stretched, and back), clouds (dark bands passing down an octopus\'s or cuttlefish\'s skin). Anchors: eye, head, mantle, apex, siphon, beak (hidden at the center of the arms), arm, tentacle, fin, shell, umbilicus, hood, tentacles; a nautilus drawn in names none of what its hood hides. Keyed parts: head, mantle, eye, eyeFar, siphon, arm1-arm4 and arm1Far-arm4Far (I dorsal to IV ventral), suckers, web, tentacle, tentacleFar, club, clubFar, fin, finFar, belly, pattern, papillae, eyespot, display, ink, jet, shell, stripes, umbilicus, whorls, wall, septa, siphuncle, bodyChamber, hood, tentacles.',
+    'An octopus, squid, cuttlefish or nautilus. Built from its parts, from the side or straight above ("view": "above"): asset names a species, as scene_library {"assets": "…"} finds them; props beside it change its build. form: octopus (eight arms on the bottom, webbed at their roots), squid (a slender mantle, rhombic fins at its back, two long tentacles with clubs), cuttlefish (a broad flat mantle, a fin round its edge, tentacles) or nautilus (a coiled, chambered shell, about 90 small tentacles, a hood). Arms bend anywhere along their length and keep their length; rows counts their suckers across. section: true cuts a nautilus\'s shell open, chambers walled by septa and the siphuncle through them; or lays a squid on its back and opens its mantle from below, still and with no view to give: two gills with a heart at the base of each and a third between them, the ink sac beside the rectum, digestive gland, stomach, cecum, renal sacs, testis and pen. pupil: bar, round, w or pinhole. markings: mottled (marks counts the patches); eyespots: true puts a ringed false eye under each eye. proportions, over the mantle\'s length (a nautilus\'s shell): arms (the longest), tentacles, fin (the share of the mantle the fins run), finWidth, eye (its diameter), web, girth, coil (how much the shell widens each quarter turn), marks. color, belly, dark, accent, pale, camo (the bottom it matches), sucker, iris, inkColor, eyespot, shell, stripes, hood. mood: calm, resting (arms curled and folded; a nautilus withdrawn), alert, camouflaged (chromatophores open, skin textured, body flat: animate the param camouflage 0 to 1 to watch the skin change), threatened (paled, ink let out as a cloud; a nautilus closed behind its hood), display (a startle display: an octopus pale with dark rings round its eyes, a cuttlefish with false eyes on its mantle) or hunting (arms spread to seize); or drive rise, curl, spread, raise, paling, camouflage, ink, display and flat (0 to 1), each winning over the mood. Counts, each at rest on whole numbers, animated from 0 to 3 for three: jet (the mantle fills and squeezes, water jets from the siphon, the body goes mantle first, arms trailing), crawl (an octopus walking on its arms), swim (fin beats), strike (the tentacles shooting out, stretched, and back), clouds (dark bands passing down an octopus\'s or cuttlefish\'s skin). Anchors: eye, head, mantle, apex, siphon, beak (hidden at the center of the arms), arm, tentacle, fin, shell, umbilicus, hood, tentacles; a nautilus drawn in names none of what its hood hides. Keyed parts: head, mantle, eye, eyeFar, siphon, arm1-arm4 and arm1Far-arm4Far (I dorsal to IV ventral), suckers, web, tentacle, tentacleFar, club, clubFar, fin, finFar, belly, pattern, papillae, eyespot, display, ink, jet, shell, stripes, umbilicus, whorls, wall, septa, siphuncle, bodyChamber, hood, tentacles; and in a squid\'s cut, where each pair\'s right one has the plain name and its left a 2: mantleCavity, gills (gill, gill2), branchialHeart, systemicHeart, inkSac, digestiveGland, stomach, cecum, rectum, anus, renalSac, testis, funnelRetractor, pen.',
   props,
   presets: "asset",
   fixes: { outline: "outline" },
