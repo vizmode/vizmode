@@ -51,6 +51,9 @@ const FEATHERED = [
   "hand",
 ];
 
+/** The parts drawn only at a nest. */
+const NESTED = ["nest", "chick", "gape", "food"];
+
 /** The parts drawn only as a bird lays. */
 const LAYING = [
   "ovary",
@@ -707,6 +710,84 @@ void suite("Avian's penguins and waders", () => {
       const e = errors(draw(props));
       assert.equal(e.length, 1, e.join(" "));
       assert.match(e[0]!, /prop "lay": /);
+      assert.match(e[0]!, why);
+    }
+  });
+
+  void test("feed hands a worm down into each nestling's mouth in turn, which then shuts", async () => {
+    const at = async (feed: number): Promise<Frame> =>
+      drawn({ asset: "american_robin", nest: true, feed });
+    const worms = (f: Frame): number =>
+      f.marks.filter((m) => m.key.includes("/food/")).length;
+    const high = (f: Frame, part: string): number => {
+      const b = boxOf(f, part);
+      return b.y1 - b.y0;
+    };
+    const GAPES = ["gape", "gape2", "gape3"];
+    const begging = await at(0);
+    assert.deepEqual(errors(begging), []);
+    assert.equal(worms(begging), 3);
+    const open = GAPES.map((g) => high(begging, g));
+    for (const fed of [1, 2, 3]) {
+      const f = await at(fed);
+      assert.equal(worms(f), 3 - fed);
+      for (const [i, g] of GAPES.entries()) {
+        // The fed shut their beaks; the rest gape as they did.
+        const now = high(f, g);
+        assert.ok(
+          i < fed ? now < 0.5 * open[i]! : Math.abs(now - open[i]!) < 1e-9,
+          `${g} after ${fed}`,
+        );
+      }
+      // As the worm goes in, the mouth it goes into holds the beak's tip.
+      const giving = await at(fed - 0.5);
+      const tip = giving.nodes.get("n")!.anchors.beak!;
+      assert.ok(within(giving, GAPES[fed - 1]!, tip, 0.08), `${fed}`);
+    }
+    // Brightest inside: the parent answers to the open mouth, so it
+    // outshines its own rims and the skin round it, and goes with it shut.
+    const bright = (f: Frame, part: string): number => {
+      const [r, g, b] = f.marks.find(
+        (m) => m.key.includes("/chick/") && m.key.endsWith(`/${part}`),
+      )!.fill!;
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const inside = bright(begging, "inside");
+    for (const part of ["lining", "beakUpper", "beakLower", "skull"]) {
+      assert.ok(inside > bright(begging, part) + 0.04, part);
+    }
+    const shut = (await at(1)).marks.map((m) => m.key);
+    assert.ok(!shut.some((k) => k.endsWith("/chick/chickHead/gape/inside")));
+    // Nothing of it but at the nest, and the box the same throughout.
+    const plain = keys(await drawn({ asset: "american_robin" }));
+    for (const k of NESTED) {
+      assert.ok(!plain.has(k), k);
+    }
+    const box = begging.nodes.get("n")!.box;
+    for (const feed of [0.3, 0.5, 1.5, 3]) {
+      assert.deepEqual((await at(feed)).nodes.get("n")!.box, box);
+    }
+  });
+
+  void test("nest is refused a bird with no nestlings, and one whose chicks feed themselves", () => {
+    for (const [props, prop, why] of [
+      [{ asset: "bald_eagle", nest: true }, "nest", /nestlings are not drawn/],
+      [{ asset: "chicken", nest: true }, "nest", /find their own food/],
+      [{ asset: "american_robin", feed: 1 }, "feed", /"nest": true/],
+      [
+        { asset: "american_robin", nest: true, pose: "fly" },
+        "pose",
+        /stands beside it/,
+      ],
+      [
+        { asset: "american_robin", nest: true, face: "front" },
+        "face",
+        /in profile/,
+      ],
+    ] as [Record<string, unknown>, string, RegExp][]) {
+      const e = errors(draw(props));
+      assert.equal(e.length, 1, e.join(" "));
+      assert.ok(e[0]!.includes(`prop "${prop}": `), e[0]);
       assert.match(e[0]!, why);
     }
   });

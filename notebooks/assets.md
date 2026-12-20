@@ -3611,15 +3611,15 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 106 | 727 |
-| found, but not first | 31 | 41 |
-| drawn, but not found | 23 | 16 |
-| drawn, but without a part or a motion asked of it | 67 | 9 |
+| found first, with every part and motion | 106 | 728 |
+| found, but not first | 31 | 39 |
+| drawn, but not found | 23 | 18 |
+| drawn, but without a part or a motion asked of it | 67 | 8 |
 | not drawn | 571 | 5 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 727.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 728.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
@@ -6625,3 +6625,17 @@ _Judged, with no source read:_
 **Search, and the questions' form.** Eleven of the sixteen were found first at once. "Allergy pill", "allergy pills", "allergy medicine", "side effects" and "drug effects" were added to the terms after the answers were read, and three more came first: the dose's effect, side effects elsewhere, and taking more medicine. Two are found, not first: adrenaline making the heart beat faster finds the heart, and allergy pills for a runny nose find Allergy, both fair answers.
 
 **Measured.** Fourteen of the sixteen are found first; the terms were added after the answers were read, so three of them flatter it. No older answer moved from first. Of 798 species questions, 727 are found first. The anatomy's counts and the blind set are as they were.
+
+## 2026-12-19: How a nestling is fed (#240)
+
+**Why.** "How do baby birds eat", asked by a child, found the American robin, which had no chick and nothing to feed it.
+
+**What is sourced.** The National Zoo: both parents take turns feeding worms and small insects to the young, in a cup of dead grasses and twigs; three to five eggs. Stanford's bird pages: a foundation of protruding twigs and grass with a cup of mud in it, and young that are altricial, hatched helpless. Wikipedia's "American robin": the chicks are naked, their eyes shut for the first few days, and are fed mainly on earthworms. Its "Begging in animals": nestlings stretch their necks and gape, showing brightly colored mouths, and canaries gave more food to a nestling whose mouth was made redder.
+
+**What is drawn.** `nest` stands the bird at its nest with three young begging. `feed`, 0 to 3, counts the young fed. The parent leans in and lets a worm go into the mouth stretched up to it; that mouth shuts and its head sinks to the rim, and the others beg on. The mouth is drawn brightest inside, over duller rims and skin, since that is what the parent answers to, and a test holds it so. It brings a worm for each at the start, so none appears from nowhere and each whole count is a true state to stop at: so many fed, so many begging.
+
+**Who has it.** A build says it with `nestlings`, the colors of their skin and gape, and only the robin's does. A bird with a downy chick is refused and told why: its chicks find their own food. Any other is told its nestlings are not drawn.
+
+_Judged:_ the gape's yellow, which the sources give the European robin, not this one; three worms in the beak at once; the order the young are fed in; the skin's color; and the nest's size against the bird.
+
+**Measured.** "How do baby birds eat" finds the robin first. Of 798 questions, 728 are found first and 8 lack a part or a motion. Two questions that had a bird they ask for lower in the list, "how birds fly" and "flight feathers of a wing", no longer list one: the robin was it, and the words for its nest make it a little less about flying.

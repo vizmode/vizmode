@@ -4283,6 +4283,22 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "the hold and the thrust of a walking bird's head, one a step, and which birds bob",
   },
+  nzp_american_robin: {
+    id: "nzp_american_robin",
+    title: "American robin",
+    by: "Smithsonian's National Zoo and Conservation Biology Institute",
+    url: "https://nationalzoo.si.edu/animals/american-robin",
+    license: "facts cited",
+    note: "the nest's grasses and twigs, the clutch, and both parents feeding worms and small insects to the young",
+  },
+  stanford_american_robin: {
+    id: "stanford_american_robin",
+    title: "American Robin",
+    by: "Stanford University, Birds of Stanford",
+    url: "https://web.stanford.edu/group/stanfordbirds/text/species/American_Robin.html",
+    license: "facts cited",
+    note: "the nest's twigs and grass round a cup of mud lined with fine grass; young that hatch altricial",
+  },
   psu_hen_reproduction: {
     id: "psu_hen_reproduction",
     title: "Hen Reproduction",

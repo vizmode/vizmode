@@ -259,8 +259,9 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     // An ostrich's loose plumes and lashes.
     "loose",
     "lashes",
-    // Its egg and its downy chick.
+    // Its egg and its downy chick, or its naked young in the nest.
     "young",
+    "nestlings",
   ],
   Fish: [
     "young",
@@ -1329,6 +1330,9 @@ export const PLAN_PARTS: Readonly<
     ["shell", "eggshell"],
     ["shellEnd", "blunt end of the shell"],
     ["chick", "chick"],
+    ["nest", "nest"],
+    ["gape", "nestling's gape"],
+    ["food", "food brought to its young"],
   ],
   Fish: [
     ["head", "head"],
@@ -4270,6 +4274,7 @@ export const PLAN_SHOWS: Readonly<
     { stage: "chick" },
     { feathers: true, pose: "fly", bones: true },
     { lay: 0.5 },
+    { nest: true },
   ],
   Cetacean: [
     { mood: "feeding" },

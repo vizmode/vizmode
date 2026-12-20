@@ -97,6 +97,10 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     { set: { peck: 0.3 }, words: "peck pecking drumming" },
     { set: { lay: 0.5 }, words: "lay laying" },
     {
+      set: { feed: 0.5, nest: true },
+      words: `${FEED} begging nestling nestlings baby babies`,
+    },
+    {
       set: { bob: true, stride: 0.3 },
       when: { bob: true },
       words: "bob bobbing",

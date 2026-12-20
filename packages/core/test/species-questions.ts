@@ -4147,7 +4147,7 @@ export const QUESTIONS: readonly Question[] = [
     "how do baby birds eat",
     "american_robin",
     "chick",
-    "feed",
+    "nest=true feed",
   ),
   q("school", "birds", "how do eagles see so well", "bald_eagle", "eye"),
   q(

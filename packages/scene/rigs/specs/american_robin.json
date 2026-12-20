@@ -17,14 +17,24 @@
       "legs": "#7a5a44",
       "primaries": "#3f3935"
     },
-    "span": 1.41
+    "span": 1.41,
+    "nestlings": {
+      "skin": "#d9977f",
+      "gape": "#ffab1a"
+    }
   },
   "terms": {
     "common": ["American robin", "robin"],
     "scientific": ["Turdus migratorius"],
     "ncbitaxon": ["NCBITaxon:9188"]
   },
-  "sources": ["adw", "wikipedia", "feather_atlas"],
+  "sources": [
+    "adw",
+    "wikipedia",
+    "feather_atlas",
+    "nzp_american_robin",
+    "stanford_american_robin"
+  ],
   "cites": [
     {
       "source": "adw",
@@ -45,6 +55,26 @@
       "source": "feather_atlas",
       "url": "https://www.fws.gov/lab/featheratlas/id-position.html",
       "facts": "most groups of birds have ten primaries, usually pointed; the number of secondaries varies, and they are rounded or square at the end. Judged: ten secondaries, where the joints lie and how long each feather is"
+    },
+    {
+      "source": "nzp_american_robin",
+      "url": "https://nationalzoo.si.edu/animals/american-robin",
+      "facts": "cup-shaped nests of dead grasses and twigs; three to five eggs; both parents take turns feeding worms and small insects to the babies, which leave the nest after nine to 16 days"
+    },
+    {
+      "source": "stanford_american_robin",
+      "url": "https://web.stanford.edu/group/stanfordbirds/text/species/American_Robin.html",
+      "facts": "an unkempt foundation of protruding twigs and grass, and a cup of mud lined with fine grass; the young are altricial"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/American_robin",
+      "facts": "the chicks hatch naked with their eyes closed for the first few days, and are fed mainly on earthworms and other soft-bodied animals"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Begging_in_animals",
+      "facts": "begging nestlings stretch their necks and bodies and gape, showing brightly colored mouths; a European robin's are yellow. Judged: this robin's gape is drawn yellow too, as no source gives its own; three young of three to five"
     }
   ],
   "checked": [
