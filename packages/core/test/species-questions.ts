@@ -415,7 +415,8 @@ export const QUESTIONS: readonly Question[] = [
     "school",
     "birds",
     "how birds fly",
-    "peregrine_falcon bald_eagle american_robin mallard",
+    // Any bird that flies flaps as these do.
+    "american_crow american_flamingo american_robin american_white_pelican bald_eagle barn_owl chicken great_blue_heron great_spotted_woodpecker indian_peafowl mallard medium_ground_finch mute_swan peregrine_falcon rock_pigeon ruby_throated_hummingbird scarlet_macaw toco_toucan white_stork wild_turkey",
     "wing primaries tail",
     "pose=fly flap",
   ),
@@ -775,7 +776,8 @@ export const QUESTIONS: readonly Question[] = [
     "biology",
     "amphibians",
     "frog dissection",
-    "american_bullfrog",
+    // Each of the five is cut open alike.
+    "*frogs",
     "heart liver stomach lungs",
     "section",
   ),
@@ -1039,7 +1041,8 @@ export const QUESTIONS: readonly Question[] = [
     "child",
     "insects",
     "how a grasshopper jumps",
-    "desert_locust",
+    // The field grasshopper's legs and jump are drawn as the locust's.
+    "desert_locust common_field_grasshopper",
     "hindleg",
     "hop",
   ),
@@ -1596,8 +1599,10 @@ export const QUESTIONS: readonly Question[] = [
     "child",
     "plants",
     "why leaves change color in autumn",
-    "english_oak",
-    "crown",
+    // Each of the plants whose leaves turn in autumn is drawn turning,
+    // a tree's in its crown, a shrub's on its stems.
+    "english_oak apple dog_rose highbush_blueberry",
+    "crown|leaves",
     "season=autumn",
   ),
   q(
@@ -2020,9 +2025,10 @@ export const QUESTIONS: readonly Question[] = [
     "school",
     "viruses",
     "how the covid vaccine works",
-    "immune_response",
-    "antigens memoryCells antibodies",
-    "respond first=vaccine",
+    // The vaccine's own drawing trains the same cells.
+    "immune_response vaccination",
+    "antigens|vaccine memoryCells antibodies",
+    "respond|vaccinate first=vaccine|vaccinate",
   ),
   q(
     "school",
@@ -4216,7 +4222,8 @@ export const QUESTIONS: readonly Question[] = [
     "school",
     "insects",
     "beetle life cycle",
-    "seven_spot_ladybird",
+    // The stag beetle's egg, larva and pupa are drawn as the ladybird's.
+    "seven_spot_ladybird stag_beetle",
     "larvaBody pupa",
     "stage=larva stage=pupa",
   ),
@@ -4339,8 +4346,9 @@ export const QUESTIONS: readonly Question[] = [
     "school",
     "microbes",
     "what do viruses look like",
-    "influenza_a_virus bacteriophage_t4",
-    "capsid",
+    // A virus with an envelope is seen by it, its capsid inside.
+    "*viruses",
+    "capsid|envelope",
   ),
   q(
     "child",
@@ -4551,7 +4559,9 @@ export const QUESTIONS: readonly Question[] = [
     "school",
     "viruses",
     "how RNA is coiled up inside a virus with an envelope",
-    "rabies_virus",
+    // The coronavirus's RNA is wound on protein in its nucleocapsid, and
+    // the flu's in each of its eight rods.
+    "rabies_virus sars_cov_2 influenza_a_virus",
     "rna nucleocapsid",
   ),
 

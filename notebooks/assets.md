@@ -3611,15 +3611,15 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 106 | 733 |
-| found, but not first | 31 | 41 |
+| found first, with every part and motion | 106 | 741 |
+| found, but not first | 31 | 33 |
 | drawn, but not found | 23 | 14 |
 | drawn, but without a part or a motion asked of it | 67 | 5 |
 | not drawn | 571 | 5 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 733.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 741.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
@@ -6876,3 +6876,31 @@ The question had been counted found, not first by the tests and lacking a motion
 _Judged:_ each organ's outline and size, the number of lamellae, the tissues' colors, the esophagus, brain and beak left out because they lie under the rest, and one sex, the male, drawn.
 
 **Measured.** "Squid dissection" now finds the longfin inshore squid first and the giant squid second, both cut open. Of 798 questions, 733 are found first, 41 found but not first, 14 drawn but not found, and 5 lack a part or a motion. Of the changes since the frog, this is the squid's; the rest are the search's, above.
+
+## 2026-12-20: Marks that left out drawings that answer (#240)
+
+**Why.** Of the questions found, not first (41 species, 4 blind, 38 anatomy), each was read for what its first answer fails to say that the question asks. For 12 of them it fails nothing: the first answer draws the structure, process or place asked, with the parts and the motion the question needs, and the question's mark named only some of the drawings that do. Each mark now takes in the drawings that draw it, with its reason beside it. A drawing related to the question but not showing what it asks is not taken.
+
+**Species, marked.**
+- "How birds fly": every bird that flaps, not only four of them; each is drawn flapping in flight.
+- "Frog dissection": each of the five frogs, cut open to the same organs (`*frogs`).
+- "How a grasshopper jumps": the field grasshopper, whose hind legs, their catch and spring, and the hop are drawn as the locust's.
+- "Why leaves change color in autumn": the apple, the dog rose and the blueberry, each deciduous and drawn turning its autumn color, a shrub's leaves on its stems where a tree's are in its crown.
+- "Beetle life cycle": the stag beetle, whose egg, larva and pupa are drawn as the ladybird's.
+- "What do viruses look like": every virus, seen by its capsid or, for one with an envelope, by that (`*viruses`).
+- "How RNA is coiled up inside a virus with an envelope": the coronavirus, its RNA wound on protein in its nucleocapsid, and the flu, in each of its eight rods, as well as rabies.
+- "How the covid vaccine works": the vaccine's own drawing, which trains the same cells, with memory and a booster; no drawing is of the covid vaccine alone, as the immune response the mark took was not.
+
+**Anatomy, marked.**
+- "What goblet cells do": the intestinal villus, whose lining has them as the airways' does.
+- "Where a feeding tube goes": the stomach's and the gullet's figures, the way it goes in.
+- "How food moves through the small intestine": the whole tract, with the duodenum and the rest of the small intestine. Its figure doesn't move food along, and the question's mark asks for no motion.
+- "What the placenta does": the placenta's own figures, with its vessels and the cord.
+
+**Not taken.**
+- _A condition shown only by the healthy organ it happens in._ The great vessels for an aortic aneurysm, the liver by its segments for cirrhosis and a fatty liver, the foot's inner side for a bunion, the retina's figure for a detached retina, the prostate's figures for a vasectomy (they draw only the end of each vas deferens, not the length where it is cut). How a condition question is counted is the next section's.
+- _Half of a comparison._ "Monocot and dicot leaves" by any monocot or eudicot alone.
+- _Nothing drawn of what is asked._ "What killed the dinosaurs" by more dinosaurs, none drawn dying out; "why do mushrooms come up after rain" by the puffball, nothing in which ties its growth to rain.
+- _Real ties and misses._ "Flight feathers of a wing" finds the flight feather first, one feather drawn close, before the birds whose wings draw them; its mark still asks for the wing's primaries and secondaries. "Self-assembly of a viral capsid" finds HIV first, which is drawn infecting a cell, not its capsid assembling: only the tobacco mosaic virus draws that.
+
+**Measured.** No answer moved: the marks change what counts, not what is found. Species 733 to 741 found first, 41 to 33 found, not first; anatomy 284 to 288 found, 38 to 34 other first. The held-out sets, species 34, blind 17 and anatomy 27, and the blind set, 59, are as they were.

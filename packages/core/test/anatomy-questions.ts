@@ -315,7 +315,14 @@ export const QUESTIONS: readonly Question[] = [
     "airway_wall",
     "cartilage smoothMuscle",
   ),
-  q("student", "chest", "what goblet cells do", "airway_wall", "gobletCells"),
+  // Goblet cells make mucus in the gut's lining as in the airways'.
+  q(
+    "student",
+    "chest",
+    "what goblet cells do",
+    "airway_wall intestinal_villus",
+    "gobletCells|goblet_cells",
+  ),
   q(
     "student",
     "chest",
@@ -1898,7 +1905,8 @@ export const QUESTIONS: readonly Question[] = [
     "patient",
     "belly",
     "where a feeding tube goes",
-    "digestive digestive_system throat_inside",
+    // The stomach's and the gullet's figures draw where it goes in.
+    "digestive digestive_system throat_inside stomach esophagus",
     "esophagus",
   ),
   q(
@@ -1920,7 +1928,8 @@ export const QUESTIONS: readonly Question[] = [
     "student",
     "belly",
     "how food moves through the small intestine",
-    "stomach",
+    // The whole tract draws the duodenum too, and the rest of the gut.
+    "stomach digestive",
     "duodenum",
   ),
   q(
@@ -2050,7 +2059,14 @@ export const QUESTIONS: readonly Question[] = [
     "baby_in_womb",
     "placenta umbilicalCord",
   ),
-  q("student", "pelvis", "what the placenta does", "baby_in_womb", "placenta"),
+  // The placenta's own figures draw it, and its vessels.
+  q(
+    "student",
+    "pelvis",
+    "what the placenta does",
+    "baby_in_womb placenta placenta_inside",
+    "placenta|chorionic_plate",
+  ),
   q(
     "patient",
     "pelvis",
