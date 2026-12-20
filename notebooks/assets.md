@@ -6786,3 +6786,11 @@ _Judged:_ each organ's size and outline, how many turns the gut takes, how many 
 _A first drawing_ set the cut as a small island in the middle of a body drawn from the frog's posed ellipsoids, with a round disc of a head and limbs of one width, each segment a capsule with a round cap at each joint, and a short foot whose toes burst from one point across about 150 degrees. It was redrawn as above.
 
 **Measured.** "Frog dissection" now lists the five frogs, all cut open alike, with the American bullfrog it asks for fifth, since nothing in the words tells them apart. Of 798 questions, 728 are found first, 41 found but not first, 18 drawn but not found, and 6 lack a part or a motion.
+
+## 2026-12-20: A bird's chick says it is its young (#240)
+
+**Why.** With the baby in the womb drawn, "what is a baby duck called" found the womb before the mallard. The search reads "baby" as "young", the plainest word for an animal's young, and the mallard draws a duck's young but named its chick only "chick": it met the question by "duck" alone, and the womb by "baby" alone, in its title. The mallard draws both, and said only one.
+
+**The change.** Avian's chick is "chick, its young", as the seahorse's young are named. Three birds draw one: the mallard, the chicken and the robin, each a new version, with the one it replaces kept. A rule that a kind outweighs a stage was the other way; it would need a list of the words for stages, and would put any duck before a drawing of young that is itself the answer.
+
+**Measured.** On main, no question in any set changes class. With the womb, "what is a baby duck called" is found first again (the mallard 18.5, the womb 13.17), and nothing else moves: species 728 found first with it, as without the womb; "baby" alone still finds the womb first.

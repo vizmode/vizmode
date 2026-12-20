@@ -1335,7 +1335,7 @@ export const PLAN_PARTS: Readonly<
     ["eggTooth", "egg tooth"],
     ["shell", "eggshell"],
     ["shellEnd", "blunt end of the shell"],
-    ["chick", "chick"],
+    ["chick", "chick, its young"],
     ["nest", "nest"],
     ["gape", "nestling's gape"],
     ["food", "food brought to its young"],
