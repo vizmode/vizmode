@@ -28,14 +28,15 @@
     "young": {
       "egg": "#c99a6b",
       "down": "#f0cd62"
-    }
+    },
+    "bob": true
   },
   "terms": {
     "common": ["chicken", "hen", "rooster", "domestic fowl"],
     "scientific": ["Gallus gallus"],
     "ncbitaxon": ["NCBITaxon:9031"]
   },
-  "sources": ["adw", "wikipedia"],
+  "sources": ["adw", "wikipedia", "head_bobbing_review"],
   "cites": [
     {
       "source": "adw",
@@ -56,6 +57,11 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Chicken",
       "facts": "fertile eggs hatch after about 21 days, the chick using its egg tooth to break out of the shell"
+    },
+    {
+      "source": "head_bobbing_review",
+      "url": "https://reinhold-necker.de/seite10.html",
+      "facts": "chickens and their kin bob their heads as they walk, the head held still against the surroundings, then thrust forward, once a step"
     }
   ],
   "checked": [

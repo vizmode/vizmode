@@ -29,14 +29,15 @@
     "span": 1.72,
     "remiges": {
       "primaries": 12
-    }
+    },
+    "bob": true
   },
   "terms": {
     "common": ["white stork"],
     "scientific": ["Ciconia ciconia"],
     "ncbitaxon": ["NCBITaxon:8928"]
   },
-  "sources": ["adw", "wikipedia"],
+  "sources": ["adw", "wikipedia", "head_bobbing_review"],
   "cites": [
     {
       "source": "adw",
@@ -52,6 +53,11 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Flight_feather",
       "facts": "storks have twelve primaries. Judged: the number of its secondaries, ten as drawn"
+    },
+    {
+      "source": "head_bobbing_review",
+      "url": "https://reinhold-necker.de/seite10.html",
+      "facts": "storks are among the birds that bob their heads as they walk, the head held still against the surroundings, then thrust forward, once a step"
     }
   ],
   "checked": [

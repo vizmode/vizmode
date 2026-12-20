@@ -268,6 +268,11 @@ export interface AvianBuild {
   readonly crouch?: number;
   /** Steps walked: at rest on whole counts. */
   readonly stride?: number;
+  /**
+   * A walk that bobs the head, as a pigeon's: how far one step carries
+   * the bird, in its own frame.
+   */
+  readonly bob?: number;
   /** An open wing's length, shoulder to tip, from its wingspan. */
   readonly reach?: number;
   /** The leg's bones drawn through the feathers: the femur and the knee. */
@@ -539,6 +544,17 @@ function solve(b: AvianBuild, who = "Avian") {
       scaled(neckDir, (front ? 0 : b.head * 0.35) + stretch),
     );
   }
+  // A bobbing walk holds the head still against the ground as the body
+  // walks on under it, then thrusts it forward, once a step.
+  const walk = bobOf(b);
+  if (walk !== null && pose.run === undefined) {
+    const dx = headShift(b.bob!, walk);
+    head = add(head, [dx, 0]);
+    if (neck !== null) {
+      const last = neck.length - 1;
+      neck = neck.map((q, i) => add(q, [(dx * i) / last, 0]));
+    }
+  }
   // Wings: a pose's spread and lift, and the wings prop over it. Each
   // wingbeat leaves them where it found them, as a wag does, so a flap
   // counted up to a whole number comes to rest: in flight, up and down
@@ -601,8 +617,63 @@ function solve(b: AvianBuild, who = "Avian") {
     hips,
     neck,
     step,
+    walk: pose.run === undefined ? walk : null,
     roll,
   };
+}
+
+/**
+ * A bobbing walk (notebooks/assets.md, "a pigeon's head"): how far one
+ * step carries the bird, as a share of its width, and how much of the
+ * step the head's thrust takes, the hold the rest.
+ */
+const BOB = { pace: 0.14, thrust: 0.3 } as const;
+
+/**
+ * Where a bird that bobs is in its walk: the step and how far through
+ * it, a whole count holding the end of the step before, so a walk that
+ * stops leaves its feet and head where they were.
+ */
+function bobOf(b: AvianBuild): { k: number; p: number } | null {
+  const s = b.stride ?? 0;
+  if (b.bob === undefined || s <= 0) {
+    return null;
+  }
+  const k = Math.ceil(s) - 1;
+  return { k, p: s - k };
+}
+
+/**
+ * How far forward of its place the head is, a step `pace` long: back
+ * as far as the body walks while it holds, forward again in its thrust.
+ * The first step starts it from its place.
+ */
+function headShift(pace: number, { k, p }: { k: number; p: number }): number {
+  const reach = (pace * (1 - BOB.thrust)) / 2;
+  if (p < BOB.thrust) {
+    return lerp(k === 0 ? 0 : -reach, reach, smoothstep(p / BOB.thrust));
+  }
+  return reach - (2 * reach * (p - BOB.thrust)) / (1 - BOB.thrust);
+}
+
+/**
+ * Where a foot of a bobbing walk is against where it stands: the
+ * stepping one swung forward through the air, the other planted and
+ * carried back as the body walks on over it.
+ */
+function walkOffset(
+  pace: number,
+  { k, p }: { k: number; p: number },
+  stepping: boolean,
+  up: number,
+): Vec {
+  const half = pace / 2;
+  return stepping
+    ? [
+        lerp(k === 0 ? 0 : -half, half, smoothstep(p)),
+        up * libm.pow(libm.sin(Math.PI * p), 0.8),
+      ]
+    : [lerp(k === 0 ? 0 : half, -half, p), 0];
 }
 
 /** Which foot is stepping and how far through its step, or null at rest. */
@@ -857,7 +928,10 @@ function longNeckOf(
   const lay: NeckLay = {
     // Walking, the head bobs forward with each step.
     angle:
-      mixed("angle") - (step === null ? 0 : 6 * libm.sin(Math.PI * step.p)),
+      mixed("angle") -
+      (step === null || b.bob !== undefined
+        ? 0
+        : 6 * libm.sin(Math.PI * step.p)),
     fold: mixed("fold"),
     arc: mixed("arc"),
     look: mixed("look"),
@@ -1992,6 +2066,8 @@ function legsOf(r: Rig): LegLay[] {
     const hip = add(r.hips, [dx, 0]);
     const key = i === 0 ? "legFar" : "leg";
     const stepping = r.step?.near === (i === 1) ? r.step.p : null;
+    // A bobbing walk carries the planted foot back too.
+    const walked = r.walk === null ? null : (r.walk.k % 2 === 0) === (i === 1);
     const tucked = i === 1 ? oneLeg : 0;
     if (isLong(b) && !front) {
       const ground = GROUND + 0.02;
@@ -2005,7 +2081,9 @@ function legsOf(r: Rig): LegLay[] {
       const shin = runner ? 0.5 * stood : 0.6 * h;
       const shank = runner ? 0.55 * stood : 0.41 * h;
       let target: Vec = [hip[0] + 0.02, ground];
-      if (stepping !== null) {
+      if (walked !== null) {
+        target = add(target, walkOffset(b.bob!, r.walk!, walked, 0.38 * h));
+      } else if (stepping !== null) {
         target = add(target, stepOffset(stepping, 0.32 * h, 0.38 * h));
       }
       if (r.pose.run !== undefined) {
@@ -2072,7 +2150,9 @@ function legsOf(r: Rig): LegLay[] {
       lerp(hip[0] + (front ? 0 : 0.02), hip[0] - 0.3, tuck),
       lerp(GROUND + (front ? 0.13 : 0.02), hip[1] - 0.06, tuck),
     ];
-    if (stepping !== null) {
+    if (walked !== null) {
+      foot = add(foot, walkOffset(b.bob!, r.walk!, walked, 0.07));
+    } else if (stepping !== null) {
       foot = add(foot, stepOffset(stepping, 0.12, 0.07));
     }
     if (tucked > 0) {
@@ -3088,6 +3168,12 @@ export function avianBounds(
     const { stage: _s, young: _y, ...adult } = b;
     return avianBounds(adult);
   }
+  if (b.bob !== undefined) {
+    // A bobbing walk's pace is a share of this box, so it is the box of
+    // the same bird walking without, which a head thrust out leaves be.
+    const { bob: _b, ...still } = b;
+    return avianBounds(still);
+  }
   if (grown(b)) {
     const box = grownBounds(b);
     return b.facing === "left" ? mirrored(box) : box;
@@ -3234,6 +3320,8 @@ const props = z.object({
   /** How low it crouches, poised to strike, 0 to 1. */
   crouch: z.number().optional(),
   stride: z.number().default(0),
+  /** A walk that bobs the head, held still and thrust forward each step. */
+  bob: z.boolean().default(false),
   /** Strikes of the beak, counted, as a woodpecker's on a trunk. */
   peck: z.number().default(0),
   /** A fan tail or a train raised in display, 0 to 1. */
@@ -3486,6 +3574,24 @@ function refusals(p: Props): void {
       "stride",
     );
   }
+  if (p.bob && (p.flippers || p.feet === "webbed")) {
+    throw new RenderError(
+      `a bird with webbed feet, a duck, a goose, a swan, a flamingo or a penguin, walks without bobbing its head: leave "bob" out, or name a bird that bobs, a pigeon, a chicken or a heron`,
+      "bob",
+    );
+  }
+  if (p.bob && (p.talons || p.beak === "hook" || p.beak === "pouched")) {
+    throw new RenderError(
+      `birds of prey, owls, parrots and pelicans walk without bobbing their heads: leave "bob" out, or name a bird that bobs, a pigeon, a chicken or a heron`,
+      "bob",
+    );
+  }
+  if (p.bob && p.stride !== 0 && p.face === "front") {
+    throw new RenderError(
+      `a bird facing you walks toward you, so its head's bob forward and back can't be seen: give "face": "side"`,
+      "bob",
+    );
+  }
 }
 
 /**
@@ -3570,7 +3676,14 @@ function buildOf(p: Props): AvianBuild {
           },
         }),
   };
-  return p.span === undefined ? build : spanned(build, p.span);
+  const built = p.span === undefined ? build : spanned(build, p.span);
+  if (!p.bob) {
+    return built;
+  }
+  // The pace is a share of its width, so moving it along by that share
+  // each step keeps its planted foot and its held head still.
+  const [x0, , x1] = avianBounds(built);
+  return { ...built, bob: BOB.pace * (x1 - x0) };
 }
 
 /**
@@ -3601,7 +3714,7 @@ const LONG_LEGS = 2.2;
 
 export const Avian = component({
   describe:
-    'A bird. Built from its parts, in profile: asset names a species, a ready build, as scene_library {"assets": "…"} finds them; the props given beside it change its build. face: side, or front (a facial disc and both eyes turned to you, the beak pointing down, feet apart, whichever way its body faces); beak: short, hook, long, flat, bent (a filter bill, bent down at the middle), cone (a seed-cracker\'s), pouched (its pouch fills as the mouth opens); tail: notched, square, pointed, plumes (loose, drooping), fan or train (fan, 0 to 1, raises either in a wheel, the train one of eyes); tufts: true (ear tufts on a front face, a crest on a side one); comb: a color for a comb and wattles (wattles: them alone); tailUp: degrees the tail is carried up; iris: a color, for a great round eye; brow (shading the eye) and talons (hooked claws): true; markings: none, bars, spots on the breast. legs: short, long (a wader\'s, bending backward at the ankle), or running (an ostrich\'s: stout, the thighs bare; it never flies); feet: perching, webbed, twotoed (a runner\'s); loose: true (soft feathers, wings of plumes); lashes: true; flippers: true (stiff, narrow wings, a penguin\'s); span: wingspan over length, bill to tail, as references give both, sets how far open wings reach in flight. posture: degrees the body leans up when perched (26, to 80 nearly upright). proportions scales length, girth, head, skull (its length), beak, wing, tail and height (legs) from 1, eye, and neck from 1 to a long S (20); retract: true folds a long neck back in flight. color is its back and wings; plumage gives breast, face, legs, beak, tail and wing colors, each taken from the back unless given, and cheek (pale under a dark hood, parted by a dark stripe from the eye, a falcon\'s), throat (a hummingbird\'s gorget), collar (a ring at the neck, a drake mallard\'s), neck, ear (a patch behind the eye), eyeRing, stripe (from the beak round the eye to the throat), crown (from the beak over the eye to the nape), band (across the breast), primaries (the flight feathers), secondaries (the inner ones, where they are another color), mandible (the lower), billTip, vent (under the tail), nape, shoulder and bars (on the folded wing), knob (on the beak) and thigh (running legs\' bare ones); outline: a color for a cartoon line, heavy round the bird and thin inside; without one, figures are flat, parts told apart by tone: use it sparingly, to stand a figure off a busy picture. pose: perch, peck (feeding, at the ground or the water), fly, swim (underwater), rest (on one leg), toboggan (on the belly, flippers only), run and lie (on the belly, the neck along the ground), on long or running legs; amount (0 to 1) carries it in. mood: calm, alert, stalking, display; crouch (0 to 1) lowers it. peck counts strikes of a perched bird\'s beak. stride counts steps (animate a param from 0 to 3 for three), a bird on short legs rocking side to side, its wings swinging out. wings (0 folded to 1 raised) and flap (count wingbeats: animate a param from 0 to 3 for three) move the wings; mouth (0 to 1) opens the beak; eyes (1 open, 0 shut); head tips the head up by degrees; neck (0 to 1) stretches it, as in a gulp; each given wins over the mood\'s. perch: true draws a branch under its feet. stage: egg, hatching, chick or adult (the default), or a number 0 to 3, for a bird whose young are drawn: animate it, or set a stage name over a few seconds: the chick chips round the blunt end of the egg with its egg tooth, pushes the end off, climbs out and grows up; egg and chick are drawn larger than beside the adult. young, which a species that has it gives, colors them: egg, down and cap (the crown and back). bones: true draws the leg\'s bones through the feathers, the femur and the knee inside the body above the ankle. feathers: true draws the wings feather by feather, open or folded: primaries from the hand, secondaries from the forearm\'s ulna, the coverts over their roots and the alula at the wrist; with bones, the arm\'s bones too (humerus, radius, ulna, hand). remiges: {primaries, secondaries}, how many of each a wing has (10 and 10 unless its species gives them). facing: right or left. Anchors: beak (its tip), mouth, eye, head (its top), wing, tail (its tip, or on its wheel), feet, belly, neck (its middle) on a long neck, and knee with bones. Keyed parts include head, beak, eye, wing, tail, body, breast, leg, and as built neck, ankle, knee and femur (with bones), web, earPatch, eyeRing, stripe, crown, band, primaries, secondaries, coverts and alula (with feathers); of the young, egg, crack, eggTooth, shell, shellEnd, chick. An invisible path keyed "gullet" runs from the mouth to the belly, so {"along": "bird.gullet", "param": "s", "orient": true} swallows prey head first.',
+    'A bird. Built from its parts, in profile: asset names a species, a ready build, as scene_library {"assets": "…"} finds them; the props given beside it change its build. face: side, or front (a facial disc and both eyes turned to you, the beak pointing down, feet apart, whichever way its body faces); beak: short, hook, long, flat, bent (a filter bill, bent down at the middle), cone (a seed-cracker\'s), pouched (its pouch fills as the mouth opens); tail: notched, square, pointed, plumes (loose, drooping), fan or train (fan, 0 to 1, raises either in a wheel, the train one of eyes); tufts: true (ear tufts on a front face, a crest on a side one); comb: a color for a comb and wattles (wattles: them alone); tailUp: degrees the tail is carried up; iris: a color, for a great round eye; brow (shading the eye) and talons (hooked claws): true; markings: none, bars, spots on the breast. legs: short, long (a wader\'s, bending backward at the ankle), or running (an ostrich\'s: stout, the thighs bare; it never flies); feet: perching, webbed, twotoed (a runner\'s); loose: true (soft feathers, wings of plumes); lashes: true; flippers: true (stiff, narrow wings, a penguin\'s); span: wingspan over length, bill to tail, as references give both, sets how far open wings reach in flight. posture: degrees the body leans up when perched (26, to 80 nearly upright). proportions scales length, girth, head, skull (its length), beak, wing, tail and height (legs) from 1, eye, and neck from 1 to a long S (20); retract: true folds a long neck back in flight. color is its back and wings; plumage gives breast, face, legs, beak, tail and wing colors, each taken from the back unless given, and cheek (pale under a dark hood, parted by a dark stripe from the eye, a falcon\'s), throat (a hummingbird\'s gorget), collar (a ring at the neck, a drake mallard\'s), neck, ear (a patch behind the eye), eyeRing, stripe (from the beak round the eye to the throat), crown (from the beak over the eye to the nape), band (across the breast), primaries (the flight feathers), secondaries (the inner ones, where they are another color), mandible (the lower), billTip, vent (under the tail), nape, shoulder and bars (on the folded wing), knob (on the beak) and thigh (running legs\' bare ones); outline: a color for a cartoon line, heavy round the bird and thin inside; without one, figures are flat, parts told apart by tone: use it sparingly, to stand a figure off a busy picture. pose: perch, peck (feeding, at the ground or the water), fly, swim (underwater), rest (on one leg), toboggan (on the belly, flippers only), run and lie (on the belly, the neck along the ground), on long or running legs; amount (0 to 1) carries it in. mood: calm, alert, stalking, display; crouch (0 to 1) lowers it. peck counts strikes of a perched bird\'s beak. stride counts steps (animate a param from 0 to 3 for three), a bird on short legs rocking side to side, its wings swinging out. bob: true walks it bobbing its head, as a species whose kind does walks with stride, never on webbed feet or talons: each step, the head holds still against the ground as the body walks on under it, then thrusts forward ahead of it; a step carries it 0.14 of its width, so move it along that far a step and its planted foot and its held head stay where they are. wings (0 folded to 1 raised) and flap (count wingbeats: animate a param from 0 to 3 for three) move the wings; mouth (0 to 1) opens the beak; eyes (1 open, 0 shut); head tips the head up by degrees; neck (0 to 1) stretches it, as in a gulp; each given wins over the mood\'s. perch: true draws a branch under its feet. stage: egg, hatching, chick or adult (the default), or a number 0 to 3, for a bird whose young are drawn: animate it, or set a stage name over a few seconds: the chick chips round the blunt end of the egg with its egg tooth, pushes the end off, climbs out and grows up; egg and chick are drawn larger than beside the adult. young, which a species that has it gives, colors them: egg, down and cap (the crown and back). bones: true draws the leg\'s bones through the feathers, the femur and the knee inside the body above the ankle. feathers: true draws the wings feather by feather, open or folded: primaries from the hand, secondaries from the forearm\'s ulna, the coverts over their roots and the alula at the wrist; with bones, the arm\'s bones too (humerus, radius, ulna, hand). remiges: {primaries, secondaries}, how many of each a wing has (10 and 10 unless its species gives them). facing: right or left. Anchors: beak (its tip), mouth, eye, head (its top), wing, tail (its tip, or on its wheel), feet, belly, neck (its middle) on a long neck, and knee with bones. Keyed parts include head, beak, eye, wing, tail, body, breast, leg, and as built neck, ankle, knee and femur (with bones), web, earPatch, eyeRing, stripe, crown, band, primaries, secondaries, coverts and alula (with feathers); of the young, egg, crack, eggTooth, shell, shellEnd, chick. An invisible path keyed "gullet" runs from the mouth to the belly, so {"along": "bird.gullet", "param": "s", "orient": true} swallows prey head first.',
   props,
   presets: "asset",
   fixes: { outline: "outline" },

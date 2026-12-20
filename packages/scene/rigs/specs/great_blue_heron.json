@@ -28,14 +28,15 @@
       "crown": "#1f2226",
       "primaries": "#4a5866"
     },
-    "span": 1.61
+    "span": 1.61,
+    "bob": true
   },
   "terms": {
     "common": ["great blue heron"],
     "scientific": ["Ardea herodias"],
     "ncbitaxon": ["NCBITaxon:56072"]
   },
-  "sources": ["adw", "wikipedia"],
+  "sources": ["adw", "wikipedia", "head_bobbing_review"],
   "cites": [
     {
       "source": "adw",
@@ -46,6 +47,11 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Great_blue_heron",
       "facts": "91 to 137 cm long and 115 to 138 cm tall; the culmen 12.3 to 15.2 cm, the tarsus 15.7 to 21.0 cm; a nearly white face, with a pair of black or slate plumes from just above the eye to the back of the head; the neck rusty gray; the bill dull yellowish, the lower legs gray; in flight it bends its neck into an S shape; a wingspan of 167 to 201 cm; the wing chord 43 to 49.2 cm"
+    },
+    {
+      "source": "head_bobbing_review",
+      "url": "https://reinhold-necker.de/seite10.html",
+      "facts": "herons bob their heads as they walk with long strides, though not with short steps"
     }
   ],
   "checked": [

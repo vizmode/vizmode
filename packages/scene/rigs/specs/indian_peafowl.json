@@ -29,19 +29,25 @@
       "tail": "#3f8a52",
       "crown": "#2a4a9a"
     },
-    "span": 0.9
+    "span": 0.9,
+    "bob": true
   },
   "terms": {
     "common": ["peacock", "peafowl", "Indian peafowl", "peahen"],
     "scientific": ["Pavo cristatus"],
     "ncbitaxon": ["NCBITaxon:9049"]
   },
-  "sources": ["wikipedia"],
+  "sources": ["wikipedia", "head_bobbing_review"],
   "cites": [
     {
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Indian_peafowl",
       "facts": "the male with a blue head and a fan-shaped crest; a long train of elongated upper tail coverts with colorful eyespots; 100 to 120 cm from bill to tail, 200 to 230 cm to the end of a grown train; the peahen mostly brown, without the train; why he has it has been argued for more than a century, one answer being that a costly train shows honestly how fit he is"
+    },
+    {
+      "source": "head_bobbing_review",
+      "url": "https://reinhold-necker.de/seite10.html",
+      "facts": "peafowl, with chickens, pheasants and quails, bob their heads as they walk, the head held still against the surroundings, then thrust forward, once a step"
     }
   ],
   "checked": [

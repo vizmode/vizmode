@@ -27,19 +27,25 @@
       "wing": "#b3bac1",
       "tail": "#6f7882"
     },
-    "span": 1.95
+    "span": 1.95,
+    "bob": true
   },
   "terms": {
     "common": ["pigeon", "rock pigeon", "rock dove", "city pigeon", "dove"],
     "scientific": ["Columba livia"],
     "ncbitaxon": ["NCBITaxon:8932"]
   },
-  "sources": ["wikipedia"],
+  "sources": ["wikipedia", "head_bobbing_review"],
   "cites": [
     {
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Rock_dove",
       "facts": "30 to 35 cm long, wingspan 62 to 68 cm; dark bluish-gray head, neck and chest, the neck glossed green to reddish purple; two black bars on each pale gray wing; bill gray-black with a small off-white cere"
+    },
+    {
+      "source": "head_bobbing_review",
+      "url": "https://reinhold-necker.de/seite10.html",
+      "facts": "pigeons and doves bob their heads as they walk: the head is held still against the surroundings while the body walks on, then thrust forward, once a step, the thrust as the hind foot starts its swing; its going back is an illusion; a pigeon on a treadmill, its surroundings still, does not bob. Judged: the pace and the thrust's share of a step"
     }
   ],
   "checked": [

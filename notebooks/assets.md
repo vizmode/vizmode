@@ -3610,10 +3610,10 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 106 | 711 |
+| found first, with every part and motion | 106 | 712 |
 | found, but not first | 31 | 39 |
 | drawn, but not found | 23 | 16 |
-| drawn, but without a part or a motion asked of it | 67 | 11 |
+| drawn, but without a part or a motion asked of it | 67 | 10 |
 | not drawn | 555 | 5 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
@@ -6533,3 +6533,20 @@ _Judged, with no source read:_
 - _Of the rest, three missed:_ "if the chance is 1 in 4 can two of our children have it" found the wrist and the hand, by its numbers; "why is the ratio 3 to 1 in a monohybrid cross" found HIV, and "how can two healthy parents have a child with a genetic disease" found the cancer. The terms "1 in 4 chance", "3 to 1 ratio", "genetic disease" and "inherited disease" were added for them, and "codominance of blood groups" for the fourth, which found BloodTypes and now ties it.
 
 **Measured.** All sixteen are found first. The terms were added after the answers were read, so four of the sixteen flatter it. No older answer moved from first. One that was not first moved: "why does a sperm have only 23 chromosomes" found the chromatin, then the germ cell, which answers it; Inheritance now comes before both. Of 782 species questions, 711 are found first. The anatomy's counts and the blind set are as they were.
+
+## 2026-12-19: A pigeon's head (#240)
+
+**Why.** "Why pigeons bob their heads" found the rock pigeon, which could walk but whose head only nodded with each step. Asking why calls for the answer drawn: a walking pigeon's head doesn't go back at all.
+
+**What is sourced** (a review of head-bobbing in walking birds, after J Comp Physiol A 193: 1177–1183, 2007):
+
+- The head moves in two phases, a hold and a thrust. In the hold, it is kept still against the surroundings while the body walks on under it; in the thrust, it is moved forward fast, at about 500 to 800 mm/s against about 3 mm/s in the hold.
+- Its going back is an illusion. There is one bob a step: the thrust starts as the hind foot begins its swing.
+- The hold is triggered by vision: a pigeon walking on a treadmill, its surroundings still around it, does not bob. The hold may serve seeing things that move, and the thrust seeing grain that lies still.
+- Pigeons and doves, chickens and their kin, cranes and rails, herons and storks bob, and larger songbirds too. Ducks, geese, swans, flamingos, penguins, pelicans, birds of prey and parrots don't, and waterfowl with webbed feet seem not to.
+
+**What is drawn.** The species the review names bob as they walk: the rock pigeon, the chicken, the peafowl, the heron and the stork. Their builds have `bob`, so the catalog files only them under bobbing, and any other bird is walked so with `bob`: true. Each step, the head holds still against the ground while the body walks on under it, then thrusts forward as far as a step, and the planted foot is carried back under the body as a planted foot is. A step carries it 0.14 of its width. So a node moved along that far a step keeps its held eye and its planted foot where they are, and a test holds that to a hundredth of the frame. The bob is refused on webbed feet and flippers, on talons and on a hooked or pouched beak, the birds of prey, owls, parrots and pelicans the review names, and on a bird facing you, whose bob can't be seen.
+
+_Judged:_ the pace, and the thrust as three tenths of a step. The source gives the speeds and not the share. The first step starts from standing, so its planted foot moves half a step on the ground; every step after holds.
+
+**What read wrong, and the fix.** _The held head crept forward on a pigeon and back on a heron._ The box the pace was measured on grew with the head it thrust out, so a step and the box disagreed. The box is now that of the same bird walking without the bob.

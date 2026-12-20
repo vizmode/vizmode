@@ -4275,6 +4275,14 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "the order in which a lobster leaves its old shell, thorax first and then the abdomen",
   },
+  head_bobbing_review: {
+    id: "head_bobbing_review",
+    title: "Head-bobbing of walking birds",
+    by: "a review, after J Comp Physiol A 193: 1177-1183 (2007)",
+    url: "https://reinhold-necker.de/seite10.html",
+    license: "facts cited",
+    note: "the hold and the thrust of a walking bird's head, one a step, and which birds bob",
+  },
   feather_atlas: {
     id: "feather_atlas",
     title: "The Feather Atlas: feather position",

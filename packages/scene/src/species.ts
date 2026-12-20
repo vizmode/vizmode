@@ -250,6 +250,8 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "span",
     // How many flight feathers each wing has.
     "remiges",
+    // A walk that bobs the head, as its kind's does.
+    "bob",
     // An ostrich's loose plumes and lashes.
     "loose",
     "lashes",

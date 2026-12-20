@@ -63,6 +63,7 @@ const PINS: AssetTable = Object.fromEntries(
     "ruby_throated_hummingbird",
     "barn_owl",
     "chicken",
+    "rock_pigeon",
   ].map((n) => [
     n,
     {
@@ -509,6 +510,83 @@ void suite("Avian's penguins and waders", () => {
         "",
         part,
       );
+    }
+  });
+
+  void test("a bobbing walk holds the eye still on the ground through each hold, at the pace the guide gives", async () => {
+    // Placed 6 wide and moved 0.14 of that a step, as the guide says.
+    const at = async (asset: string, s: number): Promise<Frame> => {
+      const scene = (): Frame =>
+        evaluateScene(
+          {
+            name: "t",
+            nodes: [
+              {
+                id: "n",
+                use: "Avian",
+                props: { asset, stride: s, bob: true },
+                place: [{ center: [-2 + 0.84 * s, 0] }, { width: 6 }],
+              },
+            ],
+            params: {},
+            camera: {},
+          },
+          STANDARD_COMPONENTS,
+          shaper,
+          { assets: PINS },
+        );
+      await scene().pending;
+      return scene();
+    };
+    const middle = (f: Frame, re: RegExp): number => {
+      const boxes = f.marks.filter((m) => re.test(m.key)).map(markBox);
+      return (
+        (Math.min(...boxes.map((b) => b.x0)) +
+          Math.max(...boxes.map((b) => b.x1))) /
+        2
+      );
+    };
+    for (const asset of ["rock_pigeon", "chicken", "great_blue_heron"]) {
+      // The second step: the far foot swings, the near one is planted.
+      const f0 = await at(asset, 1.35);
+      const eye = middle(f0, /\/eye/);
+      const foot = middle(f0, /\/leg\/toe/);
+      for (const s of [1.5, 1.7, 1.9, 2]) {
+        const f = await at(asset, s);
+        assert.deepEqual(errors(f), [], asset);
+        assert.ok(Math.abs(middle(f, /\/eye/) - eye) < 0.01, `${asset} ${s}`);
+        assert.ok(
+          Math.abs(middle(f, /\/leg\/toe/) - foot) < 0.01,
+          `${asset} ${s}`,
+        );
+      }
+      // The thrust carries the head forward as far as a step.
+      const before = middle(await at(asset, 1), /\/eye/);
+      assert.ok(Math.abs(eye - before - 0.84) < 0.02, `${asset} thrust`);
+    }
+  });
+
+  void test("bob is refused where a bird walks without it, or faces you", () => {
+    // The birds that bob, and no others, do it by their build.
+    const bobs = (asset: string): boolean =>
+      (JSON.parse(text(asset)) as Asset<SpeciesBody>).body.build["bob"] ===
+      true;
+    for (const asset of ["rock_pigeon", "chicken", "great_blue_heron"]) {
+      assert.ok(bobs(asset), asset);
+    }
+    for (const asset of ["mallard", "bald_eagle", "common_ostrich"]) {
+      assert.ok(!bobs(asset), asset);
+    }
+    for (const [props, why] of [
+      [{ asset: "mallard", stride: 0.5, bob: true }, /webbed feet/],
+      [{ ...PENGUIN, stride: 0.5, bob: true }, /webbed feet/],
+      [{ asset: "bald_eagle", stride: 0.5, bob: true }, /birds of prey/],
+      [{ asset: "rock_pigeon", face: "front", stride: 0.5 }, /"face": "side"/],
+    ] as [Record<string, unknown>, RegExp][]) {
+      const e = errors(draw(props));
+      assert.equal(e.length, 1, e.join(" "));
+      assert.match(e[0]!, /prop "bob": /);
+      assert.match(e[0]!, why);
     }
   });
 
