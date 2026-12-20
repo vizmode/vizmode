@@ -2390,12 +2390,64 @@ function titled(e: CatalogEntry, q: Query): number {
 }
 
 /**
+ * The longest run of a query's words that an entry says together, in
+ * their order, in one of its names or what it says of one part, between
+ * entries that answer alike: "white blood cells" is what the lymphocyte
+ * says it is, and the red blood cell says "blood" and "cell" apart. Of
+ * runs alike, one in a column that says more of what the entry is comes
+ * first, a title before a part; and then one that is the whole of what it
+ * is said in, so a word alone counts where it is all of a name: the red
+ * blood cell's part named "hemoglobin" is the thing asked for, and a
+ * transfusion's "hemoglobin, spilled" is a state of it. It is a phrase
+ * met, and no measure of how much else an entry says.
+ */
+function runOf(e: CatalogEntry, q: Query): number {
+  const cols = columns(e);
+  const said: (readonly [number, string])[] = [
+    [WEIGHTS.name, cols.name],
+    [WEIGHTS.title, cols.title],
+    ...e.parts.map((p) => [WEIGHTS.parts, nameAndClause(p.name)[0]] as const),
+    ...(["places", "classes", "motions"] as const).flatMap((col) =>
+      cols[col].split(" · ").map((text) => [WEIGHTS[col], text] as const),
+    ),
+    ...e.terms.map((t) => [WEIGHTS.terms, t] as const),
+  ];
+  const meet = (w: string, group: readonly string[]) =>
+    group.some((alt) => {
+      const asked = wordsOf(alt);
+      return asked.length === 1 && whole(w, asked[0]!);
+    });
+  let best = 0;
+  for (const [weight, text] of said) {
+    const words = wordsOf(text).filter((w) => !STOP.has(w));
+    for (let i = 0; i < words.length; i += 1) {
+      for (let g = 0; g < q.words.length; g += 1) {
+        let n = 0;
+        while (
+          i + n < words.length &&
+          g + n < q.words.length &&
+          meet(words[i + n]!, q.words[g + n]!)
+        ) {
+          n += 1;
+        }
+        const all = n === words.length;
+        if (n > 1 || (n === 1 && all)) {
+          best = Math.max(best, n + weight / 100 + (all ? 0.001 : 0));
+        }
+      }
+    }
+  }
+  return best;
+}
+
+/**
  * The candidates for a query, best first: the full-text index's, in the
  * order `scoreOf` gives them, then by how their motions suit it
- * (`suits`), then the index's own, then by name. Two the index weighs the
- * same, to a tenth, it can't tell apart, and any drawing made since may
- * turn them over: of those, the one whose title says more of what is
- * asked is first (`titled`).
+ * (`suits`), then by the longest phrase of it they say (`runOf`), then by
+ * how much of it their title says (`titled`), then the index's own, then
+ * by name. The index's weight falls with how much else an entry says, and
+ * every drawing added shifts it, so it comes after what an entry says of
+ * the query.
  */
 export async function searchCatalog(
   db: CatalogDb,
@@ -2416,15 +2468,16 @@ export async function searchCatalog(
     .map((r, i) => {
       const e = JSON.parse(String(r.entry)) as CatalogEntry;
       const tenth = Math.round(Number(r.weight) * 10);
-      return { e, i, tenth, score: scoreOf(e, q) };
+      return { e, i, tenth, run: runOf(e, q), score: scoreOf(e, q) };
     })
     .filter((c) => c.score > 0)
     .sort(
       (a, b) =>
         b.score - a.score ||
         suits(b.e, q) - suits(a.e, q) ||
-        a.tenth - b.tenth ||
+        b.run - a.run ||
         titled(b.e, q) - titled(a.e, q) ||
+        a.tenth - b.tenth ||
         a.i - b.i ||
         (a.e.name < b.e.name ? -1 : a.e.name > b.e.name ? 1 : 0),
     )
