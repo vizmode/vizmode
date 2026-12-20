@@ -706,6 +706,11 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     babysHead: "the middle of the baby's head",
     wombTop: "the top of the womb",
   },
+  Sleep: {
+    hourNow: "the hour of the night, on the hypnogram",
+    lastRem: "the night's last REM sleep",
+    firstDeepSleep: "the night's first deep sleep",
+  },
   Airway: {
     airway: "the airway's open middle",
   },
@@ -845,6 +850,7 @@ const VIEWS: Readonly<
   Skin: ["section"],
   MenstrualCycle: ["section"],
   Pregnancy: ["section"],
+  Sleep: ["section"],
   Airway: ["section"],
   Virus: ["section"],
   Fungus: (build) =>

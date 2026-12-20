@@ -730,6 +730,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **Search and coverage apart, 2026-12-20** (#240; notebooks/assets.md): each anatomy question of a condition says whether its figures draw the condition or only where it happens; of those found, 21 find a drawing of the condition and 93 only its place, each a drawing wanted. A comparison is answered by a drawing of each side, together. Species 739 found first, from 741, with 9 not drawn, from 5; anatomy 293, from 288; nothing else moves.
 
+**Sleep through a night, 2026-12-20** (#240; notebooks/anatomy.md): `sleep_stages`, drawn by a new component, `Sleep`: a hypnogram of eight hours, five cycles with deep sleep early and REM lengthening toward morning, and under it each stage's brain waves on an EEG, composed from their measured frequencies and sizes. `hour` follows the night. The measure finds 301 of 338.
+
 **Known:** E2E's MCP job on main twice got no macOS runner for 15 minutes and was cancelled (not a test failure); a rerun passed each time. The census test is flaky under load (once "no explainer of yours is named…"). Callouts and Bubble don't see each other's labels (the lint warns).
 
 ## Tree

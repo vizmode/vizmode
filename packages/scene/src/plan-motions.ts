@@ -239,7 +239,7 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     },
     {
       set: { stage: "strobila" },
-      words: "metamorphosis life cycle strobilation",
+      words: "metamorphosis life cycle stage stages strobilation",
     },
   ],
   Annelid: [
@@ -269,7 +269,11 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
   Bat: [
     { set: { flap: 0.3 }, words: FLY },
     { set: { call: 0.5, prey: 3 }, words: "echolocation calling hunting" },
-    { set: { mood: "roosting", view: "side" }, words: "roosting hanging" },
+    // A bat sleeps where it roosts, hanging as it is drawn.
+    {
+      set: { mood: "roosting", view: "side" },
+      words: "roosting hanging sleep sleeps sleeping",
+    },
   ],
   Salamander: [
     { set: { stride: 0.3 }, words: WALK },
@@ -883,6 +887,10 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       words:
         "drop drops dropped dropping engage engages engaged engagement lightening",
     },
+  ],
+  Sleep: [
+    // The night's last REM, where its waves are picked out.
+    { set: { hour: 7.6 }, words: "dream dreams dreaming dreamed" },
   ],
   Airway: [
     {

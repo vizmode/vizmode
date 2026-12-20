@@ -516,15 +516,16 @@ const FIGURE_PARTS: readonly Part[] = [
   // something foreign; and what medicine adds.
   {
     name: "responses",
-    when: "what the body does about a cut, hard work and a meal: how a cut stops bleeding, platelets, fibrin and the clot, with hemophilia, and a clot in a vessel not cut; how an artery clogs, cholesterol and plaque in its wall, and how that becomes a heart attack or a stroke, with angina, statins and a stent; how a cut heals after it, inflammation, new tissue under the scab, and a scar; why a muscle is sore a day or two after new exercise, and how it grows stronger; how insulin lets sugar into a cell, its receptor and carriers, and what goes wrong in type 1 and type 2 diabetes",
+    when: "what the body does about a cut, hard work and a meal: how a cut stops bleeding, platelets, fibrin and the clot, with hemophilia, and a clot in a vessel not cut; how an artery clogs, cholesterol and plaque in its wall, and how that becomes a heart attack or a stroke, with angina, statins and a stent; how a cut heals after it, inflammation, new tissue under the scab, and a scar; why a muscle is sore a day or two after new exercise, and how it grows stronger; how insulin lets sugar into a cell, its receptor and carriers, and what goes wrong in type 1 and type 2 diabetes; a night's sleep through its stages, REM and deep sleep, sleep cycles, a hypnogram and the brain's waves on an EEG in each stage, and why we sleep and dream",
     holds:
-      "clotting, healing, muscle growth, insulin, diabetes; clogged arteries, heart attack, stroke",
+      "clotting, healing, muscle growth, insulin, diabetes; clogged arteries, heart attack, stroke; sleep",
     sections: [
       "CLOTTING",
       "CLOGGED ARTERIES",
       "HEALING",
       "MUSCLE REPAIR",
       "INSULIN",
+      "SLEEP",
     ],
     components: [
       "Clot",
@@ -532,6 +533,7 @@ const FIGURE_PARTS: readonly Part[] = [
       "Healing",
       "MuscleRepair",
       "InsulinUptake",
+      "Sleep",
     ],
   },
   {
@@ -1708,6 +1710,7 @@ PITFALLS
       "Airway",
       "Pregnancy",
       "MenstrualCycle",
+      "Sleep",
       "Plant",
       "Fungus",
       "Stem",
@@ -2255,6 +2258,15 @@ Airway draws a small bronchus of the lung cut across, in the air sacs round it, 
 Say what surprises. The lining, all that the air touches, is the thin line it is, about a twentieth of a millimeter, on a membrane a two-hundredth of one. Its cells sweep: each has some three hundred cilia, which push the mucus on them up and out, and about one cell in five makes that mucus. An attack is the muscle round the airway squeezing it: the lining folds into the narrowed ring, swells, and fills with mucus, and the air has a narrow, crumpled way through. Name the inhaler. A reliever (a bronchodilator, such as salbutamol, also called albuterol) relaxes the muscle within minutes and does nothing for the swelling; a preventer (an inhaled steroid) calms the swelling and is taken every day, one or two weeks before it's felt and a month or more for its full effect, so it doesn't end an attack. Asthma and COPD differ in kind, not only in how bad they are: asthma narrows an airway in a lung that is whole, and most of that can be undone; emphysema destroys the walls between the air sacs, which no inhaler rebuilds, and leaves less of them to take up oxygen. To show it, play "asthma" from 2 to 3, then "copd" from 2 to 3, and look at what stays.
 Scale: each half by its own bar. The membrane under the lining and the cilia are measured. The bronchus's size, the other layers' thickness, how far the muscle squeezes, how many folds it makes, how much of the mucus a preventer clears and how little COPD's airway opens are judged, and so are the glands, to either side of the measure that tells chronic bronchitis. The artery beside a bronchus isn't drawn. Nothing here is advice for asthma or COPD.
 Parts: in the bronchus "aw.lining", "aw.laminaPropria", "aw.smoothMuscle", "aw.submucosa", "aw.mucusGlands", "aw.cartilage", "aw.airSacs"; with "asthma" past 1, or "copd", "aw.mucus"; with "copd" past 1 "aw.emphysema"; enlarged "aw.cilia", "aw.mucusFilm", "aw.ciliatedCells", "aw.gobletCells", "aw.basalCells", "aw.nuclei", "aw.basementMembrane", "aw.muscleCells", "aw.wallBelow"; with asthma "aw.eosinophils"; "aw.enlargement" (the lines between), "aw.scaleBar" ("scaleBar": false leaves it out). To look closer at either, focus "aw.bronchus" or "aw.enlarged". Anchor "airway".
+
+SLEEP
+Sleep draws a night's sleep as a hypnogram, eight hours from lights out with the stage at each minute: awake, REM, and N1, N2 and N3, deep sleep, in five cycles of about 90 minutes; and under it what an EEG shows of the brain in each stage, six seconds of each. "hour" follows the night: the hypnogram drawn up to it, and the stage it is in picked out among the waves. Left out, the whole night is drawn.
+  {"add": {"id": "sl", "use": "Sleep", "props": {"asset": "sleep_stages", "hour": {"$": "h"}}}}
+  {"animate": "h", "from": 0, "to": 8, "over": "line", "ease": "linear"}
+Say what the shape shows. Deep sleep comes early, mostly in the first two cycles; REM ends each cycle and lengthens toward morning, from about 15 minutes to 30, so the last hours hold the most of it. Brief wakings between cycles are normal and mostly forgotten. The waves slow and grow as sleep deepens, from alpha awake with the eyes shut to the large, slow delta waves of deep sleep; REM looks almost awake, small and fast, while the body's muscles are slack.
+Why we sleep is not settled: say so. What is measured: growth hormone is released most in deep sleep, sleep helps fix memories, and the brain clears its waste faster asleep. The most vivid dreams are in REM, by one estimate 80% of them; what dreams are for is not known.
+Scale: each stage's share, the cycles' length, when deep sleep and REM come, and each stage's wave frequencies are measured; this night is one example laid to them, and the waves are composed, not recorded, drawn negative up as an EEG is. A real night varies, and older people sleep less deeply.
+Parts: "sl.hypnogram" with its rows "sl.awake", "sl.remSleep", "sl.n1", "sl.n2" and "sl.deepSleep"; "sl.cycles", "sl.hoursAxis", and "sl.now" when an hour is given; "sl.brainWaves" with "sl.alphaWaves", "sl.remWaves" and its "sl.sawtoothWaves", "sl.thetaWaves", "sl.n2Waves" with "sl.kComplex" and "sl.sleepSpindle", and "sl.deltaWaves"; "sl.scaleBar". Anchors "hourNow", "lastRem" and "firstDeepSleep".
 
 INSULIN
 InsulinUptake draws how insulin lets sugar into a muscle or fat cell, its membrane cut through to Membrane's scale (figures/membranes), with Membrane's carrier and glucose. "uptake" goes through it, at rest on whole numbers: 0 no insulin, the carriers inside the cell in two vesicles, the glucose outside; 1 insulin on its receptor, and word of it sent in; 2 the vesicles opened into the membrane, their carriers in it; 3 glucose in through them and stored; 4 the insulin gone, the carriers still there; 5 the carriers taken back in.

@@ -36,11 +36,11 @@ void suite("what people ask who haven't seen the library", () => {
   void test("answers them as the notebook's table says", async () => {
     const measured = await measure(UNSEEN);
     assert.deepEqual(counts(measured), [
-      [59, 157],
+      [61, 163],
       [4, 10],
       [6, 15],
       [30, 70],
-      [81, 194],
+      [79, 188],
     ]);
     assert.deepEqual(
       ASKERS.map((by) => [
@@ -48,12 +48,12 @@ void suite("what people ask who haven't seen the library", () => {
         ...counts(measured.filter((m) => m.question.by === by)).map(([n]) => n),
       ]),
       [
-        ["child", 13, 1, 2, 8, 6],
+        ["child", 14, 1, 2, 8, 5],
         ["school", 17, 2, 1, 0, 10],
         ["student", 7, 0, 0, 3, 20],
         ["patient", 10, 0, 0, 1, 19],
         ["outdoors", 6, 0, 2, 13, 9],
-        ["curious", 6, 1, 1, 5, 17],
+        ["curious", 7, 1, 1, 5, 16],
       ],
     );
     // What two kinds of asker want, which heads the list of what to draw.
@@ -64,7 +64,6 @@ void suite("what people ask who haven't seen the library", () => {
       [
         "honeybee_colony",
         "pollination",
-        "sleep_stages",
         "mri_scanner",
         "common_earthworm +castings +burrow",
         "common_sunflower +auxin",

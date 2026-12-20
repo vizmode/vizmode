@@ -102,6 +102,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Airway: "airway",
   Pregnancy: "process",
   MenstrualCycle: "process",
+  Sleep: "process",
 };
 
 /** The kind a plan's assets are filed under, which is also its word. */
@@ -145,7 +146,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -923,6 +924,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Airway: ["scaleBar"],
   Pregnancy: ["scan"],
   MenstrualCycle: [],
+  Sleep: ["scaleBar"],
   Virus: [
     "form",
     "size",
@@ -3948,6 +3950,34 @@ export const PLAN_PARTS: Readonly<
     ["calipers", "what the ultrasound measures"],
     ["scaleBar", "a scale bar, 10 cm"],
   ],
+  Sleep: [
+    ["panels", "the chart's background"],
+    [
+      "hypnogram",
+      "the hypnogram, the stage of sleep at each minute of the night",
+    ],
+    ["awake", "awake (stage W)"],
+    [
+      "remSleep",
+      "REM sleep, rapid eye movement sleep, when most vivid dreams come",
+    ],
+    ["n1", "N1, the lightest sleep, falling asleep"],
+    ["n2", "N2, light sleep, most of the night"],
+    ["deepSleep", "N3, deep sleep (slow-wave sleep)"],
+    ["cycles", "sleep cycles, about 90 minutes each"],
+    ["hoursAxis", "the hours from lights out"],
+    ["now", "the hour of the night"],
+    ["brainWaves", "brain waves on an EEG (electroencephalogram)"],
+    ["alphaWaves", "alpha waves, awake with the eyes shut"],
+    ["remWaves", "brain waves in REM sleep"],
+    ["sawtoothWaves", "sawtooth waves, in REM sleep"],
+    ["thetaWaves", "theta waves, in N1"],
+    ["n2Waves", "brain waves in N2"],
+    ["kComplex", "a K-complex, in N2"],
+    ["sleepSpindle", "a sleep spindle, in N2"],
+    ["deltaWaves", "delta waves, the slow waves of deep sleep"],
+    ["scaleBar", "scale bars"],
+  ],
   Airway: [
     ["bronchus", "the bronchus, a branch of the windpipe, cut across"],
     ["lining", "the airway's lining (epithelium)"],
@@ -4774,6 +4804,7 @@ export const PLAN_SHOWS: Readonly<
   Balance: [{ spin: 1 }],
   MenstrualCycle: [{ day: 8 }, { day: 13 }, { day: 14.4 }, { day: 21 }],
   Pregnancy: [{ week: 12 }, { week: 38 }, { scan: "head" }],
+  Sleep: [{ hour: 1 }, { hour: 7.5 }],
   Airway: [
     ...[1, 2, 3, 4].map((asthma) => ({ asthma })),
     ...[1, 2, 3].map((copd) => ({ copd })),

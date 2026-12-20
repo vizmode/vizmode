@@ -2809,3 +2809,30 @@ The waters seen round the baby, the womb's space less the baby, now fall from 34
 
 **The measure** finds 280 of 330 questions (it was 273 of 321): nine are new, and seven are found. "What the placenta does" finds the placenta's own figure first, a fair answer. "Why a baby turns head down before birth" finds the eye's muscles: this figure turns its baby at weeks 15 to 18, when a baby may still lie any way, and it has no motion for turning, as a drawing of so early a turn doesn't show why babies turn before birth. Turning it later, between weeks 22 and 26, was tried: the baby, head up through week 22 and crosswise as it turns, stood out of the waters by as much as 15 millimeters. Laying it again for a late turn is left for later. "What it means when the baby drops" was added with the drop and finds this figure, by the motion for it: "drop", "engaged" and "lightening" set week 38, which the drawing shows as the head in her pelvis. Before the motion "the baby dropping" found the bull kelp first.
 
+## 2026-12-20: sleep through a night (#240)
+
+Why we sleep and why we dream were among the questions asked most by someone who hadn't seen the library, and nothing in it drew sleep. `Sleep` draws a night as a hypnogram, eight hours from lights out with the stage at each minute, and under it six seconds of what an EEG shows in each stage. `hour` follows the night: the hypnogram drawn up to it, the rest faint, and the stage it is in picked out among the traces.
+
+The night is one example, judged, and laid to what is measured; `sleep.test.ts` holds every row of this table:
+
+| What | Source | Drawn |
+| --- | --- | --- |
+| In a young adult N1 is 2 to 5% of sleep, N2 45 to 55%, N3 13 to 23% and REM 20 to 25% | Merck Manual, professional version; Lan and others, _Frontiers in Psychiatry_ 2026 (N3 15 to 20%) | 3.6%, 53.2%, 18.7% and 24.5% of 449 minutes asleep |
+| Asleep within 20 minutes | Wikipedia, "Polysomnography" | 16 minutes |
+| A cycle 70 to 120 minutes, about 90; five in seven or eight hours, the middle two longer than the first and the fourth | Wikipedia, "Sleep cycle", "Sleep"; Merck Manual | five, of 83, 91, 99, 87 and 89 minutes, judged within them |
+| The first REM about 70 minutes after falling asleep and about 15 long; REM lengthens to about 25 late in the night | Wikipedia, "Rapid eye movement sleep"; Merck Manual | the first at 70 minutes, 13 long; then 18, 23, 26 and 30 |
+| Deep sleep 70 to 90 minutes a night, mostly in the first two cycles | Wikipedia, "Slow-wave sleep"; Merck Manual | 84 minutes, 74 of them in the first two cycles and 10 in the third |
+| Awake with the eyes shut, alpha, 8 to 12 Hz | Wikipedia, "Alpha wave", "Electroencephalography"; Sandhu and others, arXiv 2611.18434 | 10 Hz, waxing and waning |
+| N1, theta, 4 to 7 Hz | the same | 5.5 Hz, with 3.6 and 7 |
+| N2, sleep spindles of 11 to 16 Hz for 0.5 to 1.5 s, and K-complexes, a negative peak over 100 µV, then a positive one at 350 to 550 ms and a negative at 900 | Wikipedia, "Sleep spindle", "K-complex"; Merck Manual | a spindle of 13 Hz for 1.1 s; a K-complex of 125 µV down, 62 up at 500 ms and 18 down at 900 |
+| N3, delta waves under 2 Hz and over 75 µV from peak to peak | Wikipedia, "Slow-wave sleep"; Sandhu and others | 0.9 Hz with 1.6 and 0.55, some 200 µV from peak to peak |
+| REM, low-voltage, fast and mixed, with sawtooth waves of 2 to 6 Hz | Merck Manual; Sandhu and others | small waves of 6.5 and 9.5 Hz, and a burst of sawtooth waves at 3 Hz |
+| A scalp EEG is 10 to 100 µV | Wikipedia, "Electroencephalography" | how large each wave is but N3's and the K-complex's, judged within it |
+
+The traces are composed from those numbers, not recorded, and drawn negative up, as an EEG is: the K-complex's large negative peak rises. Each has a little fast activity under it, judged, as every real one has.
+
+**What it can't show.** Why we sleep is not settled, and the guide has the story say so. What is measured is what it can point to: growth hormone released most in deep sleep, and sleep helping to fix memories. The most vivid dreams are in REM, by one estimate four in five of them, and the night's REM is mostly in its last hours, which is why dreams come more toward morning. What dreams are for is not known. A real night varies, and older people sleep less deeply; this is one healthy young adult's.
+
+**A word on a motion.** "Dream" sets the hour to the last REM, where REM's waves are picked out: the drawing shows where in the night dreams come. No other word names a place in the night that the drawing shows.
+
+**Questions.** Eight were written before any drawing. All eight find `sleep_stages` first. "Why I dream more toward morning" first found the lungs' air sac first, as the figure's plain names had "dreaming" and not "dream"; with "dream", "dreams", "why we sleep" and "why we dream" among them, it finds this. The measure finds 301 of 338, from 293 of 330. Of the blind questions, "Why do we have to sleep?" and "Why do we dream?" find it first. "Sleep" alone is not among its plain names, so that a question of what an animal does asleep goes to the animal; "Why do bats sleep upside down?" still found it before the bats, and "sleep" now sets a bat's `roosting` mood, which draws it hanging where it sleeps (notebooks/assets.md). Its name's "stages" took two species questions, "stages of meiosis" and "polyp and medusa stages": its title and plain names no longer say "stages", which gives back the first, and "stage" and "stages" now set a jellyfish's `stage`, which draws its life's stages, which gives back the second. The species' open questions stay at 728 found first.

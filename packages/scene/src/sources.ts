@@ -3733,6 +3733,40 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts only, nothing of it is copied",
     note: "when the baby's head engages in the pelvis",
   },
+  merck_sleep: {
+    id: "merck_sleep",
+    title: "Overview of Sleep",
+    by: "Merck Manual, Consumer Version",
+    url: "https://www.merckmanuals.com/home/brain-spinal-cord-and-nerve-disorders/sleep-disorders/overview-of-sleep",
+    license: "facts only, nothing of it is copied",
+    note: "the stages of sleep and how they come through a night, and dreaming in REM",
+  },
+  merck_sleep_professional: {
+    id: "merck_sleep_professional",
+    title: "Approach to the Patient With a Sleep or Wakefulness Disorder",
+    by: "Merck Manual, Professional Version",
+    url: "https://www.merckmanuals.com/professional/neurologic-disorders/sleep-and-wakefulness-disorders/approach-to-the-patient-with-a-sleep-or-wakefulness-disorder",
+    license: "facts only, nothing of it is copied",
+    note: "how much of a night's sleep each stage is, and what an EEG shows in each",
+  },
+  lan_2026_sleep: {
+    id: "lan_2026_sleep",
+    title:
+      "Sex differences in sleep architecture among patients with severe mental disorders: a polysomnographic study",
+    by: "Z. Lan, W. Lin, M. Wang, X. Chen, M. Xiu and A. Pan, Frontiers in Psychiatry 17 (2026)",
+    url: "https://www.frontiersin.org/journals/psychiatry/articles/10.3389/fpsyt.2026.1876676/full",
+    license: "facts cited",
+    note: "how much of a healthy adult's sleep each stage is",
+  },
+  sandhu_sleep_bands: {
+    id: "sandhu_sleep_bands",
+    title:
+      "Towards Explainable Sleep Stage Classification using Single-Channel Electroencephalogram",
+    by: "G. K. Sandhu, J. Koenig, A. Shukla and S. Kshirsagar, arXiv 2611.18434",
+    url: "https://arxiv.org/abs/2611.18434",
+    license: "facts cited",
+    note: "the waves an EEG shows in each stage of sleep, and their frequencies",
+  },
   bazan_socha_membrane: {
     id: "bazan_socha_membrane",
     title:

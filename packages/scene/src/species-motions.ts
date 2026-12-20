@@ -136,7 +136,7 @@ export const MOTION_WORDS: Readonly<
     ["feed", "feed feeding eating"],
     ["contract", "contract contracting"],
     ["sting", "sting stinging fire firing"],
-    ['stage "strobila"', "metamorphosis life cycle strobilation"],
+    ['stage "strobila"', "metamorphosis life cycle stage stages strobilation"],
   ],
   Annelid: [
     ["crawl", "crawl crawling peristalsis"],
@@ -165,7 +165,7 @@ export const MOTION_WORDS: Readonly<
   Bat: [
     ["flap", "flying flight wingbeat"],
     ["call", "echolocation calling hunting"],
-    ['mood "roosting"', "roosting hanging"],
+    ['mood "roosting"', "roosting hanging sleep sleeps sleeping"],
   ],
   Salamander: [
     ["stride", "walk walking gait"],
@@ -594,6 +594,7 @@ export const MOTION_WORDS: Readonly<
       "drop drops dropped dropping engage engages engaged engagement lightening",
     ],
   ],
+  Sleep: [["hour", "dream dreams dreaming dreamed"]],
   Airway: [
     [
       "asthma",
@@ -934,6 +935,7 @@ export const SPECIES_MOTIONS: Readonly<
   sheep: ["Quadruped", 0, 1, 6, 7, 8],
   short_beaked_echidna: ["Monotreme", 0, 3, 4],
   skin_layers: ["Skin", 0, 1, 2],
+  sleep_stages: ["Sleep", 0],
   smilodon: ["Quadruped", 0, 1, 3, 6, 7, 8],
   smooth_newt: ["Salamander", 0, 1],
   sodium_glucose_symporter: ["Membrane", 0, 2, 5, 6],

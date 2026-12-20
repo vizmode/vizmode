@@ -6652,13 +6652,13 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 
 | | found first | found, not first | drawn, not found | drawn without what is asked | not drawn |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| child (30) | 12 / 28 | 2 / 6 | 2 / 5 | 8 / 18 | 6 / 13 |
-| school (30) | 16 / 46 | 2 / 5 | 2 / 5 | 0 / 0 | 10 / 23 |
-| student (30) | 6 / 14 | 1 / 3 | 0 / 0 | 3 / 8 | 20 / 42 |
-| patient (30) | 8 / 22 | 1 / 3 | 1 / 3 | 1 / 3 | 19 / 53 |
+| child (30) | 14 / 34 | 1 / 3 | 2 / 5 | 8 / 18 | 5 / 10 |
+| school (30) | 17 / 49 | 2 / 4 | 1 / 3 | 0 / 0 | 10 / 23 |
+| student (30) | 7 / 17 | 0 / 0 | 0 / 0 | 3 / 8 | 20 / 42 |
+| patient (30) | 10 / 28 | 0 / 0 | 0 / 0 | 1 / 3 | 19 / 53 |
 | outdoors (30) | 6 / 14 | 0 / 0 | 2 / 5 | 13 / 28 | 9 / 25 |
-| curious (30) | 5 / 15 | 2 / 6 | 1 / 2 | 5 / 13 | 17 / 38 |
-| all 180 | 53 / 139 | 8 / 23 | 8 / 20 | 30 / 70 | 81 / 194 |
+| curious (30) | 7 / 21 | 1 / 3 | 1 / 2 | 5 / 13 | 16 / 35 |
+| all 180 | 61 / 163 | 4 / 10 | 6 / 15 | 30 / 70 | 79 / 188 |
 | held out, 60 | 17 / 41 | 3 / 8 | 2 / 4 | 9 / 24 | 29 / 76 |
 
 So a question nobody wrote for it is answered first a little over a quarter of the time (29% open, 28% held out), and asked by weight about the same (31%, 27%). Against the 90% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 8 of 30) and on the pathways a student learns (6 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
@@ -6671,6 +6671,7 @@ So a question nobody wrote for it is answered first a little over a quarter of t
 - _The menstrual cycle._ `menstrual_cycle` answers what happens during the menstrual cycle, found first. It was drawn for that question's subject, though not worked on against it. Adding it first moved one species question, "how does oxygen get into cells", from the cell membrane to the sodium-potassium pump, at an exact tie that the index's weight decided, though the cycle says nothing of oxygen. Ties now go to the phrase and the title before that weight, and the cell membrane is first again.
 - _A baby in the womb._ `baby_in_womb` answers what a pregnancy ultrasound shows, found first, and how a baby grows in the womb, at `week`, found but not first: the red swamp crayfish comes first, as it grows by molting. Neither was worked on for these questions. Adding it moved one species question, "what is a baby duck called", to the womb before the mallard, whose drawn chick was named only "chick"; a bird's chick now says it is its young, and the mallard is first again. One of the species' held-out questions falls from found first to found but not first with it, 34 to 33 of 60. That file is not opened, so which one is not known, and nothing was tuned for it.
 - _An airway in asthma and COPD._ `airway_wall` answers how an inhaler helps asthma, by its muscle at `asthma`, and what COPD does to the lungs, by its emphysema at `copd`. Neither was worked on for these questions, and neither is found first: the inhaler finds the airways' tree before the airway, and COPD finds the lungs and not the airway in its first six, because a component's parts carry no share of a condition's site as a figure's do.
+- _Sleep through a night._ `sleep_stages` answers why we have to sleep and why we dream, both found first. It was drawn for them, so they flatter the count. With it, "Why do bats sleep upside down?" found the night's sleep before the bats, which it had found first; a bat sleeps where it roosts, hanging as `roosting` draws it, so "sleep" is now among the words that set that mood, and the bats are first again.
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6707,7 +6708,6 @@ Wanted by two kinds of asker:
 | --- | --- | ---: | --- |
 | a honeybee colony: the hive, queen, workers, drones, honey made | child, outdoors | 7 | How do bees make honey? Who does what in a honeybee colony? How does a queen bee mate and lay eggs? |
 | pollination: a bee carrying pollen between flowers, male and female flowers | child, outdoors | 6 | Why do flowers smell so nice? How do bees pollinate flowers? How do squash flowers get pollinated? |
-| sleep, its stages through a night | child, curious | 6 | Why do we have to sleep? Why do we dream? |
 | an MRI scanner, and CT beside it | student, patient | 5 | How does CT imaging differ from MRI? How does an MRI scan work? |
 | common_earthworm + castings, burrowing | child, outdoors | 4 | How do worms help the soil? What do earthworms do in a garden? |
 | a herb + auxin (bending to light is drawn; the hormone is not) | outdoors, curious | 4 | What happens when I prune a plant? How do plants sense light and grow toward it? |
