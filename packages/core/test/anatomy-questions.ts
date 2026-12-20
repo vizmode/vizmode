@@ -726,8 +726,10 @@ export const QUESTIONS: readonly Question[] = [
     "patient",
     "brain",
     "what a stroke is",
-    "brain_arteries",
-    "left_middle_cerebral_artery",
+    // The clogged artery draws a stroke too: the clot that stops the
+    // blood, and the brain dying past it.
+    "brain_arteries atherosclerosis",
+    "left_middle_cerebral_artery|dyingBrain",
   ),
   q(
     "patient",
@@ -1778,7 +1780,14 @@ export const QUESTIONS: readonly Question[] = [
     "brain_inside brain_lobes",
     "cerebellum",
   ),
-  q("student", "head", "left brain versus right brain", "brain_top", ""),
+  // Either half of the brain is as plain from below as from above.
+  q(
+    "student",
+    "head",
+    "left brain versus right brain",
+    "brain_top brain_base",
+    "",
+  ),
   q(
     "medical",
     "head",

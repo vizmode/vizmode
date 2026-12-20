@@ -1287,7 +1287,8 @@ export const QUESTIONS: readonly Question[] = [
     "crabs",
     "why crabs walk sideways",
     "blue_crab dungeness_crab atlantic_sand_fiddler_crab",
-    "leg1 claw",
+    // A fiddler crab's claws are a great one and a small one.
+    "leg1 claw|majorClaw",
     "sidle",
   ),
   q(
@@ -4238,7 +4239,7 @@ export const QUESTIONS: readonly Question[] = [
     "school",
     "crabs",
     "how do crabs grow a new shell",
-    "blue_crab dungeness_crab",
+    "blue_crab dungeness_crab atlantic_sand_fiddler_crab",
     "carapace",
     "molt view=above",
   ),
