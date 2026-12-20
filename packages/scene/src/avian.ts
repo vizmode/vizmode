@@ -32,14 +32,15 @@
 
 import type { Tones } from "./anatomy.ts";
 import {
-  INTERIOR,
-  RIM,
+  apart,
   add,
   body,
+  INTERIOR,
   isDark,
   litBand,
   mirrored,
   painted,
+  RIM,
   scaled,
   silhouette,
   toned,
@@ -1633,7 +1634,7 @@ function roundEye(
     ...(plumage === undefined ? [] : ringed(plumage, radius, k)),
     ellipse(radius, radius * k, {
       key: "iris",
-      fill: iris,
+      fill: apart(iris, DARK),
       stroke: "#3a2a18",
       width: EDGE * 1.2,
     }),

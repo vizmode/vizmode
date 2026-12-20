@@ -15,7 +15,7 @@
  * forearm, and the feathers slide together behind it.
  */
 
-import { painted, tonesOf, toned } from "./anatomy.ts";
+import { painted, stepOn, tonesOf } from "./anatomy.ts";
 import type { Element } from "./draw.ts";
 import { circle, group, line, mix, path } from "./draw.ts";
 import type { Vec } from "./geometry.ts";
@@ -145,7 +145,7 @@ function quill(
     }),
     path(P.smooth(spine), {
       key: "shaft",
-      stroke: toned(fill, -0.13),
+      stroke: stepOn(fill, 0.13),
       width: 0.09 * width,
       cap: "round",
     }),
@@ -279,7 +279,7 @@ export function feathered(w: WingOf): Element[] {
     const tones = tonesOf(fill);
     const tone = w.far ? tones.shade : tones.base;
     const other = w.far
-      ? toned(tones.shade, -0.04)
+      ? stepOn(tones.shade, 0.04)
       : mix(tones.base, tones.shade, 0.55);
     const quills = Array.from({ length: n }, (_, i): [Vec, Vec] => {
       // The outermost reaches the wing's tip itself.
@@ -348,7 +348,7 @@ export function feathered(w: WingOf): Element[] {
           along(from, (0.17 - 0.03 * i) * L, lerp(4, -4, s) + 7 * i),
           0.035 * L,
           true,
-          i % 2 === 0 ? thumb : toned(thumb, -0.04),
+          i % 2 === 0 ? thumb : stepOn(thumb, 0.04),
           w.outline,
         );
       }),

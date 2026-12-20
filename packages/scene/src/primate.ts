@@ -45,8 +45,9 @@ import {
   mirrored,
   painted,
   silhouette,
-  tonesOf,
+  stepOn,
   toned,
+  tonesOf,
 } from "./anatomy.ts";
 import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
@@ -1500,7 +1501,7 @@ function drawLimb(
 
 /** A part's tones a step toward its shade, for a far limb. */
 function shade(t: Tones): Tones {
-  return { lit: t.base, base: t.shade, shade: toned(t.shade, -0.04) };
+  return { lit: t.base, base: t.shade, shade: stepOn(t.shade, 0.04) };
 }
 
 /** Long hair hanging from a limb: a ragged curtain below it. */

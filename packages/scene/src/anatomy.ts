@@ -143,6 +143,50 @@ export function body(fill: string): string {
   return tonesOf(fill).base;
 }
 
+// ----- Details on dark parts --------------------------------------------------
+
+/**
+ * The least step in Oklab lightness that shows one color drawn on
+ * another, as the dark ground paints them: held at the floor (held.ts).
+ */
+const SHOWS = 0.03;
+
+/** The most a part is lifted over its detail where the floor meets them. */
+const APART = 0.06;
+
+/** Lightness as the dark ground paints the library's colors. */
+function onDark(L: number): number {
+  return Math.max(L, FLOOR);
+}
+
+/**
+ * A color kept apart from one it is drawn on or under, `from`, where
+ * the dark ground would paint the two as one. That ground holds the
+ * library's colors at the floor (held.ts), so two colors under it meet
+ * there. A color lighter than `from` is lifted to the step over it it
+ * was written with, as held, up to `APART`: a pupil's iris over the
+ * pupil. A darker one cannot go under the floor, so its step is taken up
+ * from there instead, as `inkOn` lightens a line on a dark fill: a
+ * shaft on its vane. Either way it shows on the other in both themes.
+ * Two colors written as one, under `SHOWS` apart, are kept so. The
+ * caller moves the color that may change: a detail made from its part's
+ * color, or a part that a set dark detail lies on.
+ */
+export function apart(color: string, from: string): string {
+  const L = lightnessOf(color);
+  const f = lightnessOf(from);
+  if (Math.abs(L - f) < SHOWS || Math.abs(onDark(L) - onDark(f)) >= SHOWS) {
+    return color;
+  }
+  const step = L > f ? Math.min(L - f, APART) : f - L;
+  return toned(color, onDark(f) + step - L);
+}
+
+/** A detail drawn `dL` darker than the part it lies on, kept `apart` from it. */
+export function stepOn(fill: string, dL: number): string {
+  return apart(toned(fill, -dL), fill);
+}
+
 /**
  * The lit side of a dark part, as flat illustration draws it: a band of
  * its light along its top, `depth` deep, inside its shape. The part is

@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { CEILING, FLOOR } from "../src/anatomy.ts";
+import {
+  apart,
+  CEILING,
+  FLOOR,
+  lightnessOf,
+  stepOn,
+  toned,
+} from "../src/anatomy.ts";
 import type { RGBA } from "../src/color.ts";
 import { BACKGROUND, parseColor, toOklab } from "../src/color.ts";
 import { DARK, LIGHT, paintFor } from "../src/effects.ts";
@@ -101,5 +108,26 @@ void suite("held", () => {
       assert.equal(isHeld(c), plans.includes(c.aliasOf ?? n), n);
     }
     assert.ok(plans.every((p) => STANDARD_COMPONENTS.has(p)));
+  });
+
+  void test("a detail is kept apart from the part it lies on where the floor would meet them", () => {
+    const onDark = (c: string): number => L(trueColorOn(false)(parseColor(c)));
+    // A whale's near-black pupil on its dark iris: the floor paints both
+    // alike, so the iris is lifted the step it was written over the pupil,
+    // up to 0.06, and the two show apart on the dark ground.
+    const pupil = "#120f0d";
+    const iris = toned(pupil, 0.1);
+    const lifted = apart(iris, pupil);
+    assert.ok(Math.abs(onDark(lifted) - onDark(pupil) - 0.06) < 0.005);
+    assert.ok(lightnessOf(lifted) > lightnessOf(iris));
+    // A shaft a step darker than a vane at the floor takes the step up.
+    const vane = toned("#000000", FLOOR);
+    const shaft = stepOn(vane, 0.13);
+    assert.ok(Math.abs(lightnessOf(shaft) - lightnessOf(vane) - 0.13) < 0.005);
+    // A step the floor leaves showing is taken down, as written, and
+    // two colors written as one stay so.
+    const coat = toned("#000000", 0.6);
+    assert.equal(stepOn(coat, 0.13), toned(coat, -0.13));
+    assert.equal(apart(toned(pupil, 0.02), pupil), toned(pupil, 0.02));
   });
 });

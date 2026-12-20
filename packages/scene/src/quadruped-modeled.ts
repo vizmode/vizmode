@@ -19,13 +19,15 @@
 import type { Tones } from "./anatomy.ts";
 import {
   add,
+  apart,
   inkOn,
   isDark,
   litBand,
   painted,
   scaled,
-  tonesOf,
+  stepOn,
   toned,
+  tonesOf,
 } from "./anatomy.ts";
 import type { Element } from "./draw.ts";
 import {
@@ -656,7 +658,7 @@ function drawEye(
           [0.03 * s, lift],
           [0.082 * s, -0.006 * s],
         ],
-        { key: "lid", color: ink, width: 0.02 * s },
+        { key: "lid", color: apart(ink, DARK), width: 0.02 * s },
       ),
     );
     if (m.lashes) {
@@ -1329,7 +1331,9 @@ function muzzleMarks(
         ),
         {
           key: "nose",
-          ...painted(b.outline)(b.modeled.nose ?? tonesOf(NOSE).base),
+          ...painted(b.outline)(
+            apart(b.modeled.nose ?? tonesOf(NOSE).base, own),
+          ),
         },
       ),
       curve(
@@ -1338,7 +1342,11 @@ function muzzleMarks(
           hp(pad(0.044, -0.12)),
           hp([F + 0.0, lipAt(f, F)]),
         ],
-        { key: "philtrum", color: mix(own, DARK, 0.72), width: 0.014 * k },
+        {
+          key: "philtrum",
+          color: apart(mix(own, DARK, 0.72), own),
+          width: 0.014 * k,
+        },
       ),
     );
     return out;
@@ -1360,7 +1368,7 @@ function muzzleMarks(
       ),
     ]),
   );
-  const ink = mix(own, DARK, 0.72);
+  const ink = apart(mix(own, DARK, 0.72), own);
   const slit = (key: string, at: Vec, rx: number, ry: number, a: number) =>
     ellipse(rx * k, ry * k, {
       key,
@@ -1996,7 +2004,7 @@ function drawFoot(
       }),
       polygon(toe(0.05), {
         key: "toeFar",
-        ...filled(toned(horn, -0.06)),
+        ...filled(stepOn(horn, 0.06)),
         join: "round",
       }),
       polygon(toe(-0.012), { key: "toe", ...filled(horn), join: "round" }),

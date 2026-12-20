@@ -35,11 +35,13 @@
  */
 
 import {
+  apart,
   inkOn,
   isDark,
   mirrored,
   painted,
   silhouette,
+  stepOn,
   toned,
 } from "./anatomy.ts";
 import type { RenderContext } from "./component.ts";
@@ -1908,7 +1910,7 @@ function drawLeg(
       toes.push(
         path(P.polyline([tip, claw]), {
           key: `claw${i}`,
-          color: c.claws,
+          color: apart(c.claws, skin),
           width: leg.r * 0.18,
           cap: "round",
         }),
@@ -1920,7 +1922,7 @@ function drawLeg(
     footEls.push(
       polygon([foot, ...tips], {
         key: "web",
-        fill: toned(skin, -0.06),
+        fill: stepOn(skin, 0.06),
         stroke: null,
       }),
     );

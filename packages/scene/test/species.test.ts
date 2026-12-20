@@ -4,6 +4,7 @@ import fs from "node:fs";
 import { suite, test } from "node:test";
 import { testShaper } from "./fixtures.ts";
 import { lostOnGround } from "./ground.ts";
+import { mergedByHold } from "./merged.ts";
 import type { SpeciesSpec } from "../scripts/species.ts";
 import { speciesAsset } from "../scripts/species.ts";
 import type { Asset, AssetTable } from "../src/catalog.ts";
@@ -293,8 +294,11 @@ void suite("species", () => {
   void test("each species lists the parts its drawing keys, by the plan's names, each showing on both grounds", async () => {
     setAssetLoader(read);
     // Parts lost where they meet the bare ground, on dark or on white
-    // (ground.ts), in every species at rest and in each pose it shows.
+    // (ground.ts), and parts the hold paints as one color with the part
+    // they lie on (merged.ts), in every species at rest and in each pose
+    // it shows.
     const lost: string[] = [];
+    const merged: string[] = [];
     for (const name of NAMES) {
       const s = JSON.parse(text(name)) as Species;
       // Drawn at rest, and in each pose that shows what rest hides, as
@@ -321,6 +325,11 @@ void suite("species", () => {
         for (const l of lostOnGround(f)) {
           lost.push(
             `${name} ${JSON.stringify(shown)} ${l.key} ${l.paint} on ${l.ground}`,
+          );
+        }
+        for (const m of mergedByHold(f)) {
+          merged.push(
+            `${name} ${JSON.stringify(shown)} ${m.key} on ${m.under}, ${m.paint} on ${m.ground}`,
           );
         }
       }
@@ -354,6 +363,7 @@ void suite("species", () => {
       }
     }
     assert.deepEqual(lost, []);
+    assert.deepEqual(merged, []);
   });
 
   void test("the species the retired aliases drew, as they were, draw as the aliases do", async () => {

@@ -25,6 +25,7 @@
  */
 
 import {
+  apart,
   inkOn,
   isDark,
   mirrored,
@@ -1073,7 +1074,7 @@ function drawHead(
       ellipse(R * squash, R, {
         key: "iris",
         rotate: ang,
-        fill: c.iris,
+        fill: apart(c.iris, DARK),
         stroke: inkOn(c.iris),
         width: 0,
         pen: PEN * 0.8,

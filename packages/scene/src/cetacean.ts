@@ -24,6 +24,7 @@
  */
 
 import {
+  apart,
   inkOn,
   isDark,
   mirrored,
@@ -106,6 +107,8 @@ const polygon = (
 ): ReturnType<typeof exactly> => exactly(P.simplifiedLoop(pts, TOL), opts);
 const STATIONS = 72;
 const SCLERA = "#fbfaf7";
+/** The pupil, near black, which its iris is kept a step over. */
+const PUPIL = "#120f0d";
 const GAPE = "#c98d92";
 const TOOTH = "#f1ecdf";
 const MIST = "#d3dce2";
@@ -1415,10 +1418,10 @@ function drawEye(
     parts.push(
       ellipse(R * squash, R * 0.8, {
         key: "iris",
-        fill: b.colors.iris,
+        fill: apart(b.colors.iris, PUPIL),
         stroke: null,
       }),
-      circle(R * 0.42, { key: "pupil", fill: "#120f0d", stroke: null }),
+      circle(R * 0.42, { key: "pupil", fill: PUPIL, stroke: null }),
       circle(R * 0.2, {
         key: "glint",
         at: [R * 0.28, R * 0.25],

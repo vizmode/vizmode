@@ -18,7 +18,7 @@
  * (`"blade"`). Their shares are schematic: no source measured them.
  */
 
-import { tonesOf, toned } from "./anatomy.ts";
+import { apart, stepOn, tonesOf, toned } from "./anatomy.ts";
 import type { Element } from "./draw.ts";
 import { group, mix, path } from "./draw.ts";
 import { RenderError } from "./flatten.ts";
@@ -479,7 +479,7 @@ function drawHoldfastClose(b: PlantBuild): Whole {
         back.flatMap((l) => lined(l)),
         {
           fill: null,
-          stroke: toned(t.holdfastColor, -0.04),
+          stroke: apart(toned(t.holdfastColor, -0.04), hold.shade),
           width: hw * 0.55,
           cap: "round",
           join: "round",
@@ -489,7 +489,7 @@ function drawHoldfastClose(b: PlantBuild): Whole {
         front.flatMap((l) => lined(l)),
         {
           fill: null,
-          stroke: toned(hold.shade, -0.05),
+          stroke: stepOn(hold.shade, 0.05),
           width: hw * 1.15,
           cap: "round",
           join: "round",
@@ -720,7 +720,7 @@ function drawSporophyllClose(b: PlantBuild): Whole {
   inner.push(
     group({ key: "sporangia" }, [
       many(sporangia, t.soriColor),
-      walls(sporangia, toned(t.soriColor, -0.12), 0.008),
+      walls(sporangia, stepOn(t.soriColor, 0.12), 0.008),
     ]),
   );
   // The zoospores from the open one.
@@ -1109,7 +1109,7 @@ function drawSoriClose(b: PlantBuild): Whole {
   inner.push(
     group({ key: "sporangia" }, [
       many(sporangia, t.soriColor),
-      walls(sporangia, toned(t.soriColor, -0.12), 0.008),
+      walls(sporangia, stepOn(t.soriColor, 0.12), 0.008),
     ]),
   );
   const freed: Vec[][] = [];

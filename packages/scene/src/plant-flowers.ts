@@ -5,7 +5,7 @@
  * seed in the soil, and the cane a climber is grown up.
  */
 
-import { tonesOf, toned } from "./anatomy.ts";
+import { apart, tonesOf, toned } from "./anatomy.ts";
 import type { RenderContext } from "./component.ts";
 import type { Element } from "./draw.ts";
 import { group, mix, path } from "./draw.ts";
@@ -201,13 +201,8 @@ export function drawHead(
   const discRing = ring(R, R * 0.06);
   const discTone = tonesOf(fl.discColor);
   if (front || Math.abs(facing) < 0.25) {
-    disc.push(
-      filled(
-        discRing,
-        fruit > 0.5 ? toned(fl.discColor, -0.12) : discTone.base,
-        { key: "disc" },
-      ),
-    );
+    const discFill = fruit > 0.5 ? toned(fl.discColor, -0.12) : discTone.base;
+    disc.push(filled(discRing, discFill, { key: "disc" }));
     if (open > 0 && fruit < 0.5) {
       const r0 = R * lerp(0.95, 0.55, open);
       const inner = ring(r0, R * 0.08);
@@ -220,7 +215,11 @@ export function drawHead(
       );
     }
     const centre = ring(R * 0.22, R * 0.1, 20);
-    disc.push(filled(centre, discTone.shade));
+    // The middle, between the disc and its darkest florets, kept apart
+    // from each where the dark ground's floor would meet them.
+    disc.push(
+      filled(centre, apart(apart(discTone.shade, discFill), floretsOf(fl))),
+    );
     if (detail) {
       disc.push(florets(w, c, a, r1, r2, R, b, open, fruit, ctx));
     }
@@ -282,6 +281,11 @@ const BANDS = 16;
  * apart, each drawn again only when the whole number of its florets
  * open changes, so opening a head draws one ring a frame.
  */
+/** The disc's florets before they open: its color, darker. */
+function floretsOf(fl: { readonly discColor: string }): string {
+  return toned(fl.discColor, -0.1);
+}
+
 function florets(
   w: View,
   c: V3,
@@ -351,7 +355,7 @@ function florets(
         return path(d, { fill, stroke: null, key });
       };
       return group({ key: `ring${j}` }, [
-        marks(dark, toned(fl.discColor, -0.1), "discFlorets"),
+        marks(dark, floretsOf(fl), "discFlorets"),
         marks(
           lit,
           mix(fl.pollenColor, fl.discColor, 0.25),
