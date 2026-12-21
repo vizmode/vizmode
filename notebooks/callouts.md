@@ -1095,3 +1095,21 @@ Spending the saved work on more rounds for the misleading labels gained less tha
 The held-out run also confirms the earlier work: the search's cost equals the check's count in all 120 held-out layouts.
 
 **Next:** the warnings that remain are where no single move helps, not where work runs out. What could reach them is a move of two labels at once chosen by what blocks a misleading leader, not more of the moves the search already makes. Not tried.
+
+## 2026-12-21, later: two labels moved at once, and how many warnings no move can reach (#240)
+
+The search moves one label at a time. Where a misleading label's clear places are all taken by others, no single move helps. So after the search settles, `unblock` has each misleading label try each place that runs clear alone. Where that place leaves other labels misleading more (it crosses their leaders, runs across their labels or takes their room), up to `BLOCKERS` (3) of them each try their own clear places with it. The first pair that reads better is kept, and it goes on from there until no pair helps or `UNBLOCK_SHARE` (0.25) of the search's work is spent.
+
+The bar was fixed before any code was written: warnings must fall on both samples and on 120 fresh held-out cases, no figure may be worse by more than one warning, and work may be at most 1.25 times today's. The held-out cases are one case of each of 120 figures in neither sample and not in the last held-out set, chosen at random before any variant ran. The held-out set ran first, since it was the likeliest to fail.
+
+| Set | Warnings | Better / worse | Work |
+|---|---|---|---|
+| Held out (120) | 267 to 265 | 3 / 1 | ×1.01 |
+| Sample (156) | 319 to 316 | 4 / 1 | ×1.04 |
+| Most nested (74) | 191 to 185 | 7 / 1 | ×1.05 |
+
+It passes on all three, by little: 777 warnings to 766 over the 350, about 1.4%. The fiddler crab, which neither making room nor a search across the two starts reached (above), goes from 4 to 3. So do the emperor scorpion, red deer and veiled chameleon (5 to 4, 4 to 3, 5 to 4), and the pearl oyster goes 7 to 6. Three figures are each worse by one: the little brown bat (10 to 11), the frightened eastern gray squirrel (0 to 1) and the aloe vera (1 to 2). The search's cost still equals the check's count in every layout that records one.
+
+**How many warnings no move can reach.** Over the same 350 layouts, 796 labels are warned of, and 398 of them, half, have no place that runs clear even alone: every side, slide and spot inside them crosses a part, wherever the other labels are. In the held-out set it is 163 of 277 (59%). In the anatomy figures it is more than half. Moving other labels cannot clear these, so they bound what any search over places can win. This counts labels, not warnings: a crossing is charged to both labels it joins.
+
+**Next:** those labels need something other than a place. The check could number them, as a figure too crowded for leaders is numbered, or the figure could be framed so their parts have room. Not tried.

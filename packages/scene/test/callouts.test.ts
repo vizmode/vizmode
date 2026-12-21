@@ -3594,5 +3594,22 @@ void suite(
         assert.deepEqual(got.costs, [got.warned.length], name);
       }
     });
+
+    void test("two labels move at once where one move at a time is stuck", () => {
+      // Moving one label at a time left the fiddler crab at 4 warnings
+      // and the pearl oyster at 7: each misleading label's clear places
+      // were taken by a label that had to move with it (`unblock`).
+      for (const [name, use, most] of [
+        ["atlantic_sand_fiddler_crab", "Crustacean", 3],
+        ["pearl_oyster", "Bivalve", 6],
+      ] as const) {
+        const got = weighed(name, use);
+        assert.ok(
+          got.warned.length <= most,
+          `${name}: ${got.warned.join("\n")}`,
+        );
+        assert.deepEqual(got.costs, [got.warned.length], name);
+      }
+    });
   },
 );

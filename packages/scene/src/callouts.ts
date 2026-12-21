@@ -1559,20 +1559,32 @@ function* layOut(
   }
   let best = yield* arrange(shownItems, first, p, drawing);
   if (misleads(best)) {
+    const placesOf = placesAlone(shownItems, p, drawing);
+    const reads = from === undefined ? better : lessTangled;
+    const begun = drawing.work.done;
     best =
       from === undefined
-        ? yield* search(shownItems, first, best, p, drawing, kicks)
+        ? yield* search(shownItems, first, best, p, drawing, kicks, placesOf)
         : yield* resolve(
             shownItems,
             first,
             best,
             p,
             drawing,
-            placesAlone(shownItems, p, drawing),
+            placesOf,
             ROUNDS,
             Infinity,
             lessTangled,
           );
+    best = yield* unblock(
+      shownItems,
+      best,
+      p,
+      drawing,
+      placesOf,
+      reads,
+      drawing.work.done - begun,
+    );
     best = yield* offWords(shownItems, best, p, drawing);
   }
   const out = new Map(best.placements);
@@ -2481,8 +2493,8 @@ function* search(
   p: Style,
   drawing: Drawing,
   kicks: boolean,
+  placesOf: PlacesOf = placesAlone(items, p, drawing),
 ): Steps<Arranged> {
-  const placesOf = placesAlone(items, p, drawing);
   const begun = drawing.work.arrangements;
   let best = yield* resolve(items, first, arranged, p, drawing, placesOf);
   if (drawing.work.exhausted) {
@@ -2569,6 +2581,118 @@ function* search(
     }
   }
   return best;
+}
+
+/** The share of the work the search has done that moving two labels at once may spend. */
+const UNBLOCK_SHARE = 0.25;
+
+/** The most labels a place blocks that each try their own places with it. */
+const BLOCKERS = 3;
+
+/**
+ * Moves two labels at once where one move at a time is stuck: each
+ * misleading label tries each place that runs clear alone, and where
+ * that place leaves other labels misleading more (it would cross their
+ * leaders, or take their room), each of those tries its own clear
+ * places with it. The first pair that reads better is kept, and the
+ * search goes on from there until no pair helps or its share of the
+ * work is spent.
+ */
+function* unblock(
+  items: readonly Item[],
+  from: Arranged,
+  p: Style,
+  drawing: Drawing,
+  placesOf: PlacesOf,
+  reads: (a: Arranged, b: Arranged) => boolean,
+  spent: number,
+): Steps<Arranged> {
+  let best = from;
+  const limit = drawing.work.done + spent * UNBLOCK_SHARE;
+  const out = () => drawing.work.done >= limit || drawing.work.exhausted;
+  const kept = items.map(
+    (it, i) =>
+      it.label.side !== "auto" &&
+      it.label.side !== "inside" &&
+      from.costs[i] === 0,
+  );
+  for (let changed = true; changed && misleads(best) && !out();) {
+    changed = false;
+    const order = items
+      .map((_, i) => i)
+      .filter((i) => kept[i] !== true && best.costs[i]! > 0)
+      .sort((a, b) => best.costs[b]! - best.costs[a]! || a - b);
+    moves: for (const i of order) {
+      for (const { choice, cost } of yield* placesOf(i)) {
+        if (out()) {
+          break moves;
+        }
+        if (cost !== 0 || sameChoice(choice, best.choices[i]!)) {
+          continue;
+        }
+        const moved = best.choices.map((c, k) => (k === i ? choice : c));
+        const trial = yield* arrange(items, moved, p, drawing);
+        if (reads(trial, best)) {
+          best = trial;
+          changed = true;
+          break moves;
+        }
+        const blocked = items
+          .map((_, j) => j)
+          .filter(
+            (j) =>
+              j !== i &&
+              kept[j] !== true &&
+              (trial.costs[j]! > best.costs[j]! ||
+                (trial.costs[i]! > 0 && meets(trial, i, j))),
+          )
+          .sort(
+            (a, b) =>
+              trial.costs[b]! -
+                best.costs[b]! -
+                (trial.costs[a]! - best.costs[a]!) || a - b,
+          )
+          .slice(0, BLOCKERS);
+        let found: Arranged | undefined;
+        for (const j of blocked) {
+          for (const other of yield* placesOf(j)) {
+            if (out()) {
+              break moves;
+            }
+            if (other.cost !== 0 || sameChoice(other.choice, moved[j]!)) {
+              continue;
+            }
+            const pair = yield* arrange(
+              items,
+              moved.map((c, k) => (k === j ? other.choice : c)),
+              p,
+              drawing,
+            );
+            if (reads(pair, found ?? best)) {
+              found = pair;
+            }
+          }
+        }
+        if (found !== undefined) {
+          best = found;
+          changed = true;
+          break moves;
+        }
+      }
+    }
+  }
+  return best;
+}
+
+/** Whether two labels' leaders cross, or either's leader runs across the other label. */
+function meets(at: Arranged, i: number, j: number): boolean {
+  const mine = at.paths[i]!.filter((path) => path.length >= 2) as Vec[][];
+  const theirs = at.paths[j]!.filter((path) => path.length >= 2) as Vec[][];
+  return (
+    mine.some((path) => crossed(path, theirs) > 0) ||
+    mine.some((path) => runsInto(path, at.boxes[j]!)) ||
+    theirs.some((path) => runsInto(path, at.boxes[i]!))
+  );
 }
 
 /**
