@@ -84,6 +84,10 @@ const NECK = "https://medlineplus.gov/neckinjuriesanddisorders.html";
 const LUNG = "https://medlineplus.gov/collapsedlung.html";
 /** "Also called: ... Ruptured disk, Slipped disk." */
 const DISK = "https://medlineplus.gov/herniateddisk.html";
+/** "A slipped disc, also called a prolapsed or herniated disc". */
+const DISC = "https://www.nhs.uk/conditions/slipped-disc/";
+/** "You're more likely to snore if you: ... sleep on your back". */
+const SNORING = "https://www.nhs.uk/conditions/snoring/";
 /** "Intubation - endotracheal": "a tube is placed into the windpipe". */
 const TUBE = "https://medlineplus.gov/ency/article/003449.htm";
 /** "Breathing tube (intubation)." */
@@ -319,7 +323,7 @@ export const CONDITIONS: readonly Condition[] = [
   c("MONDO:0024333", ["sciatica"], "Sciatic nerve"),
   // The spine.
   also(
-    { "slipped disk": DISK, "ruptured disk": DISK },
+    { "slipped disk": DISK, "ruptured disk": DISK, "slipped disc": DISC },
     c(
       "HP:0008441",
       ["herniated disk", "herniated disc"],
@@ -502,6 +506,7 @@ export const CONDITIONS: readonly Condition[] = [
   ),
   t("DOID:14284", ["patellofemoral pain syndrome"], "Patella"),
   t("DOID:9600", ["plantar fasciitis"], "Plantar aponeurosis"),
+  c("DOID:210", ["heel spur", "calcaneal spur"], "Calcaneus"),
   t(
     "HP:0001822",
     ["bunion", "hallux valgus"],
@@ -682,7 +687,10 @@ export const CONDITIONS: readonly Condition[] = [
     "Lobar bronchus",
   ),
   // The nose, mouth and throat, and the glands of the neck.
-  t("HP:0025267", ["snoring"], "Soft palate", "Pharynx", "Muscle of pharynx"),
+  also(
+    { snore: SNORING },
+    t("HP:0025267", ["snoring"], "Soft palate", "Pharynx", "Muscle of pharynx"),
+  ),
   c("MONDO:0002258", ["sore throat"], "Pharynx", "Muscle of pharynx"),
   c("DOID:2275", ["pharyngitis"], "Pharynx", "Muscle of pharynx"),
   c("DOID:9395", ["croup"], "Larynx", "Trachea"),
@@ -780,6 +788,14 @@ export const CONDITIONS: readonly Condition[] = [
   ),
   c("MONDO:0017987", ["syringomyelia"], "Spinal cord"),
   c("DOID:4306", ["pinched nerve", "radiculopathy"], "Spinal nerve"),
+  // "Infection located in nerve fiber": the virus comes out of one spinal
+  // nerve's ganglion and along that nerve, most often one round the chest.
+  t(
+    "DOID:8536",
+    ["shingles", "herpes zoster"],
+    "Spinal nerve",
+    "Intercostal nerve",
+  ),
   c("MONDO:0043982", ["cubital tunnel syndrome"], "Ulnar nerve"),
   t(
     "DOID:3103",

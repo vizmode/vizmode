@@ -1068,13 +1068,16 @@ export const QUESTIONS: readonly Question[] = [
     ),
     condition: "place",
   },
-  q(
-    "patient",
-    "chest",
-    "why shingles on the chest follows a band round one side",
-    "intercostal_nerves nervous_system",
-    "intercostal_nerves",
-  ),
+  {
+    ...q(
+      "patient",
+      "chest",
+      "why shingles on the chest follows a band round one side",
+      "intercostal_nerves nervous_system",
+      "intercostal_nerves",
+    ),
+    condition: "place",
+  },
   q(
     "medical",
     "chest",

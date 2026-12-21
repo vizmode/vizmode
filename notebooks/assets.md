@@ -6913,11 +6913,11 @@ _Judged:_ each organ's outline and size, the number of lamellae, the tissues' co
 
 **Conditions.** Each anatomy question of a condition is tagged by what its figures show (`condition` in anatomy-questions.ts): `drawn` where a figure draws the condition itself, `place` where its figures only show where it happens. Search counts both as before. A test holds the second count: of the condition questions found, 27 find a drawing of the condition and 91 only where it happens. The drawn ones are answered by the airway in asthma and COPD, the tooth's decay and abscess, the loose crystals of the inner ear, the clogged artery for a stroke, acid reflux, the herniated disk in the back and the neck, and the skin's burns. Two of them find another figure first: the teeth for a tooth abscess, and the skeleton for a slipped disc that numbs the arm. Procedures and places ("where a feeding tube goes", "what a hip replacement replaces", "what a lumbar puncture is") are not conditions, and are untagged. The species and blind sets need no tag: their marks for a condition name only drawings of it, so one the library lacks is already counted as not drawn, as sleep apnea, glaucoma, kidney stones, acid reflux and fatty liver disease are in the blind set. The held-out sets were not read, so nothing in them is tagged or marked `together`.
 
-Every `place` question is a drawing wanted, 92 of them (as the tags stand since "The drawing of a condition before its place", below):
+Every `place` question is a drawing wanted, 93 of them (as the tags stand since "The drawing of a condition before its place" and "Everyday names of conditions", below):
 - _Heart and vessels:_ mitral valve prolapse, aortic stenosis, a leaky heart valve, atrial fibrillation, a hole in the heart, an aortic aneurysm, a blood clot in the leg and deep vein thrombosis, varicose veins.
 - _Lungs, throat and neck:_ pneumonia, a pulmonary embolism, a collapsed lung, sleep apnea and snoring, laryngitis, a goiter, a thyroid nodule.
 - _Head:_ TMJ, a deviated septum, a nosebleed, an ear infection, a cataract, glaucoma, macular degeneration, a detached retina, nearsightedness, pink eye, a brain aneurysm, Alzheimer's disease, Parkinson's disease, hydrocephalus, a concussion.
-- _Spine and nerves:_ a spinal cord injury, sciatica, spinal stenosis, intercostal neuralgia, scoliosis, whiplash, lower back pain.
+- _Spine and nerves:_ a spinal cord injury, sciatica, spinal stenosis, intercostal neuralgia, shingles, scoliosis, whiplash, lower back pain.
 - _Shoulder, arm and hand:_ a rotator cuff tear, a dislocated shoulder, a frozen shoulder, a shoulder that clicks, a broken collarbone, a torn biceps, a fractured elbow, tennis elbow, golfer's elbow, a broken wrist, trigger finger, arthritis in the thumb.
 - _Belly:_ a broken rib, a hernia, a hiatal hernia, appendicitis, gallstones, a stomach ulcer, cirrhosis, a fatty liver, pancreatitis, Crohn's disease, diverticulitis, irritable bowel syndrome, hemorrhoids, a kidney stone, a bladder infection and a UTI.
 - _Pelvis:_ uterine fibroids, endometriosis, an ectopic pregnancy, an enlarged prostate, prostate cancer, breast cancer, a broken hip, piriformis syndrome.
@@ -7056,3 +7056,24 @@ Another drawing says as much of the question, or more:
 - "difference between a virus and a bacterium": four viruses come first, and it wants one of each.
 
 **What changed class,** all to first: "why does a euglena have a red spot", "what are the shelves growing on a dead tree", "why are chromosomes shaped like an X", "what is a soft-shell crab", "how does adrenaline make your heart beat faster"; "How does cancer spread to other parts of the body?"; "how the heart pumps blood to the body", "the curves of the spine", "how the kidneys take water back". Species 743 to 748 found first, blind 65 to 66 (177 of what is commonly asked, from 174), anatomy 318 to 321. The held-out sets are as they were: species 34, blind 17, anatomy 27.
+
+## 2026-12-20: Everyday names of conditions (#240)
+
+**Why.** Some questions of a condition used a name the table of conditions (`scripts/conditions.ts`) didn't have, so nothing filed at the place it happens was found by it.
+
+**What changed.** Four names, each filed at the structure the condition happens in, by the table's own rule:
+
+| Name | At | Source |
+| --- | --- | --- |
+| slipped disc | the disks of the spine, as herniated disk is | NHS, "Slipped disc": "A slipped disc, also called a prolapsed or herniated disc" |
+| snore | the soft palate and the throat, as snoring is | NHS, "Snoring": "You're more likely to snore if you" |
+| heel spur, calcaneal spur | the heel bone | DOID:210: "an abnormal growth located_in calcaneus" |
+| shingles, herpes zoster | a spinal nerve, and the nerves between the ribs | DOID:8536: "infection located_in nerve fiber". Wikipedia, "Shingles": it comes of "a single sensory ganglion", goes "down the axons" to the skin, and its rash is "most commonly" on the torso |
+
+**What changed class,** both to first: "why a slipped disc in my neck makes my arm numb" finds the pinched nerve in the neck, and "why shingles on the chest follows a band round one side" the nerves between the ribs. Two find the right place and not the figure the question marks: "why people snore" the throat from behind, where it found nothing of the throat before, and "what a heel spur is" the ankle's ligaments, with the ankle and the foot next. Both are drawings wanted, and no word would make a healthy throat or heel show them.
+
+The shingles question had no tag. It is of a condition, and its figure shows only where that happens, so it is a `place`: 93 wanted. Of the condition questions found, 34 find a drawing of the condition and 87 only its place. Anatomy 321 to 323 found first.
+
+**Left out.** Goosebumps, an injection under the skin and draining fluid from the chest have no term of these ontologies that names a place, so they are found by their words alone.
+
+**Tried and not taken: numbness.** "Numb", "numbness" and "tingling" were made to mean the nerves, as other plain words mean a system. The figures wanted rose and none came first: a tight watch strap found the nerves of the hand's back at 14.4 behind another at 15.4, and a cyclist's hand the hand's nerves at 11.75 behind 12.25. It was tried on those questions alone, not on the sets. A word for a feeling says which system it is of and not which nerve, so it doesn't answer the question asked.

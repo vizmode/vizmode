@@ -746,6 +746,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **Plain words for what is drawn, 2026-12-20** (#240; notebooks/assets.md): nine drawings came after another because they never said, in plain words, something they draw, and say it now, so a soft-shell crab finds the blue crab. Three words were taken out again, each for putting its drawing first where another is right. Species 747, blind 66, anatomy 321.
 
+**Everyday names of conditions, 2026-12-20** (#240; notebooks/assets.md): slipped disc, snore, heel spur and shingles are filed where each happens, from the NHS and the Disease Ontology. Anatomy 323 found first; 93 conditions are still a drawing wanted.
+
 **Known:** E2E's MCP job on main twice got no macOS runner for 15 minutes and was cancelled (not a test failure); a rerun passed each time. The census test is flaky under load (once "no explainer of yours is named…"). Callouts and Bubble don't see each other's labels (the lint warns).
 
 ## Tree
