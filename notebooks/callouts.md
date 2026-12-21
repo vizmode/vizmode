@@ -1069,3 +1069,29 @@ The blood clot's "lining" ran its leader through the scale bar's "10 µm", and t
 The check's test is now three functions both call (lint.ts): `wordBox`, the box a row of words is held to, shrunk a little so grazing its edge is no crossing; `inWords`, whether points along a line fall in it; and `throughLetters`, whether they enter the ink of two of its letters, as a line run along a title's foot does. The search reads the words of the nodes around from their letters (`Drawing.words`), row by row as the check does, samples each leader as the check samples a stroke (`STROKE_STEP`), and counts each node's words once. The blood clot's leader now goes round the scale bar, at 1 warning where it had 2; the skin's layers find no way round, and both count 13.
 
 **The search's cost equals the check's count** in all 11 sampled layouts that differed, every warning included. A test holds it so (callouts.test.ts).
+
+## 2026-12-21: spending a figure's work on the labels that mislead, measured and left out (#240)
+
+Now that the search's cost is the check's count, the next question was the budget. Could a figure's work go to the labels its warnings are on, rather than spread over every label? None of the three ways tried does better at no more work, so none is kept.
+
+**The budget seldom binds.** Over the 156-case sample, the 74 most-nested figures and 120 cases held out (one of each of 120 figures in neither, chosen at random before any variant was run), 33 of the 350 layouts ever spend a start's budget. They hold 177 of the 754 warnings. The other searches stop because no single move lowers the cost, not because the work ran out. Work saved in those searches has nowhere useful to go.
+
+**The variants.** All three change `resolve`, whose rounds try every label that may move, the most misleading first:
+
+- **Misleading first:** a round tries only the labels whose leaders are warned of, and the rest only when those change nothing.
+- **Misleading first, with the saved work spent:** a round in which only the misleading labels moved does not count against `ROUNDS`, up to as many rounds again.
+- **Misleading first, nearest start only:** as the first, but only in the start from the side nearest each part.
+
+| Variant | Sample (319) | Most nested (191) | Held out (244) | Better / worse | Work |
+|---|---|---|---|---|---|
+| Misleading first | 317 | 186 | 248 | 17 / 14 | ×0.91 |
+| With the saved work spent | 316 | 189 | not measured | 9 / 5 (both samples) | ×1.02 (both samples) |
+| Nearest start only | 323 | 189 | not measured | 6 / 4 (both samples) | ×0.97 (both samples) |
+
+Misleading first looked like a gain on the two samples, 510 warnings to 503 at nine tenths of the work. It took the plant cell from 8 to 5, the common octopus from 3 to 2, the little brown bat from 10 to 9 and the southern black widow from 2 to 1. It left the olive baboon at 4 and the germ cell at 1, and sent the skin's layers from 13 to 16. On the held-out cases it went the other way, 244 to 248, with 2 figures better and 5 worse; DNA went from 1 to 3. Over all 350 it is 754 to 751, and in the 33 figures that spend their budget, 177 to 177. It moves which figures win more than it lowers the count. Its saving in work is real but is not what was sought. Why each figure lost was not traced.
+
+Spending the saved work on more rounds for the misleading labels gained less than not spending it, at more work. Using the new order only from the nearest sides changed little either way.
+
+The held-out run also confirms the earlier work: the search's cost equals the check's count in all 120 held-out layouts.
+
+**Next:** the warnings that remain are where no single move helps, not where work runs out. What could reach them is a move of two labels at once chosen by what blocks a misleading leader, not more of the moves the search already makes. Not tried.
