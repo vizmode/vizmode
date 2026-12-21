@@ -27,7 +27,13 @@
     "scientific": ["Doryteuthis pealeii"],
     "ncbitaxon": ["NCBITaxon:1051067"]
   },
-  "sources": ["adw", "wikipedia"],
+  "sources": [
+    "adw",
+    "wikipedia",
+    "messenger_2001",
+    "mathger_2009",
+    "reed_1995"
+  ],
   "cites": [
     {
       "source": "adw",
@@ -38,6 +44,21 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Longfin_inshore_squid",
       "facts": "a reddish hue, varying from deep red to soft pink, from its chromatophores; swims by jet propulsion and the stroke of its fins"
+    },
+    {
+      "source": "messenger_2001",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/11762491/",
+      "facts": "each chromatophore is an elastic sac of pigment ringed by radial muscles, each muscle with its own nerve; the muscles contract to stretch the sac open, and when they relax its elastic wall draws it back; reflecting cells lie beneath; Octopus vulgaris has over half a million neurons in its chromatophore lobes; the change is almost instantaneous, and its main use is camouflage. Judged: the pigments' colors and how the classes lie among each other, the layers' depths, the sacs' spacing and their thickness in the cut"
+    },
+    {
+      "source": "mathger_2009",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2706477/",
+      "facts": "in a squid's skin the chromatophores lie in a layer above the iridophores, in two or three classes of color, red, yellow or orange, and brown or black, from about 0.1 mm across retracted to 1.5 mm expanded; iridophores are stacks of thin plates; leucophores reflect whatever light falls on them and are not active"
+    },
+    {
+      "source": "reed_1995",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/8581944/",
+      "facts": "10 to 24 radial muscle fibers to a chromatophore, in a squid; 16 are drawn"
     }
   ],
   "checked": [

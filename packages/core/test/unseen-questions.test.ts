@@ -36,10 +36,10 @@ void suite("what people ask who haven't seen the library", () => {
   void test("answers them as the notebook's table says", async () => {
     const measured = await measure(UNSEEN);
     assert.deepEqual(counts(measured), [
-      [73, 192],
+      [74, 195],
       [4, 9],
       [6, 15],
-      [27, 63],
+      [26, 60],
       [70, 167],
     ]);
     assert.deepEqual(
@@ -53,7 +53,7 @@ void suite("what people ask who haven't seen the library", () => {
         ["student", 8, 0, 0, 3, 19],
         ["patient", 12, 0, 0, 1, 17],
         ["outdoors", 11, 0, 2, 12, 5],
-        ["curious", 9, 0, 1, 4, 16],
+        ["curious", 10, 0, 1, 3, 16],
       ],
     );
     // What two kinds of asker want, which heads the list of what to draw.

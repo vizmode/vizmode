@@ -177,6 +177,32 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "public domain; facts cited",
     note: "an earthworm's burrow, its castings, and how it draws leaves in",
   },
+  messenger_2001: {
+    id: "messenger_2001",
+    title: "Cephalopod chromatophores: neurobiology and natural history",
+    by: "J. B. Messenger, Biological Reviews 76: 473-528, 2001",
+    url: "https://pubmed.ncbi.nlm.nih.gov/11762491/",
+    license: "facts cited",
+    note: "how a chromatophore opens and shuts, and what it is for",
+  },
+  mathger_2009: {
+    id: "mathger_2009",
+    title:
+      "Mechanisms and behavioural functions of structural coloration in cephalopods",
+    by: "L. M. Mäthger, E. J. Denton, N. J. Marshall and R. T. Hanlon, Journal of the Royal Society Interface, 2009",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC2706477/",
+    license: "facts cited",
+    note: "a squid's skin cells, their layers and sizes",
+  },
+  reed_1995: {
+    id: "reed_1995",
+    title:
+      "The ultrastructure and innervation of muscles controlling chromatophore expansion in the squid, Loligo vulgaris",
+    by: "C. M. Reed, Cell and Tissue Research, 1995",
+    url: "https://pubmed.ncbi.nlm.nih.gov/8581944/",
+    license: "facts cited",
+    note: "how many radial muscles a chromatophore has",
+  },
   satkauskiene_2022: {
     id: "satkauskiene_2022",
     title:

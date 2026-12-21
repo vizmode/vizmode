@@ -1804,6 +1804,11 @@ export const PLAN_PARTS: Readonly<
     ["belly", "underside"],
     ["pattern", "chromatophore patches"],
     ["papillae", "papillae"],
+    // Its skin up close.
+    ["chromatophores", "chromatophores (pigment sacs)"],
+    ["radialMuscles", "radial muscles"],
+    ["iridophores", "iridophores"],
+    ["leucophores", "leucophores"],
     ["eyespot", "false eyespot (ocellus)"],
     ["display", "eyespots of the startle display"],
     ["ink", "ink cloud"],
@@ -4613,6 +4618,7 @@ export const PLAN_SHOWS: Readonly<
     { mood: "camouflaged" },
     { jet: 0.45 },
     { section: true },
+    { close: "skin" },
   ],
   Crustacean: [
     { view: "above" },

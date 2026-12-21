@@ -941,6 +941,7 @@ void suite("Cephalopod", () => {
               { mood: "camouflaged" },
               { jet: 0.45 },
               { section: true },
+              { close: "skin" },
             ].map((p) => drawn({ asset: name, ...p })),
           )
         ).flatMap((f) => (errors(f).length > 0 ? [] : [...keys(f)])),
@@ -1106,6 +1107,119 @@ void suite("Cephalopod", () => {
         new RegExp(`"n\\.${part}" is not drawn now: .*leave "section" out`),
         part,
       );
+    }
+  });
+
+  void test("up close, its chromatophores open with camouflage and shut with paling", () => {
+    const widest = (f: Frame): number =>
+      Math.max(
+        ...f.marks
+          .filter((m) => /chromatophores\/s\d+$/.test(m.key))
+          .map((m) => {
+            const b = exactMarkBox(m);
+            return b.x1 - b.x0;
+          }),
+      );
+    for (const asset of [
+      "common_octopus",
+      "longfin_inshore_squid",
+      "common_cuttlefish",
+    ]) {
+      const at = (more: Record<string, unknown>) =>
+        draw({ asset, close: "skin", ...more });
+      const shut = at({ paling: 1 });
+      const rest = at({});
+      const open = at({ camouflage: 1 });
+      for (const f of [shut, rest, open]) {
+        assert.deepEqual(errors(f), [], asset);
+        for (const k of [
+          "chromatophores",
+          "radialMuscles",
+          "iridophores",
+          "leucophores",
+          "epidermis",
+          "dermis",
+        ]) {
+          assert.ok(keys(f).has(k), `${asset} ${k}`);
+        }
+        assert.ok(!keys(f).has("mantle"), asset);
+        // One box however open they are.
+        assert.deepEqual(box(f), box(rest), asset);
+      }
+      // From a dot to a disc many times as wide.
+      assert.ok(widest(shut) < widest(rest), asset);
+      assert.ok(widest(rest) < widest(open), asset);
+      assert.ok(widest(open) > 8 * widest(shut), asset);
+      // The muscles pull it open: shorter and thicker as it opens.
+      const muscle = (f: Frame) =>
+        f.marks.find((m) => m.key.endsWith("radialMuscles"))!;
+      assert.ok(muscle(open).width > muscle(shut).width, asset);
+      // Each label's end on what it names, however open the sacs are.
+      const shapes = (f: Frame, k: RegExp): Vec[][] =>
+        f.marks.filter((m) => k.test(m.key)).flatMap(outlines);
+      const inside = (f: Frame, k: RegExp, p: Vec): boolean =>
+        shapes(f, k).some((o) => insidePolygon(o, p));
+      const near = (f: Frame, k: RegExp, p: Vec, by: number): boolean =>
+        shapes(f, k).some((o) =>
+          o.slice(1).some((q, i) => {
+            const a = o[i]!;
+            const [dx, dy] = [q[0] - a[0], q[1] - a[1]];
+            const t = Math.max(
+              0,
+              Math.min(
+                1,
+                ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) /
+                  (dx * dx + dy * dy || 1),
+              ),
+            );
+            return Math.hypot(a[0] + t * dx - p[0], a[1] + t * dy - p[1]) <= by;
+          }),
+        );
+      const sacs = /chromatophores\/s\d+$/;
+      for (const f of [shut, rest, open]) {
+        const says = `${asset} ${widest(f)}`;
+        assert.ok(inside(f, sacs, anchor(f, "chromatophores")), says);
+        const pull = anchor(f, "radialMuscles");
+        assert.ok(near(f, /radialMuscles$/, pull, 0.01), says);
+        assert.ok(!inside(f, sacs, pull), says);
+        assert.ok(
+          near(f, /iridophores\/plates$/, anchor(f, "iridophores"), 0.02),
+          says,
+        );
+        assert.ok(
+          inside(f, /leucophores\/w\d+$/, anchor(f, "leucophores")),
+          says,
+        );
+        assert.ok(inside(f, /cut\/epidermis$/, anchor(f, "epidermis")), says);
+        assert.ok(inside(f, /dermis\/body$/, anchor(f, "dermis")), says);
+      }
+    }
+    for (const [props, prop, words] of [
+      [
+        { asset: "chambered_nautilus", close: "skin" },
+        "close",
+        /a nautilus has none/,
+      ],
+      [
+        { form: "squid", close: "skin", section: true },
+        "section",
+        /leave "section" out/,
+      ],
+      [
+        { form: "octopus", close: "skin", crawl: 1 },
+        "crawl",
+        /leave "crawl" out/,
+      ],
+      [
+        { form: "octopus", close: "skin", view: "above" },
+        "view",
+        /leave "view" out/,
+      ],
+      [{ form: "cuttlefish", close: "skin", ink: 1 }, "ink", /leave "ink" out/],
+    ] as const) {
+      const [e = ""] = errors(draw(props));
+      assert.ok(e.startsWith(`node "n": prop "${prop}"`), `${prop}: ${e}`);
+      assert.match(e, words);
     }
   });
 });
