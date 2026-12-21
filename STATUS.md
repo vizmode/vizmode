@@ -752,6 +752,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **Three ties, 2026-12-21** (#240; notebooks/assets.md): the little brown bat is found for a moth, and the fruit bat is no longer drawn hunting one; every eudicot is filed as a dicot, by NCBI's names "in part"; and answers that score alike show each thing asked for before more of one. Penguins in the cold now ask for the huddle no drawing has. Species 750, and 35 held out.
 
+**The rest read, 2026-12-21** (#240; notebooks/assets.md): each question still not found first is read for the plain word, mark or drawing it is owed. The largest is that a component's drawing of the body be filed under the systems and regions it draws. "Cause" is no longer looked for, so goosebumps find the skin: anatomy 324.
+
 **Known:** E2E's MCP job on main twice got no macOS runner for 15 minutes and was cancelled (not a test failure); a rerun passed each time. The census test is flaky under load (once "no explainer of yours is named…"). Callouts and Bubble don't see each other's labels (the lint warns).
 
 ## Tree

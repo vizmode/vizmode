@@ -620,6 +620,12 @@ const STOP = new Set([
   "makes",
   "run",
   "runs",
+  // What brings a thing about, which no drawing is of: "what causes
+  // goosebumps" asks for the goosebumps.
+  "cause",
+  "caused",
+  "causes",
+  "causing",
   // Which of two, "the opposite side", and not where either is seen from.
   "opposite",
   "other",

@@ -7121,3 +7121,38 @@ That made the plants even: each meets one of "monocot" and "dicot", and the orde
 - _Species, 748 to 750 found first, 26 to 23 found but not first, 1 to 2 drawn without the part or the motion:_ the bat and the moth, and monocot and dicot leaves (a Venus flytrap, then a tulip) are found first; the penguins in the cold lack the huddle, and are the one question that moved to drawn without the part or the motion, by their mark; no question lost a part or a motion its drawing had. Held out, 34 to 35 found first and 8 to 7 not first. The bats moved it: with the bats' drawings, plans and assets as before it is 34, and with the taxa names or the search as before it stays 35.
 - _Blind, 66 and 17 held out; anatomy, 323 and 27 held out:_ as they were. "How do bats see with sound?" stays first, both bats now drawing the echo it asks for.
 - No other answer changed class. Among those whose order changed below the first, the toothed whales and the bats now follow the cricket for "what makes the sound in crickets", by their echoes.
+
+## 2026-12-21: The rest read, and what each is owed (#240)
+
+The 14 species questions drawn but not found, and the anatomy's 23 found but not first, each read for what the first answer has that the right drawing doesn't say, as the found-but-not-first ones were. One was mended at once, by a rule that holds for any query:
+
+**A verb of causing.** "What causes goosebumps" was even between the skin and the antibiotic, which met only "causes". Like "make" and "go", "cause" says nothing of what is drawn, and is no longer looked for. It moves "what causes goosebumps" to found, the skin first, and no other question changes class; the held-out sets are as they were. Anatomy 323 to 324 found first.
+
+The rest are owed something else.
+
+**One cause behind seven: a drawing made by a component is filed under no system and no region.** A traced figure is filed under the systems and regions of its parts, so "blood", "bones", "respiratory" or "head" meets it. A drawing made by a component, as gas exchange, the inner ear, the skin's layers and a baby in the womb are, is filed under none, and the word counts against it. So "the respiratory membrane" finds the throat, though `gas_exchange` has "respiratory membrane" among its names. The same holds for "how carbon dioxide leaves the blood", "how oxygen passes from the air into the blood" and "why blood turns red in the lungs" (gas exchange: respiratory and cardiovascular), and for "what the three little bones in the ear do" (the inner ear: the ossicles are bones). It touches "why a baby turns head down before birth" (the baby's head) and "what a hair grows from" (the skin) as well. Owed: a general rule. A component's drawing of the body says which systems and regions it draws, in its spec, as a traced figure's parts say them, and the catalog reads them as it reads a figure's. Of the 64 drawings with no species, the cells, medicines and processes would say none.
+
+**Plain words owed,** each a fact of what is drawn:
+- "forests under the sea": giant and bull kelp lack "kelp forest" (Wikipedia, "Kelp forest").
+- "how does my body fight a cell with a virus inside": the killer T cell's "infected cell" never says the virus inside it, which is drawn ("half-built viral particles"), and "viral" doesn't meet "virus".
+- "why do we need oxygen": cell respiration's title, "how a mitochondrion makes ATP", leaves out the oxygen it draws being used. The alveolus is first by "oxygen" in its title.
+- "why does DNA wrap around proteins": chromatin's "histones" never says they are proteins.
+- "how to make millions of copies of one piece of DNA": PCR says it copies DNA, but not how many copies, which is what it is for (Wikipedia, "Polymerase chain reaction": "millions to billions of copies"). DNA is first by its name.
+
+**Marks owed,** where a drawing that answers isn't accepted:
+- "how does food get into a cell": the amoeba engulfs its prey into a food vacuole, which is food getting into a cell, as much as the cell membrane's carrier taking up glucose.
+- "why are calves vaccinated": the vaccination drawing answers better than the immune response the mark names. It still wouldn't come first: "calves" reads as the leg's.
+- "what happens when you swallow": the esophagus and the digestive system draw the swallow happening, and the throat from behind is titled with it. The mark asks for the epiglottis, which only the throat cut down the middle has. Whether the epiglottis is what the question asks is the mark's to decide.
+
+**Drawings owed:**
+- "how does DNA make a protein": the ribosome begins at messenger RNA, and nothing draws a gene transcribed. The viruses come first for having both DNA and protein.
+- The anatomy's `place` questions: a collapsed lung, sleep apnea, an ear infection, knee osteoarthritis, snoring and a heel spur. Each finds a healthy figure of the place, and which one comes first is no matter while none draws the condition.
+- "where a subcutaneous injection goes", "what intubation is", "why a needle into the chest goes in just above a rib": a procedure, and nothing draws the needle or the tube.
+
+**Left as they are,** with no word missing that a person would give:
+- "why do you only get chickenpox once": neither "chickenpox" nor "once" is anything drawn. Memory cells answer it, and the question doesn't say so.
+- "why shouldn't you drink sea water": the red blood cell is first for "salt water". That sea water is salty is not a word of the drawing, and a rule making "sea" mean salt would file every sea animal under it.
+- "can your body get used to antibiotics": the body doesn't, the bacteria do, and the antibiotic is first by its name. The question's misreading is not the search's to mend.
+- "do trees make oxygen", "why do plants need carbon dioxide": photosynthesis is of a leaf, and a tree or a plant by its name says more of "trees" and "plants".
+- "is breast cancer that spreads to the bones bone cancer": the breast is first by its name, and the cancer drawing's "metastatic breast cancer" is its answer. Whether that drawing is of breast cancer, for the condition rule, is a question of what it draws, and it draws a tumor of no named organ.
+- The three numb hands, a watch strap, a cyclist and the ulnar nerve's deep branch, as recorded under numbness above. A vasectomy: the prostate's figure and the whole tract are 0.24 apart, both drawing the vas deferens. The bones of the arm, as named under the plain words above.
