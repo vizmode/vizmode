@@ -7186,7 +7186,7 @@ Of the 64 drawings with no species, nine name FMA concepts, and these are filed:
 | skin_layers | integumentary | none: skin is in every region, and FMA files it under none |
 | tooth_inside | skeletal | head |
 
-The cells, medicines and processes name no FMA concept, and are filed under nothing, as before. Gas exchange is not filed under the cardiovascular system. Its capillary is drawn only by the alveolus's figure, which is respiratory, and FMA places neither the red cells nor the plasma in a system. So "how carbon dioxide leaves the blood" and the other questions about the blood still miss it. What would file it is a source placing the blood in the cardiovascular system, which FMA doesn't do.
+The cells, medicines and processes name no FMA concept, and are filed under nothing, as before. Gas exchange is not filed under the cardiovascular system. Its capillary is drawn only by the alveolus's figure, which is respiratory, and FMA places neither the red cells nor the plasma in a system. So "how carbon dioxide leaves the blood" and the other questions about the blood still miss it. What would file it is a source placing the blood in the cardiovascular system, which FMA doesn't do. (No source does, and filing it where they do moves none of them: see "Where the sources put the blood", below.)
 
 **What it exposed.** The inner ear goes by "ear bones", and a name's last word names a drawing (`speciesShare`), so once the drawing was no longer missing the system, "the names of the bones" found the inner ear before the skeleton. When a query asks for nothing but a system, the whole system is what's wanted (as `wholeSystem` already holds), and a name ending in that system's word, such as "ear bones", names only a few of its parts. So the last-word rule no longer applies to such a query. Leaving system words out of the last-word rule in every query was tried first. It lost "what happens to muscle fibers when you lift weights", where "sore muscles" names the drawing of muscle repair.
 
@@ -7199,3 +7199,26 @@ The cells, medicines and processes name no FMA concept, and are filed under noth
 **Why the trap.** Every plant scores 17.33. Each meets "leaves" and one of "monocot" and "dicot". Among equals, the order goes by what the drawing says of the words asked (`saysOf`, after motions, phrase and title, which are even here). The flytrap's trap is a leaf, so its trap, its lobes and its lamina are each filed under "leaves" and "leaf blade". It says "leaf" more often than the apple (6.28 against 6.00), and comes first. The order among equals then puts a monocot second.
 
 **No rule taken.** What a person means is the typical member of the group. Nothing in the library says which drawing of a group is typical. NCBI, the Animal Diversity Web and FMA each say what a thing is, not how ordinary it is. Counting each word once would reshuffle the plants at 6.0 to 6.3 by other accidents of how many parts they name, and could just as well put a pea's compound leaf first. A rule that put carnivorous plants after the others would be a rule made for this one question. So it is owed. What would answer it is a source that names the typical leaf of each kind, or a drawing of a leaf alone, net-veined and parallel-veined side by side. That drawing would answer the question outright.
+
+## 2026-12-21: Where the sources put the blood (#240)
+
+**Why.** The questions about the blood that miss gas exchange were put down to a missing source: one that files the red cells and the plasma in a system, as FMA doesn't. The questions are "how carbon dioxide leaves the blood", "how oxygen passes from the air into the blood" and "why blood turns red in the lungs".
+
+**What the sources say.** Every source files the blood in the blood-forming (hematopoietic) system. None files it in the system of the heart and vessels.
+
+- _FMA_: the portion of blood is a member of the hematopoietic system. The erythrocyte is a member of the "cellular component of blood", which goes no higher, and the portion of plasma is in nothing.
+- _Uberon_ (the 2026-11-05 release): blood plasma is part of blood, and blood is part of the hematopoietic system, which is part of the hemolymphoid system. The cardiovascular system is part of the circulatory system and holds no fluid. The one fluid there is the hemolymph of animals without blood.
+- _The Cell Ontology_: an erythrocyte is a blood cell, and a blood cell is a hematopoietic cell capable of blood circulation, a process. It is part of nothing.
+- _The Human Phenotype Ontology_: "Abnormality of blood and blood-forming tissues" is a class of its own, beside the cardiovascular system's.
+
+So the catalog reads "blood" as the cardiovascular system (`ALSO`) where the sources do not. Filing gas exchange's plasma by Uberon, under the same rule, means a system of its own: "hematopoietic", which "blood" would also mean.
+
+**Tried, and measured.** That system was tried as a table entry and two words in the catalog: the plasma filed under the hematopoietic system, and "blood" meaning that system as well as the cardiovascular one. All six sets were measured, warm, since no asset changed. No question changed class in any set, open or held out. Gas exchange rose to second in all three questions, and came fourth, in place of other figures, in three questions about blood types. With the filing, each of the three questions is still lost, each for its own reason:
+
+| Question | Gas exchange, then filed | First, and why |
+| --- | --- | --- |
+| how carbon dioxide leaves the blood | 12.00, 17.75 | photosynthesis, 18.38: "leaves" read as a plant's leaves |
+| how oxygen passes from the air into the blood | 17.25, 23.00 | the alveolus, 23.43: its title, "where blood takes up oxygen from the air", says the question's words |
+| why blood turns red in the lungs | 12.38, 18.13 | the arteries and veins, 18.77: they meet the same words, and most of the 0.64 is the half point a front view gains when no view is asked |
+
+**Not taken.** A system, a word's second meaning and a new source, for no question gained, is machinery that earns no place. It is recorded instead. What is owed is not filing but these three. The first is the verb "leaves", read as the noun. The second is gas exchange saying what the alveolus's title says, which it draws. The third is a margin of 0.64, most of it the front view's half point, which no word of the question decides.
