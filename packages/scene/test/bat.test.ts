@@ -217,6 +217,16 @@ void suite("bat", () => {
     assert.ok(back.a["echo"] !== undefined && back.a["call"] === undefined);
     const alone = await at(0.8);
     assert.ok(!alone.k.has("echo") && !alone.k.has("prey"));
+    // A fruit bat's clicks find its way, and echo back from what lies
+    // ahead, with no prey.
+    const way = await drawn({
+      asset: "egyptian_fruit_bat",
+      view: "side",
+      call: 0.8,
+    });
+    assert.deepEqual(errors(way), []);
+    assert.ok(keys(way).has("echo") && !keys(way).has("prey"));
+    assert.ok(way.nodes.get("n")!.anchors["echo"] !== undefined);
     const still = await at(2);
     assert.ok(!still.k.has("call") && still.a["call"] === undefined);
     // The fruit bat's tongue clicks come in pairs: two wavefronts a call.
@@ -301,6 +311,13 @@ void suite("bat", () => {
       /"prey"/,
     );
     assert.match(await refusal({ mood: "roost" }), /no mood "roost".*roosting/);
+    // A fruit bat clicks its tongue to find its way, and hunts no insect.
+    assert.match(
+      errors(
+        await drawn({ asset: "egyptian_fruit_bat", call: 0.3, prey: 3 }),
+      ).join(" "),
+      /fruit bat.*"prey"/,
+    );
   });
 
   void test("facing left mirrors the bat", async () => {

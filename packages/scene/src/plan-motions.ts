@@ -272,7 +272,17 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
   ],
   Bat: [
     { set: { flap: 0.3 }, words: FLY },
-    { set: { call: 0.5, prey: 3 }, words: "echolocation calling hunting" },
+    {
+      set: { call: 0.5, prey: 3 },
+      when: { clicks: undefined },
+      words: "echolocation calling hunting",
+    },
+    // A fruit bat's clicks find its way, and it hunts nothing (bat.ts).
+    {
+      set: { call: 0.5 },
+      when: { clicks: true },
+      words: "echolocation calling",
+    },
     // A bat sleeps where it roosts, hanging as it is drawn.
     {
       set: { mood: "roosting", view: "side" },

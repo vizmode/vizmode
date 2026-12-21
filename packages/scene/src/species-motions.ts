@@ -166,6 +166,7 @@ export const MOTION_WORDS: Readonly<
   Bat: [
     ["flap", "flying flight wingbeat"],
     ["call", "echolocation calling hunting"],
+    ["call", "echolocation calling"],
     ['mood "roosting"', "roosting hanging sleep sleeps sleeping"],
   ],
   Salamander: [
@@ -790,7 +791,7 @@ export const SPECIES_MOTIONS: Readonly<
   ear_inside: ["Ear", 0, 1],
   eastern_box_turtle: ["Chelonian", 0, 1, 2],
   eastern_gray_squirrel: ["Quadruped", 0, 1, 4, 6, 7, 8],
-  egyptian_fruit_bat: ["Bat", 0, 1, 2],
+  egyptian_fruit_bat: ["Bat", 0, 2, 3],
   electric_eel: ["Fish", 0, 1, 4],
   emperor_penguin: ["Avian", 0, 2, 3, 4, 5],
   emperor_scorpion: ["Arachnid", 0],
@@ -869,7 +870,7 @@ export const SPECIES_MOTIONS: Readonly<
   lined_seahorse: ["Syngnathid", 0, 1, 2],
   lion: ["Quadruped", 0, 1, 3, 6, 7, 8],
   lions_mane_jellyfish: ["Cnidarian", 0, 3],
-  little_brown_bat: ["Bat", 0, 1, 2],
+  little_brown_bat: ["Bat", 0, 1, 3],
   longfin_inshore_squid: ["Cephalopod", 0, 2, 3, 4, 5],
   longspined_porcupinefish: ["Fish", 0, 1, 2],
   lugworm: ["Annelid", 3],

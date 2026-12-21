@@ -4202,6 +4202,9 @@ export const QUESTIONS: readonly Question[] = [
     "what do penguins do when it is cold",
     "emperor_penguin",
     "body",
+    // What they do is huddle, as the blind set's question has it, and no
+    // drawing of a penguin draws a huddle.
+    "huddle",
   ),
   q(
     "biology",

@@ -2641,7 +2641,7 @@ export async function searchCatalog(
     options.family === undefined ? [match] : [match, options.family],
   );
   const limit = Math.min(options.limit ?? ASSETS_LIMIT, ASSETS_MAX);
-  return rows
+  const sorted = rows
     .map((r) => {
       const e = JSON.parse(String(r.entry)) as CatalogEntry;
       return { e, run: runOf(e, q), says: saysOf(e, q), score: scoreOf(e, q) };
@@ -2655,9 +2655,58 @@ export async function searchCatalog(
         titled(b.e, q) - titled(a.e, q) ||
         b.says - a.says ||
         (a.e.name < b.e.name ? -1 : a.e.name > b.e.name ? 1 : 0),
-    )
+    );
+  return eachAsked(sorted, q)
     .slice(0, limit)
     .map(({ e, score }) => ({ ...e, score: Math.round(score * 100) / 100 }));
+}
+
+/**
+ * Answers that score alike in the order that shows each thing asked for
+ * before more of one: of those, one that meets a word asked that none
+ * before it meets comes next. "Monocot and dicot leaves" scores a tulip
+ * and a pea alike, the one for "monocot" and the other for "dicot", and
+ * a person asking for both wants to see both. Where they all meet the
+ * same words, the order is as it was.
+ */
+function eachAsked<C extends { e: CatalogEntry; score: number }>(
+  sorted: readonly C[],
+  q: Query,
+): C[] {
+  const metBy = (e: CatalogEntry): Set<number> => {
+    const words = Object.values(columns(e)).flatMap(wordsOf);
+    return new Set(
+      q.words.flatMap((group, g) =>
+        group.some((alt) =>
+          wordsOf(alt).every((a) => words.some((w) => meets(w, a))),
+        )
+          ? [g]
+          : [],
+      ),
+    );
+  };
+  const out: C[] = [];
+  for (let i = 0; i < sorted.length;) {
+    let j = i;
+    while (j < sorted.length && sorted[j]!.score === sorted[i]!.score) {
+      j += 1;
+    }
+    const left = sorted.slice(i, j).map((c) => ({ c, met: metBy(c.e) }));
+    const seen = new Set<number>();
+    while (left.length > 0) {
+      const at = Math.max(
+        0,
+        left.findIndex(({ met }) => [...met].some((g) => !seen.has(g))),
+      );
+      const { c, met } = left.splice(at, 1)[0]!;
+      out.push(c);
+      for (const g of met) {
+        seen.add(g);
+      }
+    }
+    i = j;
+  }
+  return out;
 }
 
 /** The current version of each asset named, from the index. */

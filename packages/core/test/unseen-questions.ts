@@ -1697,6 +1697,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "A bat sending out calls, echoes returning and the delay giving distance.",
     "little_brown_bat egyptian_fruit_bat",
     "call echo ears",
-    "call prey",
+    // The echo, not the prey, is what is asked: a fruit bat's clicks echo
+    // back from the way ahead, with no prey.
+    "call",
   ),
 ];

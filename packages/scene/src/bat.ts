@@ -21,7 +21,8 @@
  *
  * Echolocation: `call` counts calls, each a pulse of sound spreading
  * from the mouth, and, where there is prey ahead (`prey`), its echo
- * coming back from it.
+ * coming back from it. A fruit bat's clicks find its way, and their echo
+ * comes back from what lies ahead (`range`).
  *
  * Lengths are in forearms: the forearm is 1.
  */
@@ -902,6 +903,14 @@ const GAP = 0.12;
 const frontsOf = (b: BatBuild): readonly number[] =>
   b.clicks ? [0, 0.4] : [0, 1, 2];
 
+/**
+ * What a call's echo comes back from: the prey, or, for a fruit bat, the
+ * way ahead. Its clicks "speed up dramatically when the bat approaches an
+ * object. This allows it to effectively navigate in darkness" (Wikipedia,
+ * "Egyptian fruit bat").
+ */
+const echoes = (b: BatBuild): boolean => b.prey !== undefined || b.clicks;
+
 /** Whether a call and its echo are drawn now. */
 function soundOf(b: BatBuild): {
   readonly call: boolean;
@@ -910,7 +919,7 @@ function soundOf(b: BatBuild): {
   const p = b.call === 0 ? 0 : cycle(b.call).phase;
   return {
     call: p > 0 && p < 0.5 + (Math.max(...frontsOf(b)) * GAP) / 2,
-    echo: b.prey !== undefined && p > 0.5,
+    echo: echoes(b) && p > 0.5,
   };
 }
 
@@ -945,7 +954,7 @@ function drawSound(b: BatBuild, k: Camera, sv: Solved): Element[] {
       out1.push(...wavefront(mouth, r, along, i));
     }
   }
-  if (b.prey !== undefined && p > 0.5) {
+  if (echoes(b) && p > 0.5) {
     const away: Vec = [-along[0], -along[1]];
     const back0 = (p - 0.5) * 2 * D;
     for (const i of frontsOf(b)) {
@@ -1158,7 +1167,7 @@ export function batAnchors(b: BatBuild): Record<string, Vec> {
     anchors["tragus"] = centroid(sv.tragi[s].map(P2));
   }
   const now = soundOf(b);
-  if (now.call || b.prey !== undefined) {
+  if (now.call || now.echo || b.prey !== undefined) {
     const [hx, hy] = P2(sv.ahead);
     const hl = Math.hypot(hx, hy);
     const along: Vec = hl < 0.25 ? [0, 0] : [hx / hl, hy / hl];
@@ -1350,6 +1359,16 @@ function buildOf(p: Props): BatBuild {
       "view",
     );
   }
+  // Only the rousettes click their tongues to echolocate, and they are
+  // fruit bats, which eat fruit: the Egyptian fruit bat "is a frugivore"
+  // (Wikipedia, "Egyptian fruit bat"). Their clicks find the way, and
+  // come back from what lies ahead, with no insect there.
+  if (p.prey !== undefined && p.clicks) {
+    throw new RenderError(
+      `a bat that clicks its tongue to echolocate is a fruit bat, which eats fruit and hunts no insect: leave "prey" out; "call" counts its clicks, which echo back from what lies "range" ahead`,
+      "prey",
+    );
+  }
   if (p.prey !== undefined && feeling.hang > 0) {
     throw new RenderError(
       `"prey" is an insect ahead of a bat in flight, and a roosting bat hunts nothing: leave "prey" out, or give "mood": "flying"`,
@@ -1434,10 +1453,9 @@ function momentAbsent(b: BatBuild): Record<string, string> {
         : `a call is drawn over the first half of each count of "call", as it spreads from the mouth to the prey, and call is ${at} here`;
   }
   if (!now.echo) {
-    out["echo"] =
-      b.prey === undefined
-        ? `an echo comes back from prey: give "prey", how many forearms ahead an insect flies, and count calls with "call"`
-        : `an echo is drawn over the second half of each count of "call", as it comes back from the prey, and call is ${at} here`;
+    out["echo"] = !echoes(b)
+      ? `an echo comes back from prey: give "prey", how many forearms ahead an insect flies, and count calls with "call"`
+      : `an echo is drawn over the second half of each count of "call", as it comes back from ${b.prey === undefined ? "what lies ahead" : "the prey"}, and call is ${at} here`;
   }
   if (b.prey === undefined) {
     out["prey"] =
@@ -1452,7 +1470,7 @@ function momentAbsent(b: BatBuild): Record<string, string> {
 
 export const Bat = component({
   describe:
-    'A bat, its wing a hand. The humerus, the forearm, a clawed thumb and four long fingers (digit2 to digit5) with the membrane stretched between them, the propatagium before the arm, the dactylopatagium between the fingers, the plagiopatagium from the fifth finger to the body and the ankle, the uropatagium between the legs and tail, held out by the calcar. asset names a species, as scene_library {"assets": "…"} finds them; props beside it change its build. view: below (the default, the wing as a field guide shows it), above, side or front. ears: pointed or rounded; tail: long (in its membrane) or short; indexClaw: true (a fruit bat\'s claw on the second finger); clicks: true (it echolocates by pairs of tongue clicks, not calls from its larynx). proportions, over the forearm: body, head, muzzle, ear, tragus, eye, humerus, thumb, digit2 to digit5, leg, foot, calcar, tail. color (fur), belly, membrane, skin, collar. mood: flying, gliding or roosting (hanging head down by its feet, wings folded; from the side or front); or drive spread (0 folded to 1), stroke (the wings\' angle up or down, -1.5 to 1.5) and hang (0 to 1). flap counts wingbeats, the wings swinging down and up, folding a little on the way up: animate a param from 0 to 3 for three. call counts echolocation calls: each a pulse from the mouth, and with prey (an insect that many forearms ahead) its echo coming back; range is how far a call is drawn without prey. facing: right or left. Anchors: head, mouth, muzzle, eye, ear, tragus, body, humerus, elbow, forearm, wrist, thumb, metacarpals, phalanges, digit2, digit3, digit4, digit5, wingtip, propatagium, dactylopatagium, plagiopatagium, uropatagium, calcar, leg, foot, tail, call, echo, prey. Keyed parts: body, head, muzzle, ears, tragus, eyes, collar, leftWing and rightWing (each with membranes, propatagium, dactylopatagium, plagiopatagium, bones, humerus, forearm, metacarpals, phalanges, thumb, claws), uropatagium, legs, feet, toeClaws, calcar, tail, call, echo, prey, perch.',
+    'A bat, its wing a hand. The humerus, the forearm, a clawed thumb and four long fingers (digit2 to digit5) with the membrane stretched between them, the propatagium before the arm, the dactylopatagium between the fingers, the plagiopatagium from the fifth finger to the body and the ankle, the uropatagium between the legs and tail, held out by the calcar. asset names a species, as scene_library {"assets": "…"} finds them; props beside it change its build. view: below (the default, the wing as a field guide shows it), above, side or front. ears: pointed or rounded; tail: long (in its membrane) or short; indexClaw: true (a fruit bat\'s claw on the second finger); clicks: true (it echolocates by pairs of tongue clicks, not calls from its larynx). proportions, over the forearm: body, head, muzzle, ear, tragus, eye, humerus, thumb, digit2 to digit5, leg, foot, calcar, tail. color (fur), belly, membrane, skin, collar. mood: flying, gliding or roosting (hanging head down by its feet, wings folded; from the side or front); or drive spread (0 folded to 1), stroke (the wings\' angle up or down, -1.5 to 1.5) and hang (0 to 1). flap counts wingbeats, the wings swinging down and up, folding a little on the way up: animate a param from 0 to 3 for three. call counts echolocation calls: each a pulse from the mouth, and with prey (an insect that many forearms ahead) its echo coming back; range is how far a call is drawn without prey, and from there a fruit bat\'s clicks (clicks: true) echo back, as off the way ahead. facing: right or left. Anchors: head, mouth, muzzle, eye, ear, tragus, body, humerus, elbow, forearm, wrist, thumb, metacarpals, phalanges, digit2, digit3, digit4, digit5, wingtip, propatagium, dactylopatagium, plagiopatagium, uropatagium, calcar, leg, foot, tail, call, echo, prey. Keyed parts: body, head, muzzle, ears, tragus, eyes, collar, leftWing and rightWing (each with membranes, propatagium, dactylopatagium, plagiopatagium, bones, humerus, forearm, metacarpals, phalanges, thumb, claws), uropatagium, legs, feet, toeClaws, calcar, tail, call, echo, prey, perch.',
   props,
   presets: "asset",
   fixes: { outline: "outline" },

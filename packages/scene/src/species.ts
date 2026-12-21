@@ -1598,7 +1598,7 @@ export const PLAN_PARTS: Readonly<
     ["melon", "melon"],
     ["jawFat", "fat of the lower jaw"],
     ["call", "clicks"],
-    ["echo", "echo"],
+    ["echo", "echo (its sound coming back)"],
     ["blowhole", "blowhole"],
     ["spout", "spout"],
     ["grooves", "throat grooves"],
@@ -2045,7 +2045,8 @@ export const PLAN_PARTS: Readonly<
     ["eyes", "eyes"],
     ["collar", "collar"],
     ["call", "echolocation call"],
-    ["echo", "echo"],
+    ["echo", "echo (its sound coming back)"],
+    ["prey", "prey (a moth)"],
   ],
   Pinniped: [
     ["head", "head"],
@@ -4634,6 +4635,9 @@ export const PLAN_SHOWS: Readonly<
   Monotreme: [{ sex: "female", lay: 0.5 }, { mood: "swimming" }, { feed: 0.4 }],
   Bat: [
     { view: "side", mood: "roosting" },
+    // A fruit bat's clicks, and their echo off the way ahead (bat.ts).
+    { call: 0.3 },
+    { call: 0.7 },
     { call: 0.3, prey: 3 },
     { call: 0.7, prey: 3 },
   ],

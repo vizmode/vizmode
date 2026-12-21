@@ -3611,15 +3611,15 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 106 | 748 |
-| found, but not first | 31 | 26 |
+| found first, with every part and motion | 106 | 750 |
+| found, but not first | 31 | 23 |
 | drawn, but not found | 23 | 14 |
-| drawn, but without a part or a motion asked of it | 67 | 1 |
+| drawn, but without a part or a motion asked of it | 67 | 2 |
 | not drawn | 571 | 9 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 748.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 750.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
@@ -7100,3 +7100,24 @@ The shingles question had no tag. It is of a condition, and its figure shows onl
 _Judged:_ the bones' outlines, how long each vertebra is, how high the backbone runs in the body, and how many bones each finger has. The skull's lopsidedness does not show from the side.
 
 **Measured.** "Skeleton of a whale" lacked the bones and now finds the sperm whale with them, second: the body's skeleton, a person's, comes first on the word "skeleton". The search would put it second only by weighing an animal named in a question above a part named, a rule for every question and not one to make for this one; it is left to the search's own record. Of 798 questions, 748 are found first, 26 found but not first, 14 drawn but not found, 1 lacks a part or a motion (CRISPR's cut, undrawn by decision), and 9 are not drawn. The questions nobody here has seen and the anatomy questions are unchanged.
+
+## 2026-12-21: Three ties, and what each was owed (#240)
+
+**Why.** Three questions found their drawing second on an even score, the order among equals going by name: "how a bat finds a moth in the dark", "monocot and dicot leaves" and "what do penguins do when it is cold". Each wanted a reason a person would give for one answer over the other, or else to be named as a tie.
+
+**The bats.** A person would say the little brown bat hunts moths and the Egyptian fruit bat eats fruit. The drawings didn't: the bat's plan drew every bat calling at an insect, the fruit bat too, and named the insect nothing. Now:
+- `Bat` refuses `prey` for a bat that clicks its tongue to echolocate. Only the rousettes do, and they are fruit bats ("a frugivore", Wikipedia, "Egyptian fruit bat"): their clicks find the way. They "speed up dramatically when the bat approaches an object", which "allows it to effectively navigate in darkness" (the same article), so a fruit bat's echo now comes back from what lies ahead, `range` away, with no insect drawn there. The fruit bat calls with no prey, a motion of its own, "echolocation calling", and no longer "hunting". It keeps its echo, so the version before it, which listed one, still draws with all its parts.
+- The insect is named for what `drawPrey` draws, "prey (a moth)", and the echo for what it is, "echo (its sound coming back)", in the bats' and the toothed whales' plans alike.
+
+So the little brown bat is first for the moth. "How do bats see with sound?" asked for a call at prey, as the only echo drawn then came back from prey; the echo is what it asks, and its mark now asks for the call and the echo, which both bats draw. Asked "how do moths fly", the library, which has no moth, now answers with the bat that chases one.
+
+**Monocots and dicots.** "Dicot" was no word any drawing had: NCBI names the eudicots "eudicots", and gives "dicots" and "dicotyledons" "in part", as an older, wider group they are part of. `scripts/taxa.ts` now files a species under a group's lower-case in-part names too, since a member of a part is a member of the whole: every eudicot is a dicot, though not every dicot is a eudicot. Capitalized ones are old scientific names ("Insectivora") and are left out. It adds nine names: algae, bacterial virus, dicots, dicotyledons, dolphins, gamma-3 proteobacteria, prokaryote, prokaryotes and prokaryotic virus, each true of every species it is given to.
+
+That made the plants even: each meets one of "monocot" and "dicot", and the order by name put all of one before any of the other. A person asking for both wants to see both. So among answers that score alike, one that meets a word asked that none before it meets comes next (`eachAsked` in catalog.ts). Where they all meet the same words, the order is as it was.
+
+**The penguins.** None, and the mark was wrong. Penguins in the cold huddle, as the blind set's "How do penguins stay warm in the snow?" says, and no drawing of a penguin draws a huddle, so none shows what is asked. The mark now asks for it: drawn without the motion, and a drawing wanted. A rule that "cold" means the polar places was looked at and not taken: it would put the emperor and the Adélie, both Antarctic, before the African penguin, and leave those two even.
+
+**Measured,** all six sets from cold:
+- _Species, 748 to 750 found first, 26 to 23 found but not first, 1 to 2 drawn without the part or the motion:_ the bat and the moth, and monocot and dicot leaves (a Venus flytrap, then a tulip) are found first; the penguins in the cold lack the huddle, and are the one question that moved to drawn without the part or the motion, by their mark; no question lost a part or a motion its drawing had. Held out, 34 to 35 found first and 8 to 7 not first. The bats moved it: with the bats' drawings, plans and assets as before it is 34, and with the taxa names or the search as before it stays 35.
+- _Blind, 66 and 17 held out; anatomy, 323 and 27 held out:_ as they were. "How do bats see with sound?" stays first, both bats now drawing the echo it asks for.
+- No other answer changed class. Among those whose order changed below the first, the toothed whales and the bats now follow the cricket for "what makes the sound in crickets", by their echoes.

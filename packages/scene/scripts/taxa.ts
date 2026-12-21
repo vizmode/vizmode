@@ -26,6 +26,11 @@
  *   members rather than naming the group ("dog, coyote, wolf, fox",
  *   "even-toed ungulates & whales"), and one a member of it goes by
  *   on another branch (the pheasants' family is "turkeys" in NCBI);
+ * - the plain names NCBI gives "in part": of a wider, older group it is
+ *   a part of, so its members are of that group too, as every eudicot is
+ *   a dicot, though not every dicot is a eudicot. Only those in lower
+ *   case, which are English; the capitalized are old scientific names
+ *   ("Insectivora", "Coelenterata");
  * - for a family or subfamily, the English its Latin name makes, as
  *   zoology writes it: Canidae a canid, Murinae a murine;
  * - for a taxon of a named rank from class to genus, its scientific
@@ -250,6 +255,7 @@ const PLAIN: Readonly<Record<string, readonly string[]>> = {
 };
 
 const PLAIN_WHY = "NCBI's plain name";
+const IN_PART_WHY = "NCBI's plain name of a wider group it is part of";
 
 /** A plain name as names are compared: lower case, without a plural's s. */
 function normal(name: string): string {
@@ -302,12 +308,20 @@ async function readNodes(
   return { parent, rank };
 }
 
+/** A taxon's names, by NCBI's class. */
+interface Names {
+  scientific: string;
+  plain: string[];
+  /** Its plain names "in part", of a wider group it is part of. */
+  inPart: string[];
+}
+
 /** The names of the taxa wanted, by id and class, from names.dmp. */
 async function readNames(
   file: string,
   wanted: ReadonlySet<number>,
-): Promise<Map<number, { scientific: string; plain: string[] }>> {
-  const out = new Map<number, { scientific: string; plain: string[] }>();
+): Promise<Map<number, Names>> {
+  const out = new Map<number, Names>();
   const rl = readline.createInterface({ input: fs.createReadStream(file) });
   for await (const line of rl) {
     const f = fields(line);
@@ -317,7 +331,7 @@ async function readNames(
     }
     let t = out.get(id);
     if (t === undefined) {
-      t = { scientific: "", plain: [] };
+      t = { scientific: "", plain: [], inPart: [] };
       out.set(id, t);
     }
     const name = f[1]!;
@@ -326,6 +340,12 @@ async function readNames(
       t.scientific = name;
     } else if (PLAIN_CLASSES.has(cls) && !t.plain.includes(name)) {
       t.plain.push(name);
+    } else if (
+      cls === "in-part" &&
+      name === name.toLowerCase() &&
+      !t.inPart.includes(name)
+    ) {
+      t.inPart.push(name);
     }
   }
   return out;
@@ -379,14 +399,16 @@ function anglicized(scientific: string, rank: string): string | undefined {
 }
 
 /** A taxon's plain words, and why each. */
-function namesOf(
-  t: { scientific: string; plain: string[] },
-  rank: string,
-): [string, string][] {
+function namesOf(t: Names, rank: string): [string, string][] {
   const out: [string, string][] = [];
   for (const p of t.plain) {
     if (!isList(p)) {
       out.push([p.toLowerCase(), PLAIN_WHY]);
+    }
+  }
+  for (const p of t.inPart) {
+    if (!isList(p)) {
+      out.push([p, IN_PART_WHY]);
     }
   }
   const english = anglicized(t.scientific, rank);
