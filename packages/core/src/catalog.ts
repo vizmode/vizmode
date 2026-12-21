@@ -953,6 +953,11 @@ export interface Query {
    * shiver", "my legs", "mommy's tummy".
    */
   readonly person?: boolean;
+  /**
+   * Whether it names a living thing the library draws, and no person:
+   * "skeleton of a whale". Set by the search, which knows what is drawn.
+   */
+  readonly organism?: boolean;
   /** Whether it asks to see a thing move: "how the knee moves". */
   readonly moves?: boolean;
   /** Whether it asks for the stages of a life: "life cycle of a moth". */
@@ -2401,6 +2406,12 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
   ) {
     missed += 1;
   }
+  // And a question of an animal or a plant the library draws, and of no
+  // person, is asked of that one, not of a person's body: "skeleton of a
+  // whale" is no question of the body's skeleton.
+  if (q.organism === true && e.family === "anatomy") {
+    missed += 1;
+  }
   score -= SUBJECT * missed;
   if (q.asName === e.name) {
     score += 50;
@@ -2647,11 +2658,15 @@ export async function searchCatalog(
     options.family === undefined ? [match] : [match, options.family],
   );
   const limit = Math.min(options.limit ?? ASSETS_LIMIT, ASSETS_MAX);
-  const sorted = rows
-    .map((r) => {
-      const e = JSON.parse(String(r.entry)) as CatalogEntry;
-      return { e, run: runOf(e, q), says: saysOf(e, q), score: scoreOf(e, q) };
-    })
+  const entries = rows.map((r) => JSON.parse(String(r.entry)) as CatalogEntry);
+  const asked = namesOrganism(q, entries) ? { ...q, organism: true } : q;
+  const sorted = entries
+    .map((e) => ({
+      e,
+      run: runOf(e, q),
+      says: saysOf(e, q),
+      score: scoreOf(e, asked),
+    }))
     .filter((c) => c.score > 0)
     .sort(
       (a, b) =>
@@ -2665,6 +2680,50 @@ export async function searchCatalog(
   return eachAsked(sorted, q)
     .slice(0, limit)
     .map(({ e, score }) => ({ ...e, score: Math.round(score * 100) / 100 }));
+}
+
+/**
+ * The words that name a person of any kind, besides those of the one
+ * asking (PERSON): "how is a whale's flipper like a human arm" asks of
+ * the arm as well as the flipper.
+ */
+const HUMAN: ReadonlySet<string> = new Set([
+  "human",
+  "humans",
+  "person",
+  "people",
+]);
+
+/**
+ * Whether a query names a living thing one of these draws, and no
+ * person: then it is asked of that one (`scoreOf`). It is named by what
+ * it is, the last word of its title, or by a kind it is of: "whale" names
+ * the sperm whale, and "snakes" the cobra. Another name it goes by, a
+ * rose's "hip" or a woodpecker's "major", names none here. A group a
+ * person is of (OURS) names a person too: "how a mammal's heart pumps".
+ */
+function namesOrganism(q: Query, entries: readonly CatalogEntry[]): boolean {
+  const asked = q.words.map((group) => group[0] ?? "");
+  if (
+    q.person === true ||
+    q.said.some((w) => HUMAN.has(w)) ||
+    asked.some((a) => stems(a).some((w) => OURS.has(w)))
+  ) {
+    return false;
+  }
+  return entries.some((e) => {
+    if (
+      e.kind !== "species" ||
+      !e.terms.some((t) => t.startsWith("NCBITaxon:"))
+    ) {
+      return false;
+    }
+    const what = wordsOf(e.title.replace(/\(.*?\)/g, "")).slice(-1);
+    const kinds = wordsOf(e.kinds ?? "").filter(
+      (w) => !WAYS_SAID.has(w) && !onlySaysWhich(q, w),
+    );
+    return [...what, ...kinds].some((w) => asked.some((a) => whole(w, a)));
+  });
 }
 
 /**

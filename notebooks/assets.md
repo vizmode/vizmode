@@ -3611,15 +3611,15 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 106 | 750 |
-| found, but not first | 31 | 23 |
+| found first, with every part and motion | 106 | 751 |
+| found, but not first | 31 | 22 |
 | drawn, but not found | 23 | 14 |
 | drawn, but without a part or a motion asked of it | 67 | 2 |
 | not drawn | 571 | 9 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 750.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 751.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
@@ -7156,3 +7156,14 @@ The rest are owed something else.
 - "do trees make oxygen", "why do plants need carbon dioxide": photosynthesis is of a leaf, and a tree or a plant by its name says more of "trees" and "plants".
 - "is breast cancer that spreads to the bones bone cancer": the breast is first by its name, and the cancer drawing's "metastatic breast cancer" is its answer. Whether that drawing is of breast cancer, for the condition rule, is a question of what it draws, and it draws a tumor of no named organ.
 - The three numb hands, a watch strap, a cyclist and the ulnar nerve's deep branch, as recorded under numbness above. A vasectomy: the prostate's figure and the whole tract are 0.24 apart, both drawing the vas deferens. The bones of the arm, as named under the plain words above.
+
+## 2026-12-21: An animal named is the one asked about (#240)
+
+**Why.** "Skeleton of a whale" found the body's skeleton first, on the word "skeleton", and the sperm whale with its bones second. A person asking of a whale means the whale.
+
+**The rule.** It mirrors one the search already had: a question of a person, "why do I shiver", is asked of a person's body, and an animal it doesn't name is of something else. Now a question that names an animal or a plant the library draws, and no person, is asked of that one, and a figure of the body is of something else: it counts as missing a word asked, as a figure of another system does. An animal or plant is named by what it is, the last word of its title, or by a kind it is of: "whale" names the sperm whale, "snakes" the cobra. Any other name it goes by doesn't count, since such names include words of the body and words that only say which: a dog rose is also "rose hip", so "a broken hip" would name it, and common wheat is "ear of wheat"; the great spotted woodpecker is _Dendrocopos major_, which "major groove" would name, and "red" names the red kangaroo. A question that says "human", "humans", "person" or "people", as "how is a whale's flipper like a human arm" does, asks of both, and the rule leaves it alone. So does one that names a group a person is of: people are mammals, so "how a mammal's heart pumps" is asked of the body's heart too, as a test of the catalog holds; the search already lists those groups, for its rule that a group asked for is no figure of the body unless a person is of it.
+
+**Tried and not taken.** The first form also put another animal's drawing behind the one named. It found the garter snake before the snake millipede for "how snakes move without legs". But "what are the shelves growing on a dead tree" lost the turkey tail to the oak, because the tree there is only where the fungus grows, and no rule here tells a setting from a subject. Named by any of their names, a broken hip found the dog rose first. Both forms are left out.
+
+**Measured,** all six sets, from the cold run of the stack below it: "skeleton of a whale" is found first, the sperm whale with its bones. The whales score alike, and the sperm whale comes first among them because it alone draws a skeleton, by the order among equals above. No other question changes class in any set, open or held out. Species 750 to 751 found first, and 23 to 22 found but not first; held out 35; blind 66 and 17; anatomy 324 and 27. In 34 answers the order below the first changed, the body's figures giving way to animals: after the cow, for "how many stomachs does a cow have", the body's stomach is now below the starfish's.
+
