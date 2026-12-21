@@ -33,6 +33,7 @@ import type {
 } from "@vizmode/scene/catalog";
 import { CONDITIONS_AT, CONDITION_NAMES } from "@vizmode/scene/conditions";
 import { FMA_CLASSES, FMA_CLASS_NAMES } from "@vizmode/scene/fma-classes";
+import { FMA_REGIONS, FMA_SYSTEMS } from "@vizmode/scene/fma-filed";
 import { GO_CLASSES } from "@vizmode/scene/go-classes";
 import { HOSTS } from "@vizmode/scene/hosts";
 import { MOTION_WORDS, SPECIES_MOTIONS } from "@vizmode/scene/species-motions";
@@ -370,6 +371,45 @@ function motionsOf(
   return motions.length === 0 ? undefined : motions;
 }
 
+/**
+ * Where in the body a drawing of a component is, as a traced figure is
+ * filed: under the systems and regions of the FMA concepts its parts
+ * are, from a table made from FMA and the figures when the index is
+ * built (scene's fma-filed.ts), never from the asset. So "the
+ * respiratory membrane" meets the drawing of gas exchange as it meets
+ * the lungs. A part filed under the skeleton alone, in a drawing whose
+ * other parts are of another system, is its setting, as a bone is in a
+ * figure not of bones: the mother's spine behind a baby in the womb.
+ */
+function filedOf(asset: Asset): {
+  systems?: readonly string[];
+  regions?: readonly string[];
+} {
+  if (asset.family === "anatomy" || asset.systems !== undefined) {
+    return {};
+  }
+  const parts = [
+    ...(asset.terms?.fma ?? []),
+    ...asset.parts.flatMap((p) => p.terms?.fma ?? []),
+  ].map((t) => ({
+    systems: FMA_SYSTEMS[t] ?? [],
+    regions: FMA_REGIONS[t] ?? [],
+  }));
+  const bones = (f: { systems: readonly string[] }) =>
+    f.systems.length === 1 && f.systems[0] === "skeletal";
+  const others = parts.filter((f) => f.systems.length > 0 && !bones(f));
+  const kept =
+    others.length > 0 && !others.some((f) => f.systems.includes("skeletal"))
+      ? parts.filter((f) => !bones(f))
+      : parts;
+  const systems = [...new Set(kept.flatMap((f) => f.systems))].sort();
+  const regions = [...new Set(kept.flatMap((f) => f.regions))].sort();
+  return {
+    ...(systems.length === 0 ? {} : { systems }),
+    ...(regions.length === 0 ? {} : { regions }),
+  };
+}
+
 /** The index's entry for an asset's version. */
 export function entryOf(
   asset: Asset,
@@ -394,6 +434,9 @@ export function entryOf(
   const signs = germ?.signs?.flatMap(wordsOf);
   const motions = motionsOf(asset);
   const use = formOf(asset)?.use;
+  const filed = filedOf(asset);
+  const regions = asset.regions ?? filed.regions;
+  const systems = asset.systems ?? filed.systems;
   return {
     name: asset.name,
     family: asset.family,
@@ -401,8 +444,8 @@ export function entryOf(
     title: asset.title,
     views: asset.views,
     ...(asset.sides === undefined ? {} : { sides: asset.sides }),
-    ...(asset.regions === undefined ? {} : { regions: asset.regions }),
-    ...(asset.systems === undefined ? {} : { systems: asset.systems }),
+    ...(regions === undefined ? {} : { regions }),
+    ...(systems === undefined ? {} : { systems }),
     ...(asset.subject === undefined ? {} : { subject: asset.subject }),
     ...(asset.lacks === undefined ? {} : { lacks: asset.lacks }),
     ...(laid.length === 0 ? {} : { laid }),
@@ -1733,6 +1776,12 @@ function speciesShare(e: CatalogEntry, q: Query): number {
   // by its last word in no name: the "basement membrane" is not the
   // respiratory one.
   const part = namesPart(e, q);
+  // Asked for nothing but a system, "the names of the bones", the
+  // whole system is asked for, as in wholeSystem, and a name that ends
+  // in its word is of a few of them: "ear bones" names no answer to it.
+  const onlySystems = q.words.every((g) =>
+    g.some((alt) => BODY_SYSTEMS.has(alt)),
+  );
   // By its title, or another name it goes by: "sea star".
   for (const name of [e.title, ...e.terms]) {
     const words = wordsOf(name).filter((w) => !STOP.has(w));
@@ -1742,7 +1791,7 @@ function speciesShare(e: CatalogEntry, q: Query): number {
     ) {
       return 1;
     }
-    if (!part && words.slice(-1).some(met)) {
+    if (!part && !onlySystems && words.slice(-1).some(met)) {
       share = Math.max(
         share,
         0.5 + (0.5 * words.filter(met).length) / words.length,

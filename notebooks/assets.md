@@ -7167,3 +7167,27 @@ The rest are owed something else.
 
 **Measured,** all six sets, from the cold run of the stack below it: "skeleton of a whale" is found first, the sperm whale with its bones. The whales score alike, and the sperm whale comes first among them because it alone draws a skeleton, by the order among equals above. No other question changes class in any set, open or held out. Species 750 to 751 found first, and 23 to 22 found but not first; held out 35; blind 66 and 17; anatomy 324 and 27. In 34 answers the order below the first changed, the body's figures giving way to animals: after the cow, for "how many stomachs does a cow have", the body's stomach is now below the starfish's.
 
+
+## 2026-12-21: A drawing of the body filed where its parts are (#240)
+
+**Why.** A traced figure is filed under systems and regions, so "respiratory", "bones" or "head" meet it. A drawing made by a component (gas exchange, the inner ear, the skin's layers) was filed under none, and a system's word counted against it: "the respiratory membrane" found the throat, though the drawing of gas exchange goes by that name.
+
+**The rule.** Each FMA concept a drawing of a component names is filed where FMA puts it: the nearest organ system and region above it, by is-a and part-of. The epidermis is part of the skin, which is part of the integumentary system. The malleus is a subdivision of the skeletal system. The uterus is in the pelvis. Where FMA reaches no system or region, as with the temporal bone or a pulmonary capillary, the concept is filed as the traced figures that draw it are: under their systems, and under the regions they all share. Only a figure that draws the concept itself counts, never one that draws a whole it is part of (the nose's skin is no reason to file all skin under the head), and never a figure's setting: a part outside the subject it states, its silhouette, or a bone in a figure not of bones. `scripts/fma-classes.ts` writes these into `src/fma-filed.ts`, a table applied when the index is built, as a part's classes are, so no asset changes its version. A drawing is filed under what its parts are filed under. A part filed under the skeleton alone, in a drawing whose other parts belong to another system, is setting, as a bone is in a figure not of bones. So the mother's spine and pubis behind a baby in the womb don't file the baby under the skeleton.
+
+Of the 64 drawings with no species, nine name FMA concepts, and these are filed:
+
+| drawing | systems | regions |
+| --- | --- | --- |
+| airway_wall | respiratory | thorax |
+| baby_in_womb | reproductive | pelvis |
+| ear_balance, ear_crystals, ear_inside | sensory, skeletal | head |
+| gas_exchange | respiratory | thorax |
+| menstrual_cycle | reproductive | pelvis |
+| skin_layers | integumentary | none: skin is in every region, and FMA files it under none |
+| tooth_inside | skeletal | head |
+
+The cells, medicines and processes name no FMA concept, and are filed under nothing, as before. Gas exchange is not filed under the cardiovascular system. Its capillary is drawn only by the alveolus's figure, which is respiratory, and FMA places neither the red cells nor the plasma in a system. So "how carbon dioxide leaves the blood" and the other questions about the blood still miss it. What would file it is a source placing the blood in the cardiovascular system, which FMA doesn't do.
+
+**What it exposed.** The inner ear goes by "ear bones", and a name's last word names a drawing (`speciesShare`), so once the drawing was no longer missing the system, "the names of the bones" found the inner ear before the skeleton. When a query asks for nothing but a system, the whole system is what's wanted (as `wholeSystem` already holds), and a name ending in that system's word, such as "ear bones", names only a few of its parts. So the last-word rule no longer applies to such a query. Leaving system words out of the last-word rule in every query was tried first. It lost "what happens to muscle fibers when you lift weights", where "sore muscles" names the drawing of muscle repair.
+
+**Measured,** all six sets, warm, since no asset changed: "the respiratory membrane" finds gas exchange first, and no other question changes class in any set, open or held out. Anatomy 324 to 325 found, 22 to 21 with another first; species 751, held out 35; blind 66 and 17; anatomy held out 27. In seven answers the order below the first changed, the drawings now filed coming in: gas exchange after the chest for "how we breathe", the inner ear fourth for "how the ear knows your head is turning".

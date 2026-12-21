@@ -13,6 +13,7 @@
     "./catalog": "./src/catalog.ts",
     "./conditions": "./src/conditions.ts",
     "./fma-classes": "./src/fma-classes.ts",
+    "./fma-filed": "./src/fma-filed.ts",
     "./go-classes": "./src/go-classes.ts",
     "./taxa": "./src/taxa.ts",
     "./plan-motions": "./src/plan-motions.ts",

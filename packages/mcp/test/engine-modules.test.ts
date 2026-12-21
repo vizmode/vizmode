@@ -242,7 +242,7 @@ void suite("the engine's isolate", () => {
     // indexes them under, is any part of the engine.
     const inputs = Object.keys(before.meta.inputs);
     const grown = inputs.filter((i) =>
-      /scene\/(?:rigs|anatomy)\/|scene\/src\/(?:taxa|fma-classes|go-classes|conditions)\.ts$/.test(
+      /scene\/(?:rigs|anatomy)\/|scene\/src\/(?:taxa|fma-classes|fma-filed|go-classes|conditions)\.ts$/.test(
         i,
       ),
     );
