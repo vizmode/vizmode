@@ -30,7 +30,13 @@
     "scientific": ["Lumbricus terrestris"],
     "ncbitaxon": ["NCBITaxon:6398"]
   },
-  "sources": ["efauna_bc", "wikipedia", "fox_iao", "quillin_1999"],
+  "sources": [
+    "efauna_bc",
+    "wikipedia",
+    "fox_iao",
+    "quillin_1999",
+    "darwin_1881"
+  ],
   "cites": [
     {
       "source": "efauna_bc",
@@ -40,7 +46,7 @@
     {
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Lumbricus_terrestris",
-      "facts": "110 to 200 mm long, 7 to 10 mm wide, 120 to 170 segments, often 135 to 150; pinkish to reddish brown, the head's back darker; called the common earthworm, lob worm, nightcrawler, dew worm and Canadian nightcrawler"
+      "facts": "110 to 200 mm long, 7 to 10 mm wide, 120 to 170 segments, often 135 to 150; pinkish to reddish brown, the head's back darker; called the common earthworm, lob worm, nightcrawler, dew worm and Canadian nightcrawler; it builds deep vertical burrows, semi-permanent, and comes up to feed, pulling litter down from the surface into the soil, and leaves casts of mixed organic and mineral material on the surface"
     },
     {
       "source": "fox_iao",
@@ -51,6 +57,11 @@
       "source": "quillin_1999",
       "url": "https://doi.org/10.1242/jeb.202.6.661",
       "facts": "each segment lengthens and thins, then shortens, thickens and is anchored by its setae, a wave of it running back along the worm, one wave to a stride; a stride begins as the front end reaches forward"
+    },
+    {
+      "source": "darwin_1881",
+      "url": "https://www.gutenberg.org/files/2355/2355-h/2355-h.htm",
+      "facts": "its burrow runs down perpendicularly or a little obliquely, 3 to 8 feet deep in the places it gives, lined with fine earth; at night it stretches its front end out over the ground with its tail held in the burrow; it seizes a leaf by or near its tip and draws it into the mouth of the burrow 1 to 3 inches deep, so that the stalk stands nearly upright from the mouth; its castings are piled over the mouth of the burrow. Judged: the depth drawn, the leaf's size and shape, how high the castings are heaped, and the topsoil's depth. efauna (after Reynolds 1977) puts its casting usually beneath the surface; Darwin and Wikipedia pile them on the surface, and the drawing shows those"
     }
   ],
   "checked": [

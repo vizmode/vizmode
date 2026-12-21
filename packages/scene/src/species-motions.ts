@@ -147,6 +147,7 @@ export const MOTION_WORDS: Readonly<
     ["irrigate", "irrigate irrigating pumping"],
     ["retract", "retract retracting hiding"],
     ["feed", "feed feeding eating suck sucking bite bites biting bloodsucking"],
+    ["burrow", "burrow burrowing dig digging"],
   ],
   Gastropod: [
     ["glide", "glide gliding crawl crawling"],
@@ -763,7 +764,7 @@ export const SPECIES_MOTIONS: Readonly<
   common_cuttlefish: ["Cephalopod", 0, 2, 3, 4, 5],
   common_dandelion: ["Plant", 0, 1, 2, 5, 11, 12],
   common_duckweed: ["Plant", 0],
-  common_earthworm: ["Annelid", 0],
+  common_earthworm: ["Annelid", 0, 6],
   common_eastern_firefly: ["Insect", 0, 1, 2, 6],
   common_field_grasshopper: ["Insect", 0, 1, 2, 4, 5],
   common_garter_snake: ["Serpent", 0, 1, 3, 4],

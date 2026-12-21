@@ -40,6 +40,15 @@ import type { Vec } from "./geometry.ts";
 import { formatColor, parseColor, withAlpha } from "./color.ts";
 import { linear } from "./gradient.ts";
 import { clamp, cycle, lerp, smoothstep } from "./kit.ts";
+import {
+  BURROW_BOX,
+  burrowPitch,
+  burrowPlaces,
+  drawCastings,
+  drawLeaf,
+  drawSoil,
+  outAt,
+} from "./earthworm-burrow.ts";
 import type { Bite, CropStation } from "./leech-feed.ts";
 import {
   MOUTH_BOX,
@@ -218,6 +227,14 @@ export interface AnnelidColors {
 
 export type Section = "none" | "across" | "along";
 
+/**
+ * Where an earthworm lives: "burrow", a deep one of its own, as the
+ * common earthworm does, or "litter", the rotting leaves, compost and
+ * manure at the surface, as the red wiggler does.
+ */
+export const EARTHWORM_LIVES = ["burrow", "litter"] as const;
+export type Lives = (typeof EARTHWORM_LIVES)[number];
+
 export interface AnnelidBuild {
   readonly form: AnnelidForm;
   readonly q: AnnelidProportions;
@@ -251,6 +268,13 @@ export interface AnnelidBuild {
   readonly feed?: number;
   /** A leech's mouth, drawn alone and large. */
   readonly close: boolean;
+  /**
+   * An earthworm in its burrow, 0 out over the ground holding a leaf to
+   * 1 drawn down with it; left out, no burrow.
+   */
+  readonly burrow?: number;
+  /** Where an earthworm lives: in a deep burrow, or in the litter at the surface. */
+  readonly lives: Lives;
   readonly view: View;
   readonly facing: "right" | "left";
   readonly turn?: {
@@ -614,7 +638,12 @@ export function solveBody(b: AnnelidBuild, flat = false): Body {
     along[i] = along[i]! * fix;
   }
   const length = want;
-  const pose = poseOf(b);
+  const out = b.burrow === undefined ? 0 : outAt(b.burrow);
+  const pose: Pose =
+    b.burrow === undefined
+      ? poseOf(b)
+      : // Out over the ground, then down its burrow.
+        { yaw: () => 0, pitch: (u) => burrowPitch(u * length, out) };
   const yaw = (u: number): number => (flat ? 0 : pose.yaw(u));
   // Points, from the tip back along -x.
   const pts: V3[] = [[0, 0, 0]];
@@ -713,6 +742,29 @@ export function solveBody(b: AnnelidBuild, flat = false): Body {
     shiftX = loopAt(p).front
       ? length / 2 - pts[0]![0] - carried
       : length / 2 - lo - pts.at(-1)![0] - carried;
+  }
+  if (b.burrow !== undefined) {
+    // Its tail straight down the burrow, which runs down from x = 0; its
+    // head on the ground, or as far down the burrow as it has gone.
+    const tail = pts.at(-1)!;
+    const z = 0.85 * radius + Math.min(out, 0) - pts[0]![2];
+    const st = framed(
+      pts.map((p): V3 => [p[0] - tail[0], p[1], p[2] + z]),
+      rx,
+      ry,
+      middle[Math.floor(n / 2)] ?? 0,
+    );
+    return {
+      cam: cameraFor(b.form, "side"),
+      st,
+      sigma,
+      stretch,
+      ring,
+      middle,
+      length,
+      carried: 0,
+      radius,
+    };
   }
   const placedPts = pts.map((p): V3 => [p[0] + shiftX, p[1], p[2]]);
   // A swimming ragworm keeps its middle; others lie on the ground.
@@ -1664,7 +1716,7 @@ function absentOf(b: AnnelidBuild): Record<string, string> {
     b.view,
     VIEWS,
     (view) => drawnIn({ ...b, view }),
-    { ...inTubeOf(b), ...mealOf(b) },
+    { ...inTubeOf(b), ...mealOf(b), ...burrowOf(b) },
   );
 }
 
@@ -1700,6 +1752,36 @@ function mealPlace(
       r: 1.5 * Math.max(front.rx, front.ry),
     },
   };
+}
+
+/**
+ * Where an earthworm in its burrow holds its leaf: at the tip of its
+ * head, on the ground while it is out over it, else in the burrow.
+ */
+function burrowMouth(b: AnnelidBuild, bd: Body): Vec {
+  const out = outAt(b.burrow ?? 0);
+  const tip = project(bd.cam, stationAt(bd, -PROSTOMIUM[b.form]).p);
+  const lift = 0.85 * bd.radius * (1 - smoothstep(clamp(-out / 0.3)));
+  return [tip[0], tip[1] - lift];
+}
+
+/** What an earthworm shows only in its burrow. */
+function burrowOf(b: AnnelidBuild): Record<string, string> {
+  if (
+    b.form !== "earthworm" ||
+    b.burrow !== undefined ||
+    b.section !== "none"
+  ) {
+    return {};
+  }
+  return Object.fromEntries(
+    ["soil", "burrow", "castings", "leaf"].map((k) => [
+      k,
+      b.lives === "litter"
+        ? `this earthworm lives in the leaf litter and compost at the surface and digs no deep burrow, so it has no ${k} drawn`
+        : `it is drawn with the earthworm in its burrow: give "burrow" from 0, out over the ground holding a leaf, to 1, drawn down with it`,
+    ]),
+  );
 }
 
 /** The crop's course down a leech, from behind its head to before its hind sucker. */
@@ -2028,6 +2110,13 @@ function drawBody(b: AnnelidBuild, bd: Body): Element[] {
   }
   if (b.form === "ragworm" || b.form === "lugworm") {
     under.push(...pharynxEls(b, bd, b.state.evert));
+  }
+  if (b.burrow !== undefined) {
+    under.unshift(
+      drawSoil(bd.radius),
+      drawLeaf(burrowMouth(b, bd), outAt(b.burrow), bd.radius),
+    );
+    above.push(drawCastings());
   }
   if (b.feed !== undefined) {
     const { x0, x1, bite } = mealPlace(b, bd);
@@ -3528,6 +3617,17 @@ export function annelidAnchors(b: AnnelidBuild): Record<string, Vec> {
   if (b.form === "fanworm") {
     at("crown", -PROSTOMIUM[b.form] - 0.3);
   }
+  if (b.burrow !== undefined) {
+    const places = burrowPlaces(
+      burrowMouth(b, bd),
+      outAt(b.burrow),
+      bd.radius,
+      project(bd.cam, stationAt(bd, n).p)[1],
+    );
+    put("burrow", places.burrow);
+    put("castings", places.castings);
+    put("leaf", places.leaf);
+  }
   // A part the view hides has no anchor (absentOf says where it shows).
   const drawn = drawnIn(b);
   for (const away of viewedOf(b).filter((p) => !drawn.has(p))) {
@@ -3638,6 +3738,15 @@ export function annelidBounds(
 ): readonly [number, number, number, number] {
   if (b.close) {
     return MOUTH_BOX;
+  }
+  if (b.burrow !== undefined) {
+    const box = BURROW_BOX as unknown as readonly [
+      number,
+      number,
+      number,
+      number,
+    ];
+    return b.facing === "left" ? mirrored(box) : box;
   }
   const { turn: _turn, ...rest } = b;
   const base: AnnelidBuild = {
@@ -3796,6 +3905,9 @@ const props = z.object({
   feed: z.number().min(0).max(1).optional(),
   /** A leech's mouth up close. */
   close: z.enum(["mouth"]).optional(),
+  /** An earthworm in its burrow, 0 out over the ground to 1 drawn down; left out, none. */
+  burrow: z.number().min(0).max(1).optional(),
+  lives: z.enum(EARTHWORM_LIVES).optional(),
   view: z.enum(VIEWS).default("side"),
   facing: z.enum(["right", "left"]).default("right"),
 });
@@ -3827,6 +3939,16 @@ const OWNED: readonly (readonly [
     "close",
     ["leech"],
     "draws a leech's three jaws in its front sucker, and {a} has none like them",
+  ],
+  [
+    "burrow",
+    ["earthworm"],
+    "draws an earthworm in its burrow, drawing a leaf down from the ground, and {a} {burrow}",
+  ],
+  [
+    "lives",
+    ["earthworm"],
+    "says whether an earthworm digs a deep burrow or lives in the litter at the surface, and {a} {burrow}",
   ],
   ["swim", ["ragworm"], "counts a ragworm's swimming waves, and {a} {moves}"],
   [
@@ -3926,6 +4048,7 @@ const WORDS: Readonly<Record<AnnelidForm, Readonly<Record<string, string>>>> = {
     raise: "",
     shorten: "",
     evert: "has no eversible pharynx",
+    burrow: "",
   },
   leech: {
     moves: 'loops between its suckers: count that with "loop"',
@@ -3937,6 +4060,7 @@ const WORDS: Readonly<Record<AnnelidForm, Readonly<Record<string, string>>>> = {
     raise: "",
     shorten: "",
     evert: "has no eversible pharynx",
+    burrow: "lives in water and digs no burrow",
   },
   ragworm: {
     moves: 'swims: count its waves with "swim"',
@@ -3948,6 +4072,7 @@ const WORDS: Readonly<Record<AnnelidForm, Readonly<Record<string, string>>>> = {
     raise: 'swims and crawls level: bend it with "wave"',
     shorten: 'is drawn at its length: bend it with "wave"',
     evert: "",
+    burrow: "lives in a burrow in the mud, which is not drawn",
   },
   lugworm: {
     moves: 'pumps water through its burrow: count that with "irrigate"',
@@ -3959,6 +4084,7 @@ const WORDS: Readonly<Record<AnnelidForm, Readonly<Record<string, string>>>> = {
     raise: "lies in its burrow",
     shorten: "",
     evert: "",
+    burrow: "lies in a U-shaped burrow in the sand, which is not drawn",
   },
   fanworm: {
     moves: 'draws its crown into its tube: count that with "retract"',
@@ -3970,6 +4096,7 @@ const WORDS: Readonly<Record<AnnelidForm, Readonly<Record<string, string>>>> = {
     raise: 'lives in its tube: draw it down with "withdraw"',
     shorten: 'lives in its tube: draw it down with "withdraw"',
     evert: "has a crown round its mouth instead",
+    burrow: 'lives in a tube instead: give "tube"',
   },
 };
 
@@ -4024,6 +4151,40 @@ function refuse(p: Props): void {
         meal === "close"
           ? `"close": "mouth" draws a leech's mouth from the skin's side and nothing else: leave "${other}" out`
           : `a leech feeds with both suckers holding the skin, seen from the side: leave "${other}" out with "feed"`,
+        other,
+      );
+    }
+  }
+  if (p.burrow !== undefined) {
+    if (form !== "earthworm") {
+      throw new RenderError(
+        `"burrow" draws an earthworm in its burrow, drawing a leaf down from the ground, and ${CALLED[form]} ${words.burrow}; leave "burrow" out, or give "form": "earthworm"`,
+        "burrow",
+      );
+    }
+    if (p.lives === "litter") {
+      throw new RenderError(
+        `"burrow" draws an earthworm that digs a deep burrow of its own, and this one lives in the leaf litter, compost and manure at the surface, as its "lives": "litter" says: leave "burrow" out`,
+        "burrow",
+      );
+    }
+    const other =
+      p.section !== "none"
+        ? "section"
+        : p.crawl !== 0
+          ? "crawl"
+          : p.mood !== "calm"
+            ? "mood"
+            : (p.raise ?? 0) !== 0
+              ? "raise"
+              : (p.shorten ?? 0) !== 0
+                ? "shorten"
+                : p.view === "above"
+                  ? "view"
+                  : undefined;
+    if (other !== undefined) {
+      throw new RenderError(
+        `an earthworm in its burrow is drawn from the side with the soil cut away, its tail down the burrow and its head out over the ground or drawn in after it, as "burrow" says: leave "${other}" out with "burrow"`,
         other,
       );
     }
@@ -4198,6 +4359,8 @@ function buildOf(p: Props): AnnelidBuild {
     retract: p.retract,
     ...(p.feed === undefined ? {} : { feed: p.feed }),
     close: p.close !== undefined,
+    ...(p.burrow === undefined ? {} : { burrow: p.burrow }),
+    lives: p.lives ?? "burrow",
     view: p.view,
     facing: p.facing,
   };
@@ -4233,7 +4396,7 @@ const openOf = (b: AnnelidBuild): number =>
 
 export const Annelid = component({
   describe:
-    'A segmented worm: an earthworm, a leech, a ragworm, a lugworm or a fan worm, a tube of segments between the lobe over its mouth (the prostomium) and the last round its anus (the pygidium). Built from its parts, from the side or straight above ("view": "above"): asset names a species, as scene_library {"assets": "…"} finds them; props beside it change its build. form: earthworm (four pairs of setae to a segment, a saddle a third of the way back), leech (33 segments ringed by annuli, a sucker at each end), ragworm (a parapodium either side of every segment, a head with eyes, palps and cirri), lugworm (a thick trunk with bristles and gills, a thin tail) or fanworm (a crown of feathery radioles; in its tube unless "tube": false). segments counts them; an earthworm takes clitellum and tubercles (first and last segment, [32, 37]), prostomium (tanylobic or epilobic) and bands; a leech eyes (pairs), stripes and spots; a lugworm chaetigers, gills (which of them carry gills) and annuli; a fan worm thorax, radioles (in each of two fans) and tube. feed: 0 to 1, a leech\'s meal, from the bite to full, its crop filling and its body swelling; close: "mouth" draws its three jaws. section: "across" cuts through one segment ("cut" picks it), its wall\'s muscles, its coelom, gut, vessels, nerve cord and nephridia, drawn large, for an earthworm, a leech or a ragworm; "along" cuts the front of an earthworm or a ragworm down its midline, to segment "cut", showing its septa, its gut by region, its hearts, brain and nerve cord. The number of segments and the body\'s length never change as it moves; a segment drawn longer is drawn thinner. proportions: width (its widest diameter over its length), depth (back to belly over width), tail (an earthworm\'s, flattened), trunk (a lugworm\'s tail\'s share of its length), parapodia, cirri, sucker and gills (over the width), crown and tube (a fan worm\'s, over its length). color, bellyColor, headColor, tailColor, clitellumColor, markColor, vesselColor, gillColor, chaetaeColor, crownColor, bandColor, tubeColor. mood: an earthworm\'s calm, probing or contracted; a leech\'s calm, questing or contracted; a ragworm\'s calm, swimming or feeding; a lugworm\'s calm, feeding or contracted; a fan worm\'s calm or withdrawn; or drive shorten, raise, evert, withdraw and wave (0 to 1), each winning over the mood. Counts, each at rest on whole numbers, animated from 0 to 3 for three: crawl (an earthworm: a wave of contraction runs back, each segment drawn long and thin, then short and thick and anchored by its setae, and the worm moves on), loop (a leech arches, bringing its hind sucker up to its front, then reaches on), swim (a ragworm: a wave runs forward along it, its parapodia paddling), irrigate (a lugworm pumps water with waves from tail to head), retract (a fan worm snaps its crown into its tube and slowly opens it again). Anchors: head, mouth, tail, clitellum, sucker, gills, parapodium, crown, tube (the head and crown of a fan worm only while out of it); cut across, wall, gut, nerveCord. Keyed parts: body, prostomium, peristomium, pygidium, mouth, anus, segments, annuli, belly, dorsum, tail, bands, stripes, spots, clitellum, tubercles, setae, parapodia, chaetae, palps, antennae, cirri, analCirri, eyes, dorsalVessel, pharynx, jaws, proboscis, gills, head, anteriorSucker, posteriorSucker, radioles, collar, thorax, abdomen, tube; cut open, cuticle, epidermis, circularMuscle, longitudinalMuscle, obliqueMuscle, coelom, peritoneum, septa, intestine, typhlosole, chloragogen, crop, gizzard, esophagus, buccalCavity, calciferousGlands, ventralVessel, subneuralVessel, hearts, nerveCord, brain, nephridia, botryoidal, channels, dorsoventralMuscle, aciculae.',
+    'A segmented worm: an earthworm, a leech, a ragworm, a lugworm or a fan worm, a tube of segments between the lobe over its mouth (the prostomium) and the last round its anus (the pygidium). Built from its parts, from the side or straight above ("view": "above"): asset names a species, as scene_library {"assets": "…"} finds them; props beside it change its build. form: earthworm (four pairs of setae to a segment, a saddle a third of the way back), leech (33 segments ringed by annuli, a sucker at each end), ragworm (a parapodium either side of every segment, a head with eyes, palps and cirri), lugworm (a thick trunk with bristles and gills, a thin tail) or fanworm (a crown of feathery radioles; in its tube unless "tube": false). segments counts them; an earthworm takes clitellum and tubercles (first and last segment, [32, 37]), prostomium (tanylobic or epilobic) and bands; a leech eyes (pairs), stripes and spots; a lugworm chaetigers, gills (which of them carry gills) and annuli; a fan worm thorax, radioles (in each of two fans) and tube. feed: 0 to 1, a leech\'s meal, from the bite to full, its crop filling and its body swelling; close: "mouth" draws its three jaws. burrow: 0 to 1, an earthworm in its deep burrow with the soil cut away, from its front end stretched out over the ground seizing a fallen leaf by the tip, its tail held in the burrow, to drawn down with the leaf after it, the leaf\'s stalk left standing from the mouth among its castings; lives: "litter" for one that lives in leaf litter and compost at the surface and digs no such burrow. section: "across" cuts through one segment ("cut" picks it), its wall\'s muscles, its coelom, gut, vessels, nerve cord and nephridia, drawn large, for an earthworm, a leech or a ragworm; "along" cuts the front of an earthworm or a ragworm down its midline, to segment "cut", showing its septa, its gut by region, its hearts, brain and nerve cord. The number of segments and the body\'s length never change as it moves; a segment drawn longer is drawn thinner. proportions: width (its widest diameter over its length), depth (back to belly over width), tail (an earthworm\'s, flattened), trunk (a lugworm\'s tail\'s share of its length), parapodia, cirri, sucker and gills (over the width), crown and tube (a fan worm\'s, over its length). color, bellyColor, headColor, tailColor, clitellumColor, markColor, vesselColor, gillColor, chaetaeColor, crownColor, bandColor, tubeColor. mood: an earthworm\'s calm, probing or contracted; a leech\'s calm, questing or contracted; a ragworm\'s calm, swimming or feeding; a lugworm\'s calm, feeding or contracted; a fan worm\'s calm or withdrawn; or drive shorten, raise, evert, withdraw and wave (0 to 1), each winning over the mood. Counts, each at rest on whole numbers, animated from 0 to 3 for three: crawl (an earthworm: a wave of contraction runs back, each segment drawn long and thin, then short and thick and anchored by its setae, and the worm moves on), loop (a leech arches, bringing its hind sucker up to its front, then reaches on), swim (a ragworm: a wave runs forward along it, its parapodia paddling), irrigate (a lugworm pumps water with waves from tail to head), retract (a fan worm snaps its crown into its tube and slowly opens it again). Anchors: head, mouth, tail, clitellum, sucker, gills, parapodium, crown, tube (the head and crown of a fan worm only while out of it); in its burrow, burrow, castings, leaf; cut across, wall, gut, nerveCord. Keyed parts: body, prostomium, peristomium, pygidium, mouth, anus, segments, annuli, belly, dorsum, tail, bands, stripes, spots, clitellum, tubercles, setae, parapodia, chaetae, palps, antennae, cirri, analCirri, eyes, dorsalVessel, pharynx, jaws, proboscis, gills, head, anteriorSucker, posteriorSucker, radioles, collar, thorax, abdomen, tube; in its burrow, soil, burrow, castings, leaf; cut open, cuticle, epidermis, circularMuscle, longitudinalMuscle, obliqueMuscle, coelom, peritoneum, septa, intestine, typhlosole, chloragogen, crop, gizzard, esophagus, buccalCavity, calciferousGlands, ventralVessel, subneuralVessel, hearts, nerveCord, brain, nephridia, botryoidal, channels, dorsoventralMuscle, aciculae.',
   props,
   presets: "asset",
   fixes: { outline: "outline" },

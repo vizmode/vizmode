@@ -24,13 +24,16 @@ import {
 } from "../src/annelid.ts";
 import type { AnnelidBuild, AnnelidForm } from "../src/annelid.ts";
 import { evaluateScene } from "../src/evaluate.ts";
+import type { Vec } from "../src/geometry.ts";
 import type { Frame, Mark } from "../src/mark.ts";
 import { exactMarkBox, formatIssue, markBox } from "../src/mark.ts";
+import { transformPath } from "../src/path.ts";
 import type { Scene } from "../src/scene.ts";
 import type { SpeciesBody } from "../src/species.ts";
 import { BUILD_PROPS, PLAN_PARTS, speciesProblems } from "../src/species.ts";
 import { STANDARD_COMPONENTS } from "../src/std.ts";
 import { TAXA } from "../src/taxa.ts";
+import { insidePolygon } from "../src/tube.ts";
 
 const shaper = await testShaper();
 const DIR = new URL("../rigs/species/", import.meta.url);
@@ -92,6 +95,32 @@ const errors = (f: Frame): string[] =>
 
 const keys = (f: Frame): Set<string> =>
   new Set(f.marks.flatMap((m) => m.key.split("/")));
+
+/** A mark's outlines, its curves walked in short steps, where the frame draws them. */
+function outlines(m: Mark): Vec[][] {
+  return transformPath(m.path, m.matrix).map(({ pts }) => {
+    const out: Vec[] = [[pts[0]!, pts[1]!]];
+    for (let i = 0; i + 7 < pts.length; i += 6) {
+      for (let k = 1; k <= 6; k++) {
+        const t = k / 6;
+        const on = (d: 0 | 1): number =>
+          (1 - t) ** 3 * pts[i + d]! +
+          3 * t * (1 - t) ** 2 * pts[i + 2 + d]! +
+          3 * t * t * (1 - t) * pts[i + 4 + d]! +
+          t ** 3 * pts[i + 6 + d]!;
+        out.push([on(0), on(1)]);
+      }
+    }
+    return out;
+  });
+}
+
+/** Whether a point lies inside the filled shape of any of a part's marks. */
+const onPart = (f: Frame, part: string, p: Vec): boolean =>
+  marksOf(f, part)
+    .filter((m) => m.fill !== null)
+    .flatMap(outlines)
+    .some((o) => insidePolygon(o, p));
 
 const marksOf = (f: Frame, part: string): Mark[] =>
   f.marks.filter((m) => m.key.split("/").includes(part));
@@ -762,6 +791,120 @@ void suite("annelid", () => {
       const [e = ""] = errors(draw(props));
       assert.ok(e.startsWith(`node "n": prop "${prop}"`), `${prop}: ${e}`);
       assert.match(e, words);
+    }
+  });
+
+  void test("an earthworm draws a leaf down its burrow, its tail held in it", () => {
+    const at = (burrow: number, more: Record<string, unknown> = {}) =>
+      draw({ asset: "common_earthworm", burrow, ...more });
+    const boxOf = (f: Frame, part: string) => {
+      const bs = marksOf(f, part).map((m) => exactMarkBox(m));
+      return {
+        x0: Math.min(...bs.map((b) => b.x0)),
+        x1: Math.max(...bs.map((b) => b.x1)),
+        y0: Math.min(...bs.map((b) => b.y0)),
+        y1: Math.max(...bs.map((b) => b.y1)),
+      };
+    };
+    const box = annelidBounds(buildOf("common_earthworm", { burrow: 0 }));
+    let last = 0;
+    for (const burrow of [0, 0.25, 0.5, 0.75, 1]) {
+      const f = at(burrow);
+      assert.deepEqual(errors(f), [], `${burrow}`);
+      for (const k of ["soil", "burrow", "castings", "leaf", "body"]) {
+        assert.ok(keys(f).has(k), `${burrow} ${k}`);
+      }
+      const b = buildOf("common_earthworm", { burrow });
+      assert.equal(solveBody(b).length, LENGTH);
+      // One box for the whole of it, holding every part.
+      assert.deepEqual(annelidBounds(b), box);
+      const all = boxOf(f, "soil");
+      const ground = boxOf(f, "topsoil");
+      const tail = boxOf(f, "pygidium");
+      const head = boxOf(f, "prostomium");
+      const stalk = boxOf(f, "stalk");
+      for (const k of ["body", "leaf", "castings"]) {
+        const p = boxOf(f, k);
+        assert.ok(
+          p.x0 >= all.x0 - 0.01 && p.x1 <= all.x1 + 0.01,
+          `${burrow} ${k}`,
+        );
+      }
+      // The tail always held down the burrow, deeper as the worm draws in.
+      assert.ok(Math.abs(tail.x0 + tail.x1) < 0.01, `${burrow}`);
+      assert.ok(tail.y1 < last && tail.y1 < -2, `${burrow}`);
+      last = tail.y1;
+      if (burrow === 0) {
+        // Out over the ground, holding the leaf, which lies on it.
+        assert.ok(head.x0 > 1 && head.y0 > ground.y1, JSON.stringify(head));
+        assert.ok(stalk.x0 > head.x1 && stalk.y0 > ground.y1);
+      }
+      if (burrow === 1) {
+        // Drawn in, the leaf after it, its stalk standing from the mouth.
+        assert.ok(
+          Math.abs(head.x0 + head.x1) < 0.05 && head.y1 < ground.y1 - 0.85,
+        );
+        assert.ok(
+          stalk.y0 >= ground.y1 &&
+            stalk.y1 - stalk.y0 > 3 * (stalk.x1 - stalk.x0),
+        );
+      }
+    }
+    // Each label's end on what it names: the castings in their heap, the
+    // burrow in its empty part, on neither the worm nor the leaf.
+    for (const facing of ["right", "left"]) {
+      for (let i = 0; i <= 20; i++) {
+        const f = at(i / 20, { facing });
+        const { castings, burrow, leaf } = f.nodes.get("n")!.anchors;
+        const says = `${facing} ${i / 20}`;
+        assert.ok(onPart(f, "heap", castings!), `${says} castings`);
+        assert.ok(onPart(f, "inside", burrow!), `${says} burrow`);
+        assert.ok(!onPart(f, "body", burrow!), `${says} burrow on the worm`);
+        assert.ok(!onPart(f, "leaf", burrow!), `${says} burrow on the leaf`);
+        assert.ok(onPart(f, "blade", leaf!), `${says} leaf`);
+      }
+    }
+    const left = boxOf(at(0, { facing: "left" }), "prostomium");
+    assert.ok(left.x1 < -1, JSON.stringify(left));
+
+    for (const [props, prop, words] of [
+      [
+        { asset: "red_wiggler", burrow: 0.5 },
+        "burrow",
+        /leaf litter, compost and manure/,
+      ],
+      [
+        { form: "leech", burrow: 0.5 },
+        "burrow",
+        /lives in water and digs no burrow/,
+      ],
+      [{ form: "lugworm", burrow: 0 }, "burrow", /U-shaped burrow/],
+      [
+        { form: "earthworm", burrow: 0.5, crawl: 1 },
+        "crawl",
+        /leave "crawl" out/,
+      ],
+      [
+        { form: "earthworm", burrow: 0.5, section: "along" },
+        "section",
+        /leave "section" out/,
+      ],
+      [
+        { form: "earthworm", burrow: 0.5, view: "above" },
+        "view",
+        /leave "view" out/,
+      ],
+      [
+        { form: "earthworm", burrow: 0.5, mood: "probing" },
+        "mood",
+        /leave "mood" out/,
+      ],
+      [{ form: "leech", lives: "litter" }, "lives", /lives in water/],
+    ] as const) {
+      const [e = ""] = errors(draw(props));
+      assert.ok(e.startsWith(`node "n": prop "${prop}"`), `${prop}: ${e}`);
+      assert.match(e, words);
+      assert.doesNotMatch(e, /\{\w+\}|undefined/, e);
     }
   });
 

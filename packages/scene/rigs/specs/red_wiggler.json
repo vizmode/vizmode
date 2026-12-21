@@ -18,7 +18,8 @@
     "headColor": "#7a2a30",
     "tailColor": "#c9a35a",
     "clitellumColor": "#b0524a",
-    "markColor": "#5e2420"
+    "markColor": "#5e2420",
+    "lives": "litter"
   },
   "terms": {
     "common": [
@@ -42,7 +43,7 @@
     {
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Eisenia_fetida",
-      "facts": "reddish brown with a yellowish tail; called the red wiggler, manure worm, redworm, brandling worm, panfish worm, trout worm and tiger worm"
+      "facts": "reddish brown with a yellowish tail; called the red wiggler, manure worm, redworm, brandling worm, panfish worm, trout worm and tiger worm; it thrives in rotting vegetation, compost and manure, epigean, rarely found in soil, living just beneath the surface"
     }
   ],
   "checked": [

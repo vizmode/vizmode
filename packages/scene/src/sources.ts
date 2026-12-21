@@ -168,6 +168,15 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "an earthworm's crawl measured; facts cited",
   },
+  darwin_1881: {
+    id: "darwin_1881",
+    title:
+      "The Formation of Vegetable Mould through the Action of Worms, with Observations on their Habits (1881)",
+    by: "C. Darwin",
+    url: "https://www.gutenberg.org/files/2355/2355-h/2355-h.htm",
+    license: "public domain; facts cited",
+    note: "an earthworm's burrow, its castings, and how it draws leaves in",
+  },
   satkauskiene_2022: {
     id: "satkauskiene_2022",
     title:
