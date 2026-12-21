@@ -747,8 +747,13 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
   Atherosclerosis: [
     { set: { clog: 3 }, words: "clog clogs clogged clogging build builds" },
     { set: { clog: 4 }, words: "rupture ruptures ruptured breaking breaks" },
+    { set: { clog: 5 }, words: "block blocks blocked blocking blockage" },
     { set: { clog: 6 }, words: "attack infarction dying" },
     { set: { clog: 6, feeds: "brain" }, words: "stroke strokes" },
+    {
+      set: { narrow: true, clog: 3 },
+      words: "narrow narrows narrowed narrowing",
+    },
     { set: { effort: 1, narrow: true, clog: 3 }, words: "angina" },
     { set: { stent: 3, clog: 5 }, words: "stent stents stenting angioplasty" },
     { set: { clog: 3, statin: true }, words: "statin statins" },

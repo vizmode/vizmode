@@ -26,6 +26,8 @@
       "heart attack",
       "myocardial infarction",
       "ischemic stroke",
+      "coronary artery atherosclerosis",
+      "carotid artery stenosis",
       "angina",
       "statin",
       "stent",
@@ -79,7 +81,12 @@
     {
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Carotid_artery_stenosis",
-      "facts": "a plaque in the neck's artery to the brain; pieces that break off it lodge in the brain's arteries"
+      "facts": "a narrowing of a carotid artery, usually caused by atherosclerosis: a plaque in the neck's artery to the brain; pieces that break off it lodge in the brain's arteries"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Coronary_artery_disease",
+      "facts": "less blood reaches the heart's muscle because of plaques in the arteries of the heart; it can cause angina and a heart attack"
     },
     {
       "source": "wikipedia",

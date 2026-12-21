@@ -3,9 +3,11 @@ import fs from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { suite, test } from "node:test";
 import type { Asset } from "@vizmode/scene/catalog";
+import { CONDITION_NAMES } from "@vizmode/scene/conditions";
 import type { CatalogEntry } from "../src/catalog.ts";
 import {
   entryOf,
+  isOf,
   parseQuery,
   publishStatements,
   schemaStatements,
@@ -109,8 +111,8 @@ void suite("what people ask of the anatomy figures", () => {
   // in the notebook's table.
   void test("answers them as the notebook's table says", async () => {
     assert.deepEqual(await table(QUESTIONS), {
-      found: 317,
-      "other first": 29,
+      found: 318,
+      "other first": 28,
       "no part": 4,
       "not drawn": 4,
     });
@@ -132,7 +134,32 @@ void suite("what people ask of the anatomy figures", () => {
         found[x.condition] += 1;
       }
     }
-    assert.deepEqual(found, { drawn: 27, place: 91 });
+    assert.deepEqual(found, { drawn: 33, place: 86 });
+  });
+
+  // A title is read by its words, so what each is taken to be of is held
+  // here: a drawing that comes to say a condition is added once it's seen
+  // to draw it.
+  void test("takes a drawing to be of a condition only where it draws it", () => {
+    const of = [...entries.values()].flatMap((e) => {
+      const said = CONDITION_NAMES.flat().filter((n) => isOf(e, n));
+      return said.length === 0 ? [] : [[e.name, [...new Set(said)].sort()]];
+    });
+    assert.deepEqual(Object.fromEntries(of), {
+      acid_reflux: ["acid reflux"],
+      allergy: ["hay fever"],
+      atherosclerosis: [
+        "angina",
+        "carotid artery stenosis",
+        "heart attack",
+        "ischemic stroke",
+        "myocardial infarction",
+      ],
+      herniated_disk: ["herniated disk"],
+      insulin_uptake: ["type 1 diabetes"],
+      neck_pinched_nerve: ["herniated disk", "pinched nerve"],
+      tooth_inside: ["root canal", "tooth abscess"],
+    });
   });
 
   void test("asks each once, and over every asker", () => {
@@ -158,11 +185,28 @@ void suite("what people ask of the anatomy figures", () => {
     assert.equal(await first("spinal stenosis"), "cervical_vertebra");
     // An everyday name of one, which no ontology has.
     assert.equal(await first("whiplash"), "cervical_spine");
-    assert.equal(await first("what a slipped disk is"), "disk_inside");
-    // A figure named for the condition is all of it, whatever else it
-    // draws: the herniated disk with its vertebra and roots, before the
-    // disk alone, for the name it is drawn for.
+    // What draws the condition comes before where it happens, by any of
+    // the condition's names, whatever else it draws: the herniated disk
+    // with its vertebra and roots, before the healthy disk alone.
     assert.equal(await first("what a herniated disc is"), "herniated_disk");
+    assert.equal(await first("what a slipped disk is"), "herniated_disk");
+    assert.equal(
+      await first("what a herniated disc in the neck presses on"),
+      "neck_pinched_nerve",
+    );
+    assert.equal(await first("what a tooth abscess is"), "tooth_inside");
+    // A title that only mentions the condition is of a healthy place.
+    const capsule = entries.get("shoulder_capsule");
+    assert.ok(capsule !== undefined);
+    assert.match(capsule.title, /, the sleeve .* in a frozen shoulder/);
+    const frozen = parseQuery("frozen shoulder");
+    assert.ok(
+      scoreOf(capsule, frozen) <
+        scoreOf(
+          { ...capsule, title: `Frozen shoulder: ${capsule.title}` },
+          frozen,
+        ),
+    );
     // What is commonly done is filed as what goes wrong is.
     assert.equal(await first("what a tracheostomy is"), "larynx");
     assert.equal(await first("where a chest tube goes"), "lungs_inside");
@@ -206,10 +250,11 @@ void suite("what people ask of the anatomy figures", () => {
         .sort(),
       ["arm_arteries", "arm_veins"],
     );
-    // A condition's name asks for no figure by a word of it.
+    // A condition's name asks for no figure by a word of it, and is
+    // answered by what draws it, not by the arm.
     assert.equal(
       await first("why a heart attack hurts in the left arm"),
-      "coronary_arteries",
+      "atherosclerosis",
     );
   });
 

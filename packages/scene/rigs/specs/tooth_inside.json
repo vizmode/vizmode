@@ -16,7 +16,9 @@
       "tooth anatomy",
       "layers of a tooth",
       "root canal",
-      "cavity"
+      "cavity",
+      "tooth abscess",
+      "dental abscess"
     ],
     "uberon": ["UBERON:0003655"]
   },
@@ -41,6 +43,11 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Tooth_decay",
       "facts": "enamel starts to dissolve at a pH of 5.5; a cavity in a groove spreads where enamel and dentin meet, and faster in the dentin; pain once it is through the enamel; the pulp's death and an abscess if it goes on; early decay, before there is a hole, can be turned back"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Dental_abscess",
+      "facts": "pus gathered at a tooth; most often a periapical abscess, at the root's tip, from bacteria in the soft, often dead, pulp, which decay lets in"
     },
     {
       "source": "wikipedia",

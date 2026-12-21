@@ -24,8 +24,9 @@ export interface Question {
   /** Its figures show it only together, so the answer is all of them. */
   readonly together?: true;
   /**
-   * Of a condition: "drawn" where its figures draw the condition itself,
-   * "place" where they only show where it happens, a drawing wanted.
+   * Of a condition: "drawn" where every figure given draws the condition
+   * itself, as a state it can be asked for or as all it is of; "place"
+   * where they only show where it happens, a drawing wanted.
    */
   readonly condition?: "drawn" | "place";
 }
@@ -86,20 +87,20 @@ export const QUESTIONS: readonly Question[] = [
       "patient",
       "heart",
       "what a blocked coronary artery is",
-      "coronary_arteries coronary_arteries_back",
-      "left_anterior_descending_artery|circumflex_artery right_coronary_artery",
+      "atherosclerosis",
+      "plug heart arteries",
     ),
-    condition: "place",
+    condition: "drawn",
   },
   {
     ...q(
       "patient",
       "heart",
       "what happens in a heart attack",
-      "coronary_arteries coronary_arteries_back",
-      "left_anterior_descending_artery|circumflex_artery ventricles",
+      "atherosclerosis",
+      "plug dyingMuscle heart",
     ),
-    condition: "place",
+    condition: "drawn",
   },
   q(
     "medical",
@@ -251,10 +252,10 @@ export const QUESTIONS: readonly Question[] = [
       "patient",
       "neck",
       "what a narrowed carotid artery is",
-      "neck_arteries great_vessels",
-      "right_internal_carotid_artery|internal_carotid_artery",
+      "atherosclerosis",
+      "core cap brain",
     ),
-    condition: "place",
+    condition: "drawn",
   },
   q(
     "medical",
@@ -297,8 +298,8 @@ export const QUESTIONS: readonly Question[] = [
       "patient",
       "chest",
       "what asthma does to the airways",
-      "airway_wall bronchial_tree airways lungs_inside segmental_bronchi",
-      "smoothMuscle|airways|left_main_bronchus|segmental_bronchi",
+      "airway_wall",
+      "smoothMuscle",
     ),
     condition: "drawn",
   },
@@ -403,8 +404,8 @@ export const QUESTIONS: readonly Question[] = [
       "patient",
       "chest",
       "what emphysema does to the lungs",
-      "airway_wall pulmonary_alveolus",
-      "alveolar_wall|emphysema",
+      "airway_wall",
+      "emphysema",
     ),
     condition: "drawn",
   },
@@ -874,10 +875,8 @@ export const QUESTIONS: readonly Question[] = [
       "patient",
       "brain",
       "what a stroke is",
-      // The clogged artery draws a stroke too: the clot that stops the
-      // blood, and the brain dying past it.
-      "brain_arteries atherosclerosis",
-      "left_middle_cerebral_artery|dyingBrain",
+      "atherosclerosis",
+      "dyingBrain lodgedPiece",
     ),
     condition: "drawn",
   },
@@ -1017,8 +1016,8 @@ export const QUESTIONS: readonly Question[] = [
       "patient",
       "back",
       "how a herniated disk pinches a nerve",
-      "herniated_disk disk_nerves lumbar_nerve_roots disk_inside lumbar_vertebra",
-      "disk_l4_l5|disk nucleus_pulposus nerve_root|right_l5_root",
+      "herniated_disk",
+      "herniation right_l5_root",
     ),
     condition: "drawn",
   },
@@ -1027,10 +1026,10 @@ export const QUESTIONS: readonly Question[] = [
       "patient",
       "back",
       "what a slipped disk is",
-      "disk_inside lumbar_vertebra lumbar_spine_side",
-      "nucleus_pulposus",
+      "herniated_disk",
+      "herniation nucleus_pulposus",
     ),
-    condition: "place",
+    condition: "drawn",
   },
   {
     ...q(
@@ -1972,7 +1971,7 @@ export const QUESTIONS: readonly Question[] = [
       "skin_layers",
       "hairFollicle burned",
     ),
-    condition: "drawn",
+    condition: "place",
   },
   q("patient", "skin", "why a tattoo is permanent", "skin_layers", "ink"),
   q("patient", "skin", "how deep tattoo ink goes", "skin_layers", "ink dermis"),
@@ -2163,8 +2162,8 @@ export const QUESTIONS: readonly Question[] = [
       "patient",
       "back",
       "what a pinched nerve in the neck is",
-      "neck_pinched_nerve cervical_vertebra cervical_spine_side",
-      "right_c6_root|nerve_root",
+      "neck_pinched_nerve",
+      "herniation right_c6_root",
     ),
     condition: "drawn",
   },
@@ -2659,10 +2658,10 @@ export const QUESTIONS: readonly Question[] = [
       "patient",
       "legs",
       "what water on the knee is",
-      "knee_effusion knee_capsule",
-      "joint_fluid|joint_capsule",
+      "knee_effusion",
+      "joint_fluid joint_capsule",
     ),
-    condition: "place",
+    condition: "drawn",
   },
   {
     ...q(
@@ -2670,9 +2669,9 @@ export const QUESTIONS: readonly Question[] = [
       "legs",
       "why my knee is swollen with fluid",
       "knee_effusion",
-      "joint_fluid|joint_capsule",
+      "joint_fluid joint_capsule",
     ),
-    condition: "place",
+    condition: "drawn",
   },
   q(
     "student",

@@ -1418,9 +1418,10 @@ const NAMED_IN: ReadonlySet<string> = new Set(["name", "title", "terms"]);
 const CONDITION = WEIGHTS.name;
 
 /**
- * The words of a query's conditions, the parts each is in, and the names
- * it met them by; and whether the entry draws one, by a state named for
- * it, as a component's asthma is.
+ * The words of a query's conditions, and the parts each is in; and whether
+ * the entry draws one, by a state named for it, as a component's asthma
+ * is, or by what it is said to be of (isOf), as the clogged artery is of a
+ * heart attack too.
  */
 function conditionsMet(
   e: CatalogEntry,
@@ -1428,7 +1429,6 @@ function conditionsMet(
 ): {
   readonly words: ReadonlySet<string>;
   readonly parts: readonly number[];
-  readonly names: ReadonlySet<string>;
   readonly drawn: boolean;
 } {
   // Two words together are also one, as "why noses bleed" asks of a
@@ -1451,26 +1451,25 @@ function conditionsMet(
   }
   const words = new Set<string>();
   const parts: number[] = [];
-  const names = new Set<string>();
   for (const [i, p] of e.parts.entries()) {
     const met = (p.conditions ?? [])
-      .map((n): [string, string[]] => [
-        n,
+      .map((n) =>
         wordsOf(n)
           .filter((w) => !STOP.has(w))
           .flatMap(stems),
-      ])
-      .filter(([, ws]) => ws.every((w) => asked.has(w)));
+      )
+      .filter((ws) => ws.every((w) => asked.has(w)));
     if (met.length > 0) {
       parts.push(i);
-      for (const [n, ws] of met) {
-        names.add(n);
+      for (const ws of met) {
         ws.flatMap((w) => asked.get(w) ?? []).forEach((w) => words.add(w));
       }
     }
   }
-  // A state named for a condition draws it: all of what it draws is that
-  // condition's, whatever parts it has and however much of it each is.
+  // A state named for a condition draws it, and so does what is said to be
+  // of it by any of its names, the herniated disk for "slipped disk": all
+  // of what it draws is that condition's, whatever parts it has and however
+  // much of it each is.
   const acts = new Set(
     (e.motions ?? []).flatMap(([, w]) => wordsOf(w)).flatMap(stems),
   );
@@ -1480,29 +1479,36 @@ function conditionsMet(
       const ws = wordsOf(n)
         .filter((w) => !STOP.has(w))
         .flatMap(stems);
-      if (ws.length > 0 && ws.every((w) => asked.has(w) && acts.has(w))) {
+      if (
+        ws.length > 0 &&
+        ws.every((w) => asked.has(w)) &&
+        (ws.every((w) => acts.has(w)) || alts.some((a) => isOf(e, a)))
+      ) {
         drawn = true;
-        names.add(n);
         ws.flatMap((w) => asked.get(w) ?? []).forEach((w) => words.add(w));
       }
     }
   }
-  return { words, parts, names, drawn };
+  return { words, parts, drawn };
 }
 
 /**
- * Whether a figure is named for a condition the query met, by any of its
- * names: herniated_disk is "herniated disk", and so "slipped disk" too.
+ * Whether an entry is said to be of a thing, by a name of its own or by
+ * its title: one of the title's clauses opens with it, as "A pinched nerve
+ * in the neck: a herniated disk between C5 and C6" does with each. A title
+ * that only mentions one is of something else: the sleeve round the joint
+ * that stiffens in a frozen shoulder is a healthy shoulder's.
  */
-function namedForCondition(
-  e: CatalogEntry,
-  names: ReadonlySet<string>,
-): boolean {
-  const own = wordsOf(e.name.replace(/_/g, " ")).join(" ");
-  return CONDITION_NAMES.some(
-    (alts) =>
-      alts.some((n) => names.has(n)) &&
-      alts.some((n) => wordsOf(n).join(" ") === own),
+export function isOf(e: CatalogEntry, thing: string): boolean {
+  const said = wordsOf(thing).join(" ");
+  return (
+    e.terms.some((t) => wordsOf(t).join(" ") === said) ||
+    e.title
+      .split(/[:,;]/)
+      .map((clause) =>
+        wordsOf(clause.replace(/^\s*(an?|the)\s/i, "")).join(" "),
+      )
+      .some((clause) => `${clause} `.startsWith(`${said} `))
   );
 }
 
@@ -2325,25 +2331,22 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
     // What is asked about is the condition, whatever else is said of it:
     // the alveolus, for "what emphysema does to the lungs", over the
     // lungs. And the more of its site a figure draws, the better: the
-    // whole spine, for scoliosis, over two of its vertebrae. A figure
-    // named for the condition is drawn to show it, and all of it is the
-    // condition's, whatever share of the drawing its site is: the herniated
-    // disk's, before the healthy disk's whole.
-    const own = conditions.drawn || namedForCondition(e, conditions.names);
-    const share = own
+    // whole spine, for scoliosis, over two of its vertebrae. A drawing
+    // of the condition is all the condition's, whatever share of it the
+    // site is, and draws all of that site, however few parts it names: the
+    // herniated disk's, before the healthy disk's whole.
+    const share = conditions.drawn
       ? 1
       : namedForAnother(e, conditions.parts)
         ? 0
         : partsShare(e, conditions.parts);
-    // A state that draws it draws all of its site, however few parts the
-    // drawing names.
     const many = conditions.parts.length;
     score +=
       SUBJECT * (1 + share) +
       (conditions.drawn
         ? SITE
         : (SITE * Math.min(1, 2 * share) * many) / (many + HALF_SITE)) +
-      ABOUT * (own ? 1 : aboutShare(e, conditions.parts)) +
+      ABOUT * (conditions.drawn ? 1 : aboutShare(e, conditions.parts)) +
       NAMED * nameShare(e, q);
   } else {
     // One of the kind asked for is wholly that: a cell, for "cells", as
