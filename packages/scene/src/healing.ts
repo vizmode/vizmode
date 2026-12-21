@@ -789,7 +789,7 @@ function healingAbsent(b: HealingBuild): Record<string, string> {
 
 export const Healing = component({
   describe:
-    "How a cut heals, after the clot: a patch of skin cut into its dermis and closed by its clot; white cells come and clear it; new tissue grows up from the bottom, fibroblasts laying collagen and new vessels growing in, while the skin creeps in under the scab; the cut is drawn together, and over months the collagen is relaid in parallel, leaving a scar with no hair or sweat gland; with a chart of the scar's strength against the skin's.",
+    "How a cut heals, after the clot. A patch of skin cut into its dermis and closed by its clot; white cells come and clear it; new tissue grows up from the bottom, fibroblasts laying collagen and new vessels growing in, while the skin creeps in under the scab; the cut is drawn together, and over months the collagen is relaid in parallel, leaving a scar with no hair or sweat gland; with a chart of the scar's strength against the skin's.",
   props: healingProps,
   presets: "asset",
   render: (p: HealingProps): Element[] => {

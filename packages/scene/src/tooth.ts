@@ -587,7 +587,7 @@ export const toothBuild = (given: Record<string, unknown>): ToothBuild =>
 
 export const Tooth = component({
   describe:
-    "A lower molar cut open in its jaw, composed from measurements: the enamel, the dentin, the pulp and its canals, the gum and the bone; a cavity that grows to the nerve, and the root canal treatment that saves the tooth.",
+    "A lower molar cut open in its jaw, composed from measurements. The enamel, the dentin, the pulp and its canals, the gum and the bone; a cavity that grows to the nerve, and the root canal treatment that saves the tooth.",
   props,
   presets: "asset",
   render: (p: Props) => drawTooth(buildOf(p)),

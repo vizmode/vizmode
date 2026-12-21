@@ -45,6 +45,17 @@ void suite("guide pages", () => {
     assert.ok(m <= MANUAL_BUDGET, `the manual is ${m} characters`);
   });
 
+  // scene_library with no names gives each component one line, its
+  // description's first sentence, and grows with every component.
+  void test("each component's first sentence is a line of the list", () => {
+    const long = [...STANDARD_COMPONENTS]
+      .filter(([, c]) => c.aliasOf === undefined)
+      .map(([n, c]) => [n, (c.describe ?? "").split(/(?<=\.)\s/)[0]!] as const)
+      .filter(([, first]) => first.length > 200)
+      .map(([n, first]) => `${n}'s is ${first.length} characters`);
+    assert.deepEqual(long, []);
+  });
+
   void test("every topic still answers, and the large ones come in parts", () => {
     for (const t of TOPICS) {
       assert.ok(GUIDE_PAGES.includes(t), t);

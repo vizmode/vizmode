@@ -870,7 +870,7 @@ function feverAbsent(b: FeverBuild): Record<string, string> {
 
 export const Fever = component({
   describe:
-    "Why the body runs a fever: germs in the throat, a white blood cell sending pyrogens in the blood to the hypothalamus, which turns its set point up; below it the body feels cold, shivers and narrows its skin's vessels, and when the set point falls it feels hot, flushes and sweats; with a chart of the set point and the temperature over the illness.",
+    "Why the body runs a fever. Germs in the throat, a white blood cell sending pyrogens in the blood to the hypothalamus, which turns its set point up; below it the body feels cold, shivers and narrows its skin's vessels, and when the set point falls it feels hot, flushes and sweats; with a chart of the set point and the temperature over the illness.",
   props: feverProps,
   presets: "asset",
   render: (p: FeverProps): Element[] => {

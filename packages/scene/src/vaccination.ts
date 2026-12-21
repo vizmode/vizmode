@@ -475,7 +475,7 @@ function vaccinationAbsent(b: VaccinationBuild): Record<string, string> {
 
 export const Vaccination = component({
   describe:
-    "How a vaccine trains the body over months and years: a first dose of a germ's harmless pieces, the memory cells it leaves as the antibodies fall, a booster that raises the memory, and the germ met and gone with no illness; or one never vaccinated.",
+    "How a vaccine trains the body over months and years. A first dose of a germ's harmless pieces, the memory cells it leaves as the antibodies fall, a booster that raises the memory, and the germ met and gone with no illness; or one never vaccinated.",
   props: vaccinationProps,
   presets: "asset",
   render: (p: VaccinationProps): Element[] => {

@@ -968,7 +968,7 @@ export const crossBuild = (given: Record<string, unknown>): CrossBuild =>
 
 export const Inheritance = component({
   describe:
-    "How a trait passes from two parents to a child: each parent's pair of chromosomes parts into its eggs or sperm, which stand along the edges of a Punnett square, each box the child they make; dominant, recessive and both showing, on the X, and a pair that doesn't part.",
+    "How a trait passes from two parents to a child. Each parent's pair of chromosomes parts into its eggs or sperm, which stand along the edges of a Punnett square, each box the child they make; dominant, recessive and both showing, on the X, and a pair that doesn't part.",
   props,
   presets: "asset",
   render: (p: Props): Element[] => {

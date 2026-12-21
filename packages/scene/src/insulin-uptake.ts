@@ -590,7 +590,7 @@ function absentOf(b: UptakeBuild): Record<string, string> {
 
 export const InsulinUptake = component({
   describe:
-    "How insulin lets sugar into a cell: insulin on its receptor, glucose carriers brought to the membrane from inside, glucose in through them, and the carriers taken back; or with type 1 or type 2 diabetes.",
+    "How insulin lets sugar into a cell. Insulin on its receptor, glucose carriers brought to the membrane from inside, glucose in through them, and the carriers taken back; or with type 1 or type 2 diabetes.",
   props,
   presets: "asset",
   render: (p: Props): Element[] => {

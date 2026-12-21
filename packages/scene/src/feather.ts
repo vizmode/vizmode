@@ -867,7 +867,7 @@ export const featherAnchors = (
 
 export const Feather = component({
   describe:
-    "One feather, and how its vane holds together: form is flight, contour, down, semiplume, filoplume or bristle; closeup magnifies two barbs and their barbules' hooks; zip splits the vane and zips it again, resting on whole numbers: 0 whole, 1 split, its hooks let go, 2 drawn together by the bird's bill, half zipped, 3 whole again.",
+    "One feather, and how its vane holds together. Its form is flight, contour, down, semiplume, filoplume or bristle; closeup magnifies two barbs and their barbules' hooks; zip splits the vane and zips it again, resting on whole numbers: 0 whole, 1 split, its hooks let go, 2 drawn together by the bird's bill, half zipped, 3 whole again.",
   props,
   presets: "asset",
   render: (p: Props) => drawFeather(buildOf(p)),

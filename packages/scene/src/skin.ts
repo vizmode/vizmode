@@ -1175,7 +1175,7 @@ export const skinBuild = (given: Record<string, unknown>): SkinBuild =>
 
 export const Skin = component({
   describe:
-    "Skin cut down through, composed from measurements: the thin outer layer, the dermis with its vessels, nerve endings, a hair's root with its oil gland and muscle, the two kinds of sweat gland, and the fat; beside it the outer layer about twenty times larger, cell by cell, with a cell that rises from the bottom, flattens, and flakes off; a burn, as deep as it goes; and where a tattoo's ink sits.",
+    "Skin cut down through, composed from measurements. The thin outer layer, the dermis with its vessels, nerve endings, a hair's root with its oil gland and muscle, the two kinds of sweat gland, and the fat; beside it the outer layer about twenty times larger, cell by cell, with a cell that rises from the bottom, flattens, and flakes off; a burn, as deep as it goes; and where a tattoo's ink sits.",
   props,
   presets: "asset",
   render: (p: Props) => drawSkin(buildOf(p)),

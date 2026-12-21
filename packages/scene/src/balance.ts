@@ -564,7 +564,7 @@ export const balanceBuild = (given: Record<string, unknown>): BalanceBuild =>
 
 export const Balance = component({
   describe:
-    "One semicircular canal of the inner ear opened up, with the head it is in seen from above, composed from measurements: the head turns and stops, the fluid lags and runs on, and the jelly across the canal bends.",
+    "One semicircular canal of the inner ear opened up, with the head it is in seen from above, composed from measurements. The head turns and stops, the fluid lags and runs on, and the jelly across the canal bends.",
   props,
   presets: "asset",
   render: (p: Props) => drawBalance(buildOf(p)),

@@ -1085,7 +1085,7 @@ function absentOf(b: CancerBuild): Record<string, string> {
 
 export const Cancer = component({
   describe:
-    "How a cancer starts, grows and spreads: changes adding up in one line of the body's own cells, a lump, through the basement membrane, a vessel grown to it, a cell carried off to the bone; and a benign lump, which stays.",
+    "How a cancer starts, grows and spreads. Changes adding up in one line of the body's own cells, a lump, through the basement membrane, a vessel grown to it, a cell carried off to the bone; and a benign lump, which stays.",
   props,
   presets: "asset",
   render: (p: Props): Element[] => {

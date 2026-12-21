@@ -766,7 +766,7 @@ export const cycleBuild = (given: Record<string, unknown>): CycleBuild =>
 
 export const MenstrualCycle = component({
   describe:
-    "The menstrual cycle, day by day: the uterus cut open, its lining shed in the period and grown again; an ovary whose follicles grow until one lets its egg go on day 14 and becomes the corpus luteum; the fallopian tube the egg enters; and a chart of the hormones, estradiol, progesterone, LH and FSH, and of the lining's thickness over 28 days.",
+    "The menstrual cycle, day by day. The uterus cut open, its lining shed in the period and grown again; an ovary whose follicles grow until one lets its egg go on day 14 and becomes the corpus luteum; the fallopian tube the egg enters; and a chart of the hormones, estradiol, progesterone, LH and FSH, and of the lining's thickness over 28 days.",
   props,
   presets: "asset",
   render: (p: Props) => drawCycle(buildOf(p)),

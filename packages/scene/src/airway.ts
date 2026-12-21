@@ -998,7 +998,7 @@ export const airwayBuild = (given: Record<string, unknown>): AirwayBuild =>
 
 export const Airway = component({
   describe:
-    "A small bronchus of the lung cut across, composed from measurements: its lining, the muscle round it, its mucus glands and cartilage, and the air sacs round it; beside it a piece of its wall twenty times larger, cell by cell, with cilia, mucus cells and the membrane they stand on; asthma, from its thickened wall to an attack, the reliever inhaler that relaxes the muscle and the preventer that calms the swelling; and COPD, chronic bronchitis and the emphysema that an inhaler does not mend.",
+    "A small bronchus of the lung cut across, composed from measurements. Its lining, the muscle round it, its mucus glands and cartilage, and the air sacs round it; beside it a piece of its wall twenty times larger, cell by cell, with cilia, mucus cells and the membrane they stand on; asthma, from its thickened wall to an attack, the reliever inhaler that relaxes the muscle and the preventer that calms the swelling; and COPD, chronic bronchitis and the emphysema that an inhaler does not mend.",
   props,
   presets: "asset",
   render: (p: Props) => drawAirway(buildOf(p)),

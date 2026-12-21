@@ -614,7 +614,7 @@ function repairAbsent(b: RepairBuild): Record<string, string> {
 
 export const MuscleRepair = component({
   describe:
-    "Why a muscle is sore a day or two after new exercise, and how it grows: sarcomeres overstretched as it lengthens under load, satellite cells fusing into the fibers, which grow thicker and no more numerous, and a chart of lactate, soreness and the fibers' size.",
+    "Why a muscle is sore a day or two after new exercise, and how it grows. Sarcomeres overstretched as it lengthens under load, satellite cells fusing into the fibers, which grow thicker and no more numerous, and a chart of lactate, soreness and the fibers' size.",
   props: repairProps,
   presets: "asset",
   render: (p: RepairProps): Element[] => {

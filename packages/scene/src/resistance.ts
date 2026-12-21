@@ -417,7 +417,7 @@ function resistanceAbsent(b: ResistanceBuild): Record<string, string> {
 
 export const AntibioticResistance = component({
   describe:
-    "How antibiotic resistance arises: an infection of bacteria under a course of an antibiotic, the easily killed dying first and the hardier later, those with a resistance gene living through it and multiplying, so the next course fails; or a course stopped early, which leaves the hardier too.",
+    "How antibiotic resistance arises. An infection of bacteria under a course of an antibiotic, the easily killed dying first and the hardier later, those with a resistance gene living through it and multiplying, so the next course fails; or a course stopped early, which leaves the hardier too.",
   props: resistanceProps,
   presets: "asset",
   render: (p: ResistanceProps): Element[] => {

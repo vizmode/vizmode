@@ -833,7 +833,7 @@ function absentOf(b: TreatBuild): Record<string, string> {
 
 export const Chemotherapy = component({
   describe:
-    "What chemotherapy does: a drug that stops cells dividing, on one cell large and in five tissues: a tumor, a hair's root, the gut's lining and the marrow, whose dividing cells die, and muscle, whose cells don't divide.",
+    "What chemotherapy does. A drug that stops cells dividing, on one cell large and in five tissues: a tumor, a hair's root, the gut's lining and the marrow, whose dividing cells die, and muscle, whose cells don't divide.",
   props,
   presets: "asset",
   render: (p: Props): Element[] => {

@@ -1116,7 +1116,7 @@ export const pregnancyBuild = (
 
 export const Pregnancy = component({
   describe:
-    "A baby growing in the womb, week 8 to 40, at one scale in its mother seen from her left: the baby, the uterus, the amniotic fluid, the placenta and the umbilical cord; and beside it what an ultrasound shows, fluid black and bone white, with the baby's length or its head measured.",
+    "A baby growing in the womb, week 8 to 40, at one scale in its mother seen from her left. The baby, the uterus, the amniotic fluid, the placenta and the umbilical cord; and beside it what an ultrasound shows, fluid black and bone white, with the baby's length or its head measured.",
   props,
   presets: "asset",
   render: (p: Props) => drawPregnancy(buildOf(p)),

@@ -826,7 +826,7 @@ function absentOf(b: DrugBuild): Record<string, string> {
 
 export const DrugReceptor = component({
   describe:
-    "How a drug acts on a receptor: on a cell's membrane, receptors that the body's own signal fits and turns on, so that the cell answers; an agonist that fits and turns them on too; an antagonist that fits and turns nothing on, keeping the signal out; and the dose deciding how many receptors the drug takes. The histamine H1 receptor, as an antihistamine blocks it, or the beta-1 receptor, as a beta blocker does.",
+    "How a drug acts on a receptor. On a cell's membrane, receptors that the body's own signal fits and turns on, so that the cell answers; an agonist that fits and turns them on too; an antagonist that fits and turns nothing on, keeping the signal out; and the dose deciding how many receptors the drug takes. The histamine H1 receptor, as an antihistamine blocks it, or the beta-1 receptor, as a beta blocker does.",
   props,
   presets: "asset",
   render: (p: Props): Element[] => {
