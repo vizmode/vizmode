@@ -25,7 +25,13 @@
     "belly": "#e0903a",
     "accent": "#2a2218",
     "finColor": "#7a6848",
-    "iris": "#c9a64a"
+    "iris": "#c9a64a",
+    "young": {
+      "egg": "#a39a80",
+      "larva": "#b59a5c",
+      "stripes": "#4c3d22",
+      "eft": "#86704c"
+    }
   },
   "terms": {
     "common": ["smooth newt", "common newt", "newt"],
@@ -43,6 +49,11 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Smooth_newt",
       "facts": "7 to 11 cm long; brown above with dark spots, the belly orange with dark spots; in the breeding season males grow a continuous, wavy crest down the back and tail"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Smooth_newt",
+      "facts": "its life: eggs light brown, greenish or gray, 1.3 to 1.7 mm across and 2.7 to 4 mm with the jelly capsule, each folded into a water plant's leaf; larvae hatch in 10 to 20 days, yellow-brown with two stripes, gills and two short balancers absorbed within a few days; the forelegs develop before the hind legs; after about three months they turn into efts, on land; efts are grown in two to three years, and a male in the water grows its crest in a few weeks. Judged: the leaf, the eft's color and when between two stages each change comes"
     }
   ],
   "checked": [

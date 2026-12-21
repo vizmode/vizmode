@@ -3611,15 +3611,15 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 106 | 739 |
-| found, but not first | 31 | 31 |
+| found first, with every part and motion | 106 | 742 |
+| found, but not first | 31 | 30 |
 | drawn, but not found | 23 | 14 |
-| drawn, but without a part or a motion asked of it | 67 | 5 |
+| drawn, but without a part or a motion asked of it | 67 | 3 |
 | not drawn | 571 | 9 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 739.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 742.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
@@ -6657,11 +6657,11 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | student (30) | 8 / 19 | 0 / 0 | 0 / 0 | 3 / 8 | 19 / 40 |
 | patient (30) | 12 / 34 | 0 / 0 | 0 / 0 | 1 / 3 | 17 / 47 |
 | outdoors (30) | 6 / 14 | 0 / 0 | 2 / 5 | 13 / 28 | 9 / 25 |
-| curious (30) | 7 / 21 | 1 / 3 | 1 / 2 | 5 / 13 | 16 / 35 |
-| all 180 | 64 / 171 | 4 / 10 | 6 / 15 | 30 / 70 | 76 / 180 |
+| curious (30) | 8 / 24 | 1 / 3 | 1 / 2 | 4 / 10 | 16 / 35 |
+| all 180 | 65 / 174 | 4 / 10 | 6 / 15 | 29 / 67 | 76 / 180 |
 | held out, 60 | 17 / 41 | 3 / 8 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and a little over a third in the open set (36%, 38%), some of whose subjects were drawn for it. Against the 90% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and a little over a third in the open set (36%, 39%), some of whose subjects were drawn for it. Against the 90% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. Three are found first; "How does cancer spread" finds `immunotherapy` before `cancer`. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6674,6 +6674,7 @@ So a question nobody wrote for it is answered first a little over a quarter of t
 - _Sleep through a night._ `sleep_stages` answers why we have to sleep and why we dream, both found first. It was drawn for them, so they flatter the count. With it, "Why do bats sleep upside down?" found the night's sleep before the bats, which it had found first; a bat sleeps where it roosts, hanging as `roosting` draws it, so "sleep" is now among the words that set that mood, and the bats are first again.
 - _An MRI scanner and a CT scanner._ `mri_scanner` answers how CT imaging differs from MRI and how an MRI scan works, both found first. It was drawn for them, so they flatter the count. No other first answer moved.
 - _Acid reflux._ `acid_reflux` answers what acid reflux is doing in my esophagus, found first. It was drawn for it, so it flatters the count.
+- _An axolotl's new leg._ `regrow` on `axolotl` answers why an axolotl can regrow a limb and we can't, found first, which had lacked it. It was not worked on for this question. How our own cut heals to a scar is `wound_healing`.
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6717,7 +6718,7 @@ Wanted by one, most often first. How often, 6: the history of life, the Cambrian
 
 How often, 3, one question each:
 
-- _A drawing there is, lacking something:_ atherosclerosis + the liver, for how a statin works; axolotl + `regrow`; bald_eagle + lift, the air over a wing; blood_clot + the clotting factors; cat_flea + `stage`; chicken + the yolk inside the egg; common_octopus + chromatophores; skin_layers + sunlight, tanning and burning; staghorn_coral + a reef built over time; western_diamondback_rattlesnake + what venom does.
+- _A drawing there is, lacking something:_ atherosclerosis + the liver, for how a statin works; bald_eagle + lift, the air over a wing; blood_clot + the clotting factors; cat_flea + `stage`; chicken + the yolk inside the egg; common_octopus + chromatophores; skin_layers + sunlight, tanning and burning; staghorn_coral + a reef built over time; western_diamondback_rattlesnake + what venom does.
 - _A drawing of its own:_ adenosine's receptors, and the caffeine that blocks them; baby teeth and the adult teeth under them; bird migration; blood pressure kept by the kidney's hormones (renin to aldosterone); blood sugar kept by insulin and glucagon; a colonoscopy; composting; decompression sickness; dialysis; how an eye evolved; fatty liver; A1C, sugar on hemoglobin; heartworm; hemoglobin and its curve; high blood pressure's harm; IVF; why a leaf turns yellow; memory; the menstrual cycle; a migraine; natural selection in Darwin's finches; osteoporosis; a pacemaker; a baby growing in the womb; a pregnancy ultrasound; a pulmonary embolism; radiation therapy; sepsis; sickle cell disease; sleep apnea; a virus crossing from animals to people; the thyroid's hormones.
 
 How often, 2, one question each:
@@ -6962,3 +6963,39 @@ Two assertions of the anatomy test held the healthy place first, and hold the co
 **What changed.** A species whose account names no habitat may take one from a source of its own species (`habitats.ts`), as one with no account does. Wikipedia's "Lion's mane jellyfish": "Its range is confined to cold, boreal waters of the Arctic, northern Atlantic, and northern Pacific Oceans." It has the words for polar water, the Arctic Ocean and the sea.
 
 **Measured,** every set from cold, with each species drawn again for what it draws: "animals that live in the arctic" goes from found, not first to found first, the same animals in the same order. Species 739 to 740 found first, 31 to 30 found, not first. Every other difference in that run is the answer of a drawing added since. Blind 64, anatomy 318, and the held-out sets, species 34, blind 17 and anatomy 27, are as they were.
+
+## 2026-12-19: A newt's life (#240)
+
+**Why.** "Newt life cycle" found the smooth newt, and only the adult.
+
+**What is sourced.** Wikipedia's "Smooth newt". An egg, light brown, greenish or gray, is 1.3 to 1.7 mm across and 2.7 to 4 mm with its jelly, and is folded into the leaf of a water plant. It hatches in 10 to 20 days: a yellow-brown larva with two stripes, gills, and two short balancers on its head that it clings by and absorbs within days. Its forelegs develop before its hind legs. After about three months it turns into an eft on land, and is grown in two to three years. A male back in the water raises its crest in a few weeks.
+
+**What is drawn.** `stage` on `Salamander`, 0 to 3: egg, larva, eft, adult. The forelegs come first, the reverse of a tadpole's, and a test holds the order. The gills and the fin go together before 2, and the crest rises before 3. Hatching is a cut. A build says its `young` in colors, and only the smooth newt's does. The fire salamander's is refused: its eggs usually develop inside the mother, who sets down larvae in the water as they hatch (Wikipedia's "Fire salamander"), so the newt's life is not its own.
+
+_Judged:_ when between two stages each change comes; the leaf; the eft's color; the larva's fin, head and eye against its body; and every stage at one size.
+
+## 2026-12-19: An axolotl regrows a leg (#240)
+
+**Why.** "How an axolotl regrows a leg" found the axolotl, with four whole legs.
+
+**What is sourced.** Voss and others (2015) cut the forelimbs of axolotls 5 to 8 cm long and watched them for 28 days; McCusker and others (2015) give the first hours.
+
+| After the cut | What shows | `regrow` |
+| --- | --- | --- |
+| at once | the open cut | 0 |
+| within hours | skin closed over it, the wound epithelium | from 0.03 |
+| to day 10 | no outgrowth | to 0.29 |
+| day 10 | an early bud, rounded | 0.29 |
+| days 12 to 22 | a cone | 0.34 to 0.63 |
+| days 18 to 24 | a flattened cone | 0.51 to 0.69 |
+| days 24 to 28 | a broad, flat palette | 0.69 to 0.8 |
+| day 28 | four digits beginning, on two limbs of nine | 0.8 |
+| weeks to months | the whole leg | 1 |
+
+**What is drawn.** `regrow` runs at one pace by the study's days to 0.8, so the ten days when nothing seems to happen take their true share. From there the paces are judged: the source gives only weeks to months. The near foreleg is cut through the upper arm, as the study's staging is for. On the whole animal it is small, and from the side the gills hang over it, so `close`: "leg" draws it alone and large. Whole again, it draws as the leg never cut, and a test holds that.
+
+**Who has it.** A gilled salamander before metamorphosis. After it, regrowth is greatly diminished (Wikipedia's "Axolotl"), so the two together are refused, as is `regrow` on a salamander without gills, since the days are the axolotl's.
+
+_Judged:_ the pale color of the new tissue and when it darkens, the paddle's width, and the new arm's pace past day 28.
+
+**Measured.** "Newt life cycle" and "how an axolotl regrows a leg" lacked what they asked for and are now found first. Of 798 questions, 742 are found first, 30 found but not first, 14 drawn but not found, and 3 lack a part or a motion. The cut's part is named "wound", not "open cut": the catalog holds that a part's first word alone never answers for its animal better than the name does, and "open" did.

@@ -4617,6 +4617,24 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "a squid of the longfin's family opened from below: the gills beside the visceral mass with a branchial heart at each base, the systemic heart between them, the ink sac beside the rectum, the stomach on the right and the cecum on the left, the digestive gland from the head to the stomach, the testis at the back, the pen along the dorsal midline",
   },
+  voss_2015: {
+    id: "voss_2015",
+    title:
+      "Gene expression during the first 28 days of axolotl limb regeneration I: Experimental design and global analysis of gene expression",
+    by: "Voss SR, Palumbo A, Nagarajan R, Gardiner DM, Muneoka K, Stromberg AJ, Athippozhy AT, Regeneration 2(3):120-136 (2015)",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4860271",
+    license: "facts cited",
+    note: "an axolotl's forelimb, day by day after it is cut: no outgrowth to day 10, then a bud, a cone, a flattened cone, a broad flat palette and four digit primordia by day 28",
+  },
+  mccusker_2015: {
+    id: "mccusker_2015",
+    title:
+      "The axolotl limb blastema: cellular and molecular mechanisms driving blastema formation and limb regeneration in tetrapods",
+    by: "McCusker C, Bryant SV, Gardiner DM, Regeneration 2(2):54-71 (2015)",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4895312/",
+    license: "facts cited",
+    note: "a wound epithelium covers the cut within hours",
+  },
   psu_hen_reproduction: {
     id: "psu_hen_reproduction",
     title: "Hen Reproduction",

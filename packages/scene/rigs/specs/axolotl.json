@@ -34,7 +34,13 @@
     "scientific": ["Ambystoma mexicanum"],
     "ncbitaxon": ["NCBITaxon:8296"]
   },
-  "sources": ["sdzwa_axolotl", "veith_figiel_2022", "wikipedia"],
+  "sources": [
+    "sdzwa_axolotl",
+    "veith_figiel_2022",
+    "wikipedia",
+    "voss_2015",
+    "mccusker_2015"
+  ],
   "cites": [
     {
       "source": "sdzwa_axolotl",
@@ -50,6 +56,21 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Axolotl",
       "facts": "three pairs of external gill stalks behind the head, fringed with filaments; a caudal fin from behind the head to the vent; a wide head and lidless eyes; underdeveloped limbs with long thin digits; the wild type brown or tan with gold speckles"
+    },
+    {
+      "source": "voss_2015",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4860271",
+      "facts": "forelimbs cut in animals 5 to 8 cm snout to vent: no outgrowth for 10 days, an early bud at day 10, a cone from 12 to 22, a flattened cone from 18 to 24, a broad flat palette from 24 to 28, and four digit primordia on two of nine limbs at day 28"
+    },
+    {
+      "source": "mccusker_2015",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4895312/",
+      "facts": "within hours of an amputation a wound epithelium covers the cut"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Axolotl",
+      "facts": "a whole limb can regrow over weeks to months; the blastema is a mass of progenitor cells from the tissues at the cut; regrowth is greatly diminished after metamorphosis. Judged: the pace after day 28 and the new arm's color"
     }
   ],
   "checked": [

@@ -279,6 +279,15 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     { set: { stride: 0.3 }, words: WALK },
     { set: { swim: 0.3, mood: "swimming" }, words: SWIM },
     { set: { metamorphose: 0.5 }, words: "metamorphosis" },
+    {
+      set: { regrow: 0.6 },
+      words:
+        "regrow regrows regrowing regenerate regenerates regenerating regeneration grow back grows back",
+    },
+    {
+      set: { stage: "larva" },
+      words: "larva metamorphosis life cycle hatch hatching",
+    },
   ],
   Myriapod: [
     { set: { crawl: 0.3 }, words: `${WALK} crawl crawling` },

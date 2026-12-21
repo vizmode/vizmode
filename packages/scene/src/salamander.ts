@@ -23,6 +23,9 @@
  * and its fin, running from behind the head down the back and round the
  * tail (neoteny). `metamorphose` takes such an animal through the
  * change it can be brought to: the gills and the fin shrink away.
+ *
+ * `stage` takes a newt through its life, and `regrow` grows an axolotl's
+ * foreleg back after it is cut (salamander-life.ts).
  */
 
 import {
@@ -52,6 +55,18 @@ import { unseenIn } from "./unseen.ts";
 import * as libm from "./libm.ts";
 import * as P from "./path.ts";
 import { turning } from "./posing.ts";
+import type { Life, SalamanderYoung } from "./salamander-life.ts";
+import {
+  CLOSE_AT,
+  CLOSE_BOX,
+  REGROW,
+  SALAMANDER_ADULT,
+  SALAMANDER_STAGES,
+  drawCloseLeg,
+  drawEgg,
+  drawRegrowth,
+  lifeAt,
+} from "./salamander-life.ts";
 import { suggest } from "./suggest.ts";
 import type {
   Camera,
@@ -89,6 +104,9 @@ const DARK = "#17120f";
 const SCLERA = "#fbfaf7";
 /** The snout-vent length, in the drawing's units. */
 const SVL = 2.4;
+/** An egg's size and height on the page, its leaf's half height. */
+const EGG_R = 0.62;
+const EGG_AT = 0.62;
 /** How far an outline may stray from its sampled points. */
 const TOL = SVL / 1000;
 
@@ -184,6 +202,16 @@ export interface SalamanderBuild {
   readonly swim: number;
   /** How far through metamorphosis, 0 to 1. */
   readonly change: number;
+  /** A foreleg growing back, 0 cut to 1 whole; left out, never cut. */
+  readonly regrow?: number;
+  /** The leg growing back, drawn alone and large. */
+  readonly close: boolean;
+  /** What its young look like, for a species that has them. */
+  readonly young?: SalamanderYoung;
+  /** Where it is in its life; left out, grown. */
+  readonly life?: Life;
+  /** The adult it grows into, whose box every stage keeps. */
+  readonly grown?: SalamanderBuild;
   readonly view: (typeof VIEWS)[number];
   readonly facing: "right" | "left";
   readonly turn?: {
@@ -413,7 +441,12 @@ function legsOf(
   const f = b.feeling;
   const out: Leg[] = [];
   for (const name of ["fore", "hind"] as const) {
-    const len = (name === "fore" ? b.q.foreleg : b.q.hindleg) * SVL;
+    // A larva's forelegs grow before its hind legs.
+    const grown = b.life?.[name] ?? 1;
+    if (grown < 0.02) {
+      continue;
+    }
+    const len = (name === "fore" ? b.q.foreleg : b.q.hindleg) * SVL * grown;
     const step = 0.6 * len * (1 - 0.3 * f.raise);
     const at = stationAt(
       pl,
@@ -463,7 +496,7 @@ function legsOf(
         foot: ik.end,
         ahead: f.water > 0 ? scale3(ahead, -1) : ahead,
         out: outward,
-        r: (name === "fore" ? 0.27 : 0.31) * pl.R,
+        r: (name === "fore" ? 0.27 : 0.31) * pl.R * Math.sqrt(grown),
       });
     }
   }
@@ -473,7 +506,17 @@ function legsOf(
 // ----- Markings -----------------------------------------------------------------
 
 function stripsAt(b: SalamanderBuild): Piece[] {
-  return [strip("belly", "belly", b.colors.belly, BELLY, 360 - BELLY)];
+  const out = [strip("belly", "belly", b.colors.belly, BELLY, 360 - BELLY)];
+  const keep = b.life?.stripes ?? 0;
+  if (keep > 0.02 && b.young !== undefined) {
+    // A hatchling's two stripes, down either side of the back.
+    const color = mix(b.colors.skin, b.young.stripes, keep);
+    out.push(
+      strip("pattern", "stripe", color, 22, 48),
+      strip("pattern", "stripeFar", color, 312, 338),
+    );
+  }
+  return out;
 }
 
 /**
@@ -696,7 +739,12 @@ function drawFace(
 }
 
 /** How much of the larval gills and fin is left: all of it until metamorphosis, none after. */
-const larval = (b: SalamanderBuild): number => 1 - smoothstep(b.change);
+const larval = (b: SalamanderBuild): number =>
+  b.life?.gills ?? 1 - smoothstep(b.change);
+
+/** How much of the fin stands: a larva's shrinks with its gills, and a breeding newt's rises as a crest. */
+const finned = (b: SalamanderBuild): number =>
+  b.life?.fin ?? (b.gills ? larval(b) : 1);
 
 /** The three gill stalks of one side, each a tapering stalk fringed with filaments. */
 function drawGills(
@@ -790,11 +838,44 @@ function drawGills(
   return group({ key: sd > 0 ? "gillsFar" : "gills" }, stalks);
 }
 
+/** The two short rods under a hatchling's cheeks that it clings to plants by, gone in days. */
+function drawBalancers(
+  b: SalamanderBuild,
+  cam: Camera,
+  body: Body,
+  tone: Tone,
+  k: number,
+): Element[] {
+  const keep = b.life?.balancers ?? 0;
+  if (keep < 0.05) {
+    return [];
+  }
+  const x = stationAt(body.pl, body.st, body.pl.hl * 0.62);
+  const rods = ([1, -1] as const).map((sd) => {
+    const root = surface(x, sd * 128, 0.9);
+    const tip = add3(
+      root,
+      add3(
+        scale3(x.u, -0.95 * x.rx * keep),
+        add3(scale3(x.l, sd * 0.5 * x.rx * keep), scale3(x.t, 0.25 * x.rx)),
+      ),
+    );
+    return capsule(
+      project(cam, root),
+      project(cam, tip),
+      0.1 * x.rx,
+      0.07 * x.rx,
+      sd > 0 ? "far" : "near",
+      tone(toned(b.colors.skin, 0.08), k),
+      b.outline,
+    );
+  });
+  return [group({ key: "balancers" }, rods)];
+}
+
 /** Whether the fin is drawn: not shrunk away, and not edge on from above. */
 function finShows(b: SalamanderBuild, cam: Camera): boolean {
-  return (
-    b.fin !== "none" && (b.gills ? larval(b) : 1) >= 0.02 && cam.sin <= 0.9
-  );
+  return b.fin !== "none" && finned(b) >= 0.02 && cam.sin <= 0.9;
 }
 
 /** The fin or crest: a sheet standing on the back and under the tail, edge on from above. */
@@ -804,7 +885,7 @@ function drawFin(
   body: Body,
   tone: Tone,
 ): Element | null {
-  const keep = b.gills ? larval(b) : 1;
+  const keep = finned(b);
   if (!finShows(b, cam)) {
     return null;
   }
@@ -956,6 +1037,17 @@ function drawLeg(
     const tip3 = add3(leg.foot, scale3(dir, toeLen * lens[i]!));
     toes.push([foot, project(cam, [tip3[0], tip3[1], Math.max(0, tip3[2])])]);
   }
+  if (b.regrow !== undefined && b.regrow < 1 && leg.key === "foreleg") {
+    return group(
+      { key: leg.key },
+      drawRegrowth(
+        { root, joint, foot, toes: toes.map(([, tip]) => tip!), r: leg.r },
+        b.regrow,
+        skin,
+        b.outline,
+      ),
+    );
+  }
   return group({ key: leg.key }, [
     capsule(root, joint, leg.r, leg.r * 0.8, "upper", skin, b.outline),
     capsule(joint, foot, leg.r * 0.8, leg.r * 0.6, "lower", skin, b.outline),
@@ -998,6 +1090,20 @@ export function drawSalamander(
   b: SalamanderBuild,
   rootKey = "salamander",
 ): Element[] {
+  if (b.close) {
+    return rooted(
+      b,
+      drawCloseLeg(b.regrow ?? 1, b.colors.skin, b.outline),
+      rootKey,
+    );
+  }
+  if (b.life !== undefined && b.life.stage < 1) {
+    return rooted(
+      b,
+      drawEgg([0, EGG_AT], EGG_R, b.life.stage, b.young!.egg),
+      rootKey,
+    );
+  }
   const { cam, body } = solve(b);
   const { st, pl } = body;
   const tone = tonerOf();
@@ -1066,10 +1172,20 @@ export function drawSalamander(
   }
   out.push(...drawFace(b, cam, body, tone, headK));
   out.push(...near.map(legEl));
+  out.push(...drawBalancers(b, cam, body, tone, headK));
   const nearGills = drawGills(b, cam, body, above ? 1 : -1, tone, headK);
   if (nearGills !== null) {
     out.push(nearGills);
   }
+  return rooted(b, out, rootKey);
+}
+
+/** The drawing under its one root, turned the way it faces. */
+function rooted(
+  b: SalamanderBuild,
+  out: Element[],
+  rootKey: string,
+): Element[] {
   const flip = b.facing === "left" ? -1 : 1;
   const q = b.turn?.squash ?? 1;
   return [
@@ -1124,13 +1240,27 @@ export function salamanderMeasures(b: SalamanderBuild): {
 }
 
 export function salamanderAnchors(b: SalamanderBuild): Record<string, Vec> {
+  // An egg has none of a newt's parts yet (absentOf).
+  if (b.life !== undefined && b.life.stage < 1) {
+    return {};
+  }
+  if (b.close) {
+    const { foreleg, foot } = CLOSE_AT;
+    const way = (v: Vec): Vec => [b.facing === "left" ? -v[0] : v[0], v[1]];
+    return {
+      foreleg: way(foreleg),
+      ...(b.regrow === 1 ? { foot: way(foot) } : {}),
+    };
+  }
   const { cam, body } = solve(b);
   const { st, pl } = body;
   const head = st.slice(0, HEAD + 1);
   const side = sideOf(cam, head);
   const mid = stationAt(pl, st, (pl.sh + pl.hip) / 2);
-  const fore = body.legs.find((l) => l.key === "foreleg")!;
-  const hind = body.legs.find((l) => l.key === "hindleg")!;
+  const fore = body.legs.find((l) => l.key === "foreleg");
+  const hind = body.legs.find((l) => l.key === "hindleg");
+  // A leg cut and growing back is named where it was cut, and has no foot.
+  const cutLeg = b.regrow !== undefined && b.regrow < 1;
   const out: Record<string, Vec> = {
     nose: project(cam, st[0]!.p),
     mouth: project(cam, onRun(head, 0.45, side * 104)),
@@ -1139,9 +1269,18 @@ export function salamanderAnchors(b: SalamanderBuild): Record<string, Vec> {
     back: project(cam, surface(mid, 0)),
     belly: project(cam, surface(mid, 180)),
     flank: project(cam, surface(mid, side * 90)),
-    foreleg: project(cam, fore.joint),
-    hindleg: project(cam, hind.joint),
-    foot: project(cam, fore.foot),
+    ...(fore === undefined
+      ? {}
+      : {
+          foreleg: project(
+            cam,
+            cutLeg
+              ? add3(scale3(fore.root, 0.5), scale3(fore.joint, 0.5))
+              : fore.joint,
+          ),
+        }),
+    ...(hind === undefined ? {} : { hindleg: project(cam, hind.joint) }),
+    ...(fore === undefined || cutLeg ? {} : { foot: project(cam, fore.foot) }),
     vent: project(cam, surface(stationAt(pl, st, pl.vent), 180)),
     tail: project(cam, st[st.length - 1]!.p),
   };
@@ -1220,16 +1359,33 @@ function reach(b: SalamanderBuild): Vec[] {
 export function salamanderBounds(
   b: SalamanderBuild,
 ): readonly [number, number, number, number] {
+  if (b.close) {
+    return CLOSE_BOX;
+  }
   const pts: Vec[] = [];
-  const base = { ...b, change: 0, facing: "right" as const };
-  for (const feeling of Object.values(SALAMANDER_MOOD_TABLE)) {
-    if (feeling.water > 0) {
-      for (const swim of [0, 0.25, 0.5, 0.75]) {
-        pts.push(...reach({ ...base, feeling, stride: 0, swim }));
-      }
-    } else {
-      for (const stride of [0, 0.25, 0.75]) {
-        pts.push(...reach({ ...base, feeling, stride, swim: 0 }));
+  const { life: _life, regrow: _regrow, ...whole } = b.grown ?? b;
+  const base: SalamanderBuild = {
+    ...whole,
+    change: 0,
+    facing: "right" as const,
+  };
+  // Its larva, whose head and gills are the larger, and the leaf its egg
+  // lies in.
+  const forms = [base];
+  if (b.young !== undefined) {
+    forms.push(atStage(base, 1), atStage(base, LEGGED));
+    pts.push([-2.6 * EGG_R, EGG_AT - EGG_R], [1.5 * EGG_R, EGG_AT + EGG_R]);
+  }
+  for (const form of forms) {
+    for (const feeling of Object.values(SALAMANDER_MOOD_TABLE)) {
+      if (feeling.water > 0) {
+        for (const swim of [0, 0.25, 0.5, 0.75]) {
+          pts.push(...reach({ ...form, feeling, stride: 0, swim }));
+        }
+      } else {
+        for (const stride of [0, 0.25, 0.75]) {
+          pts.push(...reach({ ...form, feeling, stride, swim: 0 }));
+        }
       }
     }
   }
@@ -1282,23 +1438,127 @@ function drawnIn(b: SalamanderBuild): Set<string> {
  * hides, and those drawn at other moments.
  */
 function absentOf(b: SalamanderBuild): Record<string, string> {
-  return unseenIn(
-    viewedOf(b),
-    b.view,
-    VIEWS,
-    (view) => drawnIn({ ...b, view }),
-    momentAbsent(b),
-  );
+  const moment = momentAbsent(b);
+  if (b.close) {
+    const away = ["head", "eye", "gills", "tail", "fin", "hindleg", "belly"];
+    return {
+      ...moment,
+      ...Object.fromEntries(
+        [...away, "nose", "mouth", "back", "flank", "vent"].map((k) => [
+          k,
+          `up close is one leg and the flank it grows from, and not the ${k}: leave "close" out to draw the whole animal`,
+        ]),
+      ),
+    };
+  }
+  return b.life !== undefined && b.life.stage < 1
+    ? moment
+    : unseenIn(
+        viewedOf(b),
+        b.view,
+        VIEWS,
+        (view) => drawnIn({ ...b, view }),
+        moment,
+      );
 }
 
 /** The parts drawn at other moments but not now, each with when it shows. */
 function momentAbsent(b: SalamanderBuild): Record<string, string> {
   const out: Record<string, string> = {};
-  if (b.gills && larval(b) < 0.02) {
+  const { life } = b;
+  const at = life === undefined ? SALAMANDER_ADULT : hundredths(life.stage);
+  if (b.young !== undefined) {
+    for (const k of ["egg", "embryo", "leaf"]) {
+      if (at >= 1) {
+        out[k] =
+          `the egg in its leaf is drawn before the larva hatches at "stage" 1, and stage is ${at} here`;
+      }
+    }
+    if (life === undefined || life.gills < 0.02) {
+      out["gills"] =
+        at < 1
+          ? `an egg has no gills yet: the larva hatches with them at "stage" 1, and stage is ${at} here`
+          : `a newt's gills are a larva's, gone by "stage" 2, and stage is ${at} here`;
+    }
+    if (life === undefined || life.balancers < 0.05) {
+      out["balancers"] =
+        `a hatchling's balancers are drawn at "stage" 1 and absorbed within days, and stage is ${at} here`;
+    }
+  }
+  if (life !== undefined && life.stage < 1) {
+    for (const [k, what] of Object.entries({
+      nose: "snout",
+      mouth: "mouth",
+      eye: "eyes",
+      head: "head",
+      back: "back",
+      belly: "belly",
+      flank: "flanks",
+      vent: "vent",
+      tail: "tail",
+      fin: "fin",
+      foreleg: "legs",
+      hindleg: "legs",
+      foot: "feet",
+    })) {
+      out[k] =
+        `an egg has no ${what} yet: the larva hatches at "stage" 1, and stage is ${at} here`;
+    }
+    return out;
+  }
+  if (life !== undefined) {
+    for (const [k, grown] of [
+      ["foreleg", life.fore],
+      ["foot", life.fore],
+      ["hindleg", life.hind],
+    ] as const) {
+      if (grown < 0.02) {
+        out[k] =
+          `a larva hatches with no legs: its forelegs bud first and its hind legs after, all four grown by "stage" ${LEGGED}, and stage is ${at} here`;
+      }
+    }
+    if (life.fin < 0.02) {
+      out["fin"] =
+        `an eft on land has no fin: a larva's shrinks away by "stage" 2 and a breeding male's crest rises near 3, and stage is ${at} here`;
+    }
+  }
+  if (b.gills && b.young === undefined) {
+    const g = b.regrow ?? 1;
+    const here =
+      b.regrow === undefined
+        ? `give "regrow" from 0, cut, to 1, whole`
+        : `"regrow" is ${hundredths(g)} here`;
+    if (g >= REGROW.closed) {
+      out["wound"] =
+        `the wound, the cut still open, shows only at the start of a leg's regrowth, "regrow" 0: ${here}`;
+    }
+    if (g < REGROW.closed || g >= REGROW.bud) {
+      out["woundEpidermis"] =
+        `the skin that closes over a cut leg shows until the bud grows, at "regrow" 0.1: ${here}`;
+    }
+    if (g < REGROW.bud || g >= REGROW.digits) {
+      out["blastema"] =
+        `the blastema is the bud a cut leg regrows from, drawn from "regrow" 0.3 to 0.8: ${here}`;
+    }
+    if (g < REGROW.digits || g >= 1) {
+      out["newArm"] =
+        `the small new arm is drawn from "regrow" 0.8, when its fingers part, until it is full size at 1: ${here}`;
+    }
+    if (g < 1) {
+      out["foot"] =
+        `this leg is cut and growing back, and its foot is whole again at "regrow" 1: ${here}`;
+    }
+  }
+  if (b.young === undefined && b.gills && larval(b) < 0.02) {
     out["gills"] =
       `the gills are drawn until metamorphosis ends: they shrink away as "metamorphose" goes from 0 to 1, and it is 1 here`;
   }
-  if (b.fin !== "none" && b.gills && larval(b) < 0.02) {
+  if (
+    b.young === undefined &&
+    b.fin !== "none" &&
+    b.gills &&
+    larval(b) < 0.02
+  ) {
     out["fin"] =
       `the fin is drawn until metamorphosis ends: it shrinks away with the gills as "metamorphose" goes from 0 to 1, and it is 1 here`;
   }
@@ -1325,6 +1585,14 @@ const proportions = z
   })
   .prefault({});
 
+/** What a species' young look like, drawn at its `stage`s. */
+const young = z.strictObject({
+  egg: z.string(),
+  larva: z.string(),
+  stripes: z.string(),
+  eft: z.string(),
+});
+
 const props = z.object({
   /** A species by name (species.ts): its build, under the props given here. */
   asset: z.string().optional(),
@@ -1349,6 +1617,14 @@ const props = z.object({
   stride: z.number().default(0),
   swim: z.number().default(0),
   metamorphose: z.number().min(0).max(1).default(0),
+  /** A foreleg cut, 0, and growing back, to 1; left out, whole. */
+  regrow: z.number().min(0).max(1).optional(),
+  /** The leg growing back, up close. */
+  close: z.enum(["leg"]).optional(),
+  young: young.optional(),
+  stage: z
+    .union([z.number().min(0).max(SALAMANDER_ADULT), z.enum(SALAMANDER_STAGES)])
+    .default("adult"),
   view: z.enum(VIEWS).default("side"),
   facing: z.enum(["right", "left"]).default("right"),
 });
@@ -1372,8 +1648,122 @@ function feelingOf(p: Props): SalamanderFeeling {
   };
 }
 
-function buildOf(p: Props): SalamanderBuild {
+const hundredths = (x: number): number => Math.round(x * 100) / 100;
+
+function stageNumber(v: number | string): number {
+  return typeof v === "number"
+    ? v
+    : SALAMANDER_STAGES.indexOf(v as (typeof SALAMANDER_STAGES)[number]);
+}
+
+/** Why a stage, or a leg growing back, can't be drawn as asked. */
+function refuseLife(p: Props, stage: number): void {
+  if (p.close !== undefined && p.regrow === undefined) {
+    throw new RenderError(
+      `"close": "leg" draws a leg as it grows back: give "regrow" from 0, cut, to 1, whole, or leave "close" out`,
+      "close",
+    );
+  }
+  if (p.regrow !== undefined) {
+    if (!p.gills || p.metamorphose > 0) {
+      throw new RenderError(
+        p.gills
+          ? `a leg's regrowth is drawn for an axolotl still a larva, and one through metamorphosis regrows far less well: leave "metamorphose" out with "regrow"`
+          : `"regrow" draws an axolotl's leg growing back, by its days, and this one has no gills: name a gilled one (scene_library {"assets": "axolotl"}), or leave "regrow" out`,
+        p.gills ? "metamorphose" : "regrow",
+      );
+    }
+    if (p.stride !== 0 && p.regrow < 1) {
+      throw new RenderError(
+        `"stride" counts steps on four legs, and one is growing back: count "stride" before it is cut or after, or leave "regrow" out`,
+        "stride",
+      );
+    }
+  }
+  if (stage === SALAMANDER_ADULT) {
+    return;
+  }
+  if (p.young === undefined) {
+    throw new RenderError(
+      `a salamander is drawn through its life only where its build gives its "young": leave "stage" out, or name a species that has them (scene_library {"assets": "newt life cycle"})`,
+      "stage",
+    );
+  }
+  if (p.metamorphose !== 0) {
+    throw new RenderError(
+      `"stage" from larva to eft is this newt's metamorphosis: leave "metamorphose" out`,
+      "metamorphose",
+    );
+  }
+  if (stage < 1 && (p.mood !== "calm" || p.swim !== 0 || p.stride !== 0)) {
+    const prop = p.swim !== 0 ? "swim" : p.stride !== 0 ? "stride" : "mood";
+    throw new RenderError(
+      `an egg lies still in its leaf until it hatches at "stage" 1: leave "${prop}" out`,
+      prop,
+    );
+  }
+  if (stage < LEGGED && p.stride !== 0) {
+    throw new RenderError(
+      `"stride" counts steps, and a larva's legs are still growing until "stage" ${LEGGED}: count "swim" instead, with "mood": "swimming"`,
+      "stride",
+    );
+  }
+}
+
+/** When a larva's four legs are grown. */
+const LEGGED = 1.6;
+
+/** A grown build as it is at a stage of its life. */
+function atStage(b: SalamanderBuild, stage: number): SalamanderBuild {
+  const y = b.young;
+  if (y === undefined || stage >= SALAMANDER_ADULT) {
+    return b;
+  }
+  const life = lifeAt(stage);
+  const larva = stage < 2;
+  const { q, colors: c } = b;
+  const young = (a: string, e: string, grown: string): string =>
+    mix(mix(a, e, life.eft), grown, life.adult);
+  const skin = young(y.larva, y.eft, c.skin);
+  return {
+    ...b,
+    life,
+    grown: b,
+    // A larva's fin runs from behind its head, smooth; the notched crest
+    // is a breeding male's alone.
+    fin: larva ? "back" : b.fin,
+    wavy: b.wavy && !larva,
+    gills: larva,
+    markings: life.marks < 0.02 ? "none" : b.markings,
+    q: {
+      ...q,
+      // A larva is mostly head and tail.
+      head: lerp(q.head * 1.35, q.head, life.eft),
+      width: lerp(q.width * 1.25, q.width, life.eft),
+      eye: lerp(q.eye * 1.15, q.eye, life.eft),
+      gills: 0.17,
+      crest: larva ? 0.045 : q.crest,
+      marks: q.marks * life.marks,
+    },
+    colors: {
+      ...c,
+      skin,
+      belly: young(
+        mix(y.larva, "#efe6c8", 0.5),
+        mix(y.eft, c.belly, 0.6),
+        c.belly,
+      ),
+      accent: larva ? mix(skin, c.accent, life.marks) : c.accent,
+      gills: mix(y.larva, "#c8506a", 0.55),
+      fin: larva ? mix(y.larva, "#f1ead2", 0.45) : c.fin,
+    },
+  };
+}
+
+function buildOf(p: Props, stageOver?: number): SalamanderBuild {
+  const stage = stageOver ?? stageNumber(p.stage);
   const feeling = feelingOf(p);
+  refuseLife(p, stage);
   if (p.marks !== undefined && p.markings === "none") {
     throw new RenderError(
       `"marks" counts spots or blotches, and this salamander has none: give "markings" too, such as {"markings": "spots", "marks": ${p.marks}}`,
@@ -1405,7 +1795,7 @@ function buildOf(p: Props): SalamanderBuild {
     );
   }
   const skin = named(p.color, {});
-  return {
+  const grown: SalamanderBuild = {
     fin: p.fin,
     wavy: p.wavy,
     gills: p.gills,
@@ -1431,9 +1821,22 @@ function buildOf(p: Props): SalamanderBuild {
     stride: p.stride,
     swim: p.swim,
     change: p.metamorphose,
+    ...(p.regrow === undefined ? {} : { regrow: p.regrow }),
+    close: p.close !== undefined,
+    ...(p.young === undefined
+      ? {}
+      : {
+          young: {
+            egg: named(p.young.egg, {}),
+            larva: named(p.young.larva, {}),
+            stripes: named(p.young.stripes, {}),
+            eft: named(p.young.eft, {}),
+          },
+        }),
     view: p.view,
     facing: p.facing,
   };
+  return atStage(grown, stage);
 }
 
 function buildIn(p: Props, ctx: RenderContext | undefined): SalamanderBuild {
@@ -1442,13 +1845,17 @@ function buildIn(p: Props, ctx: RenderContext | undefined): SalamanderBuild {
     return buildOf(p);
   }
   const from = was.from as Props;
+  // A stage moved is its life between them, in order.
+  const s0 = stageNumber(from.stage);
+  const s1 = stageNumber(p.stage);
+  const stage = s0 === s1 ? undefined : lerp(s0, s1, was.t);
   const { facing, squash } = turning(from.facing, p.facing, was.t);
   if (squash === 1) {
-    return buildOf(p);
+    return buildOf(p, stage);
   }
-  const b = buildOf({ ...p, facing });
+  const b = buildOf({ ...p, facing }, stage);
   const middle = (box: readonly number[]): number => (box[0]! + box[2]!) / 2;
-  const about = middle(salamanderBounds(buildOf(p)));
+  const about = middle(salamanderBounds(buildOf(p, stage)));
   return {
     ...b,
     turn: { squash, about, shift: about - middle(salamanderBounds(b)) },
@@ -1468,7 +1875,7 @@ export const Salamander = component({
   props,
   presets: "asset",
   fixes: { outline: "outline" },
-  blends: ["facing"],
+  blends: ["facing", "stage"],
   render: (p: Props, ctx) => drawSalamander(buildIn(p, ctx)),
   anchors: (p: Props, ctx) => salamanderAnchors(buildIn(p, ctx)),
   absent: (p: Props, ctx) => absentOf(buildIn(p, ctx)),

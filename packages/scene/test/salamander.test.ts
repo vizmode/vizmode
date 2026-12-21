@@ -8,7 +8,7 @@ import { assetNames, encodeAsset } from "../src/catalog.ts";
 import { setAssetLoader } from "../src/catalog-load.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import type { Frame } from "../src/mark.ts";
-import { formatIssue } from "../src/mark.ts";
+import { exactMarkBox, formatIssue } from "../src/mark.ts";
 import {
   SALAMANDER_MOODS,
   salamanderBuild,
@@ -279,5 +279,112 @@ void suite("salamander", () => {
     const m = anchor(r, "gills");
     const ml = anchor(l, "gills");
     assert.ok(Math.abs(m[0] + ml[0]) < 1e-6 && Math.abs(m[1] - ml[1]) < 1e-6);
+  });
+
+  void test("a newt's life: an egg in its leaf, a gilled larva whose forelegs grow first, an eft, an adult", async () => {
+    const at = async (stage: number | string) =>
+      drawn({ asset: "smooth_newt", stage });
+    const egg = await at("egg");
+    assert.deepEqual(errors(egg), []);
+    for (const k of ["egg", "embryo", "leaf"]) {
+      assert.ok(keys(egg).has(k), k);
+    }
+    assert.ok(!keys(egg).has("head"));
+    const larva = keys(await at("larva"));
+    assert.ok(larva.has("gills") && larva.has("fin") && larva.has("balancers"));
+    assert.ok(!larva.has("foreleg") && !larva.has("hindleg"));
+    const growing = keys(await at(1.25));
+    assert.ok(growing.has("foreleg") && !growing.has("hindleg"));
+    assert.ok(!growing.has("balancers"));
+    const eft = keys(await at("eft"));
+    assert.ok(eft.has("foreleg") && eft.has("hindleg"));
+    assert.ok(!eft.has("gills") && !eft.has("fin"));
+    // Grown is the newt as it is drawn with no stage, and one box holds all.
+    const grown = await at("adult");
+    const plain = await drawn({ asset: "smooth_newt" });
+    assert.deepEqual(grown.marks, plain.marks);
+    for (const f of [egg, await at(1.5), await at("eft"), grown]) {
+      assert.deepEqual(box(f), box(plain));
+      const [x0, y0, x1, y1] = box(f);
+      for (const m of f.marks) {
+        const b = exactMarkBox(m);
+        assert.ok(
+          b.x0 >= x0 - 0.02 &&
+            b.x1 <= x1 + 0.02 &&
+            b.y0 >= y0 - 0.02 &&
+            b.y1 <= y1 + 0.02,
+          m.key,
+        );
+      }
+    }
+    const refusal = async (props: Record<string, unknown>) =>
+      errors(await drawn(props)).join(" ");
+    assert.match(
+      await refusal({ asset: "axolotl", stage: "egg" }),
+      /"stage": .*"young"/,
+    );
+    assert.match(
+      await refusal({ asset: "smooth_newt", stage: 1.2, stride: 0.5 }),
+      /"stride": .*legs are still growing until "stage" 1.6/,
+    );
+    assert.match(
+      await refusal({ asset: "smooth_newt", stage: 0, mood: "alert" }),
+      /"mood": an egg lies still/,
+    );
+  });
+
+  void test("an axolotl's foreleg grows back by the study's days, from a cut to a whole leg", async () => {
+    const at = async (regrow: number, more: Record<string, unknown> = {}) =>
+      drawn({ asset: "axolotl", regrow, ...more });
+    for (const view of [{}, { view: "above" }, { close: "leg" }]) {
+      // Open, closed over, no growth to day 10; then a bud, and at day 28
+      // of 35 the fingers.
+      for (const [g, part] of [
+        [0, "wound"],
+        [0.1, "woundEpidermis"],
+        [0.27, "woundEpidermis"],
+        [0.3, "blastema"],
+        [0.7, "blastema"],
+        [0.9, "newArm"],
+      ] as const) {
+        const f = await at(g, view);
+        assert.deepEqual(errors(f), [], `${g}`);
+        const k = keys(f);
+        for (const p of ["wound", "woundEpidermis", "blastema", "newArm"]) {
+          assert.equal(k.has(p), p === part, `${g} ${p}`);
+        }
+      }
+    }
+    // The new tissue only lengthens, and whole it is the leg never cut.
+    const reach = async (g: number): Promise<number> =>
+      Math.max(
+        ...(await at(g, { close: "leg" })).marks
+          .filter((m) => m.key.split("/").includes("foreleg"))
+          .map((m) => exactMarkBox(m).x1),
+      );
+    let last = -Infinity;
+    for (const g of [0.3, 0.45, 0.6, 0.75, 0.85, 0.95, 1]) {
+      const now = await reach(g);
+      assert.ok(now > last, `${g}`);
+      last = now;
+    }
+    assert.deepEqual(
+      (await at(1)).marks,
+      (await drawn({ asset: "axolotl" })).marks,
+    );
+    const refusal = async (props: Record<string, unknown>) =>
+      errors(await drawn(props)).join(" ");
+    assert.match(
+      await refusal({ asset: "fire_salamander", regrow: 0.5 }),
+      /"regrow": .*has no gills/,
+    );
+    assert.match(
+      await refusal({ asset: "axolotl", regrow: 0.5, metamorphose: 1 }),
+      /"metamorphose": .*regrows far less well/,
+    );
+    assert.match(
+      await refusal({ asset: "axolotl", close: "leg" }),
+      /"close": .*give "regrow"/,
+    );
   });
 });

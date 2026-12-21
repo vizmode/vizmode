@@ -1953,6 +1953,10 @@ Salamander draws a salamander or a newt from its parts, from the side or "above"
   {"animate": "w", "from": 0, "to": 3, "at": "walks", "over": "line", "ease": "linear"}
   {"add": {"id": "larva", "use": "Salamander", "props": {"gills": true, "fin": "back", "metamorphose": {"$": "m"}}}}
   {"animate": "m", "from": 0, "to": 1, "at": "changes", "over": "line"}
+"stage" takes a newt whose young are drawn (scene_library {"assets": "newt life cycle"}) through its life, by name or a number: egg (0, folded in a leaf), larva (1, gills, a fin, no legs yet), eft (2, on land, no gills or fin) and adult (3, a male's crest risen). Animate it, or set a stage name over a few seconds: the forelegs grow before the hind legs, the reverse of a tadpole's, and each stage is drawn at one size. "regrow", 0 to 1, takes the foreleg of a salamander with gills from cut to whole: the wound, still open, skin closed over it within hours, no growth for ten days, then the pale bud of new tissue, the blastema, lengthens to a cone and flattens to a paddle, and at 0.8, the 28th day, four fingers part in it; the rest takes weeks more. "close": "leg" draws that leg large, which is the view to explain it in:
+  {"add": {"id": "leg", "use": "Salamander", "props": {"gills": true, "close": "leg", "regrow": {"$": "r"}}}}
+  {"animate": "r", "from": 0, "to": 1, "at": "grows back", "over": "line"}
+Their parts are drawn at their own times, so label them then: "sal.egg", "sal.embryo" and "sal.leaf" before 1, "sal.balancers" at 1; "leg.wound" at 0, "leg.woundEpidermis" at 0.1, "leg.blastema" from 0.3 to 0.8, "leg.newArm" after.
 Parts: "sal.head", "sal.eye", "sal.nostril", "sal.mouth", "sal.parotoids", "sal.gills", "sal.fin", "sal.body", "sal.grooves", "sal.belly", "sal.pattern", "sal.foreleg", "sal.hindleg", "sal.forelegFar", "sal.hindlegFar", "sal.toes", "sal.tail". "sal.nose", "sal.back", "sal.flank", "sal.foot" and "sal.vent" are points on it.
 
 APES AND MONKEYS
