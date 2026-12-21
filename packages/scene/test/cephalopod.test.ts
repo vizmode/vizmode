@@ -1032,6 +1032,14 @@ void suite("Cephalopod", () => {
       assert.ok(box("anus").x > box("inkSac").x, name);
       // The ink sac lies beside the rectum.
       assert.ok(box("inkSac").x0 < box("rectum").x1, name);
+      // Framed on the cut: the arms run only a little way past the head
+      // and out of the frame, so the opened mantle takes most of it.
+      const wall = box("mantleWall");
+      const all = box("cephalopod");
+      const length = wall.x1 - wall.x0;
+      assert.ok(all.x1 - box("head").x1 < 0.4 * length, name);
+      assert.ok(length > 0.6 * (all.x1 - all.x0), name);
+      assert.ok(!keys(f).has("club") && !keys(f).has("suckers"), name);
     }
     const squid = { asset: "longfin_inshore_squid" };
     const e = async (props: Record<string, unknown>) =>
@@ -1070,5 +1078,34 @@ void suite("Cephalopod", () => {
       errors(named)[0]!,
       /"n\.inkSac" is not drawn now: .*give "section": true/,
     );
+    for (const part of ["club", "suckers"]) {
+      const cut = evaluateScene(
+        {
+          name: "t",
+          nodes: [
+            {
+              id: "n",
+              use: "Cephalopod",
+              props: { ...squid, section: true },
+            },
+            {
+              id: "c",
+              use: "Callouts",
+              props: { labels: [{ to: `n.${part}`, text: part }] },
+            },
+          ],
+          params: {},
+          camera: {},
+        },
+        STANDARD_COMPONENTS,
+        shaper,
+        { assets: PINS },
+      );
+      assert.match(
+        errors(cut)[0] ?? "",
+        new RegExp(`"n\\.${part}" is not drawn now: .*leave "section" out`),
+        part,
+      );
+    }
   });
 });

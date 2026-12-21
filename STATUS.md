@@ -611,7 +611,7 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **A newt's life and an axolotl's new leg, 2026-12-19** (#240; notebooks/assets.md): `stage` on `Salamander` takes the smooth newt from an egg folded in a leaf through the gilled larva and the eft to the adult, and `regrow` grows an axolotl's foreleg back from the cut by the days a study gives, `close: "leg"` drawing it large.
 
-**A squid cut open, 2026-12-19** (#240; notebooks/assets.md): `section` on `Cephalopod` lays a squid on its back and opens its mantle from below: gills, three hearts, ink sac, digestive gland, stomach, cecum, renal sacs, testis and pen. The longfin inshore squid and the giant squid have it.
+**A squid cut open, 2026-12-19** (#240; notebooks/assets.md): `section` on `Cephalopod` lays a squid on its back and opens its mantle from below: gills, three hearts, ink sac, digestive gland, stomach, cecum, renal sacs, testis and pen. The longfin inshore squid and the giant squid have it. It is framed on the opened mantle and the head, its arms fading out past the head, so the organs read large.
 
 **A bony fish cut open, 2026-12-19** (#240; notebooks/assets.md): `section` on `Fish` opens the Atlantic salmon, the goldfish and the zebrafish as it does a shark: the backbone, kidney, swim bladder, gut, liver, heart and gills. The salmon has a stomach and pyloric caeca and one swim bladder; the carps have no stomach and a swim bladder in two chambers.
 

@@ -32,6 +32,8 @@ import { component, z } from "./component.ts";
 import type { Element } from "./draw.ts";
 import { group, mix, named, path, polygon } from "./draw.ts";
 import { RenderError } from "./flatten.ts";
+import { linear } from "./gradient.ts";
+import { formatColor, parseColor, withAlpha } from "./color.ts";
 import type { Vec } from "./geometry.ts";
 import { clamp, cycle, lerp, smoothstep } from "./kit.ts";
 import * as P from "./path.ts";
@@ -1267,10 +1269,13 @@ function drawArm(
   fill: string,
   sk: Skin,
   suckersKey: string,
+  clip?: readonly [number, number, number, number],
 ): Element {
   const { pts, oral, r } = arm.curve;
   const els: Element[] = [];
   const isClub = (i: number): boolean => i / (pts.length - 1) >= arm.club;
+  // A cut squid's tentacles may run out of its frame before their clubs.
+  const clubOut = clip !== undefined && clubPast(cam, arm, clip);
   const stalk = pts.length;
   els.push(
     path(tubePath(cam, pts, r), {
@@ -1305,7 +1310,7 @@ function drawArm(
       );
     }
   }
-  if (arm.tentacle) {
+  if (arm.tentacle && !clubOut) {
     // The club: the last of the tentacle, broadened.
     const from = Math.floor(arm.club * (pts.length - 1));
     const cp = pts.slice(from);
@@ -1327,7 +1332,7 @@ function drawArm(
   for (let i = 1; i < pts.length; i++) {
     along += len3(sub3(pts[i]!, pts[i - 1]!));
     const club = arm.tentacle && isClub(i);
-    if (arm.tentacle && !club) {
+    if (arm.tentacle && (!club || clubOut)) {
       continue;
     }
     const ri = r[i]!;
@@ -1387,7 +1392,19 @@ function drawArm(
       ]),
     );
   }
-  return group({ key: arm.key }, els);
+  if (clip === undefined) {
+    return group({ key: arm.key }, els);
+  }
+  // Run out of a cut squid's frame, an arm fades to nothing over the last
+  // two fifths of what is drawn of it from its root under the head, so
+  // the eye reads it as going on.
+  const root = project(cam, pts[0]!)[0];
+  const from: Vec = [lerp(root, clip[2], 0.6), 0];
+  const to: Vec = [clip[2], 0];
+  return group(
+    { key: arm.key, clip },
+    els.map((e) => fadeOut(e, from, to)),
+  );
 }
 
 /** A small disc on a surface: its outline as the camera sees it. */
@@ -2443,7 +2460,9 @@ function mantleOf(
  * outline from above.
  */
 function drawOpened(b: CephalopodBuild): Element[] {
-  const { cam, pose, body, arms } = solve(b);
+  const solved = solve(b);
+  const { cam, pose, body, arms } = solved;
+  const frame = openedBox(b, solved);
   const tone = toner();
   const sk = skinOf(b);
   const skin = mix(sk.skin, sk.belly, 0.5);
@@ -2464,6 +2483,7 @@ function drawOpened(b: CephalopodBuild): Element[] {
         tone(skin, 0),
         sk,
         arm.key === SUCKERS[b.form] ? "suckers" : "row",
+        frame,
       ),
     ),
     ...([-1, 1] as const).map((side) =>
@@ -2907,6 +2927,23 @@ export function cephalopodAnchors(b: CephalopodBuild): Record<string, Vec> {
       const i = Math.round(lerp(ten.club, 1, 0.5) * (ten.curve.pts.length - 1));
       out.tentacle = project(cam, ten.curve.pts[i]!);
     }
+    if (b.section) {
+      // Cut open, the arms run out of the frame: each is named where it
+      // shows between the head and the frame's edge, an arm nearer the
+      // head and a tentacle, the longer, nearer the edge.
+      const head = project(cam, st[0]!.p)[0];
+      const x1 = openedBox(b)[2];
+      const shown = (pts: readonly V3[], u: number): Vec => {
+        const x = lerp(head, x1, u);
+        return pts
+          .map((p) => project(cam, p))
+          .reduce((a, c) => (Math.abs(c[0] - x) < Math.abs(a[0] - x) ? c : a));
+      };
+      out.arm = shown(arm2.curve.pts, 0.35);
+      if (ten !== undefined) {
+        out.tentacle = shown(ten.curve.pts, 0.8);
+      }
+    }
     if (body.shape.fins !== "none") {
       const pts = finPts(b, body, pose, near);
       const half = pts.length / 2;
@@ -2998,7 +3035,16 @@ const INSIDE = [
 function absentOf(b: CephalopodBuild): Record<string, string> {
   if (b.form === "squid") {
     if (b.section) {
-      return {};
+      // Framed on the cut, the tentacles may run out of the frame before
+      // their clubs, which bear the suckers named (SUCKERS).
+      const { cam, arms } = solve(b);
+      const frame = openedBox(b);
+      const out: Record<string, string> = {};
+      for (const arm of arms.filter((a) => clubPast(cam, a, frame))) {
+        out[arm.key === SUCKERS.squid ? "suckers" : "club"] =
+          `the cut is framed on the opened mantle, and the tentacles run out of the frame before their clubs: leave "section" out to draw them`;
+      }
+      return out;
     }
     const inside = Object.fromEntries(
       INSIDE.map((k) => [
@@ -3110,6 +3156,78 @@ function extent(b: CephalopodBuild, out: Vec[]): void {
   }
 }
 
+/** A color made see-through, for a gradient to fade into. */
+const clear = (c: string): string => formatColor(withAlpha(parseColor(c), 0));
+
+/** An element whose fills fade from `from` to nothing at `to`. */
+function fadeOut(e: Element, from: Vec, to: Vec): Element {
+  if (e.kind === "group") {
+    return { ...e, children: e.children.map((c) => fadeOut(c, from, to)) };
+  }
+  return "fill" in e && typeof e.fill === "string"
+    ? { ...e, fill: linear(from, to, [e.fill, clear(e.fill)]) }
+    : e;
+}
+
+/** Whether a tentacle's club begins past the frame's front edge. */
+function clubPast(
+  cam: Camera,
+  arm: Arm,
+  frame: readonly [number, number, number, number],
+): boolean {
+  const { pts } = arm.curve;
+  return (
+    arm.tentacle &&
+    project(cam, pts[Math.floor(arm.club * (pts.length - 1))]!)[0] > frame[2]
+  );
+}
+
+/** How far a cut squid's arms run past its head, by its mantle's length. */
+const STUB = 0.35;
+
+/**
+ * The frame of a squid cut open, which lies still: what the cut shows,
+ * its mantle opened out, its head, fins, eyes and funnel, with its arms
+ * running a little way past its head and out of the frame (drawOpened
+ * clips them to it), so that its organs are drawn as large as the frame
+ * allows.
+ */
+function openedBox(
+  b: CephalopodBuild,
+  { cam, pose, body } = solve(b),
+): readonly [number, number, number, number] {
+  const out: Vec[] = [];
+  for (const st of body.st) {
+    for (let a = 0; a < 360; a += 20) {
+      out.push(project(cam, surface(st, a)));
+    }
+  }
+  for (const side of [-1, 1] as const) {
+    const [x, y] = project(cam, eyeFrame(body, side).c);
+    const r = 0.66 * b.q.eye;
+    out.push([x - r, y - r], [x + r, y + r]);
+    if (body.shape.fins !== "none") {
+      out.push(...finPts(b, body, pose, side).map((p) => project(cam, p)));
+    }
+  }
+  const { front, back, half } = mantleOf(cam, body);
+  const length = front[0] - back[0];
+  for (const [x, y] of [front, back]) {
+    out.push([x, y - SPREAD * half], [x, y + SPREAD * half]);
+  }
+  // The funnel's mouth (drawOpened).
+  out.push([front[0] + 0.1 * length, front[1]]);
+  const pad = 0.04;
+  const xs = out.map((p) => p[0]);
+  const ys = out.map((p) => p[1]);
+  return [
+    Math.min(...xs) - pad,
+    Math.min(...ys) - pad,
+    Math.max(...xs) + STUB * length,
+    Math.max(...ys) + pad,
+  ];
+}
+
 const BOUNDS = new Map<string, readonly [number, number, number, number]>();
 
 /**
@@ -3132,6 +3250,10 @@ export function cephalopodBounds(
   };
   const key = JSON.stringify(base);
   let box = BOUNDS.get(key);
+  if (box === undefined && b.form === "squid" && b.section) {
+    box = openedBox(base);
+    BOUNDS.set(key, box);
+  }
   if (box === undefined) {
     const pts: Vec[] = [];
     for (const mood of CEPHALOPOD_MOODS) {
