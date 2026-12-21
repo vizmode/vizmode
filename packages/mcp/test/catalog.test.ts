@@ -11,6 +11,8 @@
 import assert from "node:assert/strict";
 import { after, before, suite, test } from "node:test";
 import { LEGACY_PINS } from "@vizmode/scene/catalog";
+import { LocalCatalog, seedEntries } from "../../host-local/src/catalog.ts";
+import { tempDir } from "../../host-local/test/temp.ts";
 import { assetFiles } from "../scripts/catalog.ts";
 import type { PublishBindings } from "../src/catalog/catalog-publish.ts";
 import {
@@ -155,6 +157,49 @@ void suite(
         ),
         /the new version of "house_mouse" has no "legsFar"/,
       );
+    });
+
+    void test("searches as the local host does: the same entries, filed by the same tables, in the same order", async () => {
+      // Hosting wraps the core's catalog and never forks it: the publish
+      // writes core's entryOf of each file, filed by the tables it reads
+      // (taxa, fma-classes, fma-filed and the rest), and the isolate
+      // searches it with core's searchCatalog, as the local host does
+      // over the seed in Node.
+      const local = new LocalCatalog({
+        dir: await tempDir("vizmode-catalog-"),
+      });
+      // The drawing of gas exchange is filed with the lungs, under the
+      // system and region of its parts, alike in both.
+      const [hosted] = await target.all(
+        "SELECT entry FROM CatalogAsset WHERE name = ?",
+        ["gas_exchange"],
+      );
+      const mine = seedEntries().find((e) => e.name === "gas_exchange");
+      assert.equal(String(hosted?.entry), JSON.stringify(mine));
+      assert.deepEqual(mine?.systems, ["respiratory"]);
+      assert.deepEqual(mine?.regions, ["thorax"]);
+      const ada = await person(s, "ada.parity@example.com", false, "claude-ai");
+      try {
+        for (const query of [
+          "the respiratory membrane",
+          "the names of the bones",
+          "monocot and dicot leaves",
+          "how a bat finds a moth in the dark",
+        ]) {
+          const found = await call(ada.client, "scene_library", {
+            assets: query,
+          });
+          assert.equal(found.isError, false, found.text);
+          const names = [...found.text.matchAll(/^\d+\. "(\w+)"/gm)].map(
+            (m) => m[1],
+          );
+          const want = (await local.search(query)).map((e) => e.name);
+          assert.ok(want.length > 0, query);
+          assert.deepEqual(names, want, query);
+        }
+      } finally {
+        await ada.client.close();
+      }
     });
 
     void test("finds figures by what they show, a story pins the one it draws, and the view gets it", async () => {
