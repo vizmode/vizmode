@@ -803,6 +803,46 @@ function flies(all: readonly string[], i: number): boolean {
     : all[i] === "flies" && ["a", "an", "the"].includes(all[i - 2] ?? "");
 }
 
+/** Words that begin what a verb is done to: "the blood", "it". */
+const OBJECT_START: ReadonlySet<string> = new Set([
+  "a",
+  "an",
+  "her",
+  "his",
+  "it",
+  "its",
+  "my",
+  "our",
+  "the",
+  "their",
+  "them",
+  "your",
+]);
+
+/** Words that count what follows them, a noun: "how many legs". */
+const COUNTING: ReadonlySet<string> = new Set(["few", "many", "much"]);
+
+/**
+ * Whether a word in "s" is a verb, said of what is named before it and
+ * done to what follows: "carbon dioxide leaves the blood", "a virus
+ * leaves it". Not after a word that begins a noun or counts one: "the
+ * chances their child has it", "how many legs a centipede has".
+ */
+function done(all: readonly string[], i: number): boolean {
+  const before = all[i - 1];
+  const after = all[i + 1];
+  return (
+    before !== undefined &&
+    after !== undefined &&
+    OBJECT_START.has(after) &&
+    !OBJECT_START.has(before) &&
+    !COUNTING.has(before) &&
+    !STOP.has(before) &&
+    /[^s]s$/.test(all[i]!) &&
+    !/(us|is)$/.test(all[i]!)
+  );
+}
+
 /**
  * Whether "moves" asks to see a thing move: "how the knee moves".
  * "The muscles that move the eye" asks which they are.
@@ -1252,6 +1292,13 @@ export function parseQuery(text: string): Query {
     // "ies", which a prefix of it never begins: "dragonfly", "dragonflies".
     const ies =
       /[^aeiou]y$/.test(w) && w.length > 3 ? [`${w.slice(0, -1)}ies`] : [];
+    // A verb that is also a plural of its own, as "leaves" is of leaf,
+    // asks for what is done, as "flies" does: "carbon dioxide leaves the
+    // blood" asks for no leaf.
+    if (done(all, i) && singulars(w).length > 0) {
+      words.push([`${w.replace(/e?s$/, "")}ing`]);
+      continue;
+    }
     words.push([w, ...singulars(w), ...ies, ...(ALSO[w] ?? [])]);
     many ||= plural(w);
   }

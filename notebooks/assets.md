@@ -7222,3 +7222,27 @@ So the catalog reads "blood" as the cardiovascular system (`ALSO`) where the sou
 | why blood turns red in the lungs | 12.38, 18.13 | the arteries and veins, 18.77: they meet the same words, and most of the 0.64 is the half point a front view gains when no view is asked |
 
 **Not taken.** A system, a word's second meaning and a new source, for no question gained, is machinery that earns no place. It is recorded instead. What is owed is not filing but these three. The first is the verb "leaves", read as the noun. The second is gas exchange saying what the alveolus's title says, which it draws. The third is a margin of 0.64, most of it the front view's half point, which no word of the question decides.
+
+## 2026-12-21: "Leaves" as a verb (#240)
+
+**Why.** "How carbon dioxide leaves the blood" found photosynthesis first: "leaves" was read as a plant's leaves, and the query's own singulars made it "leaf" too. Here it is a verb. Something named comes before it, carbon dioxide, and what it is done to comes after it, the blood.
+
+**How the words fall.** The words that are both a plural and a verb were counted in all six sets: "leaves", "bears", "flies", "scales", "plants" and "nails". The held-out sets were counted only, not read.
+
+| Set | Questions | leaves | bears | flies | plants | scales, nails |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| species | 798 | 8 | 2 | 0 | 13 | 0 |
+| species held out | 60 | 0 | 0 | 1 | 1 | 0 |
+| blind | 180 | 1 | 0 | 0 | 1 | 0 |
+| blind held out | 60 | 1 | 0 | 0 | 3 | 0 |
+| anatomy | 354 | 1 | 0 | 0 | 0 | 0 |
+| anatomy held out | 48 | 0 | 0 | 0 | 0 | 0 |
+
+In the open sets two are verbs, both "leaves": "how carbon dioxide leaves the blood" and "what happens to a cell when a virus leaves it". The rest are nouns. "Bears" and "plants" always are. "Flies" as a verb already has its rule (`flies`, "how a bird flies").
+
+**The rule.** A word in "s" is a verb when it comes after a word that names something and before a word that begins what it is done to: an article, a possessive, or "it" or "them" (`done` in catalog.ts). A word after "the" or "a" begins a noun, and one after "many" is counted, so neither is the word before such a verb: "what are the chances their child has it", "how many legs a centipede has". Read so, a verb that is also a plural of its own, as "leaves" is of leaf, asks for what is done, as "flies" asks for flying. So "leaves the blood" asks for leaving, and for no leaf. Any other verb in that place, "catches" or "swallows", was read as it is, and still is. A plain plural, "plants", has no singular of another shape to drop, so the rule never touches it.
+
+In the open sets the slot holds 29 words, and every one is a verb: "catches a fly", "infects a cell", "swallows its prey", "bends your arm" and the rest. Four nouns came near and were kept out: "legs" after "many", "chances" after "the", and "muscles" and "layers" before "that", which begins no object. In every set, held out too, the rule changes the words of two questions, the two above.
+
+**Measured,** all six sets, warm, since no asset changed: two questions move to first and none lose it. "What happens to a cell when a virus leaves it" moves from found, not first (the plant cell) to found first (the influenza virus). "How carbon dioxide leaves the blood" moves from another first (photosynthesis) to found, gas exchange first. That one is even at 12 with photosynthesis and cell respiration, and comes first by what it says of the words asked (10.70 against 5.00 and 4.67): carbon dioxide and the blood. Species 751 to 752 found first, 22 to 21 found but not first; anatomy 325 to 326, 21 to 20 with another first. Blind 66, and all three held-out sets, are as they were.
+

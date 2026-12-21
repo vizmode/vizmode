@@ -758,6 +758,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **Drawings of the body filed, 2026-12-21** (#240; notebooks/assets.md): a drawing made by a component (gas exchange, the inner ear, the skin's layers) is filed under the systems and regions of what its parts are in FMA, or of the traced figures that draw them, as a figure is filed; "the respiratory membrane" finds gas exchange. Anatomy 325. Why a Venus flytrap is the dicot leaf is recorded, and what would make an ordinary leaf come first is owed. FMA and Uberon put the blood in the blood-forming system, not the vessels'; filing gas exchange there gained no question, and is recorded, not taken.
 
+**"Leaves" as a verb, 2026-12-21** (#240; notebooks/assets.md): a word in "s" between something named and what it is done to is a verb, and one that is also a plural of its own asks for what is done: "how carbon dioxide leaves the blood" finds gas exchange, not a leaf. Species 752, anatomy 326.
+
 **Known:** E2E's MCP job on main twice got no macOS runner for 15 minutes and was cancelled (not a test failure); a rerun passed each time. The census test is flaky under load (once "no explainer of yours is named…"). Callouts and Bubble don't see each other's labels (the lint warns).
 
 ## Tree

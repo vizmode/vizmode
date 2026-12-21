@@ -2426,6 +2426,37 @@ void suite("the catalog", () => {
     }
   });
 
+  void test("reads a plural's word as a verb between what does it and what it is done to", async () => {
+    // Said of carbon dioxide and done to the blood, "leaves" asks for no
+    // leaf. Before a verb, after "the" or after "many", a word is the
+    // noun it is.
+    for (const [query, words] of [
+      [
+        "how carbon dioxide leaves the blood",
+        ["carbon", "dioxide", "leaving", "blood"],
+      ],
+      ["when a virus leaves it", ["virus", "leaving"]],
+      ["why do leaves lose water", ["leaves", "lose", "water"]],
+      ["how many legs a centipede has", ["many", "legs", "centipede"]],
+    ] as const) {
+      assert.deepEqual(
+        parseQuery(query).words.map(([w]) => w),
+        words,
+        query,
+      );
+    }
+    assert.ok(
+      parseQuery("why do leaves lose water").words[0]!.includes("leaf"),
+    );
+    const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
+    assert.equal(
+      (
+        await both.search("how carbon dioxide leaves the blood", { limit: 1 })
+      )[0]?.name,
+      "gas_exchange",
+    );
+  });
+
   void test("looks for no count of one, and no verb that says nothing of its own", () => {
     for (const [query, words] of [
       ["why flamingos stand on one leg", ["flamingos", "stand", "leg"]],
