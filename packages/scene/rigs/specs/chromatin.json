@@ -34,6 +34,11 @@
     },
     {
       "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Chromosome",
+      "facts": "before a cell divides each chromosome is copied, and the two copies are joined at the centromere, in the shape of an X where it is near the middle"
+    },
+    {
+      "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Histone",
       "facts": "the DNA goes round 1.65 times, held by the histones' positive charge; about 1.8 meters of it in a cell"
     },

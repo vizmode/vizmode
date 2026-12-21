@@ -24,7 +24,7 @@
     }
   },
   "terms": {
-    "common": ["blue crab", "Atlantic blue crab"],
+    "common": ["blue crab", "Atlantic blue crab", "soft-shell crab"],
     "scientific": ["Callinectes sapidus"],
     "ncbitaxon": ["NCBITaxon:6763"]
   },
@@ -39,6 +39,11 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Callinectes_sapidus",
       "facts": "of the swimming crabs, Portunidae; a male's fixed finger blue with red tips, a female's orange with purple tips; its genus told from the others by the T shape of the male abdomen"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Soft-shell_crab",
+      "facts": "a soft-shell crab is one that has just molted and is still soft; in the United States, mostly the blue crab"
     },
     {
       "source": "scdnr_blue_crab",

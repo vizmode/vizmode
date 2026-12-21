@@ -774,7 +774,10 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
   Cancer: [
     { set: { grow: 4 }, words: "invade invades invading invasive malignant" },
     { set: { grow: 5 }, words: "angiogenesis" },
-    { set: { grow: 7 }, words: "metastasis metastasize metastatic" },
+    {
+      set: { grow: 7 },
+      words: "metastasis metastasize metastatic spread spreads spreading",
+    },
     { set: { benign: true, grow: 5 }, words: "benign" },
   ],
   Chemotherapy: [

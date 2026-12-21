@@ -1,6 +1,6 @@
 {
   "name": "beta_blocker",
-  "title": "A beta blocker: a drug that fits adrenaline's beta-1 receptor on a heart cell and turns nothing on, so the heart is spurred less",
+  "title": "A beta blocker: a drug that fits adrenaline's beta-1 receptor on a heart cell and turns nothing on, so adrenaline can't make the heart go faster",
   "plan": "DrugReceptor",
   "build": {
     "receptor": "beta1",

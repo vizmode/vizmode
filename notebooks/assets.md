@@ -3611,15 +3611,15 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 106 | 743 |
-| found, but not first | 31 | 30 |
+| found first, with every part and motion | 106 | 748 |
+| found, but not first | 31 | 25 |
 | drawn, but not found | 23 | 14 |
 | drawn, but without a part or a motion asked of it | 67 | 2 |
 | not drawn | 571 | 9 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 743.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 748.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
@@ -6657,14 +6657,14 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | student (30) | 8 / 19 | 0 / 0 | 0 / 0 | 3 / 8 | 19 / 40 |
 | patient (30) | 12 / 34 | 0 / 0 | 0 / 0 | 1 / 3 | 17 / 47 |
 | outdoors (30) | 6 / 14 | 0 / 0 | 2 / 5 | 13 / 28 | 9 / 25 |
-| curious (30) | 8 / 24 | 1 / 3 | 1 / 2 | 4 / 10 | 16 / 35 |
-| all 180 | 65 / 174 | 4 / 10 | 6 / 15 | 29 / 67 | 76 / 180 |
+| curious (30) | 9 / 27 | 0 / 0 | 1 / 2 | 4 / 10 | 16 / 35 |
+| all 180 | 66 / 177 | 3 / 7 | 6 / 15 | 29 / 67 | 76 / 180 |
 | held out, 60 | 17 / 41 | 3 / 8 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and a little over a third in the open set (36%, 39%), some of whose subjects were drawn for it. Against the 90% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and a little over a third in the open set (37%, 40%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
-- _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. Three are found first; "How does cancer spread" finds `immunotherapy` before `cancer`. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
+- _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
 - _Inheritance._ `inheritance` answers three: how to do a Punnett square, what dominant and recessive alleles are, and how nondisjunction causes Down syndrome. All are found first. They were worked on when it was drawn, so they flatter the count.
 - _A hen's egg._ `chicken` has `lay` and the oviduct, which answer how a hen makes an egg. It too was worked on, and is found first.
 - _A receptor and its drug._ `beta_blocker` answers how beta blockers work, found first, and it and `antihistamine` are now among the drawings that answer how cells talk to each other, which still finds five cells. Both were worked on. How caffeine keeps you awake asks for adenosine's receptors in the brain, which neither has.
@@ -7013,3 +7013,46 @@ _Judged:_ the pale color of the new tissue and when it darkens, the paddle's wid
 _Judged:_ how the swelling lies along the body and how much it rounds it; the arch; the depth of the bite and of the skin's layers; eleven pairs of pockets in outline; and the size of the jaws in the mouth.
 
 **Measured.** "How do leeches suck blood" lacked `feed` and is now found first. Of 798 questions, 743 are found first, 30 found but not first, 14 drawn but not found, 2 lack a part or a motion, and 9 are not drawn.
+
+## 2026-12-20: Plain words for what is drawn (#240)
+
+**Why.** Of the questions found, not first, some had the right drawing second or third because it never said, in plain words, something it draws. Each word below is one a person would use for what is on the page, and is put where that thing is named: a part's name, a state's words, a title or a name of the whole. None is there for a question alone; each says a fact of the drawing, with its source where it is a claim.
+
+| Drawing | It draws | It says now | Source |
+| --- | --- | --- | --- |
+| `euglena_gracilis` | the eyespot, in red | "red eyespot" | Wikipedia, "Euglena": "a red eyespot" |
+| `turkey_tail` | the wood it grows on, a dead one | "wood of a dead tree" | MushroomExpert: "dead hardwood logs and stumps" |
+| `chromatin` | two chromatids held at the centromere, parting toward their ends | "joined in the shape of an X" | Wikipedia, "Chromosome" |
+| `blue_crab` | its molt, and the soft crab that comes out | "soft-shell crab", a name | Wikipedia, "Soft-shell crab" |
+| `beta_blocker` | adrenaline kept from its receptor on a heart cell | "so adrenaline can't make the heart go faster", for "so the heart is spurred less" | Wikipedia, "Beta blocker" |
+| `cancer` | cells carried off and grown in the bone | "spread", beside metastasis | Wikipedia, "Metastasis" |
+| `heart_left_side` | the side that sends the body its blood | "which sends blood to the body" | |
+| `spine_side` | the spine's curves, seen only from the side | "The spine and its curves" | |
+| `nephron` | the water taken back | "which take back most of the water filtered into them" | notebooks/anatomy.md, the nephron's urine |
+
+**Words tried and taken out,** each of which put its drawing first where another is right:
+
+- `beta_blocker`, "make the heart beat faster" in its title, came before the beating heart for "how the heart beats". It draws no heartbeat, only a cell's answer, so it says "go faster".
+- `heart_left_side`, "which pumps blood to the body" in its title, came before the four chambers for "how a mammal's heart pumps", which the catalog's test holds to the chambers: one side is half of a heart's pumping. It says "sends", and the chambers win as before.
+- `ribosome`, "made" beside "make" and "making", answered "how are proteins made in a cell" and then came before DNA for "what are genes made of". "Made" asks what a thing is of as often as how it comes to be.
+- `baby_in_womb`, "development before birth" beside "prenatal development", came before the placenta for "how a baby gets food before birth", and the placenta shows the food crossing.
+- `baby_in_womb`, a state of the baby turned head down (week 24, as it is from 18.5 weeks on, by Wikipedia's "Cephalic presentation"), with "turn" and "head down" for its words. "Why a baby turns head down before birth" found it first, but only by "head" and "down", which are words of a great many questions, and the state cost a held-out question first place; with "turn" alone it cost the same and answered nothing.
+
+**Left as they are.** In these no plain word is missing from the right drawing for something it draws.
+
+Even, to the point:
+
+- "what do penguins do when it is cold": the three penguins, 17.5 each. The question wants the emperor, and none of the three draws the cold or a huddle, so none can say it.
+- "how a bat finds a moth in the dark": the two bats, 12.5 each. Both draw the call.
+- "monocot and dicot leaves": the monocots, 17.3 each. It wants one of each side, and "dicot" is a word no drawing has.
+
+Another drawing says as much of the question, or more:
+
+- "How does the kidney filter blood?": the renal corpuscle is where the blood is filtered. The question's mark wants the nephron, which is what becomes of the filtrate after.
+- "Xylem vs phloem, what's the difference?": photosynthesis draws both in a leaf's vein (16), and the question wants a stem cut across (15).
+- "how do allergy pills stop a runny nose": the allergy draws the nose (16) and the antihistamine the pill (15.2).
+- "vaccinated and unvaccinated immune response": the immune response has two of the question's words in its name.
+- "the bones of the arm": the elbow, the upper arm and the whole limb are within 1.2 points. Nothing in the words says which is all of them.
+- "difference between a virus and a bacterium": four viruses come first, and it wants one of each.
+
+**What changed class,** all to first: "why does a euglena have a red spot", "what are the shelves growing on a dead tree", "why are chromosomes shaped like an X", "what is a soft-shell crab", "how does adrenaline make your heart beat faster"; "How does cancer spread to other parts of the body?"; "how the heart pumps blood to the body", "the curves of the spine", "how the kidneys take water back". Species 743 to 748 found first, blind 65 to 66 (177 of what is commonly asked, from 174), anatomy 318 to 321. The held-out sets are as they were: species 34, blind 17, anatomy 27.

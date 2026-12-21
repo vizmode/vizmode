@@ -520,7 +520,7 @@ export const MOTION_WORDS: Readonly<
   Cancer: [
     ["grow", "invade invades invading invasive malignant"],
     ["grow", "angiogenesis"],
-    ["grow", "metastasis metastasize metastatic"],
+    ["grow", "metastasis metastasize metastatic spread spreads spreading"],
     ["benign", "benign"],
   ],
   Chemotherapy: [
