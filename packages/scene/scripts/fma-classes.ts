@@ -839,8 +839,17 @@ function classify(
  * and its words would match what they do ask by. So do a name that
  * lists ("eye and related structures"), and FMA's "brain box" for the
  * neurocranium, which would file the skull's bones under the brain.
+ *
+ * A zone, a place in its whole, is not what the word for that place
+ * names alone (placesOf): the body of the sternum is no body, the head
+ * of the triceps no head, the neck of the uterus no neck. The word goes
+ * from each of its names, and the rest stays: "sternal body" files it
+ * under "sternal", as the index holds words and not names, and "body"
+ * alone would file every bone with a body under "the body". The part is
+ * still found by its own name, which has its whole in it, and by its
+ * other names ("mesosternum", "cervix").
  */
-function namesOf(c: Concept): string[] {
+function namesOf(c: Concept, where: ReadonlySet<string>): string[] {
   const all = [c.label, ...c.synonyms].map(plain);
   const wordSet = (n: string) =>
     n
@@ -853,7 +862,13 @@ function namesOf(c: Concept): string[] {
     ...new Set(
       all
         .filter((n) => n.includes(" of ") || !reordered.has(wordSet(n)))
-        .map((n) => n.replace(/ of .*$/, ""))
+        .map((n) =>
+          n
+            .replace(/ of .*$/, "")
+            .split(" ")
+            .filter((w) => !where.has(w))
+            .join(" "),
+        )
         .filter((n) => !/\b(organs?|anatomical|and)\b/.test(n))
         .filter((n) => n !== "brain box")
         .filter(
@@ -861,6 +876,69 @@ function namesOf(c: Concept): string[] {
         ),
     ),
   ];
+}
+
+/**
+ * The words that say where a zone is in its whole and that name another
+ * thing alone. A zone is one of FMA's places in a whole, named by where
+ * it is: it or a class above it in the is-a tree is a zone ("Zone of
+ * sternum", "Proximal zone of muscle organ"). Its place is the last
+ * word of a name once its whole is gone ("body" of "body of sternum",
+ * "head" of "medial head of triceps brachii"), or of a name of a zone
+ * class ("head" for the proximal zone of a muscle). It names another
+ * thing alone when another concept has it for its label: the body, the
+ * head and the neck are FMA's own. The cervix and the fundus of the
+ * uterus are named by their places, but no other thing is, and they
+ * keep them.
+ */
+function placesOf(
+  concepts: ReadonlyMap<string, Concept>,
+): (id: string) => Set<string> {
+  const labeled = new Map<string, string[]>();
+  for (const [id, c] of concepts) {
+    const l = plain(c.label);
+    labeled.set(l, [...(labeled.get(l) ?? []), id]);
+  }
+  const zoneName = (c: Concept) =>
+    plain(c.label)
+      .replace(/ of .*$/, "")
+      .split(" ")
+      .at(-1) === "zone";
+  const isZone = (id: string): boolean => {
+    const seen = new Set<string>([id]);
+    const todo = [id];
+    while (todo.length > 0) {
+      const c = concepts.get(todo.pop()!);
+      if (c !== undefined && zoneName(c)) {
+        return true;
+      }
+      for (const p of c?.isa ?? []) {
+        if (!seen.has(p)) {
+          seen.add(p);
+          todo.push(p);
+        }
+      }
+    }
+    return false;
+  };
+  return (id) => {
+    const c = concepts.get(id);
+    if (c === undefined || !isZone(id)) {
+      return new Set();
+    }
+    const all = [c.label, ...c.synonyms].map(plain);
+    return new Set(
+      all
+        .filter((n) => n.includes(" of ") || zoneName(c))
+        .map((n) =>
+          n
+            .replace(/ of .*$/, "")
+            .split(" ")
+            .at(-1)!,
+        )
+        .filter((w) => (labeled.get(w) ?? []).some((other) => other !== id)),
+    );
+  };
 }
 
 /**
@@ -907,6 +985,9 @@ async function main(): Promise<void> {
   }
   const { concepts, version } = await readOwl(owl);
   const classesOf = classify(concepts);
+  const places = placesOf(concepts);
+  const namesFor = (id: string): string[] =>
+    namesOf(concepts.get(id)!, places(id));
   const explain = args.indexOf("--explain");
   if (explain >= 0) {
     for (const id of args.slice(explain + 1)) {
@@ -914,7 +995,7 @@ async function main(): Promise<void> {
       const { why, groups } = classesOf(id);
       for (const [c, reason] of why) {
         console.log(
-          `  ${reason} ${c} ${concepts.get(c)!.label}: ${namesOf(concepts.get(c)!).join("; ")}`,
+          `  ${reason} ${c} ${concepts.get(c)!.label}: ${namesFor(c).join("; ")}`,
         );
       }
       if (groups.length > 0) {
@@ -938,8 +1019,8 @@ async function main(): Promise<void> {
     const names = [
       ...new Set([
         // Its own other names first: "vocal cord" for the vocal fold.
-        ...namesOf(concepts.get(id)!),
-        ...[...why.keys()].flatMap((c) => namesOf(concepts.get(c)!)),
+        ...namesFor(id),
+        ...[...why.keys()].flatMap(namesFor),
         ...groups,
       ]),
     ]

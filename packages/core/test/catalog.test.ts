@@ -3,7 +3,11 @@ import fs from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { suite, test } from "node:test";
 import type { Asset } from "@vizmode/scene/catalog";
-import { FMA_CLASSES, FMA_UNCLASSED } from "@vizmode/scene/fma-classes";
+import {
+  FMA_CLASSES,
+  FMA_CLASS_NAMES,
+  FMA_UNCLASSED,
+} from "@vizmode/scene/fma-classes";
 import type { CatalogDb, CatalogEntry } from "../src/catalog.ts";
 import {
   ASSETS_MAX,
@@ -305,6 +309,26 @@ void suite("the catalog", () => {
     for (const word of ["organ", "anatomical", "entity", "structure"]) {
       assert.ok(!classes.includes(word), hamate.classes);
     }
+  });
+
+  void test("files a place in a whole under its whole, never under the word for the place alone", () => {
+    const words = (id: string): Set<string> =>
+      new Set(
+        (FMA_CLASSES[id] ?? []).flatMap((i) => FMA_CLASS_NAMES[i]!.split(" ")),
+      );
+    // The body of the sternum, the medial head of the triceps and the
+    // cervix, the neck of the uterus: no body, head or neck.
+    for (const [id, place] of [
+      ["FMA7487", "body"],
+      ["FMA37695", "head"],
+      ["FMA17740", "neck"],
+    ]) {
+      assert.ok(!words(id!).has(place!), `${id} ${[...words(id!)].join(" ")}`);
+    }
+    // Their other names stay, and what said which whole.
+    assert.ok(words("FMA7487").has("sternal"));
+    assert.ok(words("FMA7487").has("mesosternum"));
+    assert.ok(words("FMA17740").has("cervix"));
   });
 
   void test("weighs a part's class below its own name", async () => {
