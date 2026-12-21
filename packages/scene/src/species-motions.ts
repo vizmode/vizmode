@@ -79,6 +79,8 @@ export const MOTION_WORDS: Readonly<
     ["strike", "strike striking catch catching grab grabbing hunt hunting"],
     ["sap", "drink drinking suck sucking honeydew sap"],
     ["squeeze", "squeeze squeezing flatten crack cracks crevice"],
+    ["honey", "honey nectar comb hive colony"],
+    ["lay", "lay laying eggs queen"],
   ],
   Arachnid: [
     ["stride", "walk walking gait"],
@@ -985,7 +987,7 @@ export const SPECIES_MOTIONS: Readonly<
   water_bear: ["Tardigrade", 0, 1],
   western_diamondback_rattlesnake: ["Serpent", 0, 1, 2, 3, 4],
   western_gorilla: ["Primate", 0, 1, 2, 3],
-  western_honey_bee: ["Insect", 0, 1, 2, 3],
+  western_honey_bee: ["Insect", 0, 1, 2, 3, 10, 11],
   white_legged_snake_millipede: ["Myriapod", 0, 1],
   white_rhinoceros: ["Quadruped", 0, 1, 6, 7, 8],
   white_stork: ["Avian", 0, 1, 4, 5, 8],

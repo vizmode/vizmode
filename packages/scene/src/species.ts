@@ -398,6 +398,8 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "spiny",
     "legSpots",
     "squeezes",
+    // It lives in a hive: a queen, workers and drones on their comb.
+    "hive",
   ],
   Arachnid: [
     "eyes",
@@ -1562,6 +1564,26 @@ export const PLAN_PARTS: Readonly<
     ["spiracles", "larva's spiracles"],
     ["pupa", "pupa", { cremaster: "chrysalis" }],
     ["cremaster", "cremaster"],
+    // Its colony on the comb, for one that lives in a hive.
+    ["honeycomb", "honeycomb"],
+    ["cappedHoney", "honey, capped with wax"],
+    ["nectar", "nectar"],
+    ["pollen", "stored pollen"],
+    ["broodEggs", "eggs in their cells"],
+    ["broodLarvae", "larvae in their cells"],
+    ["cappedBrood", "capped brood"],
+    ["droneCells", "drone cells"],
+    ["storeCell", "cell being filled"],
+    ["queen", "queen"],
+    ["drone", "drone"],
+    ["nurse", "nurse bee"],
+    ["builder", "builder bee"],
+    ["receiver", "house bee"],
+    ["forager", "forager"],
+    ["fanner", "fanning bee"],
+    ["nectarDrop", "drop of nectar"],
+    ["fertilizedEgg", "fertilized egg"],
+    ["unfertilizedEgg", "unfertilized egg"],
   ],
   Arachnid: [
     ["cephalothorax", "cephalothorax"],
@@ -4514,6 +4536,7 @@ export const PLAN_SHOWS: Readonly<
     { strike: 0.6 },
     { stem: true, sap: 0.6 },
     { gap: true, squeeze: 0.5 },
+    { colony: true, honey: 0.2, lay: 1 },
   ],
   Fish: [
     { view: "below" },

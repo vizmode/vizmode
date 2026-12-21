@@ -2015,6 +2015,22 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "the cells of aloe leaves, rind and store",
   },
+  zhang_2024: {
+    id: "zhang_2024",
+    title: "Life 14: 222 (2024)",
+    by: "L. Zhang, L. Shao, M. F. Raza, R. Han and W. Li",
+    url: "https://www.mdpi.com/2075-1729/14/2/222",
+    license: "facts cited",
+    note: "the western honey bee's comb: the widths of its worker and drone cells",
+  },
+  tew_2024: {
+    id: "tew_2024",
+    title: "The Quiet, Quick Life of the Honey Bee Egg (Bee Culture, May 2024)",
+    by: "James E. Tew",
+    url: "https://beeculture.com/the-quiet-quick-life-of-the-honey-bee-egg/",
+    license: "facts cited",
+    note: "the honey bee's egg: how the queen lays it and how it stands in its cell",
+  },
   hamman_2008: {
     id: "hamman_2008",
     title: "Molecules 13: 1599 (2008)",

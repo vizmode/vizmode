@@ -199,6 +199,7 @@ void suite("Insect", () => {
         young: { larva: "maggot", pupa: "puparium", egg: "capsule" },
         stage: "larva",
       },
+      { hive: true, colony: true, honey: 0.2, lay: 1 },
     ];
     const k = new Set(builds.flatMap((b) => [...keys(draw(b))]));
     for (const [part] of PLAN_PARTS.Insect!) {
@@ -913,6 +914,421 @@ void suite("an insect's jump and its song", () => {
             ),
           );
         }
+      }
+    }
+    assert.deepEqual(found, []);
+  });
+});
+
+void suite("a honey bee colony", () => {
+  const BEE = { asset: "western_honey_bee" };
+  const COLONY = { ...BEE, colony: true };
+
+  /** The box round the marks under a keyed part. */
+  const extent = (f: Frame, part: string) => {
+    const bs = f.marks
+      .filter((m) => m.key.split("/").includes(part))
+      .map(markBox);
+    return {
+      x0: Math.min(...bs.map((b) => b.x0)),
+      x1: Math.max(...bs.map((b) => b.x1)),
+      y0: Math.min(...bs.map((b) => b.y0)),
+      y1: Math.max(...bs.map((b) => b.y1)),
+    };
+  };
+
+  void test("its castes are to scale, the queen longer, the drone larger", async () => {
+    const long = (f: Frame) => extent(f, "head").x1 - extent(f, "abdomen").x0;
+    const worker = await drawn(BEE);
+    const queen = await drawn({ ...BEE, caste: "queen" });
+    const drone = await drawn({ ...BEE, caste: "drone" });
+    // Workers 10 to 15 mm, queens 18 to 20 and drones 15 to 17.
+    assert.ok(Math.abs(long(queen) / long(worker) - 19 / 12.5) < 0.05);
+    assert.ok(Math.abs(long(drone) / long(worker) - 16 / 12.5) < 0.05);
+    // The queen's head is a worker's; a drone's eyes are twice as large.
+    const wide = (f: Frame, k: string) => extent(f, k).x1 - extent(f, k).x0;
+    assert.ok(Math.abs(wide(queen, "head") / wide(worker, "head") - 1) < 0.03);
+    assert.ok(
+      Math.abs(wide(drone, "eye") / wide(worker, "eye") - 2) < 0.15,
+      `${wide(drone, "eye") / wide(worker, "eye")}`,
+    );
+    // Its sting shows as it rears; a drone has none.
+    const rears = async (caste: string) =>
+      keys(await drawn({ ...BEE, caste, mood: "defensive" })).has("sting");
+    assert.ok((await rears("queen")) && !(await rears("drone")));
+  });
+
+  void test("refuses, in words, a colony of an insect that keeps none", async () => {
+    for (const [props, prop, says] of [
+      [{ asset: "red_wood_ant", caste: "queen" }, "caste", /lives in a hive/],
+      [{ asset: "red_wood_ant", colony: true }, "colony", /lives in a hive/],
+      [{ ...BEE, honey: 0.5 }, "honey", /give "colony": true/],
+      [{ ...BEE, lay: 0.5 }, "lay", /give "colony": true/],
+      [{ ...COLONY, caste: "drone" }, "caste", /every caste/],
+      [{ ...COLONY, stride: 1 }, "stride", /count "honey" or "lay"/],
+      [{ ...COLONY, stage: "larva" }, "stage", /leave "stage" out/],
+    ] as const) {
+      const e = errors(await drawn(props));
+      assert.equal(e.length, 1, `${prop} ${e.join(" ")}`);
+      assert.match(e[0]!, new RegExp(`"${prop}"`));
+      assert.match(e[0]!, says);
+    }
+  });
+
+  void test("draws the comb and every bee inside its box at every moment", async () => {
+    for (const at of [
+      {},
+      { honey: 0.13 },
+      { honey: 0.3 },
+      { honey: 0.6, lay: 0.45 },
+      { honey: 1, lay: 1 },
+    ]) {
+      const f = await drawn({ ...COLONY, ...at });
+      assert.deepEqual(errors(f), [], JSON.stringify(at));
+      const [x0, y0, x1, y1] = box(f);
+      for (const m of f.marks.filter((m) => m.node === "n")) {
+        const b = markBox(m);
+        assert.ok(
+          b.x0 >= x0! - 1e-6 &&
+            b.x1 <= x1! + 1e-6 &&
+            b.y0 >= y0! - 1e-6 &&
+            b.y1 <= y1! + 1e-6,
+          `${JSON.stringify(at)} ${m.key}`,
+        );
+      }
+      for (const k of [
+        "honeycomb",
+        "queen",
+        "drone",
+        "nurse",
+        "forager",
+        "fanner",
+        "cappedBrood",
+        "droneCells",
+      ]) {
+        assert.ok(keys(f).has(k), k);
+      }
+    }
+  });
+
+  void test("passes the nectar mouth to mouth, into the cell, and caps it", async () => {
+    const at = async (honey: number) => {
+      const f = await drawn({ ...COLONY, honey });
+      return { f, a: f.nodes.get("n")!.anchors };
+    };
+    const near = (p: Vec, q: Vec, d: number) =>
+      Math.hypot(p[0] - q[0], p[1] - q[1]) < d;
+    const start = await at(0.03);
+    assert.ok(within(start.f, "forager", start.a["nectarDrop"]!));
+    const met = await at(0.23);
+    assert.ok(within(met.f, "receiver", met.a["nectarDrop"]!, 0.05));
+    const put = await at(0.399);
+    assert.ok(near(put.a["nectarDrop"]!, put.a["storeCell"]!, 0.05));
+    assert.equal((await at(0.45)).a["nectarDrop"], undefined);
+    // It thickens as it is fanned, and only then is it capped.
+    assert.ok(keys((await at(0.6)).f).has("water"));
+    assert.ok(!keys((await at(0.6)).f).has("waxCap"));
+    assert.ok(keys((await at(1)).f).has("waxCap"));
+    assert.ok(!keys((await at(1)).f).has("water"));
+  });
+
+  void test("the queen lays a fertilized egg in a worker cell, then one not in a drone cell", async () => {
+    // Each laid as her abdomen is in its cell; done, she walks on.
+    const first = await drawn({ ...COLONY, lay: 0.15 });
+    const a = first.nodes.get("n")!.anchors;
+    assert.ok(within(first, "queen", a["fertilizedEgg"]!));
+    assert.equal(a["unfertilizedEgg"], undefined);
+    const second = await drawn({ ...COLONY, lay: 0.67 });
+    const c = second.nodes.get("n")!.anchors;
+    assert.ok(within(second, "queen", c["unfertilizedEgg"]!));
+    assert.ok(!within(second, "queen", c["fertilizedEgg"]!));
+    const both = await drawn({ ...COLONY, lay: 1 });
+    const b = both.nodes.get("n")!.anchors;
+    assert.ok(!within(both, "queen", b["unfertilizedEgg"]!));
+    // The drone cell is the larger, as its egg's cell is.
+    assert.ok(within(both, "droneEggCell", b["unfertilizedEgg"]!));
+    assert.ok(within(both, "workerEggCell", b["fertilizedEgg"]!));
+    const w = extent(both, "workerEggCell");
+    const d = extent(both, "droneEggCell");
+    assert.ok(Math.abs((d.x1 - d.x0) / (w.x1 - w.x0) - 6.3 / 5.3) < 0.03);
+  });
+
+  void test("names a part only when it is drawn, and says what draws it", async () => {
+    const said = async (props: Record<string, unknown>, part: string) => {
+      const scene: Scene = {
+        name: "t",
+        nodes: [
+          { id: "n", use: "Insect", props },
+          {
+            id: "c",
+            use: "Callouts",
+            props: { labels: [{ to: `n.${part}`, text: part }] },
+          },
+        ],
+        params: {},
+        camera: {},
+      };
+      await evaluateScene(scene, STANDARD_COMPONENTS, shaper, {
+        assets: PINS,
+      }).pending;
+      return errors(
+        evaluateScene(scene, STANDARD_COMPONENTS, shaper, { assets: PINS }),
+      );
+    };
+    for (const [props, part, says] of [
+      [BEE, "queen", /give "colony": true/],
+      [BEE, "nectarDrop", /give "colony": true/],
+      [COLONY, "nectarDrop", /"honey" runs from 0/],
+      [COLONY, "fertilizedEgg", /give "lay" past it/],
+      [{ ...COLONY, lay: 0.3 }, "unfertilizedEgg", /give "lay" past it/],
+      [COLONY, "head", /name a bee/],
+    ] as const) {
+      const e = await said(props, part);
+      assert.equal(e.length, 1, `${part} ${e.join(" ")}`);
+      assert.match(e[0]!, new RegExp(`"n\\.${part}" is not drawn now`));
+      assert.match(e[0]!, says);
+    }
+  });
+
+  void test("a label to any part of it ends on that part", async () => {
+    const looks: [Record<string, unknown>, string[]][] = [
+      [
+        {},
+        [
+          "cappedHoney",
+          "nectar",
+          "pollen",
+          "broodEggs",
+          "broodLarvae",
+          "cappedBrood",
+          "droneCells",
+          "storeCell",
+          "queen",
+          "drone",
+          "nurse",
+          "builder",
+          "receiver",
+          "forager",
+          "fanner",
+        ],
+      ],
+      [
+        { honey: 0.15, lay: 1 },
+        ["nectarDrop", "fertilizedEgg", "unfertilizedEgg"],
+      ],
+    ];
+    const found: string[] = [];
+    for (const [props, parts] of looks) {
+      await drawn({ ...COLONY, ...props });
+      for (const facing of ["right", "left"]) {
+        // Turned, the anchors are mirrored as the drawing is: a few show it.
+        for (const part of facing === "right" ? parts : parts.slice(0, 2)) {
+          const scene: Scene = {
+            name: "t",
+            nodes: [
+              {
+                id: "n",
+                use: "Insect",
+                props: { ...COLONY, facing, ...props },
+              },
+              {
+                id: "c",
+                use: "Callouts",
+                props: { labels: [{ to: `n.${part}`, text: part }] },
+              },
+            ],
+            params: {},
+            camera: {},
+          };
+          const f = evaluateScene(scene, STANDARD_COMPONENTS, shaper, {
+            assets: PINS,
+          });
+          found.push(
+            ...misnamed(f, "c", "n", [part], {}).map(
+              (m) => `${facing} ${JSON.stringify(props)} ${m}`,
+            ),
+          );
+        }
+      }
+    }
+    assert.deepEqual(found, []);
+  });
+
+  void test("draws each close view and all in it inside its box at every moment", async () => {
+    for (const at of [
+      { close: "honey" },
+      { close: "honey", honey: 0.15 },
+      { close: "honey", honey: 0.37 },
+      { close: "honey", honey: 0.62 },
+      { close: "honey", honey: 1 },
+      ...[0, 0.1, 0.2, 0.3, 0.42, 0.53, 0.6, 0.7, 0.8, 0.9, 1].map((lay) => ({
+        close: "lay",
+        lay,
+      })),
+    ]) {
+      const f = await drawn({ ...COLONY, ...at });
+      assert.deepEqual(errors(f), [], JSON.stringify(at));
+      const [x0, y0, x1, y1] = box(f);
+      for (const m of f.marks.filter((m) => m.node === "n")) {
+        const b = markBox(m);
+        assert.ok(
+          b.x0 >= x0! - 1e-6 &&
+            b.x1 <= x1! + 1e-6 &&
+            b.y0 >= y0! - 1e-6 &&
+            b.y1 <= y1! + 1e-6,
+          `${JSON.stringify(at)} ${m.key}`,
+        );
+      }
+      const shown =
+        at.close === "honey"
+          ? ["honeycomb", "storeCell", "forager", "receiver", "fanner"]
+          : ["honeycomb", "queen", "workerEggCell", "droneEggCell"];
+      for (const k of shown) {
+        assert.ok(keys(f).has(k), `${JSON.stringify(at)} ${k}`);
+      }
+      // Up close, only the bees at that work.
+      for (const k of at.close === "honey" ? ["queen", "nurse"] : ["forager"]) {
+        assert.ok(!keys(f).has(k), `${JSON.stringify(at)} ${k}`);
+      }
+    }
+  });
+
+  void test("up close, the drop passes, fills the cell, deepens as it is fanned, and is capped", async () => {
+    const HONEY = { ...COLONY, close: "honey" };
+    const at = async (honey: number) => {
+      const f = await drawn({ ...HONEY, honey });
+      return { f, a: f.nodes.get("n")!.anchors };
+    };
+    const start = await at(0.03);
+    assert.ok(within(start.f, "forager", start.a["nectarDrop"]!));
+    const met = await at(0.23);
+    assert.ok(within(met.f, "receiver", met.a["nectarDrop"]!, 0.1));
+    // Drawn large: the drop is a fifth of a bee's width or more.
+    const d = extent(met.f, "nectarDrop");
+    const bee = extent(met.f, "forager");
+    assert.ok(
+      d.x1 - d.x0 > 0.2 * Math.min(bee.x1 - bee.x0, bee.y1 - bee.y0) * 0.5,
+    );
+    const color = (f: Frame) =>
+      f.marks.find((m) => m.key.split("/").includes("storedNectar"))!.fill;
+    const thin = color((await at(0.47)).f);
+    const thick = color((await at(0.79)).f);
+    assert.notEqual(thin, thick);
+    // Its wings beat as it fans.
+    const wings = (f: Frame) =>
+      JSON.stringify(
+        f.marks
+          .filter((m) => m.key.includes("fanner") && m.key.includes("wing"))
+          .map(markBox),
+      );
+    assert.notEqual(wings((await at(0.5)).f), wings((await at(0.53)).f));
+    assert.ok(keys((await at(1)).f).has("waxCap"));
+  });
+
+  void test("up close, the queen lays an egg standing in each of two cells", async () => {
+    const LAY = { ...COLONY, close: "lay" };
+    const first = await drawn({ ...LAY, lay: 0.1 });
+    assert.ok(!keys(first).has("fertilizedEgg"));
+    const one = await drawn({ ...LAY, lay: 0.3 });
+    const egg = extent(one, "fertilizedEgg");
+    // It stands on its small end: taller than wide.
+    assert.ok(egg.y1 - egg.y0 > 2.5 * (egg.x1 - egg.x0));
+    assert.ok(!keys(one).has("unfertilizedEgg"));
+    const both = await drawn({ ...LAY, lay: 1 });
+    const a = both.nodes.get("n")!.anchors;
+    assert.ok(within(both, "workerEggCell", a["fertilizedEgg"]!));
+    assert.ok(within(both, "droneEggCell", a["unfertilizedEgg"]!));
+    const w = extent(both, "workerEggCell");
+    const dr = extent(both, "droneEggCell");
+    assert.ok(Math.abs((dr.x1 - dr.x0) / (w.x1 - w.x0) - 6.3 / 5.3) < 0.03);
+    // As she lays, her abdomen is in the cell.
+    const laying = await drawn({ ...LAY, lay: 0.62 });
+    const ab = extent(laying, "abdomen");
+    const cell = extent(laying, "droneEggCell");
+    assert.ok(ab.y0 < cell.y1 - 0.5 * (cell.y1 - cell.y0));
+  });
+
+  void test("up close, the queen's lowest foot is on the rims at every moment", async () => {
+    for (let i = 0; i <= 40; i++) {
+      const lay = i / 40;
+      const f = await drawn({ ...COLONY, close: "lay", lay });
+      const rim = extent(f, "honeycomb").y1;
+      const feet = f.marks
+        .filter((m) => {
+          const k = m.key.split("/");
+          return (
+            k.includes("queen") && (k.includes("tarsus") || k.includes("claw"))
+          );
+        })
+        .map(markBox);
+      const lowest = Math.min(...feet.map((b) => b.y0));
+      assert.ok(Math.abs(lowest - rim) < 0.15, `lay ${lay}: ${lowest - rim}`);
+    }
+  });
+
+  void test("refuses a close view it can't draw, and names only what it shows", async () => {
+    for (const [props, prop, says] of [
+      [{ ...BEE, close: "honey" }, "close", /give "colony": true/],
+      [{ ...COLONY, close: "honey", lay: 0.5 }, "lay", /give "close": "lay"/],
+      [
+        { ...COLONY, close: "lay", honey: 0.5 },
+        "honey",
+        /give "close": "honey"/,
+      ],
+      [{ ...COLONY, close: "lantern" }, "close", /"honey" or "lay"/],
+    ] as const) {
+      const e = errors(await drawn(props));
+      assert.equal(e.length, 1, `${prop} ${e.join(" ")}`);
+      assert.match(e[0]!, new RegExp(`"${prop}"`));
+      assert.match(e[0]!, says);
+    }
+    const said = async (props: Record<string, unknown>, part: string) => {
+      const scene: Scene = {
+        name: "t",
+        nodes: [
+          { id: "n", use: "Insect", props },
+          {
+            id: "c",
+            use: "Callouts",
+            props: { labels: [{ to: `n.${part}`, text: part }] },
+          },
+        ],
+        params: {},
+        camera: {},
+      };
+      await evaluateScene(scene, STANDARD_COMPONENTS, shaper, {
+        assets: PINS,
+      }).pending;
+      return evaluateScene(scene, STANDARD_COMPONENTS, shaper, {
+        assets: PINS,
+      });
+    };
+    for (const [props, part, says] of [
+      [{ ...COLONY, close: "honey" }, "queen", /give "close": "lay"/],
+      [{ ...COLONY, close: "honey" }, "fertilizedEgg", /give "close": "lay"/],
+      [{ ...COLONY, close: "lay" }, "storeCell", /give "close": "honey"/],
+      [{ ...COLONY, close: "lay" }, "fertilizedEgg", /give "lay" past it/],
+    ] as const) {
+      const e = errors(await said(props, part));
+      assert.equal(e.length, 1, `${part} ${e.join(" ")}`);
+      assert.match(e[0]!, says);
+    }
+    // And a label to what it shows ends on it.
+    const found: string[] = [];
+    for (const [props, parts] of [
+      [
+        { close: "honey", honey: 0.15 },
+        ["storeCell", "forager", "receiver", "fanner", "nectarDrop"],
+      ],
+      [{ close: "lay", lay: 1 }, ["queen", "fertilizedEgg", "unfertilizedEgg"]],
+    ] as const) {
+      for (const part of parts) {
+        const f = await said({ ...COLONY, ...props }, part);
+        found.push(
+          ...misnamed(f, "c", "n", [part], {}).map(
+            (m) => `${JSON.stringify(props)} ${m}`,
+          ),
+        );
       }
     }
     assert.deepEqual(found, []);

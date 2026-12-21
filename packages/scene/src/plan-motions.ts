@@ -169,6 +169,14 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       set: { squeeze: 0.5, gap: true },
       words: "squeeze squeezing flatten crack cracks crevice",
     },
+    {
+      set: { honey: 0.6, colony: true, close: "honey" },
+      words: "honey nectar comb hive colony",
+    },
+    {
+      set: { lay: 0.8, colony: true, close: "lay" },
+      words: "lay laying eggs queen",
+    },
   ],
   Arachnid: [
     { set: { stride: 0.3 }, words: WALK },

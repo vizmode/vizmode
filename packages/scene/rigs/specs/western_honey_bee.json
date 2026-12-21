@@ -40,19 +40,20 @@
       "pupaColor": "#e8dcc0",
       "pupaAccent": "#8a3f4a"
     },
-    "pile": "thorax"
+    "pile": "thorax",
+    "hive": true
   },
   "terms": {
     "common": ["western honey bee", "European honey bee", "honeybee"],
     "scientific": ["Apis mellifera"],
     "ncbitaxon": ["NCBITaxon:7460"]
   },
-  "sources": ["adw", "wikipedia"],
+  "sources": ["adw", "wikipedia", "zhang_2024", "tew_2024"],
   "cites": [
     {
       "source": "adw",
       "url": "https://animaldiversity.org/accounts/Apis_mellifera/",
-      "facts": "sterile workers 10-15 mm long; red/brown with black bands and orange yellow rings on the abdomen; hair on the thorax and less hair on the abdomen; legs mostly dark brown/black; the worker's sting is barbed"
+      "facts": "sterile workers 10-15 mm long; red/brown with black bands and orange yellow rings on the abdomen; hair on the thorax and less hair on the abdomen; legs mostly dark brown/black; the worker's sting is barbed; fertile queens are 18-20 mm long and drones 15-17 mm; males have much larger eyes than females; newly emerged workers clean cells, in their second week build and repair the comb, guard the hive between 12 and 25 days, and forage after about three weeks"
     },
     {
       "source": "wikipedia",
@@ -63,6 +64,41 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Western_honey_bee",
       "facts": "its young: a single egg laid in each cell; a legless, eyeless larva fed by nurse bees, its cell sealed after about a week, in which it turns into a pupa"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Western_honey_bee",
+      "facts": "for their first 10 days workers clean the hive and feed the larvae, then build comb cells; on days 16 through 20 they receive nectar and pollen from older workers and store it; after the 20th day a worker forages for the rest of its life"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Queen_bee",
+      "facts": "the queen is a fertile female with a longer abdomen than the workers; she lays a fertilized (female) or unfertilized (male) egg according to the width of the cell; she mates with 12-15 drones in flight and stores their sperm in her spermatheca"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Drone_(bee)",
+      "facts": "drones have eyes twice the size of workers' and queens', a body larger than a worker's, a stouter abdomen and no sting; they grow from unfertilized eggs and die after mating"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Honey",
+      "facts": "foragers carry nectar in the honey stomach and regurgitate it to hive bees; the bees fan with their wings to evaporate its water, from 70-80% in nectar to 15.5-18% in honey, place it in cells and cap the finished honey with wax"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Brood_(honey_bee)",
+      "facts": "in feral hives the brood is at the bottom center, with honey to the sides and above; drone brood cells are larger than workers'"
+    },
+    {
+      "source": "zhang_2024",
+      "url": "https://www.mdpi.com/2075-1729/14/2/222",
+      "facts": "in Apis mellifera colonies a worker cell is 5.20-5.40 mm wide and a drone cell 6.20-6.40 mm"
+    },
+    {
+      "source": "tew_2024",
+      "url": "https://beeculture.com/the-quiet-quick-life-of-the-honey-bee-egg/",
+      "facts": "the egg is glued by its small end to the cell's floor, standing head end up, and leans onto its side by about three days; it is under 1/16 inch long; fertilized eggs become queens or workers, unfertilized ones drones; the queen measures a cell's width with her front legs"
     }
   ],
   "checked": [

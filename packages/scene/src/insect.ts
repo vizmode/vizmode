@@ -93,6 +93,16 @@ import {
   drawFile,
   drawLantern,
 } from "./insect-close.ts";
+import type { Caste, ColonyClose } from "./insect-colony.ts";
+import {
+  CASTES,
+  COLONY_CLOSE,
+  COLONY_PARTS,
+  LONG,
+  colonyAbsent,
+  colonyBounds,
+  colonyOf,
+} from "./insect-colony.ts";
 import { lined } from "./cell-draw.ts";
 import { caseShares, casesOf, drawCase, unfolded } from "./insect-cases.ts";
 import type { Element } from "./draw.ts";
@@ -258,7 +268,7 @@ export const INSECT_MOOD_TABLE: Readonly<Record<string, InsectFeeling>> = {
 };
 export const INSECT_MOODS = Object.keys(INSECT_MOOD_TABLE);
 
-interface Proportions {
+export interface Proportions {
   readonly length: number;
   readonly girth: number;
   readonly head: number;
@@ -348,6 +358,15 @@ export interface InsectBuild {
   readonly squeeze?: number;
   /** One small part of it drawn large in its place. */
   readonly close?: InsectClose;
+  /** It lives in a hive of comb, a queen, workers and drones. */
+  readonly hive?: boolean;
+  /** Its colony on a face of the comb, in its place, and two counts. */
+  readonly colony?: {
+    readonly honey: number;
+    readonly lay: number;
+    /** One step of its work drawn large in place of the whole comb. */
+    readonly close?: ColonyClose;
+  };
   /** The abdomen's rings that are banded, the first 1; every one without. */
   readonly bandRings?: readonly number[];
   readonly sting: boolean;
@@ -728,9 +747,8 @@ const FORMS: Partial<
 /** How far up a mantis holds its long neck, in degrees. */
 const NECK = 38;
 
-function planOf(b: InsectBuild): Plan {
-  const L = LENGTH * b.q.length;
-  const a = ABDOMEN[b.abdomen];
+/** Each part's share of the body's length, before they are summed. */
+function sharesOf(b: InsectBuild) {
   const round = b.abdomen === "round";
   const flat = b.abdomen === "oblong";
   const head =
@@ -742,7 +760,58 @@ function planOf(b: InsectBuild): Plan {
       (flat ? 0.163 : round ? 0.17 : b.abdomen === "long" ? 0.2 : 0.3)) *
     b.q.thorax;
   const waist = b.waist === "broad" ? 0 : b.waist === "narrow" ? 0.03 : 0.06;
-  const abdomen = a.share * b.q.abdomen;
+  const abdomen = ABDOMEN[b.abdomen].share * b.q.abdomen;
+  return { head, thorax, waist, abdomen };
+}
+
+/**
+ * A worker's build as one of its colony's castes (insect-colony.ts). The
+ * queen's head, thorax, legs and wings are a worker's, and what she has
+ * more is all abdomen; a drone is larger all over, stouter, with eyes
+ * twice as large and no sting.
+ */
+/** How much stouter a drone is than a worker, by its girth. */
+const STOUT = 1.15;
+
+function asCaste(b: InsectBuild, caste: Caste): InsectBuild {
+  if (caste === "worker") {
+    return b;
+  }
+  const k = LONG[caste];
+  const q = b.q;
+  if (caste === "drone") {
+    return {
+      ...b,
+      sting: false,
+      abdomen: "oval",
+      q: {
+        ...q,
+        length: q.length * k,
+        girth: q.girth * STOUT,
+        // The head grows with the body and its girth, and the eyes twice.
+        eye: (q.eye * 2) / (k * STOUT),
+      },
+    };
+  }
+  const s = sharesOf(b);
+  const fore = s.head + s.thorax + s.waist;
+  return {
+    ...b,
+    q: {
+      ...q,
+      length: q.length * k,
+      abdomen: (q.abdomen * (k * (fore + s.abdomen) - fore)) / s.abdomen,
+      girth: (q.girth * 1.12) / k,
+      legs: q.legs / k,
+      wings: q.wings / k,
+      antennae: q.antennae / k,
+    },
+  };
+}
+
+function planOf(b: InsectBuild): Plan {
+  const L = LENGTH * b.q.length;
+  const { head, thorax, waist, abdomen } = sharesOf(b);
   const sum = head + thorax + waist + abdomen;
   return {
     L,
@@ -3950,6 +4019,18 @@ export function insectAnchors(b: InsectBuild): Record<string, Vec> {
   );
 }
 
+/** Where each of its feet is drawn, as its anchors are placed. */
+export function insectFeet(b: InsectBuild): Vec[] {
+  const { cam, body } = solve(b);
+  const flip = b.facing === "left" ? -1 : 1;
+  const q = b.turn?.squash ?? 1;
+  return body.legs.map((l) => {
+    const v = project(cam, l.joints[l.joints.length - 1]!);
+    const fx = flip * v[0] * q;
+    return [b.turn === undefined ? fx : fx + turnedX(b.turn, 0), v[1]];
+  });
+}
+
 /** Every point a drawing of the build reaches, with a margin. */
 function reach(b: InsectBuild): Vec[] {
   const { cam, mo, body, head, wings } = solve(b);
@@ -4077,6 +4158,10 @@ export function insectBounds(
 ): readonly [number, number, number, number] {
   if (b.close !== undefined) {
     return CLOSE_BOUNDS[b.close];
+  }
+  if (b.colony !== undefined) {
+    const box = colonyBounds(b.colony.close);
+    return b.facing === "left" ? mirrored(box) : box;
   }
   const pts: Vec[] = [];
   // What it does where it stands is added below, each through its count.
@@ -4241,7 +4326,16 @@ const props = z.object({
   /** At a crack, and how far it is in: 0 to 1. */
   gap: z.boolean().default(false),
   squeeze: z.number().min(0).max(1).default(0),
-  close: z.enum(INSECT_CLOSE).optional(),
+  close: z.enum([...INSECT_CLOSE, ...COLONY_CLOSE]).optional(),
+  /** It lives in a hive of comb, as a honey bee: a queen, workers and drones. */
+  hive: z.boolean().default(false),
+  /** Which of its colony's castes, for one that lives in a hive. */
+  caste: z.enum(CASTES).default("worker"),
+  /** Its colony on a face of the comb, in place of one bee. */
+  colony: z.boolean().default(false),
+  /** Making honey on the comb, 0 to 1, and the queen laying, 0 to 1. */
+  honey: z.number().min(0).max(1).default(0),
+  lay: z.number().min(0).max(1).default(0),
   collar: z.string().optional(),
   hair: z.string().optional(),
   rings: z.string().optional(),
@@ -4512,6 +4606,7 @@ function refuseDoing(p: Props): void {
       `give "stem" or "gap", not both: each is the ground it is on`,
     );
   }
+  refuseColony(p, refuse);
   if (p.close === "lantern" && p.lantern === undefined) {
     refuse(
       "close",
@@ -4524,7 +4619,7 @@ function refuseDoing(p: Props): void {
       `"close": "file" draws the file and the scraper of an insect that sings with its wings: name one that does (scene_library {"assets": "cricket"})`,
     );
   }
-  if (p.close !== undefined) {
+  if (p.close !== undefined && isInsectClose(p.close)) {
     const count = p.close === "lantern" ? "glow" : "chirp";
     const other = (
       ["stride", "flap", "hop", "strike", "glow", "chirp"] as const
@@ -4535,6 +4630,87 @@ function refuseDoing(p: Props): void {
         `"close": "${p.close}" draws one part of the insect and not the animal: leave "${other}" out, and count "${count}"`,
       );
     }
+  }
+}
+
+/** A close view of one part of the insect, not of its colony's work. */
+const isInsectClose = (c: string): c is InsectClose =>
+  (INSECT_CLOSE as readonly string[]).includes(c);
+
+/** Refuses, in words, a colony or a caste of an insect that keeps none. */
+function refuseColony(
+  p: Props,
+  refuse: (prop: keyof Props & string, why: string) => never,
+): void {
+  const hive = `name one that does (scene_library {"assets": "honey bee"})`;
+  if (!p.hive) {
+    for (const k of ["caste", "colony"] as const) {
+      if (k === "caste" ? p.caste !== "worker" : p.colony) {
+        refuse(
+          k,
+          `"${k}" draws ${k === "caste" ? "the queen or a drone" : "the colony on its comb"} of an insect that lives in a hive, and this one doesn't: ${hive}`,
+        );
+      }
+    }
+  }
+  for (const k of ["honey", "lay"] as const) {
+    if (p[k] !== 0 && !p.colony) {
+      refuse(k, `"${k}" is drawn on the comb: give "colony": true too`);
+    }
+  }
+  if (p.close !== undefined && !isInsectClose(p.close) && !p.colony) {
+    refuse(
+      "close",
+      `"close": "${p.close}" draws ${p.close === "honey" ? "the making of honey" : "the queen laying"} large, on the comb: give "colony": true too`,
+    );
+  }
+  if (!p.colony) {
+    return;
+  }
+  if (p.close === "honey" && p.lay !== 0) {
+    refuse(
+      "lay",
+      `"close": "honey" draws the forager, the house bee, the fanning bee and the cell they fill, and not the queen: leave "lay" out, or give "close": "lay" to see her lay`,
+    );
+  }
+  if (p.close === "lay" && p.honey !== 0) {
+    refuse(
+      "honey",
+      `"close": "lay" draws the queen laying in two cells cut through, and not the making of honey: leave "honey" out, or give "close": "honey" to see it made`,
+    );
+  }
+  if (p.caste !== "worker") {
+    refuse(
+      "caste",
+      `"colony": true draws every caste on the comb, the queen, the drones and the workers: leave "caste" out`,
+    );
+  }
+  if (p.close !== undefined && isInsectClose(p.close)) {
+    refuse(
+      "close",
+      `"close": "${p.close}" draws one part of a lone insect large, and "colony": true its comb: give "close": "honey" or "lay" for a step of the colony's work drawn large, or leave "close" out`,
+    );
+  }
+  if (stageNumber(p.stage) !== 3) {
+    refuse(
+      "stage",
+      `"colony": true draws the grown bees on their comb, with the young in their cells: leave "stage" out`,
+    );
+  }
+  const other = (
+    ["stride", "flap", "hop", "strike", "glow", "chirp"] as const
+  ).find((k) => p[k] !== 0);
+  if (other !== undefined) {
+    refuse(
+      other,
+      `"colony": true draws the bees at their work on the comb: leave "${other}" out, and count "honey" or "lay"`,
+    );
+  }
+  if (p.view !== "side" || p.mood !== "calm") {
+    refuse(
+      p.view !== "side" ? "view" : "mood",
+      `"colony": true draws the comb from in front, each bee seen from above at its work: leave "${p.view !== "side" ? "view" : "mood"}" out`,
+    );
   }
 }
 
@@ -4622,7 +4798,7 @@ function buildOf(p: Props, stageOver?: number): InsectBuild {
         ? "#d9822b"
         : "#dfe8ee"
       : named(p.wing, {});
-  return {
+  const built: InsectBuild = {
     antennae: p.antennae,
     mouth: p.mouth,
     wings: p.wings,
@@ -4671,7 +4847,21 @@ function buildOf(p: Props, stageOver?: number): InsectBuild {
     ...(p.forelegs === "raptorial" ? { strike: p.strike } : {}),
     ...(p.stem ? { sap: p.sap } : {}),
     ...(p.gap ? { squeeze: p.squeeze } : {}),
-    ...(p.close === undefined ? {} : { close: p.close }),
+    ...(p.close === undefined || !isInsectClose(p.close)
+      ? {}
+      : { close: p.close }),
+    ...(p.hive ? { hive: true } : {}),
+    ...(p.colony
+      ? {
+          colony: {
+            honey: p.honey,
+            lay: p.lay,
+            ...(p.close === undefined || isInsectClose(p.close)
+              ? {}
+              : { close: p.close }),
+          },
+        }
+      : {}),
     ...(p.combs ? { combs: true } : {}),
     ...(p.spring ? { spring: true } : {}),
     sting: p.sting,
@@ -4721,6 +4911,7 @@ function buildOf(p: Props, stageOver?: number): InsectBuild {
     ...(p.young === undefined ? {} : { young: youngOf(p.young) }),
     ...(stage === 3 ? {} : { stage }),
   };
+  return asCaste(built, p.caste);
 }
 
 /**
@@ -4812,6 +5003,9 @@ function renderInsect(p: Props, ctx: RenderContext): Element[] {
   if (isYoung(b)) {
     return drawGrowing(b);
   }
+  if (b.colony !== undefined) {
+    return drawColony(b);
+  }
   if (b.close !== undefined) {
     return drawUpClose(b, b.close);
   }
@@ -4831,6 +5025,56 @@ function renderInsect(p: Props, ctx: RenderContext): Element[] {
     },
   );
   return drawPosed(b, KEPT.get(kept) ?? drawnOf(b));
+}
+
+/** A bee of its colony, as the comb places it. */
+function colonyBee(b: InsectBuild, caste: Caste, key: string) {
+  const one = asCaste(b, caste);
+  return {
+    els: drawInsect(one, key),
+    at: insectAnchors(one),
+    feet: insectFeet(one),
+  };
+}
+
+/** A build drawn alone, as each bee on the comb is. */
+function alone(b: InsectBuild): InsectBuild {
+  const { colony: _colony, ...one } = b;
+  return one;
+}
+
+const colonyAt = (b: InsectBuild) =>
+  colonyOf(
+    { ...alone(b), facing: "right" },
+    colonyBee,
+    b.colony!.honey,
+    b.colony!.lay,
+    b.colony!.close,
+  );
+
+/** Its colony on a face of the comb, in place of the bee. */
+function drawColony(b: InsectBuild): Element[] {
+  return [
+    group(
+      {
+        key: "insect",
+        trueColor: true,
+        scaleWidth: true,
+        ...(b.facing === "left" ? { scale: [-1, 1] as Vec } : {}),
+      },
+      colonyAt(b).els,
+    ),
+  ];
+}
+
+function colonyAnchors(b: InsectBuild): Record<string, Vec> {
+  const flip = b.facing === "left" ? -1 : 1;
+  return Object.fromEntries(
+    Object.entries(colonyAt(b).anchors).map(([k, v]) => [
+      k,
+      [flip * v[0], v[1]] as Vec,
+    ]),
+  );
 }
 
 /** An insect at a stage before the adult's. */
@@ -4926,6 +5170,38 @@ function youngAnchors(b: YoungOne): Record<string, Vec> {
 
 /** The parts the insect draws at other moments but not now. */
 function absentOf(b: InsectBuild): Record<string, string> {
+  if (b.colony !== undefined) {
+    const has = colonyAnchors(b);
+    return {
+      ...Object.fromEntries(
+        Object.keys(insectAnchors(alone(b)))
+          .filter((k) => !(k in has))
+          .map((k) => [
+            k,
+            `"colony": true draws the colony on its comb, with no one bee's "${k}": name a bee (queen, drone, nurse, builder, receiver, forager or fanner), or leave "colony" out`,
+          ]),
+      ),
+      ...colonyAbsent(b.colony.honey, b.colony.lay),
+      // What a close view never draws; what it draws at some moments is
+      // said above, by when.
+      ...(b.colony.close === undefined
+        ? {}
+        : Object.fromEntries(
+            COLONY_PARTS.filter(
+              (k) =>
+                !(k in has) &&
+                !(
+                  b.colony!.close === "honey"
+                    ? ["nectarDrop"]
+                    : ["fertilizedEgg", "unfertilizedEgg"]
+                ).includes(k),
+            ).map((k) => [
+              k,
+              `"close": "${b.colony!.close}" draws ${b.colony!.close === "honey" ? "the forager, the house bee, the fanning bee and the cell they fill" : "the queen laying in a worker's cell and a drone's, the comb cut through"}, large, with no "${k}": ${b.colony!.close === "honey" ? `give "close": "lay"` : `give "close": "honey"`}, or leave "close" out to name it on the whole comb`,
+            ]),
+          )),
+    };
+  }
   if (b.close !== undefined) {
     return Object.fromEntries(
       Object.keys(insectAnchors(b)).map((k) => [
@@ -4946,16 +5222,29 @@ function absentOf(b: InsectBuild): Record<string, string> {
         ]),
     );
   }
-  return b.wings === "none"
-    ? {
-        wing: `this insect is drawn without wings ("wings": "none", as a worker ant is): give "wings" (membranous, net, scaled, elytra, halteres or tegmina) to draw them`,
-      }
-    : {};
+  return {
+    ...(b.hive === true ? onComb() : {}),
+    ...(b.wings === "none"
+      ? {
+          wing: `this insect is drawn without wings ("wings": "none", as a worker ant is): give "wings" (membranous, net, scaled, elytra, halteres or tegmina) to draw them`,
+        }
+      : {}),
+  };
+}
+
+/** What only its colony's comb draws, for a bee drawn alone. */
+function onComb(): Record<string, string> {
+  return Object.fromEntries(
+    [...COLONY_PARTS].map((k) => [
+      k,
+      `"${k}" is drawn on its colony's comb: give "colony": true`,
+    ]),
+  );
 }
 
 export const Insect = component({
   describe:
-    "An insect, egg to adult. Built from its parts, head, thorax and abdomen as jointed plates: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. view: side (the default) or above. antennae: thread, elbowed (an ant's or a bee's), clubbed (a butterfly's), bristle (a dragonfly's), comb (a stag beetle's, elbowed, ending in flat plates) or grooved (a flea's, short, laid back behind the eye); mouth: mandibles, lapping (a bee's tongue, put out to feed), proboscis (a butterfly's, coiled until it feeds), piercing (a mosquito's, straight), sponging (a fly's, a pad put down to feed) or antlers (a male stag beetle's long toothed mandibles, in accent). wings: none, membranous (two clear pairs), net (a dragonfly's four, densely veined), scaled (a butterfly's, patterned), elytra (a beetle's hard covers, lifted only to fly on clear hind wings; domed: true draws each as half of the dome over its back, one rigid shell that turns whole on its hinge, and the hind wing unfolding from under it: drive fly from 0 to 1 to open them), halteres (a fly's one clear pair, the hind pair knobbed stalks) or tegmina (a grasshopper's narrow leathery pair, over a clear fan); rest: folded (flat over the back), spread (out to the sides), upright (closed over the back) or flat (tegmina laid one across the other). waist: broad, narrow or node (an ant's); abdomen: oval, pointed, long, round (a ladybird's dome), plump (short and deep, behind as deep a thorax), oblong (long, flat and broad, behind as broad a head and thorax), tapered (a grasshopper's, behind a saddle and a deep head), deep (a flea's, flat from side to side), flat (low and broad), pear (an aphid's) or slender (a mantis's, behind a long raised neck). jumps: none, knee (a grasshopper's great hind legs, sprung at the knee) or hip (a flea's, sprung by a pad over the hip); combs: true (a flea's, with its bristles). forelegs: walking, tucked (a butterfly's) or raptorial (a mantis's, folded to strike; legSpots, the spots inside them). shield: a plate over the head, its color, field and dot; cerci (how long, over the body), cornicles, spiny, squeezes: true. lantern: the tail's rings that light, and their color. markings: none, bands (bandRings, such as [2], bands only those of the abdomen's rings), spots (marks counts them) or stripe, in accent; sting, hairs, ocelli: true; pile: a coat of long soft hair over the thorax or the whole body, whose bands and collar then run right across it. proportions scales length, girth, head, thorax, abdomen, legs, antennae, eye, wings, mandibles and marks from 1. color, head, thorax, abdomenColor, legs, eye, wing, underside, veins, border, dots (a butterfly's margin), elytra, collar (pale patches on the thorax), hair, rings (pale bands on the legs), tip (the end of the abdomen). mood: calm, alert (raised, antennae up), flying (legs drawn up, wings out), defensive (reared, mandibles open, abdomen curled, wings flashed), feeding (head down, mouthparts out); or drive raise, fly, spread, gape, curl and feed (0 to 1), each winning over the mood. stride counts strides of the alternating-tripod walk: animate a param from 0 to 3 for three. flap counts wingbeats of spread wings. hop counts jumps, at rest on whole counts: the hind legs fold by 0.14, are held while the spring is drawn to 0.5, straighten at once, leave the ground at 0.56 and land at 0.88. It is drawn in place, so move the node forward from 0.5 to 0.88. spring: true shows what stores the jump, in the near hind leg or over the hip. chirp counts chirps of one that sings (sings: true, with jumps knee and tegmina), its hind legs rubbed on its forewings; with sings: \"wings\" (a cricket's), one raised forewing on the other. glow counts flashes of a lantern, brightest at 0.5. strike counts strikes of raptorial forelegs: out by 0.4, shut on the prey by 0.46, at the mouth from 0.68. stem: true stands an aphid on a stem cut open, its mouthparts in the sap, and sap counts the drops of honeydew it lets fall. gap: true puts one that squeezes at a crack, and squeeze, 0 to 1, takes it in, pressed flat. close draws one part large in its place: \"lantern\", cut through, on glow, or \"file\", the file and scraper of a cricket's wings, on chirp. stage: egg, larva, pupa or adult (the default), or a number 0 to 3, for an insect whose young are drawn: animate it, or set a stage name over a few seconds, and each turns into the next; none is to scale, and stride counts a larva's crawl. young, which a species that has it gives, says what they are: larva caterpillar (filaments, its pairs of them), crawler (on six legs), maggot, grub (in its cell of wax) or burrower (curled in the rotting wood it eats, its head and six legs in larvaAccent, and a pupa in soil); pupa chrysalis, pupa or puparium; egg cone, spindle, capsule or round, eggs the number laid; with eggColor, larvaColor, larvaAccent, larvaBand, pupaColor and pupaAccent. facing: right or left. Anchors: head, eye, antenna, mouth, thorax, wing (none without wings), abdomen, foot; a larva has head, mouth, abdomen and foot, an egg and a pupa none. Keyed parts: head, eye, ocelli, antenna, mandible, proboscis, thorax, waist, abdomen, sting, pattern, forewing, hindwing, haltere, elytra, foreleg, midleg, hindleg (each with Far), pronotum, combs, jumpMuscle, flexor, catch, spring, pegs, coxa, femur, tibia, tarsus, lantern, cerci, cornicle, cauda, legSpot, prey, stylets, cutStem, phloem, honeydew, gap; up close, lightCells, airTubes, oxygen, reflector, bellySkin, file, scraper, harp; of the young, egg, leaf, larvaBody, larvaHead, trueLegs, prolegs, filaments, spiracles, pupa, cremaster, twig.",
+    "An insect, egg to adult. Built from its parts, head, thorax and abdomen as jointed plates: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. view: side (the default) or above. antennae: thread, elbowed (an ant's or a bee's), clubbed (a butterfly's), bristle (a dragonfly's), comb (a stag beetle's, elbowed, ending in flat plates) or grooved (a flea's, short, laid back behind the eye); mouth: mandibles, lapping (a bee's tongue, put out to feed), proboscis (a butterfly's, coiled until it feeds), piercing (a mosquito's, straight), sponging (a fly's, a pad put down to feed) or antlers (a male stag beetle's long toothed mandibles, in accent). wings: none, membranous (two clear pairs), net (a dragonfly's four, densely veined), scaled (a butterfly's, patterned), elytra (a beetle's hard covers, lifted only to fly on clear hind wings; domed: true draws each as half of the dome over its back, one rigid shell that turns whole on its hinge, and the hind wing unfolding from under it: drive fly from 0 to 1 to open them), halteres (a fly's one clear pair, the hind pair knobbed stalks) or tegmina (a grasshopper's narrow leathery pair, over a clear fan); rest: folded (flat over the back), spread (out to the sides), upright (closed over the back) or flat (tegmina laid one across the other). waist: broad, narrow or node (an ant's); abdomen: oval, pointed, long, round (a ladybird's dome), plump (short and deep, behind as deep a thorax), oblong (long, flat and broad, behind as broad a head and thorax), tapered (a grasshopper's, behind a saddle and a deep head), deep (a flea's, flat from side to side), flat (low and broad), pear (an aphid's) or slender (a mantis's, behind a long raised neck). jumps: none, knee (a grasshopper's great hind legs, sprung at the knee) or hip (a flea's, sprung by a pad over the hip); combs: true (a flea's, with its bristles). forelegs: walking, tucked (a butterfly's) or raptorial (a mantis's, folded to strike; legSpots, the spots inside them). shield: a plate over the head, its color, field and dot; cerci (how long, over the body), cornicles, spiny, squeezes: true. lantern: the tail's rings that light, and their color. markings: none, bands (bandRings, such as [2], bands only those of the abdomen's rings), spots (marks counts them) or stripe, in accent; sting, hairs, ocelli: true; pile: a coat of long soft hair over the thorax or the whole body, whose bands and collar then run right across it. proportions scales length, girth, head, thorax, abdomen, legs, antennae, eye, wings, mandibles and marks from 1. color, head, thorax, abdomenColor, legs, eye, wing, underside, veins, border, dots (a butterfly's margin), elytra, collar (pale patches on the thorax), hair, rings (pale bands on the legs), tip (the end of the abdomen). mood: calm, alert (raised, antennae up), flying (legs drawn up, wings out), defensive (reared, mandibles open, abdomen curled, wings flashed), feeding (head down, mouthparts out); or drive raise, fly, spread, gape, curl and feed (0 to 1), each winning over the mood. stride counts strides of the alternating-tripod walk: animate a param from 0 to 3 for three. flap counts wingbeats of spread wings. hop counts jumps, at rest on whole counts: the hind legs fold by 0.14, are held while the spring is drawn to 0.5, straighten at once, leave the ground at 0.56 and land at 0.88. It is drawn in place, so move the node forward from 0.5 to 0.88. spring: true shows what stores the jump, in the near hind leg or over the hip. chirp counts chirps of one that sings (sings: true, with jumps knee and tegmina), its hind legs rubbed on its forewings; with sings: \"wings\" (a cricket's), one raised forewing on the other. glow counts flashes of a lantern, brightest at 0.5. strike counts strikes of raptorial forelegs: out by 0.4, shut on the prey by 0.46, at the mouth from 0.68. stem: true stands an aphid on a stem cut open, its mouthparts in the sap, and sap counts the drops of honeydew it lets fall. gap: true puts one that squeezes at a crack, and squeeze, 0 to 1, takes it in, pressed flat. close draws one part large in its place: \"lantern\", cut through, on glow, or \"file\", the file and scraper of a cricket's wings, on chirp. For one that lives in a hive (hive: true, as a honey bee's species gives), caste: worker (the default), queen (a worker's head, thorax and wings, her length all in a longer abdomen) or drone (larger, stouter, eyes twice as large, no sting); colony: true draws, in its place, its colony on a face of the comb, every bee seen from above at work and to one scale: honey capped with wax above, nectar and stored pollen, the brood low in the middle (eggs, larvae, capped brood) and the larger drone cells along its foot, with the queen, a drone, a nurse feeding a larva, a builder, a house bee, a forager and a fanning bee. honey, 0 to 1, makes honey: the forager passes a drop of nectar mouth to mouth to the house bee by 0.24, which turns and puts it in an open cell by 0.4; the fanning bee fans it from 0.44 to 0.8 as it thickens, and it is capped with wax by 1. lay, 0 to 1, has the queen lay a fertilized egg, a female, in a worker cell at 0.12, cross the comb, lay an unfertilized one, a male, in a drone cell at 0.64, and walk on. With colony, close draws one step large: \"honey\", the cell being filled and the workers round it; \"lay\", the queen laying in two cells cut through, turned to open upward, each egg standing on its floor. stage: egg, larva, pupa or adult (the default), or a number 0 to 3, for an insect whose young are drawn: animate it, or set a stage name over a few seconds, and each turns into the next; none is to scale, and stride counts a larva's crawl. young, which a species that has it gives, says what they are: larva caterpillar (filaments, its pairs of them), crawler (on six legs), maggot, grub (in its cell of wax) or burrower (curled in the rotting wood it eats, its head and six legs in larvaAccent, and a pupa in soil); pupa chrysalis, pupa or puparium; egg cone, spindle, capsule or round, eggs the number laid; with eggColor, larvaColor, larvaAccent, larvaBand, pupaColor and pupaAccent. facing: right or left. Anchors: head, eye, antenna, mouth, thorax, wing (none without wings), abdomen, foot; a larva has head, mouth, abdomen and foot, an egg and a pupa none. Keyed parts: head, eye, ocelli, antenna, mandible, proboscis, thorax, waist, abdomen, sting, pattern, forewing, hindwing, haltere, elytra, foreleg, midleg, hindleg (each with Far), pronotum, combs, jumpMuscle, flexor, catch, spring, pegs, coxa, femur, tibia, tarsus, lantern, cerci, cornicle, cauda, legSpot, prey, stylets, cutStem, phloem, honeydew, gap; up close, lightCells, airTubes, oxygen, reflector, bellySkin, file, scraper, harp; on the comb, honeycomb, cappedHoney, nectar, pollen, broodEggs, broodLarvae, cappedBrood, droneCells, storeCell, queen, drone, nurse, builder, receiver, forager, fanner, nectarDrop, fertilizedEgg, unfertilizedEgg (each an anchor too); of the young, egg, leaf, larvaBody, larvaHead, trueLegs, prolegs, filaments, spiracles, pupa, cremaster, twig.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },
@@ -4963,11 +5252,13 @@ export const Insect = component({
   render: renderInsect,
   anchors: (p: Props, ctx) => {
     const b = buildIn(p, ctx);
-    return b.close !== undefined
-      ? {}
-      : isYoung(b)
-        ? youngAnchors(b)
-        : insectAnchors(b);
+    return b.colony !== undefined
+      ? colonyAnchors(b)
+      : b.close !== undefined
+        ? {}
+        : isYoung(b)
+          ? youngAnchors(b)
+          : insectAnchors(b);
   },
   absent: (p: Props, ctx) => absentOf(buildIn(p, ctx)),
   bounds: (p: Props) => insectBounds(buildOf(p)),
