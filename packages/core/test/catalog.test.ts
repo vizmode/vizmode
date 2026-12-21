@@ -1180,6 +1180,7 @@ void suite("the catalog", () => {
       "tomato",
       "venus_flytrap",
       "white_water_lily",
+      "zucchini",
     ];
     // A pine bears seeds but no flowers. The giant kelp is drawn by
     // Plant but is a brown alga, not a plant: no search for plants

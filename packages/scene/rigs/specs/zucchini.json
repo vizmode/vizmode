@@ -1,0 +1,152 @@
+{
+  "name": "zucchini",
+  "title": "Zucchini",
+  "plan": "Plant",
+  "build": {
+    "form": "herb",
+    "size": 25,
+    "stem": {
+      "width": 3.5,
+      "color": "#6f9a45",
+      "hairs": true,
+      "nodes": 9,
+      "bush": true
+    },
+    "leaf": {
+      "kind": "simple",
+      "length": 25,
+      "width": 30,
+      "widest": 0.5,
+      "base": "cordate",
+      "apex": "acute",
+      "margin": "palmate",
+      "lobes": 5,
+      "sinus": 0.28,
+      "petiole": 22,
+      "arrangement": "spiral",
+      "color": "#3f6e2c",
+      "under": "#6f9257",
+      "rise": 60
+    },
+    "flower": {
+      "type": "cucurbit",
+      "parts": 5,
+      "length": 8,
+      "width": 3,
+      "color": "#f2b51e",
+      "inner": "#f7c52c",
+      "sepalColor": "#5c8a3a",
+      "stamens": 3,
+      "antherColor": "#e9b82a",
+      "pollenColor": "#f3cf4e",
+      "stigmaColor": "#eaa928",
+      "where": "axillary",
+      "count": 4,
+      "pedicel": 12
+    },
+    "fruit": {
+      "type": "berry",
+      "length": 18,
+      "width": 4.5,
+      "color": "#3d6a2b",
+      "inner": "#eef1d2",
+      "seeds": 150
+    },
+    "seed": {
+      "length": 1.2,
+      "width": 0.75,
+      "color": "#ece4c8",
+      "germination": "epigeal",
+      "cotyledons": 2,
+      "endosperm": false
+    },
+    "root": {
+      "type": "taproot",
+      "depth": 60,
+      "spread": 90,
+      "color": "#d9c69a"
+    }
+  },
+  "terms": {
+    "common": [
+      "zucchini",
+      "courgette",
+      "summer squash",
+      "squash",
+      "squash plant",
+      "zucchini plant"
+    ],
+    "scientific": ["Cucurbita pepo"],
+    "ncbitaxon": ["NCBITaxon:3663"]
+  },
+  "sources": [
+    "umich_climbers",
+    "ncsu_plants",
+    "umd_squash",
+    "nzflora",
+    "wikipedia",
+    "ncsu_squash_bees",
+    "singh_2025",
+    "openstax_water_transport",
+    "libretexts_cohesion_tension",
+    "wikipedia_transpiration",
+    "wikipedia_stoma"
+  ],
+  "cites": [
+    {
+      "source": "umich_climbers",
+      "url": "https://climbers.lsa.umich.edu/cucurbita-pepo",
+      "facts": "stems climbing, creeping or in some varieties bushy, 5-angled; petioles 6-24 cm; leaves simple, alternate, broadly ovate to deltoid, cordate at the base, acute at the tip, palmately lobed with 5-7 lobes, toothed, scabrous, palmately veined, 20-30 cm long and 10-35 cm broad; tendrils coiled, 1-6-branched, poorly developed on bushy plants; the corolla yellow, campanulate, 5-parted, its petals about 5-10 cm long and about 3 cm broad on smaller flowers; flowers solitary, about 10 cm across; staminate flowers on a peduncle 3-20 cm long, with 3 stamens, free filaments about 1.5 cm long and connivent twisted anthers about 1 cm long; pistillate flowers on peduncles only 2-5 cm long, with an inferior ovary and a thick style with 3 bilobed stigmas; both male and female flowers produce nectar to attract bees; pollinated by the squash bee, honey bees, bumble bees and wasps; the pollen must reach a stigma within a few hours; the fruit a berry"
+    },
+    {
+      "source": "ncsu_plants",
+      "url": "https://plants.ces.ncsu.edu/plants/cucurbita/common-name/zucchini",
+      "facts": "1-5 ft tall; large alternate leaves, up to a foot across, palmately lobed and veined, prickly; flowers yellow, 3-6 in across, of five petals; male and female flowers on one plant (monoecious); the fruit a berry called a pepo"
+    },
+    {
+      "source": "umd_squash",
+      "url": "https://extension.umd.edu/resource/summer-squash-and-zucchini",
+      "facts": "summer squash grows on bushes that do not vine; male flowers come 1 to 2 weeks before female flowers, and many male flowers may open before the first female; the female flower is the one with the tiny squash below it; pollen must be carried by bees from male flowers to the female flower; harvest zucchini about 6 to 8 inches long and 1.5 to 2 inches across"
+    },
+    {
+      "source": "nzflora",
+      "url": "https://nzflora.info/factsheet/Taxon/Cucurbita-pepo.html",
+      "facts": "stems scabrid, with branched tendrils and long hairs; the male calyx 1.5-3.5 cm, lobed to about half way, its lobes linear to subulate; the corolla 5-8 cm long, prominently veined; the female peduncle short and stout; the fruit cylindrical to oblong, green or greenish white, its pulp white or pale green; seeds whitish and ellipsoid"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Cucurbita",
+      "facts": "five fused yellow to orange petals; a male flower's three stamens have their anthers joined so that there appears to be one; a female flower has thick pedicels and an inferior ovary under stigmas of two lobes each; flowers single from the leaf axils; C. pepo leaves 20-35 cm wide"
+    },
+    {
+      "source": "ncsu_squash_bees",
+      "url": "https://content.ces.ncsu.edu/squash-bees-in-the-home-garden",
+      "facts": "squash flowers open near dawn and wilt around midday; honey bees and bumble bees can pollinate them as well as squash bees; the pollen is heavy and can't be dispersed by wind"
+    },
+    {
+      "source": "singh_2025",
+      "url": "https://doi.org/10.1007/s10886-025-01664-5",
+      "facts": "squash flowers give off volatile organic compounds that signal their resources to pollinators; 1,4-dimethoxybenzene, a dominant volatile of domesticated squash, attracted bees on its own in field traps (the bee studied, the squash bee Xenoglossa pruinosa)"
+    },
+    {
+      "source": "openstax_water_transport",
+      "url": "https://openstax.org/books/biology-2e/pages/30-5-transport-of-water-and-solutes-in-plants",
+      "facts": "of plants: water moves up the xylem with no metabolic energy spent, pulled by its loss from the leaves, its molecules holding to each other and to the walls; into the root hairs from the soil, then into the root's xylem; stomata let carbon dioxide in and water vapor out; a plant wilts as its cells lose turgor and stands again as its roots take water up"
+    },
+    {
+      "source": "libretexts_cohesion_tension",
+      "url": "https://bio.libretexts.org/Bookshelves/Botany/Botany_(Ha_Morrow_and_Algiers)/04:_Plant_Physiology_and_Regulation/4.05:_Transport/4.5.01:_Water_Transport/4.5.1.03:_Cohesion-Tension_Theory",
+      "facts": "of plants: water evaporates into the air spaces in the leaf and leaves by the stomata; the xylem's vessels are dead when they work; stomata usually shut at night and transpiration stops"
+    },
+    {
+      "source": "wikipedia_transpiration",
+      "url": "https://en.wikipedia.org/wiki/Transpiration",
+      "facts": "of plants: where the roots take up less than the leaves lose, the stomata close, which cuts the water lost and the carbon dioxide taken in"
+    },
+    {
+      "source": "wikipedia_stoma",
+      "url": "https://en.wikipedia.org/wiki/Stoma",
+      "facts": "of plants: potassium goes into the guard cells and water follows, their volume and pressure rise, and rings of cellulose keep them from swelling wider, so they bow apart; as they lose water the pore closes; stomata are 10 to 80 micrometers long"
+    }
+  ]
+}

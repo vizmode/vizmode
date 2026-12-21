@@ -9,7 +9,7 @@ import { setAssetLoader } from "../src/catalog-load.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import { apply, lerp } from "../src/geometry.ts";
 import type { Frame } from "../src/mark.ts";
-import { formatIssue } from "../src/mark.ts";
+import { formatIssue, markBox } from "../src/mark.ts";
 import { plantState } from "../src/plant.ts";
 import { leafYear } from "../src/plant-tree.ts";
 import { trapPose } from "../src/plant-trap.ts";
@@ -55,6 +55,7 @@ const SPECIES = [
   "apple",
   "common_dandelion",
   "garden_strawberry",
+  "zucchini",
 ];
 const FORM: Readonly<Record<string, string>> = {
   garden_tulip: "herb",
@@ -84,6 +85,7 @@ const FORM: Readonly<Record<string, string>> = {
   apple: "tree",
   common_dandelion: "scapose",
   garden_strawberry: "scapose",
+  zucchini: "herb",
 };
 
 /** Whether a species floats free on the water, its roots hanging in it. */
@@ -3068,5 +3070,203 @@ void suite("Plant", () => {
         assert.ok(!(kept.props ?? []).includes("year"), `${asset} ${part}`);
       }
     }
+  });
+});
+
+void suite("a squash's flowers and the bee between them", () => {
+  const SQUASH = { asset: "zucchini", organ: "flower" };
+  const box = (f: Frame, part: string) => {
+    const bs = f.marks
+      .filter((m) => m.key.split("/").includes(part))
+      .map(markBox);
+    return {
+      x0: Math.min(...bs.map((b) => b.x0)),
+      x1: Math.max(...bs.map((b) => b.x1)),
+      y0: Math.min(...bs.map((b) => b.y0)),
+      y1: Math.max(...bs.map((b) => b.y1)),
+    };
+  };
+
+  void test("up close, a male and a female flower, each with its own parts", async () => {
+    const f = await drawn(SQUASH);
+    assert.deepEqual(errors(f), []);
+    const k = keys(f);
+    for (const part of [
+      "maleFlower",
+      "femaleFlower",
+      "anthers",
+      "filament",
+      "ovary",
+      "style",
+      "stigma",
+      "nectar",
+      "corolla",
+      "calyx",
+      "pedicel",
+      "flight",
+    ]) {
+      assert.ok(k.has(part), part);
+    }
+    // The anthers are the male's, the ovary and stigma the female's.
+    const male = box(f, "maleFlower");
+    const female = box(f, "femaleFlower");
+    assert.ok(
+      box(f, "anthers").x1 <= male.x1 && box(f, "anthers").x0 >= male.x0,
+    );
+    assert.ok(
+      box(f, "stigma").x0 >= female.x0 && box(f, "ovary").x0 >= female.x0,
+    );
+    // Her ovary is under her corolla, inferior; his stalk is the longer.
+    assert.ok(box(f, "ovary").y1 <= box(f, "stigma").y0);
+    assert.ok(!k.has("pollen") && !k.has("scent"));
+  });
+
+  void test("a bee rides from the male's anthers to the female's stigma, and the pollen it brings stays", async () => {
+    const at = async (s: number, pollen: number) => {
+      const sc: Scene = {
+        name: "t",
+        nodes: [
+          { id: "n", use: "Plant", props: { ...SQUASH, pollen } },
+          {
+            id: "bee",
+            use: "Insect",
+            props: { asset: "western_honey_bee", mood: "flying", dusted: 1 },
+            place: [{ along: "n.flight", param: "s" }, { scale: 0.1 }],
+          },
+        ],
+        params: { s: { value: s, min: 0, max: 1 } },
+        camera: {},
+      };
+      const bee = text("western_honey_bee");
+      const o = {
+        assets: {
+          ...PINS,
+          western_honey_bee: {
+            version: versionOf(bee),
+            sources: (JSON.parse(bee) as Asset).sources.map((x) => x.id),
+          },
+        },
+      };
+      await evaluateScene(sc, STANDARD_COMPONENTS, shaper, o).pending;
+      return evaluateScene(sc, STANDARD_COMPONENTS, shaper, o);
+    };
+    const start = await at(0, 0);
+    assert.deepEqual(errors(start), []);
+    const near = (f: Frame, part: string) => {
+      const b = box(f, part);
+      const bee = f.nodes.get("bee")!.anchors["thorax"]!;
+      const dx = Math.max(b.x0 - bee[0], 0, bee[0] - b.x1);
+      const dy = Math.max(b.y0 - bee[1], 0, bee[1] - b.y1);
+      return Math.hypot(dx, dy);
+    };
+    // At its start it is on the anthers, at its end on the stigma.
+    assert.ok(near(start, "anthers") < 0.2);
+    const end = await at(1, 1);
+    assert.ok(near(end, "stigma") < 0.2);
+    // Its pollen is drawn in its hair, the flower's on the stigma.
+    assert.ok(keys(end).has("pollenGrains"));
+    const p = box(end, "pollen");
+    const st = box(end, "stigma");
+    assert.ok(p.x0 >= st.x0 - 0.05 && p.x1 <= st.x1 + 0.05);
+    const some = (await drawn({ ...SQUASH, pollen: 0.25 })).marks.filter((m) =>
+      m.key.split("/").includes("pollen"),
+    ).length;
+    const all = end.marks.filter((m) =>
+      m.key.split("/").includes("pollen"),
+    ).length;
+    assert.ok(some > 0 && some < all);
+  });
+
+  void test("scent rises from both flowers between whole counts", async () => {
+    const f = await drawn({ ...SQUASH, scent: 0.5 });
+    assert.deepEqual(errors(f), []);
+    const scent = box(f, "scent");
+    assert.ok(scent.y0 > box(f, "corolla").y1 - 0.3);
+    assert.ok(!keys(await drawn({ ...SQUASH, scent: 1 })).has("scent"));
+  });
+
+  void test("refuses what a squash's flowers can't draw, and names when its parts show", async () => {
+    for (const [props, prop, says] of [
+      [{ ...SQUASH, pollen: 2 }, "pollen", /0 \(none on the stigma\) to 1/],
+      [{ asset: "zucchini", pollen: 0.5 }, "pollen", /give "organ": "flower"/],
+      [{ asset: "zucchini", scent: 0.5 }, "scent", /give "organ": "flower"/],
+      [
+        { asset: "tomato", organ: "flower", scent: 0.5 },
+        "scent",
+        /not a squash's/,
+      ],
+      [{ ...SQUASH, section: true }, "section", /cut away already/],
+      [
+        { asset: "zucchini", organ: "fruit", section: true },
+        "section",
+        /not cut here/,
+      ],
+    ] as const) {
+      const e = errors(await drawn(props));
+      assert.ok(e.length >= 1, JSON.stringify(props));
+      assert.match(e.join(" "), new RegExp(`"${prop}"`));
+      assert.match(e.join(" "), says);
+    }
+    const said = async (part: string) => {
+      const sc: Scene = {
+        name: "t",
+        nodes: [
+          { id: "n", use: "Plant", props: SQUASH },
+          {
+            id: "c",
+            use: "Callouts",
+            props: { labels: [{ to: `n.${part}`, text: part }] },
+          },
+        ],
+        params: {},
+        camera: {},
+      };
+      const o = { assets: PINS };
+      await evaluateScene(sc, STANDARD_COMPONENTS, shaper, o).pending;
+      return errors(evaluateScene(sc, STANDARD_COMPONENTS, shaper, o)).join(
+        " ",
+      );
+    };
+    assert.match(await said("pollen"), /give "pollen"/);
+    assert.match(await said("scent"), /animate "scent"/);
+  });
+
+  void test("a zucchini is a bush: broad leaves on long stalks over a short stem, its flowers low among them", async () => {
+    const f = await drawn({ asset: "zucchini", grow: 5 });
+    assert.deepEqual(errors(f), []);
+    const top = (part: RegExp) =>
+      Math.max(
+        ...f.marks
+          .filter((m) => m.key.split("/").some((k) => part.test(k)))
+          .map((m) => markBox(m).y1),
+      );
+    const leaves = top(/^leaves(Near)?$/);
+    const stem = top(/^stem$/);
+    const flowers = top(/^(male|female)Flower$/);
+    assert.ok(stem < leaves * 0.6, `${stem} ${leaves}`);
+    assert.ok(flowers < leaves * 0.75, `${flowers} ${leaves}`);
+    // Palmate: a leaf about as broad as it is long, up close.
+    const leaf = await drawn({ asset: "zucchini", organ: "leaf" });
+    const b = box(leaf, "lamina");
+    assert.ok(b.x1 - b.x0 > (b.y1 - b.y0) * 0.9, JSON.stringify(b));
+  });
+
+  void test("on the whole plant, male flowers outnumber the female, whose ovary grows into the fruit", async () => {
+    const flowering = await drawn({ asset: "zucchini", grow: 5 });
+    assert.deepEqual(errors(flowering), []);
+    const count = (f: Frame, part: string) =>
+      new Set(
+        f.marks
+          .filter((m) => m.key.split("/").includes(part))
+          .map((m) =>
+            m.key.split("/").slice(0, m.key.split("/").indexOf(part)).join("/"),
+          ),
+      ).size;
+    assert.ok(
+      count(flowering, "maleFlower") > count(flowering, "femaleFlower"),
+    );
+    assert.ok(count(flowering, "femaleFlower") >= 1);
+    const fruiting = await drawn({ asset: "zucchini", grow: 6 });
+    assert.ok(keys(fruiting).has("fruit"));
   });
 });

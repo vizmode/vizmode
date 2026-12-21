@@ -267,7 +267,12 @@ export function layoutHerb(b: PlantBuild, st: PlantState): HerbLayout {
     for (let j = 0; j < pairs; j++) {
       const az =
         0.35 + Math.floor(i) * div + j * Math.PI + (hashed(i, 3) - 0.5) * 0.25;
-      const up = b.leaf.arrangement === "basal" ? b.leaf.rise : lerp(8, 42, f);
+      // A leaf from the base, or from a bush's short stem, rises at its
+      // own angle; one up a stem stands more steeply the higher it is.
+      const up =
+        b.leaf.arrangement === "basal" || b.stem.bush
+          ? b.leaf.rise
+          : lerp(8, 42, f);
       leaves.push({
         index: leaves.length,
         s,

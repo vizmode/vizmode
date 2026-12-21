@@ -246,6 +246,11 @@ export interface Stem {
   readonly nodes: number;
   /** A climber, held up by what its tendrils grip. */
   readonly climbs: boolean;
+  /**
+   * A bush's short stem, its leaves rising steeply from it on long
+   * stalks, at the leaf's `rise`, a bush squash's.
+   */
+  readonly bush: boolean;
   /** A columnar cactus's ribs, and how deep they stand, cm. */
   readonly ribs: number;
   readonly ribDepth: number;
@@ -307,7 +312,8 @@ export type FlowerType =
   | "orchid"
   | "apetalous"
   | "rotate"
-  | "ligulate";
+  | "ligulate"
+  | "cucurbit";
 
 /**
  * A duckweed's flower is a `spathe`: a membranous sac in a budding
@@ -331,7 +337,11 @@ export type FlowerType =
  * flat corolla of pointed lobes, its anthers standing together in a
  * cone round the style (a tomato's, a potato's). A `ligulate` head is
  * many flowers, every one a strap (ligule), on one receptacle in a cup
- * of bracts (a dandelion's).
+ * of bracts (a dandelion's). A `cucurbit` plant's flowers are male and
+ * female apart on one plant, each a bell of five petals fused into a
+ * corolla: a male's on a long stalk, its anthers joined in a column; a
+ * female's on a short thick one over its inferior ovary, a small fruit
+ * already, under three stigmas (a squash's).
  */
 export interface Flower {
   readonly type: FlowerType;
@@ -919,6 +929,8 @@ export interface PlantState {
   readonly runner?: number;
   /** How far pollen has come on a flower cut open, 0 none to 4 its ovules fertilized; absent where it is not followed. */
   readonly pollen?: number;
+  /** Puffs of scent from a squash's flowers up close, a count; absent where none is given. */
+  readonly scent?: number;
   /** How water stands in it, and how far up it has gone; absent where neither it nor a stoma is drawn. */
   readonly climb?: Climb;
   /** Where a light from one side stands, -1 (left) to 1 (right); null where none is given. */

@@ -354,6 +354,8 @@ export interface InsectBuild {
   readonly legSpots?: string;
   /** On a stem it drinks from, with a count of the drops it lets fall. */
   readonly sap?: number;
+  /** Pollen grains caught in its hair, 0 none to 1 dusted. */
+  readonly dusted?: number;
   /** In a crack, from its antennae at the edge, 0, to all of it under, 1. */
   readonly squeeze?: number;
   /** One small part of it drawn large in its place. */
@@ -3733,6 +3735,9 @@ function drawnOf(b: InsectBuild): Drawn {
     }
     headNear.push(group({ key: "ocelli" }, oc));
   }
+  if ((b.dusted ?? 0) > 0) {
+    front.push(dustOf(b, body, cam));
+  }
   if (b.sting && b.feeling.curl > 0.05) {
     const last = body.abdomen[body.abdomen.length - 1]!;
     const tip = onPlate(last, 1);
@@ -3968,6 +3973,45 @@ function piledAnchors(
         : {}),
     hairs: project(cam, onPlate(body.thorax, 0.6, up + 0.08 * body.pl.R)),
   };
+}
+
+/**
+ * Pollen's yellow, judged: grains a flower's anthers left in the hair,
+ * each a millimeter across, a squash's grain five times its size, as the
+ * flower's are drawn (plant-cucurbit.ts).
+ */
+const POLLEN = "#f2c335";
+
+/**
+ * Pollen caught in the hair of its thorax and the front of its abdomen,
+ * up to 24 grains, placed by a fixed scatter so they hold still as it
+ * moves: more of them as `dusted` goes from 0 to 1.
+ */
+function dustOf(b: InsectBuild, body: Body, cam: Camera): Element {
+  const n = Math.round(clamp(b.dusted ?? 0) * 24);
+  const plates = [body.thorax, ...body.abdomen.slice(0, 2)];
+  // A millimeter across on a honey bee's 12.5 mm, less its stroke: a
+  // fifteenth of its length, and as much of any other's.
+  const r = ((LENGTH * b.q.length) / 12.5 / 2) * 0.8;
+  const els: Element[] = [];
+  for (let i = 0; i < n; i++) {
+    const p = plates[i % plates.length]!;
+    const u = 0.15 + 0.7 * ((i * 0.618034) % 1);
+    const a = Math.PI * (0.15 + 0.85 * ((i * 0.414214 + 0.3) % 1));
+    const [rx, ry] = radiiAt(p, u);
+    const at = project(
+      cam,
+      onPlate(p, u, ry * 0.95 * libm.sin(a), -rx * 0.95 * libm.cos(a)),
+    );
+    els.push(
+      path(P.circle(at[0], at[1], r), {
+        fill: i % 4 === 0 ? toned(POLLEN, 0.12) : POLLEN,
+        stroke: toned(POLLEN, -0.3),
+        width: r * 0.25,
+      }),
+    );
+  }
+  return group({ key: "pollenGrains" }, els);
 }
 
 export function insectAnchors(b: InsectBuild): Record<string, Vec> {
@@ -4348,6 +4392,7 @@ const props = z.object({
   gape: z.number().optional(),
   curl: z.number().optional(),
   feed: z.number().optional(),
+  dusted: z.number().optional(),
   gait: z.enum(INSECT_GAITS).default("tripod"),
   stride: z.number().default(0),
   flap: z.number().default(0),
@@ -4560,6 +4605,12 @@ function refuseDoing(p: Props): void {
     refuse(
       "gap",
       `"gap" is a crack lower than the insect is high, and this one does not press itself flat to get in: name one that does (scene_library {"assets": "cockroach"}), or leave "gap" out`,
+    );
+  }
+  if (p.dusted !== undefined && (p.dusted < 0 || p.dusted > 1)) {
+    refuse(
+      "dusted",
+      `"dusted" is how much pollen an insect's hair has caught, from 0 (none) to 1; ${p.dusted} is outside it`,
     );
   }
   if (p.sap !== 0 && !p.stem) {
@@ -4846,6 +4897,7 @@ function buildOf(p: Props, stageOver?: number): InsectBuild {
     ...(p.legSpots === undefined ? {} : { legSpots: named(p.legSpots, {}) }),
     ...(p.forelegs === "raptorial" ? { strike: p.strike } : {}),
     ...(p.stem ? { sap: p.sap } : {}),
+    ...(p.dusted === undefined ? {} : { dusted: p.dusted }),
     ...(p.gap ? { squeeze: p.squeeze } : {}),
     ...(p.close === undefined || !isInsectClose(p.close)
       ? {}
@@ -5224,6 +5276,11 @@ function absentOf(b: InsectBuild): Record<string, string> {
   }
   return {
     ...(b.hive === true ? onComb() : {}),
+    ...((b.dusted ?? 0) > 0
+      ? {}
+      : {
+          pollenGrains: `pollen is drawn in its hair with "dusted" above 0, as it leaves a flower's anthers: give "dusted"`,
+        }),
     ...(b.wings === "none"
       ? {
           wing: `this insect is drawn without wings ("wings": "none", as a worker ant is): give "wings" (membranous, net, scaled, elytra, halteres or tegmina) to draw them`,
@@ -5244,7 +5301,7 @@ function onComb(): Record<string, string> {
 
 export const Insect = component({
   describe:
-    "An insect, egg to adult. Built from its parts, head, thorax and abdomen as jointed plates: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. view: side (the default) or above. antennae: thread, elbowed (an ant's or a bee's), clubbed (a butterfly's), bristle (a dragonfly's), comb (a stag beetle's, elbowed, ending in flat plates) or grooved (a flea's, short, laid back behind the eye); mouth: mandibles, lapping (a bee's tongue, put out to feed), proboscis (a butterfly's, coiled until it feeds), piercing (a mosquito's, straight), sponging (a fly's, a pad put down to feed) or antlers (a male stag beetle's long toothed mandibles, in accent). wings: none, membranous (two clear pairs), net (a dragonfly's four, densely veined), scaled (a butterfly's, patterned), elytra (a beetle's hard covers, lifted only to fly on clear hind wings; domed: true draws each as half of the dome over its back, one rigid shell that turns whole on its hinge, and the hind wing unfolding from under it: drive fly from 0 to 1 to open them), halteres (a fly's one clear pair, the hind pair knobbed stalks) or tegmina (a grasshopper's narrow leathery pair, over a clear fan); rest: folded (flat over the back), spread (out to the sides), upright (closed over the back) or flat (tegmina laid one across the other). waist: broad, narrow or node (an ant's); abdomen: oval, pointed, long, round (a ladybird's dome), plump (short and deep, behind as deep a thorax), oblong (long, flat and broad, behind as broad a head and thorax), tapered (a grasshopper's, behind a saddle and a deep head), deep (a flea's, flat from side to side), flat (low and broad), pear (an aphid's) or slender (a mantis's, behind a long raised neck). jumps: none, knee (a grasshopper's great hind legs, sprung at the knee) or hip (a flea's, sprung by a pad over the hip); combs: true (a flea's, with its bristles). forelegs: walking, tucked (a butterfly's) or raptorial (a mantis's, folded to strike; legSpots, the spots inside them). shield: a plate over the head, its color, field and dot; cerci (how long, over the body), cornicles, spiny, squeezes: true. lantern: the tail's rings that light, and their color. markings: none, bands (bandRings, such as [2], bands only those of the abdomen's rings), spots (marks counts them) or stripe, in accent; sting, hairs, ocelli: true; pile: a coat of long soft hair over the thorax or the whole body, whose bands and collar then run right across it. proportions scales length, girth, head, thorax, abdomen, legs, antennae, eye, wings, mandibles and marks from 1. color, head, thorax, abdomenColor, legs, eye, wing, underside, veins, border, dots (a butterfly's margin), elytra, collar (pale patches on the thorax), hair, rings (pale bands on the legs), tip (the end of the abdomen). mood: calm, alert (raised, antennae up), flying (legs drawn up, wings out), defensive (reared, mandibles open, abdomen curled, wings flashed), feeding (head down, mouthparts out); or drive raise, fly, spread, gape, curl and feed (0 to 1), each winning over the mood. stride counts strides of the alternating-tripod walk: animate a param from 0 to 3 for three. flap counts wingbeats of spread wings. hop counts jumps, at rest on whole counts: the hind legs fold by 0.14, are held while the spring is drawn to 0.5, straighten at once, leave the ground at 0.56 and land at 0.88. It is drawn in place, so move the node forward from 0.5 to 0.88. spring: true shows what stores the jump, in the near hind leg or over the hip. chirp counts chirps of one that sings (sings: true, with jumps knee and tegmina), its hind legs rubbed on its forewings; with sings: \"wings\" (a cricket's), one raised forewing on the other. glow counts flashes of a lantern, brightest at 0.5. strike counts strikes of raptorial forelegs: out by 0.4, shut on the prey by 0.46, at the mouth from 0.68. stem: true stands an aphid on a stem cut open, its mouthparts in the sap, and sap counts the drops of honeydew it lets fall. gap: true puts one that squeezes at a crack, and squeeze, 0 to 1, takes it in, pressed flat. close draws one part large in its place: \"lantern\", cut through, on glow, or \"file\", the file and scraper of a cricket's wings, on chirp. For one that lives in a hive (hive: true, as a honey bee's species gives), caste: worker (the default), queen (a worker's head, thorax and wings, her length all in a longer abdomen) or drone (larger, stouter, eyes twice as large, no sting); colony: true draws, in its place, its colony on a face of the comb, every bee seen from above at work and to one scale: honey capped with wax above, nectar and stored pollen, the brood low in the middle (eggs, larvae, capped brood) and the larger drone cells along its foot, with the queen, a drone, a nurse feeding a larva, a builder, a house bee, a forager and a fanning bee. honey, 0 to 1, makes honey: the forager passes a drop of nectar mouth to mouth to the house bee by 0.24, which turns and puts it in an open cell by 0.4; the fanning bee fans it from 0.44 to 0.8 as it thickens, and it is capped with wax by 1. lay, 0 to 1, has the queen lay a fertilized egg, a female, in a worker cell at 0.12, cross the comb, lay an unfertilized one, a male, in a drone cell at 0.64, and walk on. With colony, close draws one step large: \"honey\", the cell being filled and the workers round it; \"lay\", the queen laying in two cells cut through, turned to open upward, each egg standing on its floor. stage: egg, larva, pupa or adult (the default), or a number 0 to 3, for an insect whose young are drawn: animate it, or set a stage name over a few seconds, and each turns into the next; none is to scale, and stride counts a larva's crawl. young, which a species that has it gives, says what they are: larva caterpillar (filaments, its pairs of them), crawler (on six legs), maggot, grub (in its cell of wax) or burrower (curled in the rotting wood it eats, its head and six legs in larvaAccent, and a pupa in soil); pupa chrysalis, pupa or puparium; egg cone, spindle, capsule or round, eggs the number laid; with eggColor, larvaColor, larvaAccent, larvaBand, pupaColor and pupaAccent. facing: right or left. Anchors: head, eye, antenna, mouth, thorax, wing (none without wings), abdomen, foot; a larva has head, mouth, abdomen and foot, an egg and a pupa none. Keyed parts: head, eye, ocelli, antenna, mandible, proboscis, thorax, waist, abdomen, sting, pattern, forewing, hindwing, haltere, elytra, foreleg, midleg, hindleg (each with Far), pronotum, combs, jumpMuscle, flexor, catch, spring, pegs, coxa, femur, tibia, tarsus, lantern, cerci, cornicle, cauda, legSpot, prey, stylets, cutStem, phloem, honeydew, gap; up close, lightCells, airTubes, oxygen, reflector, bellySkin, file, scraper, harp; on the comb, honeycomb, cappedHoney, nectar, pollen, broodEggs, broodLarvae, cappedBrood, droneCells, storeCell, queen, drone, nurse, builder, receiver, forager, fanner, nectarDrop, fertilizedEgg, unfertilizedEgg (each an anchor too); of the young, egg, leaf, larvaBody, larvaHead, trueLegs, prolegs, filaments, spiracles, pupa, cremaster, twig.",
+    "An insect, egg to adult. Built from its parts, head, thorax and abdomen as jointed plates: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. view: side (the default) or above. antennae: thread, elbowed (an ant's or a bee's), clubbed (a butterfly's), bristle (a dragonfly's), comb (a stag beetle's, elbowed, ending in flat plates) or grooved (a flea's, short, laid back behind the eye); mouth: mandibles, lapping (a bee's tongue, put out to feed), proboscis (a butterfly's, coiled until it feeds), piercing (a mosquito's, straight), sponging (a fly's, a pad put down to feed) or antlers (a male stag beetle's long toothed mandibles, in accent). wings: none, membranous (two clear pairs), net (a dragonfly's four, densely veined), scaled (a butterfly's, patterned), elytra (a beetle's hard covers, lifted only to fly on clear hind wings; domed: true draws each as half of the dome over its back, one rigid shell that turns whole on its hinge, and the hind wing unfolding from under it: drive fly from 0 to 1 to open them), halteres (a fly's one clear pair, the hind pair knobbed stalks) or tegmina (a grasshopper's narrow leathery pair, over a clear fan); rest: folded (flat over the back), spread (out to the sides), upright (closed over the back) or flat (tegmina laid one across the other). waist: broad, narrow or node (an ant's); abdomen: oval, pointed, long, round (a ladybird's dome), plump (short and deep, behind as deep a thorax), oblong (long, flat and broad, behind as broad a head and thorax), tapered (a grasshopper's, behind a saddle and a deep head), deep (a flea's, flat from side to side), flat (low and broad), pear (an aphid's) or slender (a mantis's, behind a long raised neck). jumps: none, knee (a grasshopper's great hind legs, sprung at the knee) or hip (a flea's, sprung by a pad over the hip); combs: true (a flea's, with its bristles). forelegs: walking, tucked (a butterfly's) or raptorial (a mantis's, folded to strike; legSpots, the spots inside them). shield: a plate over the head, its color, field and dot; cerci (how long, over the body), cornicles, spiny, squeezes: true. lantern: the tail's rings that light, and their color. markings: none, bands (bandRings, such as [2], bands only those of the abdomen's rings), spots (marks counts them) or stripe, in accent; sting, hairs, ocelli: true; pile: a coat of long soft hair over the thorax or the whole body, whose bands and collar then run right across it. proportions scales length, girth, head, thorax, abdomen, legs, antennae, eye, wings, mandibles and marks from 1. color, head, thorax, abdomenColor, legs, eye, wing, underside, veins, border, dots (a butterfly's margin), elytra, collar (pale patches on the thorax), hair, rings (pale bands on the legs), tip (the end of the abdomen). mood: calm, alert (raised, antennae up), flying (legs drawn up, wings out), defensive (reared, mandibles open, abdomen curled, wings flashed), feeding (head down, mouthparts out); or drive raise, fly, spread, gape, curl and feed (0 to 1), each winning over the mood. stride counts strides of the alternating-tripod walk: animate a param from 0 to 3 for three. flap counts wingbeats of spread wings. hop counts jumps, at rest on whole counts: the hind legs fold by 0.14, are held while the spring is drawn to 0.5, straighten at once, leave the ground at 0.56 and land at 0.88. It is drawn in place, so move the node forward from 0.5 to 0.88. spring: true shows what stores the jump, in the near hind leg or over the hip. chirp counts chirps of one that sings (sings: true, with jumps knee and tegmina), its hind legs rubbed on its forewings; with sings: \"wings\" (a cricket's), one raised forewing on the other. glow counts flashes of a lantern, brightest at 0.5. strike counts strikes of raptorial forelegs: out by 0.4, shut on the prey by 0.46, at the mouth from 0.68. stem: true stands an aphid on a stem cut open, its mouthparts in the sap, and sap counts the drops of honeydew it lets fall. gap: true puts one that squeezes at a crack, and squeeze, 0 to 1, takes it in, pressed flat. dusted, 0 to 1, is pollen caught in its hair (pollenGrains). close draws one part large in its place: \"lantern\", cut through, on glow, or \"file\", the file and scraper of a cricket's wings, on chirp. For one that lives in a hive (hive: true, as a honey bee's species gives), caste: worker (the default), queen (a worker's head, thorax and wings, her length all in a longer abdomen) or drone (larger, stouter, eyes twice as large, no sting); colony: true draws, in its place, its colony on a face of the comb, every bee from above, at work, to scale: honey capped with wax above, nectar and stored pollen, the brood low in the middle (eggs, larvae, capped) and the larger drone cells along its foot, with the queen, a drone, a nurse feeding a larva, a builder, a house bee, a forager and a fanning bee. honey, 0 to 1, makes honey: the forager passes a drop of nectar mouth to mouth to the house bee by 0.24, which puts it in an open cell by 0.4; the fanning bee fans it from 0.44 to 0.8 as it thickens, and it is capped with wax by 1. lay, 0 to 1, has the queen lay a fertilized egg, a female, in a worker cell at 0.12, cross the comb, lay an unfertilized one, a male, in a drone cell at 0.64, and walk on. With colony, close draws one step large: \"honey\", the cell being filled and the workers round it; \"lay\", the queen laying in two cells cut through, each egg standing. stage: egg, larva, pupa or adult (the default), or a number 0 to 3, for an insect whose young are drawn: animate it, or set a stage name over a few seconds, and each turns into the next; none is to scale, and stride counts a larva's crawl. young, which a species that has it gives, says what they are: larva caterpillar (filaments, its pairs of them), crawler (on six legs), maggot, grub (in its cell of wax) or burrower (curled in the rotting wood it eats, its head and six legs in larvaAccent, and a pupa in soil); pupa chrysalis, pupa or puparium; egg cone, spindle, capsule or round, eggs the number laid; with eggColor, larvaColor, larvaAccent, larvaBand, pupaColor and pupaAccent. facing: right or left. Anchors: head, eye, antenna, mouth, thorax, wing (none without wings), abdomen, foot; a larva has head, mouth, abdomen and foot, an egg and a pupa none. Keyed parts: head, eye, ocelli, antenna, mandible, proboscis, thorax, waist, abdomen, sting, pattern, forewing, hindwing, haltere, elytra, foreleg, midleg, hindleg (each with Far), pronotum, combs, jumpMuscle, flexor, catch, spring, pegs, coxa, femur, tibia, tarsus, lantern, cerci, cornicle, cauda, legSpot, prey, stylets, cutStem, phloem, honeydew, gap, pollenGrains; up close, lightCells, airTubes, oxygen, reflector, bellySkin, file, scraper, harp; on the comb, honeycomb, cappedHoney, nectar, pollen, broodEggs, broodLarvae, cappedBrood, droneCells, storeCell, queen, drone, nurse, builder, receiver, forager, fanner, nectarDrop, fertilizedEgg, unfertilizedEgg (each an anchor too); of the young, egg, leaf, larvaBody, larvaHead, trueLegs, prolegs, filaments, spiracles, pupa, cremaster, twig.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },

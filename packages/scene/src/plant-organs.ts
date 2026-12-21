@@ -28,6 +28,7 @@ import {
   levelFrame,
   litness,
   lobeTips,
+  palmateTips,
   nearOf,
   oval,
   pageOf,
@@ -102,6 +103,25 @@ export function veinLines(leaf: Leaf, b: Blade): Vec[][] {
           line.push([s * L, side * c * halfWidth(b, s)]);
         }
         out.push(line);
+      }
+    }
+    return out;
+  }
+  if (b.margin === "palmate" && b.lobes > 0) {
+    // Palmately veined: a vein from the base to each lobe's tip, bowed a
+    // little, the middle one the midrib.
+    for (const [x, y] of palmateTips(b).slice(1)) {
+      for (const side of [1, -1]) {
+        out.push(
+          through(
+            [
+              [0, 0],
+              [x * 0.48 - y * 0.04, side * (y * 0.48 + x * 0.04)],
+              [x * 0.93, side * y * 0.93],
+            ],
+            5,
+          ),
+        );
       }
     }
     return out;

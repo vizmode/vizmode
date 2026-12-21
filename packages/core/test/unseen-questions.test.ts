@@ -36,11 +36,11 @@ void suite("what people ask who haven't seen the library", () => {
   void test("answers them as the notebook's table says", async () => {
     const measured = await measure(UNSEEN);
     assert.deepEqual(counts(measured), [
-      [69, 184],
+      [72, 190],
       [3, 7],
       [6, 15],
       [29, 67],
-      [73, 173],
+      [70, 167],
     ]);
     assert.deepEqual(
       ASKERS.map((by) => [
@@ -48,11 +48,11 @@ void suite("what people ask who haven't seen the library", () => {
         ...counts(measured.filter((m) => m.question.by === by)).map(([n]) => n),
       ]),
       [
-        ["child", 15, 1, 2, 8, 4],
+        ["child", 16, 1, 2, 8, 3],
         ["school", 17, 2, 1, 0, 10],
         ["student", 8, 0, 0, 3, 19],
         ["patient", 12, 0, 0, 1, 17],
-        ["outdoors", 8, 0, 2, 13, 7],
+        ["outdoors", 10, 0, 2, 13, 5],
         ["curious", 9, 0, 1, 4, 16],
       ],
     );
@@ -61,11 +61,7 @@ void suite("what people ask who haven't seen the library", () => {
       wanted(measured)
         .filter((w) => new Set(w.questions.map((q) => q.by)).size > 1)
         .map((w) => w.name),
-      [
-        "pollination",
-        "common_earthworm +castings +burrow",
-        "common_sunflower +auxin",
-      ],
+      ["common_earthworm +castings +burrow", "common_sunflower +auxin"],
     );
     // Only the counts, so that the set stays unread by whoever works here.
     assert.deepEqual(counts(await measure(UNSEEN_HELD_OUT)), [

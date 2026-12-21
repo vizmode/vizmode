@@ -274,9 +274,9 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     1,
     "Why do flowers smell so nice?",
     "A flower releasing scent that attracts a bee which carries pollen to another flower.",
-    "pollination",
-    "",
-    "",
+    "zucchini",
+    "scent",
+    "organ=flower scent",
   ),
   q(
     "child",
@@ -1157,15 +1157,20 @@ export const UNSEEN: readonly UnseenQuestion[] = [
   ),
 
   // ----- Gardeners, farmers, pet owners and hikers
-  q(
-    "outdoors",
-    3,
-    "How do bees pollinate flowers?",
-    "A bee collecting pollen on its body at one flower and brushing it onto another.",
-    "pollination",
-    "",
-    "",
-  ),
+  // The flowers and the bee that carries their pollen are two drawings,
+  // the bee riding the flowers' way between them.
+  {
+    ...q(
+      "outdoors",
+      3,
+      "How do bees pollinate flowers?",
+      "A bee collecting pollen on its body at one flower and brushing it onto another.",
+      "zucchini western_honey_bee",
+      "anthers stigma pollen",
+      "organ=flower pollen dusted",
+    ),
+    together: true,
+  },
   q(
     "outdoors",
     3,
@@ -1342,9 +1347,9 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     2,
     "How do squash flowers get pollinated?",
     "Male and female squash flowers and how pollen moves between them.",
-    "pollination",
-    "",
-    "",
+    "zucchini",
+    "maleFlower femaleFlower pollen",
+    "organ=flower pollen",
   ),
   q(
     "outdoors",

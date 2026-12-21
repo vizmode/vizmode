@@ -265,7 +265,14 @@ export interface Blade {
     | "clawed";
   readonly apex: "acute" | "acuminate" | "obtuse" | "rounded" | "aristate";
   /** Runcinate: cut into teeth that point back toward the base, a dandelion's. */
-  readonly margin: "entire" | "serrate" | "lobed" | "wavy" | "runcinate";
+  /** Palmate: lobed from the base, its lobes spread like fingers, a squash's. */
+  readonly margin:
+    | "entire"
+    | "serrate"
+    | "lobed"
+    | "wavy"
+    | "runcinate"
+    | "palmate";
   /** Teeth a side, for a serrate margin. */
   readonly teeth: number;
   /** How deep a serrate margin's teeth are cut, over the half width; where none is given, a fine saw's. */
@@ -350,6 +357,9 @@ export function bladeSide(b: Blade, n = 48): Vec[] {
   const out: Vec[] = [];
   if (b.margin === "runcinate" && b.lobes > 0) {
     return runcinateSide(b);
+  }
+  if (b.margin === "palmate" && b.lobes > 0) {
+    return palmateSide(b);
   }
   if (b.margin === "serrate" && b.teeth > 0 && (b.toothDepth ?? 0) > 0) {
     return toothedSide(b, b.toothDepth!);
@@ -484,6 +494,68 @@ export function bladeOutline(b: Blade, n = 48): Vec[] {
   const side = bladeSide(b, n);
   const other = side.map(([x, y]): Vec => [x, -y]).reverse();
   return [...side, ...other.slice(1, -1)];
+}
+
+/**
+ * A palmate blade's lobe tips on one side, the middle lobe's first, in
+ * its own frame: the lobes fan from the base, where the petiole joins,
+ * the lowest swept back past it, each shorter than the one above. Their
+ * spread and lengths are judged, from a squash's leaf.
+ */
+export function palmateTips(b: Blade): Vec[] {
+  const side = Math.max(1, Math.floor((b.lobes - 1) / 2));
+  const out: Vec[] = [[b.length, 0]];
+  for (let j = 1; j <= side; j++) {
+    const a = ((j / side) * 125 * Math.PI) / 180;
+    const r = b.length * (1 - 0.45 * libm.pow(j / side, 1.4));
+    out.push([r * libm.cos(a), r * libm.sin(a)]);
+  }
+  return out;
+}
+
+/**
+ * One side of a palmate blade, from the notch where the petiole joins,
+ * round the lowest lobe and up each lobe and sinus to the middle lobe's
+ * tip: pointed lobes, sinuses `sinus` of the way in toward the base,
+ * and a fine toothed edge.
+ */
+function palmateSide(b: Blade): Vec[] {
+  const L = b.length;
+  const tips = palmateTips(b).map(([x, y]) => ({
+    a: libm.atan2(y, x),
+    r: Math.hypot(x, y),
+  }));
+  // Corners, from the notch: back of the lowest lobe, then each tip and
+  // the sinus above it.
+  const low = tips.at(-1)!;
+  const keys: { a: number; r: number }[] = [
+    { a: Math.min(Math.PI * 0.97, low.a + 0.5), r: L * 0.1 },
+  ];
+  for (let j = tips.length - 1; j >= 0; j--) {
+    const t = tips[j]!;
+    keys.push(t);
+    if (j > 0) {
+      const up = tips[j - 1]!;
+      keys.push({
+        a: (t.a + up.a) / 2,
+        r: Math.min(t.r, up.r) * (1 - b.sinus),
+      });
+    }
+  }
+  const out: Vec[] = [[0, 0]];
+  for (let k = 0; k + 1 < keys.length; k++) {
+    const [p, q] = [keys[k]!, keys[k + 1]!];
+    const n = 8;
+    for (let i = k === 0 ? 0 : 1; i <= n; i++) {
+      const u = i / n;
+      // A fine tooth every eighth of a lobe's edge.
+      const tooth = i === 0 || i === n ? 0 : 0.03 * ((i % 2) - 0.5);
+      const a = lerp(p.a, q.a, u);
+      const r = lerp(p.r, q.r, u) * (1 + tooth);
+      out.push([r * libm.cos(a), Math.max(0, r * libm.sin(a))]);
+    }
+  }
+  return out;
 }
 
 /** Where along a lobed blade each lobe's tip lies, from its base. */

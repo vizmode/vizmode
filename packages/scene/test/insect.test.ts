@@ -200,6 +200,7 @@ void suite("Insect", () => {
         stage: "larva",
       },
       { hive: true, colony: true, honey: 0.2, lay: 1 },
+      { mood: "flying", dusted: 1 },
     ];
     const k = new Set(builds.flatMap((b) => [...keys(draw(b))]));
     for (const [part] of PLAN_PARTS.Insect!) {
@@ -1332,5 +1333,62 @@ void suite("a honey bee colony", () => {
       }
     }
     assert.deepEqual(found, []);
+  });
+});
+
+void suite("pollen in an insect's hair", () => {
+  const BEE = { asset: "western_honey_bee", mood: "flying" };
+  const grains = (f: Frame) =>
+    f.marks.filter((m) => m.key.split("/").includes("pollenGrains"));
+
+  void test("dusted catches more grains as it goes from 0 to 1, on its thorax and abdomen", async () => {
+    const none = await drawn(BEE);
+    assert.equal(grains(none).length, 0);
+    const some = await drawn({ ...BEE, dusted: 0.3 });
+    const all = await drawn({ ...BEE, dusted: 1 });
+    assert.deepEqual(errors(all), []);
+    assert.ok(grains(some).length > 0);
+    assert.ok(grains(all).length > grains(some).length);
+    // Each a millimeter or so across on a bee 12.5 mm long, drawn 2.
+    for (const m of grains(all)) {
+      const b = markBox(m);
+      assert.ok(b.x1 - b.x0 < 0.2 && b.x1 - b.x0 > 0.08);
+    }
+    // Never off the body: inside the box of its thorax and abdomen.
+    const body = all.marks
+      .filter((m) => /(^|\/)(thorax|abdomen)(\/|$)/.test(m.key))
+      .map(markBox);
+    const x0 = Math.min(...body.map((b) => b.x0));
+    const x1 = Math.max(...body.map((b) => b.x1));
+    for (const m of grains(all)) {
+      const b = markBox(m);
+      assert.ok(b.x0 > x0 - 0.15 && b.x1 < x1 + 0.15);
+    }
+  });
+
+  void test("refuses dusted out of its range, and names pollenGrains only while drawn", async () => {
+    const e = errors(await drawn({ ...BEE, dusted: 2 }));
+    assert.equal(e.length, 1);
+    assert.match(e[0]!, /"dusted"/);
+    const said = async (props: Record<string, unknown>) => {
+      const scene: Scene = {
+        name: "t",
+        nodes: [
+          { id: "n", use: "Insect", props },
+          {
+            id: "c",
+            use: "Callouts",
+            props: { labels: [{ to: "n.pollenGrains", text: "pollen" }] },
+          },
+        ],
+        params: {},
+        camera: {},
+      };
+      const o = { assets: PINS };
+      await evaluateScene(scene, STANDARD_COMPONENTS, shaper, o).pending;
+      return errors(evaluateScene(scene, STANDARD_COMPONENTS, shaper, o));
+    };
+    assert.match((await said(BEE)).join(" "), /give "dusted"/);
+    assert.deepEqual(await said({ ...BEE, dusted: 1 }), []);
   });
 });

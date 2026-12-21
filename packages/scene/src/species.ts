@@ -1545,6 +1545,7 @@ export const PLAN_PARTS: Readonly<
     ["phloem", "phloem, the tubes of sap"],
     ["honeydew", "honeydew"],
     ["gap", "roof of the crack"],
+    ["pollenGrains", "pollen in its hair"],
     // Up close: the lantern cut through, and a cricket's wings.
     ["lightCells", "light cells (photocytes)"],
     ["airTubes", "air tubes (tracheae)"],
@@ -2883,6 +2884,8 @@ export const PLAN_PARTS: Readonly<
     ["neutralFlowers", "neutral flowers"],
     ["maleBud", "male bud (bell)"],
     ["maleFlower", "male flower"],
+    ["nectar", "nectar"],
+    ["scent", "scent"],
     ["compoundTepal", "compound tepal (5 fused)"],
     ["freeTepal", "free tepal"],
     ["staminodes", "staminodes"],
@@ -4743,6 +4746,8 @@ export const PLAN_SHOWS: Readonly<
     { organ: "fruit", section: true, pollen: 3 },
     { organ: "fruit", section: true, pollen: 4 },
     { organ: "fruit", section: true, pollen: 4, grow: 1 },
+    // A squash's flowers up close, pollen on the stigma, scent rising.
+    { organ: "flower", pollen: 1, scent: 0.5 },
     // Water on its way up, and one stoma face on, open.
     { water: 0 },
     { organ: "stoma" },

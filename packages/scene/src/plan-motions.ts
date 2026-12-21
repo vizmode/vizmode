@@ -437,6 +437,15 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       words: "pollinate pollination fertilize fertilization",
     },
     {
+      set: { pollen: 1, organ: "flower" },
+      words:
+        "pollinate pollination pollinated pollinating pollinator pollinators",
+    },
+    {
+      set: { scent: 0.5, organ: "flower" },
+      words: "smell smells scent scents fragrance fragrant",
+    },
+    {
       set: { water: 0.5 },
       words:
         "transpire transpiration rise take up absorb absorbing absorption uptake drink drinking evaporate evaporation cohesion tension",

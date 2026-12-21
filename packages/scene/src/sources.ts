@@ -2023,6 +2023,31 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "the western honey bee's comb: the widths of its worker and drone cells",
   },
+  umd_squash: {
+    id: "umd_squash",
+    title: "Summer Squash and Zucchini",
+    by: "University of Maryland Extension",
+    url: "https://extension.umd.edu/resource/summer-squash-and-zucchini",
+    license: "facts cited",
+    note: "a squash's male and female flowers, and the bees that carry its pollen",
+  },
+  ncsu_squash_bees: {
+    id: "ncsu_squash_bees",
+    title: "Squash Bees in the Home Garden",
+    by: "S. D. Frank and E. Youngsteadt, NC State Extension",
+    url: "https://content.ces.ncsu.edu/squash-bees-in-the-home-garden",
+    license: "facts cited",
+    note: "when squash flowers open and the bees that pollinate them",
+  },
+  singh_2025: {
+    id: "singh_2025",
+    title:
+      "Domestication Reduces Floral Volatile Richness in Squash (Cucurbitaceae: Cucurbita) But Conserves Key Compounds Critical for Pollinator Attraction (Journal of Chemical Ecology 51: 116, 2025)",
+    by: "A. Singh, S. Ray, K. K. Brochu-DeLuca, A. J. Myrick, N. B. McCartney, J. G. Ali and M. M. López-Uribe",
+    url: "https://doi.org/10.1007/s10886-025-01664-5",
+    license: "facts cited",
+    note: "the scent of squash flowers, and a compound of it that draws bees",
+  },
   tew_2024: {
     id: "tew_2024",
     title: "The Quiet, Quick Life of the Honey Bee Egg (Bee Culture, May 2024)",

@@ -105,6 +105,7 @@ import {
 } from "./plant-tuber.ts";
 import type { Organ, PlantBuild, PlantState } from "./plant-types.ts";
 import { drawStoma } from "./plant-water.ts";
+import { drawCucurbitClose } from "./plant-cucurbit.ts";
 import type { V3 } from "./tube.ts";
 import { norm3, scale3 } from "./tube.ts";
 import * as libm from "./libm.ts";
@@ -1453,6 +1454,9 @@ export function drawOrgan(
                     ? drawPadClose(b)
                     : drawLeaf(b, st, b.deciduous);
     case "flower":
+      if (b.flower.type === "cucurbit") {
+        return drawCucurbitClose(b, st.pollen ?? 0, st.scent ?? 0);
+      }
       if (b.flower.type === "cone") {
         return drawConeFlowers(b);
       }
