@@ -1,10 +1,11 @@
 /**
- * Where the species with no account in the Animal Diversity Web live, as
- * a source of their own species says it: a flora's entry, an encyclopedia
- * article or a paper. Read by ways.ts as an account is, and held to the
- * same rule (accounts.ts): a source of the species, never of its genus or
- * of all its kind. A species whose sources say nothing of where it lives,
- * or say it in no word of the glossary, has no entry.
+ * Where the species live that have no account in the Animal Diversity
+ * Web, or one that names no habitat, as a source of their own species
+ * says it: a flora's entry, an encyclopedia article or a paper. Read by
+ * ways.ts as an account is, and held to the same rule (accounts.ts): a
+ * source of the species, never of its genus or of all its kind. A species
+ * whose sources say nothing of where it lives, or say it in no word of
+ * the glossary, has no entry.
  *
  * Each says what the source is `of`, by its scientific name, which must be
  * the species' own; quotes what it `says`; and gives the account keywords
@@ -83,6 +84,12 @@ export const HABITATS: Readonly<Record<string, Habitat>> = {
     url: "https://gobotany.nativeplanttrust.org/species/vaccinium/corymbosum/",
     says: "Bogs, fens, forests, shores of rivers or lakes, swamps, woodlands",
     keywords: ["bog", "forest", "swamp"],
+  },
+  lions_mane_jellyfish: {
+    of: "Cyanea capillata",
+    url: "https://en.wikipedia.org/wiki/Lion%27s_mane_jellyfish",
+    says: "Its range is confined to cold, boreal waters of the Arctic, northern Atlantic, and northern Pacific Oceans.",
+    keywords: ["polar", "arctic ocean", "saltwater or marine"],
   },
   moth_orchid: {
     of: "Phalaenopsis amabilis",

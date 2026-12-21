@@ -216,7 +216,7 @@ export const WAYS: Readonly<Record<string, readonly number[]>> = {
   leucosolenia_botryoides: [21],
   lined_seahorse: [9, 24, 32, 41, 45, 46, 51],
   lion: [13, 15, 20, 29, 30, 31, 39, 51, 52, 53],
-  lions_mane_jellyfish: [21],
+  lions_mane_jellyfish: [3, 21, 24, 32, 34, 45],
   little_brown_bat: [
     7, 8, 10, 13, 15, 17, 18, 19, 20, 29, 30, 31, 39, 51, 52, 53,
   ],

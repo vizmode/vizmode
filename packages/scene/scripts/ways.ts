@@ -12,12 +12,13 @@
  * those keywords from the account each spec cites, or the one under its
  * scientific name, and writes the plain words of the ones people ask by
  * (WORDS). Only an account of a species is read so (accounts.ts). A
- * species with no account, as plants have none, has the words a source of
- * its own species gives it (habitats.ts), or none. Of one that lives
- * inside its hosts (src/hosts.ts, `within`), the places are not read: an
- * account's places for it are where its hosts live. They are applied when
- * the index is built, as a species' kinds are (taxa.ts), and are never in
- * the asset. Run it again when species are added.
+ * species with no account, as plants have none, or with one that names
+ * no habitat, has the words a source of its own species gives it
+ * (habitats.ts), or none. Of one that lives inside its hosts
+ * (src/hosts.ts, `within`), the places are not read: an account's places
+ * for it are where its hosts live. They are applied when the index is
+ * built, as a species' kinds are (taxa.ts), and are never in the asset.
+ * Run it again when species are added.
  *
  * The accounts are kept as they came in --data (by default
  * ~/.vizmode/data/adw), and one missing there is fetched, one at a time.

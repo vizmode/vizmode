@@ -6954,3 +6954,11 @@ The last four also hid a miss. The search put the healthy arteries or the health
 - _Species 739, blind 64, and the held-out sets,_ as they were.
 
 Two assertions of the anatomy test held the healthy place first, and hold the condition's drawing now: "what a slipped disk is", which the disk alone led by 0.2 of a point for its name's "disk", and "why a heart attack hurts in the left arm", whose claim is that no figure of the arm answers it, and none does.
+
+## 2026-12-20: Where the lion's mane jellyfish lives (#240)
+
+**Why.** "Animals that live in the arctic" finds the lion's mane jellyfish first, by one of its own names, "arctic red jellyfish". It lives there, but the library didn't say so: its account in the Animal Diversity Web names no habitat, so `ways.ts` gave it "invertebrate" and no place, and the question, which is answered by any animal of the Arctic by those words, counted it as another species.
+
+**What changed.** A species whose account names no habitat may take one from a source of its own species (`habitats.ts`), as one with no account does. Wikipedia's "Lion's mane jellyfish": "Its range is confined to cold, boreal waters of the Arctic, northern Atlantic, and northern Pacific Oceans." It has the words for polar water, the Arctic Ocean and the sea.
+
+**Measured,** every set from cold, with each species drawn again for what it draws: "animals that live in the arctic" goes from found, not first to found first, the same animals in the same order. Species 739 to 740 found first, 31 to 30 found, not first. Every other difference in that run is the answer of a drawing added since. Blind 64, anatomy 318, and the held-out sets, species 34, blind 17 and anatomy 27, are as they were.

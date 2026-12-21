@@ -738,6 +738,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **The drawing of a condition before its place, 2026-12-20** (#240; notebooks/assets.md): what a drawing is said to be of, by its own names or by how its title opens, it draws, so a heart attack finds the clogged artery and a slipped disk the herniated one before the healthy place. Seven condition tags were wrong and are put right: 33 of the condition questions found find a drawing of the condition, from 27, and 86 only its place, from 91. The measure finds 318 of 354.
 
+**Where the lion's mane jellyfish lives, 2026-12-20** (#240; notebooks/assets.md): its account names no habitat, so its places come from a source of its own species: the Arctic and the northern seas. Species 740 found first, from 739.
+
 **Known:** E2E's MCP job on main twice got no macOS runner for 15 minutes and was cancelled (not a test failure); a rerun passed each time. The census test is flaky under load (once "no explainer of yours is named…"). Callouts and Bubble don't see each other's labels (the lint warns).
 
 ## Tree
