@@ -31,7 +31,7 @@ export type UnseenAsker =
 
 export interface UnseenQuestion extends Pick<
   Question,
-  "ask" | "species" | "parts" | "shows"
+  "ask" | "species" | "parts" | "shows" | "together"
 > {
   readonly by: UnseenAsker;
   /** How often it is asked, as its writer judged: 3 the most. */
@@ -352,15 +352,19 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "chromosomes spindle contractileRing",
     "divide",
   ),
-  q(
-    "school",
-    3,
-    "Mitosis vs meiosis, what's the difference?",
-    "Side by side comparison of the two divisions, number of divisions and daughter cells.",
-    "germ_cell",
-    "chromosomes maternal paternal",
-    "divide",
-  ),
+  // Mitosis is drawn in the animal cell, meiosis in the germ cell.
+  {
+    ...q(
+      "school",
+      3,
+      "Mitosis vs meiosis, what's the difference?",
+      "Side by side comparison of the two divisions, number of divisions and daughter cells.",
+      "animal_cell germ_cell",
+      "chromosomes maternal paternal",
+      "divide",
+    ),
+    together: true,
+  },
   q(
     "school",
     3,
@@ -451,15 +455,18 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "",
     "",
   ),
-  q(
-    "school",
-    2,
-    "Prokaryotic vs eukaryotic cells?",
-    "A bacterium and a nucleated cell compared with differences marked.",
-    "e_coli animal_cell",
-    "membrane ribosomes nucleoid|nucleus",
-    "",
-  ),
+  {
+    ...q(
+      "school",
+      2,
+      "Prokaryotic vs eukaryotic cells?",
+      "A bacterium and a nucleated cell compared with differences marked.",
+      "e_coli animal_cell|plant_cell",
+      "membrane ribosomes nucleoid|nucleus",
+      "",
+    ),
+    together: true,
+  },
   q(
     "school",
     3,

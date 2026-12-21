@@ -33,6 +33,12 @@ export interface Question {
    * of two where they are written "gulp|breathe", as with parts.
    */
   readonly shows: readonly string[];
+  /**
+   * It compares things no one drawing shows: each of its species is a
+   * side ("a|b" for either of two), and the answer is a drawing of every
+   * side, all among the first answers, one of them first.
+   */
+  readonly together?: true;
 }
 
 const list = (s: string): string[] => s.split(" ").filter((w) => w !== "");
@@ -183,13 +189,16 @@ export const QUESTIONS: readonly Question[] = [
   q("farmer", "farm", "why sheep have wool", "sheep", "fleece"),
   q("farmer", "farm", "what pigs use their snouts for", "pig", "disc", "sniff"),
   q("farmer", "farm", "parts of a goat", "goat", "beard horns"),
-  q(
-    "farmer",
-    "farm",
-    "difference between a donkey and a horse",
-    "donkey",
-    "ear mane",
-  ),
+  {
+    ...q(
+      "farmer",
+      "farm",
+      "difference between a donkey and a horse",
+      "donkey horse",
+      "ear mane",
+    ),
+    together: true,
+  },
   q("child", "farm", "turkey", "wild_turkey", "tail wattles", "fan"),
   q(
     "farmer",
@@ -313,13 +322,16 @@ export const QUESTIONS: readonly Question[] = [
     "hang",
   ),
   q("school", "mammals", "why wolves howl", "gray_wolf", "head mouth", "howl"),
-  q(
-    "school",
-    "mammals",
-    "difference between a leopard and a jaguar",
-    "leopard jaguar",
-    "markings|body",
-  ),
+  {
+    ...q(
+      "school",
+      "mammals",
+      "difference between a leopard and a jaguar",
+      "leopard jaguar",
+      "markings|body",
+    ),
+    together: true,
+  },
   q(
     "child",
     "mammals",
@@ -370,13 +382,16 @@ export const QUESTIONS: readonly Question[] = [
     "melon call|head",
     "call",
   ),
-  q(
-    "child",
-    "sea mammals",
-    "difference between a seal and a sea lion",
-    "california_sea_lion harbor_seal",
-    "ear|earOpening foreflipper hindflipper",
-  ),
+  {
+    ...q(
+      "child",
+      "sea mammals",
+      "difference between a seal and a sea lion",
+      "california_sea_lion harbor_seal",
+      "ear|earOpening foreflipper hindflipper",
+    ),
+    together: true,
+  },
   q("child", "sea mammals", "why walruses have tusks", "walrus", "tusks"),
   q("child", "sea mammals", "orca", "orca", "dorsalFin eyePatch"),
   q(
@@ -630,13 +645,16 @@ export const QUESTIONS: readonly Question[] = [
     "tongue",
     "shoot",
   ),
-  q(
-    "child",
-    "reptiles",
-    "difference between a crocodile and an alligator",
-    "american_alligator nile_crocodile saltwater_crocodile",
-    "teeth head",
-  ),
+  {
+    ...q(
+      "child",
+      "reptiles",
+      "difference between a crocodile and an alligator",
+      "american_alligator nile_crocodile|saltwater_crocodile",
+      "teeth head",
+    ),
+    together: true,
+  },
   q(
     "child",
     "reptiles",
@@ -669,13 +687,16 @@ export const QUESTIONS: readonly Question[] = [
     "egg nest sand",
     "stage=egg",
   ),
-  q(
-    "school",
-    "reptiles",
-    "difference between a turtle and a tortoise",
-    "galapagos_tortoise red_eared_slider",
-    "carapace foreleg",
-  ),
+  {
+    ...q(
+      "school",
+      "reptiles",
+      "difference between a turtle and a tortoise",
+      "galapagos_tortoise red_eared_slider",
+      "carapace foreleg",
+    ),
+    together: true,
+  },
   q(
     "biology",
     "reptiles",
@@ -750,13 +771,16 @@ export const QUESTIONS: readonly Question[] = [
     "vocalSac",
     "call mood=calling",
   ),
-  q(
-    "school",
-    "amphibians",
-    "difference between a frog and a toad",
-    "common_toad american_bullfrog",
-    "warts|parotoid",
-  ),
+  {
+    ...q(
+      "school",
+      "amphibians",
+      "difference between a frog and a toad",
+      "common_toad american_bullfrog|red_eyed_tree_frog|african_clawed_frog|strawberry_poison_frog",
+      "warts|parotoid",
+    ),
+    together: true,
+  },
   q(
     "child",
     "amphibians",
@@ -1132,13 +1156,16 @@ export const QUESTIONS: readonly Question[] = [
     "egg larvaBody pupa",
     "stage",
   ),
-  q(
-    "child",
-    "insects",
-    "difference between a moth and a butterfly",
-    "luna_moth monarch_butterfly silk_moth",
-    "antenna forewing",
-  ),
+  {
+    ...q(
+      "child",
+      "insects",
+      "difference between a moth and a butterfly",
+      "luna_moth|silk_moth monarch_butterfly",
+      "antenna forewing",
+    ),
+    together: true,
+  },
   q(
     "child",
     "insects",
@@ -2120,12 +2147,16 @@ export const QUESTIONS: readonly Question[] = [
     "envelope copies",
     "infect",
   ),
-  q(
-    "school",
-    "viruses",
-    "difference between a virus and a bacterium",
-    "bacteriophage_t4 influenza_a_virus sars_cov_2 adenovirus hiv_1 e_coli antibiotic",
-  ),
+  // The antibiotic draws a virus beside a bacterium: it is either side.
+  {
+    ...q(
+      "school",
+      "viruses",
+      "difference between a virus and a bacterium",
+      "bacteriophage_t4|bacteriophage_lambda|influenza_a_virus|sars_cov_2|adenovirus|hiv_1|antibiotic e_coli|antibiotic",
+    ),
+    together: true,
+  },
   q("owner", "viruses", "rabies virus in dogs", "rabies_virus", "envelope"),
   // What a germ infects, asked by the host and what it suffers, with two
   // that ask for the host itself.
@@ -3148,14 +3179,18 @@ export const QUESTIONS: readonly Question[] = [
     "chromosomes spindle",
     "divide",
   ),
-  q(
-    "school",
-    "cells",
-    "difference between mitosis and meiosis",
-    "germ_cell",
-    "chromosomes",
-    "divide",
-  ),
+  // Mitosis is drawn in the animal cell, meiosis in the germ cell.
+  {
+    ...q(
+      "school",
+      "cells",
+      "difference between mitosis and meiosis",
+      "animal_cell germ_cell",
+      "chromosomes",
+      "divide",
+    ),
+    together: true,
+  },
   q("biology", "cells", "crossing over", "germ_cell", "chromosomes", "divide"),
   q(
     "child",
@@ -3970,14 +4005,18 @@ export const QUESTIONS: readonly Question[] = [
     "zDiscs damage",
     "train",
   ),
-  q(
-    "biology",
-    "cells",
-    "muscle hypertrophy versus hyperplasia",
-    "muscle_repair",
-    "myofibrils",
-    "train",
-  ),
+  // The muscle grows by its fibers' size; nothing draws new fibers made.
+  {
+    ...q(
+      "biology",
+      "cells",
+      "muscle hypertrophy versus hyperplasia",
+      "muscle_repair muscle_hyperplasia",
+      "myofibrils",
+      "train",
+    ),
+    together: true,
+  },
   // ----- Blood types, and giving blood, written before any was drawn
   q(
     "school",
@@ -4327,13 +4366,16 @@ export const QUESTIONS: readonly Question[] = [
     "saguaro",
     "spines",
   ),
-  q(
-    "biology",
-    "plants",
-    "monocot and dicot leaves",
-    "maize garden_pea",
-    "leaves|leaf",
-  ),
+  {
+    ...q(
+      "biology",
+      "plants",
+      "monocot and dicot leaves",
+      "*monocots *eudicots",
+      "leaves|leaf",
+    ),
+    together: true,
+  },
   q("child", "plants", "how do bananas grow", "banana", "fruit", "grow"),
   q(
     "biology",
@@ -4350,20 +4392,18 @@ export const QUESTIONS: readonly Question[] = [
     "*viruses",
     "capsid|envelope",
   ),
-  q(
-    "child",
-    "extinct",
-    "what killed the dinosaurs",
-    "tyrannosaurus_rex triceratops",
-    "head",
-  ),
-  q(
-    "school",
-    "extinct",
-    "mammoth and elephant difference",
-    "woolly_mammoth",
-    "tusks ear",
-  ),
+  // No drawing shows what ended them.
+  q("child", "extinct", "what killed the dinosaurs", "dinosaur_extinction"),
+  {
+    ...q(
+      "school",
+      "extinct",
+      "mammoth and elephant difference",
+      "woolly_mammoth african_bush_elephant",
+      "tusks ear",
+    ),
+    together: true,
+  },
   q("school", "ecology", "animals that migrate", "*migrate"),
   q("child", "ecology", "animals that come out at night", "*nocturnal"),
   // ----- Fungi, written before any was drawn
@@ -5053,14 +5093,17 @@ export const QUESTIONS: readonly Question[] = [
     "electricOrgan",
     "shock|section",
   ),
-  q(
-    "school",
-    "fish",
-    "difference between a manta ray and a stingray",
-    "giant_oceanic_manta_ray reef_manta_ray southern_stingray",
-    "pectoralFin tail",
-    "swim",
-  ),
+  {
+    ...q(
+      "school",
+      "fish",
+      "difference between a manta ray and a stingray",
+      "giant_oceanic_manta_ray|reef_manta_ray southern_stingray",
+      "pectoralFin tail",
+      "swim",
+    ),
+    together: true,
+  },
   q(
     "school",
     "reptiles",
@@ -5208,14 +5251,19 @@ export const QUESTIONS: readonly Question[] = [
     "cap fibrin dyingMuscle",
     "clog",
   ),
-  q(
-    "school",
-    "arteries",
-    "what is the difference between a heart attack and cardiac arrest",
-    "atherosclerosis",
-    "heart dyingMuscle",
-    "clog",
-  ),
+  // The clogged artery draws a heart attack; nothing draws the heart
+  // stopping.
+  {
+    ...q(
+      "school",
+      "arteries",
+      "what is the difference between a heart attack and cardiac arrest",
+      "atherosclerosis cardiac_arrest",
+      "heart dyingMuscle",
+      "clog",
+    ),
+    together: true,
+  },
   q(
     "school",
     "arteries",

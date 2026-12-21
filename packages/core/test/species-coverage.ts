@@ -46,7 +46,10 @@ export const ANSWERS = [
 export type Answer = (typeof ANSWERS)[number];
 
 /** A question, whoever asks it, with what would answer it. */
-export type Asked = Pick<Question, "ask" | "species" | "parts" | "shows">;
+export type Asked = Pick<
+  Question,
+  "ask" | "species" | "parts" | "shows" | "together"
+>;
 
 export interface Measured<Q extends Asked = Question> {
   readonly question: Q;
@@ -196,9 +199,13 @@ export async function measure<Q extends Asked>(
     const found = (
       await catalog.search(question.ask, { limit: ASSETS_LIMIT })
     ).map((c) => c.name);
-    const drawn = question.species.flatMap((n) =>
-      n.startsWith("*") ? ofKind(all, n.slice(1)) : all.has(n) ? [n] : [],
-    );
+    const of = (side: string): string[] =>
+      side
+        .split("|")
+        .flatMap((n) =>
+          n.startsWith("*") ? ofKind(all, n.slice(1)) : all.has(n) ? [n] : [],
+        );
+    const drawn = question.species.flatMap(of);
     const lacks = new Map(
       drawn.map((n) => [
         n,
@@ -207,15 +214,17 @@ export async function measure<Q extends Asked>(
     );
     const whole = drawn.filter((n) => lacks.get(n)!.length === 0);
     const answer: Answer =
-      drawn.length === 0
-        ? "not drawn"
-        : whole.length === 0
-          ? "drawn without the part or the motion"
-          : whole.includes(found[0] ?? "")
-            ? "found first"
-            : whole.some((n) => found.includes(n))
-              ? "found, not first"
-              : "drawn, not found";
+      question.together === true
+        ? together(question, of, lacks, found)
+        : drawn.length === 0
+          ? "not drawn"
+          : whole.length === 0
+            ? "drawn without the part or the motion"
+            : whole.includes(found[0] ?? "")
+              ? "found first"
+              : whole.some((n) => found.includes(n))
+                ? "found, not first"
+                : "drawn, not found";
     const nearest = [...lacks.values()].sort((a, b) => a.length - b.length)[0];
     out.push({
       question,
@@ -225,6 +234,34 @@ export async function measure<Q extends Asked>(
     });
   }
   return out;
+}
+
+/**
+ * How a comparison is answered: by a drawing of each side, which between
+ * them have every part and prop it asks, all among the first answers and
+ * one of them first.
+ */
+function together(
+  question: Asked,
+  of: (side: string) => string[],
+  lacks: ReadonlyMap<string, readonly string[]>,
+  found: readonly string[],
+): Answer {
+  const sides = question.species.map(of);
+  const drawn = sides.flat();
+  if (sides.some((side) => side.length === 0)) {
+    return "not drawn";
+  }
+  const asked = new Set([...lacks.values()].flat());
+  if ([...asked].some((w) => drawn.every((n) => lacks.get(n)!.includes(w)))) {
+    return "drawn without the part or the motion";
+  }
+  return drawn.includes(found[0] ?? "") &&
+    sides.every((side) => side.some((n) => found.includes(n)))
+    ? "found first"
+    : drawn.some((n) => found.includes(n))
+      ? "found, not first"
+      : "drawn, not found";
 }
 
 /** Something to draw, and the questions that want it. */

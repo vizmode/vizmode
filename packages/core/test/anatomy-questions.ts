@@ -23,6 +23,11 @@ export interface Question {
   readonly parts: readonly string[];
   /** Its figures show it only together, so the answer is all of them. */
   readonly together?: true;
+  /**
+   * Of a condition: "drawn" where its figures draw the condition itself,
+   * "place" where they only show where it happens, a drawing wanted.
+   */
+  readonly condition?: "drawn" | "place";
 }
 
 export const q = (
@@ -76,20 +81,26 @@ export const QUESTIONS: readonly Question[] = [
     "heart_valves",
     "mitral_valve tricuspid_valve aortic_valve pulmonary_valve",
   ),
-  q(
-    "patient",
-    "heart",
-    "what a blocked coronary artery is",
-    "coronary_arteries coronary_arteries_back",
-    "left_anterior_descending_artery|circumflex_artery right_coronary_artery",
-  ),
-  q(
-    "patient",
-    "heart",
-    "what happens in a heart attack",
-    "coronary_arteries coronary_arteries_back",
-    "left_anterior_descending_artery|circumflex_artery ventricles",
-  ),
+  {
+    ...q(
+      "patient",
+      "heart",
+      "what a blocked coronary artery is",
+      "coronary_arteries coronary_arteries_back",
+      "left_anterior_descending_artery|circumflex_artery right_coronary_artery",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "heart",
+      "what happens in a heart attack",
+      "coronary_arteries coronary_arteries_back",
+      "left_anterior_descending_artery|circumflex_artery ventricles",
+    ),
+    condition: "place",
+  },
   q(
     "medical",
     "heart",
@@ -97,27 +108,36 @@ export const QUESTIONS: readonly Question[] = [
     "coronary_arteries",
     "left_anterior_descending_artery",
   ),
-  q(
-    "patient",
-    "heart",
-    "what mitral valve prolapse is",
-    "heart_inside heart_chambers heart_valves",
-    "mitral_valve",
-  ),
-  q(
-    "patient",
-    "heart",
-    "what aortic stenosis is",
-    "heart_valves",
-    "aortic_valve",
-  ),
-  q(
-    "patient",
-    "heart",
-    "what atrial fibrillation is",
-    "heart_inside heart_chambers heart_conduction",
-    "left_atrium right_atrium sinoatrial_node",
-  ),
+  {
+    ...q(
+      "patient",
+      "heart",
+      "what mitral valve prolapse is",
+      "heart_inside heart_chambers heart_valves",
+      "mitral_valve",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "heart",
+      "what aortic stenosis is",
+      "heart_valves",
+      "aortic_valve",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "heart",
+      "what atrial fibrillation is",
+      "heart_inside heart_chambers heart_conduction",
+      "left_atrium right_atrium sinoatrial_node",
+    ),
+    condition: "place",
+  },
   q(
     "medical",
     "heart",
@@ -125,13 +145,16 @@ export const QUESTIONS: readonly Question[] = [
     "heart_conduction heart_inside",
     "sinoatrial_node atrioventricular_node",
   ),
-  q(
-    "patient",
-    "heart",
-    "what a hole in the heart is",
-    "heart_inside heart_chambers",
-    "interventricular_septum",
-  ),
+  {
+    ...q(
+      "patient",
+      "heart",
+      "what a hole in the heart is",
+      "heart_inside heart_chambers",
+      "interventricular_septum",
+    ),
+    condition: "place",
+  },
   q(
     "student",
     "chest",
@@ -139,13 +162,17 @@ export const QUESTIONS: readonly Question[] = [
     "great_vessels heart",
     "aorta|ascending_aorta pulmonary_artery|pulmonary_trunk superior_vena_cava",
   ),
-  q(
-    "patient",
-    "abdomen",
-    "what an aortic aneurysm is",
-    "abdominal_arteries arteries kidney_vessels",
-    "abdominal_aorta",
-  ),
+  {
+    ...q(
+      "patient",
+      "abdomen",
+      "what an aortic aneurysm is",
+      // One may swell in the chest as well as the belly.
+      "abdominal_arteries arteries kidney_vessels great_vessels heart_back",
+      "abdominal_aorta|descending_thoracic_aorta|aortic_arch",
+    ),
+    condition: "place",
+  },
   q(
     "student",
     "whole body",
@@ -157,30 +184,40 @@ export const QUESTIONS: readonly Question[] = [
     "student",
     "whole body",
     "the difference between arteries and veins",
-    "arteries_veins arteries veins arm_arteries arm_veins",
+    // A comparison: only the figure of both draws each side.
+    "arteries_veins",
     "",
   ),
-  q(
-    "patient",
-    "leg",
-    "what a blood clot in the leg is",
-    "leg_veins",
-    "popliteal_vein femoral_vein",
-  ),
-  q(
-    "patient",
-    "leg",
-    "what deep vein thrombosis is",
-    "leg_veins",
-    "popliteal_vein femoral_vein",
-  ),
-  q(
-    "patient",
-    "leg",
-    "what varicose veins are",
-    "leg_veins",
-    "great_saphenous_vein",
-  ),
+  {
+    ...q(
+      "patient",
+      "leg",
+      "what a blood clot in the leg is",
+      "leg_veins",
+      "popliteal_vein femoral_vein",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "leg",
+      "what deep vein thrombosis is",
+      "leg_veins",
+      "popliteal_vein femoral_vein",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "leg",
+      "what varicose veins are",
+      "leg_veins",
+      "great_saphenous_vein",
+    ),
+    condition: "place",
+  },
   q(
     "medical",
     "arm",
@@ -209,13 +246,16 @@ export const QUESTIONS: readonly Question[] = [
     "leg_arteries",
     "dorsalis_pedis_artery posterior_tibial_artery",
   ),
-  q(
-    "patient",
-    "neck",
-    "what a narrowed carotid artery is",
-    "neck_arteries great_vessels",
-    "right_internal_carotid_artery|internal_carotid_artery",
-  ),
+  {
+    ...q(
+      "patient",
+      "neck",
+      "what a narrowed carotid artery is",
+      "neck_arteries great_vessels",
+      "right_internal_carotid_artery|internal_carotid_artery",
+    ),
+    condition: "place",
+  },
   q(
     "medical",
     "neck",
@@ -252,20 +292,26 @@ export const QUESTIONS: readonly Question[] = [
     "pulmonary_alveolus",
     "capillaries alveolar_wall",
   ),
-  q(
-    "patient",
-    "chest",
-    "what asthma does to the airways",
-    "airway_wall bronchial_tree airways lungs_inside segmental_bronchi",
-    "smoothMuscle|airways|left_main_bronchus|segmental_bronchi",
-  ),
-  q(
-    "patient",
-    "chest",
-    "what happens in the airways during an asthma attack",
-    "airway_wall",
-    "smoothMuscle mucus",
-  ),
+  {
+    ...q(
+      "patient",
+      "chest",
+      "what asthma does to the airways",
+      "airway_wall bronchial_tree airways lungs_inside segmental_bronchi",
+      "smoothMuscle|airways|left_main_bronchus|segmental_bronchi",
+    ),
+    condition: "drawn",
+  },
+  {
+    ...q(
+      "patient",
+      "chest",
+      "what happens in the airways during an asthma attack",
+      "airway_wall",
+      "smoothMuscle mucus",
+    ),
+    condition: "drawn",
+  },
   q(
     "patient",
     "chest",
@@ -280,34 +326,46 @@ export const QUESTIONS: readonly Question[] = [
     "airway_wall",
     "smoothMuscle",
   ),
-  q(
-    "patient",
-    "chest",
-    "what emphysema does to the air sacs",
-    "airway_wall",
-    "emphysema",
-  ),
-  q(
-    "patient",
-    "chest",
-    "why an inhaler can't cure COPD",
-    "airway_wall",
-    "emphysema",
-  ),
-  q(
-    "patient",
-    "chest",
-    "what COPD does to the airways",
-    "airway_wall",
-    "mucusGlands",
-  ),
-  q(
-    "patient",
-    "chest",
-    "what chronic bronchitis is",
-    "airway_wall",
-    "mucusGlands mucus",
-  ),
+  {
+    ...q(
+      "patient",
+      "chest",
+      "what emphysema does to the air sacs",
+      "airway_wall",
+      "emphysema",
+    ),
+    condition: "drawn",
+  },
+  {
+    ...q(
+      "patient",
+      "chest",
+      "why an inhaler can't cure COPD",
+      "airway_wall",
+      "emphysema",
+    ),
+    condition: "drawn",
+  },
+  {
+    ...q(
+      "patient",
+      "chest",
+      "what COPD does to the airways",
+      "airway_wall",
+      "mucusGlands",
+    ),
+    condition: "drawn",
+  },
+  {
+    ...q(
+      "patient",
+      "chest",
+      "what chronic bronchitis is",
+      "airway_wall",
+      "mucusGlands mucus",
+    ),
+    condition: "drawn",
+  },
   q(
     "student",
     "chest",
@@ -330,34 +388,46 @@ export const QUESTIONS: readonly Question[] = [
     "airway_wall",
     "cilia",
   ),
-  q(
-    "patient",
-    "chest",
-    "what pneumonia is",
-    "lungs lungs_inside pulmonary_alveolus",
-    "right_lower_lobe|alveolar_wall",
-  ),
-  q(
-    "patient",
-    "chest",
-    "what emphysema does to the lungs",
-    "airway_wall pulmonary_alveolus",
-    "alveolar_wall|emphysema",
-  ),
-  q(
-    "patient",
-    "chest",
-    "what a pulmonary embolism is",
-    "pulmonary_vessels",
-    "pulmonary_trunk right_pulmonary_artery",
-  ),
-  q(
-    "patient",
-    "chest",
-    "what a collapsed lung is",
-    "lungs lungs_inside",
-    "right_upper_lobe pleura",
-  ),
+  {
+    ...q(
+      "patient",
+      "chest",
+      "what pneumonia is",
+      "lungs lungs_inside pulmonary_alveolus",
+      "right_lower_lobe|alveolar_wall",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "chest",
+      "what emphysema does to the lungs",
+      "airway_wall pulmonary_alveolus",
+      "alveolar_wall|emphysema",
+    ),
+    condition: "drawn",
+  },
+  {
+    ...q(
+      "patient",
+      "chest",
+      "what a pulmonary embolism is",
+      "pulmonary_vessels",
+      "pulmonary_trunk right_pulmonary_artery",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "chest",
+      "what a collapsed lung is",
+      "lungs lungs_inside",
+      "right_upper_lobe pleura",
+    ),
+    condition: "place",
+  },
   q(
     "medical",
     "chest",
@@ -394,13 +464,16 @@ export const QUESTIONS: readonly Question[] = [
     "vocal_folds",
     "vocal_folds arytenoid_cartilages",
   ),
-  q(
-    "patient",
-    "throat",
-    "what sleep apnea is",
-    "throat_inside",
-    "tongue soft_palate pharynx",
-  ),
+  {
+    ...q(
+      "patient",
+      "throat",
+      "what sleep apnea is",
+      "throat_inside",
+      "tongue soft_palate pharynx",
+    ),
+    condition: "place",
+  },
   q(
     "patient",
     "throat",
@@ -415,7 +488,16 @@ export const QUESTIONS: readonly Question[] = [
     "thyroid_gland larynx",
     "thyroid_gland",
   ),
-  q("patient", "neck", "what a goiter is", "thyroid_gland", "thyroid_gland"),
+  {
+    ...q(
+      "patient",
+      "neck",
+      "what a goiter is",
+      "thyroid_gland",
+      "thyroid_gland",
+    ),
+    condition: "place",
+  },
   q(
     "student",
     "neck",
@@ -423,13 +505,16 @@ export const QUESTIONS: readonly Question[] = [
     "thyroid_gland",
     "thyroid_gland",
   ),
-  q(
-    "patient",
-    "neck",
-    "what a thyroid nodule is",
-    "thyroid_gland",
-    "thyroid_gland",
-  ),
+  {
+    ...q(
+      "patient",
+      "neck",
+      "what a thyroid nodule is",
+      "thyroid_gland",
+      "thyroid_gland",
+    ),
+    condition: "place",
+  },
   q(
     "student",
     "neck",
@@ -458,27 +543,36 @@ export const QUESTIONS: readonly Question[] = [
     "tooth_inside",
     "enamel dentin pulp gum",
   ),
-  q(
-    "patient",
-    "mouth",
-    "how a cavity forms",
-    "tooth_inside",
-    "decay enamel dentin",
-  ),
-  q(
-    "patient",
-    "mouth",
-    "why a toothache hurts",
-    "tooth_inside",
-    "pulp decay nerve",
-  ),
-  q(
-    "patient",
-    "mouth",
-    "what a tooth abscess is",
-    "tooth_inside",
-    "abscess pulp",
-  ),
+  {
+    ...q(
+      "patient",
+      "mouth",
+      "how a cavity forms",
+      "tooth_inside",
+      "decay enamel dentin",
+    ),
+    condition: "drawn",
+  },
+  {
+    ...q(
+      "patient",
+      "mouth",
+      "why a toothache hurts",
+      "tooth_inside",
+      "pulp decay nerve",
+    ),
+    condition: "drawn",
+  },
+  {
+    ...q(
+      "patient",
+      "mouth",
+      "what a tooth abscess is",
+      "tooth_inside",
+      "abscess pulp",
+    ),
+    condition: "drawn",
+  },
   q("patient", "mouth", "what a dental crown is", "tooth_inside", "crown"),
   q(
     "patient",
@@ -494,14 +588,26 @@ export const QUESTIONS: readonly Question[] = [
     "teeth teeth_lower",
     "molars|lower_molars",
   ),
-  q("patient", "jaw", "what TMJ is", "jaw", "mandible temporal_bone joint"),
-  q(
-    "patient",
-    "nose",
-    "what a deviated septum is",
-    "nose nose_inside",
-    "septal_cartilage",
-  ),
+  {
+    ...q(
+      "patient",
+      "jaw",
+      "what TMJ is",
+      "jaw",
+      "mandible temporal_bone joint",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "nose",
+      "what a deviated septum is",
+      "nose nose_inside",
+      "septal_cartilage",
+    ),
+    condition: "place",
+  },
   q(
     "patient",
     "nose",
@@ -509,13 +615,16 @@ export const QUESTIONS: readonly Question[] = [
     "sinuses",
     "maxillary_sinus frontal_sinus",
   ),
-  q(
-    "patient",
-    "nose",
-    "why noses bleed",
-    "nose nose_inside",
-    "septal_cartilage",
-  ),
+  {
+    ...q(
+      "patient",
+      "nose",
+      "why noses bleed",
+      "nose nose_inside",
+      "septal_cartilage",
+    ),
+    condition: "place",
+  },
   q(
     "student",
     "ear",
@@ -523,13 +632,16 @@ export const QUESTIONS: readonly Question[] = [
     "ear_inside",
     "eardrum cochlea malleus incus stapes",
   ),
-  q(
-    "patient",
-    "ear",
-    "what an ear infection is",
-    "ear_inside",
-    "eardrum eustachianTube",
-  ),
+  {
+    ...q(
+      "patient",
+      "ear",
+      "what an ear infection is",
+      "ear_inside",
+      "eardrum eustachianTube",
+    ),
+    condition: "place",
+  },
   q(
     "student",
     "ear",
@@ -600,27 +712,36 @@ export const QUESTIONS: readonly Question[] = [
     "ear_balance",
     "jelly canal",
   ),
-  q(
-    "patient",
-    "ear",
-    "why turning over in bed makes the room spin",
-    "ear_crystals",
-    "canal jelly crystals",
-  ),
-  q(
-    "patient",
-    "ear",
-    "why the room spins when I lie down",
-    "ear_crystals",
-    "canal jelly crystals",
-  ),
-  q(
-    "patient",
-    "ear",
-    "what the loose crystals in my ear are",
-    "ear_crystals",
-    "crystals",
-  ),
+  {
+    ...q(
+      "patient",
+      "ear",
+      "why turning over in bed makes the room spin",
+      "ear_crystals",
+      "canal jelly crystals",
+    ),
+    condition: "drawn",
+  },
+  {
+    ...q(
+      "patient",
+      "ear",
+      "why the room spins when I lie down",
+      "ear_crystals",
+      "canal jelly crystals",
+    ),
+    condition: "drawn",
+  },
+  {
+    ...q(
+      "patient",
+      "ear",
+      "what the loose crystals in my ear are",
+      "ear_crystals",
+      "crystals",
+    ),
+    condition: "drawn",
+  },
   // ----- Eye
   q(
     "student",
@@ -629,42 +750,61 @@ export const QUESTIONS: readonly Question[] = [
     "eye_inside",
     "cornea lens retina optic_nerve iris",
   ),
-  q(
-    "patient",
-    "eye",
-    "what a cataract is",
-    "eye_inside eye_front_inside",
-    "lens",
-  ),
-  q(
-    "patient",
-    "eye",
-    "what glaucoma is",
-    "eye_angle eye_front_inside eye_inside",
-    "trabecular_meshwork|optic_nerve",
-  ),
-  q("patient", "eye", "what macular degeneration is", "retina", "macula"),
-  q(
-    "patient",
-    "eye",
-    "what a detached retina is",
-    "eye_inside",
-    "retina vitreous",
-  ),
-  q(
-    "patient",
-    "eye",
-    "why people are nearsighted",
-    "eye_inside",
-    "cornea lens retina",
-  ),
-  q(
-    "patient",
-    "eye",
-    "what pink eye is",
-    "eye_front_inside eye_angle",
-    "conjunctiva",
-  ),
+  {
+    ...q(
+      "patient",
+      "eye",
+      "what a cataract is",
+      "eye_inside eye_front_inside",
+      "lens",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "eye",
+      "what glaucoma is",
+      "eye_angle eye_front_inside eye_inside",
+      "trabecular_meshwork|optic_nerve",
+    ),
+    condition: "place",
+  },
+  {
+    ...q("patient", "eye", "what macular degeneration is", "retina", "macula"),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "eye",
+      "what a detached retina is",
+      // The retina's figure draws it on the choroid it comes away from.
+      "eye_inside retina",
+      "retina vitreous|choroid",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "eye",
+      "why people are nearsighted",
+      "eye_inside",
+      "cornea lens retina",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "eye",
+      "what pink eye is",
+      "eye_front_inside eye_angle",
+      "conjunctiva",
+    ),
+    condition: "place",
+  },
   q(
     "medical",
     "eye",
@@ -729,43 +869,58 @@ export const QUESTIONS: readonly Question[] = [
     "brain_deep brain_deep_top",
     "hippocampus|left_hippocampus",
   ),
-  q(
-    "patient",
-    "brain",
-    "what a stroke is",
-    // The clogged artery draws a stroke too: the clot that stops the
-    // blood, and the brain dying past it.
-    "brain_arteries atherosclerosis",
-    "left_middle_cerebral_artery|dyingBrain",
-  ),
-  q(
-    "patient",
-    "brain",
-    "what a brain aneurysm is",
-    "brain_arteries",
-    "circle_of_willis",
-  ),
-  q(
-    "patient",
-    "brain",
-    "what Alzheimer's disease does to the brain",
-    "brain_deep brain_deep_top brain_lobes",
-    "hippocampus|left_hippocampus",
-  ),
-  q(
-    "patient",
-    "brain",
-    "what Parkinson's disease is",
-    "brain_deep brain_deep_top basal_ganglia",
-    "substantia_nigra",
-  ),
-  q(
-    "patient",
-    "brain",
-    "what hydrocephalus is",
-    "ventricles ventricles_front ventricles_top",
-    "third_ventricle fourth_ventricle",
-  ),
+  {
+    ...q(
+      "patient",
+      "brain",
+      "what a stroke is",
+      // The clogged artery draws a stroke too: the clot that stops the
+      // blood, and the brain dying past it.
+      "brain_arteries atherosclerosis",
+      "left_middle_cerebral_artery|dyingBrain",
+    ),
+    condition: "drawn",
+  },
+  {
+    ...q(
+      "patient",
+      "brain",
+      "what a brain aneurysm is",
+      "brain_arteries",
+      "circle_of_willis",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "brain",
+      "what Alzheimer's disease does to the brain",
+      "brain_deep brain_deep_top brain_lobes",
+      "hippocampus|left_hippocampus",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "brain",
+      "what Parkinson's disease is",
+      "brain_deep brain_deep_top basal_ganglia",
+      "substantia_nigra",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "brain",
+      "what hydrocephalus is",
+      "ventricles ventricles_front ventricles_top",
+      "third_ventricle fourth_ventricle",
+    ),
+    condition: "place",
+  },
   q(
     "medical",
     "brain",
@@ -787,13 +942,16 @@ export const QUESTIONS: readonly Question[] = [
     "brain_inside brain_base",
     "pituitary_gland",
   ),
-  q(
-    "patient",
-    "brain",
-    "what a concussion is",
-    "brain_lobes brain_top brain_inside brain_in_skull",
-    "frontal_lobe|right_frontal_lobe",
-  ),
+  {
+    ...q(
+      "patient",
+      "brain",
+      "what a concussion is",
+      "brain_lobes brain_top brain_inside brain_in_skull",
+      "frontal_lobe|right_frontal_lobe",
+    ),
+    condition: "place",
+  },
   q(
     "medical",
     "brain",
@@ -822,13 +980,16 @@ export const QUESTIONS: readonly Question[] = [
     "spinal_cord spinal_cord_side",
     "c5_segment c8_segment",
   ),
-  q(
-    "patient",
-    "back",
-    "what a spinal cord injury is",
-    "spinal_cord spinal_cord_side",
-    "c5_segment t12_segment",
-  ),
+  {
+    ...q(
+      "patient",
+      "back",
+      "what a spinal cord injury is",
+      "spinal_cord spinal_cord_side",
+      "c5_segment t12_segment",
+    ),
+    condition: "place",
+  },
   q(
     "student",
     "whole body",
@@ -851,34 +1012,46 @@ export const QUESTIONS: readonly Question[] = [
     "median_nerve ulnar_nerve radial_nerve",
   ),
   // ----- Spine
-  q(
-    "patient",
-    "back",
-    "how a herniated disk pinches a nerve",
-    "herniated_disk disk_nerves lumbar_nerve_roots disk_inside lumbar_vertebra",
-    "disk_l4_l5|disk nucleus_pulposus nerve_root|right_l5_root",
-  ),
-  q(
-    "patient",
-    "back",
-    "what a slipped disk is",
-    "disk_inside lumbar_vertebra lumbar_spine_side",
-    "nucleus_pulposus",
-  ),
-  q(
-    "patient",
-    "back",
-    "what sciatica is",
-    "sciatic_nerve sciatic_roots leg_nerves_back hip_muscles_deep",
-    "sciatic_nerve",
-  ),
-  q(
-    "patient",
-    "back",
-    "what spinal stenosis is",
-    "lumbar_vertebra cervical_vertebra disk_nerves",
-    "spinal_canal",
-  ),
+  {
+    ...q(
+      "patient",
+      "back",
+      "how a herniated disk pinches a nerve",
+      "herniated_disk disk_nerves lumbar_nerve_roots disk_inside lumbar_vertebra",
+      "disk_l4_l5|disk nucleus_pulposus nerve_root|right_l5_root",
+    ),
+    condition: "drawn",
+  },
+  {
+    ...q(
+      "patient",
+      "back",
+      "what a slipped disk is",
+      "disk_inside lumbar_vertebra lumbar_spine_side",
+      "nucleus_pulposus",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "back",
+      "what sciatica is",
+      "sciatic_nerve sciatic_roots leg_nerves_back hip_muscles_deep",
+      "sciatic_nerve",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "back",
+      "what spinal stenosis is",
+      "lumbar_vertebra cervical_vertebra disk_nerves",
+      "spinal_canal",
+    ),
+    condition: "place",
+  },
   q(
     "student",
     "chest",
@@ -886,13 +1059,16 @@ export const QUESTIONS: readonly Question[] = [
     "intercostal_nerves nervous_system",
     "intercostal_nerves",
   ),
-  q(
-    "patient",
-    "chest",
-    "what intercostal neuralgia is",
-    "intercostal_nerves",
-    "intercostal_nerves ribs",
-  ),
+  {
+    ...q(
+      "patient",
+      "chest",
+      "what intercostal neuralgia is",
+      "intercostal_nerves",
+      "intercostal_nerves ribs",
+    ),
+    condition: "place",
+  },
   q(
     "patient",
     "chest",
@@ -914,7 +1090,10 @@ export const QUESTIONS: readonly Question[] = [
     "intercostal_nerves",
     "intercostal_nerves ribs",
   ),
-  q("patient", "back", "what scoliosis is", "spine spine_back", "l1 t7"),
+  {
+    ...q("patient", "back", "what scoliosis is", "spine spine_back", "l1 t7"),
+    condition: "place",
+  },
   q(
     "student",
     "back",
@@ -929,28 +1108,37 @@ export const QUESTIONS: readonly Question[] = [
     "lumbar_spine lumbar_spine_side lumbar_vertebra_side",
     "l4 l5 disk_l4_l5",
   ),
-  q(
-    "patient",
-    "neck",
-    "what whiplash is",
-    "cervical_spine_side cervical_spine",
-    "c5 c6",
-  ),
-  q(
-    "patient",
-    "back",
-    "which muscles hurt in lower back pain",
-    "back_muscles",
-    "iliocostalis_lumborum",
-  ),
+  {
+    ...q(
+      "patient",
+      "neck",
+      "what whiplash is",
+      "cervical_spine_side cervical_spine",
+      "c5 c6",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "back",
+      "which muscles hurt in lower back pain",
+      "back_muscles",
+      "iliocostalis_lumborum",
+    ),
+    condition: "place",
+  },
   // ----- Shoulder, arm, hand
-  q(
-    "patient",
-    "shoulder",
-    "what a rotator cuff tear is",
-    "rotator_cuff rotator_cuff_back",
-    "supraspinatus infraspinatus|subscapularis humerus",
-  ),
+  {
+    ...q(
+      "patient",
+      "shoulder",
+      "what a rotator cuff tear is",
+      "rotator_cuff rotator_cuff_back",
+      "supraspinatus infraspinatus|subscapularis humerus",
+    ),
+    condition: "place",
+  },
   q(
     "medical",
     "shoulder",
@@ -958,27 +1146,36 @@ export const QUESTIONS: readonly Question[] = [
     "rotator_cuff rotator_cuff_back",
     "supraspinatus infraspinatus|subscapularis",
   ),
-  q(
-    "patient",
-    "shoulder",
-    "what a dislocated shoulder is",
-    "shoulder shoulder_back shoulder_side",
-    "humerus scapula",
-  ),
-  q(
-    "patient",
-    "shoulder",
-    "what a frozen shoulder is",
-    "shoulder shoulder_capsule",
-    "joint_capsule scapula humerus",
-  ),
-  q(
-    "patient",
-    "shoulder",
-    "what a broken collarbone is",
-    "shoulder skeleton",
-    "clavicle|left_clavicle",
-  ),
+  {
+    ...q(
+      "patient",
+      "shoulder",
+      "what a dislocated shoulder is",
+      "shoulder shoulder_back shoulder_side",
+      "humerus scapula",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "shoulder",
+      "what a frozen shoulder is",
+      "shoulder shoulder_capsule",
+      "joint_capsule scapula humerus",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "shoulder",
+      "what a broken collarbone is",
+      "shoulder skeleton",
+      "clavicle|left_clavicle",
+    ),
+    condition: "place",
+  },
   q(
     "student",
     "arm",
@@ -986,20 +1183,26 @@ export const QUESTIONS: readonly Question[] = [
     "elbow_muscles arm_muscles arm_muscles_back",
     "biceps_brachii triceps_brachii",
   ),
-  q(
-    "patient",
-    "elbow",
-    "what tennis elbow is",
-    "forearm_muscles_back tennis_elbow",
-    "extensor_carpi_radialis_brevis humerus",
-  ),
-  q(
-    "patient",
-    "elbow",
-    "what golfer's elbow is",
-    "forearm_muscles",
-    "flexor_carpi_radialis pronator_teres humerus",
-  ),
+  {
+    ...q(
+      "patient",
+      "elbow",
+      "what tennis elbow is",
+      "forearm_muscles_back tennis_elbow",
+      "extensor_carpi_radialis_brevis humerus",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "elbow",
+      "what golfer's elbow is",
+      "forearm_muscles",
+      "flexor_carpi_radialis pronator_teres humerus",
+    ),
+    condition: "place",
+  },
   q(
     "patient",
     "wrist",
@@ -1007,13 +1210,16 @@ export const QUESTIONS: readonly Question[] = [
     "carpal_tunnel",
     "flexor_retinaculum median_nerve flexor_digitorum_superficialis|flexor_tendons",
   ),
-  q(
-    "patient",
-    "wrist",
-    "what a broken wrist is",
-    "wrist wrist_side forearm",
-    "radius scaphoid",
-  ),
+  {
+    ...q(
+      "patient",
+      "wrist",
+      "what a broken wrist is",
+      "wrist wrist_side forearm",
+      "radius scaphoid",
+    ),
+    condition: "place",
+  },
   q(
     "medical",
     "wrist",
@@ -1021,20 +1227,26 @@ export const QUESTIONS: readonly Question[] = [
     "wrist hand",
     "scaphoid lunate triquetral pisiform trapezium trapezoid capitate hamate",
   ),
-  q(
-    "patient",
-    "hand",
-    "what trigger finger is",
-    "hand_muscles forearm_muscles finger_tendons",
-    "flexor_digitorum_superficialis|flexor_tendons",
-  ),
-  q(
-    "patient",
-    "hand",
-    "what arthritis in the thumb is",
-    "wrist wrist_side hand",
-    "trapezium metacarpal_1",
-  ),
+  {
+    ...q(
+      "patient",
+      "hand",
+      "what trigger finger is",
+      "hand_muscles forearm_muscles finger_tendons",
+      "flexor_digitorum_superficialis|flexor_tendons",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "hand",
+      "what arthritis in the thumb is",
+      "wrist wrist_side hand",
+      "trapezium metacarpal_1",
+    ),
+    condition: "place",
+  },
   q(
     "student",
     "hand",
@@ -1104,13 +1316,16 @@ export const QUESTIONS: readonly Question[] = [
     "thorax",
     "left_rib_5 body_of_sternum",
   ),
-  q(
-    "patient",
-    "chest",
-    "what a broken rib is",
-    "thorax thorax_back thorax_side",
-    "left_rib_5",
-  ),
+  {
+    ...q(
+      "patient",
+      "chest",
+      "what a broken rib is",
+      "thorax thorax_back thorax_side",
+      "left_rib_5",
+    ),
+    condition: "place",
+  },
   q(
     "student",
     "abdomen",
@@ -1118,20 +1333,26 @@ export const QUESTIONS: readonly Question[] = [
     "torso_muscles abdominal_muscles",
     "rectus_abdominis external_oblique",
   ),
-  q(
-    "patient",
-    "abdomen",
-    "what a hernia is",
-    "inguinal_canal torso_muscles",
-    "external_oblique inguinal_canal",
-  ),
-  q(
-    "patient",
-    "abdomen",
-    "what a hiatal hernia is",
-    "diaphragm",
-    "diaphragm stomach esophagus",
-  ),
+  {
+    ...q(
+      "patient",
+      "abdomen",
+      "what a hernia is",
+      "inguinal_canal torso_muscles",
+      "external_oblique inguinal_canal",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "abdomen",
+      "what a hiatal hernia is",
+      "diaphragm",
+      "diaphragm stomach esophagus",
+    ),
+    condition: "place",
+  },
   // ----- Digestive
   q(
     "student",
@@ -1147,41 +1368,57 @@ export const QUESTIONS: readonly Question[] = [
     "digestive_system digestive intestines",
     "appendix ascending_colon|large_intestine",
   ),
-  q(
-    "patient",
-    "abdomen",
-    "what appendicitis is",
-    "digestive_system digestive intestines",
-    "appendix",
-  ),
-  q(
-    "patient",
-    "abdomen",
-    "what gallstones are",
-    "bile_ducts",
-    "gallbladder cystic_duct",
-  ),
-  q(
-    "patient",
-    "abdomen",
-    "what acid reflux is",
-    "stomach esophagus digestive_system digestive stomach_inside diaphragm",
-    "esophagus stomach",
-  ),
-  q(
-    "patient",
-    "abdomen",
-    "what a stomach ulcer is",
-    "stomach stomach_inside digestive digestive_system",
-    "stomach duodenum",
-  ),
-  q(
-    "patient",
-    "abdomen",
-    "what cirrhosis of the liver is",
-    "liver liver_lobule liver_vessels portal_vein",
-    "right_lobe|hepatocytes|portal_vein|right_portal_vein",
-  ),
+  {
+    ...q(
+      "patient",
+      "abdomen",
+      "what appendicitis is",
+      "digestive_system digestive intestines",
+      "appendix",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "abdomen",
+      "what gallstones are",
+      "bile_ducts",
+      "gallbladder cystic_duct",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "abdomen",
+      "what acid reflux is",
+      "stomach esophagus digestive_system digestive stomach_inside diaphragm",
+      "esophagus stomach",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "abdomen",
+      "what a stomach ulcer is",
+      "stomach stomach_inside digestive digestive_system",
+      "stomach duodenum",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "abdomen",
+      "what cirrhosis of the liver is",
+      // The liver drawn by its segments is the whole liver too.
+      "liver liver_lobule liver_vessels portal_vein liver_segments liver_segments_back",
+      "right_lobe|hepatocytes|portal_vein|right_portal_vein|liver_segment_v",
+    ),
+    condition: "place",
+  },
   q(
     "medical",
     "abdomen",
@@ -1189,20 +1426,26 @@ export const QUESTIONS: readonly Question[] = [
     "liver_segments",
     "liver_segment_iv liver_segment_viii",
   ),
-  q(
-    "patient",
-    "abdomen",
-    "what pancreatitis is",
-    "pancreas bile_ducts",
-    "pancreas",
-  ),
-  q(
-    "patient",
-    "abdomen",
-    "what Crohn's disease is",
-    "intestines digestive_system",
-    "ileum",
-  ),
+  {
+    ...q(
+      "patient",
+      "abdomen",
+      "what pancreatitis is",
+      "pancreas bile_ducts",
+      "pancreas",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "abdomen",
+      "what Crohn's disease is",
+      "intestines digestive_system",
+      "ileum",
+    ),
+    condition: "place",
+  },
   q(
     "patient",
     "abdomen",
@@ -1210,20 +1453,26 @@ export const QUESTIONS: readonly Question[] = [
     "intestines digestive_system",
     "rectum transverse_colon ascending_colon",
   ),
-  q(
-    "patient",
-    "abdomen",
-    "what diverticulitis is",
-    "intestines digestive_system",
-    "sigmoid_colon|descending_colon",
-  ),
-  q(
-    "patient",
-    "pelvis",
-    "what hemorrhoids are",
-    "anal_canal intestines pelvic_floor_muscles",
-    "anal_canal",
-  ),
+  {
+    ...q(
+      "patient",
+      "abdomen",
+      "what diverticulitis is",
+      "intestines digestive_system",
+      "sigmoid_colon|descending_colon",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "pelvis",
+      "what hemorrhoids are",
+      "anal_canal intestines pelvic_floor_muscles",
+      "anal_canal",
+    ),
+    condition: "place",
+  },
   q(
     "student",
     "abdomen",
@@ -1253,13 +1502,16 @@ export const QUESTIONS: readonly Question[] = [
     "nephron renal_corpuscle kidney_inside",
     "renal_corpuscle|bowmans_space|cortex",
   ),
-  q(
-    "patient",
-    "abdomen",
-    "what a kidney stone is",
-    "kidney_inside kidneys",
-    "renal_pelvis|ureters",
-  ),
+  {
+    ...q(
+      "patient",
+      "abdomen",
+      "what a kidney stone is",
+      "kidney_inside kidneys",
+      "renal_pelvis|ureters",
+    ),
+    condition: "place",
+  },
   q(
     "medical",
     "abdomen",
@@ -1267,13 +1519,16 @@ export const QUESTIONS: readonly Question[] = [
     "nephron",
     "proximal_tubule collecting_duct",
   ),
-  q(
-    "patient",
-    "pelvis",
-    "what a bladder infection is",
-    "kidneys urinary_tract_side",
-    "bladder urethra",
-  ),
+  {
+    ...q(
+      "patient",
+      "pelvis",
+      "what a bladder infection is",
+      "kidneys urinary_tract_side",
+      "bladder urethra",
+    ),
+    condition: "place",
+  },
   q(
     "patient",
     "abdomen",
@@ -1296,27 +1551,36 @@ export const QUESTIONS: readonly Question[] = [
     "female_reproductive",
     "uterus left_ovary left_fallopian_tube cervix",
   ),
-  q(
-    "patient",
-    "pelvis",
-    "what uterine fibroids are",
-    "uterus_inside female_reproductive",
-    "body_of_uterus|uterus",
-  ),
-  q(
-    "patient",
-    "pelvis",
-    "what endometriosis is",
-    "female_reproductive female_reproductive_side",
-    "uterus left_ovary|ovary",
-  ),
-  q(
-    "patient",
-    "pelvis",
-    "what an ectopic pregnancy is",
-    "female_reproductive female_reproductive_side",
-    "left_fallopian_tube|fallopian_tube uterus",
-  ),
+  {
+    ...q(
+      "patient",
+      "pelvis",
+      "what uterine fibroids are",
+      "uterus_inside female_reproductive",
+      "body_of_uterus|uterus",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "pelvis",
+      "what endometriosis is",
+      "female_reproductive female_reproductive_side",
+      "uterus left_ovary|ovary",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "pelvis",
+      "what an ectopic pregnancy is",
+      "female_reproductive female_reproductive_side",
+      "left_fallopian_tube|fallopian_tube uterus",
+    ),
+    condition: "place",
+  },
   q(
     "student",
     "pelvis",
@@ -1324,13 +1588,16 @@ export const QUESTIONS: readonly Question[] = [
     "placenta",
     "umbilical_cord|umbilical_vein placenta|chorionic_plate",
   ),
-  q(
-    "patient",
-    "pelvis",
-    "what an enlarged prostate is",
-    "prostate_inside prostate prostate_side",
-    "right_transition_zone|prostate",
-  ),
+  {
+    ...q(
+      "patient",
+      "pelvis",
+      "what an enlarged prostate is",
+      "prostate_inside prostate prostate_side",
+      "right_transition_zone|prostate",
+    ),
+    condition: "place",
+  },
   q(
     "student",
     "pelvis",
@@ -1352,13 +1619,16 @@ export const QUESTIONS: readonly Question[] = [
     "breast breast_inside",
     "lobes milk_ducts",
   ),
-  q(
-    "patient",
-    "chest",
-    "what breast cancer is",
-    "breast_inside breast",
-    "lobes milk_ducts",
-  ),
+  {
+    ...q(
+      "patient",
+      "chest",
+      "what breast cancer is",
+      "breast_inside breast",
+      "lobes milk_ducts",
+    ),
+    condition: "place",
+  },
   q(
     "patient",
     "pelvis",
@@ -1374,20 +1644,26 @@ export const QUESTIONS: readonly Question[] = [
     "hip hip_side",
     "femur hip_bone joint",
   ),
-  q(
-    "patient",
-    "hip",
-    "what a broken hip is",
-    "hip hip_side thigh",
-    "femur hip_bone",
-  ),
-  q(
-    "medical",
-    "hip",
-    "what piriformis syndrome is",
-    "hip_muscles_deep",
-    "piriformis sciatic_nerve",
-  ),
+  {
+    ...q(
+      "patient",
+      "hip",
+      "what a broken hip is",
+      "hip hip_side thigh",
+      "femur hip_bone",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "medical",
+      "hip",
+      "what piriformis syndrome is",
+      "hip_muscles_deep",
+      "piriformis sciatic_nerve",
+    ),
+    condition: "place",
+  },
   q(
     "student",
     "hip",
@@ -1395,27 +1671,36 @@ export const QUESTIONS: readonly Question[] = [
     "hip_muscles hip_muscles_side",
     "gluteus_maximus gluteus_medius",
   ),
-  q(
-    "patient",
-    "knee",
-    "why the ACL tears",
-    "knee_cruciates knee_joint",
-    "anterior_cruciate_ligament",
-  ),
-  q(
-    "patient",
-    "knee",
-    "what a torn meniscus is",
-    "knee_menisci knee_joint",
-    "medial_meniscus lateral_meniscus",
-  ),
-  q(
-    "patient",
-    "knee",
-    "what knee osteoarthritis is",
-    "knee_joint knee",
-    "femoral_cartilage|joint",
-  ),
+  {
+    ...q(
+      "patient",
+      "knee",
+      "why the ACL tears",
+      "knee_cruciates knee_joint",
+      "anterior_cruciate_ligament",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "knee",
+      "what a torn meniscus is",
+      "knee_menisci knee_joint",
+      "medial_meniscus lateral_meniscus",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "knee",
+      "what knee osteoarthritis is",
+      "knee_joint knee",
+      "femoral_cartilage|joint",
+    ),
+    condition: "place",
+  },
   q(
     "student",
     "knee",
@@ -1472,27 +1757,36 @@ export const QUESTIONS: readonly Question[] = [
     "elbow_muscles",
     "triceps_brachii",
   ),
-  q(
-    "patient",
-    "knee",
-    "what runner's knee is",
-    "knee knee_joint knee_joint_side knee_side",
-    "patella patellar_tendon|joint",
-  ),
-  q(
-    "patient",
-    "thigh",
-    "what IT band syndrome is",
-    "thigh_muscles_side iliotibial_band",
-    "iliotibial_tract tensor_fasciae_latae",
-  ),
-  q(
-    "patient",
-    "thigh",
-    "what a pulled hamstring is",
-    "thigh_muscles_back",
-    "biceps_femoris semitendinosus semimembranosus",
-  ),
+  {
+    ...q(
+      "patient",
+      "knee",
+      "what runner's knee is",
+      "knee knee_joint knee_joint_side knee_side",
+      "patella patellar_tendon|joint",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "thigh",
+      "what IT band syndrome is",
+      "thigh_muscles_side iliotibial_band",
+      "iliotibial_tract tensor_fasciae_latae",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "thigh",
+      "what a pulled hamstring is",
+      "thigh_muscles_back",
+      "biceps_femoris semitendinosus semimembranosus",
+    ),
+    condition: "place",
+  },
   q(
     "student",
     "thigh",
@@ -1500,48 +1794,67 @@ export const QUESTIONS: readonly Question[] = [
     "thigh_muscles",
     "rectus_femoris vastus_lateralis vastus_medialis vastus_intermedius",
   ),
-  q(
-    "patient",
-    "lower leg",
-    "what shin splints are",
-    "leg_muscles lower_leg",
-    "tibia",
-  ),
-  q(
-    "patient",
-    "ankle",
-    "what a torn Achilles tendon is",
-    "leg_muscles_back achilles_tendon",
-    "achilles_tendon gastrocnemius calcaneus",
-  ),
-  q(
-    "patient",
-    "ankle",
-    "what a sprained ankle is",
-    "ankle_ligaments ankle_side ankle",
-    "anterior_talofibular_ligament calcaneofibular_ligament fibula talus",
-  ),
-  q(
-    "patient",
-    "foot",
-    "what plantar fasciitis is",
-    "foot_sole foot_muscles",
-    "plantar_fascia calcaneus",
-  ),
-  q(
-    "patient",
-    "foot",
-    "what a bunion is",
-    "foot",
-    "metatarsal_1 proximal_phalanx_of_big_toe",
-  ),
-  q(
-    "patient",
-    "foot",
-    "what flat feet are",
-    "foot_inner",
-    "calcaneus navicular_bone_of_foot metatarsal_1",
-  ),
+  {
+    ...q(
+      "patient",
+      "lower leg",
+      "what shin splints are",
+      "leg_muscles lower_leg",
+      "tibia",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "ankle",
+      "what a torn Achilles tendon is",
+      "leg_muscles_back achilles_tendon",
+      "achilles_tendon gastrocnemius calcaneus",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "ankle",
+      "what a sprained ankle is",
+      "ankle_ligaments ankle_side ankle",
+      "anterior_talofibular_ligament calcaneofibular_ligament fibula talus",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "foot",
+      "what plantar fasciitis is",
+      "foot_sole foot_muscles",
+      "plantar_fascia calcaneus",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "foot",
+      "what a bunion is",
+      // From the inner side, the big toe's joint is plainer still.
+      "foot foot_inner",
+      "metatarsal_1 proximal_phalanx_of_big_toe",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "foot",
+      "what flat feet are",
+      "foot_inner",
+      "calcaneus navicular_bone_of_foot metatarsal_1",
+    ),
+    condition: "place",
+  },
   // ----- Whole body, skin, immune
   q(
     "student",
@@ -1617,35 +1930,50 @@ export const QUESTIONS: readonly Question[] = [
     "skin_layers",
     "fat dermis",
   ),
-  q(
-    "patient",
-    "skin",
-    "how deep a third degree burn goes",
-    "skin_layers",
-    "burned fat",
-  ),
-  q(
-    "patient",
-    "skin",
-    "why a deep burn doesn't hurt",
-    "skin_layers",
-    "nerveEndings",
-  ),
-  q("patient", "skin", "why a burn blisters", "skin_layers", "blister"),
-  q(
-    "patient",
-    "skin",
-    "what sunburn does to the skin",
-    "skin_layers",
-    "epidermis",
-  ),
-  q(
-    "medical",
-    "skin",
-    "how a second degree burn heals from the hair follicles",
-    "skin_layers",
-    "hairFollicle burned",
-  ),
+  {
+    ...q(
+      "patient",
+      "skin",
+      "how deep a third degree burn goes",
+      "skin_layers",
+      "burned fat",
+    ),
+    condition: "drawn",
+  },
+  {
+    ...q(
+      "patient",
+      "skin",
+      "why a deep burn doesn't hurt",
+      "skin_layers",
+      "nerveEndings",
+    ),
+    condition: "drawn",
+  },
+  {
+    ...q("patient", "skin", "why a burn blisters", "skin_layers", "blister"),
+    condition: "drawn",
+  },
+  {
+    ...q(
+      "patient",
+      "skin",
+      "what sunburn does to the skin",
+      "skin_layers",
+      "epidermis",
+    ),
+    condition: "drawn",
+  },
+  {
+    ...q(
+      "medical",
+      "skin",
+      "how a second degree burn heals from the hair follicles",
+      "skin_layers",
+      "hairFollicle burned",
+    ),
+    condition: "drawn",
+  },
   q("patient", "skin", "why a tattoo is permanent", "skin_layers", "ink"),
   q("patient", "skin", "how deep tattoo ink goes", "skin_layers", "ink dermis"),
   q(
@@ -1730,13 +2058,16 @@ export const QUESTIONS: readonly Question[] = [
     "lungs lungs_inside diaphragm airways bronchial_tree",
     "",
   ),
-  q(
-    "patient",
-    "heart",
-    "what a leaky heart valve is",
-    "heart_valves heart_inside heart_chambers",
-    "mitral_valve",
-  ),
+  {
+    ...q(
+      "patient",
+      "heart",
+      "what a leaky heart valve is",
+      "heart_valves heart_inside heart_chambers",
+      "mitral_valve",
+    ),
+    condition: "place",
+  },
   q(
     "patient",
     "heart",
@@ -1751,13 +2082,16 @@ export const QUESTIONS: readonly Question[] = [
     "great_vessels heart",
     "",
   ),
-  q(
-    "patient",
-    "legs",
-    "why my calf hurts",
-    "leg_muscles_back leg_muscles achilles_tendon",
-    "gastrocnemius",
-  ),
+  {
+    ...q(
+      "patient",
+      "legs",
+      "why my calf hurts",
+      "leg_muscles_back leg_muscles achilles_tendon",
+      "gastrocnemius",
+    ),
+    condition: "place",
+  },
   q(
     "patient",
     "head",
@@ -1809,36 +2143,51 @@ export const QUESTIONS: readonly Question[] = [
     "throat_inside",
     "epiglottis",
   ),
-  q("patient", "mouth", "why people snore", "throat_inside", ""),
+  {
+    ...q("patient", "mouth", "why people snore", "throat_inside", ""),
+    condition: "place",
+  },
   q("medical", "neck", "the muscles of the neck", "neck_muscles", ""),
-  q(
-    "patient",
-    "neck",
-    "what laryngitis is",
-    "vocal_folds larynx larynx_back",
-    "",
-  ),
-  q(
-    "patient",
-    "back",
-    "what a pinched nerve in the neck is",
-    "neck_pinched_nerve cervical_vertebra cervical_spine_side",
-    "right_c6_root|nerve_root",
-  ),
-  q(
-    "patient",
-    "back",
-    "what a herniated disc in the neck presses on",
-    "neck_pinched_nerve",
-    "herniation right_c6_root",
-  ),
-  q(
-    "patient",
-    "back",
-    "why a slipped disc in my neck makes my arm numb",
-    "neck_pinched_nerve",
-    "right_c6_root",
-  ),
+  {
+    ...q(
+      "patient",
+      "neck",
+      "what laryngitis is",
+      "vocal_folds larynx larynx_back",
+      "",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "back",
+      "what a pinched nerve in the neck is",
+      "neck_pinched_nerve cervical_vertebra cervical_spine_side",
+      "right_c6_root|nerve_root",
+    ),
+    condition: "drawn",
+  },
+  {
+    ...q(
+      "patient",
+      "back",
+      "what a herniated disc in the neck presses on",
+      "neck_pinched_nerve",
+      "herniation right_c6_root",
+    ),
+    condition: "drawn",
+  },
+  {
+    ...q(
+      "patient",
+      "back",
+      "why a slipped disc in my neck makes my arm numb",
+      "neck_pinched_nerve",
+      "right_c6_root",
+    ),
+    condition: "drawn",
+  },
   q("medical", "back", "the curves of the spine", "spine_side", "l5 c7"),
   q(
     "student",
@@ -1847,7 +2196,16 @@ export const QUESTIONS: readonly Question[] = [
     "spine spine_side spine_back",
     "l5 c7",
   ),
-  q("patient", "arm", "what a torn biceps is", "arm_muscles", "biceps_brachii"),
+  {
+    ...q(
+      "patient",
+      "arm",
+      "what a torn biceps is",
+      "arm_muscles",
+      "biceps_brachii",
+    ),
+    condition: "place",
+  },
   q(
     "student",
     "arm",
@@ -1855,21 +2213,27 @@ export const QUESTIONS: readonly Question[] = [
     "upper_limb upper_limb_side",
     "humerus radius ulna",
   ),
-  q(
-    "patient",
-    "arm",
-    "what a fractured elbow is",
-    "elbow elbow_side",
-    "humerus ulna",
-  ),
+  {
+    ...q(
+      "patient",
+      "arm",
+      "what a fractured elbow is",
+      "elbow elbow_side",
+      "humerus ulna",
+    ),
+    condition: "place",
+  },
   q("patient", "hand", "where the scaphoid bone is", "wrist hand", "scaphoid"),
-  q(
-    "patient",
-    "shoulder",
-    "why my shoulder clicks",
-    "shoulder shoulder_side shoulder_back rotator_cuff shoulder_muscles",
-    "humerus",
-  ),
+  {
+    ...q(
+      "patient",
+      "shoulder",
+      "why my shoulder clicks",
+      "shoulder shoulder_side shoulder_back rotator_cuff shoulder_muscles",
+      "humerus",
+    ),
+    condition: "place",
+  },
   q(
     "student",
     "chest",
@@ -1884,22 +2248,38 @@ export const QUESTIONS: readonly Question[] = [
     "bile_ducts digestive digestive_system",
     "gallbladder",
   ),
-  q(
-    "patient",
-    "belly",
-    "what heartburn is",
-    "stomach digestive digestive_system",
-    "esophagus stomach",
-  ),
+  {
+    ...q(
+      "patient",
+      "belly",
+      "what heartburn is",
+      "stomach digestive digestive_system",
+      "esophagus stomach",
+    ),
+    condition: "place",
+  },
   q("student", "belly", "what the liver does", "liver liver_lobule", ""),
-  q("patient", "belly", "what a fatty liver is", "liver liver_lobule", ""),
-  q(
-    "patient",
-    "belly",
-    "what irritable bowel syndrome is",
-    "intestines digestive",
-    "",
-  ),
+  // The liver drawn by its segments is the whole liver too.
+  {
+    ...q(
+      "patient",
+      "belly",
+      "what a fatty liver is",
+      "liver liver_lobule liver_segments liver_segments_back",
+      "",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "belly",
+      "what irritable bowel syndrome is",
+      "intestines digestive",
+      "",
+    ),
+    condition: "place",
+  },
   q("medical", "belly", "the hepatic portal system", "portal_vein", ""),
   q(
     "patient",
@@ -1967,14 +2347,20 @@ export const QUESTIONS: readonly Question[] = [
     "nephron",
     "collecting_duct",
   ),
-  q("patient", "pelvis", "what a UTI is", "urinary_tract_side", ""),
-  q(
-    "patient",
-    "pelvis",
-    "what prostate cancer is",
-    "prostate prostate_side prostate_inside",
-    "",
-  ),
+  {
+    ...q("patient", "pelvis", "what a UTI is", "urinary_tract_side", ""),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "pelvis",
+      "what prostate cancer is",
+      "prostate prostate_side prostate_inside",
+      "",
+    ),
+    condition: "place",
+  },
   q(
     "student",
     "pelvis",
@@ -2096,21 +2482,36 @@ export const QUESTIONS: readonly Question[] = [
     "baby",
   ),
   q("patient", "pelvis", "what an IUD is", "uterus_inside", ""),
-  q("patient", "legs", "what a torn MCL is", "knee_joint knee_cruciates", ""),
-  q(
-    "patient",
-    "legs",
-    "what water on the knee is",
-    "knee_effusion knee_capsule",
-    "joint_fluid|joint_capsule",
-  ),
-  q(
-    "patient",
-    "legs",
-    "why my knee is swollen with fluid",
-    "knee_effusion",
-    "joint_fluid|joint_capsule",
-  ),
+  {
+    ...q(
+      "patient",
+      "legs",
+      "what a torn MCL is",
+      "knee_joint knee_cruciates",
+      "",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "legs",
+      "what water on the knee is",
+      "knee_effusion knee_capsule",
+      "joint_fluid|joint_capsule",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "legs",
+      "why my knee is swollen with fluid",
+      "knee_effusion",
+      "joint_fluid|joint_capsule",
+    ),
+    condition: "place",
+  },
   q(
     "student",
     "legs",
@@ -2125,20 +2526,26 @@ export const QUESTIONS: readonly Question[] = [
     "knee_capsule knee_effusion",
     "joint_fluid",
   ),
-  q(
-    "patient",
-    "foot",
-    "what a heel spur is",
-    "foot_side foot_inner ankle ankle_side",
-    "calcaneus",
-  ),
-  q(
-    "patient",
-    "foot",
-    "what a broken toe is",
-    "foot",
-    "proximal_phalanx_of_big_toe",
-  ),
+  {
+    ...q(
+      "patient",
+      "foot",
+      "what a heel spur is",
+      "foot_side foot_inner ankle ankle_side",
+      "calcaneus",
+    ),
+    condition: "place",
+  },
+  {
+    ...q(
+      "patient",
+      "foot",
+      "what a broken toe is",
+      "foot",
+      "proximal_phalanx_of_big_toe",
+    ),
+    condition: "place",
+  },
   q(
     "medical",
     "legs",

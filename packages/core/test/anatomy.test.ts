@@ -109,8 +109,8 @@ void suite("what people ask of the anatomy figures", () => {
   // in the notebook's table.
   void test("answers them as the notebook's table says", async () => {
     assert.deepEqual(await table(QUESTIONS), {
-      found: 288,
-      "other first": 34,
+      found: 293,
+      "other first": 29,
       "no part": 4,
       "not drawn": 4,
     });
@@ -120,6 +120,19 @@ void suite("what people ask of the anatomy figures", () => {
       "no part": 1,
       "not drawn": 4,
     });
+  });
+
+  // Search and coverage apart: of the questions of a condition that find
+  // their figure first, how many find a drawing of the condition itself,
+  // and how many only where it happens, each a drawing wanted.
+  void test("finds a drawing of a condition, or only where it happens", async () => {
+    const found = { drawn: 0, place: 0 };
+    for (const x of QUESTIONS) {
+      if (x.condition !== undefined && (await measure(x)) === "found") {
+        found[x.condition] += 1;
+      }
+    }
+    assert.deepEqual(found, { drawn: 21, place: 93 });
   });
 
   void test("asks each once, and over every asker", () => {
