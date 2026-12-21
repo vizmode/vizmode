@@ -1886,6 +1886,9 @@ export const PLAN_PARTS: Readonly<
     ["bands", "bands"],
     ["anteriorSucker", "front sucker"],
     ["posteriorSucker", "hind sucker"],
+    ["host", "skin it feeds on"],
+    ["wound", "bite"],
+    ["saliva", "saliva"],
     ["radioles", "radioles (crown)"],
     ["collar", "collar"],
     ["thorax", "thorax"],
@@ -4583,6 +4586,8 @@ export const PLAN_SHOWS: Readonly<
     { section: "across" },
     { section: "along" },
     { tube: false },
+    { feed: 0.6 },
+    { close: "mouth" },
   ],
   Gastropod: [{ view: "aperture" }, { section: "along" }],
   Bivalve: [

@@ -144,6 +144,7 @@ export const MOTION_WORDS: Readonly<
     ["swim", "swim swimming"],
     ["irrigate", "irrigate irrigating pumping"],
     ["retract", "retract retracting hiding"],
+    ["feed", "feed feeding eating suck sucking bite bites biting bloodsucking"],
   ],
   Gastropod: [
     ["glide", "glide gliding crawl crawling"],
@@ -876,7 +877,7 @@ export const SPECIES_MOTIONS: Readonly<
   maize: ["Plant", 0, 1, 2],
   male_fern: ["Plant", 0, 2],
   mallard: ["Avian", 0, 1, 4, 5, 10],
-  medicinal_leech: ["Annelid", 1],
+  medicinal_leech: ["Annelid", 1, 5],
   medium_ground_finch: ["Avian", 0, 1, 4, 5],
   megalodon: ["Fish", 0, 1],
   menstrual_cycle: ["MenstrualCycle", 0, 1, 2, 3],

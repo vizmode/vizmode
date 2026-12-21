@@ -669,6 +669,102 @@ void suite("annelid", () => {
     assert.deepEqual(restFirst[0], restFirst[1]);
   });
 
+  void test("a feeding leech swells as its crop fills, at one length, both suckers down", () => {
+    const at = (feed: number) => draw({ asset: "medicinal_leech", feed });
+    const parts = (f: Frame) =>
+      new Set(f.marks.flatMap((m) => m.key.split("/")));
+    const boxOf = (f: Frame, part: string) => {
+      const bs = f.marks
+        .filter((m) => m.key.split("/").includes(part))
+        .map((m) => exactMarkBox(m));
+      return {
+        x0: Math.min(...bs.map((b) => b.x0)),
+        x1: Math.max(...bs.map((b) => b.x1)),
+        y0: Math.min(...bs.map((b) => b.y0)),
+        y1: Math.max(...bs.map((b) => b.y1)),
+      };
+    };
+    // What it drinks is added to its own volume, ten times over at most.
+    const volume = (feed: number): number => {
+      const b = buildOf("medicinal_leech", { feed });
+      const { st } = solveBody(b);
+      let v = 0;
+      for (let i = 1; i < st.length; i++) {
+        const [p, q] = [st[i - 1]!, st[i]!];
+        v +=
+          Math.hypot(...q.p.map((x, k) => x - p.p[k]!)) *
+          ((p.rx * p.ry + q.rx * q.ry) / 2);
+      }
+      return v;
+    };
+    let last = 0;
+    let filled = -1;
+    const box = annelidBounds(buildOf("medicinal_leech", { feed: 0 }));
+    for (const feed of [0, 0.25, 0.5, 0.75, 1]) {
+      const f = at(feed);
+      assert.deepEqual(errors(f), [], `${feed}`);
+      for (const k of ["host", "wound", "saliva", "crop", "anteriorSucker"]) {
+        assert.ok(parts(f).has(k), `${feed} ${k}`);
+      }
+      const v = volume(feed);
+      assert.ok(v > last, `${feed}`);
+      last = v;
+      const b = buildOf("medicinal_leech", { feed });
+      assert.equal(solveBody(b).length, LENGTH);
+      // One box for the whole meal, holding each part of it.
+      assert.deepEqual(annelidBounds(b), box);
+      for (const m of f.marks) {
+        const e = exactMarkBox(m);
+        assert.ok(e.x1 - e.x0 <= box[2] - box[0] + 0.05, m.key);
+      }
+      const crop = f.marks.filter((m) => /crop\/blood/.test(m.key));
+      assert.equal(crop.length > 0, feed > 0, `${feed}`);
+      if (feed > 0) {
+        const c = boxOf(f, "crop");
+        const area = (c.x1 - c.x0) * (c.y1 - c.y0);
+        assert.ok(area > filled, `${feed}`);
+        filled = area;
+      }
+      // Both suckers on the skin.
+      const skin = boxOf(f, "epidermis").y1;
+      for (const k of ["anteriorSucker", "posteriorSucker"]) {
+        const s = boxOf(f, k);
+        assert.ok(s.y0 <= skin + 0.02 && s.y1 >= skin - 0.02, `${feed} ${k}`);
+      }
+    }
+    const times = volume(1) / volume(0) - 1;
+    assert.ok(times > 5 && times <= 10, `${times}`);
+
+    const mouth = draw({ asset: "medicinal_leech", close: "mouth" });
+    assert.deepEqual(errors(mouth), []);
+    const jaws = new Set(
+      mouth.marks.flatMap((m) => m.key.match(/jaws\/jaw\d/) ?? []),
+    );
+    assert.equal(jaws.size, 3);
+    assert.ok(!parts(mouth).has("body"));
+
+    for (const [props, prop, words] of [
+      [{ form: "earthworm", feed: 0.5 }, "feed", /give "form": "leech"/],
+      [{ form: "ragworm", close: "mouth" }, "close", /give "form": "leech"/],
+      [{ form: "leech", feed: 0.5, loop: 0.4 }, "loop", /both suckers/],
+      [{ form: "leech", feed: 0.5, raise: 1 }, "raise", /both suckers/],
+      [
+        { form: "leech", feed: 0.5, section: "across" },
+        "section",
+        /leave "section" out/,
+      ],
+      [
+        { form: "leech", close: "mouth", view: "above" },
+        "view",
+        /leave "view" out/,
+      ],
+    ] as const) {
+      const [e = ""] = errors(draw(props));
+      assert.ok(e.startsWith(`node "n": prop "${prop}"`), `${prop}: ${e}`);
+      assert.match(e, words);
+    }
+  });
+
   void test("every part a species lists is one the plan names", () => {
     const named = new Map(PLAN_PARTS.Annelid!.map(([k, n]) => [k, n]));
     for (const name of SPECIES) {

@@ -248,6 +248,10 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     { set: { swim: 0.3 }, words: SWIM },
     { set: { irrigate: 0.3 }, words: "irrigate irrigating pumping" },
     { set: { retract: 0.3 }, words: "retract retracting hiding" },
+    {
+      set: { feed: 0.5 },
+      words: `${FEED} suck sucking bite bites biting bloodsucking`,
+    },
   ],
   Gastropod: [
     { set: { glide: 0.3 }, words: "glide gliding crawl crawling" },

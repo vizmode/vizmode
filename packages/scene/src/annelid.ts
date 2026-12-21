@@ -40,6 +40,15 @@ import type { Vec } from "./geometry.ts";
 import { formatColor, parseColor, withAlpha } from "./color.ts";
 import { linear } from "./gradient.ts";
 import { clamp, cycle, lerp, smoothstep } from "./kit.ts";
+import type { Bite, CropStation } from "./leech-feed.ts";
+import {
+  MOUTH_BOX,
+  SKIN_BOX,
+  drawCrop,
+  drawHost,
+  drawMouth,
+  swelling,
+} from "./leech-feed.ts";
 import * as P from "./path.ts";
 import { turning } from "./posing.ts";
 import type { Thread } from "./strand.ts";
@@ -238,6 +247,10 @@ export interface AnnelidBuild {
   readonly swim: number;
   readonly irrigate: number;
   readonly retract: number;
+  /** A leech's meal, 0 bitten to 1 full; left out, not feeding. */
+  readonly feed?: number;
+  /** A leech's mouth, drawn alone and large. */
+  readonly close: boolean;
   readonly view: View;
   readonly facing: "right" | "left";
   readonly turn?: {
@@ -470,7 +483,10 @@ function poseOf(b: AnnelidBuild): Pose {
     }
     case "leech": {
       const { arch } = loopAt(b.loop === 0 ? 0 : cycle(b.loop).phase);
-      const top = ARCH * arch;
+      // Feeding, it arches over its swollen middle, a sucker down at
+      // either end.
+      const top =
+        ARCH * arch + (b.feed === undefined ? 0 : 0.16 + 0.5 * b.feed);
       return {
         yaw: () => 0,
         // Going back from the head: up the arch, then down it.
@@ -632,8 +648,12 @@ export function solveBody(b: AnnelidBuild, flat = false): Body {
       depth *= lerp(1, b.q.tail, smoothstep(clamp((u - 0.7) / 0.3)));
     }
     const wide = b.form === "earthworm" ? 1 + (1 - depth) * 0.25 : 1;
-    rx.push(r * wide);
-    ry.push(r * depth);
+    const swell =
+      b.feed === undefined
+        ? { wide: 1, deep: 1 }
+        : swelling(b.feed, x < 0 ? 0 : u, depth);
+    rx.push(r * wide * swell.wide);
+    ry.push(r * depth * swell.deep);
   });
   // A leech stands on both suckers, the first ring's underside and the
   // last's on the ground together: tipped about its head so they are.
@@ -704,7 +724,12 @@ export function solveBody(b: AnnelidBuild, flat = false): Body {
       placedPts[i] = [p[0], p[1] - my, p[2]];
     }
   }
-  const ground = Math.min(...placedPts.map((p, i) => p[2] - ry[i]!));
+  // A feeding leech's front sucker is on the skin, and its arch holds the
+  // rest clear.
+  const under = placedPts.map((p, i) => p[2] - ry[i]!);
+  const ground = Math.min(
+    ...(b.feed === undefined ? under : under.slice(0, ring[1]! + 1)),
+  );
   const lifted = placedPts.map((p): V3 => [p[0], p[1], p[2] - ground]);
   const st = framed(lifted, rx, ry, middle[Math.floor(n / 2)] ?? 0);
   return {
@@ -1624,13 +1649,72 @@ function drawnIn(b: AnnelidBuild): Set<string> {
  * hides, and what a fan worm's tube hides.
  */
 function absentOf(b: AnnelidBuild): Record<string, string> {
+  if (b.close) {
+    return Object.fromEntries(
+      ["head", "tail", "sucker", "body", "eyes", "crop", "host", "wound"].map(
+        (k) => [
+          k,
+          `up close is the leech's mouth, and not its ${k}: leave "close" out to draw the whole animal`,
+        ],
+      ),
+    );
+  }
   return unseenIn(
     viewedOf(b),
     b.view,
     VIEWS,
     (view) => drawnIn({ ...b, view }),
-    inTubeOf(b),
+    { ...inTubeOf(b), ...mealOf(b) },
   );
+}
+
+/** What a leech shows only at a meal, or up close. */
+function mealOf(b: AnnelidBuild): Record<string, string> {
+  if (b.form !== "leech" || b.section !== "none") {
+    return {};
+  }
+  return {
+    jaws: `the leech's three jaws are inside its front sucker: give "close": "mouth" to see them`,
+    ...(b.feed === undefined
+      ? Object.fromEntries(
+          ["crop", "host", "wound", "saliva"].map((k) => [
+            k,
+            `it is drawn while the leech feeds: give "feed" from 0, just bitten, to 1, full`,
+          ]),
+        )
+      : {}),
+  };
+}
+
+/** Where a feeding leech's skin runs to either side of it, and where it bites. */
+function mealPlace(
+  b: AnnelidBuild,
+  bd: Body,
+): { readonly x0: number; readonly x1: number; readonly bite: Bite } {
+  const front = stationAt(bd, 0.4);
+  return {
+    x0: -LENGTH / 2 - SKIN_BOX.past,
+    x1: LENGTH / 2 + SKIN_BOX.past,
+    bite: {
+      at: project(bd.cam, front.p)[0],
+      r: 1.5 * Math.max(front.rx, front.ry),
+    },
+  };
+}
+
+/** The crop's course down a leech, from behind its head to before its hind sucker. */
+function cropStations(bd: Body): CropStation[] {
+  return Array.from({ length: 33 }, (_, i) => {
+    const s = stationAt(bd, lerp(5, 21.5, i / 32));
+    const at = project(bd.cam, s.p);
+    const top = project(bd.cam, surface(s, 0));
+    const half = Math.hypot(top[0] - at[0], top[1] - at[1]) || 1;
+    return {
+      at,
+      up: [(top[0] - at[0]) / half, (top[1] - at[1]) / half],
+      half,
+    };
+  });
 }
 
 function drawBody(b: AnnelidBuild, bd: Body): Element[] {
@@ -1944,6 +2028,11 @@ function drawBody(b: AnnelidBuild, bd: Body): Element[] {
   }
   if (b.form === "ragworm" || b.form === "lugworm") {
     under.push(...pharynxEls(b, bd, b.state.evert));
+  }
+  if (b.feed !== undefined) {
+    const { x0, x1, bite } = mealPlace(b, bd);
+    under.unshift(drawHost(x0, x1, bite));
+    near.push(drawCrop(cropStations(bd), b.feed));
   }
   return [
     ...under,
@@ -3335,7 +3424,8 @@ function inked(els: readonly Element[], color: string): Element[] {
 }
 
 export function drawAnnelid(b: AnnelidBuild, rootKey = "annelid"): Element[] {
-  const els = b.outline === undefined ? drawn(b) : inked(drawn(b), b.outline);
+  const plain = b.close ? drawMouth(b.colors.belly, b.feed ?? 0) : drawn(b);
+  const els = b.outline === undefined ? plain : inked(plain, b.outline);
   const flip = b.facing === "left" ? -1 : 1;
   const squash = b.turn?.squash ?? 1;
   return [
@@ -3375,6 +3465,10 @@ export function annelidAnchors(b: AnnelidBuild): Record<string, Vec> {
   const put = (key: string, p: Vec): void => {
     out[key] = placed(b, p);
   };
+  if (b.close) {
+    put("mouth", [0, 0]);
+    return out;
+  }
   if (b.section === "across") {
     const { scale } = cutState(b);
     const ry = b.q.depth * scale;
@@ -3542,9 +3636,14 @@ const countsOf = (b: AnnelidBuild): readonly AnnelidCount[] =>
 export function annelidBounds(
   b: AnnelidBuild,
 ): readonly [number, number, number, number] {
+  if (b.close) {
+    return MOUTH_BOX;
+  }
   const { turn: _turn, ...rest } = b;
   const base: AnnelidBuild = {
     ...rest,
+    // Any part of a meal has the box of the whole of it.
+    ...(b.feed === undefined ? {} : { feed: 1 }),
     facing: "right",
     state: STILL,
     crawl: 0,
@@ -3558,8 +3657,14 @@ export function annelidBounds(
   if (box === undefined) {
     const pts: Vec[] = [];
     const moods = Object.values(ANNELID_MOODS[b.form]);
-    for (const state of moods) {
+    for (const state of b.feed === undefined ? moods : [STILL]) {
       extent({ ...base, state }, pts);
+      if (b.feed !== undefined) {
+        extent({ ...base, state, feed: 0 }, pts);
+        const x = LENGTH / 2 + SKIN_BOX.past;
+        pts.push([-x, -SKIN_BOX.deep], [x, 0]);
+        break;
+      }
       for (const count of countsOf(b)) {
         for (let i = 1; i < 12; i++) {
           extent({ ...base, state, [count]: i / 12 }, pts);
@@ -3687,6 +3792,10 @@ const props = z.object({
   swim: z.number().default(0),
   irrigate: z.number().default(0),
   retract: z.number().default(0),
+  /** A leech's meal, from bitten, 0, to full, 1; left out, not feeding. */
+  feed: z.number().min(0).max(1).optional(),
+  /** A leech's mouth up close. */
+  close: z.enum(["mouth"]).optional(),
   view: z.enum(VIEWS).default("side"),
   facing: z.enum(["right", "left"]).default("right"),
 });
@@ -3708,6 +3817,16 @@ const OWNED: readonly (readonly [
     "loop",
     ["leech"],
     "counts a leech's loops between its suckers, and {a} {moves}",
+  ],
+  [
+    "feed",
+    ["leech"],
+    "fills a leech with blood as it drinks, and {a} drinks none",
+  ],
+  [
+    "close",
+    ["leech"],
+    "draws a leech's three jaws in its front sucker, and {a} has none like them",
   ],
   ["swim", ["ragworm"], "counts a ragworm's swimming waves, and {a} {moves}"],
   [
@@ -3884,6 +4003,31 @@ function refuse(p: Props): void {
       );
     }
   }
+  if (p.close !== undefined || p.feed !== undefined) {
+    const meal = p.feed === undefined ? "close" : "feed";
+    const other =
+      p.section !== "none"
+        ? "section"
+        : p.loop !== 0
+          ? "loop"
+          : p.mood !== "calm"
+            ? "mood"
+            : (p.raise ?? 0) !== 0
+              ? "raise"
+              : (p.shorten ?? 0) !== 0
+                ? "shorten"
+                : p.view === "above"
+                  ? "view"
+                  : undefined;
+    if (other !== undefined) {
+      throw new RenderError(
+        meal === "close"
+          ? `"close": "mouth" draws a leech's mouth from the skin's side and nothing else: leave "${other}" out`
+          : `a leech feeds with both suckers holding the skin, seen from the side: leave "${other}" out with "feed"`,
+        other,
+      );
+    }
+  }
   if (form === "leech" && p.segments !== undefined && p.segments !== 33) {
     throw new RenderError(
       `a leech has 33 segments, the last seven making its hind sucker, and none adds or loses any: leave "segments" out`,
@@ -4052,6 +4196,8 @@ function buildOf(p: Props): AnnelidBuild {
     swim: p.swim,
     irrigate: p.irrigate,
     retract: p.retract,
+    ...(p.feed === undefined ? {} : { feed: p.feed }),
+    close: p.close !== undefined,
     view: p.view,
     facing: p.facing,
   };
@@ -4087,7 +4233,7 @@ const openOf = (b: AnnelidBuild): number =>
 
 export const Annelid = component({
   describe:
-    'A segmented worm: an earthworm, a leech, a ragworm, a lugworm or a fan worm, a tube of segments between the lobe over its mouth (the prostomium) and the last round its anus (the pygidium). Built from its parts, from the side or straight above ("view": "above"): asset names a species, as scene_library {"assets": "…"} finds them; props beside it change its build. form: earthworm (four pairs of setae to a segment, a saddle a third of the way back), leech (33 segments ringed by annuli, a sucker at each end), ragworm (a parapodium either side of every segment, a head with eyes, palps and cirri), lugworm (a thick trunk with bristles and gills, a thin tail) or fanworm (a crown of feathery radioles; in its tube unless "tube": false). segments counts them; an earthworm takes clitellum and tubercles (first and last segment, [32, 37]), prostomium (tanylobic or epilobic) and bands; a leech eyes (pairs), stripes and spots; a lugworm chaetigers, gills (which of them carry gills) and annuli; a fan worm thorax, radioles (in each of two fans) and tube. section: "across" cuts through one segment ("cut" picks it), its wall\'s muscles, its coelom, gut, vessels, nerve cord and nephridia, drawn large, for an earthworm, a leech or a ragworm; "along" cuts the front of an earthworm or a ragworm down its midline, to segment "cut", showing its septa, its gut by region, its hearts, brain and nerve cord. The number of segments and the body\'s length never change as it moves; a segment drawn longer is drawn thinner. proportions: width (its widest diameter over its length), depth (back to belly over width), tail (an earthworm\'s, flattened), trunk (a lugworm\'s tail\'s share of its length), parapodia, cirri, sucker and gills (over the width), crown and tube (a fan worm\'s, over its length). color, bellyColor, headColor, tailColor, clitellumColor, markColor, vesselColor, gillColor, chaetaeColor, crownColor, bandColor, tubeColor. mood: an earthworm\'s calm, probing or contracted; a leech\'s calm, questing or contracted; a ragworm\'s calm, swimming or feeding; a lugworm\'s calm, feeding or contracted; a fan worm\'s calm or withdrawn; or drive shorten, raise, evert, withdraw and wave (0 to 1), each winning over the mood. Counts, each at rest on whole numbers, animated from 0 to 3 for three: crawl (an earthworm: a wave of contraction runs back, each segment drawn long and thin, then short and thick and anchored by its setae, and the worm moves on), loop (a leech arches, bringing its hind sucker up to its front, then reaches on), swim (a ragworm: a wave runs forward along it, its parapodia paddling), irrigate (a lugworm pumps water with waves from tail to head), retract (a fan worm snaps its crown into its tube and slowly opens it again). Anchors: head, mouth, tail, clitellum, sucker, gills, parapodium, crown, tube (the head and crown of a fan worm only while out of it); cut across, wall, gut, nerveCord. Keyed parts: body, prostomium, peristomium, pygidium, mouth, anus, segments, annuli, belly, dorsum, tail, bands, stripes, spots, clitellum, tubercles, setae, parapodia, chaetae, palps, antennae, cirri, analCirri, eyes, dorsalVessel, pharynx, jaws, proboscis, gills, head, anteriorSucker, posteriorSucker, radioles, collar, thorax, abdomen, tube; cut open, cuticle, epidermis, circularMuscle, longitudinalMuscle, obliqueMuscle, coelom, peritoneum, septa, intestine, typhlosole, chloragogen, crop, gizzard, esophagus, buccalCavity, calciferousGlands, ventralVessel, subneuralVessel, hearts, nerveCord, brain, nephridia, botryoidal, channels, dorsoventralMuscle, aciculae.',
+    'A segmented worm: an earthworm, a leech, a ragworm, a lugworm or a fan worm, a tube of segments between the lobe over its mouth (the prostomium) and the last round its anus (the pygidium). Built from its parts, from the side or straight above ("view": "above"): asset names a species, as scene_library {"assets": "…"} finds them; props beside it change its build. form: earthworm (four pairs of setae to a segment, a saddle a third of the way back), leech (33 segments ringed by annuli, a sucker at each end), ragworm (a parapodium either side of every segment, a head with eyes, palps and cirri), lugworm (a thick trunk with bristles and gills, a thin tail) or fanworm (a crown of feathery radioles; in its tube unless "tube": false). segments counts them; an earthworm takes clitellum and tubercles (first and last segment, [32, 37]), prostomium (tanylobic or epilobic) and bands; a leech eyes (pairs), stripes and spots; a lugworm chaetigers, gills (which of them carry gills) and annuli; a fan worm thorax, radioles (in each of two fans) and tube. feed: 0 to 1, a leech\'s meal, from the bite to full, its crop filling and its body swelling; close: "mouth" draws its three jaws. section: "across" cuts through one segment ("cut" picks it), its wall\'s muscles, its coelom, gut, vessels, nerve cord and nephridia, drawn large, for an earthworm, a leech or a ragworm; "along" cuts the front of an earthworm or a ragworm down its midline, to segment "cut", showing its septa, its gut by region, its hearts, brain and nerve cord. The number of segments and the body\'s length never change as it moves; a segment drawn longer is drawn thinner. proportions: width (its widest diameter over its length), depth (back to belly over width), tail (an earthworm\'s, flattened), trunk (a lugworm\'s tail\'s share of its length), parapodia, cirri, sucker and gills (over the width), crown and tube (a fan worm\'s, over its length). color, bellyColor, headColor, tailColor, clitellumColor, markColor, vesselColor, gillColor, chaetaeColor, crownColor, bandColor, tubeColor. mood: an earthworm\'s calm, probing or contracted; a leech\'s calm, questing or contracted; a ragworm\'s calm, swimming or feeding; a lugworm\'s calm, feeding or contracted; a fan worm\'s calm or withdrawn; or drive shorten, raise, evert, withdraw and wave (0 to 1), each winning over the mood. Counts, each at rest on whole numbers, animated from 0 to 3 for three: crawl (an earthworm: a wave of contraction runs back, each segment drawn long and thin, then short and thick and anchored by its setae, and the worm moves on), loop (a leech arches, bringing its hind sucker up to its front, then reaches on), swim (a ragworm: a wave runs forward along it, its parapodia paddling), irrigate (a lugworm pumps water with waves from tail to head), retract (a fan worm snaps its crown into its tube and slowly opens it again). Anchors: head, mouth, tail, clitellum, sucker, gills, parapodium, crown, tube (the head and crown of a fan worm only while out of it); cut across, wall, gut, nerveCord. Keyed parts: body, prostomium, peristomium, pygidium, mouth, anus, segments, annuli, belly, dorsum, tail, bands, stripes, spots, clitellum, tubercles, setae, parapodia, chaetae, palps, antennae, cirri, analCirri, eyes, dorsalVessel, pharynx, jaws, proboscis, gills, head, anteriorSucker, posteriorSucker, radioles, collar, thorax, abdomen, tube; cut open, cuticle, epidermis, circularMuscle, longitudinalMuscle, obliqueMuscle, coelom, peritoneum, septa, intestine, typhlosole, chloragogen, crop, gizzard, esophagus, buccalCavity, calciferousGlands, ventralVessel, subneuralVessel, hearts, nerveCord, brain, nephridia, botryoidal, channels, dorsoventralMuscle, aciculae.',
   props,
   presets: "asset",
   fixes: { outline: "outline" },

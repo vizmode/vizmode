@@ -3611,15 +3611,15 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 106 | 742 |
+| found first, with every part and motion | 106 | 743 |
 | found, but not first | 31 | 30 |
 | drawn, but not found | 23 | 14 |
-| drawn, but without a part or a motion asked of it | 67 | 3 |
+| drawn, but without a part or a motion asked of it | 67 | 2 |
 | not drawn | 571 | 9 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 742.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 743.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
@@ -6999,3 +6999,17 @@ _Judged:_ when between two stages each change comes; the leaf; the eft's color; 
 _Judged:_ the pale color of the new tissue and when it darkens, the paddle's width, and the new arm's pace past day 28.
 
 **Measured.** "Newt life cycle" and "how an axolotl regrows a leg" lacked what they asked for and are now found first. Of 798 questions, 742 are found first, 30 found but not first, 14 drawn but not found, and 3 lack a part or a motion. The cut's part is named "wound", not "open cut": the catalog holds that a part's first word alone never answers for its animal better than the name does, and "open" did.
+
+## 2026-12-19: How a leech feeds (#240)
+
+**Why.** "How do leeches suck blood" found the medicinal leech, which could loop and quest and not feed.
+
+**What is sourced.** Wikipedia's "Hirudo medicinalis" and "Leech". The hind sucker is mainly for leverage; the front one is where it feeds. Three jaws with about 100 sharp edges cut the skin, and leave a mark like an upside down Y inside a circle. Hirudin in the saliva keeps the blood from clotting, and the saliva is thought to hold an anesthetic. The blood is stored in the crop, an enlarged part of the gut with pairs of pockets. A leech takes up to ten times its weight in a meal, lets go when it is full, after twenty minutes to a few hours, and may go up to a year before the next.
+
+**What is drawn.** `feed` on `Annelid`, 0 to 1, for a leech alone. The skin is cut away under it, with the bite below the front sucker and drops of saliva in it. The crop fills from the head end. What the leech drinks is added to its section and not to its length, so it swells where the crop lies and stays thin at its head and its hind sucker; a test holds that its volume only grows, and by no more than ten times. `close`: "mouth" draws the front sucker from the skin's side, with the three jaws, which are otherwise hidden inside it: asked for without it, they say which prop draws them.
+
+**What is not.** Letting go, since a leech that has let go is the leech at rest; and the anesthetic, which the source only thinks is there.
+
+_Judged:_ how the swelling lies along the body and how much it rounds it; the arch; the depth of the bite and of the skin's layers; eleven pairs of pockets in outline; and the size of the jaws in the mouth.
+
+**Measured.** "How do leeches suck blood" lacked `feed` and is now found first. Of 798 questions, 743 are found first, 30 found but not first, 14 drawn but not found, 2 lack a part or a motion, and 9 are not drawn.
