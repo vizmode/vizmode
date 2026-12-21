@@ -3612,9 +3612,9 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 | what the library answers | before | after |
 | --- | ---: | ---: |
 | found first, with every part and motion | 106 | 748 |
-| found, but not first | 31 | 25 |
+| found, but not first | 31 | 26 |
 | drawn, but not found | 23 | 14 |
-| drawn, but without a part or a motion asked of it | 67 | 2 |
+| drawn, but without a part or a motion asked of it | 67 | 1 |
 | not drawn | 571 | 9 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
@@ -7077,3 +7077,24 @@ The shingles question had no tag. It is of a condition, and its figure shows onl
 **Left out.** Goosebumps, an injection under the skin and draining fluid from the chest have no term of these ontologies that names a place, so they are found by their words alone.
 
 **Tried and not taken: numbness.** "Numb", "numbness" and "tingling" were made to mean the nerves, as other plain words mean a system. The figures wanted rose and none came first: a tight watch strap found the nerves of the hand's back at 14.4 behind another at 15.4, and a cyclist's hand the hand's nerves at 11.75 behind 12.25. It was tried on those questions alone, not on the sets. A word for a feeling says which system it is of and not which nerve, so it doesn't answer the question asked.
+
+## 2026-12-19: A whale's skeleton (#240)
+
+**Why.** "Skeleton of a whale" found the whales, all skin.
+
+**Which whale.** The sperm whale, because its bones are the ones a source counts. James and Soundararajan (1981) describe one male 8.1 m long, and their abstract, which is what was read, gives the count below. For the blue whale and the humpback the sources read give a total (221 bones in the Natural History Museum's blue whale, 264 in the Florida Museum's humpback) or a share of the length, and no count by region. They, the orca and the dolphin are refused, naming the sperm whale. Each can follow when a source counts its bones; `skeleton` in a species' build is where the count goes, and the skull's outline is the sperm whale's own.
+
+| Part | Count |
+| --- | --- |
+| neck vertebrae | 7, the first free and six fused |
+| thoracic vertebrae | 11 |
+| pairs of ribs | 10 |
+| lumbar vertebrae | 8 |
+| tail vertebrae | 23 |
+| chevron bones | 10, the first between the third and fourth tail vertebrae |
+
+**What is drawn.** `bones` on `Cetacean`, from the side, inside the animal's dim outline. Wikipedia gives the rest: a pelvis joined to nothing, five fingers in a toothed whale's flipper with more bones in them than another mammal's, and a head up to a third of the length. The skull is the study's trough, low in front under the spermaceti organ and tall behind. The hump and the flukes have no bone drawn in them. The backbone lies along the same spine that bends the body, so it bends as it swims.
+
+_Judged:_ the bones' outlines, how long each vertebra is, how high the backbone runs in the body, and how many bones each finger has. The skull's lopsidedness does not show from the side.
+
+**Measured.** "Skeleton of a whale" lacked the bones and now finds the sperm whale with them, second: the body's skeleton, a person's, comes first on the word "skeleton". The search would put it second only by weighing an animal named in a question above a part named, a rule for every question and not one to make for this one; it is left to the search's own record. Of 798 questions, 748 are found first, 26 found but not first, 14 drawn but not found, 1 lacks a part or a motion (CRISPR's cut, undrawn by decision), and 9 are not drawn. The questions nobody here has seen and the anatomy questions are unchanged.

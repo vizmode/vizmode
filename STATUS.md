@@ -605,6 +605,8 @@ The figures contents now print a short `holds` line per page and leave the full 
 
 **Details kept apart on dark parts, 2026-12-20** (#240; notebooks/assets.md): the floor painted some dark details as one color with the dark part they lie on (a whale's pupil on its iris, far quill shafts on their vanes, a primate's far toes on the sole, a sunflower's florets on its disc). Each such detail is now colored relative to its part in the plan that draws it (`apart` and `stepOn` in `scene/src/anatomy.ts`): the lighter of the two is lifted a step over the other, and a step darker that would go under the floor is taken up instead. The species test now also finds every part a theme paints as one color with the part under it (`scene/test/merged.ts`), and it finds none.
 
+**A whale's skeleton, 2026-12-19** (#240; notebooks/assets.md): `bones` on `Cetacean` draws the sperm whale's, its vertebrae, ribs and chevrons as many as a study counts. The other whales' are refused in words, since no source read counts theirs.
+
 **A leech feeds, 2026-12-19** (#240; notebooks/assets.md): `feed` on `Annelid` takes the medicinal leech from the bite to full, its crop filling and its body swelling, and `close: "mouth"` draws its three jaws.
 
 **A newt's life and an axolotl's new leg, 2026-12-19** (#240; notebooks/assets.md): `stage` on `Salamander` takes the smooth newt from an egg folded in a leaf through the gilled larva and the eft to the adult, and `regrow` grows an axolotl's foreleg back from the cut by the days a study gives, `close: "leg"` drawing it large.

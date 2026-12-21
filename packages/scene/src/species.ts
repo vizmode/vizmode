@@ -424,6 +424,8 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   ],
   Cetacean: [
     "head",
+    // How many bones each region of its backbone has.
+    "skeleton",
     "mouth",
     "teeth",
     "dorsal",
@@ -1611,6 +1613,21 @@ export const PLAN_PARTS: Readonly<
     ["flipperFar", "far flipper"],
     ["tail", "tail stock"],
     ["fluke", "flukes"],
+    ["bones", "skeleton"],
+    ["skull", "skull"],
+    ["vertebrae", "backbone"],
+    ["cervical", "neck vertebrae"],
+    ["thoracic", "chest vertebrae"],
+    ["lumbar", "lumbar vertebrae"],
+    ["caudal", "tail vertebrae"],
+    ["ribs", "ribs"],
+    ["chevrons", "chevron bones"],
+    ["pelvis", "hip bones"],
+    ["scapula", "shoulder blade"],
+    ["humerus", "humerus"],
+    ["radius", "radius"],
+    ["ulna", "ulna"],
+    ["fingers", "finger bones"],
   ],
   Chelonian: [
     ["head", "head"],
@@ -4533,6 +4550,7 @@ export const PLAN_SHOWS: Readonly<
     { blow: 0.4 },
     { melon: true, call: 0.3, prey: 0.6 },
     { melon: true, call: 0.75, prey: 0.6 },
+    { bones: true },
   ],
   Chelonian: [
     { mood: "alert" },

@@ -167,6 +167,17 @@ void suite("Cetacean", () => {
       { view: "above" },
       { melon: true, call: 0.3, prey: 0.6 },
       { melon: true, call: 0.75, prey: 0.6 },
+      {
+        head: "block",
+        bones: true,
+        skeleton: {
+          thoracic: 11,
+          lumbar: 8,
+          caudal: 23,
+          ribs: 10,
+          chevrons: 10,
+        },
+      },
     ];
     const k = new Set(builds.flatMap((b) => [...keys(draw(b))]));
     for (const [part] of PLAN_PARTS.Cetacean!) {
@@ -360,6 +371,57 @@ void suite("Cetacean", () => {
         const share = depth(back) / depth(0.5);
         assert.ok(share > 0.7, `${JSON.stringify(props)} ${back} ${share}`);
       }
+    }
+  });
+
+  void test("a sperm whale's skeleton has the bones its source counts, inside its outline, bending as it swims", async () => {
+    const bones = { asset: "sperm_whale", bones: true };
+    const f = await drawn(bones);
+    assert.deepEqual(errors(f), []);
+    const count = (part: RegExp): number =>
+      new Set(f.marks.flatMap((m) => m.key.match(part)?.[0] ?? [])).size;
+    assert.equal(count(/cervical\/(fused\/)?c\d+/), 7);
+    assert.equal(count(/cervical\/fused\/c\d+/), 6);
+    assert.equal(count(/thoracic\/t\d+/), 11);
+    assert.equal(count(/lumbar\/l\d+/), 8);
+    assert.equal(count(/caudal\/ca\d+/), 23);
+    assert.equal(count(/ribs\/rib\d+/), 10);
+    assert.equal(count(/chevrons\/chevron\d+/), 10);
+    assert.equal(count(/fingers\/finger\d+/), 5);
+    const k = keys(f);
+    for (const p of ["skull", "jaw", "pelvis", "scapula", "humerus"]) {
+      assert.ok(k.has(p), p);
+    }
+    assert.ok(!k.has("eye") && !k.has("wrinkles"));
+    // One box with the living animal's, and every bone in it.
+    const plain = await drawn({ asset: "sperm_whale" });
+    assert.deepEqual(box(f), box(plain));
+    const [x0, y0, x1, y1] = box(f);
+    for (const m of f.marks) {
+      const b = markBox(m);
+      assert.ok(
+        b.x0 >= x0! && b.x1 <= x1! && b.y0 >= y0! && b.y1 <= y1!,
+        m.key,
+      );
+    }
+    const tail = async (swim: number): Promise<number> =>
+      markBox(
+        (await drawn({ ...bones, swim })).marks.find((m) =>
+          m.key.includes("caudal/ca20/"),
+        )!,
+      ).y0;
+    assert.ok(Math.abs((await tail(0.25)) - (await tail(0.75))) > 0.05);
+
+    for (const [props, prop, words] of [
+      [{ asset: "blue_whale", bones: true }, "bones", /"asset": "sperm_whale"/],
+      [{ ...bones, view: "above" }, "view", /leave "view" out/],
+      [{ ...bones, blow: 0.4 }, "blow", /leave "blow" out/],
+      [{ ...bones, mood: "feeding" }, "mood", /mouth shut/],
+      [{ ...bones, melon: true }, "melon", /leave "melon" out/],
+    ] as const) {
+      const [e = ""] = errors(await drawn(props));
+      assert.ok(e.startsWith(`node "n": prop "${prop}"`), `${prop}: ${e}`);
+      assert.match(e, words);
     }
   });
 

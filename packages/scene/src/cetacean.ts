@@ -46,6 +46,8 @@ import {
   path,
   polygon as exactly,
 } from "./draw.ts";
+import type { WhaleSkeleton } from "./cetacean-bones.ts";
+import { drawBones } from "./cetacean-bones.ts";
 import { CALL_COLOR, ECHO_COLOR, wavefront } from "./echo.ts";
 import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
@@ -204,6 +206,8 @@ export interface CetaceanBuild {
   readonly prey?: number;
   /** The melon and the jaw's fat drawn through the skin. */
   readonly melon?: boolean;
+  /** Its bones drawn inside its outline, counted. */
+  readonly bones?: WhaleSkeleton;
   readonly view: (typeof VIEWS)[number];
   readonly facing: "right" | "left";
   readonly turn?: {
@@ -2021,6 +2025,14 @@ export function drawCetacean(
   b: CetaceanBuild,
   rootKey = "cetacean",
 ): Element[] {
+  return placedBody(
+    b,
+    rootKey,
+    b.bones === undefined ? drawOutside(b) : drawSkeleton(b, b.bones),
+  );
+}
+
+function drawOutside(b: CetaceanBuild): Element[] {
   const { cam, mo, body, fins } = solve(b);
   const { st, pl } = body;
   const tone = tonerOf();
@@ -2162,6 +2174,15 @@ export function drawCetacean(
   if (b.call !== 0 || b.prey !== undefined || b.melon === true) {
     out.push(...drawSonar(b, cam, body));
   }
+  return out;
+}
+
+/** The drawing faced, and turned as it goes about. */
+function placedBody(
+  b: CetaceanBuild,
+  rootKey: string,
+  out: Element[],
+): Element[] {
   const flip = b.facing === "left" ? -1 : 1;
   const q = b.turn?.squash ?? 1;
   return [
@@ -2175,6 +2196,87 @@ export function drawCetacean(
       },
       b.outline === undefined ? out : [silhouette(out, b.outline), ...out],
     ),
+  ];
+}
+
+/** The flesh round the bones, dim, in either theme. */
+const FLESH = "#33414b";
+
+/** The whale's outline, dim, with its skeleton in it. */
+function drawSkeleton(b: CetaceanBuild, bones: WhaleSkeleton): Element[] {
+  const { cam, body, fins } = solve(b);
+  const { st, pl } = body;
+  const flesh = mix(FLESH, b.colors.back, 0.25);
+  const fin = (f: Fin, fill: string): Element =>
+    polygon(bladeOutline(cam, f.blade), { key: f.key, fill, stroke: null });
+  const near = fins.find((f) => f.key === "flipper")!;
+  const jaw = jawStations(b, body, 0);
+  const dim = mix(flesh, "#000000", 0.22);
+  const inJaw = jaw.map((x) => project(cam, x.p));
+  const row = Array.from({ length: 22 }, (_, i) => {
+    const x = lerp(0.05, 0.72, i / 21) * (jaw.length - 1);
+    const j = Math.floor(x);
+    const [p, q] = [inJaw[j]!, inJaw[Math.min(j + 1, inJaw.length - 1)]!];
+    const c: Vec = [lerp(p[0], q[0], x - j), lerp(p[1], q[1], x - j)];
+    const r = 0.025 * pl.R;
+    return polygon(
+      [
+        [c[0] - r, c[1]],
+        [c[0], c[1] + 0.13 * pl.R],
+        [c[0] + r, c[1]],
+      ],
+      { key: `tooth${i}`, fill: TOOTH, stroke: null },
+    );
+  });
+  const onto = (s: number, h: number): Vec => {
+    const k = kAt(pl, s);
+    const j = Math.min(st.length - 2, Math.floor(k));
+    const [a, z] = [st[j]!, st[j + 1]!];
+    const t = k - j;
+    const p = add3(scale3(a.p, 1 - t), scale3(z.p, t));
+    const u = norm3(add3(scale3(a.u, 1 - t), scale3(z.u, t)));
+    return project(cam, add3(p, scale3(u, h * pl.R)));
+  };
+  return [
+    ...fins.filter((f) => f.key === "dorsalFin").map((f) => fin(f, flesh)),
+    ...fins.filter((f) => f.key === "flukeFar").map((f) => fin(f, dim)),
+    polygon(
+      [
+        ...st.map((x) => project(cam, add3(x.p, scale3(x.u, x.ry)))),
+        ...st
+          .toReversed()
+          .map((x) => project(cam, add3(x.p, scale3(x.u, -x.ry)))),
+      ],
+      { key: "body", fill: flesh, stroke: null },
+    ),
+    ...fins.filter((f) => f.key === "fluke").map((f) => fin(f, flesh)),
+    fin(near, mix(flesh, "#ffffff", 0.12)),
+    group({ key: "teeth" }, row),
+    path(
+      P.smooth(
+        [
+          ...jaw
+            .slice(0, -2)
+            .map((x) => project(cam, add3(x.p, scale3(x.u, 0.45 * x.ry)))),
+          // Up to its joint with the skull, under the eye's socket.
+          onto(0.262, -0.56),
+          onto(0.272, -0.3),
+          onto(0.29, -0.28),
+          onto(0.292, -0.55),
+          ...jaw
+            .toReversed()
+            .map((x) => project(cam, add3(x.p, scale3(x.u, -0.75 * x.ry)))),
+        ],
+        true,
+      ),
+      { key: "jaw", fill: "#d5cab2", stroke: null },
+    ),
+    drawBones(bones, {
+      at: onto,
+      flipper: (along, across) =>
+        project(cam, bladePoint(near.blade, along, across)),
+      R: pl.R,
+    }),
   ];
 }
 
@@ -2234,10 +2336,12 @@ export function cetaceanAnchors(b: CetaceanBuild): Record<string, Vec> {
   };
   // A part the view hides has no anchor (absentOf says where it shows).
   const drawn = drawnIn(b);
-  for (const away of VIEWED.filter((p) => !drawn.has(p))) {
+  for (const away of VIEWED.filter(
+    (p) => !drawn.has(p) || b.bones !== undefined,
+  )) {
     delete out[away];
   }
-  if (b.mouth === "teeth" && b.view === "side") {
+  if (b.bones === undefined && b.mouth === "teeth" && b.view === "side") {
     const { melon, out: from } = sonarOf(b, cam, body);
     out["melon"] = [
       (melon[1]![0] + melon[4]![0]) / 2,
@@ -2380,6 +2484,17 @@ const props = z.object({
   prey: z.number().min(0.2).max(2).optional(),
   /** The melon and the lower jaw's fat, drawn through the skin. */
   melon: z.boolean().default(false),
+  /** The skeleton, drawn inside the outline, and its count (a species' build gives it). */
+  bones: z.boolean().default(false),
+  skeleton: z
+    .object({
+      thoracic: z.number().int().min(9).max(18),
+      lumbar: z.number().int().min(2).max(29),
+      caudal: z.number().int().min(13).max(49),
+      ribs: z.number().int().min(8).max(18),
+      chevrons: z.number().int().min(4).max(30),
+    })
+    .optional(),
   view: z.enum(VIEWS).default("side"),
   facing: z.enum(["right", "left"]).default("right"),
 });
@@ -2401,6 +2516,41 @@ function cetaceanFeeling(p: Props): CetaceanFeeling {
     throat: clamp(p.throat ?? m.throat),
     droop: clamp(p.droop ?? m.droop),
   };
+}
+
+/** What the skeleton needs, and what is drawn on the skin and not with it. */
+function refuseBones(p: Props): void {
+  if (p.skeleton === undefined || p.head !== "block") {
+    throw new RenderError(
+      `"bones" draws a sperm whale's skeleton, the one whose bones are counted here, and this whale's are not: give "asset": "sperm_whale", or leave "bones" out`,
+      "bones",
+    );
+  }
+  const s = p.skeleton;
+  if (s.ribs > s.thoracic || s.chevrons > s.caudal - 3) {
+    throw new RenderError(
+      `"skeleton" gives ${s.ribs} pairs of ribs to ${s.thoracic} chest vertebrae and ${s.chevrons} chevrons to ${s.caudal} of the tail: a rib stands on a vertebra, and a chevron between two past the third`,
+      "skeleton",
+    );
+  }
+  const other =
+    p.view !== "side"
+      ? "view"
+      : p.blow !== 0
+        ? "blow"
+        : p.mood === "feeding"
+          ? "mood"
+          : (p.gape ?? 0) !== 0
+            ? "gape"
+            : (["call", "prey", "melon"] as const).find(
+                (k) => p[k] !== undefined && p[k] !== 0 && p[k] !== false,
+              );
+  if (other !== undefined) {
+    throw new RenderError(
+      `"bones" draws the skeleton from the side, its mouth shut and nothing of the living head: leave "${other}" out, or "bones"`,
+      other,
+    );
+  }
 }
 
 function buildOf(p: Props): CetaceanBuild {
@@ -2438,6 +2588,9 @@ function buildOf(p: Props): CetaceanBuild {
         k,
       );
     }
+  }
+  if (p.bones) {
+    refuseBones(p);
   }
   const back = named(p.color, {});
   const belly =
@@ -2481,6 +2634,7 @@ function buildOf(p: Props): CetaceanBuild {
     call: p.call,
     ...(p.prey === undefined ? {} : { prey: p.prey }),
     ...(p.melon ? { melon: true } : {}),
+    ...(p.bones && p.skeleton !== undefined ? { bones: p.skeleton } : {}),
     view: p.view,
     facing: p.facing,
   };
@@ -2505,9 +2659,41 @@ function buildIn(p: Props, ctx: RenderContext | undefined): CetaceanBuild {
   };
 }
 
+const BONES = [
+  "bones",
+  "skull",
+  "vertebrae",
+  "ribs",
+  "pelvis",
+  "chevrons",
+  "scapula",
+  "humerus",
+  "radius",
+  "ulna",
+  "fingers",
+];
+
 /** The parts the view hides now, each with the views that draw it. */
 function absentOf(b: CetaceanBuild): Record<string, string> {
+  if (b.bones !== undefined) {
+    return Object.fromEntries(
+      [...VIEWED, "wrinkles", "pattern", "melon", "jawFat", "spout"].map(
+        (k) => [
+          k,
+          `it is of the living animal, not its bones: leave "bones" out to draw it`,
+        ],
+      ),
+    );
+  }
   return {
+    ...(b.head === "block"
+      ? Object.fromEntries(
+          BONES.map((k) => [
+            k,
+            `the skeleton is inside: "bones": true shows it`,
+          ]),
+        )
+      : {}),
     ...unseenIn(VIEWED, b.view, VIEWS, (view) => drawnIn({ ...b, view })),
     ...(b.mouth === "baleen"
       ? { melon: "a baleen whale has no melon: it does not echolocate" }
@@ -2524,7 +2710,7 @@ function absentOf(b: CetaceanBuild): Record<string, string> {
 
 export const Cetacean = component({
   describe:
-    "A whale or dolphin. Built from its parts, a streamlined body whose horizontal flukes beat up and down, never side to side as a fish's tail does: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. head: beak (a dolphin's, under its melon), blunt, broad (a rorqual's, flat and U-shaped) or block (a sperm whale's, a third of its length over a narrow jaw); mouth: teeth (one blowhole) or baleen (two). dorsal hump: a low hump and ridges. spout: puff, bushy (a spray in arcs), column or forward (angled forward and left), by mouth if left out. grooves (throat pleats), knobs (tubercles on the head and a long flipper's edge), wrinkles, eyePatch, saddle (a pale patch behind the dorsal fin), flank (a pale lobe up the flank): true. marks counts a mottled whale's pale spots. proportions scales length, girth, head, beak, flippers, dorsal, flukes, eye and marks from 1. color (the back), belly, flanks, cape (a dark band down the back), chin (the lower jaw), accent (the eye patch), saddleColor, flipper, iris, baleen. mood: calm, diving (head down, back arched), feeding (mouth open, a pleated throat filled) or resting (still, the tail hanging); or drive pitch (-1 to 1), arch, gape, throat and droop (0 to 1), each winning over the mood. swim counts fluke beats: animate a param from 0 to 3 for three; blow counts breaths, each a spout that rises and fades. A toothed whale's sonar, from the side: call counts trains of clicks sent ahead out of its melon, and with prey (a fish that many body lengths ahead) their echo comes back to its lower jaw; melon: true draws the melon and the jaw's fat through the skin. Anchors: nose, mouth, eye, head, blowhole, dorsal, flipper, fluke, belly, melon, prey. Keyed parts: head, eye, mouth, jaw, teeth, baleen, blowhole, spout, spray, grooves, knobs, wrinkles, body, belly, pattern, eyePatch, saddle, flank, dorsalFin, flipper, flipperFar, tail, fluke, flukeFar, melon, jawFat, call, echo, prey.",
+    "A whale or dolphin. Built from its parts, a streamlined body whose horizontal flukes beat up and down, never side to side as a fish's tail does: asset names a species, as scene_library {\"assets\": \"…\"} finds them; props beside it change its build. head: beak (a dolphin's, under its melon), blunt, broad (a rorqual's, flat and U-shaped) or block (a sperm whale's, a third of its length over a narrow jaw); mouth: teeth (one blowhole) or baleen (two). dorsal hump: a low hump and ridges. spout: puff, bushy (a spray in arcs), column or forward (angled forward and left), by mouth if left out. grooves (throat pleats), knobs (tubercles on the head and a long flipper's edge), wrinkles, eyePatch, saddle (a pale patch behind the dorsal fin), flank (a pale lobe up the flank): true. marks counts a mottled whale's pale spots. proportions scales length, girth, head, beak, flippers, dorsal, flukes, eye and marks from 1. color (the back), belly, flanks, cape (a dark band down the back), chin (the lower jaw), accent (the eye patch), saddleColor, flipper, iris, baleen. mood: calm, diving (head down, back arched), feeding (mouth open, a pleated throat filled) or resting (still, the tail hanging); or drive pitch (-1 to 1), arch, gape, throat and droop (0 to 1), each winning over the mood. swim counts fluke beats: animate a param from 0 to 3 for three; blow counts breaths, each a spout that rises and fades. A toothed whale's sonar, from the side: call counts trains of clicks sent ahead out of its melon, and with prey (a fish that many body lengths ahead) their echo comes back to its lower jaw; melon: true draws the melon and the jaw's fat through the skin. bones: true draws a sperm whale's skeleton inside its outline, from the side. Anchors: nose, mouth, eye, head, blowhole, dorsal, flipper, fluke, belly, melon, prey. Keyed parts: head, eye, mouth, jaw, teeth, baleen, blowhole, spout, spray, grooves, knobs, wrinkles, body, belly, pattern, eyePatch, saddle, flank, dorsalFin, flipper, flipperFar, tail, fluke, flukeFar, melon, jawFat, call, echo, prey; with bones, skull, vertebrae, cervical, thoracic, lumbar, caudal, ribs, chevrons, pelvis, scapula, humerus, radius, ulna, fingers.",
   props,
   presets: "asset",
   fixes: { outline: "outline" },

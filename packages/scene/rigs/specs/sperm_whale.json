@@ -17,14 +17,21 @@
     },
     "color": "#4d4844",
     "belly": "#5f5853",
-    "chin": "#e6e2da"
+    "chin": "#e6e2da",
+    "skeleton": {
+      "thoracic": 11,
+      "lumbar": 8,
+      "caudal": 23,
+      "ribs": 10,
+      "chevrons": 10
+    }
   },
   "terms": {
     "common": ["sperm whale", "cachalot"],
     "scientific": ["Physeter macrocephalus"],
     "ncbitaxon": ["NCBITaxon:9755"]
   },
-  "sources": ["adw", "wikipedia"],
+  "sources": ["adw", "wikipedia", "james_1981"],
   "cites": [
     {
       "source": "adw",
@@ -35,6 +42,21 @@
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Sperm_whale",
       "facts": "a block-shaped head, a quarter to a third of its length; the lower jaw very narrow and underslung; the blowhole near the front of the head, shifted left, its blow pointing forward and left at 45 degrees; the back's skin wrinkly"
+    },
+    {
+      "source": "james_1981",
+      "url": "https://eprints.cmfri.org.in/572/",
+      "facts": "one male's skeleton: 7 neck vertebrae, the first free and the other six fused, 11 thoracic vertebrae with only ten ribs, 8 lumbar and 23 caudal, with ten chevron bones, the first between the third and fourth caudal; a trough-shaped, asymmetrical skull and a long V-shaped lower jaw"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Sperm_whale",
+      "facts": "its bones: a vestigial pelvis not connected to the spine; the ribs bound to the spine by flexible cartilage; the head up to a third of its length"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Flipper_(anatomy)",
+      "facts": "toothed whales have five digits, with more phalanges than other mammals. Judged: how many bones each finger has, the bones' outlines and how long each vertebra is"
     }
   ],
   "checked": [

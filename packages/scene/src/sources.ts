@@ -4635,6 +4635,15 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "a wound epithelium covers the cut within hours",
   },
+  james_1981: {
+    id: "james_1981",
+    title:
+      "An osteological study on the sperm whale Physeter macrocephalus Linnaeus from Indian Ocean",
+    by: "James PSBR, Soundararajan R, Indian Journal of Fisheries 28(1-2):217-232 (1981)",
+    url: "https://eprints.cmfri.org.in/572/",
+    license: "facts cited",
+    note: "from its abstract: an 8.1 m male's bones counted, 7 neck vertebrae with six of them fused and the first free, 11 thoracic with ten ribs, 8 lumbar and 23 caudal, ten chevron bones; a trough-shaped, asymmetrical skull and a long V-shaped lower jaw",
+  },
   psu_hen_reproduction: {
     id: "psu_hen_reproduction",
     title: "Hen Reproduction",
