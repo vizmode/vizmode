@@ -26,11 +26,11 @@ export interface BirdYoung {
 }
 
 /** The egg's half length and half breadth, and where the chick breaks it. */
-const EGG = { along: 0.42, across: 0.315 } as const;
+export const EGG = { along: 0.42, across: 0.315 } as const;
 const BREAK = 0.17;
 
 /** An egg's outline, its blunt end at +x, from angle to angle. */
-function eggArc(a0: number, a1: number, n: number): Vec[] {
+export function eggArc(a0: number, a1: number, n: number): Vec[] {
   return Array.from({ length: n + 1 }, (_, i): Vec => {
     const a = lerp(a0, a1, i / n);
     const c = libm.cos(a);

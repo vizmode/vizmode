@@ -40,7 +40,14 @@
     "adw",
     "wikipedia",
     "head_bobbing_review",
-    "psu_hen_reproduction"
+    "psu_hen_reproduction",
+    "illinois_embryology",
+    "msstate_air_cell",
+    "aces_embryo",
+    "poultry_hub_embryology",
+    "yolk_sac_review",
+    "embryo_heat_trial",
+    "yolk_sac_temperature"
   ],
   "cites": [
     {
@@ -72,6 +79,46 @@
       "source": "psu_hen_reproduction",
       "url": "https://extension.psu.edu/hen-reproduction",
       "facts": "only the left ovary works; the oviduct's infundibulum (2 inches, about 15 minutes) catches the yolk, where it is fertilized; the magnum (13 inches, about 3 hours) adds 40 to 50% of the white; the isthmus (4 inches, about 1.25 hours) adds about 10% of it and the shell membranes and sets the egg's shape; the shell gland (4.2 inches, about 20.75 hours) adds about 40% of the white, the shell and its pigment; the egg leaves by the vagina (4 inches); the whole takes a little more than a day, and the next yolk is released about 30 minutes after. Judged: the vagina's minutes, the oviduct's course through the body and the egg's size"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Egg_as_food",
+      "facts": "under the shell two membranes, which part at the larger end to hold the air cell; the white, the albumen, round the yolk, which twisted cords, the chalazae, hold in the middle; the yolk's germinal disc, where the embryo starts"
+    },
+    {
+      "source": "illinois_embryology",
+      "url": "https://extension.illinois.edu/embryonic-development-times",
+      "facts": "blood vessels appear in the yolk sac on the second day; the embryo turns its head toward the blunt end on the fourteenth; the albumen is nearly gone on the sixteenth; the beak turns toward the air cell on the seventeenth; on the nineteenth the yolk sac draws into the body and the embryo fills the egg but for the air cell; on the twentieth the yolk sac is drawn in; the chick hatches on the twenty-first. Judged: the chalazae lost by the fifth day, the yolk shrinking from the twelfth, and the white drawn no more from the fifteenth, when what is left lies under the embryo"
+    },
+    {
+      "source": "msstate_air_cell",
+      "url": "https://extension.msstate.edu/sites/default/files/publications/p3352.pdf",
+      "facts": "in broiler eggs the air cell is 0.87 cm deep on the third day of incubation and 1.30 cm on the twelfth, growing as the egg loses water. Judged: 0.3 cm when laid, 1.6 cm from the nineteenth day, and the egg 5.7 cm long"
+    },
+    {
+      "source": "aces_embryo",
+      "url": "https://www.aces.edu/blog/topics/poultry/chicken-embryo-development/",
+      "facts": "down feathers appear on the tenth day, with the beak and egg tooth hardening; the eyelids have grown over the eyes by the eleventh; from the fifteenth to the nineteenth the embryo grows fast and takes the hatching position, its head under the right wing and its beak toward the air cell, and the remaining yolk sac begins to enter the body. Judged: the down full by the sixteenth day"
+    },
+    {
+      "source": "poultry_hub_embryology",
+      "url": "https://www.poultryhub.org/?p=12883",
+      "facts": "the normal hatching position is the forepart of the body toward the large end of the egg, the head under the right wing and the legs up under the head; on the eighteenth day the yolk sac is still outside the embryo, and it is drawn in by the twentieth. Judged: where each part of the tucked embryo lies, none smaller than it was before it turned; the yolk sac at the back of its belly until it goes in at the navel between the legs; and the down a little paler than the hatched chick's, so the embryo stands apart from the yolk"
+    },
+    {
+      "source": "yolk_sac_review",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7587635/",
+      "facts": "a fresh yolk weighs 16.2 to 20.7 g, by the age of the hen, and the yolk left in a chick at hatching averages 5.6 g over the studies reviewed. Judged: about a third of the yolk left at hatching"
+    },
+    {
+      "source": "embryo_heat_trial",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10692732/",
+      "facts": "on the eighteenth day the yolk sac weighed 23.9% of the egg, which weighed 41.5 g, so about 10 g. Judged: a little over half the yolk left on the eighteenth day, and three quarters on the fifteenth"
+    },
+    {
+      "source": "yolk_sac_temperature",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7647798/",
+      "facts": "from the nineteenth day the residual yolk sac begins to be taken into the embryo's body cavity"
     }
   ],
   "checked": [

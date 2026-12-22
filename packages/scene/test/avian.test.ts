@@ -140,6 +140,38 @@ function anchor(f: Frame, name: string): Vec {
   return f.nodes.get("n")!.anchors[name]!;
 }
 
+/** A mark's outlines on the page, its curves flattened. */
+function outlines(m: Frame["marks"][number]): Vec[][] {
+  return transformPath(m.path, m.matrix).map(({ pts }) => {
+    const out: Vec[] = [[pts[0]!, pts[1]!]];
+    for (let i = 0; i + 7 < pts.length; i += 6) {
+      for (let k = 1; k <= 6; k++) {
+        const t = k / 6;
+        const on = (d: 0 | 1): number =>
+          (1 - t) ** 3 * pts[i + d]! +
+          3 * t * (1 - t) ** 2 * pts[i + 2 + d]! +
+          3 * t * t * (1 - t) * pts[i + 4 + d]! +
+          t ** 3 * pts[i + 6 + d]!;
+        out.push([on(0), on(1)]);
+      }
+    }
+    return out;
+  });
+}
+
+/** Whether `p` lies within `by` of the segment from `a` to `b`. */
+function nearSegment(a: Vec, b: Vec, p: Vec, by: number): boolean {
+  const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+  const t = Math.max(
+    0,
+    Math.min(
+      1,
+      ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1),
+    ),
+  );
+  return Math.hypot(a[0] + t * dx - p[0], a[1] + t * dy - p[1]) <= by;
+}
+
 /** The drawing, its box and anchors, as one comparable value. */
 function drawing(f: Frame): string {
   const n = f.nodes.get("n")!;
@@ -699,6 +731,231 @@ void suite("Avian's penguins and waders", () => {
         Math.abs(spent[i]! / total - h / whole) < 0.002,
         `section ${i}: ${spent[i]! / total} against ${h / whole}`,
       );
+    }
+  });
+
+  void test("incubation cuts the egg open: the chick grows on its yolk and takes it in", () => {
+    const at = (incubation: number, asset = "chicken") =>
+      draw({ asset, stage: "egg", incubation });
+    const area = (f: Frame, part: string): number => {
+      if (!keys(f).has(part)) {
+        return 0;
+      }
+      const b = boxOf(f, part);
+      return (b.x1 - b.x0) * (b.y1 - b.y0);
+    };
+    const day = (d: number) => d / 21;
+    // The embryo's marks of a part, each whole, whatever lies over it.
+    const of = (f: Frame, part: string): Vec[][] =>
+      f.marks
+        .filter((m) => m.key.includes("/embryo/") && m.key.endsWith(`/${part}`))
+        .flatMap(outlines);
+    // The area a part is drawn over, and how long a stroked one runs.
+    const areaOf = (f: Frame, part: string): number =>
+      of(f, part).reduce(
+        (sum, o) =>
+          sum +
+          Math.abs(
+            o.reduce((a, p, i) => {
+              const q = o[(i + 1) % o.length]!;
+              return a + p[0] * q[1] - q[0] * p[1];
+            }, 0) / 2,
+          ),
+        0,
+      );
+    const lengthOf = (f: Frame, part: string): number =>
+      of(f, part).reduce(
+        (sum, o) =>
+          sum +
+          o
+            .slice(1)
+            .reduce(
+              (a, q, i) => a + Math.hypot(q[0] - o[i]![0], q[1] - o[i]![1]),
+              0,
+            ),
+        0,
+      );
+    const body = (f: Frame): number => areaOf(f, "trunk");
+    // No part of the embryo grows smaller as it grows, each measured on
+    // its own outline, though the wing lies over the head: the head, the
+    // eye, the beak, the neck, the wing, the thigh, the shank and the toes.
+    const sizes = (f: Frame): Record<string, number> => ({
+      ...Object.fromEntries(
+        ["head", "eye", "beak", "lowerBeak", "neck", "wing", "thigh"].map(
+          (k) => [k, areaOf(f, k)],
+        ),
+      ),
+      shank: lengthOf(f, "shank"),
+      toes: lengthOf(f, "toes"),
+    });
+    let grown: Record<string, number> = {};
+    for (let q = 0; q <= 84; q++) {
+      const f = at(day(q / 4));
+      // Nothing inside lies past the membrane's inner edge: no point of the
+      // yolk, its vessels or the embryo, each on its own outline.
+      const [skin] = f.marks
+        .filter((m) => m.key.endsWith("/fluid"))
+        .flatMap(outlines);
+      for (const m of f.marks.filter((m) => /\/(yolk|embryo)\//.test(m.key))) {
+        for (const p of outlines(m).flat()) {
+          assert.ok(
+            insidePolygon(skin!, p),
+            `day ${q / 4} ${m.key} at ${p.join(", ")}`,
+          );
+        }
+      }
+      // The down is drawn under the head, the eye, the beak and the wing,
+      // never over them.
+      const order = (k: RegExp): number[] =>
+        f.marks.flatMap((m, i) => (k.test(m.key) ? [i] : []));
+      const over = Math.min(
+        ...order(/\/embryo\/(head|eye|beak|lowerBeak|wing)$/),
+      );
+      for (const i of order(/Down$/)) {
+        assert.ok(i < over, `day ${q / 4} ${f.marks[i]!.key}`);
+      }
+      if (q < 8) {
+        continue;
+      }
+      const now = sizes(f);
+      for (const [k, v] of Object.entries(now)) {
+        assert.ok(
+          v >= (grown[k] ?? 0) - 1e-9,
+          `day ${q / 4} ${k} ${v} < ${grown[k]}`,
+        );
+      }
+      grown = now;
+    }
+    const days = [0, 1, 2, 3, 5, 8, 10, 12, 14, 16, 18, 19, 19.9, 20, 21];
+    let [embryo, air, yolk] = [0, 0, Infinity];
+    const first = at(0);
+    for (const d of days) {
+      const f = at(day(d));
+      assert.deepEqual(errors(f), [], `day ${d}`);
+      for (const k of ["shell", "membrane", "airCell"]) {
+        assert.ok(keys(f).has(k), `day ${d} ${k}`);
+      }
+      // The white is taken in, under the embryo from the fifteenth day.
+      assert.equal(keys(f).has("white"), d < 15, `day ${d} white`);
+      // Each part where the sources put it in the 21 days.
+      assert.equal(keys(f).has("germinalDisc"), d < 2.5, `day ${d} disc`);
+      assert.equal(keys(f).has("chalazae"), d < 5, `day ${d} chalazae`);
+      assert.equal(keys(f).has("embryo"), d >= 2, `day ${d} embryo`);
+      assert.equal(
+        keys(f).has("vessels"),
+        d >= 2 && d < 20,
+        `day ${d} vessels`,
+      );
+      assert.equal(keys(f).has("yolk"), d < 20, `day ${d} yolk`);
+      // The embryo only grows, its body drawn larger by the day, the air
+      // cell too, and the yolk is used.
+      assert.ok(body(f) >= embryo, `day ${d} embryo`);
+      // The air cell grows as the egg loses water, to the nineteenth day.
+      assert.ok(
+        d <= 19 ? area(f, "airCell") > air : area(f, "airCell") >= air,
+        `day ${d} air cell`,
+      );
+      assert.ok(area(f, "yolk") <= yolk + 1e-9, `day ${d} yolk`);
+      [embryo, air, yolk] = [body(f), area(f, "airCell"), area(f, "yolk")];
+      // Framed on the egg, the same box every day, everything inside it.
+      assert.deepEqual(boxOf(f, "shell"), boxOf(first, "shell"));
+      const shell = boxOf(f, "shell");
+      const all = boxOf(f);
+      assert.ok(
+        all.x0 >= shell.x0 - 1e-6 &&
+          all.x1 <= shell.x1 + 1e-6 &&
+          all.y0 >= shell.y0 - 1e-6 &&
+          all.y1 <= shell.y1 + 1e-6,
+        `day ${d}`,
+      );
+    }
+    // Each label's end on what it names and in sight, every half day:
+    // the part's own fill is the top one there, or its line runs by it.
+    const lineOf = (f: Frame, k: RegExp, p: Vec, by: number): boolean =>
+      f.marks
+        .filter((m) => k.test(m.key))
+        .flatMap(outlines)
+        .some((o) => o.slice(1).some((q, i) => nearSegment(o[i]!, q, p, by)));
+    const topAt = (f: Frame, p: Vec): string =>
+      f.marks
+        .filter((m) => m.fill !== null)
+        .findLast((m) => outlines(m).some((o) => insidePolygon(o, p)))?.key ??
+      "";
+    const tops: Record<string, RegExp> = {
+      shell: /\/shell$/,
+      airCell: /\/airCell$/,
+      white: /\/white$/,
+      yolk: /\/yolk\/ball$/,
+      germinalDisc: /\/germinalDisc$/,
+      embryo: /\/embryo\//,
+    };
+    const lines: Record<string, RegExp> = {
+      membrane: /\/airCell$/,
+      chalazae: /\/chalazae$/,
+      vessels: /\/vessels\/web$/,
+    };
+    for (let h = 0; h <= 42; h++) {
+      const f = at(day(h / 2));
+      const egg = boxOf(f, "shell");
+      const by = 0.006 * (egg.x1 - egg.x0);
+      const shown = Object.keys(f.nodes.get("n")!.anchors).filter(
+        (k) => k in tops || k in lines,
+      );
+      for (const k of [
+        "shell",
+        "membrane",
+        "airCell",
+        ...(h < 30 ? ["white"] : []),
+        ...(h < 40 ? ["yolk"] : []),
+        ...(h >= 4 && h < 40
+          ? ["vessels", "embryo"]
+          : h >= 40
+            ? ["embryo"]
+            : []),
+      ]) {
+        assert.ok(shown.includes(k), `day ${h / 2} ${k}`);
+      }
+      for (const k of shown) {
+        const p = anchor(f, k);
+        const top = topAt(f, p);
+        const says = `day ${h / 2} ${k} at ${top}`;
+        if (k in lines) {
+          assert.ok(lineOf(f, lines[k]!, p, by), says);
+        } else {
+          assert.match(top, tops[k]!, says);
+        }
+      }
+    }
+    // Grown, it fills most of the egg.
+    const width = (part: string): number => {
+      const b = boxOf(at(1), part);
+      return b.x1 - b.x0;
+    };
+    // Grown, it fills most of the egg's length short of the air cell.
+    const room = width("membrane") - width("airCell");
+    assert.ok(width("embryo") > 0.8 * room, `${width("embryo") / room}`);
+    assert.deepEqual(errors(at(0.5, "mallard")), []);
+    for (const [props, prop, why] of [
+      [
+        { asset: "chicken", incubation: 0.5 },
+        "incubation",
+        /give "stage": "egg"/,
+      ],
+      [
+        { asset: "chicken", stage: "chick", incubation: 0.5 },
+        "incubation",
+        /past its egg/,
+      ],
+      [
+        { asset: "american_robin", stage: "egg", incubation: 0.5 },
+        "stage",
+        /young are not drawn/,
+      ],
+    ] as [Record<string, unknown>, string, RegExp][]) {
+      const e = errors(draw(props));
+      assert.equal(e.length, 1, e.join(" "));
+      assert.match(e[0]!, new RegExp(`prop "${prop}": `));
+      assert.match(e[0]!, why);
     }
   });
 

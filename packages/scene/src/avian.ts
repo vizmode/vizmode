@@ -54,6 +54,13 @@ import {
   drawHatching,
   grownBy,
 } from "./avian-hatch.ts";
+import {
+  EGG_INSIDE,
+  drawEggCut,
+  eggCutBox,
+  eggCutPlaces,
+  eggUnseen,
+} from "./avian-egg.ts";
 import { drawLaying } from "./avian-lay.ts";
 import type { Nestlings } from "./avian-nest.ts";
 import {
@@ -312,6 +319,8 @@ export interface AvianBuild {
   readonly fan?: number;
   /** Its stage before it is grown, from 0, the egg, to 3, the adult. */
   readonly stage?: number;
+  /** The egg cut open while it is sat on, 0 laid to 1 hatching. */
+  readonly incubation?: number;
   readonly young?: BirdYoung;
 }
 
@@ -2832,9 +2841,11 @@ function drawYoung(
     ]),
   ];
   const out =
-    stage >= 2
-      ? [group({ key: "chick", at: [0.2 * (1 - t), GROUND] }, bird)]
-      : drawHatching(stage, young, GROUND, b.plumage.beak, bird, b.outline);
+    b.incubation !== undefined
+      ? drawEggCut(b.incubation, young, GROUND)
+      : stage >= 2
+        ? [group({ key: "chick", at: [0.2 * (1 - t), GROUND] }, bird)]
+        : drawHatching(stage, young, GROUND, b.plumage.beak, bird, b.outline);
   return [
     group(
       {
@@ -3006,6 +3017,15 @@ export function avianAnchors(
   who = "Avian",
 ): Record<string, Vec> {
   if (b.stage !== undefined && b.young !== undefined) {
+    if (b.incubation !== undefined) {
+      const side = b.facing === "left" ? -1 : 1;
+      return Object.fromEntries(
+        Object.entries(eggCutPlaces(b.incubation, GROUND)).map(([k, v]) => [
+          k,
+          [side * v[0], v[1]] as Vec,
+        ]),
+      );
+    }
     if (b.stage < 1.7) {
       return {};
     }
@@ -3217,6 +3237,11 @@ function grownBounds(b: AvianBuild): [number, number, number, number] {
 export function avianBounds(
   b: AvianBuild,
 ): readonly [number, number, number, number] {
+  if (b.incubation !== undefined) {
+    // The egg cut open is framed on itself, as large as it can be.
+    const box = eggCutBox(GROUND);
+    return b.facing === "left" ? mirrored(box) : box;
+  }
   if (b.stage !== undefined) {
     const { stage: _s, young: _y, ...adult } = b;
     return avianBounds(adult);
@@ -3412,6 +3437,8 @@ const props = z.object({
   stage: z
     .union([z.enum(BIRD_STAGES), z.number().min(0).max(3)])
     .default("adult"),
+  /** The egg cut open while it is sat on, 0 laid to 1 hatching. */
+  incubation: z.number().min(0).max(1).optional(),
   /** Its egg and its downy chick, for a bird whose chicks hatch able to stand. */
   young: z
     .strictObject({
@@ -3580,6 +3607,12 @@ function refusals(p: Props): void {
     );
   }
   const stage = stageNumber(p.stage);
+  if (p.incubation !== undefined && stage !== 0) {
+    throw new RenderError(
+      `"incubation" draws the egg cut open while it is sat on, from laid to hatching, and this bird is drawn ${stage < 3 ? "past its egg" : "grown"}: give "stage": "egg", or leave "incubation" out`,
+      "incubation",
+    );
+  }
   if (stage < 3) {
     refuseYoung(p, stage);
   }
@@ -3834,6 +3867,7 @@ function buildOf(p: Props): AvianBuild {
       ? {}
       : {
           stage: stageNumber(p.stage),
+          ...(p.incubation === undefined ? {} : { incubation: p.incubation }),
           young: {
             egg: named(p.young.egg, {}),
             down: named(p.young.down, {}),
@@ -3894,7 +3928,7 @@ const LONG_LEGS = 2.2;
 
 export const Avian = component({
   describe:
-    'A bird. Built from its parts, in profile: asset names a species, a ready build, as scene_library {"assets": "…"} finds them; the props given beside it change its build. face: side, or front (a facial disc and both eyes turned to you, the beak pointing down, feet apart, whichever way its body faces); beak: short, hook, long, flat, bent (a filter bill, bent down at the middle), cone (a seed-cracker\'s), pouched (its pouch fills as the mouth opens); tail: notched, square, pointed, plumes (loose, drooping), fan or train (fan, 0 to 1, raises either in a wheel, the train one of eyes); tufts: true (ear tufts on a front face, a crest on a side one); comb: a color for a comb and wattles (wattles: them alone); tailUp: degrees the tail is carried up; iris: a color, for a great round eye; brow (shading the eye) and talons (hooked claws): true; markings: none, bars, spots on the breast. legs: short, long (a wader\'s, bending backward at the ankle), or running (an ostrich\'s: stout, the thighs bare; it never flies); feet: perching, webbed, twotoed (a runner\'s); loose: true (soft feathers, wings of plumes; it never flies); lashes: true; flippers: true (stiff, narrow wings, a penguin\'s); span: wingspan over length, bill to tail, as references give both, sets how far open wings reach in flight. posture: degrees the body leans up when perched (26, to 80 nearly upright). proportions scales length, girth, head, skull (its length), beak, wing, tail and height (legs) from 1, eye, and neck from 1 to a long S (20); retract: true folds a long neck back in flight. color is its back and wings; plumage gives breast, face, legs, beak, tail and wing colors, each taken from the back unless given, and cheek (pale under a dark hood, parted by a dark stripe from the eye, a falcon\'s), throat (a hummingbird\'s gorget), collar (a ring at the neck, a drake mallard\'s), neck, ear (a patch behind the eye), eyeRing, stripe (from the beak round the eye to the throat), crown (from the beak over the eye to the nape), band (across the breast), primaries (the flight feathers), secondaries (the inner ones, where they are another color), mandible (the lower), billTip, vent (under the tail), nape, shoulder and bars (on the folded wing), knob (on the beak) and thigh (running legs\' bare ones); outline: a color for a cartoon line, heavy round the bird and thin inside; without one, figures are flat, parts told apart by tone: use it sparingly, to stand a figure off a busy picture. pose: perch, peck (feeding, at the ground or the water), fly, swim (underwater, flippers only), rest (on one leg), toboggan (on the belly, flippers only), run and lie (on the belly, the neck along the ground), on long or running legs; amount (0 to 1) carries it in. mood: calm, alert, stalking, display; crouch (0 to 1) lowers it. peck counts strikes of a perched bird\'s beak. stride counts steps (animate a param from 0 to 3 for three), a bird on short legs rocking side to side, its wings swinging out. bob: true walks it bobbing its head, as a species whose kind does walks with stride, never on webbed feet or talons: each step, the head holds still against the ground as the body walks on under it, then thrusts forward ahead of it; a step carries it 0.14 of its width, so move it along that far a step and its planted foot and its held head stay where they are. wings (0 folded to 1 raised) and flap (count wingbeats: animate a param from 0 to 3 for three) move the wings; mouth (0 to 1) opens the beak; eyes (1 open, 0 shut); head tips the head up by degrees; neck (0 to 1) stretches it, as in a gulp; each given wins over the mood\'s. perch: true draws a branch under its feet. stage: egg, hatching, chick or adult (the default), or a number 0 to 3, for a bird whose young are drawn: animate it, or set a stage name over a few seconds: the chick chips round the blunt end of the egg with its egg tooth, pushes the end off, climbs out and grows up; egg and chick are drawn larger than beside the adult. young, which a species that has it gives, colors them: egg, down and cap (the crown and back). bones: true draws the leg\'s bones through the feathers, the femur and the knee inside the body above the ankle. sex: male marks a bird drawn in plumage only the male has. lay (0 to 1), for a hen whose young are given, forms an egg and lays it, drawn through the body: the yolk leaves the left ovary, the only one that works, the oviduct\'s infundibulum takes it in, the magnum adds the white, the isthmus the membranes, the shell gland the shell over most of a day, and it leaves by the vent under the tail; lay runs by the hours, so the egg lingers in the shell gland as it does. feathers: true draws the wings feather by feather, open or folded: primaries from the hand, secondaries from the forearm\'s ulna, the coverts over their roots and the alula at the wrist; with bones, the arm\'s bones too (humerus, radius, ulna, hand). remiges: {primaries, secondaries}, how many of each a wing has (10 and 10 unless its species gives them). nest: true stands it at its nest, for a species whose nestlings are given, three naked young gaping and begging; feed (0 to 3) counts the young fed, the parent handing each a worm, whose mouth then shuts. nestlings, which a species that has them gives, colors them: skin and gape (the inside of the mouth). facing: right or left. Anchors: beak (its tip), mouth, eye, head (its top), wing, tail (its tip, or on its wheel), feet, belly, neck (its middle) on a long neck, and knee with bones. Keyed parts include head, beak, eye, wing, tail, body, breast, leg, and as built neck, ankle, knee and femur (with bones), web, earPatch, eyeRing, stripe, crown, band, primaries, secondaries, coverts and alula (with feathers), ovary, oviduct, infundibulum, magnum, isthmus, shellGland, vagina and egg (with lay), nest, chick, gape and food (with nest; chick is every nestling, and gape every mouth open now, so there is none once all are fed); of the young, egg, crack, eggTooth, shell, shellEnd, chick. An invisible path keyed "gullet" runs from the mouth to the belly, so {"along": "bird.gullet", "param": "s", "orient": true} swallows prey head first.',
+    'A bird. Built from its parts, in profile: asset names a species, a ready build, as scene_library {"assets": "…"} finds them; the props given beside it change its build. face: side, or front (a facial disc and both eyes turned to you, the beak pointing down, feet apart, whichever way its body faces); beak: short, hook, long, flat, bent (a filter bill, bent down at the middle), cone (a seed-cracker\'s), pouched (its pouch fills as the mouth opens); tail: notched, square, pointed, plumes (loose, drooping), fan or train (fan, 0 to 1, raises either in a wheel, the train one of eyes); tufts: true (ear tufts on a front face, a crest on a side one); comb: a color for a comb and wattles (wattles: them alone); tailUp: degrees the tail is carried up; iris: a color, for a great round eye; brow (shading the eye) and talons (hooked claws): true; markings: none, bars, spots on the breast. legs: short, long (a wader\'s, bending backward at the ankle), or running (an ostrich\'s: stout, the thighs bare; it never flies); feet: perching, webbed, twotoed (a runner\'s); loose: true (soft feathers, wings of plumes; it never flies); lashes: true; flippers: true (stiff, narrow wings, a penguin\'s); span: wingspan over length, bill to tail, as references give both, sets how far open wings reach in flight. posture: degrees the body leans up when perched (26, to 80 nearly upright). proportions scales length, girth, head, skull (its length), beak, wing, tail and height (legs) from 1, eye, and neck from 1 to a long S (20); retract: true folds a long neck back in flight. color is its back and wings; plumage gives breast, face, legs, beak, tail and wing colors, each taken from the back unless given, and cheek (pale under a dark hood, parted by a dark stripe from the eye, a falcon\'s), throat (a hummingbird\'s gorget), collar (a ring at the neck, a drake mallard\'s), neck, ear (a patch behind the eye), eyeRing, stripe (from the beak round the eye to the throat), crown (from the beak over the eye to the nape), band (across the breast), primaries (the flight feathers), secondaries (the inner ones, where they are another color), mandible (the lower), billTip, vent (under the tail), nape, shoulder and bars (on the folded wing), knob (on the beak) and thigh (running legs\' bare ones); outline: a color for a cartoon line, heavy round the bird and thin inside; without one, figures are flat, parts told apart by tone: use it sparingly, to stand a figure off a busy picture. pose: perch, peck (feeding, at the ground or the water), fly, swim (underwater, flippers only), rest (on one leg), toboggan (on the belly, flippers only), run and lie (on the belly, the neck along the ground), on long or running legs; amount (0 to 1) carries it in. mood: calm, alert, stalking, display; crouch (0 to 1) lowers it. peck counts strikes of a perched bird\'s beak. stride counts steps (animate a param from 0 to 3 for three), a bird on short legs rocking side to side, its wings swinging out. bob: true walks it bobbing its head, as a species whose kind does walks with stride, never on webbed feet or talons: each step, the head holds still against the ground as the body walks on under it, then thrusts forward ahead of it; a step carries it 0.14 of its width, so move it along that far a step and its planted foot and its held head stay where they are. wings (0 folded to 1 raised) and flap (count wingbeats: animate a param from 0 to 3 for three) move the wings; mouth (0 to 1) opens the beak; eyes (1 open, 0 shut); head tips the head up by degrees; neck (0 to 1) stretches it, as in a gulp; each given wins over the mood\'s. perch: true draws a branch under its feet. stage: egg, hatching, chick or adult (the default), or a number 0 to 3, for a bird whose young are drawn: animate it, or set a stage name over a few seconds: the chick chips round the blunt end of the egg with its egg tooth, pushes the end off, climbs out and grows up; egg and chick are drawn larger than beside the adult. young, which a species that has it gives, colors them: egg, down and cap (the crown and back). incubation (0 laid to 1 hatching, 21 days for a chicken), with stage egg, draws the egg cut open along its length, framed on itself: the shell, its membranes parted round the air cell at the blunt end, which grows; the white, and the yolk hung in it by the twisted chalazae, its germinal disc on top; from the second day the embryo on the yolk, a web of vessels spreading over it; the embryo grows on the yolk, downy from the tenth day, takes in the white (not drawn from the fifteenth day, when what is left lies under it), and from the eleventh comes into the hatching position: by the eighteenth it fills the egg but for the air cell, its neck bent down from its back to its head, tucked under its right wing with the beak toward the air cell, its legs drawn up under its head, the yolk sac outside at its belly until it draws it in on the nineteenth and twentieth days. A part is drawn only on the days it is there, so label it then. bones: true draws the leg\'s bones through the feathers, the femur and the knee inside the body above the ankle. sex: male marks a bird drawn in plumage only the male has. lay (0 to 1), for a hen whose young are given, forms an egg and lays it, drawn through the body: the yolk leaves the left ovary, the only one that works, the oviduct\'s infundibulum takes it in, the magnum adds the white, the isthmus the membranes, the shell gland the shell over most of a day, and it leaves by the vent under the tail; lay runs by the hours, so the egg lingers in the shell gland as it does. feathers: true draws the wings feather by feather, open or folded: primaries from the hand, secondaries from the forearm\'s ulna, the coverts over their roots and the alula at the wrist; with bones, the arm\'s bones too (humerus, radius, ulna, hand). remiges: {primaries, secondaries}, how many of each a wing has (10 and 10 unless its species gives them). nest: true stands it at its nest, for a species whose nestlings are given, three naked young gaping and begging; feed (0 to 3) counts the young fed, the parent handing each a worm, whose mouth then shuts. nestlings, which a species that has them gives, colors them: skin and gape (the inside of the mouth). facing: right or left. Anchors: beak (its tip), mouth, eye, head (its top), wing, tail (its tip, or on its wheel), feet, belly, neck (its middle) on a long neck, and knee with bones. Keyed parts include head, beak, eye, wing, tail, body, breast, leg, and as built neck, ankle, knee and femur (with bones), web, earPatch, eyeRing, stripe, crown, band, primaries, secondaries, coverts and alula (with feathers), ovary, oviduct, infundibulum, magnum, isthmus, shellGland, vagina and egg (with lay), nest, chick, gape and food (with nest; chick is every nestling, and gape every mouth open now, so there is none once all are fed); of the young, egg, crack, eggTooth, shell, shellEnd, chick; cut open with incubation, shell, membrane, airCell, white, chalazae, yolk, germinalDisc, vessels, embryo. An invisible path keyed "gullet" runs from the mouth to the belly, so {"along": "bird.gullet", "param": "s", "orient": true} swallows prey head first.',
   props,
   presets: "asset",
   fixes: { outline: "outline" },
@@ -3904,6 +3938,8 @@ export const Avian = component({
   absent: (p: Props): Record<string, string> => {
     const at = stageNumber(p.stage);
     return {
+      // Laying draws its own egg, yolk, white and membrane.
+      ...(p.lay > 0 ? {} : eggAbsent(p.incubation, at)),
       ...(p.bones ? {} : { knee: KNEE_HIDDEN, femur: KNEE_HIDDEN }),
       ...featherless(p),
       ...(at < 1.7
@@ -3928,6 +3964,24 @@ export const Avian = component({
   },
   bounds: (p: Props) => avianBounds(buildOf(p)),
 });
+
+/** What is inside an egg, and why it is not drawn now. */
+function eggAbsent(
+  incubation: number | undefined,
+  stage: number,
+): Record<string, string> {
+  if (incubation !== undefined) {
+    return eggUnseen(incubation);
+  }
+  return Object.fromEntries(
+    EGG_INSIDE.map((k) => [
+      k,
+      stage === 0
+        ? `it is inside the egg: give "incubation" (0 laid to 1 hatching) to draw the egg cut open`
+        : `it is inside the egg: give "stage": "egg" and "incubation" (0 laid to 1 hatching) to draw the egg cut open`,
+    ]),
+  );
+}
 
 /**
  * The parts drawn only in some states, at a nest, laying, or feather by
