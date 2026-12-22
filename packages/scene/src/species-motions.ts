@@ -648,6 +648,21 @@ export const MOTION_WORDS: Readonly<
     ["course", "Great Dying Siberian Traps"],
     ["course", "recover recovers recovered recovery"],
   ],
+  CarbonCycle: [
+    ["course", "absorb absorbs absorbed absorbing"],
+    ["course", "eat eats eaten decay decays decaying decompose decomposes"],
+    ["course", "respire respires release releases"],
+    ["course", "dissolve dissolves dissolved dissolving"],
+    ["course", "bury buried burial erupt erupts"],
+    ["course", "emit emits emitted emissions"],
+  ],
+  NitrogenCycle: [
+    ["course", "fix fixes fixed fixing fixation"],
+    ["course", "decay decays decompose ammonification"],
+    ["course", "nitrify nitrifies nitrification"],
+    ["course", "denitrify denitrifies denitrification"],
+    ["course", "fertilize fertilized Haber Bosch"],
+  ],
   Sleep: [["hour", "dream dreams dreaming dreamed"]],
   Airway: [
     [
@@ -782,6 +797,7 @@ export const SPECIES_MOTIONS: Readonly<
   california_two_spot_octopus: ["Cephalopod", 0, 1, 4, 5],
   cambrian_explosion: ["CambrianExplosion", 0, 1],
   cancer: ["Cancer", 0, 1, 2, 3],
+  carbon_cycle: ["CarbonCycle", 0, 1, 2, 3, 4, 5],
   cat: ["Quadruped", 0, 1, 3, 6, 7, 8],
   cat_flea: ["Insect", 0, 2, 4],
   cell_membrane: ["Membrane", 0, 1, 2, 3, 4, 5],
@@ -938,6 +954,7 @@ export const SPECIES_MOTIONS: Readonly<
   neuron: ["Cell", 8],
   neutrophil: ["Cell", 5, 10],
   nile_crocodile: ["Reptile", 0],
+  nitrogen_cycle: ["NitrogenCycle", 0, 1, 2, 3, 4],
   north_american_beaver: ["Quadruped", 0, 1, 6, 7, 8, 14, 15],
   ochre_star: ["Echinoderm", 0, 3],
   olive_baboon: ["Primate", 0, 1, 2, 3],

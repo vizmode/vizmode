@@ -6644,7 +6644,7 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 
 **Why.** The two sets of questions so far were written beside the library, and its drawings were chosen from them, so they flatter it. 240 more were written by someone who had seen neither the library nor its names: forty each by six kinds of asker, a child, a school student, a biology or medical student, a patient, someone outdoors (a gardener, a farmer, a pet owner, a hiker) and an adult who is curious, over the body, medicine, cells, animals, plants and evolution together. Each says what a good picture must show and how often it is asked, 1 to 3. They are `core/test/unseen-questions.ts`, measured by the same `species-coverage.ts` as the species' (`--unseen` prints them, and what they want drawn).
 
-**How each was marked.** From the drawings themselves: the asset, its component's props and its guide, and a drawing where that was not enough. A question names every drawing that answers it, any one of them, with the parts and the props that show what it asks. A picture of the organ is not an answer to what goes wrong in it or what a treatment does to it, and an animal is not an answer to how it does what it isn't drawn doing. So "What does high blood pressure do to my body" is not drawn though the arteries are, and "Why do cats purr" is a cat without `purr`. A figure of the body counts its one motion (`heartbeat`, `breath` and the rest) as a species counts its props. What nothing draws is named as it would be, and questions one drawing would answer are given the same name, so they count together: the nitrogen and the carbon cycles are one drawing of matter going round, asthma and COPD one of an airway and its air sacs.
+**How each was marked.** From the drawings themselves: the asset, its component's props and its guide, and a drawing where that was not enough. A question names every drawing that answers it, any one of them, with the parts and the props that show what it asks. A picture of the organ is not an answer to what goes wrong in it or what a treatment does to it, and an animal is not an answer to how it does what it isn't drawn doing. So "What does high blood pressure do to my body" is not drawn though the arteries are, and "Why do cats purr" is a cat without `purr`. A figure of the body counts its one motion (`heartbeat`, `breath` and the rest) as a species counts its props. What nothing draws is named as it would be, and questions one drawing would answer are given the same name, so they count together: asthma and COPD are one drawing of an airway and its air sacs. (The nitrogen and the carbon cycles were one name too, a drawing of matter going round, and are two drawings since.)
 
 **Held out.** Ten of each asker's forty, 60 in all, are in `core/test/unseen-held-out.ts`, chosen by a rule and not by a person: of each asker's forty, less six already looked at as examples of a wrong answer, the ten whose text has the lowest SHA-256. A test checks the rule. They were read once, to mark them, and only their count is reported; whoever draws or tunes the search doesn't open the file.
 
@@ -6653,15 +6653,15 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | | found first | found, not first | drawn, not found | drawn without what is asked | not drawn |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | child (30) | 17 / 40 | 2 / 5 | 2 / 5 | 6 / 13 | 3 / 7 |
-| school (30) | 17 / 49 | 2 / 4 | 1 / 3 | 0 / 0 | 10 / 23 |
+| school (30) | 19 / 54 | 2 / 4 | 1 / 3 | 0 / 0 | 8 / 18 |
 | student (30) | 8 / 19 | 0 / 0 | 0 / 0 | 3 / 8 | 19 / 40 |
 | patient (30) | 12 / 34 | 0 / 0 | 0 / 0 | 1 / 3 | 17 / 47 |
-| outdoors (30) | 13 / 31 | 0 / 0 | 2 / 5 | 11 / 24 | 4 / 12 |
+| outdoors (30) | 14 / 33 | 0 / 0 | 2 / 5 | 10 / 22 | 4 / 12 |
 | curious (30) | 14 / 38 | 0 / 0 | 1 / 2 | 2 / 5 | 13 / 29 |
-| all 180 | 81 / 211 | 4 / 9 | 6 / 15 | 23 / 53 | 66 / 158 |
+| all 180 | 84 / 218 | 4 / 9 | 6 / 15 | 22 / 51 | 64 / 153 |
 | held out, 60 | 17 / 41 | 3 / 8 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and about two fifths in the open set (45%, 47%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and a little under half in the open set (47%, 49%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6682,6 +6682,7 @@ So a question nobody wrote for it is answered first a little over a quarter of t
 - _Inside the egg._ `incubation` on `chicken` answers what is inside an egg before the chick hatches, found first, which had lacked the yolk. It was not worked on for this question ("Inside the egg", below).
 - _Leaf yellowing._ `nitrogenShort`, `ironShort` and `waterlogged` on a herb with simple leaves up its stem, the sunflower or the zucchini, each yellow the leaves by their age in its own way. They answer why a plant's leaves turn yellow, found first. They were drawn for it, so it flatters the count.
 - _The history of life._ `cambrian_explosion`, `great_oxidation` and `mass_extinctions` answer what the Cambrian explosion was, how photosynthesis evolved and changed Earth, and how mass extinctions happen, all found first. They were drawn for them, so they flatter the count ("The history of life", below).
+- _The cycles of matter._ `carbon_cycle` and `nitrogen_cycle` answer how the carbon cycle works and what the nitrogen cycle is, both found first. They were drawn for them, so they flatter the count. The nitrogen cycle also draws how beans fix nitrogen, by the nodules on a bean's roots with their bacteria in a lens, and is marked beside the garden pea for it ("The cycles of matter", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6714,7 +6715,7 @@ One held-out question, on sex-linked inheritance, is no longer blind. It is word
 
 Nothing is wanted by two kinds of asker now: the honeybee colony, pollination and the hormone in a shoot are drawn.
 
-Wanted by one, most often first. How often, 5: the gut's microbes and the gut-brain link (curious, two); the nitrogen and carbon cycles (school, two).
+Wanted by one, most often first. How often, 5: the gut's microbes and the gut-brain link (curious, two).
 
 How often, 3, one question each:
 
@@ -6723,7 +6724,7 @@ How often, 3, one question each:
 
 How often, 2, one question each:
 
-- _A drawing there is, lacking something:_ barn_owl + its fringed feathers; brown_bear + hibernation; cat + `purr`; chest_inside + the vocal folds and a hiccup; emperor_penguin + blubber and a huddle; garden_pea + the bacteria in its nodules; great_white_shark + its teeth replaced; horse + its gut, the cecum and colon; nephron + the salt gradient in the medulla; pea_aphid + `stage`; penny_bun + a second tree's root, the shared network; placenta_inside + the villi; skin_layers + goosebumps; tomato + minerals taken up.
+- _A drawing there is, lacking something:_ barn_owl + its fringed feathers; brown_bear + hibernation; cat + `purr`; chest_inside + the vocal folds and a hiccup; emperor_penguin + blubber and a huddle; great_white_shark + its teeth replaced; horse + its gut, the cecum and colon; nephron + the salt gradient in the medulla; pea_aphid + `stage`; penny_bun + a second tree's root, the shared network; placenta_inside + the villi; skin_layers + goosebumps; tomato + minerals taken up.
 - _A drawing of its own:_ an ant trail; apoptosis's two pathways; ATP; a biopsy; the cell cycle and its checkpoints; cloning; complement; digestive enzymes; ecological succession; the Frank-Starling curve; gastrulation; glaucoma; a gram-positive wall beside the gram-negative; homologous limbs; a kidney stone; the lac operon; the neuromuscular junction; a prion; a reflex arc; rheumatoid arthritis; RNA splicing; smell; a sneeze; speciation; spirometry; the stomach's acid; the stress hormones (the HPA axis); taste; ventilation and perfusion; a Western blot.
 
 How often, 1: common_green_darner + `stage`; endocytosis; a gene drive; gluconeogenesis; why the heart is on the left.
@@ -7427,3 +7428,43 @@ A monocot, a rosette (a herb whose leaves are basal, as the flytrap's: its tip s
 **Why.** Bat was taught on the birds' page, figures/birds-and-bats, because a page named for birds alone would have misnamed what it taught and the contents had no room for a page of its own (above, "Taught"). That page is now 24,982 characters of its 25,000, and how a bird flies, `lift` on Avian, needs some 1,400 more: Avian's description of it, which the page prints, and a paragraph with an example. It could take them only by cutting what is there. So it is two pages: figures/birds (Avian and Feather, "BIRDS" and "FEATHERS"), 20,366 characters, and figures/bats (Bat, "BATS"), 5,627. Nothing in either was cut.
 
 **Names.** figures/birds is a page again, so it is no longer a former name; figures/birds-and-bats is one now, answered as figures/birds and listed nowhere. Someone following an old link for a bat lands on the birds' page, whose closing list of the other pages names figures/bats. The contents are 2,986 characters of their 3,000, 6 more than with one page.
+
+## 2026-12-22: The cycles of matter (#240)
+
+**Why.** Two of a school student's questions had nothing drawn: "What is the nitrogen cycle?" ("nitrogen moving between air, bacteria in soil, plants, animals and back") and "How does the carbon cycle work?" ("carbon moving through air, plants, animals, decomposers, oceans and fossil fuels"). A textbook answers them with boxes and arrows, which say that something goes from one word to another, and neither what nor how much.
+
+**Two drawings of one place.** They were marked as one drawing, `matter_cycle`. But the actors differ: leaves, the sea and buried fuel in one, four kinds of bacteria in the other. And the sizes differ by a thousand, so one scale can't show both. The place and the way matter is drawn moving are the same. So `CarbonCycle` and `NitrogenCycle` are two components over one coast cut open, sky, land, soil, rock and sea (`scene/src/cycle-place.ts`), and the second reads at once to someone who has seen the first. The cow, the oak and the pine in it are the library's own, drawn from their builds.
+
+**What is held to a scale.** An arrow is as wide as what it carries in a year, by one factor through a drawing, with the amount at its end. One too small to draw so, or whose size isn't known, is dashed. The carbon in each place is counted in balls of 100 billion tonnes, 371 of them in the deep sea and 6 in the air, which is the answer to where the carbon is. What people add is orange and comes only at the last count, as a stripe on an arrow that was there or an arrow of its own, so the natural cycle can be seen alone first.
+
+| What | Source |
+| --- | --- |
+| the carbon each place held about 1750, and the reserves of coal, oil and gas left | IPCC 2021, Working Group I, figure 5.12 |
+| the carbon that moves in a year about 1750, and what was added by 2010 to 2019 | the same |
+| what people give off, 2015 to 2024, and what they have moved since 1850 | Global Carbon Budget 2025, Friedlingstein and others, Earth System Science Data (2026) |
+| nitrogen fixed and lost on land before industry | Vitousek and others, Philosophical Transactions B (2013) |
+| nitrogen fixed by crops, industry and the sea, and lost, about 2005 | IPCC 2013, Working Group I, table 6.9 |
+| people's share beside nature's, and what fertilizer feeds; the range of the sea's loss | Fowler and others, Philosophical Transactions B (2013); IPCC 2013 |
+| nitrogen plants take up, 950 million tonnes a year | Peng and others, Journal of Ecology (2023) |
+| which bacteria do what, and that plants can't use the gas | University of Arizona Cooperative Extension, AZ1591 (2013) |
+| a plant's carbon comes from the air | Arizona State University, Ask A Biologist (2015) |
+
+**Carbon.** `course` 0 to 6: what each place holds; leaves take carbon dioxide in, 113 billion tonnes a year; animals eat and leaves rot; what lives breathes it out, 111; the sea takes in 54 and gives out 55; the slow way through rock, 0.2 and 0.1; people. At the last, five balls leave the coal, the oil and the gas, two, two and one, by their shares of the 495 billion tonnes burned, and come to rest three in the air and two in the sea. The natural arrows widen, and the thin arrow from the chimney, 9.8, stands beside one of 142. That is the lesson people miss: it is small, and it is the one with nothing to balance it.
+
+**Nitrogen.** `course` 0 to 6: the air's nitrogen, which no plant can use; bacteria in a bean's nodules and in the sea, and lightning, fix it; a cow eats; what falls rots to ammonium; other bacteria make nitrate and roots take it up; others give it back to the air; people. Each kind of bacteria is under a lens where it lives. The loop of what is used again is 950 wide where what is new is 58, so it is seen that most nitrogen has been round before. What the sea gives back is put at 100 to 400, and is drawn solid to the least and pale to the most.
+
+**The ground is each cycle's own.** Carbon needs the rock, for its coal, oil and gas. Nitrogen doesn't, and was first drawn over the same thin soil, so that the 950 used again ran through bedrock, with the lens on its nitrifying bacteria wholly in it. Each cycle now says how deep its soil is (`place`), and nitrogen's holds every lens and flow, over a thin band of rock.
+
+**Refusals.** `course` below 0 or past 6 is refused with what each end is. A part not there at a count is refused in words that send the reader to the count that draws it, which a test follows for each.
+
+_Judged:_ the coast, its layout, and the colors; the lenses' cells and every molecule, far too large; how many molecules ride an arrow, which only shows its way; the least width an arrow is drawn at; which places the five balls end in, since no atom is followed. The land's own balls stay as they were: it has lost 250 billion tonnes to clearing and taken up 175, and the difference is no more than the 80 the budget can't place. The natural amounts and people's are of different years. Left out: the frozen ground's 1,200 billion tonnes, the sea's own mixing, the rivers' 0.8, the nitrogen that burning fuel fixes, and ammonia and nitrous oxide. The bacteria that make nitrite and those that make nitrate are drawn as one, and the arrow to a root carries nitrate alone, though roots take ammonium too. The nitrogen's soil is drawn far deeper than soil is, to hold its lenses: all of it on land goes on in soil, most of it near the top.
+
+**Filed.** They are a kind of their own, `cycle`, under the National Library of Medicine's subject headings: carbon cycle, nitrogen cycle.
+
+**Tested** (`scene/test/matter-cycles.test.ts`). At every quarter of a count: no issue but the names shared by parts and anchors, and every label on its part's ink with nothing as solid over it. The balls in each place are its source's tonnes; the 14 of coal, oil and gas are all somewhere at every fortieth of the last count; each arrow's shaft is measured against what it says; nothing is orange before the last count; and nothing of the nitrogen cycle lies on rock. The measuring is shared with the history of life's test, in `test/drawn.ts`. It found two faults: for a moment the five balls were in neither place, and every arrow's label stood where the arrow had yet to come. A label now rides what has come of its arrow, by the one table that draws it.
+
+**Measured.** Cold, on all six sets, question by question against the auxin (1009101c). The two blind questions go from not drawn to found first, and how beans fix nitrogen from drawn without its bacteria to found first, so 84 of 180 are (218 by weight), from 81 (211), and 64 ask for something not drawn, from 66. No question loses its class, and every held-out count is unchanged (species 35 / 7 / 6 / 6 / 6, blind 17 / 3 / 2 / 9 / 29, anatomy 27 / 16 / 1 / 4). "Do trees make oxygen" and "why do we need oxygen", which find the oxygen's history first, are not answered here either: this follows carbon, and draws no oxygen given off.
+
+**Names, by what they cost.** As first named, the two took six questions from their answers, and each is back by a plainer or a narrower word of theirs, never by the search. "How carbon dioxide leaves the blood" found the carbon cycle, by "the air's carbon, as carbon dioxide" and "fallen leaves"; the part is the air's carbon, and a note says it is carbon dioxide. "Why a deep burn doesn't hurt" found "the deep ocean" and "burning fossil fuels": the fuel's part is its emissions. "Food web in the ocean" found both, where the ocean is now the sea; "what a thyroid nodule is" the root nodules, which are a part still and no longer a plain name of the whole; "why too much fertilizer burns plants" and "why does salty soil harm crops" the nitrogen cycle, by "nitrogen fertilizer", "the soil" and "a crop". "Legumes" found it before the garden pea, by "a legume", and "plants" by the gas no plant can use, so the bean is a bean and the gas is the air's. A question on volcanoes finds the carbon cycle, for the volcano in it, since nothing draws how one works.
+
+**The guide.** The figures guide's page on life's history is now `earth`, on Earth and its life: its history and its cycles. It says what people get wrong: that a plant's carbon comes from the soil, that plants don't breathe out carbon dioxide, and that they use the nitrogen in the air around them.

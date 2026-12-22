@@ -364,6 +364,9 @@ export const SPECIES_WITHIN: Readonly<
   cancer: {
     nuclei: ["descent"],
   },
+  carbon_cycle: {
+    livingCarbon: ["tree"],
+  },
   cat: {
     haunch: ["legBack"],
   },

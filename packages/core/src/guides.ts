@@ -358,11 +358,18 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Dinosaur"],
   },
   {
-    name: "history",
-    when: "life through Earth's whole history: the Cambrian explosion, the animal phyla appearing in the sea; how photosynthesis evolved and gave the air its oxygen; the five mass extinctions, what caused each, what it took, and the recovery",
-    holds: "the Cambrian, oxygen, mass extinctions",
-    sections: ["THE HISTORY OF LIFE"],
-    components: ["CambrianExplosion", "Oxygenation", "MassExtinctions"],
+    name: "earth",
+    formerly: ["history"],
+    when: "Earth and its life as one: the Cambrian explosion, the animal phyla appearing in the sea; how photosynthesis evolved and gave the air its oxygen; the five mass extinctions, what caused each, what it took, and the recovery; the carbon cycle, between the air, plants, soil, the ocean and fossil fuels; the nitrogen cycle, bacteria fixing nitrogen in root nodules, nitrification, denitrification, and fertilizer",
+    holds: "life's history, carbon and nitrogen cycles",
+    sections: ["THE HISTORY OF LIFE", "THE CYCLES OF MATTER"],
+    components: [
+      "CambrianExplosion",
+      "Oxygenation",
+      "MassExtinctions",
+      "CarbonCycle",
+      "NitrogenCycle",
+    ],
   },
   {
     name: "birds",
@@ -1736,6 +1743,8 @@ PITFALLS
       "CambrianExplosion",
       "Oxygenation",
       "MassExtinctions",
+      "CarbonCycle",
+      "NitrogenCycle",
       "Plant",
       "Fungus",
       "Stem",
@@ -1882,6 +1891,18 @@ MassExtinctions sets five pictures of causes over a chart of how many genera (gr
   {"animate": "c", "from": 2.6, "to": 3, "at": "erupt", "over": "line"}
 The ring counts species and the chart genera, which last while one species does, so the chart falls by less: say so if both are named. How they happen is alike: the climate, the sea's chemistry or the light changes faster than most life can follow, and food webs fall. Only the last is tied to an asteroid; volcanoes did more. What brought on the second isn't settled. Recovery takes millions of years, some 10 million after the worst, and different animals fill the places left. Whether a sixth has begun is asked of today's losses; the chart, counted from fossils, can't show it.
 Parts: "sea.microbialMat", "sea.burrows", "sea.trilobite", "sea.anomalocaris", "sea.firstFish", "sea.hallucigenia", "sea.firstFossils", "sea.count", @sea.chengjiang, @sea.burgessShale; "air.cyanobacteria", "air.stromatolites", "air.oxygen", "air.dissolvedIron", "air.rust", "air.bandedIron", "air.redBeds", "air.chloroplasts", "air.airSample", "air.oxygenLevel", @air.greatOxidation; "ext.lateOrdovician", "ext.lateDevonian", "ext.endPermian", "ext.endTriassic", "ext.endCretaceous", "ext.siberianTraps", "ext.asteroid", "ext.generaCurve", "ext.losses", @ext.now; and "timeline" on the first and last.
+
+THE CYCLES OF MATTER
+Two drawings follow an element round one coast, cut open: air, land, soil, rock and sea. Each has one prop, "course", counting steps at rest on whole numbers, and each step adds to the last, so a line can take one. An arrow is as wide as what it carries in a year, with the amount written at its end; a dashed one isn't to scale. Counts 0 to 5 are the cycle without people; 6 adds what people do, all of it orange, so give it a line of its own and say what the orange is. Matter goes round and is never used up; energy isn't part of it.
+CarbonCycle counts the carbon each place holds in balls of 100 billion tonnes. "course": 0 what each holds, nearly all of it in the deep sea; 1 leaves take carbon dioxide in; 2 animals eat, leaves fall and rot; 3 everything that lives breathes it back out; 4 the sea takes in and gives out about as much; 5 the slow way: a little is buried, and volcanoes give a little back; 6 people burn coal, oil and gas and clear land.
+  {"add": {"id": "carbon", "use": "CarbonCycle", "props": {"asset": "carbon_cycle", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 0, "to": 1, "at": "leaves", "over": "line"}
+People get three things wrong. A plant's carbon comes from the air, not the soil: a tree is built mostly of what its leaves took in. Plants breathe out carbon dioxide too, day and night. And what people burn is small beside the natural flows, 9.8 against 142, but those nearly balance and it doesn't: it was out of the cycle for millions of years, so it adds up. Of the five balls dug up, three are in the air now and two in the sea, and the air's carbon dioxide has gone from 278 parts in a million in 1750 to 423 in 2024. About half of what people give off in a year stays in the air; the land and the sea take in the rest.
+NitrogenCycle follows nitrogen through the bacteria that change it, each kind in a lens. "course": 0 the air is 78% nitrogen gas, and no plant can use it; 1 bacteria fix it, in the nodules on a bean's roots and in the sea, and lightning a little; 2 an animal eats it; 3 what falls rots, to ammonium; 4 other bacteria turn that to nitrate, and roots take it up; 5 others, where there is no air, turn nitrate back to gas, and some washes to the sea; 6 factories make fertilizer from the air, crops that fix are sown, and more runs off, where algae bloom.
+  {"add": {"id": "nitrogen", "use": "NitrogenCycle", "props": {"asset": "nitrogen_cycle", "course": {"$": "n"}}}}
+  {"animate": "n", "from": 3, "to": 4, "at": "nitrate", "over": "line"}
+Plants can't use the nitrogen gas around them: its two atoms are held by one of the strongest bonds there is, and only some bacteria, lightning and factories break it. The bean doesn't fix nitrogen either; the bacteria in its nodules do, fed by its sugar. Most of what a plant takes up has been used before, 950 against 118 newly fixed. People now fix about as much as nature does on land and at sea together, and nearly half the people alive are fed by it. These amounts are uncertain, the sea's most: its arrow is solid to the least it may give back and pale to the most.
+Molecules riding an arrow show its way, not how many. In both, carbon is black, nitrogen blue, oxygen red and hydrogen gray. Parts: "carbon.airCarbon", "carbon.tree", "carbon.photosynthesis", "carbon.respiration", "carbon.decomposers", "carbon.soilCarbon", "carbon.deepCarbon", "carbon.intoSea", "carbon.outOfSea", "carbon.volcano", "carbon.coal", "carbon.oilAndGas", "carbon.emissions", "carbon.landCleared", "carbon.added"; "nitrogen.airNitrogen", "nitrogen.lightning", "nitrogen.nodules", "nitrogen.fixingBacteria", "nitrogen.decomposers", "nitrogen.nitrifyingBacteria", "nitrogen.denitrifyingBacteria", "nitrogen.recycling", "nitrogen.runoff", "nitrogen.factory", "nitrogen.fertilizer", "nitrogen.bloom". Label a part only from the count that draws it.
 
 BIRDS
 Avian draws a bird from its build, in profile, as Quadruped draws a four-legged animal (figures/animals): "asset" names a species, and props given beside it change only what they name. Some builds: dark all over ("color" and every "plumage" color near black) with a square tail and a longer beak; a hooked beak, a brow, talons and "posture": 58; "beak": "flat"; or "beak": "long" with a tall "height". "face": "front" turns a disc of a face to you. "comb" (a color) gives a comb and wattles, "tailUp" carries the tail up by degrees, and "plumage": {"tail"} colors it. "flap" counts wingbeats, and "span", wingspan over length as references give both, sets how far open wings reach; mouth, eyes and neck open the beak, shut the eyes and stretch the neck; "pose" (perch, peck, fly, and the three below) takes "amount". Every bird has a "gullet", a path from prey held before its beak down to its belly, so prey placed along it is swallowed head first:

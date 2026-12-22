@@ -980,6 +980,27 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     { set: { course: 3 }, words: "Great Dying Siberian Traps" },
     { set: { course: 6 }, words: "recover recovers recovered recovery" },
   ],
+  CarbonCycle: [
+    { set: { course: 1 }, words: "absorb absorbs absorbed absorbing" },
+    {
+      set: { course: 2 },
+      words: "eat eats eaten decay decays decaying decompose decomposes",
+    },
+    { set: { course: 3 }, words: "respire respires release releases" },
+    { set: { course: 4 }, words: "dissolve dissolves dissolved dissolving" },
+    { set: { course: 5 }, words: "bury buried burial erupt erupts" },
+    {
+      set: { course: 6 },
+      words: "emit emits emitted emissions",
+    },
+  ],
+  NitrogenCycle: [
+    { set: { course: 1 }, words: "fix fixes fixed fixing fixation" },
+    { set: { course: 3 }, words: "decay decays decompose ammonification" },
+    { set: { course: 4 }, words: "nitrify nitrifies nitrification" },
+    { set: { course: 5 }, words: "denitrify denitrifies denitrification" },
+    { set: { course: 6 }, words: "fertilize fertilized Haber Bosch" },
+  ],
   Sleep: [
     // The night's last REM, where its waves are picked out.
     { set: { hour: 7.6 }, words: "dream dreams dreaming dreamed" },

@@ -52,7 +52,8 @@ export const SPECIES_KIND = "species";
  * by the sugars on a cell. How an artery clogs is a disease, and so is how
  * a cancer grows; what is done against one is medicine, and so is a
  * drug on its receptor. How life came to be as it is, over the ages of
- * the Earth, is history.
+ * the Earth, is history, and how matter goes round between the air, the
+ * land, the sea and what lives is a cycle.
  */
 const PLAN_KINDS: Readonly<Record<string, string>> = {
   Cell: "cell",
@@ -108,6 +109,8 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   CambrianExplosion: "history",
   Oxygenation: "history",
   MassExtinctions: "history",
+  CarbonCycle: "cycle",
+  NitrogenCycle: "cycle",
 };
 
 /** The kind a plan's assets are filed under, which is also its word. */
@@ -151,7 +154,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "CarbonCycle", "NitrogenCycle" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -941,6 +944,8 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   CambrianExplosion: [],
   Oxygenation: [],
   MassExtinctions: [],
+  CarbonCycle: [],
+  NitrogenCycle: [],
   Virus: [
     "form",
     "size",
@@ -4191,6 +4196,81 @@ export const PLAN_PARTS: Readonly<
     ["timeline", "the eras and the extinctions' dates"],
     ["deepTime", "Earth's whole history, to scale"],
   ],
+  CarbonCycle: [
+    ["sky", "the sky"],
+    ["airCarbon", "the air's carbon"],
+    [
+      "photosynthesis",
+      "carbon taken from the air by what is green (photosynthesis)",
+    ],
+    ["tree", "trees, which store carbon"],
+    ["livingCarbon", "the carbon in what grows"],
+    ["eating", "carbon eaten"],
+    ["animal", "a grazing animal"],
+    ["litter", "what has fallen, to rot"],
+    ["decomposers", "decomposers, a fungus and microbes, rotting what falls"],
+    [
+      "respiration",
+      "carbon given back by all that lives, and by rot (respiration)",
+    ],
+    ["soilCarbon", "the soil's carbon"],
+    ["ground", "the ground, cut open"],
+    ["sea", "the sea, cut open"],
+    ["drifting", "phytoplankton"],
+    ["surfaceCarbon", "the carbon in the sea's surface water"],
+    ["deepCarbon", "the carbon in the water below, most of it all"],
+    ["intoSea", "carbon the sea takes in"],
+    ["outOfSea", "carbon the sea gives back"],
+    ["burial", "carbon sinking to the bottom, to be buried"],
+    ["volcano", "a volcano"],
+    ["eruption", "carbon given off by volcanoes"],
+    ["coal", "coal, a fossil fuel"],
+    ["oilAndGas", "oil and natural gas, fossil fuels"],
+    ["youngTrees", "trees people cut down"],
+    ["stumps", "stumps, where a forest was cleared"],
+    ["landCleared", "carbon from cleared land"],
+    ["powerStation", "a mine, a well and a power station"],
+    ["emissions", "carbon given off by fossil fuels"],
+    ["dugUp", "where the fossil carbon used so far lay"],
+    ["added", "where that carbon is now, in the air and the sea"],
+    ["amounts", "billions of tonnes of carbon a year"],
+    ["scale", "how to read the balls and the arrows"],
+  ],
+  NitrogenCycle: [
+    ["sky", "the sky"],
+    ["airNitrogen", "the nitrogen gas in the air"],
+    ["storm", "a storm cloud"],
+    ["lightning", "lightning, which fixes a little nitrogen"],
+    ["fixation", "nitrogen gas taken from the air (nitrogen fixation)"],
+    ["nodules", "root nodules"],
+    ["fixingBacteria", "nitrogen-fixing bacteria (rhizobia)"],
+    ["bean", "a bean, with its pods"],
+    ["roots", "its roots"],
+    ["eating", "nitrogen eaten"],
+    ["animal", "a grazing animal"],
+    ["droppings", "manure"],
+    ["litter", "fallen leaves"],
+    ["decomposers", "decomposers, which rot what falls to ammonium"],
+    ["nitrifyingBacteria", "nitrifying bacteria: ammonium to nitrate"],
+    ["recycling", "nitrogen used again, from what falls to the roots"],
+    ["ground", "the ground, cut open"],
+    ["leaching", "nitrate washed away through the ground"],
+    ["marsh", "wet ground"],
+    ["denitrifyingBacteria", "denitrifying bacteria: nitrate to nitrogen gas"],
+    ["denitrification", "nitrogen gas given back to the air"],
+    ["runoff", "nitrate washed out to the sea"],
+    ["sea", "the sea, cut open"],
+    ["seaBacteria", "nitrogen-fixing cyanobacteria"],
+    ["fixationAtSea", "nitrogen gas fixed in the sea"],
+    ["denitrificationAtSea", "nitrogen gas given back by the sea"],
+    ["factory", "a factory that fixes nitrogen (the Haber-Bosch process)"],
+    ["industry", "nitrogen gas fixed by industry"],
+    ["fertilizer", "fertilizer spread on a field"],
+    ["wheat", "wheat, fed by the factory"],
+    ["bloom", "an algal bloom, fed by the runoff"],
+    ["amounts", "millions of tonnes of nitrogen a year"],
+    ["scale", "how to read the arrows"],
+  ],
   Airway: [
     ["bronchus", "the bronchus, a branch of the windpipe, cut across"],
     ["lining", "the airway's lining (epithelium)"],
@@ -5044,6 +5124,8 @@ export const PLAN_SHOWS: Readonly<
   CambrianExplosion: [1, 2, 3, 4].map((course) => ({ course })),
   Oxygenation: [1, 2, 3, 4, 5].map((course) => ({ course })),
   MassExtinctions: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
+  CarbonCycle: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
+  NitrogenCycle: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   Airway: [
     ...[1, 2, 3, 4].map((asthma) => ({ asthma })),
     ...[1, 2, 3].map((copd) => ({ copd })),

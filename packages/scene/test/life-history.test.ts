@@ -7,91 +7,30 @@
 
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
-import { testShaper } from "./fixtures.ts";
+import {
+  counts,
+  draw,
+  inside,
+  issues,
+  labelsAstray,
+  marksOf,
+  outlines,
+  refusalsAstray,
+  words,
+} from "./drawn.ts";
 import * as C from "../src/cambrian.ts";
 import { AXIS, EARTH, EONS } from "../src/deep-time.ts";
-import type { Element } from "../src/draw.ts";
-import { evaluateScene } from "../src/evaluate.ts";
-import type { Vec } from "../src/geometry.ts";
-import type { Frame, Mark } from "../src/mark.ts";
-import { exactMarkBox, formatIssue } from "../src/mark.ts";
+import { exactMarkBox } from "../src/mark.ts";
 import * as M from "../src/mass-extinctions.ts";
 import * as O from "../src/oxygenation.ts";
-import { transformPath } from "../src/path.ts";
-import { STANDARD_COMPONENTS } from "../src/std.ts";
-import { insidePolygon } from "../src/tube.ts";
 import { drawnKeys } from "../src/unseen.ts";
 
-const shaper = await testShaper();
 const USES = {
   CambrianExplosion: C.LAST,
   Oxygenation: O.LAST,
   MassExtinctions: M.LAST,
 } as const;
 type Use = keyof typeof USES;
-const counts = (last: number, per = 1): number[] =>
-  Array.from({ length: last * per + 1 }, (_, i) => i / per);
-
-const frames = new Map<string, Frame>();
-function draw(use: Use, props: Record<string, unknown>): Frame {
-  const key = `${use} ${JSON.stringify(props)}`;
-  const made =
-    frames.get(key) ??
-    evaluateScene(
-      {
-        name: "t",
-        nodes: [{ id: "n", use, props, place: [{ origin: [0, 0] }] }],
-        params: {},
-        camera: {},
-      },
-      STANDARD_COMPONENTS,
-      shaper,
-    );
-  frames.set(key, made);
-  return made;
-}
-const issues = (f: Frame): string[] => f.issues.map(formatIssue);
-const marksOf = (f: Frame, part: string): Mark[] =>
-  f.marks.filter((m) => m.key.split("/").includes(part));
-
-/** A mark's outlines, its curves walked in short steps, where the frame draws them. */
-function outlines(m: Mark): Vec[][] {
-  return transformPath(m.path, m.matrix).map(({ pts }) => {
-    const out: Vec[] = [[pts[0]!, pts[1]!]];
-    for (let i = 0; i + 7 < pts.length; i += 6) {
-      for (let k = 1; k <= 6; k++) {
-        const t = k / 6;
-        const on = (d: 0 | 1): number =>
-          (1 - t) ** 3 * pts[i + d]! +
-          3 * t * (1 - t) ** 2 * pts[i + 2 + d]! +
-          3 * t * t * (1 - t) * pts[i + 4 + d]! +
-          t ** 3 * pts[i + 6 + d]!;
-        out.push([on(0), on(1)]);
-      }
-    }
-    return out;
-  });
-}
-/** Whether a point is on a mark: in its fill, or on its line. */
-const inside = (m: Mark, p: Vec): boolean =>
-  outlines(m).some(
-    (o) =>
-      (m.fill !== null && insidePolygon(o, p)) ||
-      (m.stroke !== null &&
-        o.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < m.width / 2)),
-  );
-
-/** The words a drawing writes, by key. */
-function words(els: readonly Element[], out = new Map<string, string>()) {
-  for (const e of els) {
-    if (e.kind === "text") {
-      out.set(e.key ?? "", e.text);
-    } else if (e.kind === "group") {
-      words(e.children, out);
-    }
-  }
-  return out;
-}
 
 void suite("the history of life", () => {
   void test("each draws at every count, all of it in its bounds and readable", () => {
@@ -109,82 +48,16 @@ void suite("the history of life", () => {
   });
 
   void test("every label ends on what it names, at every count", () => {
-    const astray: string[] = [];
     for (const [use, last] of Object.entries(USES) as [Use, number][]) {
       for (const course of counts(last, 4)) {
-        const f = draw(use, { course });
-        const keys = new Set(f.marks.flatMap((m) => m.key.split("/")));
-        const component = STANDARD_COMPONENTS.get(use)!;
-        const named = component.anchors!(
-          component.props.parse({ course }),
-          {} as never,
-        );
-        const all = Object.keys(named).filter((k) => keys.has(k));
-        assert.ok(all.length > 1, `${use} ${course} ${all.join(" ")}`);
-        for (const part of all) {
-          const at = f.nodes.get("n")!.anchors[part]!;
-          const own = marksOf(f, part);
-          // The part's own ink is there, and nothing as solid is over it: a
-          // picture still to come is faint, and one going fades over the next.
-          const i = f.marks.findLastIndex(
-            (m) => own.includes(m) && m.opacity > 0.05 && inside(m, at),
-          );
-          const over = f.marks.find(
-            (m, k) =>
-              k > i &&
-              !own.includes(m) &&
-              m.opacity >= (f.marks[i]?.opacity ?? 0) &&
-              inside(m, at),
-          );
-          if (i < 0 || over !== undefined) {
-            astray.push(
-              `${use} ${course} ${part} ${i < 0 ? "has no ink there" : `is under ${over!.key}`}`,
-            );
-          }
-        }
+        assert.deepEqual(labelsAstray(use, course), []);
       }
     }
-    assert.deepEqual(astray, []);
   });
 
   void test("a count outside its course is refused by name, and an absent part says when it is drawn", () => {
     for (const [use, last] of Object.entries(USES) as [Use, number][]) {
-      for (const course of [-0.1, last + 0.1]) {
-        const [said = ""] = issues(draw(use, { course }));
-        assert.match(said, /prop "course"/);
-        assert.match(
-          said,
-          new RegExp(`from 0, .* to ${last}, .*not ${course}`),
-        );
-      }
-      const component = STANDARD_COMPONENTS.get(use)!;
-      const at = (course: number) =>
-        component.absent!(component.props.parse({ course }), {} as never);
-      const last1 = drawnKeys(
-        counts(last).flatMap((course) =>
-          component.render(component.props.parse({ course }), {} as never),
-        ),
-      );
-      for (const course of counts(last)) {
-        const here = drawnKeys(
-          component.render(component.props.parse({ course }), {} as never),
-        );
-        for (const [part, why] of Object.entries(at(course))) {
-          assert.ok(last1.has(part) && !here.has(part), `${use} ${part}`);
-          assert.match(why, /[a-z]/);
-          // The count each reason sends its reader to does draw the part.
-          const to = /"course" (\d)/.exec(why);
-          if (to !== null) {
-            const there = drawnKeys(
-              component.render(
-                component.props.parse({ course: Number(to[1]) }),
-                {} as never,
-              ),
-            );
-            assert.ok(there.has(part), `${use} ${course} ${part}: ${why}`);
-          }
-        }
-      }
+      assert.deepEqual(refusalsAstray(use, last), []);
     }
   });
 

@@ -244,6 +244,11 @@ void suite("species", () => {
           assert.match(terms["mesh"]?.[0] ?? "", /^MESH:D\d{6}$/, name);
           continue;
         }
+        // So is a cycle of matter, which has a heading of its own.
+        if (s.kind === "cycle") {
+          assert.match(terms["mesh"]?.[0] ?? "", /^MESH:D\d{6}$/, name);
+          continue;
+        }
         // A disease is named by the Disease Ontology.
         if (s.kind === "disease") {
           assert.match(terms["doid"]?.[0] ?? "", /^DOID:\d+$/, name);

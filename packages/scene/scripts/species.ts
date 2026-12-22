@@ -874,6 +874,8 @@ const VIEWS: Readonly<
   CambrianExplosion: ["section"],
   Oxygenation: ["section"],
   MassExtinctions: ["section"],
+  CarbonCycle: ["section"],
+  NitrogenCycle: ["section"],
   Sleep: ["section"],
   Airway: ["section"],
   Virus: ["section"],

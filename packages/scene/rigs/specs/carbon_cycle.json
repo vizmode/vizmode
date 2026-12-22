@@ -1,0 +1,54 @@
+{
+  "name": "carbon_cycle",
+  "title": "The carbon cycle: carbon moving between the air, life, soil, sea and fossil fuels",
+  "plan": "CarbonCycle",
+  "build": {},
+  "notes": [
+    "The air's carbon is carbon dioxide, each carbon with its two oxygens. A ball is 100 billion tonnes of carbon, rounded, and a half ball is half that. Frozen ground holds 1,200 billion tonnes more, and rocks far more than all the rest; neither is drawn",
+    "Arrows are as wide as what they carry, but for the thinnest, drawn just wide enough to see. Dashed arrows are not to scale: their sizes are too small to draw, or are not known",
+    "Counts 1 to 5 are as things were about 1750; count 6 is now, the mean of 2015 to 2024 for what people give off, and of 2010 to 2019 for the rest",
+    "The orange on what leaves and the ocean take in and give off is what has been added since 1750, for the most part because there is more carbon dioxide in the air",
+    "About 495 billion tonnes of fossil carbon have been burned, drawn as five balls: three are drawn in the air, for 290 billion tonnes, and two in the ocean, for 200. No one atom is followed: carbon burned and carbon from cleared land mix. The land lost and took up nearly as much, so its count is left as it was; the budget still has some 80 billion tonnes it can't place",
+    "The deep ocean's trade with its surface water and what rivers carry are left out",
+    "The molecules, the microbes and the drifting cells are far too large, and the molecules riding an arrow only show which way it goes. The coast is one place standing for the whole Earth, and what is drawn on it is judged"
+  ],
+  "terms": {
+    "common": [
+      "carbon cycle",
+      "global carbon cycle",
+      "carbon budget",
+      "carbon sink",
+      "carbon storage"
+    ],
+    "mesh": ["MESH:D057486", "MESH:D057965"]
+  },
+  "sources": [
+    "ipcc_2021_carbon",
+    "friedlingstein_2026_carbon",
+    "asu_plant_recipe"
+  ],
+  "cites": [
+    {
+      "source": "ipcc_2021_carbon",
+      "url": "https://www.ipcc.ch/report/ar6/wg1/figures/chapter-5/figure-5-12",
+      "facts": "about 1750, in billions of tonnes of carbon: air 591, vegetation 450, soils 1,700 and frozen ground 1,200, the surface ocean 900, the deep ocean 37,100; reserves of coal 580, oil 230 and gas 118. In a year: gross photosynthesis 113 and 29 more in 2010 to 2019, respiration and fire 111.1 and 25.6 more, into the ocean 54.0 and 25.5 more, out of it 54.6 and 23 more, volcanoes 0.1, buried on the ocean floor 0.2"
+    },
+    {
+      "source": "friedlingstein_2026_carbon",
+      "url": "https://essd.copernicus.org/articles/18/3211/2026/essd-18-3211-2026.html",
+      "facts": "2015 to 2024, in billions of tonnes of carbon a year: fossil fuels and cement 9.8, land-use change 1.4 (0.7 either way), 5.6 of it staying in the air, 3.2 going into the ocean and 2.4 to the land. 1850 to 2024: 495 from fossil fuels, 250 from land-use change; 290 stayed in the air, 200 went into the ocean and 175 to the land, with 80 not accounted for. Of the fossil part 46% was coal, 35% oil and 15% gas"
+    },
+    {
+      "source": "asu_plant_recipe",
+      "url": "https://askabiologist.asu.edu/recipe-plant-growth",
+      "facts": "carbon makes up most of what a plant builds its leaves, stems and roots from, and it comes from carbon dioxide in the air, taken in through the leaves; most of a plant's dry material comes from the air"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-22",
+      "how": "drawn at every count, whole and close, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

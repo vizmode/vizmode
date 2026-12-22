@@ -249,6 +249,7 @@ void suite("guide pages", () => {
           "medicine",
           "process",
           "history",
+          "cycle",
         ].includes(kindOf(name)) || at === guidePageFor("Fungus");
       assert.ok(
         moodless

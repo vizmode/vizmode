@@ -3942,6 +3942,73 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts only, nothing of it is copied",
     note: "how long life took to recover after the end of the Permian",
   },
+  friedlingstein_2026_carbon: {
+    id: "friedlingstein_2026_carbon",
+    title: "Global Carbon Budget 2025",
+    by: "P. Friedlingstein and others, Earth System Science Data 18 (2026)",
+    url: "https://essd.copernicus.org/articles/18/3211/2026/",
+    license: "facts cited",
+    note: "the carbon people have moved since 1850 and each year of 2015 to 2024, and where it went",
+  },
+  ipcc_2021_carbon: {
+    id: "ipcc_2021_carbon",
+    title:
+      "Global Carbon and Other Biogeochemical Cycles and Feedbacks, in Climate Change 2021: The Physical Science Basis",
+    by: "J. G. Canadell and others, Intergovernmental Panel on Climate Change (2021)",
+    url: "https://www.ipcc.ch/report/ar6/wg1/chapter/chapter-5/",
+    license: "facts cited",
+    note: "the carbon held in the air, on land, in the sea and as fossil fuels, and what moves between them in a year",
+  },
+  ipcc_2013_cycles: {
+    id: "ipcc_2013_cycles",
+    title:
+      "Carbon and Other Biogeochemical Cycles, in Climate Change 2013: The Physical Science Basis",
+    by: "P. Ciais and others, Intergovernmental Panel on Climate Change (2013)",
+    url: "https://www.ipcc.ch/report/ar5/wg1/carbon-and-other-biogeochemical-cycles/",
+    license: "facts cited",
+    note: "the nitrogen fixed, washed to the sea and given back to the air in a year",
+  },
+  fowler_2013_nitrogen: {
+    id: "fowler_2013_nitrogen",
+    title: "The global nitrogen cycle in the twenty-first century",
+    by: "D. Fowler and others, Philosophical Transactions of the Royal Society B 368 (2013)",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3682748/",
+    license: "facts cited",
+    note: "the nitrogen people and nature fix in a year, and what becomes of it",
+  },
+  vitousek_2013_nitrogen: {
+    id: "vitousek_2013_nitrogen",
+    title:
+      "Biological nitrogen fixation: rates, patterns and ecological controls in terrestrial ecosystems",
+    by: "P. M. Vitousek, D. N. L. Menge, S. C. Reed and C. C. Cleveland, Philosophical Transactions of the Royal Society B 368 (2013)",
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC3682739/",
+    license: "facts cited",
+    note: "the nitrogen the land gained and lost in a year before industry",
+  },
+  peng_2023_nitrogen: {
+    id: "peng_2023_nitrogen",
+    title: "Global terrestrial nitrogen uptake and nitrogen use efficiency",
+    by: "Y. Peng and others, Journal of Ecology 111 (2023)",
+    url: "https://doi.org/10.1111/1365-2745.14208",
+    license: "facts cited",
+    note: "the nitrogen the world's plants take up in a year",
+  },
+  asu_plant_recipe: {
+    id: "asu_plant_recipe",
+    title: "What Are Plants Made Of?",
+    by: "Dr. Biology, Ask A Biologist, Arizona State University (2015)",
+    url: "https://askabiologist.asu.edu/recipe-plant-growth",
+    license: "facts cited",
+    note: "that the carbon plants are built of comes from the air",
+  },
+  walworth_2013_soil_nitrogen: {
+    id: "walworth_2013_soil_nitrogen",
+    title: "Nitrogen in Soil and the Environment (AZ1591)",
+    by: "J. Walworth, University of Arizona Cooperative Extension (2013)",
+    url: "https://extension.arizona.edu/sites/default/files/2024-08/az1591.pdf",
+    license: "facts cited",
+    note: "how bacteria fix nitrogen, turn it to ammonium and nitrate, and give it back to the air",
+  },
   bazan_socha_membrane: {
     id: "bazan_socha_membrane",
     title:

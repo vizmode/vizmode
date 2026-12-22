@@ -152,6 +152,8 @@ export const STANDARD_NAMES: readonly string[] = [
   "CambrianExplosion",
   "Oxygenation",
   "MassExtinctions",
+  "CarbonCycle",
+  "NitrogenCycle",
   "Virus",
   "Fungus",
   "Bubble",
