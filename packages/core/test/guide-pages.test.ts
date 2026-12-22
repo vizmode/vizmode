@@ -130,6 +130,24 @@ void suite("guide pages", () => {
     for (const p of guideParts("diagrams")) {
       assert.match(diagrams, new RegExp(`\\n {2}diagrams/${p.name}: `));
     }
+    // A line is the page's name alone exactly when the part holds what
+    // its name says and names no component; every other line says what
+    // the page holds after a colon.
+    for (const topic of ["components", "diagrams", "figures"] as const) {
+      const lines = page(topic).split("\n");
+      for (const p of guideParts(topic)) {
+        const bare =
+          p.holds === p.name && p.components.every((c) => isBodyPlan(c));
+        const at = `  ${topic}/${p.name}`;
+        assert.equal(lines.includes(at), bare, at);
+        assert.equal(
+          lines.some((l) => l.startsWith(`${at}: `)),
+          !bare,
+          at,
+        );
+      }
+    }
+    assert.ok(page("figures").split("\n").includes("  figures/ticks"));
     assert.doesNotMatch(diagrams, /COMPONENTS|\nLAYOUT\n/);
     for (const topic of ["components", "diagrams", "figures"]) {
       const n = page(topic).length;
@@ -214,7 +232,7 @@ void suite("guide pages", () => {
       // Its page is in the contents, which say what the page holds and
       // not what draws it; scene_library, finding a drawing, names both.
       const at = guidePageFor(name)!;
-      assert.match(contents, new RegExp(`\\n {2}${at}: [^\\n(]+\\n`), name);
+      assert.match(contents, new RegExp(`\\n {2}${at}(: [^\\n(]+)?\\n`), name);
       assert.match(
         searchAnswer("it", [
           { name: "it", title: "It", views: [], parts: [], use: name },

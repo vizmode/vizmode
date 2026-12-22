@@ -105,7 +105,9 @@ interface Part {
   /**
    * What it holds, for the contents: no more than tells a reader which
    * page to open, in the words they would ask in. What the page can draw
-   * is read there. Left out where `when` is that short itself.
+   * is read there. Left out where `when` is that short itself. Where it
+   * is the part's name and the part names no component, the contents
+   * print the name alone, which says it already.
    */
   readonly holds?: string;
   /** The body's section headings it holds, as written there. */
@@ -388,15 +390,21 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "insects",
-    when: "insects, spiders, scorpions, centipedes and millipedes from their build as jointed plates and rings, walking in their waves of steps, whose bodies show how they feel; a water bear (tardigrade), walking, drying into a tun and coming back; a tick, questing, swelling as it feeds, and taken off with tweezers",
-    holds: "insects, spiders, centipedes, water bears, ticks",
+    when: "insects, spiders, scorpions, centipedes and millipedes from their build as jointed plates and rings, walking in their waves of steps, whose bodies show how they feel; a water bear (tardigrade), walking, drying into a tun and coming back",
+    holds: "insects, spiders, centipedes, water bears",
     sections: [
       "SIX LEGS AND EIGHT",
       "CENTIPEDES AND MILLIPEDES",
       "WATER BEARS",
-      "TICKS",
     ],
-    components: ["Insect", "Arachnid", "Myriapod", "Tardigrade", "Tick"],
+    components: ["Insect", "Arachnid", "Myriapod", "Tardigrade"],
+  },
+  {
+    name: "ticks",
+    when: "a tick, questing, swelling as it feeds, and taken off with tweezers",
+    holds: "ticks",
+    sections: ["TICKS"],
+    components: ["Tick"],
   },
   {
     name: "amphibians",
@@ -3101,13 +3109,14 @@ export function guidePage(page: string, library: Library): string {
   // names its component and its page.
   const named = (p: Part): readonly string[] =>
     p.components.filter((c) => !isBodyPlan(c));
+  const line = (p: Part): string =>
+    p.holds === p.name && named(p).length === 0
+      ? `  ${topic}/${p.name}`
+      : `  ${topic}/${p.name}: ${p.holds ?? p.when}${named(p).length > 0 ? ` (${named(p).join(", ")})` : ""}`;
   const first = parts[0]!;
   return [
     `GUIDE: ${topic}, in parts, each with its components' full props. This answer is the contents: read the parts you need by name, starting with scene_guide {"topic": "${topic}/${first.name}"}, which the rest build on.`,
-    ...parts.map(
-      (p) =>
-        `  ${topic}/${p.name}: ${p.holds ?? p.when}${named(p).length > 0 ? ` (${named(p).join(", ")})` : ""}`,
-    ),
+    ...parts.map(line),
     ...(intro === "" ? [] : ["", intro]),
   ].join("\n");
 }
