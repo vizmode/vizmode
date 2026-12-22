@@ -3613,9 +3613,9 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 | --- | ---: | ---: |
 | found first, with every part and motion | 106 | 752 |
 | found, but not first | 31 | 21 |
-| drawn, but not found | 23 | 14 |
+| drawn, but not found | 23 | 15 |
 | drawn, but without a part or a motion asked of it | 67 | 2 |
-| not drawn | 571 | 9 |
+| not drawn | 571 | 8 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
@@ -6657,11 +6657,11 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | student (30) | 8 / 19 | 0 / 0 | 0 / 0 | 3 / 8 | 19 / 40 |
 | patient (30) | 12 / 34 | 0 / 0 | 0 / 0 | 1 / 3 | 17 / 47 |
 | outdoors (30) | 12 / 29 | 0 / 0 | 2 / 5 | 12 / 26 | 4 / 12 |
-| curious (30) | 10 / 30 | 0 / 0 | 1 / 2 | 3 / 7 | 16 / 35 |
-| all 180 | 76 / 201 | 4 / 9 | 6 / 15 | 25 / 57 | 69 / 164 |
+| curious (30) | 13 / 36 | 0 / 0 | 1 / 2 | 3 / 7 | 13 / 29 |
+| all 180 | 79 / 207 | 4 / 9 | 6 / 15 | 25 / 57 | 66 / 158 |
 | held out, 60 | 17 / 41 | 3 / 8 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and about two fifths in the open set (42%, 45%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and about two fifths in the open set (44%, 46%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6681,6 +6681,7 @@ So a question nobody wrote for it is answered first a little over a quarter of t
 - _An octopus's skin._ `close: "skin"` on `common_octopus` answers how an octopus changes its skin color so fast, found first, which had lacked its chromatophores. It was not worked on for this question ("How an octopus changes color", below).
 - _Inside the egg._ `incubation` on `chicken` answers what is inside an egg before the chick hatches, found first, which had lacked the yolk. It was not worked on for this question ("Inside the egg", below).
 - _Leaf yellowing._ `nitrogenShort`, `ironShort` and `waterlogged` on a herb with simple leaves up its stem, the sunflower or the zucchini, each yellow the leaves by their age in its own way. They answer why a plant's leaves turn yellow, found first. They were drawn for it, so it flatters the count.
+- _The history of life._ `cambrian_explosion`, `great_oxidation` and `mass_extinctions` answer what the Cambrian explosion was, how photosynthesis evolved and changed Earth, and how mass extinctions happen, all found first. They were drawn for them, so they flatter the count ("The history of life", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6719,7 +6720,7 @@ Wanted by two kinds of asker:
 | pollination: a bee carrying pollen between flowers, male and female flowers | child, outdoors | 6 | Why do flowers smell so nice? How do bees pollinate flowers? How do squash flowers get pollinated? |
 | a herb + auxin (bending to light is drawn; the hormone is not) | outdoors, curious | 4 | What happens when I prune a plant? How do plants sense light and grow toward it? |
 
-Wanted by one, most often first. How often, 6: the history of life, the Cambrian, the oxygen photosynthesis made and the mass extinctions (curious, three). 5: the gut's microbes and the gut-brain link (curious, two); the nitrogen and carbon cycles (school, two).
+Wanted by one, most often first. How often, 5: the gut's microbes and the gut-brain link (curious, two); the nitrogen and carbon cycles (school, two).
 
 How often, 3, one question each:
 
@@ -6935,7 +6936,7 @@ The five condition marks the previous section didn't take are taken on this foot
 
 **Comparisons.** A question comparing things no one drawing shows is marked `together`, as the anatomy set's questions of several figures are: each of its species is a side ("a|b" for either of two, "*kind" for any of a kind), and it is found first when a drawing of every side is among the first answers and one of them is first. Between them the sides' drawings must have every part and prop it asks. Where one drawing shows both sides, its mark stands: lytic and lysogenic (lambda), diffusion and osmosis (the cell membrane), DNA and RNA, pollination and fertilization (the apple), a parr and a smolt, concurrent and countercurrent flow (the gill), a benign tumor and cancer, an agonist and an antagonist, type 1 and type 2 diabetes, xylem and phloem, a reliever and a preventer inhaler, the left and right brain. For "the difference between arteries and veins", only the figure of both is taken, not the arteries' or the veins' alone.
 - _Together:_ a donkey and a horse, a leopard and a jaguar, a seal and a sea lion, a crocodile and an alligator, a turtle and a tortoise, a frog and a toad, a moth and a butterfly, a manta ray and a stingray, a mammoth and an elephant, a monocot's and a eudicot's leaves, mitosis and meiosis (the animal cell and the germ cell) in the species and the blind sets, a prokaryote and a eukaryote (E. coli and an animal or plant cell), and a virus and a bacterium, where the antibiotic's drawing, a virus beside a bacterium, is either side.
-- _A side not drawn:_ "muscle hypertrophy versus hyperplasia" takes the muscle's repair, which grows by its fibers' size, with a drawing of new fibers made, wanted; "what is the difference between a heart attack and cardiac arrest" takes the clogged artery with a drawing of the heart stopping, wanted. Each is not drawn until its other side is. "What killed the dinosaurs" was marked with two dinosaurs, though none is drawn dying out; its mark is now a drawing wanted of what ended them.
+- _A side not drawn:_ "muscle hypertrophy versus hyperplasia" takes the muscle's repair, which grows by its fibers' size, with a drawing of new fibers made, wanted; "what is the difference between a heart attack and cardiac arrest" takes the clogged artery with a drawing of the heart stopping, wanted. Each is not drawn until its other side is. "What killed the dinosaurs" was marked with two dinosaurs, though none is drawn dying out; its mark became a drawing wanted of what ended them, which `mass_extinctions` now is, though the search still gives the dinosaurs.
 
 **Measured,** each class change from the marks before it:
 - _Species, 741 to 739 found first, 33 to 31 found, not first, 5 to 9 not drawn:_ "difference between a donkey and a horse" is found first (the horse, then the donkey). "Difference between a moth and a butterfly" goes from found first to not drawn: its mark named two moths, neither ever drawn, and the monarch alone had counted. "Difference between a virus and a bacterium" goes from found first to found, not first: the flu comes first and no bacterium follows it. "Muscle hypertrophy versus hyperplasia" goes from found first to not drawn; "what killed the dinosaurs" and "the difference between a heart attack and cardiac arrest" from found, not first to not drawn. Every other comparison keeps its class: each pair is found together, or, for the monocot's and the eudicot's leaves, the tulip comes first with no eudicot after it, as before.
@@ -7367,3 +7368,41 @@ _Judged:_ the chalazae lost by the fifth day, the yolk shrinking from the twelft
 **Measured.** The question is found first, the zucchini then the sunflower, both marked as answering it. Of 180, 76 are now found first (201 by weight), from 75, and 69 ask for something not drawn, from 70. The held-out counts are unchanged.
 
 **On the way.** The zucchini's bells on the whole plant, one yellow, merged into one shape where they overlapped. Each now has a thin edge a shade deeper.
+
+## 2026-12-22: The history of life (#240)
+
+**Why.** Three questions of a curious adult's headed what one kind of asker wanted and nothing drew: "What was the Cambrian explosion?" ("a timeline showing the sudden rise of many animal body plans"), "How did photosynthesis evolve and change Earth?" ("cyanobacteria releasing oxygen, oxygen rising in the air over billions of years") and "How do mass extinctions happen?" ("a timeline of five big extinctions and the causes and recovery").
+
+**Three drawings, not one.** They were marked as one drawing, `history_of_life`. But each asks for its own stretch of time, 70 million years, 3,400 million and 540 million, and its own measure, the phyla, the air's oxygen and the kinds of sea animals; one timeline holding all three would show the first in a fiftieth of its width. So each is a component with a chart of its own, `CambrianExplosion`, `Oxygenation` and `MassExtinctions`, and what they share is drawn once: Earth's whole time to scale under each (`scene/src/deep-time.ts`), so the three read as parts of one history, and the ancient animals (`scene/src/fossil-animals.ts`). Each has one count, `course`, at rest on whole numbers.
+
+**What each rests on.**
+
+| What | Source |
+| --- | --- |
+| the stage each phylum's first fossil is in | Erwin and others, Science 334 (2011), Table S1 |
+| the stages' and eras' dates, Earth's age | the International Commission on Stratigraphy's, by Wikipedia's "Geologic time scale" |
+| the least and the most oxygen the air held | Planavsky and others, Nature Reviews Earth & Environment (2021); Reinhard and Planavsky, Annual Review of Marine Science (2022); Wikipedia's "Geological history of oxygen" |
+| the Great Oxidation, banded iron, stromatolites | Wikipedia's pages of each |
+| how many genera of sea animals lived | the Paleobiology Database, genera of marine animals crossing each stage boundary, read December 2026 |
+| species lost: 71, 70, 81, 70 and 75% | Wikipedia's "Extinction event"; Stanley, PNAS (2016), for the third |
+| some 10 million years to recover from the third | Chen and Benton (2012), by the University of Bristol |
+
+**The Cambrian explosion.** A sea floor over a chart with a row for each phylum from its first fossil on. The two are one count: an animal of a phylum comes into the sea as its row starts, so the number written, the rows lit and the kinds in the sea agree at every step: 2 phyla 555 million years ago, 5 at 535, 7 at 525, 16 at 518, 17 at 505. The Ediacaran's soft creatures go as burrows break up the mat they lived on. The chart's shape is the answer: nine rows start together.
+
+**Oxygen.** A coast in section with two lenses, on what lives by light there and on a hundred molecules of the air, over a chart of the air's oxygen as a share of it. `course` 0 to 5: bacteria that make no oxygen (3,400 million years ago), cyanobacteria whose oxygen the sea's iron takes (2,700), oxygen in the air and the land rusting (2,300), algae (1,000), the first large animals (560), today. The chart is a band from the least to the most the sources allow, and the lens says the same, oxygen there for sure solid and what there may have been ringed. It was first drawn on a scale of powers of ten, as papers do; "almost none" was then drawn as a thick block, so it is linear.
+
+**The extinctions.** Five round pictures of causes over the count of genera, each ringed by the share of species it took, a line from each to its date, and animals under the curve where they lived. Each count of `course` climbs from the last extinction, the recovery, for its first 62 hundredths, and falls through the next in the rest. The ring counts species and the chart genera, which last while one species does, so the chart falls by less; the guide says so.
+
+**Refusals.** `course` below 0 or past the last is refused with what each end is. A part not there at a count is refused in words that send the reader to a count that draws it, which a test follows for each.
+
+_Judged:_ where in its stage a phylum starts, and in which order within it; which patch of mat goes when; the animals' sizes, which are not to one scale, and their colors; the date cyanobacteria begin, 2,700 million years ago, which is debated from 2,300 to well before; the haze, the green sea, how fast the iron runs out and how thick its bands lie; how much of each count is recovery; and the curve's last 14 million years, held level, since seas so young have left few rocks on land. The sources call the sponges and mollusks before the Cambrian probable, so their rows are broken there; the water bear's first stage is marked with a question in the source. Sipunculans are counted with the annelids, and the lobopods as the velvet worms' kin. What set the Cambrian off, and what brought on the Devonian's airless seas, are not settled, and the notes and the guide say so.
+
+**Filed.** No ontology of genes, cells or diseases names a stretch of life's history, so they are a kind of their own, `history`, under the National Library of Medicine's subject headings: evolution, photosynthesis, extinction.
+
+**Tested** (`scene/test/life-history.test.ts`). At every quarter of a count: no issue but the names shared by parts and anchors, and every label on its part's ink with nothing as solid over it. The phyla in the sea are the chart's at every fortieth; the rows only grow; the lens holds a hundred molecules, as much oxygen as the chart says; the iron's bands only add; each ring's arc ends at its share; the genera fall at each extinction and climb past it after.
+
+**Measured.** Cold, on all six sets, question by question against the octopus (03557423); the egg and the yellowed leaves, on main since, moved one question each, as their own sections say, and the rest is this. The three blind questions go from not drawn to found first, so 79 of 180 are (207 by weight), from 76, and 66 ask for something not drawn, from 69. "What killed the dinosaurs" goes from not drawn to drawn, not found: `mass_extinctions` draws the asteroid, and the search gives five dinosaurs. No question loses its class, and every held-out count is unchanged (species 35 / 7 / 6 / 6 / 6, blind 17 / 3 / 2 / 9 / 29, anatomy 27 / 16 / 1 / 4). The oxygen comes first for five questions it doesn't answer, none of them found before: "why do we need oxygen", "do trees make oxygen", "forests under the sea", hemoglobin's curve and how trees share nutrients.
+
+**Names, by what they cost.** As first named, the drawings took two questions from their answers. "How do sea anemones catch fish" found the Cambrian sea, whose polyp was "a kin of the anemones" beside "the sea" and "the first fish"; it is now a polyp, a cnidarian, which is all its fossils say. "Why does atherosclerosis have no symptoms for years" found the two titles that said "million years"; a title now names what is drawn and not how long it took. With "extinction of the dinosaurs" among its plain names the extinctions came first for "what did dinosaurs eat", so it isn't there, and the asteroid's part says what it ended instead. A part also answers to what it is called, so the oxygen came among the plants for "plants", by its land plants, and among the kelps for "seaweed", and the Cambrian among the bears by its water bear: they are the forest, algae and a tardigrade.
+
+**On the way.** Every page of the figures guide lists the others, so one more part put the insects' over its 25,000 characters, and the contents over its 3,000; a few lines of each are said shorter.

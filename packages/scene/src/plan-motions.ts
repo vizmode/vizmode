@@ -958,6 +958,18 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     { set: { spin: 1.5 }, words: "pulse pulses" },
     { set: { spin: 2.4 }, words: "signal relax relaxes relaxation" },
   ],
+  CambrianExplosion: [
+    { set: { course: 3 }, words: "sudden suddenly burst radiation diversify" },
+    { set: { course: 4 }, words: "Burgess Shale" },
+  ],
+  Oxygenation: [
+    { set: { course: 1 }, words: "rust rusted rusting" },
+    { set: { course: 2 }, words: "rise rising rose" },
+  ],
+  MassExtinctions: [
+    { set: { course: 3 }, words: "Great Dying Siberian Traps" },
+    { set: { course: 6 }, words: "recover recovers recovered recovery" },
+  ],
   Sleep: [
     // The night's last REM, where its waves are picked out.
     { set: { hour: 7.6 }, words: "dream dreams dreaming dreamed" },

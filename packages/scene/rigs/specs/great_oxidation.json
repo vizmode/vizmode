@@ -1,0 +1,89 @@
+{
+  "name": "great_oxidation",
+  "title": "How photosynthesis evolved and gave Earth's air its oxygen, from the first bacteria to use light to today",
+  "plan": "Oxygenation",
+  "build": {},
+  "notes": [
+    "How much oxygen the air held is known only within bounds: the chart is a band from the least to the most, and in the lens the oxygen there for sure is solid and what there may have been besides is ringed",
+    "When cyanobacteria first made oxygen is debated, from 2,300 million years ago to well over 2,700; the drawing takes 2,700",
+    "The orange haze before oxygen, methane's, and the green of an iron-rich sea are inferred",
+    "The lens of the first count draws bacteria that split hydrogen sulfide and leave sulfur; others used hydrogen or the sea's iron",
+    "The molecules and cells are far too large, and the oxygen rising is a few for all of it; how fast the iron ran out and how thick its bands lie are judged",
+    "The coast is one place standing for all; the living stromatolites kept are Shark Bay's"
+  ],
+  "terms": {
+    "common": [
+      "evolution of photosynthesis",
+      "Great Oxidation Event",
+      "Great Oxygenation Event",
+      "oxygen catastrophe",
+      "history of oxygen",
+      "oxygen in the atmosphere",
+      "cyanobacteria",
+      "stromatolites",
+      "banded iron formation",
+      "origin of chloroplasts"
+    ],
+    "mesh": ["MESH:D010788", "MESH:D000458"]
+  },
+  "sources": ["planavsky_2021_oxygen", "reinhard_2022_oxygen", "wikipedia"],
+  "cites": [
+    {
+      "source": "planavsky_2021_oxygen",
+      "url": "https://www.nature.com/articles/s43017-020-00116-w",
+      "facts": "the air's oxygen under 0.001% of today's level in the Archean, from under 0.1% to 10% of it for most of the Proterozoic, and 100 to 150% of it since land plants"
+    },
+    {
+      "source": "reinhard_2022_oxygen",
+      "url": "https://www.annualreviews.org/doi/10.1146/annurev-marine-031721-104005",
+      "facts": "the air's oxygen likely below a ten-millionth of today's for most of the Archean; it must have passed about a hundred-thousandth at the Great Oxidation"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Geological_history_of_oxygen",
+      "facts": "oxygen 1 to 18% of today's level by 800 million years ago; 2 to 11% of the air from the Cambrian to the middle Ordovician, near today's in the Devonian, about 35% at its peak in the late Carboniferous and Permian, from 30% to below 15% at the Permian's end, 15 to 25% since 66 million years ago, 21% today"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Great_Oxidation_Event",
+      "facts": "oxygen first stayed in the air from about 2,460 to 2,426 million years ago, and the event ended by about 2,060; before it the oxygen made was taken up by iron and other things; red beds and the end of some minerals mark it"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Evolution_of_photosynthesis",
+      "facts": "the first photosynthesis made no oxygen and used hydrogen, hydrogen sulfide and the like; oxygenic photosynthesis uses water and began in cyanobacteria; chloroplasts were cyanobacteria taken into a cell, and keep DNA of their own"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Banded_iron_formation",
+      "facts": "layers of iron oxide and chert laid in the sea as cyanobacteria's oxygen met dissolved iron; nearly none after about 1,850 million years ago"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Stromatolite",
+      "facts": "layered mounds built by microbes, from about 3,480 million years ago; most common 1,250 million years ago and rarer since, thought eaten back by grazing animals; alive in Shark Bay"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Cyanobacteria",
+      "facts": "the first organisms known to make oxygen, some in chains of cells"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Bangiomorpha",
+      "facts": "a red alga of 1,047 million years ago, the oldest known member of a group alive today"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Evolutionary_history_of_plants",
+      "facts": "land plants from about 470 million years ago, roots and leaves by about 390, and forests of tall trees by about 370"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-22",
+      "how": "drawn at every count, whole and close, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

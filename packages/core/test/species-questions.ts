@@ -4395,8 +4395,13 @@ export const QUESTIONS: readonly Question[] = [
     "*viruses",
     "capsid|envelope",
   ),
-  // No drawing shows what ended them.
-  q("child", "extinct", "what killed the dinosaurs", "dinosaur_extinction"),
+  q(
+    "child",
+    "extinct",
+    "what killed the dinosaurs",
+    "mass_extinctions",
+    "asteroid endCretaceous",
+  ),
   {
     ...q(
       "school",

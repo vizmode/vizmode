@@ -237,6 +237,13 @@ void suite("species", () => {
           assert.match(terms["ncit"]?.[0] ?? "", /^NCIT:C\d+$/, name);
           continue;
         }
+        // A stretch of life's history no gene or disease ontology names:
+        // it is filed under the subject heading of the National Library of
+        // Medicine that covers it, as evolution or extinction.
+        if (s.kind === "history") {
+          assert.match(terms["mesh"]?.[0] ?? "", /^MESH:D\d{6}$/, name);
+          continue;
+        }
         // A disease is named by the Disease Ontology.
         if (s.kind === "disease") {
           assert.match(terms["doid"]?.[0] ?? "", /^DOID:\d+$/, name);

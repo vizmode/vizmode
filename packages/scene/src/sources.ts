@@ -3891,6 +3891,57 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "the waves an EEG shows in each stage of sleep, and their frequencies",
   },
+  erwin_2011_cambrian: {
+    id: "erwin_2011_cambrian",
+    title:
+      "The Cambrian Conundrum: Early Divergence and Later Ecological Success in the Early History of Animals",
+    by: "D. H. Erwin, M. Laflamme, S. M. Tweedt, E. A. Sperling, D. Pisani and K. J. Peterson, Science 334 (2011)",
+    url: "https://www.science.org/doi/10.1126/science.1206375",
+    license: "facts cited",
+    note: "the stage of the Cambrian each animal phylum's first fossil is found in",
+  },
+  planavsky_2021_oxygen: {
+    id: "planavsky_2021_oxygen",
+    title: "Evolution of the structure and impact of Earth's biosphere",
+    by: "N. J. Planavsky and others, Nature Reviews Earth & Environment 2 (2021)",
+    url: "https://www.nature.com/articles/s43017-020-00116-w",
+    license: "facts cited",
+    note: "how much oxygen the air has held through Earth's history",
+  },
+  reinhard_2022_oxygen: {
+    id: "reinhard_2022_oxygen",
+    title: "The History of Ocean Oxygenation",
+    by: "C. T. Reinhard and N. J. Planavsky, Annual Review of Marine Science 14 (2022)",
+    url: "https://www.annualreviews.org/doi/10.1146/annurev-marine-031721-104005",
+    license: "facts cited",
+    note: "how little oxygen the air held before the Great Oxidation",
+  },
+  paleobiology_database: {
+    id: "paleobiology_database",
+    title: "The Paleobiology Database",
+    by: "the Paleobiology Database's contributors",
+    url: "https://paleobiodb.org",
+    license: "facts cited",
+    note: "how many genera of sea animals lived at each stage of geologic time, counted from their fossils",
+  },
+  stanley_2016_extinctions: {
+    id: "stanley_2016_extinctions",
+    title:
+      "Estimates of the magnitudes of major marine mass extinctions in earth history",
+    by: "S. M. Stanley, PNAS 113 (2016)",
+    url: "https://www.pnas.org/doi/10.1073/pnas.1613094113",
+    license: "facts cited",
+    note: "the share of sea species lost at the end of the Permian",
+  },
+  bristol_recovery: {
+    id: "bristol_recovery",
+    title:
+      "It took Earth ten million years to recover from greatest mass extinction",
+    by: "University of Bristol, on Z.-Q. Chen and M. J. Benton, Nature Geoscience 5 (2012)",
+    url: "https://www.bristol.ac.uk/news/2012/8535.html",
+    license: "facts only, nothing of it is copied",
+    note: "how long life took to recover after the end of the Permian",
+  },
   bazan_socha_membrane: {
     id: "bazan_socha_membrane",
     title:

@@ -228,10 +228,10 @@ void suite("guide pages", () => {
       assert.ok("asset" in shape, name);
       // A mood is an animal's and a plant's: a cell, a virus, a
       // feather, a gill, an alveolus, an ear, a molar, the skin, a trait, a
-      // disease, a crowd, the body's responses, medicine, a process and a
-      // fungus have their counts instead, if they move at all. An animal or
-      // a plant always moves, by its mood or, drawn for one thing it does,
-      // by that.
+      // disease, a crowd, the body's responses, medicine, a process, a
+      // stretch of life's history and a fungus have their counts instead,
+      // if they move at all. An animal or a plant always moves, by its mood
+      // or, drawn for one thing it does, by that.
       const moodless =
         [
           "cell",
@@ -248,6 +248,7 @@ void suite("guide pages", () => {
           "response",
           "medicine",
           "process",
+          "history",
         ].includes(kindOf(name)) || at === guidePageFor("Fungus");
       assert.ok(
         moodless

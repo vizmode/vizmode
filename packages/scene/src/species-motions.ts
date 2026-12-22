@@ -628,6 +628,18 @@ export const MOTION_WORDS: Readonly<
     ["spin", "pulse pulses"],
     ["spin", "signal relax relaxes relaxation"],
   ],
+  CambrianExplosion: [
+    ["course", "sudden suddenly burst radiation diversify"],
+    ["course", "Burgess Shale"],
+  ],
+  Oxygenation: [
+    ["course", "rust rusted rusting"],
+    ["course", "rise rising rose"],
+  ],
+  MassExtinctions: [
+    ["course", "Great Dying Siberian Traps"],
+    ["course", "recover recovers recovered recovery"],
+  ],
   Sleep: [["hour", "dream dreams dreaming dreamed"]],
   Airway: [
     [
@@ -760,6 +772,7 @@ export const SPECIES_MOTIONS: Readonly<
   bull_kelp: ["Plant", 0],
   california_sea_lion: ["Pinniped", 0, 2],
   california_two_spot_octopus: ["Cephalopod", 0, 1, 4, 5],
+  cambrian_explosion: ["CambrianExplosion", 0, 1],
   cancer: ["Cancer", 0, 1, 2, 3],
   cat: ["Quadruped", 0, 1, 3, 6, 7, 8],
   cat_flea: ["Insect", 0, 2, 4],
@@ -850,6 +863,7 @@ export const SPECIES_MOTIONS: Readonly<
   goldfish: ["Fish", 0, 1],
   gray_wolf: ["Quadruped", 0, 1, 3, 6, 7, 8],
   great_blue_heron: ["Avian", 0, 1, 4, 5, 8],
+  great_oxidation: ["Oxygenation", 0, 1],
   great_spotted_woodpecker: ["Avian", 0, 1, 4, 5],
   great_white_shark: ["Fish", 0, 1],
   green_iguana: ["Reptile", 0],
@@ -898,6 +912,7 @@ export const SPECIES_MOTIONS: Readonly<
   maize: ["Plant", 0, 1, 2],
   male_fern: ["Plant", 0, 2],
   mallard: ["Avian", 0, 1, 4, 5, 10],
+  mass_extinctions: ["MassExtinctions", 0, 1],
   medicinal_leech: ["Annelid", 1, 5],
   medium_ground_finch: ["Avian", 0, 1, 4, 5],
   megalodon: ["Fish", 0, 1],

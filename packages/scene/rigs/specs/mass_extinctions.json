@@ -1,0 +1,101 @@
+{
+  "name": "mass_extinctions",
+  "title": "The five great mass extinctions, what caused each, the share of species it took, and how life recovered",
+  "plan": "MassExtinctions",
+  "build": {},
+  "notes": [
+    "The share of species lost is an estimate, and others differ: of sea species in the first and third, of all species in the others; the least is drawn where a source gives a range",
+    "The chart counts genera, groups of close species, and a genus lasts while one of its species does, so it falls by less than the species did",
+    "The count is of genera whose fossils lie on both sides of each boundary; how much rock of each age there is to look in changes it. Its last 14 million years are held level, as seas so young have left few rocks on land",
+    "The causes: ice and then its thaw; seas without oxygen, though what brought that on is not settled; the Siberian Traps; the volcanoes of the Central Atlantic as Pangaea split; an asteroid at Chicxulub, with the Deccan Traps erupting too",
+    "Dunkleosteus and the horn corals were not taken by one blow alone; each animal stands at a time it lived. Animals are not to scale, and their colors are inferred"
+  ],
+  "terms": {
+    "common": [
+      "mass extinction",
+      "mass extinctions",
+      "extinction event",
+      "Big Five",
+      "Great Dying",
+      "Permian extinction",
+      "end-Permian extinction",
+      "Triassic extinction",
+      "Ordovician extinction",
+      "Devonian extinction",
+      "Cretaceous-Paleogene extinction",
+      "K-Pg extinction",
+      "recovery after extinction"
+    ],
+    "mesh": ["MESH:D053476"]
+  },
+  "sources": [
+    "paleobiology_database",
+    "stanley_2016_extinctions",
+    "bristol_recovery",
+    "wikipedia"
+  ],
+  "cites": [
+    {
+      "source": "paleobiology_database",
+      "url": "https://paleobiodb.org/data1.2/occs/diversity.csv?base_name=Metazoa&envtype=marine&count=genera&time_reso=stage&interval=Cambrian,Holocene",
+      "facts": "genera of marine animals crossing each stage boundary, December 2026: 1,535 at the Katian's start and 985 at the Ordovician's end; 1,144 at the Frasnian's start and 862 at the Devonian's end; 1,150 at the Changhsingian's start and 641 at the Permian's end; 991 and 803 across the Rhaetian; 2,012 and 1,616 across the Maastrichtian"
+    },
+    {
+      "source": "stanley_2016_extinctions",
+      "url": "https://www.pnas.org/doi/10.1073/pnas.1613094113",
+      "facts": "about 81% of marine species died out at the end of the Permian, not the 90 to 96% often given"
+    },
+    {
+      "source": "bristol_recovery",
+      "url": "https://www.bristol.ac.uk/news/2012/8535.html",
+      "facts": "life took some 10 million years to recover from the end-Permian extinction (Chen and Benton 2012)"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Extinction_event",
+      "facts": "the five: Late Ordovician, 71% of species, by glaciation and its thaw; Late Devonian, at least 70%; end-Permian, about 81% of marine species, the trilobites among them; end-Triassic, 70 to 75%; end-Cretaceous, 75%, all ammonites and the non-avian dinosaurs"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Late_Ordovician_mass_extinction",
+      "facts": "445 to 443 million years ago, in two pulses, as ice grew on Gondwana and as it melted; about 71% of marine species"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Late_Devonian_mass_extinction",
+      "facts": "the Kellwasser event 372 million years ago and the Hangenberg 359; widespread seas without oxygen; the armored fish and the great reefs lost; causes debated"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Permian%E2%80%93Triassic_extinction_event",
+      "facts": "251.9 million years ago; the Siberian Traps' eruptions, warming, and seas acid and short of oxygen; 81% of marine species"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Triassic%E2%80%93Jurassic_extinction_event",
+      "facts": "201.4 million years ago; the eruptions of the Central Atlantic magmatic province as Pangaea broke up"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Cretaceous%E2%80%93Paleogene_extinction_event",
+      "facts": "66 million years ago; an asteroid 10 to 15 km wide struck at Chicxulub, and dust shut out the sunlight; three quarters of species"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Dunkleosteus",
+      "facts": "an armored fish of 382 to 358 million years ago, one of the first great hunters with a backbone"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Geologic_time_scale",
+      "facts": "the eras' and stages' dates; Earth 4,567 million years old, and its eons"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-22",
+      "how": "drawn at every count, whole and close, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

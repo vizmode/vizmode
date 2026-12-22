@@ -283,14 +283,14 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "bodies",
     when: "anything with a body as bones that turn at joints, the ready plans, poses, reach and stride, and colors that keep their own",
-    holds: "anything with a body: its bones, poses and colors",
+    holds: "any body: its bones, poses and colors",
     sections: ["BODIES", "COLORS", "PITFALLS"],
     components: ["Rig"],
   },
   {
     name: "people",
     when: "a person with a pose and a mood, and speech and thought",
-    holds: "a person, their mood and their speech",
+    holds: "a person, their mood and speech",
     sections: ["PEOPLE", "SPEECH AND THOUGHT"],
     components: ["Person", "Bubble"],
   },
@@ -358,6 +358,13 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Dinosaur"],
   },
   {
+    name: "history",
+    when: "life through Earth's whole history: the Cambrian explosion, the animal phyla appearing in the sea; how photosynthesis evolved and gave the air its oxygen; the five mass extinctions, what caused each, what it took, and the recovery",
+    holds: "the Cambrian, oxygen, mass extinctions",
+    sections: ["THE HISTORY OF LIFE"],
+    components: ["CambrianExplosion", "Oxygenation", "MassExtinctions"],
+  },
+  {
     name: "birds-and-bats",
     formerly: ["birds"],
     when: "birds and bats from their build, perching, flying, wading, swimming and roosting, whose bodies show how they feel; a wing feather by feather, over the bones that carry them; a feather, its barbs and their hooks close up, its vane splitting and zipped again",
@@ -409,7 +416,7 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "jellyfish",
     when: "jellyfish, box jellyfish, sea anemones and hydras from their build, pulsing, feeding and drawing in, or cut in half; a stinging cell firing, and a jellyfish from egg to adult",
-    holds: "jellyfish, how one stings, anemones, hydras",
+    holds: "jellyfish, their stings, anemones, hydras",
     sections: ["JELLYFISH AND ANEMONES"],
     components: ["Cnidarian"],
   },
@@ -459,7 +466,7 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "membranes",
     when: "a cell's membrane up close, its two layers of lipids and the proteins in them, and what crosses: oxygen by diffusion, water by osmosis, ions through a channel, glucose on a carrier, and the sodium-potassium pump spending ATP; how oxygen gets from the air into the blood in a lung's alveolus, carbon dioxide out, and why blood turns red; an enzyme and its substrate, the fit, the cut, and what heat and an inhibitor do",
-    holds: "what crosses a membrane, oxygen into the blood, how enzymes work",
+    holds: "what crosses a membrane, oxygen into the blood, enzymes",
     sections: ["MEMBRANES", "GAS EXCHANGE", "ENZYMES"],
     components: ["Membrane", "GasExchange", "Enzyme"],
   },
@@ -539,8 +546,7 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "immunity",
     when: "how the body meets a germ: an antibody and what it binds; how B cells make antibodies at a first meeting with a germ or a vaccine, and why the second response is faster and larger; a killer T cell finding an infected cell and killing it; what an allergy is, a first meeting that arms the mast cells and a second that sets them off; why the body runs a fever, its set point turned up, and why it feels cold, shivers, and sweats when it breaks",
-    holds:
-      "how the body fights germs: antibodies, white cells, fever, allergies",
+    holds: "fighting germs: antibodies, white cells, fever, allergies",
     sections: ["IMMUNITY", "ALLERGY", "FEVER"],
     components: [
       "Antibody",
@@ -577,14 +583,14 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "cancer",
     when: "how a cancer starts, grows and spreads: changes adding up in one line of the body's own cells, why it mostly comes late in life, a benign tumor beside a cancer, the basement membrane broken, a vessel grown to a tumor, metastasis to the bone and why it is still the cancer it was; how chemotherapy works and why hair, gut and blood suffer; how immunotherapy works, PD-1 and a checkpoint inhibitor",
-    holds: "how cancer grows and spreads, chemotherapy, immunotherapy",
+    holds: "how cancer spreads, chemotherapy, immunotherapy",
     sections: ["HOW A CANCER GROWS", "CHEMOTHERAPY", "IMMUNOTHERAPY"],
     components: ["Cancer", "Chemotherapy", "Immunotherapy"],
   },
   {
     name: "viruses",
     when: "a virus cut open to its genome or whole, a coronavirus, the flu, HIV, rabies, an adenovirus or a bacteriophage, and one infecting a cell: attaching, entering, being copied and leaving; the lytic and the lysogenic cycle, a phage asleep in a bacterium and woken",
-    holds: "viruses, how one infects a cell",
+    holds: "viruses, infecting a cell",
     sections: ["VIRUSES"],
     components: ["Virus"],
   },
@@ -607,7 +613,7 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "photosynthesis",
     when: "how a leaf makes sugar from water, carbon dioxide and light, in a cut leaf and in one chloroplast, atom by atom; and cell respiration, how a mitochondrion burns sugar with oxygen to make ATP, with the electron transport chain and ATP synthase",
-    holds: "how a leaf makes sugar, and how a cell burns it",
+    holds: "a leaf making sugar, a cell burning it",
     sections: ["PHOTOSYNTHESIS", "RESPIRATION"],
     components: ["Photosynthesis", "Respiration"],
   },
@@ -639,7 +645,7 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "things",
     when: "growing things, everyday things and signs as icons, the sky, photographs and pictures",
-    holds: "a growing stem, icons, the sky, photographs",
+    holds: "stems, icons, the sky, photographs",
     sections: [
       "GROWING THINGS",
       "THINGS AND SIGNS",
@@ -1720,6 +1726,9 @@ PITFALLS
       "MenstrualCycle",
       "Sleep",
       "Scanner",
+      "CambrianExplosion",
+      "Oxygenation",
+      "MassExtinctions",
       "Plant",
       "Fungus",
       "Stem",
@@ -1851,6 +1860,22 @@ Dinosaur draws an extinct dinosaur in profile, built on the lengths of its bones
 Say what is known and what is inferred. Bones give its size, its shape and how it stood; tracks its steps; a few patches of skin its scales or feathers. Its color, its flesh, its voice and most of what it did are inferred, and scene_library's answer for a species says which ("to say"). Birds are dinosaurs too: they descend from small feathered theropods, so a bird beside a theropod, both with their legs and wrists pointed at, shows the kinship, and "birds are related to dinosaurs" is better said "birds are living dinosaurs".
 Parts: "dino.head", "dino.teeth" (the mouth open), "dino.arm", "dino.tail", "dino.horns", "dino.frill", "dino.plates", "dino.spikes", "dino.sickleClaw", "dino.wing"; with "bones", "dino.skull", "dino.vertebrae", "dino.ribs", "dino.pelvis", "dino.femur", "dino.tibia".
 
+THE HISTORY OF LIFE
+Three drawings run life through deep time. Each has one prop, "course", counting moments at rest on whole numbers, the date written on it, and under it a strip of Earth's whole history, 4,567 million years, to scale. Point at "deepTime" in the first line: nearly everyone is surprised by how late the animals come. Animate "course" one moment a line, never the whole of it in one.
+CambrianExplosion is a sea floor over a chart with a row for each animal phylum (a body plan: mollusks, arthropods, the animals with backbones and their kin), from its first fossil on. As a row starts, an animal of that phylum comes into the sea, so the two always agree. "course": 0 555 million years ago, soft flat creatures on a mat of microbes, 2 phyla; 1 535, the first shells and burrows, 5; 2 525, 7; 3 518, the great burst, 16; 4 505, 17.
+  {"add": {"id": "sea", "use": "CambrianExplosion", "props": {"asset": "cambrian_explosion", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 2, "to": 3, "at": "burst", "over": "line"}
+"Sudden" is geology's word: it took 13 to 25 million years. The rows count fossils, not beginnings: the phyla's lines had parted tens of millions of years before, too small or soft to be found. The dashed rows are probable. What set it off is debated, so give more than one cause: more oxygen, hunters and the armor against them, genes for building bodies, animals digging up the seabed. Many of these animals are side branches, with none alive today. They aren't drawn to one scale.
+Oxygenation is a coast with two lenses, on what lives by light there and on a hundred molecules of the air, over a chart of the air's oxygen. "course": 0 3,400 million years ago, bacteria that use light and make no oxygen; 1 2,700, cyanobacteria split water and let oxygen go, and the sea's iron takes it and sinks as rust; 2 2,300, the iron there running out, oxygen stays in the air and rusts the land; 3 1,000, algae, whose chloroplasts were once cyanobacteria; 4 560, the first large animals; 5 today, 21%.
+  {"add": {"id": "air", "use": "Oxygenation", "props": {"asset": "great_oxidation", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 1, "to": 2, "at": "stays", "over": "line"}
+People get two things wrong. Trees didn't make the air: cyanobacteria did, nearly two billion years before the first forest. And oxygen didn't come at once: iron and the like took it up for what was probably hundreds of millions of years before any stayed, and it was a few percent at most for a billion and a half more. The chart is a band because the past is known only within bounds; a ringed molecule in the lens is oxygen there may have been. When cyanobacteria began is debated. The orange haze and green sea are inferred.
+MassExtinctions sets five pictures of causes over a chart of how many genera (groups of close species) of sea animals lived. "course": 0 before the first; 1 443 million years ago, ice, and the sea drawn down; 2 359, seas without oxygen; 3 252, the Great Dying, the Siberian Traps erupting; 4 201, eruptions as Pangaea split; 5 66, an asteroid; 6 today. Each count first climbs from the last extinction and then falls, so give the recovery and the blow a line each: animate to n + 0.6, then to n + 1. The picture's ring fills with the share of species lost.
+  {"add": {"id": "ext", "use": "MassExtinctions", "props": {"asset": "mass_extinctions", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 2.6, "to": 3, "at": "erupt", "over": "line"}
+The ring counts species and the chart genera, which last while one species does, so the chart falls by less: say so if both are named. How they happen is alike: the climate, the sea's chemistry or the light changes faster than most life can follow, and food webs fall. Only the last is tied to an asteroid; volcanoes did more. What brought on the second isn't settled. Recovery takes millions of years, some 10 million after the worst, and different animals fill the places left. Whether a sixth has begun is asked of today's losses; the chart, counted from fossils, can't show it.
+Parts: "sea.microbialMat", "sea.burrows", "sea.trilobite", "sea.anomalocaris", "sea.firstFish", "sea.hallucigenia", "sea.firstFossils", "sea.count", @sea.chengjiang, @sea.burgessShale; "air.cyanobacteria", "air.stromatolites", "air.oxygen", "air.dissolvedIron", "air.rust", "air.bandedIron", "air.redBeds", "air.chloroplasts", "air.airSample", "air.oxygenLevel", @air.greatOxidation; "ext.lateOrdovician", "ext.lateDevonian", "ext.endPermian", "ext.endTriassic", "ext.endCretaceous", "ext.siberianTraps", "ext.asteroid", "ext.generaCurve", "ext.losses", @ext.now; and "timeline" on the first and last.
+
 BIRDS
 Avian draws a bird from its build, in profile, as Quadruped draws a four-legged animal (figures/animals): "asset" names a species, and props given beside it change only what they name. Some builds: dark all over ("color" and every "plumage" color near black) with a square tail and a longer beak; a hooked beak, a brow, talons and "posture": 58; "beak": "flat"; or "beak": "long" with a tall "height". "face": "front" turns a disc of a face to you. "comb" (a color) gives a comb and wattles, "tailUp" carries the tail up by degrees, and "plumage": {"tail"} colors it. "flap" counts wingbeats, and "span", wingspan over length as references give both, sets how far open wings reach; mouth, eyes and neck open the beak, shut the eyes and stretch the neck; "pose" (perch, peck, fly, and the three below) takes "amount". Every bird has a "gullet", a path from prey held before its beak down to its belly, so prey placed along it is swallowed head first:
   {"add": [{"id": "prey", "use": "Quadruped", "props": {"legs": "short", "head": "pointed", "ears": "round", "tail": "thin", "whiskers": true, "color": "gray", "eyes": 0}, "place": [{"along": "bird.gullet", "param": "s", "orient": true}, {"scale": 0.4}], "opacity": {"$": "clamp(3 - 6 * s, 0, 1)"}},
@@ -1931,7 +1956,7 @@ Tardigrade draws a water bear from the side and seen through, as under a microsc
   {"animate": "w", "from": 0, "to": 2, "at": "walks", "over": "line", "ease": "linear"}
   {"animate": "d", "from": 0, "to": 1, "at": "dries", "over": "line"}
   {"animate": "d", "from": 1, "to": 0, "at": "rain", "over": "line"}
-Say what people get wrong. It is not at home in boiling water, ice or space: it lives in water, and half of one kind die in a day at 37 degrees Celsius. What endures is the tun, and the tun is not living through it, it has stopped. Nor does every one come back, and few do that dried fast. Real drying takes days and waking takes up to one, so never give the drawing's pace as theirs. How its water leaves and how its organs lie in the tun are judged; its colors are to tell its parts apart, for it is nearly clear.
+Say what people get wrong. It is not at home in boiling water, ice or space: it lives in water, and half of one kind die in a day at 37 degrees Celsius. What endures is the tun, and the tun is not living through it, it has stopped. Nor does every one come back, and few do that dried fast. Real drying takes days and waking up to one, so the drawing's pace is not theirs. How its water leaves and how its organs lie in the tun are judged; its colors are to tell its parts apart, for it is nearly clear.
 Parts: "bear.legs", "bear.claws", "bear.body", "bear.midgut", "bear.pharynx", "bear.stylets", "bear.glands", "bear.ovary", "bear.brain", "bear.eye", "bear.nerveCord", "bear.storageCells", "bear.folds"; with "dry", "bear.water".
 
 TICKS
@@ -1939,7 +1964,7 @@ Tick draws a hard tick, an adult female (asset deer_tick), from "above" (the def
 "engorge", 0 to 1, fills it with blood: the body grows round the scutum and legs, which keep their size, to about three times its length, and goes from red-orange to gray. "mood": "questing" puts it on a blade of grass, from the side, holding on by its third and fourth legs and holding its first out to catch a passer-by. "remove", 0 to 1, in the bite view, takes it off as the CDC says: fine-tipped tweezers close on it at the skin's surface, then pull it straight away with steady, even pressure, the hypostome sliding out and a mark left. Feeding, only the hypostome and chelicerae are in the skin; the palps lie out flat on it.
   {"add": {"id": "tick", "use": "Tick", "props": {"asset": "deer_tick", "view": "bite", "remove": {"$": "r"}}}}
   {"animate": "r", "from": 0, "to": 1, "at": "pull", "over": "line"}
-Say what people get wrong. A tick does not burrow its head under the skin: only its mouthparts are in, held by the barbs of the hypostome, and that is why it is hard to pull. Grasp it at the skin, not by its body, and do not twist, jerk, burn or smother it; mouthparts left behind come out as the skin heals. A tick cannot jump: it waits on leaves and grass with its first legs held out, and climbs on as a host brushes past.
+Say what people get wrong. A tick does not burrow its head under the skin: only its mouthparts are in, held by the hypostome's barbs, so it is hard to pull. Grasp it at the skin, not by its body, and do not twist, jerk, burn or smother it; mouthparts left behind come out as the skin heals. A tick cannot jump: it waits on leaves and grass, first legs held out, and climbs on as a host brushes past.
 Parts: "tick.body", "tick.scutum", "tick.capitulum", "tick.palps", "tick.chelicerae", "tick.hypostome", "tick.legs", "tick.hallersOrgan"; from the side "tick.legsFar", "tick.palpsFar"; questing "tick.blade"; in the bite view "tick.epidermis", "tick.dermis", and with "remove" "tick.tweezers" and, once it is out, "tick.biteMark".
 
 FROGS AND TOADS

@@ -1158,6 +1158,13 @@ export const SPECIES_WITHIN: Readonly<
     secondaries: ["wing", "wingFar"],
     web: ["leg", "legFar"],
   },
+  mass_extinctions: {
+    airlessSea: ["lateDevonian"],
+    asteroid: ["endCretaceous"],
+    iceSheet: ["lateOrdovician"],
+    riftVolcanoes: ["endTriassic"],
+    siberianTraps: ["endPermian"],
+  },
   medium_ground_finch: {
     beak: ["head"],
     eye: ["head"],

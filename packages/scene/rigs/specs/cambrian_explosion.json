@@ -1,0 +1,122 @@
+{
+  "name": "cambrian_explosion",
+  "title": "The Cambrian explosion: the sea before it, and the animal phyla appearing in it, over a chart of their first fossils",
+  "plan": "CambrianExplosion",
+  "build": {},
+  "notes": [
+    "Each phylum's row starts with the stage its first fossil is found in; a stage is all the fossils tell, so where in it is not known. Molecular clocks put the phyla's beginnings earlier, tens of millions of years before their fossils",
+    "Sponges and mollusks before the Cambrian are probable, not certain, and their rows are broken there",
+    "The animals stand for their phyla and lived in different places; they are not to one scale: most are a few centimeters long, Anomalocaris over 20, and the water bear, under a lens, a fraction of a millimeter",
+    "Their colors are inferred. Sirilorica stands for the loriciferans, as Hallucigenia does for the velvet worms",
+    "What set it off is debated: more oxygen, predators, the genes for building bodies, and animals that dug up the seabed are each argued for",
+    "The microbial mats broken up by burrowing animals are one leading account of why the Ediacaran's animals went; the date of each patch and burrow drawn is judged"
+  ],
+  "terms": {
+    "common": [
+      "Cambrian explosion",
+      "Cambrian radiation",
+      "Cambrian animals",
+      "Cambrian",
+      "Ediacaran",
+      "Burgess Shale",
+      "Chengjiang",
+      "first animals",
+      "origin of animal phyla",
+      "body plans",
+      "Anomalocaris",
+      "Hallucigenia",
+      "Opabinia",
+      "Wiwaxia",
+      "Pikaia",
+      "Kimberella",
+      "Charnia",
+      "Dickinsonia"
+    ],
+    "mesh": ["MESH:D005075"]
+  },
+  "sources": ["erwin_2011_cambrian", "wikipedia"],
+  "cites": [
+    {
+      "source": "erwin_2011_cambrian",
+      "url": "https://www.science.org/doi/10.1126/science.1206375",
+      "facts": "Table S1, the stage of each phylum's first fossil: in the Fortunian cnidarians, arrow worms, horseshoe worms and mollusks; by Stage 2 lamp shells, sponges and priapulids; in Stage 3 comb jellies, annelids, horsehair worms, loriciferans, lobopods, arthropods, hemichordates, echinoderms and chordates; in the fifth stage, with a question, tardigrades; in the ninth bryozoans. Kimberella rasped the Ediacaran seabed; molecular clocks put the phyla's origins before the Cambrian; burrowing changed the seabed"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Cambrian_explosion",
+      "facts": "the diversification began about 538.8 million years ago and lasted 13 to 25 million years; before it life was mostly small, soft or in colonies; microbial mats covered the Ediacaran seabed and burrowing broke them up; its causes are debated: oxygen, developmental genes, predation, ecology"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Geologic_time_scale",
+      "facts": "the Cambrian from 538.8 to 486.85 million years ago, and its stages' dates; Earth 4,567 million years old, and its eons"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Kimberella",
+      "facts": "a slug-like animal of 558 to 555 million years ago, thought a relative of the mollusks"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Charnia",
+      "facts": "a frond fixed to the seabed by a holdfast, its branches in turn to left and right"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Dickinsonia",
+      "facts": "a flat ribbed oval of the Ediacaran seabed, its cholesterol an animal's"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Small_shelly_fauna",
+      "facts": "the first small shells and tubes, from the latest Ediacaran into the early Cambrian, Anabarites among them"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Maotianshan_Shales",
+      "facts": "the Chengjiang fossils, about 518 million years old"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Burgess_Shale",
+      "facts": "fossils of 508 to 505 million years ago, among them Opabinia, with five eyes and a long snout"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Anomalocaris",
+      "facts": "a swimming hunter with flaps down its sides, two spined arms before its mouth and large compound eyes on stalks"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Hallucigenia",
+      "facts": "a worm-like animal walking on paired soft legs, a row of paired spines on its back"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Haikouichthys",
+      "facts": "a jawless fish of about 518 million years ago, with a head, gills and muscle blocks"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Opabinia",
+      "facts": "five eyes, a clawed trunk and lobes down its sides"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Wiwaxia",
+      "facts": "a soft body under scales, two rows of spines on its back"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Pikaia",
+      "facts": "a flat swimmer with muscle blocks and two feelers on its head, a kin of the vertebrates"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-22",
+      "how": "drawn at every count, whole and close, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

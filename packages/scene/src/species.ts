@@ -51,7 +51,8 @@ export const SPECIES_KIND = "species";
  * the blood types are a trait, a difference people inherit, though told
  * by the sugars on a cell. How an artery clogs is a disease, and so is how
  * a cancer grows; what is done against one is medicine, and so is a
- * drug on its receptor.
+ * drug on its receptor. How life came to be as it is, over the ages of
+ * the Earth, is history.
  */
 const PLAN_KINDS: Readonly<Record<string, string>> = {
   Cell: "cell",
@@ -104,6 +105,9 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   MenstrualCycle: "process",
   Sleep: "process",
   Scanner: "imaging",
+  CambrianExplosion: "history",
+  Oxygenation: "history",
+  MassExtinctions: "history",
 };
 
 /** The kind a plan's assets are filed under, which is also its word. */
@@ -147,7 +151,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -934,6 +938,9 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   MenstrualCycle: [],
   Sleep: ["scaleBar"],
   Scanner: ["show"],
+  CambrianExplosion: [],
+  Oxygenation: [],
+  MassExtinctions: [],
   Virus: [
     "form",
     "size",
@@ -4086,6 +4093,95 @@ export const PLAN_PARTS: Readonly<
     ["radioPulse", "the radio pulse"],
     ["mriSignal", "the signal the protons give back"],
   ],
+  CambrianExplosion: [
+    ["sea", "the water"],
+    ["seabed", "the seabed, cut open"],
+    ["microbialMat", "the mat of microbes over the seabed"],
+    ["burrows", "burrows animals dug in the seabed"],
+    ["charnia", "Charnia (a soft frond, of no living kind)"],
+    ["dickinsonia", "Dickinsonia (a flat, ribbed creature on the mat)"],
+    ["kimberella", "Kimberella (probably a kin of the mollusks)"],
+    ["sponge", "a vase sponge"],
+    ["firstShells", "one of the first shells (a mollusk's)"],
+    ["tubeShells", "Anabarites (small tubes of lime)"],
+    ["polyp", "a polyp (a cnidarian)"],
+    ["arrowWorm", "an arrow worm"],
+    ["horseshoeWorms", "horseshoe worms in their tubes"],
+    ["lampShell", "a lamp shell (brachiopod)"],
+    ["burrowWorm", "a priapulid worm in its burrow"],
+    ["trilobite", "a trilobite (arthropod)"],
+    ["anomalocaris", "Anomalocaris (the great hunter of its sea)"],
+    ["firstFish", "Haikouichthys (one of the first fish)"],
+    ["combJelly", "a comb jelly"],
+    ["hallucigenia", "Hallucigenia (a kin of the velvet worms)"],
+    ["helicoplacus", "Helicoplacus (an early kin of the sea stars)"],
+    ["bristleWorm", "a bristle worm (annelid)"],
+    ["sirilorica", "Sirilorica (a kin of the loriciferans)"],
+    ["horsehairWorm", "a slender worm (a kin of the horsehair worms)"],
+    ["acornWorm", "an acorn worm in its burrow (hemichordate)"],
+    ["wiwaxia", "Wiwaxia (scaled and spined)"],
+    ["gogia", "Gogia (a stalked kin of the sea stars)"],
+    ["opabinia", "Opabinia (with five eyes and a clawed trunk)"],
+    ["pikaia", "Pikaia (a kin of the animals with backbones)"],
+    ["tardigrade", "a tardigrade (enlarged)"],
+    ["firstFossils", "the phyla, each a row from its first fossil on"],
+    ["count", "how many phyla are known by the date"],
+    ["timeline", "the Ediacaran and Cambrian periods"],
+    ["deepTime", "Earth's whole history, to scale"],
+  ],
+  Oxygenation: [
+    ["sky", "the sky, hazy before oxygen"],
+    ["sun", "the Sun"],
+    ["land", "the land, bare rock"],
+    ["redBeds", "red beds, rock rusted by the air's oxygen"],
+    ["forest", "trees on the land"],
+    ["sea", "the sea, green with iron and then blue"],
+    ["seabed", "the seabed, cut open"],
+    ["stromatolites", "stromatolites, mounds microbes build"],
+    ["dissolvedIron", "iron dissolved in the sea"],
+    ["rust", "rust sinking, iron that has met oxygen"],
+    ["bandedIron", "banded iron, the rust laid on the seabed"],
+    ["oxygen", "oxygen let go"],
+    ["purpleBacteria", "bacteria that use light and make no oxygen"],
+    ["cyanobacteria", "cyanobacteria, which split water and make oxygen"],
+    ["algalCell", "an alga's cell, with chloroplasts"],
+    ["leafCell", "a leaf's cell"],
+    ["chloroplasts", "chloroplasts, once free cyanobacteria"],
+    ["algae", "algae of many cells"],
+    ["charnia", "Charnia, among the first large animals"],
+    ["fish", "fish"],
+    ["airSample", "a hundred molecules of the air"],
+    ["oxygenLevel", "the air's oxygen through time, least to most"],
+    ["levelAxis", "the share of the air that is oxygen"],
+    ["share", "the date and the air's oxygen then"],
+    ["deepTime", "Earth's whole history, to scale"],
+  ],
+  MassExtinctions: [
+    ["lateOrdovician", "the Late Ordovician extinction"],
+    ["iceSheet", "ice over the land, and the sea drawn down"],
+    ["lateDevonian", "the Late Devonian extinction"],
+    ["airlessSea", "a sea without oxygen"],
+    ["endPermian", "the end-Permian extinction, the Great Dying"],
+    ["siberianTraps", "the Siberian Traps erupting"],
+    ["endTriassic", "the end-Triassic extinction"],
+    ["riftVolcanoes", "eruptions as Pangaea split"],
+    ["endCretaceous", "the end-Cretaceous extinction"],
+    ["asteroid", "the asteroid (which ended the age of the dinosaurs)"],
+    ["seaLife", "how many kinds of sea animals lived"],
+    ["generaCurve", "the count of sea animal genera"],
+    ["losses", "the losses at each extinction"],
+    ["trilobite", "trilobites, gone at the end of the Permian"],
+    ["straightShell", "a straight-shelled cephalopod"],
+    ["hornCoral", "a horn coral, gone at the end of the Permian"],
+    ["armoredFish", "an armored fish, gone after the Devonian"],
+    ["seaLily", "a sea lily"],
+    ["ammonite", "ammonites and their kin, gone with the dinosaurs"],
+    ["ichthyosaur", "an ichthyosaur"],
+    ["bonyFish", "bony fish"],
+    ["pointers", "lines from each cause to its date"],
+    ["timeline", "the eras and the extinctions' dates"],
+    ["deepTime", "Earth's whole history, to scale"],
+  ],
   Airway: [
     ["bronchus", "the bronchus, a branch of the windpipe, cut across"],
     ["lining", "the airway's lining (epithelium)"],
@@ -4936,6 +5032,9 @@ export const PLAN_SHOWS: Readonly<
   Pregnancy: [{ week: 12 }, { week: 38 }, { scan: "head" }],
   Sleep: [{ hour: 1 }, { hour: 7.5 }],
   Scanner: [{ turn: 0.3, spin: 1.5 }, { spin: 2.3 }, { show: "ct" }],
+  CambrianExplosion: [1, 2, 3, 4].map((course) => ({ course })),
+  Oxygenation: [1, 2, 3, 4, 5].map((course) => ({ course })),
+  MassExtinctions: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   Airway: [
     ...[1, 2, 3, 4].map((asthma) => ({ asthma })),
     ...[1, 2, 3].map((copd) => ({ copd })),

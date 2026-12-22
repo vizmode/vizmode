@@ -706,6 +706,18 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     babysHead: "the middle of the baby's head",
     wombTop: "the top of the womb",
   },
+  CambrianExplosion: {
+    cambrianStart: "the start of the Cambrian, on the timeline",
+    chengjiang: "the date of the Chengjiang fossils",
+    burgessShale: "the date of the Burgess Shale's fossils",
+    wholeTime: "this stretch, on the strip of Earth's whole history",
+  },
+  Oxygenation: {
+    greatOxidation: "the Great Oxidation's date, on the chart",
+  },
+  MassExtinctions: {
+    now: "the count's head, at the date drawn",
+  },
   Scanner: {
     tubeFocus: "where the X-rays leave the tube",
     detectorMiddle: "the middle of CT's detectors",
@@ -859,6 +871,9 @@ const VIEWS: Readonly<
   MenstrualCycle: ["section"],
   Pregnancy: ["section"],
   Scanner: ["section"],
+  CambrianExplosion: ["section"],
+  Oxygenation: ["section"],
+  MassExtinctions: ["section"],
   Sleep: ["section"],
   Airway: ["section"],
   Virus: ["section"],
