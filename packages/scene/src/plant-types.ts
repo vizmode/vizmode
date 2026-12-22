@@ -941,6 +941,8 @@ export interface PlantState {
   readonly pollen?: number;
   /** Puffs of scent from a squash's flowers up close, a count; absent where none is given. */
   readonly scent?: number;
+  /** How far a shoot tip up close is pruned, 0 growing to 2 its side bud grown out; absent where it is not. */
+  readonly prune?: number;
   /** What yellows a herb's leaves, each 0 to 1; absent where nothing does. */
   readonly short?: Shortage;
   /** How water stands in it, and how far up it has gone; absent where neither it nor a stoma is drawn. */

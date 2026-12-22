@@ -463,6 +463,16 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
         "overwatering overwatered overwater waterlogged waterlogging soggy yellow yellowing",
     },
     {
+      set: { light: 1, organ: "apex" },
+      words:
+        "phototropism phototropic bend bends bending lean leaning toward auxin",
+    },
+    {
+      set: { prune: 2, organ: "apex" },
+      words:
+        "prune pruning pruned cut cutting trim trimming pinch pinching branch branching bushy bushier dominance side bud buds auxin",
+    },
+    {
       set: { water: 0.5 },
       words:
         "transpire transpiration rise take up absorb absorbing absorption uptake drink drinking evaporate evaporation cohesion tension",

@@ -91,7 +91,15 @@
     "openstax_water_transport",
     "libretexts_cohesion_tension",
     "wikipedia_transpiration",
-    "wikipedia_stoma"
+    "wikipedia_stoma",
+    "liscum_phototropism",
+    "life_tropisms",
+    "wikipedia_auxin",
+    "wikipedia_phototropism",
+    "wikipedia_cholodny_went",
+    "wikipedia_apical_dominance",
+    "bnl_sugar_branching",
+    "sciencedaily_sugar_branching"
   ],
   "cites": [
     {
@@ -133,6 +141,46 @@
       "source": "wikipedia_stoma",
       "url": "https://en.wikipedia.org/wiki/Stoma",
       "facts": "of plants: potassium goes into the guard cells and water follows, their volume and pressure rise, and rings of cellulose keep them from swelling wider, so they bow apart; as they lose water the pore closes; stomata are 10 to 80 micrometers long"
+    },
+    {
+      "source": "liscum_phototropism",
+      "url": "https://academic.oup.com/plcell/article/26/1/38/6102330",
+      "facts": "of plants: phototropism is the differential cell elongation of an organ in response to directional blue light; the light is perceived at the seedling's tip; directional light induces a lateral redistribution of auxin from the lit to the shaded side, leading to more auxin-stimulated cell elongation in the shaded than in the lit side"
+    },
+    {
+      "source": "life_tropisms",
+      "url": "https://www.macmillanlearning.com/studentresources/college/df/biology/life_11e_animation/asset/sinauer_life11e_animation_scripts/life11e_3601_tropisms_scr.html",
+      "facts": "of plants: the shoot tip senses light and is where auxin is first made; auxin moves down from it; light from one side makes it go to the shaded side; it loosens the cell walls, so the cells on the shaded side lengthen and bend the shoot toward the light, a few millimeters from the tip"
+    },
+    {
+      "source": "wikipedia_auxin",
+      "url": "https://en.wikipedia.org/wiki/Auxin",
+      "facts": "of plants: auxin is sent to the side of the plant facing away from the light, where it promotes cell elongation, bending the plant toward the light; it stimulates cell elongation by stimulating wall-loosening factors such as expansins"
+    },
+    {
+      "source": "wikipedia_phototropism",
+      "url": "https://en.wikipedia.org/wiki/Phototropism",
+      "facts": "of plants: auxin is found in the cells farthest from the light; phototropins receive the light and PIN3 makes the auxin's distribution unequal; auxin activates proton pumps, lowering the pH on the dark side, which activates expansins; growth toward light is positive phototropism"
+    },
+    {
+      "source": "wikipedia_cholodny_went",
+      "url": "https://en.wikipedia.org/wiki/Cholodny%E2%80%93Went_model",
+      "facts": "of plants: proposed by Cholodny (1927) and Went (1928): light or gravity moves auxin to one side, and growth there follows its concentration; Iino and Briggs found the lit side of maize coleoptiles slowed and the shaded side sped up; critics found little or no difference in auxin between the two sides, and that other growth regulators may be involved"
+    },
+    {
+      "source": "wikipedia_apical_dominance",
+      "url": "https://en.wikipedia.org/wiki/Apical_dominance",
+      "facts": "of plants: the shoot apex inhibits the growth of lateral buds; the apical bud produces auxin, which inhibits the lateral buds further down the stem; when the apical bud is removed, the lowered auxin lets the lateral buds grow and produce new shoots; pruning makes use of this"
+    },
+    {
+      "source": "bnl_sugar_branching",
+      "url": "https://www.bnl.gov/newsroom/news.php?a=111631",
+      "facts": "of plants: if the main shoot is damaged or removed, sugars are quickly redistributed to start the growth of new shoots; shoot branching can begin up to 24 hours before auxin levels change, so auxin cannot be what starts it"
+    },
+    {
+      "source": "sciencedaily_sugar_branching",
+      "url": "https://www.sciencedaily.com/releases/2014/04/140408112117.htm",
+      "facts": "of plants: in the pea plants studied, removing the shoot tip brings a rapid increase in sugar delivered to the side buds; the sugars move about 100 times faster than auxin, about 150 cm an hour along the stem; auxin plays a secondary role later in the process"
     }
   ]
 }

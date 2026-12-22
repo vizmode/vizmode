@@ -106,6 +106,7 @@ import {
 import type { Organ, PlantBuild, PlantState } from "./plant-types.ts";
 import { drawStoma } from "./plant-water.ts";
 import { drawCucurbitClose } from "./plant-cucurbit.ts";
+import { shootTipSection } from "./plant-shoottip.ts";
 import type { V3 } from "./tube.ts";
 import { norm3, scale3 } from "./tube.ts";
 import * as libm from "./libm.ts";
@@ -1506,6 +1507,8 @@ export function drawOrgan(
       return drawSeed(b, st, growing);
     case "tuber":
       return drawTuberClose(b);
+    case "apex":
+      return shootTipSection(b, st.light, st.prune ?? null);
     case "spores":
       if (b.form === "moss") {
         return growing
@@ -1553,6 +1556,16 @@ export function organBounds(
     // A trap shut and sealed, and the prey on it while it is set.
     for (const c of [0, 1, 3, 4, 6]) {
       pts.push(...drawOrgan(organ, b, { ...st, catch: c }, growing).pts);
+    }
+  }
+  if (organ === "apex") {
+    // Bent toward a light from either side, and pruned, its tip lifted
+    // away and its side bud grown out.
+    for (const light of [-1, 1]) {
+      pts.push(...drawOrgan(organ, b, { ...st, light }, growing).pts);
+    }
+    for (const prune of [0, 0.5, 2]) {
+      pts.push(...drawOrgan(organ, b, { ...st, prune }, growing).pts);
     }
   }
   if (organ === "fruit" && b.flower.type === "ligulate") {

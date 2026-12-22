@@ -36,10 +36,10 @@ void suite("what people ask who haven't seen the library", () => {
   void test("answers them as the notebook's table says", async () => {
     const measured = await measure(UNSEEN);
     assert.deepEqual(counts(measured), [
-      [79, 207],
+      [81, 211],
       [4, 9],
       [6, 15],
-      [25, 57],
+      [23, 53],
       [66, 158],
     ]);
     assert.deepEqual(
@@ -52,8 +52,8 @@ void suite("what people ask who haven't seen the library", () => {
         ["school", 17, 2, 1, 0, 10],
         ["student", 8, 0, 0, 3, 19],
         ["patient", 12, 0, 0, 1, 17],
-        ["outdoors", 12, 0, 2, 12, 4],
-        ["curious", 13, 0, 1, 3, 13],
+        ["outdoors", 13, 0, 2, 11, 4],
+        ["curious", 14, 0, 1, 2, 13],
       ],
     );
     // What two kinds of asker want, which heads the list of what to draw.
@@ -61,7 +61,7 @@ void suite("what people ask who haven't seen the library", () => {
       wanted(measured)
         .filter((w) => new Set(w.questions.map((q) => q.by)).size > 1)
         .map((w) => w.name),
-      ["common_sunflower +auxin"],
+      [],
     );
     // Only the counts, so that the set stays unread by whoever works here.
     assert.deepEqual(counts(await measure(UNSEEN_HELD_OUT)), [
