@@ -3270,3 +3270,117 @@ void suite("a squash's flowers and the bee between them", () => {
     assert.ok(keys(fruiting).has("fruit"));
   });
 });
+
+void suite("what yellows a herb's leaves", () => {
+  const HERB = { asset: "common_sunflower", grow: 4 };
+  /** How yellow a leaf's blade is: its red over its green, a green leaf's under 0.7. */
+  const yellowOf = (f: Frame, i: number, part = "lamina"): number => {
+    const m = f.marks.find((x) => {
+      const ks = x.key.split("/");
+      return ks.includes(`leaf${i}`) && ks.includes(part);
+    })!;
+    const c = (part === "lamina" ? m.fill : m.stroke)!;
+    return c[0] / c[1];
+  };
+  const ends = (f: Frame): [number, number] => {
+    const leaves = [...keys(f)]
+      .filter((k) => /^leaf\d+$/.test(k))
+      .map((k) => Number(k.slice(4)));
+    return [Math.min(...leaves), Math.max(...leaves)];
+  };
+
+  void test("too little nitrogen yellows the lowest, oldest leaves first, the whole leaf", async () => {
+    const f = await drawn({ ...HERB, nitrogenShort: 0.6 });
+    assert.deepEqual(errors(f), []);
+    const [low, high] = ends(f);
+    assert.ok(yellowOf(f, low) > 0.9, `${yellowOf(f, low)}`);
+    assert.ok(yellowOf(f, high) < 0.7, `${yellowOf(f, high)}`);
+    // Veins and all: its veins are as yellow as the blade round them.
+    assert.ok(yellowOf(f, low, "veins") > 0.85);
+  });
+
+  void test("too little iron yellows the young, upper leaves first, between veins that stay green", async () => {
+    const f = await drawn({ ...HERB, ironShort: 0.6 });
+    assert.deepEqual(errors(f), []);
+    const [low, high] = ends(f);
+    assert.ok(yellowOf(f, high) > 0.9, `${yellowOf(f, high)}`);
+    assert.ok(yellowOf(f, low) < 0.7, `${yellowOf(f, low)}`);
+    // The youngest leaf large enough to draw its veins keeps them green
+    // in a yellowed blade.
+    const veined = Math.max(
+      ...f.marks
+        .filter((m) => m.key.split("/").includes("veins"))
+        .flatMap((m) => m.key.split("/").filter((k) => /^leaf\d+$/.test(k)))
+        .map((k) => Number(k.slice(4))),
+    );
+    assert.ok(veined > (low + high) / 2, `${veined}`);
+    assert.ok(yellowOf(f, veined, "veins") < 0.7);
+    assert.ok(yellowOf(f, veined) > yellowOf(f, veined, "veins") + 0.2);
+  });
+
+  void test("soil too wet stands water on it and yellows and wilts the lower leaves", async () => {
+    const at = await drawn(HERB);
+    const f = await drawn({ ...HERB, waterlogged: 0.8 });
+    assert.deepEqual(errors(f), []);
+    assert.ok(keys(f).has("standingWater") && !keys(at).has("standingWater"));
+    const [low, high] = ends(f);
+    assert.ok(yellowOf(f, low) > yellowOf(f, high) + 0.2);
+    // Wilted, the lowest leaf hangs lower than it stood.
+    const lowest = (g: Frame) =>
+      Math.min(
+        ...g.marks
+          .filter((m) => m.key.split("/").includes(`leaf${low}`))
+          .map((m) => markBox(m).y0),
+      );
+    assert.ok(lowest(f) < lowest(at));
+  });
+
+  void test("refuses each where a herb's leaves along its stem aren't drawn, and names the water while it stands", async () => {
+    for (const [props, prop, says] of [
+      [
+        { asset: "tomato", nitrogenShort: 0.5 },
+        "nitrogenShort",
+        /leaves are compound/,
+      ],
+      [
+        { asset: "garden_tulip", ironShort: 0.5 },
+        "ironShort",
+        /rise from its base/,
+      ],
+      [{ asset: "english_oak", waterlogged: 0.5 }, "waterlogged", /a tree/],
+      [
+        { ...HERB, organ: "leaf", ironShort: 0.5 },
+        "ironShort",
+        /"organ" draws one organ/,
+      ],
+      [{ ...HERB, nitrogenShort: 1.5 }, "nitrogenShort", /0 \(none\) to 1/],
+    ] as const) {
+      const e = errors(await drawn(props));
+      assert.equal(e.length, 1, JSON.stringify(props));
+      assert.match(e[0]!, new RegExp(`"${prop}"`));
+      assert.match(e[0]!, says);
+    }
+    const said = async (props: Record<string, unknown>) => {
+      const sc: Scene = {
+        name: "t",
+        nodes: [
+          { id: "n", use: "Plant", props },
+          {
+            id: "c",
+            use: "Callouts",
+            props: { labels: [{ to: "n.standingWater", text: "water" }] },
+          },
+        ],
+        params: {},
+        camera: {},
+      };
+      const o = { assets: PINS };
+      await evaluateScene(sc, STANDARD_COMPONENTS, shaper, o).pending;
+      return errors(evaluateScene(sc, STANDARD_COMPONENTS, shaper, o)).join(
+        " ",
+      );
+    };
+    assert.match(await said(HERB), /give "waterlogged"/);
+    assert.equal(await said({ ...HERB, waterlogged: 1 }), "");
+  });
+});

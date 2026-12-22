@@ -450,6 +450,19 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       words: "smell smells scent scents fragrance fragrant",
     },
     {
+      set: { nitrogenShort: 1 },
+      words: "nitrogen deficiency deficient yellow yellowing chlorosis",
+    },
+    {
+      set: { ironShort: 1 },
+      words: "iron deficiency deficient yellow yellowing chlorosis interveinal",
+    },
+    {
+      set: { waterlogged: 1 },
+      words:
+        "overwatering overwatered overwater waterlogged waterlogging soggy yellow yellowing",
+    },
+    {
       set: { water: 0.5 },
       words:
         "transpire transpiration rise take up absorb absorbing absorption uptake drink drinking evaporate evaporation cohesion tension",

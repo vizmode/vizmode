@@ -1356,9 +1356,9 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     3,
     "Why do my plant's leaves turn yellow?",
     "Leaf yellowing patterns linked to too much water, nitrogen shortage, or iron shortage.",
-    "leaf_yellowing",
+    "common_sunflower zucchini",
     "",
-    "",
+    "nitrogenShort ironShort waterlogged",
   ),
   q(
     "outdoors",

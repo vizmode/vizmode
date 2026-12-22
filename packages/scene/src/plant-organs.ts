@@ -177,6 +177,7 @@ export function drawBlade(
   color = leaf.color,
   veins = true,
   ground = 0,
+  veinColor?: string,
 ): Drawn {
   // Bent and folded only as far as it can be seen as one shape, and
   // bent no further than to meet the ground: a blade pressed flat
@@ -233,8 +234,15 @@ export function drawBlade(
   // few pixels long, the secondaries on one of half a unit or more.
   const seen = b.length * w.k;
   if (veins && seen > 0.25) {
-    const vein = toned(fill, upper ? 0.07 : 0.05, -0.004);
-    const wd = Math.max(0.003, b.width * w.k * 0.018);
+    // Veins that keep their green on a blade yellowed between them are
+    // drawn in it, and broader, to be seen against it.
+    const vein =
+      veinColor === undefined
+        ? toned(fill, upper ? 0.07 : 0.05, -0.004)
+        : shadeOf(veinColor, lit);
+    const wd =
+      Math.max(0.003, b.width * w.k * 0.018) *
+      (veinColor === undefined ? 1 : 1.6);
     const lines = veinLines(leaf, b).map((l) =>
       l.map(([x, y]) => pageOf(w, on.at(x, y))),
     );
@@ -245,7 +253,8 @@ export function drawBlade(
       path(
         [
           ...lined(midrib),
-          ...(leaf.venation === "parallel" || seen < 0.5
+          ...(leaf.venation === "parallel" ||
+          seen < (veinColor === undefined ? 0.5 : 0.3)
             ? []
             : lines.flatMap((l) => lined(l))),
         ],

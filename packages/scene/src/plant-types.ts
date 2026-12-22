@@ -901,6 +901,16 @@ export interface PlantBuild {
   readonly sex: "male" | "female";
 }
 
+/**
+ * What yellows a herb's leaves, each 0 (none) to 1: too little nitrogen,
+ * too little iron, or soil so wet its roots lack air.
+ */
+export interface Shortage {
+  readonly nitrogen: number;
+  readonly iron: number;
+  readonly water: number;
+}
+
 /** What the plant is doing: its state, from its mood and its counts. */
 export interface PlantState {
   /** Its life from seed, 0 to 6. */
@@ -931,6 +941,8 @@ export interface PlantState {
   readonly pollen?: number;
   /** Puffs of scent from a squash's flowers up close, a count; absent where none is given. */
   readonly scent?: number;
+  /** What yellows a herb's leaves, each 0 to 1; absent where nothing does. */
+  readonly short?: Shortage;
   /** How water stands in it, and how far up it has gone; absent where neither it nor a stoma is drawn. */
   readonly climb?: Climb;
   /** Where a light from one side stands, -1 (left) to 1 (right); null where none is given. */

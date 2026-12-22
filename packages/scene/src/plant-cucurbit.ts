@@ -498,9 +498,13 @@ export function drawCucurbitSmall(
   );
   const fade = female ? 1 - smoothstep(clamp(grown / 0.6)) : 1;
   els.push(
+    // A thin edge a shade deeper, so bells that overlap stay apart.
     filled(bell, f.green > 0 ? toned(fl.color, -0.1) : fl.color, {
       key: "flower",
       opacity: fade,
+      stroke: toned(fl.color, -0.3),
+      width: L * 0.025,
+      join: "round",
     }),
   );
   pts.push(...bell);

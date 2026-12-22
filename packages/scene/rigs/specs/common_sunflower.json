@@ -101,7 +101,11 @@
     "openstax_water_transport",
     "libretexts_cohesion_tension",
     "wikipedia_transpiration",
-    "wikipedia_stoma"
+    "wikipedia_stoma",
+    "iastate_nitrogen",
+    "ucipm_deficiencies",
+    "colucci_soilnow",
+    "umd_overwatered"
   ],
   "cites": [
     {
@@ -173,6 +177,26 @@
       "source": "wikipedia_stoma",
       "url": "https://en.wikipedia.org/wiki/Stoma",
       "facts": "of plants: potassium goes into the guard cells and water follows, their volume and pressure rise, and rings of cellulose keep them from swelling wider, so they bow apart; as they lose water the pore closes; stomata are 10 to 80 micrometers long"
+    },
+    {
+      "source": "iastate_nitrogen",
+      "url": "https://yardandgarden.extension.iastate.edu/identifying-plant-nutrient-deficiencies/older-leaves/effects-mostly-generalized/nitrogen",
+      "facts": "of plants: short of nitrogen, older, lower leaves usually turn pale green to yellow first; as time goes on more of the plant yellows"
+    },
+    {
+      "source": "ucipm_deficiencies",
+      "url": "https://ipm.ucanr.edu/home-and-landscape/nutrient-deficiencies-nitrogen-zinc-iron/",
+      "facts": "of plants: leaves short of nitrogen turn uniformly yellow; short of iron, overall yellowing leaving green veins"
+    },
+    {
+      "source": "colucci_soilnow",
+      "url": "https://blogs.cornell.edu/soilnow/ph/how-to-diagnose-plant-nutrient-deficiencies-using-leaf-symptoms",
+      "facts": "of plants: a mobile nutrient's shortage shows first in older, lower leaves, an immobile one's in younger, upper leaves; nitrogen yellows the older; iron yellows the tissue between veins that stay green"
+    },
+    {
+      "source": "umd_overwatered",
+      "url": "https://extension.umd.edu/resource/overwatered-indoor-plants",
+      "facts": "of plants: excess water, from poorly drained soil or overwatering, reduces oxygen in the soil, which damages fine roots; the primary symptom is wilting or yellowing of lower and inner leaves"
     }
   ]
 }

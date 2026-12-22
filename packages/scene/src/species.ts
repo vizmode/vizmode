@@ -2904,6 +2904,7 @@ export const PLAN_PARTS: Readonly<
     ["maleFlower", "male flower"],
     ["nectar", "nectar"],
     ["scent", "scent"],
+    ["standingWater", "water standing on the soil"],
     ["compoundTepal", "compound tepal (5 fused)"],
     ["freeTepal", "free tepal"],
     ["staminodes", "staminodes"],
