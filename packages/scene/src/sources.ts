@@ -4048,6 +4048,94 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "the light cells in an earthworm's skin",
   },
+  noaa_corals: {
+    id: "noaa_corals",
+    title: "Corals: How Do Coral Reefs Form?",
+    by: "NOAA National Ocean Service",
+    url: "https://oceanservice.noaa.gov/education/tutorial_corals/coral04_reefs.html",
+    license: "public domain",
+    note: "how a coral grows and lays its floors, the light it needs, and how long a fringing reef, a barrier reef and an atoll take",
+  },
+  orbicella_2024: {
+    id: "orbicella_2024",
+    title:
+      "Accelerated growth of the scleractinian coral Orbicella faveolata under turbid and polluted water conditions",
+    by: "L. D. Lizcano-Sandoval and others, bioRxiv (2024), a preprint",
+    url: "https://doi.org/10.1101/2024.11.20.624512",
+    license: "facts cited",
+    note: "how fast a mountainous star coral grows",
+  },
+  winter_2010_lunar: {
+    id: "winter_2010_lunar",
+    title:
+      "Lunar banding in the scleractinian coral Montastraea faveolata: Fine-scale structure and influence of temperature",
+    by: "A. Winter and P. W. Sammarco, Journal of Geophysical Research 115 (2010)",
+    url: "https://doi.org/10.1029/2009JG001264",
+    license: "facts cited",
+    note: "the floors a coral lays down in step with the moon",
+  },
+  gischler_2018_reef: {
+    id: "gischler_2018_reef",
+    title:
+      "Holocene and Pleistocene fringing reef growth and the role of accommodation space and exposure to waves and currents (Bora Bora, Society Islands, French Polynesia)",
+    by: "E. Gischler and others, Sedimentology 66 (2018)",
+    url: "https://doi.org/10.1111/sed.12533",
+    license: "facts cited",
+    note: "how fast a fringing reef grew, how thick it is, and how slowly its island sinks",
+  },
+  uto_2007_society: {
+    id: "uto_2007_society",
+    title:
+      "New K-Ar ages of the Society Islands, French Polynesia, and implications for the Society hotspot feature",
+    by: "K. Uto and others, Earth, Planets and Space 59 (2007)",
+    url: "https://doi.org/10.1186/BF03352750",
+    license: "facts cited",
+    note: "the ages of Moorea's and Bora Bora's lavas",
+  },
+  usgs_1986_enewetak: {
+    id: "usgs_1986_enewetak",
+    title: "Pacific Enewetak Atoll Crater Exploration (PEACE) program, Part 1",
+    by: "T. W. Henry and others, U.S. Geological Survey Open-File Report 86-419 (1986)",
+    url: "https://doi.org/10.3133/ofr86419",
+    license: "public domain",
+    note: "the holes drilled through an atoll's limestone to the volcano under it",
+  },
+  droxler_2021_atolls: {
+    id: "droxler_2021_atolls",
+    title:
+      "The Origin of Modern Atolls: Challenging Darwin's Deeply Ingrained Theory",
+    by: "A. W. Droxler and S. J. Jorry, Annual Review of Marine Science 13 (2021)",
+    url: "https://doi.org/10.1146/annurev-marine-122414-034137",
+    license: "facts cited",
+    note: "how the sea's rise and fall in the ice ages, and not the sinking alone, gave today's atolls their shape",
+  },
+  lewis_2017_crust: {
+    id: "lewis_2017_crust",
+    title:
+      "Seasonal growth and calcification of a reef-building crustose coralline alga on the Great Barrier Reef",
+    by: "B. Lewis, E. V. Kennedy and G. Diaz-Pulido, Marine Ecology Progress Series 568 (2017)",
+    url: "https://doi.org/10.3354/meps12074",
+    license: "facts cited",
+    note: "the algae that crust over a reef and hold it together",
+  },
+  yarlett_2018_parrotfish: {
+    id: "yarlett_2018_parrotfish",
+    title:
+      "Constraining species-size class variability in rates of parrotfish bioerosion on Maldivian coral reefs",
+    by: "R. T. Yarlett and others, Marine Ecology Progress Series 590 (2018)",
+    url: "https://doi.org/10.3354/meps12480",
+    license: "facts cited",
+    note: "how much reef a parrotfish wears away in a year",
+  },
+  perry_2017_bleaching: {
+    id: "perry_2017_bleaching",
+    title:
+      "Bleaching drives collapse in reef carbonate budgets and reef growth potential on southern Maldives reefs",
+    by: "C. T. Perry and K. M. Morgan, Scientific Reports 7 (2017)",
+    url: "https://doi.org/10.1038/srep40581",
+    license: "facts cited",
+    note: "a reef that gained limestone losing it after its corals bleached",
+  },
   bristol_recovery: {
     id: "bristol_recovery",
     title:

@@ -473,10 +473,10 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "corals",
-    when: "stony corals from their growth form, branching, massive, brain and plate, polyps out by night and in by day, bleached, close at true size, or a polyp cut in its corallite",
+    when: "stony corals from their growth form, branching, massive, brain and plate, polyps out by night and in by day, bleached, close at true size, or a polyp cut in its corallite; how a coral reef forms, from one polyp's skeleton to a fringing reef, a barrier reef and an atoll",
     holds: "stony corals",
     sections: ["CORALS"],
-    components: ["Coral"],
+    components: ["Coral", "CoralReef"],
   },
   {
     name: "cells",
@@ -1699,6 +1699,7 @@ PITFALLS
       "Dinosaur",
       "Sponge",
       "Coral",
+      "CoralReef",
       "Cell",
       "MuscleFiber",
       "MuscleRepair",
@@ -2156,6 +2157,11 @@ Coral draws a stony coral, a colony of small polyps joined by a sheet of living 
   {"add": {"id": "coral", "use": "Coral", "props": {"form": "massive", "section": true, "extend": {"$": "e"}}}}
   {"animate": "e", "from": 0, "to": 1, "at": "night", "over": "line"}
 Parts: "coral.colony", "coral.corallites", "coral.polyps", "coral.branches", "coral.axial", "coral.valleys", "coral.ridges"; close "coral.septa", "coral.tentacles", "coral.mouths"; cut "coral.tentacles", "coral.mouth", "coral.pharynx", "coral.mesenteries", "coral.cavity", "coral.gastrodermis", "coral.zooxanthellae", "coral.calicodermis", "coral.skeleton", "coral.septa", "coral.coenosarc".
+CoralReef is how a reef is built, one place at four sizes at once: a polyp, its colony, the reef's edge, and the island cut open. A yellow ring on each is what the one before it shows, and each has its scale and its pace. "course": 0 a larva has settled on rock; 1 a polyp, three months on, atop the floors of limestone it has laid under itself, one a month; 2 a colony, budded from it and 100 years old, a living skin over dead skeleton; 3 a fringing reef at the shore, 10,000 years; 4 a barrier reef, the island sunk 350 m and a lagoon between; 5 an atoll, the island gone under and 1,405 m of limestone on it.
+  {"add": {"id": "reef", "use": "CoralReef", "props": {"asset": "coral_reef", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 0, "to": 1, "at": "floors", "over": "line"}
+Begin with the polyp and its floors: a reef is those, piled up, and only its top is alive. The polyp's algae feed it on sunlight, so a reef lives in the top 30 m or so and has to keep growing up as its island sinks. Say the three paces together: a coral grows 1 cm a year, the reef 3 mm, since much is broken and worn, and the island sinks 0.1 mm at most, so the reef keeps up. Pink algae cement the rubble. A large parrotfish wears away some 460 kg of reef a year and leaves it as sand. The sinking island is Darwin's account, borne out by drilling; that it shaped the atolls we see is disputed, since the sea, falling and rising in the ice ages, hollowed old reefs and built up their rims: give it as the classic account. For bleaching use Coral, "mood": "bleached": a bleached reef can wear away faster than it grows.
+Parts: "reef.polyps", "reef.zooxanthellae", "reef.skeleton"; "reef.livingSkin", "reef.deadSkeleton", "reef.crust", "reef.parrotfish", "reef.sand"; "reef.corals", "reef.reefLimestone", "reef.lightLimit"; "reef.volcano", "reef.reefRing", "reef.lagoon", "reef.islets", "reef.age". The crust, the fish, the sand and the reef are drawn from 3, the lagoon and islets from 4. It fills the frame, so to name parts give the Callouts "numbered": true, or frame one picture with the camera, "reef.polypsPicture", "reef.colonyPicture" or "reef.reefPicture".
 
 CELLS
 Cell draws one cell cut open, every organelle a part to name. Its form ("form") is its architecture: round, an animal cell's, a membrane with no wall; walled, a plant cell's, a wall crossed by plasmodesmata, chloroplasts, and a large central vacuole that presses the rest against the wall; rod, a bacterium's, with a nucleoid and no nucleus or other organelle with a membrane, in a membrane, a wall, an outer membrane and a capsule, with pili and flagella; budding, a yeast's, walled, its daughter growing from its side; ciliate, a slipper covered in cilia, with an oral groove, a large nucleus and a small one; amoeboid, flowing into its pseudopods; flagellate, a Euglena's, green, with a flagellum and no wall; disk, a red blood cell's. A neuron and a synapse are below, then the blood's cells, muscle and epithelium. Which organelles it holds is counts: "organelles": {"mitochondria": 12, "lysosomes": 0}, each up to what reads, and more than fit are drawn smaller; a form refuses what its kind of cell lacks. "sizes" and "colors" are by organelle too ("colors": {"mitochondria": "orange"}), and "size" is the cell's length in micrometers; the drawing fits the node, so say how big it is.

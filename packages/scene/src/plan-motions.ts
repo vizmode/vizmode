@@ -992,6 +992,14 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     { set: { course: 1 }, words: "fold folds folding" },
     { set: { course: 2, pupil: 1 }, words: "narrow narrows narrowing" },
   ],
+  CoralReef: [
+    { set: { course: 2 }, words: "bud buds budding" },
+    { set: { course: 3 }, words: "cement cements cementing" },
+    {
+      set: { course: 5 },
+      words: "sink sinks sinking sank subside subsides subsidence",
+    },
+  ],
   CarbonCycle: [
     { set: { course: 1 }, words: "absorb absorbs absorbed absorbing" },
     {

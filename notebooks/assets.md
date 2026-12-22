@@ -6656,12 +6656,12 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | school (30) | 19 / 54 | 2 / 4 | 1 / 3 | 0 / 0 | 8 / 18 |
 | student (30) | 8 / 19 | 0 / 0 | 0 / 0 | 3 / 8 | 19 / 40 |
 | patient (30) | 12 / 34 | 0 / 0 | 0 / 0 | 1 / 3 | 17 / 47 |
-| outdoors (30) | 15 / 36 | 0 / 0 | 2 / 5 | 9 / 19 | 4 / 12 |
+| outdoors (30) | 16 / 39 | 0 / 0 | 2 / 5 | 8 / 16 | 4 / 12 |
 | curious (30) | 15 / 41 | 0 / 0 | 1 / 2 | 2 / 5 | 12 / 26 |
-| all 180 | 87 / 227 | 4 / 9 | 6 / 15 | 20 / 45 | 63 / 150 |
+| all 180 | 88 / 230 | 4 / 9 | 6 / 15 | 19 / 42 | 63 / 150 |
 | held out, 60 | 17 / 41 | 3 / 8 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and about half in the open set (48%, 51%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and about half in the open set (49%, 52%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6684,6 +6684,7 @@ So a question nobody wrote for it is answered first a little over a quarter of t
 - _The history of life._ `cambrian_explosion`, `great_oxidation` and `mass_extinctions` answer what the Cambrian explosion was, how photosynthesis evolved and changed Earth, and how mass extinctions happen, all found first. They were drawn for them, so they flatter the count ("The history of life", below).
 - _The cycles of matter._ `carbon_cycle` and `nitrogen_cycle` answer how the carbon cycle works and what the nitrogen cycle is, both found first. They were drawn for them, so they flatter the count. The nitrogen cycle also draws how beans fix nitrogen, by the nodules on a bean's roots with their bacteria in a lens, and is marked beside the garden pea for it ("The cycles of matter", below).
 - _How an eye evolved._ `eye_evolution` answers how something as complex as an eye could evolve, found first. It was drawn for it, so it flatters the count ("How an eye evolved", below).
+- _How a coral reef is built._ `coral_reef` answers how a coral reef forms, found first. It was drawn for it, so it flatters the count ("How a coral reef is built", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6720,7 +6721,7 @@ Wanted by one, most often first. How often, 5: the gut's microbes and the gut-br
 
 How often, 3, one question each:
 
-- _A drawing there is, lacking something:_ atherosclerosis + the liver, for how a statin works; bald_eagle + lift, the air over a wing; blood_clot + the clotting factors; cat_flea + `stage`; skin_layers + sunlight, tanning and burning; staghorn_coral + a reef built over time; western_diamondback_rattlesnake + what venom does.
+- _A drawing there is, lacking something:_ atherosclerosis + the liver, for how a statin works; bald_eagle + lift, the air over a wing; blood_clot + the clotting factors; cat_flea + `stage`; skin_layers + sunlight, tanning and burning; western_diamondback_rattlesnake + what venom does.
 - _A drawing of its own:_ adenosine's receptors, and the caffeine that blocks them; baby teeth and the adult teeth under them; bird migration; blood pressure kept by the kidney's hormones (renin to aldosterone); blood sugar kept by insulin and glucagon; a colonoscopy; composting; decompression sickness; dialysis; how an eye evolved; fatty liver; A1C, sugar on hemoglobin; heartworm; hemoglobin and its curve; high blood pressure's harm; IVF; memory; the menstrual cycle; a migraine; natural selection in Darwin's finches; osteoporosis; a pacemaker; a baby growing in the womb; a pregnancy ultrasound; a pulmonary embolism; radiation therapy; sepsis; sickle cell disease; sleep apnea; a virus crossing from animals to people; the thyroid's hormones.
 
 How often, 2, one question each:
@@ -6730,7 +6731,7 @@ How often, 2, one question each:
 
 How often, 1: common_green_darner + `stage`; endocytosis; a gene drive; gluconeogenesis; why the heart is on the left.
 
-**What the list says.** Most of it is not a species. Three things recur: a process inside the body over time, which `Atherosclerosis`, `Clot` and `InsulinUptake` show can be drawn as one count from health to harm and treatment; a cycle or a population over many years, which no component draws yet but `AntibioticResistance` and `HerdImmunity` come nearest; and an animal's act that its plan doesn't do, a purr, a huddle, a hibernation, a reef growing. The first heads what a patient and a student ask and is asked most.
+**What the list says.** Most of it is not a species. Three things recur: a process inside the body over time, which `Atherosclerosis`, `Clot` and `InsulinUptake` show can be drawn as one count from health to harm and treatment; a cycle or a population over many years, which no component draws yet but `AntibioticResistance` and `HerdImmunity` come nearest; and an animal's act that its plan doesn't do, a purr, a huddle, a hibernation. The first heads what a patient and a student ask and is asked most.
 
 ## 2026-12-20: The gape is an open one (#240)
 
@@ -7552,3 +7553,36 @@ _Judged:_ the scene, and that one scene serves all six, though none lives by all
 **The guide.** figures/insects takes a paragraph on the home and why treating the pet alone fails, with the sources by name: 24,993 characters of its 25,000. The next addition to it needs a split; CENTIPEDES AND MILLIPEDES and WATER BEARS, components of their own with sections of their own, would move as the ticks did.
 
 **Measured.** "What is the flea life cycle?" is found first, where it was drawn without what is asked; its key was written before the home, and now names the home's parts. On top of how an eye evolved, of the 180, 87 are found first (227 by weight), 4 found but not first, 6 drawn but not found, 20 drawn without what is asked (45) and 63 not drawn; outdoors 15/0/2/9/4. The table of what the library answers, in the entry of 2026-12-19, "what people ask, by someone who hadn't seen the library", has the new outdoors and all-180 rows, and the open set's share found first is 48%, 51% by weight.
+
+## 2026-12-22: How a coral reef is built (#240)
+
+**Why.** "How does a coral reef form?" found four corals, none of which builds anything. What people don't know is what "built" means: that an animal a few millimeters wide lays down stone under itself, stands on it, and does it again, and that a reef is that, piled up for longer than there have been people.
+
+**One place at four sizes.** `CoralReef` shows at once a polyp cut open, the colony it began, the edge of the reef, and the island cut in half. A yellow ring on each marks what the picture before it shows, with a scale bar and a pace over each. The four are needed together, since the answer is that a thing 2.5 mm wide makes a ring 17 km wide. `course`, 0 to 5, is one settled larva, a polyp at three months, a colony at 100 years, a fringing reef, a barrier reef and an atoll. The polyp is the library's own cut polyp, its floors taken out and laid again a month apart, at the pace the colony grows; the corals on the reef and the fish are the library's too.
+
+**Three paces are the story.**
+
+| | Pace | From |
+| --- | ---: | --- |
+| a coral | 10 mm a year | a mountainous star coral, 1.02 cm a year, 1951 to 2015, in turbid water (2024, a preprint); NOAA gives massive corals 3 to 20 mm |
+| the polyp's floors | one a month | the same coral's floors keep step with the moon (Winter and Sammarco 2010) |
+| the reef | 3 mm a year | Bora Bora's fringing reef, 3.12 mm a year for 8,700 years, up to 13.5 m thick (Gischler and others 2018) |
+| the island | sinks 0.1 mm a year at most | Bora Bora, 0 to 0.11 mm (the same) |
+
+So the reef outpaces its island some thirty times over, and keeps far behind its corals, since much of what they build is broken and worn. A large parrotfish wears away some 460 kg a year (Yarlett and others 2018). It is drawn scraping a dead knob bare, with the sand it leaves.
+
+**Ages of real reefs.** The fringing reef is at 10,000 years, as NOAA gives and near Bora Bora's 8,700; the barrier reef at 3.5 million, within Bora Bora's lavas of 3.10 to 3.83 (Uto and others 2007); the atoll at over 34 million, since the limestone of Enewetak, 1,405 m of it on basalt, goes back to the Eocene (U.S. Geological Survey 1986). The drawing sinks the island 350 m by the barrier reef, the most that Bora Bora's pace allows, and 1,405 m by the atoll. A test holds both to 0.1 mm a year.
+
+**What is disputed.** This is Darwin's account, and the drilling bore out the sinking. Droxler and Jorry (2021) hold that it isn't what shaped the atolls of today: older reefs, flat on top, were dissolved hollow when the sea fell in the ice ages, and corals grew back on their rims when it rose. The guide and the asset's notes say so, and the guide says to give the drawing as the classic account. The drawing leaves the sea where it is; a reef's age is therefore not its growth added up.
+
+**Bleaching** isn't drawn again. `Coral` has it, on a colony and on the cut polyp, and the guide points there from the reef, with why it matters here: in the Maldives, reefs that gained 5.92 kg of limestone a square meter a year lost 2.96 after the bleaching of 2016 (Perry and Morgan 2017).
+
+_Judged:_ the layout and colors; the island drawn twice as tall as it is for its width, and its shape, a cone worn lower as it sinks; the reef's front as steep as it is; its flat, a few meters down, so that its corals stand under water; the colony's outline, and a line in it for ten years where a real one's bands are yearly; the living skin many times too thick, as a true one, some millimeters on a meter, wouldn't show; the larva drawn as the polyp it becomes; the algae, larger and fewer. The colony is a Caribbean coral on a Pacific island. The crust of algae isn't given a pace in the drawing: one was measured at 1.45 mm a year (Lewis and others 2017). Sponges, worms and waves, which wear a reef too, are named in the notes and not drawn.
+
+**The corals drawn small.** The reef first came to 12.6 MB as a picture, nearly all of it the cups of a dozen small colonies, each a fraction of a pixel. They keep their shape, shading and valleys, and it is 0.8 MB.
+
+**Tested** (`scene/test/coral-reef.test.ts`). At every quarter of a count: no issue. At every eighth: each label on its part. The polyp stands on its last floor; twelve floors are a year's growth; the colony is as tall as its years make it and never shrinks; the corals stay under the sea's surface; the island's pace is no more than was found, and its shore is gone at the atoll; and each ring is on what the picture before it shows.
+
+**Names, by what they cost.** As first named, it was found for "coral polyp" and "inside a coral polyp" before the corals, whose cut polyp is the better answer, by a title that said "polyp" and a part of that name. The part is now `polyps`, as `Coral`'s is, and the title says "one coral's skeleton". Those two, "what is coral", "parts of a coral" and "what coral bleaching is" find the corals first.
+
+**Measured.** Cold, on all six sets, against the flea's home (4d8395a6), and the open sets question by question. The blind question goes from drawn without what is asked to found first, so 88 of 180 are (230 by weight), from 87 (227), and 19 are drawn without what they ask (42), from 20 (45). No other open question changes its class, and every held-out count is unchanged (species 35 / 7 / 6 / 6 / 6, blind 17 / 3 / 2 / 9 / 29, anatomy 27 / 16 / 1 / 4).

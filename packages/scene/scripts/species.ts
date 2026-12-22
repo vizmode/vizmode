@@ -875,6 +875,7 @@ const VIEWS: Readonly<
   Oxygenation: ["section"],
   MassExtinctions: ["section"],
   EyeEvolution: ["section"],
+  CoralReef: ["section"],
   CarbonCycle: ["section"],
   NitrogenCycle: ["section"],
   Sleep: ["section"],

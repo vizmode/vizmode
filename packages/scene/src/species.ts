@@ -110,6 +110,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Oxygenation: "history",
   MassExtinctions: "history",
   EyeEvolution: "history",
+  CoralReef: "history",
   CarbonCycle: "cycle",
   NitrogenCycle: "cycle",
 };
@@ -155,7 +156,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "CarbonCycle", "NitrogenCycle" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "CoralReef", "CarbonCycle", "NitrogenCycle" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -948,6 +949,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Oxygenation: [],
   MassExtinctions: [],
   EyeEvolution: [],
+  CoralReef: [],
   CarbonCycle: [],
   NitrogenCycle: [],
   Virus: [
@@ -4254,6 +4256,27 @@ export const PLAN_PARTS: Readonly<
     ["secondFocusing", "another, which came separately"],
     ["kinship", "how the six are kin"],
   ],
+  CoralReef: [
+    ["polyps", "the living polyps, cut down their middles"],
+    ["zooxanthellae", "the algae in their tissue, which feed them on light"],
+    [
+      "skeleton",
+      "the limestone they lay down under themselves, a floor a month",
+    ],
+    ["livingSkin", "the colony's living skin"],
+    ["deadSkeleton", "the dead skeleton under that skin, a line for ten years"],
+    ["crust", "the pink crust of algae that cements the rubble"],
+    ["parrotfish", "a parrotfish scraping it for food"],
+    ["sand", "the sand it leaves"],
+    ["corals", "the living corals on top"],
+    ["reefLimestone", "the limestone of dead corals beneath"],
+    ["lightLimit", "how deep enough light reaches"],
+    ["volcano", "the volcanic island, cut open"],
+    ["reefRing", "the ring it makes round the island"],
+    ["lagoon", "the lagoon inside the ring"],
+    ["islets", "low islets of sand on the ring"],
+    ["age", "how long it has taken"],
+  ],
   CarbonCycle: [
     ["sky", "the sky"],
     ["airCarbon", "the air's carbon"],
@@ -5186,6 +5209,7 @@ export const PLAN_SHOWS: Readonly<
   Oxygenation: [1, 2, 3, 4, 5].map((course) => ({ course })),
   MassExtinctions: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   EyeEvolution: [1, 2, 3, 4].map((course) => ({ course })),
+  CoralReef: [1, 2, 3, 4, 5].map((course) => ({ course })),
   CarbonCycle: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   NitrogenCycle: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   Airway: [

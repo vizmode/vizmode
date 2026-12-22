@@ -1,0 +1,110 @@
+{
+  "name": "coral_reef",
+  "title": "How a coral reef is built, from one coral's skeleton to a colony, a fringing reef, a barrier reef and an atoll",
+  "plan": "CoralReef",
+  "build": {},
+  "notes": [
+    "One place at four sizes, each the ringed spot of the next made larger, each with its own scale. The island is drawn twice as tall as it is for its width",
+    "The ages are of real reefs and islands: the colony by its growth, 1 cm a year for 100 years; the fringing reef by Bora Bora's, begun 8,700 years ago; the barrier reef by Bora Bora's lavas, 3.1 to 3.8 million years old; the atoll by the oldest reef limestone under Enewetak, over 34 million years. No one island has been watched through all of them",
+    "This is Darwin's account: a volcano sinks and the reef on it keeps growing up. Drilling at Enewetak in 1952 went through 1,405 m of limestone to the volcano, which showed the sinking. Droxler and Jorry (2021) dispute that it alone made the atolls of today: they hold that the sea, falling and rising by turns in the ice ages, wore older flat reefs hollow and the corals grew back on their rims",
+    "The reef is drawn as growing all the while. In life it stops when the sea falls and leaves it dry, and starts again when the sea returns, so its age isn't its growth added up",
+    "The colony is a mountainous star coral, of the Caribbean, where the islands are of the Pacific; massive corals there grow the same way and about as fast",
+    "The larva is drawn as the polyp it becomes once settled. The polyp and its algae are magnified, the algae drawn larger and fewer than they are",
+    "Coralline algae and sand also fill and cement the reef, and waves, worms and sponges wear it with the parrotfish"
+  ],
+  "terms": {
+    "common": [
+      "coral reef",
+      "reef building",
+      "coral reef formation",
+      "atoll formation"
+    ],
+    "mesh": ["MESH:D057894"]
+  },
+  "sources": [
+    "noaa_corals",
+    "orbicella_2024",
+    "winter_2010_lunar",
+    "gischler_2018_reef",
+    "uto_2007_society",
+    "usgs_1986_enewetak",
+    "droxler_2021_atolls",
+    "lewis_2017_crust",
+    "yarlett_2018_parrotfish",
+    "perry_2017_bleaching"
+  ],
+  "cites": [
+    {
+      "source": "noaa_corals",
+      "url": "https://oceanservice.noaa.gov/education/tutorial_corals/coral04_reefs.html",
+      "facts": "a reef begins when larvae settle on rock at an island's edge; massive corals grow 0.3 to 2 cm a year and branching ones up to 10; a fringing reef takes up to 10,000 years, and barrier reefs and atolls 100,000 to 30 million"
+    },
+    {
+      "source": "noaa_corals",
+      "url": "https://oceanservice.noaa.gov/education/tutorial_corals/coral03_growth.html",
+      "facts": "a polyp lifts off its base and lays a new one above it, again and again, and the colony grows up"
+    },
+    {
+      "source": "noaa_corals",
+      "url": "https://oceanservice.noaa.gov/education/tutorial_corals/coral02_zooxanthellae.html",
+      "facts": "the algae in a coral's tissue give it up to 90% of what they make from light"
+    },
+    {
+      "source": "noaa_corals",
+      "url": "https://oceanservice.noaa.gov/education/tutorial_corals/coral05_distribution.html",
+      "facts": "most corals that build reefs live where light reaches, down to about 30 m"
+    },
+    {
+      "source": "orbicella_2024",
+      "url": "https://doi.org/10.1101/2024.11.20.624512",
+      "facts": "a mountainous star coral grew 1.02 cm a year between 1951 and 2015, in turbid water"
+    },
+    {
+      "source": "winter_2010_lunar",
+      "url": "https://doi.org/10.1029/2009JG001264",
+      "facts": "the coral lays its thin floors in step with the months of the moon"
+    },
+    {
+      "source": "gischler_2018_reef",
+      "url": "https://doi.org/10.1111/sed.12533",
+      "facts": "Bora Bora's fringing reef began 8,700 years ago, is up to 13.5 m thick and grew 3.12 mm a year, while the island sinks by no more than 0.11 mm; coralline algae crust it thickly"
+    },
+    {
+      "source": "uto_2007_society",
+      "url": "https://doi.org/10.1186/BF03352750",
+      "facts": "lavas of Moorea are 1.36 to 2.15 million years old, and of Bora Bora 3.10 to 3.83"
+    },
+    {
+      "source": "usgs_1986_enewetak",
+      "url": "https://doi.org/10.3133/ofr86419",
+      "facts": "holes drilled in 1951 and 1952 reached basalt under 1,405 and 1,267 m of limestone, laid down since the Eocene, as Darwin's sinking would have it"
+    },
+    {
+      "source": "droxler_2021_atolls",
+      "url": "https://doi.org/10.1146/annurev-marine-122414-034137",
+      "facts": "today's atolls stand on flat banks of the late Pliocene, hollowed when the sea fell and built up at their rims as it rose; the volcano beneath did not shape them"
+    },
+    {
+      "source": "lewis_2017_crust",
+      "url": "https://doi.org/10.3354/meps12074",
+      "facts": "a crust of coralline alga thickened 1.45 mm a year, helping to build and steady the reef"
+    },
+    {
+      "source": "yarlett_2018_parrotfish",
+      "url": "https://doi.org/10.3354/meps12480",
+      "facts": "one large parrotfish of the Maldives wears away about 460 kg of reef a year"
+    },
+    {
+      "source": "perry_2017_bleaching",
+      "url": "https://doi.org/10.1038/srep40581",
+      "facts": "after the corals bleached and died in 2016, reefs in the south of the Maldives went from building up 5.92 kg of limestone a square meter a year to losing 2.96"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-22",
+      "how": "drawn at every count, whole and close, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

@@ -1401,9 +1401,9 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     3,
     "How does a coral reef form?",
     "Coral polyps with algae building limestone skeletons over time.",
-    "staghorn_coral table_coral grooved_brain_coral mountainous_star_coral",
+    "coral_reef",
     "polyps zooxanthellae skeleton",
-    "buildsReef",
+    "course",
   ),
   q(
     "outdoors",
