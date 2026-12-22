@@ -615,6 +615,97 @@ export function about(v: V3, axis: V3, a: number): V3 {
   return add3(add3(scale3(v, c), scale3(kv, s)), scale3(k, kd * (1 - c)));
 }
 
+/** How steeply a blade's tip may point down, at most: nearly straight down (judged). */
+const HANG_STEEPEST = 80 * DEG;
+
+/**
+ * How far a blade bends down of the `droop` asked: only until its tip
+ * points nearly straight down, never past it, so it never curls back on
+ * itself.
+ */
+function bendOf(f: Frame3, droop: number): number {
+  const steepest = -libm.sin(HANG_STEEPEST);
+  let bend = 0;
+  for (let i = 1, z = f.along[2]; i <= 48; i++) {
+    const a = (droop * i) / 48;
+    const dz = about(f.along, f.across, a)[2];
+    if (dz > z || dz < steepest) {
+      break;
+    }
+    bend = a;
+    z = dz;
+  }
+  return bend;
+}
+
+/**
+ * The least angle on the page, as its sine, between a blade's midrib
+ * and the line across it, for the blade to be drawn as one shape
+ * (judged).
+ */
+const SHOWN_ACROSS = libm.sin(12 * DEG);
+
+/**
+ * How far a blade may bend and fold, of what is asked, and still be
+ * drawn as one shape from where it is seen. Seen from a side, a blade's
+ * outline is its two margins either side of its midrib. Where the midrib
+ * on the page turns to lie along the line across the blade, the blade
+ * is seen edge-on there, and bent further, from behind: its outline
+ * twists through itself. And folded, its halves raised toward each
+ * other, a blade seen nearly edge-on has both halves on one side of its
+ * midrib, and its margins cross. So it bends only while it is seen
+ * clearly from one face, and folds only while each half keeps its own
+ * side of the midrib.
+ */
+export function shownBlade(
+  look: Look,
+  f: Frame3,
+  droop: number,
+  fold: number,
+): { droop: number; fold: number } {
+  const page = (v: V3): Vec => [dot3(v, look.r), dot3(v, look.u)];
+  const cross2 = (a: Vec, b: Vec): number => a[0] * b[1] - a[1] * b[0];
+  const across = page(f.across);
+  const sizeA = Math.hypot(across[0], across[1]);
+  const most = bendOf(f, droop);
+  // On the page, at a bend a: how far the midrib stands from the line
+  // across (as a cross product), and how far a half raised off flat
+  // moves to one side of it.
+  const at = (a: number): { g: number; k: number; size: number } => {
+    const d = about(f.along, f.across, a);
+    const pd = page(d);
+    const pu = page(norm3(cross3(d, f.across)));
+    return {
+      g: cross2(pd, across),
+      k: Math.abs(cross2(pd, pu)),
+      size: Math.hypot(pd[0], pd[1]) * sizeA,
+    };
+  };
+  const first = at(0);
+  const side = Math.sign(first.g);
+  let bend = 0;
+  let least = Infinity;
+  let k = 0;
+  if (side !== 0 && first.g * side >= SHOWN_ACROSS * first.size) {
+    least = first.g * side;
+    k = first.k;
+    for (let i = 1; i <= 48; i++) {
+      const a = (most * i) / 48;
+      const here = at(a);
+      if (here.g * side < SHOWN_ACROSS * here.size) {
+        break;
+      }
+      bend = a;
+      least = Math.min(least, here.g * side);
+      k = Math.max(k, here.k);
+    }
+  }
+  // Each half keeps its side: tan(fold) times the most it moves aside
+  // stays within the least the midrib stands from the line across.
+  const most2 = least === Infinity ? 0 : libm.atan2(0.8 * least, k);
+  return { droop: bend, fold: Math.min(fold, Math.max(0, most2)) };
+}
+
 /**
  * A blade laid in the world: its midrib from the frame's origin, curving
  * down (`droop`, radians over its length, about its across), its halves
@@ -628,15 +719,16 @@ export function bladeInWorld(
   fold: number,
 ): { at: (x: number, y: number) => V3; normal: (x: number) => V3 } {
   const n = 24;
+  const bend = bendOf(f, droop);
   const mid: V3[] = [f.o];
   const dirs: V3[] = [f.along];
   let p = f.o;
   for (let i = 0; i < n; i++) {
-    const a = droop * ((i + 0.5) / n);
+    const a = bend * ((i + 0.5) / n);
     const d = about(f.along, f.across, a);
     p = add3(p, scale3(d, length / n));
     mid.push(p);
-    dirs.push(about(f.along, f.across, droop * ((i + 1) / n)));
+    dirs.push(about(f.along, f.across, bend * ((i + 1) / n)));
   }
   const ups = dirs.map((d) => norm3(cross3(d, f.across)));
   const pick = (x: number): [V3, V3, V3] => {
@@ -689,10 +781,116 @@ export function lined(pts: readonly Vec[], closed = false): P.Path {
  * line from point to point where its teeth are cut to a depth, since a
  * curve through a tooth rounds its tip and swings wide of it.
  */
+/**
+ * A closed outline on the page with any loop it makes cut away: where
+ * two of its edges cross, it is two loops joined at the crossing, and
+ * the smaller is dropped. A blade's outline loops where a margin seen
+ * nearly edge-on swings across the other near its tip; drawn whole it
+ * would cross itself, and dropped, the blade stays one shape.
+ */
+export function untangled(pts: readonly Vec[]): Vec[] {
+  let out = [...pts];
+  const area = (q: readonly Vec[]): number => {
+    let a = 0;
+    for (let i = 0; i < q.length; i++) {
+      const [p, r] = [q[i]!, q[(i + 1) % q.length]!];
+      a += p[0] * r[1] - p[1] * r[0];
+    }
+    return Math.abs(a) / 2;
+  };
+  for (let pass = 0; pass < 16; pass++) {
+    const hit = firstCrossing(out);
+    if (hit === null) {
+      return out;
+    }
+    const { i, j, at } = hit;
+    // The loop from edge i's end to edge j's start, and the rest.
+    const inner = [at, ...out.slice(i + 1, j + 1)];
+    const outer = [...out.slice(j + 1), ...out.slice(0, i + 1), at];
+    out = area(inner) > area(outer) ? inner : outer;
+  }
+  return out;
+}
+
+/** The least crossing, in units, an outline's loop is cut for: a twentieth of a pixel at a plant's story size. */
+const FINEST = 0.0006;
+
+/** The first two edges of a closed outline that cross, and where. */
+function firstCrossing(
+  q: readonly Vec[],
+): { i: number; j: number; at: Vec } | null {
+  const n = q.length;
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [q[i]!, q[(i + 1) % n]!];
+    for (let j = i + 2; j < n; j++) {
+      if (i === 0 && j === n - 1) {
+        continue;
+      }
+      const [c, d] = [q[j]!, q[(j + 1) % n]!];
+      const r: Vec = [b[0] - a[0], b[1] - a[1]];
+      const s: Vec = [d[0] - c[0], d[1] - c[1]];
+      const den = r[0] * s[1] - r[1] * s[0];
+      if (den === 0) {
+        continue;
+      }
+      const t = ((c[0] - a[0]) * s[1] - (c[1] - a[1]) * s[0]) / den;
+      const u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / den;
+      // Crossings finer than the eye sees, in a blade seen edge-on as a
+      // sliver, are no loop.
+      const from = (p: Vec, o: Vec, v: Vec): number =>
+        Math.abs((p[0] - o[0]) * v[1] - (p[1] - o[1]) * v[0]) /
+        Math.hypot(v[0], v[1]);
+      const off = Math.min(
+        Math.max(from(c, a, r), from(d, a, r)),
+        Math.max(from(a, c, s), from(b, c, s)),
+      );
+      if (t > 0 && t < 1 && u > 0 && u < 1 && off > FINEST) {
+        return { i, j, at: [a[0] + r[0] * t, a[1] + r[1] * t] };
+      }
+    }
+  }
+  return null;
+}
+
 export const bladePath = (b: Blade, pts: readonly Vec[]): P.Path =>
-  b.margin === "serrate" && (b.toothDepth ?? 0) > 0
-    ? P.polyline(pts, true)
-    : lined(pts, true);
+  oneShape(
+    b.margin === "serrate" && (b.toothDepth ?? 0) > 0
+      ? P.polyline(untangled(pts), true)
+      : lined(untangled(pts), true),
+  );
+
+/**
+ * A closed outline drawn as one shape: a curve through its points can
+ * swing across itself where the outline runs thin, as a blade's does
+ * along a winged stalk, and drawn so it is traced point by point, its
+ * loops cut away.
+ */
+export function oneShape(path: P.Path): P.Path {
+  const sub = path[0];
+  if (path.length !== 1 || sub === undefined) {
+    return path;
+  }
+  const flat: Vec[] = [[sub.pts[0]!, sub.pts[1]!]];
+  const p = sub.pts;
+  for (let i = 2; i + 5 < p.length; i += 6) {
+    const [x0, y0] = flat[flat.length - 1]!;
+    for (let k = 1; k <= 8; k++) {
+      const t = k / 8;
+      const u = 1 - t;
+      const [a, b, c, d] = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+      flat.push([
+        a * x0 + b * p[i]! + c * p[i + 2]! + d * p[i + 4]!,
+        a * y0 + b * p[i + 1]! + c * p[i + 3]! + d * p[i + 5]!,
+      ]);
+    }
+  }
+  if (sub.closed) {
+    flat.pop();
+  }
+  return firstCrossing(flat) === null
+    ? path
+    : P.polyline(untangled(flat), true);
+}
 
 /**
  * A color part way to another round the hue wheel, its saturation and

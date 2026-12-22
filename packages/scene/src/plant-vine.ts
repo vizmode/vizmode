@@ -37,10 +37,12 @@ import {
   DEG,
   hashed,
   lined,
+  oneShape,
   litness,
   nearOf,
   oval,
   pageOf,
+  untangled,
   through,
   viewOf,
 } from "./plant-geom.ts";
@@ -664,7 +666,9 @@ function drawLeaf(
   });
   // Its upper face turned up and a little toward us (judged, as a photograph sees it).
   const face: V3 = norm3([0, -0.6, 1]);
-  const outline = ribbon(w, line, halves, face);
+  // A ribbon round a tight bend loops on its inner side: cut away, the
+  // blade stays one shape.
+  const outline = untangled(ribbon(w, line, halves, face));
   const color = mix(b.leaf.color, "#a59a42", wilt * 0.35);
   const lit = litness([f.dir[0] * 0.3, -0.4, 0.9]);
   const fill = shadeOf(color, lit + (hashed(key.length, 7) - 0.5) * 0.2);
@@ -675,7 +679,7 @@ function drawLeaf(
   const k = w.k;
   const el = group({ key }, [
     stroked(stalk, toned(color, -0.08), Math.max(0.003, 0.45 * k)),
-    filled(outline, fill),
+    path(oneShape(lined(outline, true)), { fill, stroke: null }),
     stroked(
       [...outline, outline[0]!],
       toned(color, -0.2),

@@ -40,6 +40,7 @@ import {
   lined,
   litness,
   nearOf,
+  oneShape,
   oval,
   pageOf,
   viewOf,
@@ -221,6 +222,67 @@ function halfNormal(f: LeafSlot, s: number, side: number, fold: number): V3 {
 }
 
 /**
+ * A leaf bent down no further than each half of its lamina is seen from
+ * one face all along it. Bent further, a half would turn edge-on to the
+ * eye and then show its back, and its outline would twist through
+ * itself; so its bend, and if need be its fold, are eased until neither
+ * half does.
+ */
+function untwisted(w: View, f: LeafSlot): LeafSlot {
+  const page = (v: V3): Vec => [dot3(v, w.look.r), dot3(v, w.look.u)];
+  // A strip folds a little further than the leaf, and flutters (as drawLeaf).
+  const twists = (g: LeafSlot): boolean => {
+    const fold = g.fold + 6 * DEG + Math.abs(g.flutter) * 0.5;
+    for (const side of [-1, 1]) {
+      let sign = 0;
+      for (let j = 0; j <= 16; j++) {
+        const m = midline(g, onLamina(g, j / 16));
+        const off = add3(
+          scale3(m.across, side * libm.cos(fold)),
+          scale3(m.up, -libm.sin(fold)),
+        );
+        const [a, o] = [page(m.along), page(off)];
+        const c = a[0] * o[1] - a[1] * o[0];
+        // Seen this nearly edge-on, a half is drawn as a sliver and has
+        // no side to turn; past it, it turns.
+        const least = 0.02 * Math.hypot(a[0], a[1]) * Math.hypot(o[0], o[1]);
+        if (Math.abs(c) < least) {
+          continue;
+        }
+        if (sign !== 0 && Math.sign(c) !== sign) {
+          return true;
+        }
+        sign = Math.sign(c);
+      }
+    }
+    return false;
+  };
+  if (!twists(f)) {
+    return f;
+  }
+  const eased = (droop: number, fold: number): LeafSlot => ({
+    ...f,
+    droop,
+    fold,
+  });
+  let fold = f.fold;
+  if (twists(eased(0, fold))) {
+    let [lo, hi] = [0, fold];
+    for (let i = 0; i < 10; i++) {
+      const mid = (lo + hi) / 2;
+      [lo, hi] = twists(eased(0, mid)) ? [lo, mid] : [mid, hi];
+    }
+    fold = lo;
+  }
+  let [lo, hi] = [0, f.droop];
+  for (let i = 0; i < 10; i++) {
+    const mid = (lo + hi) / 2;
+    [lo, hi] = twists(eased(mid, fold)) ? [lo, mid] : [mid, hi];
+  }
+  return eased(lo, fold);
+}
+
+/**
  * A leaf drawn: its petiole, its lamina's two halves cut into strips at
  * its tears, each strip by the face it turns to the eye, and its midrib.
  * Keyed `key`; its parts `petiole`, `lamina` and `midrib`.
@@ -231,6 +293,7 @@ export function drawLeaf(
   key: string,
   ripple = 0,
 ): { els: Element[]; pts: Vec[]; mid: Vec; rib: Vec; stalk: Vec } {
+  f = untwisted(w, f);
   const els: Element[] = [];
   const pts: Vec[] = [];
   const eye = w.look.v;
@@ -295,7 +358,7 @@ export function drawLeaf(
       const fill = facing
         ? shadeOf(f.color, litness(n))
         : shadeOf(f.under, litness(scale3(n, -1)));
-      strips.push(path(lined(page, true), { fill, stroke: null }));
+      strips.push(path(oneShape(lined(page, true)), { fill, stroke: null }));
       pts.push(...page);
     }
   }

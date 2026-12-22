@@ -29,6 +29,8 @@ import {
   litness,
   lobeTips,
   palmateTips,
+  shownBlade,
+  untangled,
   nearOf,
   oval,
   pageOf,
@@ -176,7 +178,28 @@ export function drawBlade(
   veins = true,
   ground = 0,
 ): Drawn {
-  const bent = bladeInWorld(f, b.length, droop, fold);
+  // Bent and folded only as far as it can be seen as one shape, and
+  // bent no further than to meet the ground: a blade pressed flat
+  // where it bent below it would fold over on the page.
+  const as = shownBlade(w.look, f, droop, fold);
+  const lowest = (d: number): number => {
+    const on = bladeInWorld(f, b.length, d, as.fold);
+    let z = Infinity;
+    for (let i = 0; i <= 12; i++) {
+      z = Math.min(z, on.at((b.length * i) / 12, 0)[2]);
+    }
+    return z;
+  };
+  let bend = as.droop;
+  if (Number.isFinite(ground) && lowest(bend) < ground) {
+    let [lo, hi] = [0, bend];
+    for (let i = 0; i < 10; i++) {
+      const mid = (lo + hi) / 2;
+      [lo, hi] = lowest(mid) < ground ? [lo, mid] : [mid, hi];
+    }
+    bend = lo;
+  }
+  const bent = bladeInWorld(f, b.length, bend, as.fold);
   // A blade that hangs lower than the ground (at height `ground` in the
   // frame it is drawn in) lies on it.
   const on = {
@@ -194,7 +217,9 @@ export function drawBlade(
   const n = Math.round(
     clamp(Math.max(shown * 60, Math.min(toothed, shown * 200)), 12, 40),
   );
-  const outline = bladeOutline(b, n).map(([x, y]) => pageOf(w, on.at(x, y)));
+  const outline = untangled(
+    bladeOutline(b, n).map(([x, y]) => pageOf(w, on.at(x, y))),
+  );
   const mid = on.normal(b.length * 0.45);
   // Which face shows: the upper toward the viewer, or the paler lower.
   const upper = dot3(mid, w.look.v) >= 0;
