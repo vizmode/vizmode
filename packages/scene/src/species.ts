@@ -109,6 +109,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   CambrianExplosion: "history",
   Oxygenation: "history",
   MassExtinctions: "history",
+  EyeEvolution: "history",
   CarbonCycle: "cycle",
   NitrogenCycle: "cycle",
 };
@@ -154,7 +155,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "CarbonCycle", "NitrogenCycle" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "CarbonCycle", "NitrogenCycle" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -946,6 +947,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   CambrianExplosion: [],
   Oxygenation: [],
   MassExtinctions: [],
+  EyeEvolution: [],
   CarbonCycle: [],
   NitrogenCycle: [],
   Virus: [
@@ -4210,6 +4212,29 @@ export const PLAN_PARTS: Readonly<
     ["timeline", "the eras and the extinctions' dates"],
     ["deepTime", "Earth's whole history, to scale"],
   ],
+  EyeEvolution: [
+    ["scene", "the scene looked at"],
+    ["view", "the picture made of it"],
+    ["oneCellTakes", "how much of the scene one cell takes in"],
+    ["lightIn", "the light on its way to that cell"],
+    ["oneCell", "the one cell it reaches"],
+    ["lightCells", "the light-sensitive cells"],
+    ["pigment", "the dark layer behind them"],
+    ["nerve", "the nerve behind"],
+    ["iris", "the edge of the hole"],
+    ["clearSkin", "the clear cover over the hole"],
+    ["jelly", "the clear jelly that fills it"],
+    ["lens", "the lens"],
+    ["sharpness", "how fine a detail it tells"],
+    ["light", "how much light reaches a cell"],
+    ["patch", "a patch, in an animal alive today"],
+    ["cup", "a cup, in an animal alive today"],
+    ["pinhole", "a pinhole, in an animal alive today"],
+    ["covered", "one covered over, in an animal alive today"],
+    ["focusing", "one that focuses, in an animal alive today"],
+    ["secondFocusing", "another, which came separately"],
+    ["kinship", "how the six are kin"],
+  ],
   CarbonCycle: [
     ["sky", "the sky"],
     ["airCarbon", "the air's carbon"],
@@ -5139,6 +5164,7 @@ export const PLAN_SHOWS: Readonly<
   CambrianExplosion: [1, 2, 3, 4].map((course) => ({ course })),
   Oxygenation: [1, 2, 3, 4, 5].map((course) => ({ course })),
   MassExtinctions: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
+  EyeEvolution: [1, 2, 3, 4].map((course) => ({ course })),
   CarbonCycle: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   NitrogenCycle: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   Airway: [

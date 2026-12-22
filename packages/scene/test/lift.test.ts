@@ -9,6 +9,7 @@ import { setAssetLoader } from "../src/catalog-load.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import type { Frame } from "../src/mark.ts";
 import { formatIssue, markBox } from "../src/mark.ts";
+import type { SpeciesBody } from "../src/species.ts";
 import { PLAN_PARTS } from "../src/species.ts";
 import { STANDARD_COMPONENTS } from "../src/std.ts";
 
@@ -25,9 +26,10 @@ const FLIERS = fs
   .readdirSync(DIR)
   .filter((f) => f.endsWith(".json"))
   .map((f) => f.slice(0, -".json".length))
-  .filter((n) =>
-    (JSON.parse(text(n)) as Asset).parts.some((p) => p.key === "lens"),
-  );
+  .filter((n) => {
+    const { body, parts } = JSON.parse(text(n)) as Asset<SpeciesBody>;
+    return body.plan === "Avian" && parts.some((p) => p.key === "lens");
+  });
 const SPECIES = [...FLIERS, "emperor_penguin"];
 const PINS: AssetTable = Object.fromEntries(
   SPECIES.map((n) => [

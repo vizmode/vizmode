@@ -332,6 +332,25 @@ export const BUILDS = {
   },
 } as const;
 
+/**
+ * A fill with a line round it, as a fish's iris has its ring, drawn as
+ * the two: with its name gone nothing says that the line is a feature of
+ * the part and no outline of it.
+ */
+const ringsApart = (els: readonly Element[]): Element[] =>
+  els.flatMap((e): Element[] => {
+    if (e.kind === "group") {
+      return [{ ...e, children: ringsApart(e.children) }];
+    }
+    // A fill left out is none, and a stroke left out is the ink's.
+    return e.kind === "path" && (e.fill ?? null) !== null && e.stroke !== null
+      ? [
+          { ...e, stroke: null },
+          { ...e, fill: null },
+        ]
+      : [e];
+  });
+
 const kept = new Map<string, Element[]>();
 /** A figure of the library drawn once and kept, since it never changes here. */
 export function borrowed(
@@ -347,7 +366,7 @@ export function borrowed(
         ? { ...e, children: e.children.filter((c) => c.key !== "ground") }
         : e,
     );
-    els = unnamed(els);
+    els = ringsApart(unnamed(els));
     kept.set(name, els);
   }
   return els;

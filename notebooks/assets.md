@@ -6657,11 +6657,11 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | student (30) | 8 / 19 | 0 / 0 | 0 / 0 | 3 / 8 | 19 / 40 |
 | patient (30) | 12 / 34 | 0 / 0 | 0 / 0 | 1 / 3 | 17 / 47 |
 | outdoors (30) | 14 / 33 | 0 / 0 | 2 / 5 | 10 / 22 | 4 / 12 |
-| curious (30) | 14 / 38 | 0 / 0 | 1 / 2 | 2 / 5 | 13 / 29 |
-| all 180 | 85 / 221 | 4 / 9 | 6 / 15 | 21 / 48 | 64 / 153 |
+| curious (30) | 15 / 41 | 0 / 0 | 1 / 2 | 2 / 5 | 12 / 26 |
+| all 180 | 86 / 224 | 4 / 9 | 6 / 15 | 21 / 48 | 63 / 150 |
 | held out, 60 | 17 / 41 | 3 / 8 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and a little under half in the open set (47%, 49%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and a little under half in the open set (48%, 50%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6683,6 +6683,7 @@ So a question nobody wrote for it is answered first a little over a quarter of t
 - _Leaf yellowing._ `nitrogenShort`, `ironShort` and `waterlogged` on a herb with simple leaves up its stem, the sunflower or the zucchini, each yellow the leaves by their age in its own way. They answer why a plant's leaves turn yellow, found first. They were drawn for it, so it flatters the count.
 - _The history of life._ `cambrian_explosion`, `great_oxidation` and `mass_extinctions` answer what the Cambrian explosion was, how photosynthesis evolved and changed Earth, and how mass extinctions happen, all found first. They were drawn for them, so they flatter the count ("The history of life", below).
 - _The cycles of matter._ `carbon_cycle` and `nitrogen_cycle` answer how the carbon cycle works and what the nitrogen cycle is, both found first. They were drawn for them, so they flatter the count. The nitrogen cycle also draws how beans fix nitrogen, by the nodules on a bean's roots with their bacteria in a lens, and is marked beside the garden pea for it ("The cycles of matter", below).
+- _How an eye evolved._ `eye_evolution` answers how something as complex as an eye could evolve, found first. It was drawn for it, so it flatters the count ("How an eye evolved", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -7496,3 +7497,38 @@ _Judged:_ the coast, its layout, and the colors; the lenses' cells and every mol
 **Why.** A flea's life cycle, the eggs, larvae and cocoons in the carpet, is taught with Insect, on figures/insects, which was 24,975 characters of its 25,000 with the tick on it too. Tick is a component of its own, with a section of its own ("TICKS"), so it moves to figures/ticks: figures/insects is 22,548 characters, figures/ticks 3,402. Nothing on either was cut. No former name is needed, since figures/insects still answers and its closing list of the other pages names figures/ticks.
 
 **The contents.** A new line, "figures/ticks: ticks", would have brought the contents to 3,004 characters, over their 3,000. The line said its page's name twice, as "figures/bats: bats" and "figures/sponges: sponges" did. So the contents print a page's name alone where the part holds only what its name says (`holds` is its name) and names no component, the rule being in how the contents are built, not a list of pages. figures/bats, figures/ticks and figures/sponges are printed so; every other line still says what its page holds after a colon. The contents are 2,982 characters. guide-pages.test checks the rule for every part of every guide in parts: a line is bare exactly when it holds what its name says and names no component.
+
+## 2026-12-22: How an eye evolved (#240)
+
+**Why.** "How could something as complex as an eye evolve?" had nothing drawn. The question is really a doubt, that half an eye is of no use, and the answer to a doubt is to show what half an eye sees.
+
+**One eye, and what it sees.** `EyeEvolution` folds one eye from a patch of cells through a cup, a pinhole and a soft lens to a lens that focuses, by `course` 0 to 4. Before it is a scene, a striped fish in shallow water; behind it is the picture the eye makes of that scene. A ring on the scene is what one cell takes in, and the light from inside the ring runs through the hole to that cell. A bar says how fine a detail it tells and another how much light reaches a cell.
+
+**The picture is computed, not blurred to taste.** The scene is measured to a grid of 1.25 degrees in linear light, and each place in the picture is the mean of the scene over the angle a cell takes in, weighted by a bell. The light is what the opening lets fall on a cell, as a share of a bare patch's.
+
+| Stage | One cell takes in | Light | From |
+| --- | ---: | ---: | --- |
+| patch | 180° | 100% | a flat patch, open to half of all there is |
+| cup | 90° | 50% | a half-round cup |
+| pinhole | 13° | 1.3% | a nautilus's pupil of 4 square millimeters, 10 mm from its cells |
+| the same, shut | 2.9° | 0.064% | its pupil at 0.2 square millimeters |
+| soft lens | 6.7° | 9.2% | a land snail's pupil and focal length, and the 8.5 lines to a radian it is reckoned to tell |
+| lens | 0.16° | 14% | an octopus's stripes of 9.7 minutes of arc; a pupil of 33 square millimeters and a ball lens |
+
+The nautilus's is a check on the method: tested alive, it tells things between 11.25 and 5.5 degrees apart (Muntz and Raj 1984), which the pinhole, 13 to 2.9, runs across.
+
+**What a lens ends.** `pupil`, 0 to 1, shuts the hole. At the pinhole the picture sharpens and darkens together, and light falls to a twentieth. At the lens it only darkens. So the lens is both sharper than the pinhole shut and lighter than it open, which is the reason for one.
+
+**Not a ladder.** Under the eye stand six animals alive today, in the order of their kinship and not of the stages, all at one height, joined by a tree: a goldfish, a flatworm, an earthworm, a snail, a nautilus and an octopus. The ones with the eye drawn are lit. So the simplest eye is in the middle, the pinhole's nearest kin has a lens, and the two lenses stand at the two ends, having come separately. The branches of flatworms, earthworms and mollusks meet at one point, since which two are closest isn't settled.
+
+**Years or generations.** Both are right. Nilsson and Pelger (1994) count generations: 1,829 steps of 1%, at 0.005% a generation, some 364,000. Gregory (2008) gives the same count and says why it is also years: many fishes and water animals without backbones have at least one generation a year. The guide says fewer than 400,000 generations, and years for a small sea animal that breeds each year, as one estimate. It is a model of the eye's shape along one path, chosen to be slow, and leaves out the nerves.
+
+**The two themes.** On the dark ground the library lifts any color near black so that it isn't lost, and the veil that dims a picture was lifted with them: the nautilus's shut pinhole looked gray there and dark on white. The veil is now the ground's own color, which isn't lifted, and a test holds the two alike.
+
+_Judged:_ the scene, and that one scene serves all six, though none lives by all of it; the picture drawn upright; the dimness, by the ratio of light, since by the light itself the nautilus's would be all but black; the cup as half round; the octopus's lens at two and a half radii, which is a fish's; the ring on the lens eye, drawn larger than it is; the pigment behind the patch, which is the model's, where an earthworm's light cells lie scattered in its skin. The snail measured is a lapidary snail and the one drawn a garden snail. The moon jelly was first put for the patch, and dropped, since its flat eyespot may not sense light. The tree's branches are to no scale of time, and the small eyes to none of size. How sensitive each animal's cells are is left out. Compound eyes, a line of their own, are not drawn.
+
+**Tested** (`scene/test/eye-evolution.test.ts`). At every quarter of a count, with the pupil open, half shut and shut: no issue, and every label on its part. The hole as drawn is measured against its depth and is as open as the living eye's; all the light goes through the hole and through the lens; a patch tells one tone, a cup the light side from the dark and not the fish; and the six stand level and out of the stages' order.
+
+**Measured.** Cold, on all six sets, against the ticks' page (73c260b7), and the open sets question by question. The blind question goes from not drawn to found first, so 86 of 180 are (224 by weight), from 85 (221), and 63 ask for something not drawn, from 64. No open question loses its class, and every held-out count is unchanged (species 35 / 7 / 6 / 6 / 6, blind 17 / 3 / 2 / 9 / 29, anatomy 27 / 16 / 1 / 4).
+
+**Names, by what they cost.** As first named, it took "how the lens changes shape to see up close" from the eye's focus, by an act called "closes over" and a snail's "closed" eye; "inside an earthworm" from the earthworm, by the animals as parts; and one blind question held out. That file is not opened. The fault was looked for with some forty questions written for it, on seeing and on evolution, and "how do our eyes work" and "why do we have two eyes" found the eye's evolution before the eye. "Pinhole eye", "cup eye" and "evolution of the eye" had been its other names, and the search takes a thing's last word for what it is, as a dog rose is a rose. It is a history and no eye, so they are gone, and both questions find the eye first. "Eye" is gone from its parts' names too, where all are of an eye and it tells none apart. The next measure had the held-out question back; which of these did it isn't known. "Complex organ evolution" is a name it has now, from the title of Gregory's paper; without it the blind question finds the way from the eyes to the brain first.

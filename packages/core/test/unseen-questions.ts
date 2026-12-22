@@ -1494,8 +1494,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "How could something as complex as an eye evolve?",
     "Steps from a light-sensitive patch to cup, pinhole and lens across species.",
     "eye_evolution",
-    "",
-    "",
+    "lightCells view iris lens",
+    "course",
   ),
   q(
     "curious",

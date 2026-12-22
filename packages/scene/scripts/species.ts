@@ -874,6 +874,7 @@ const VIEWS: Readonly<
   CambrianExplosion: ["section"],
   Oxygenation: ["section"],
   MassExtinctions: ["section"],
+  EyeEvolution: ["section"],
   CarbonCycle: ["section"],
   NitrogenCycle: ["section"],
   Sleep: ["section"],

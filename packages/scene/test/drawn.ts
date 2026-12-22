@@ -90,12 +90,16 @@ export function words(
  * the part's own ink must be there, and nothing as solid over it, since a
  * picture still to come is faint, and one going fades over the next.
  */
-export function labelsAstray(use: string, course: number): string[] {
-  const f = draw(use, { course });
+export function labelsAstray(
+  use: string,
+  course: number,
+  also: Record<string, unknown> = {},
+): string[] {
+  const f = draw(use, { course, ...also });
   const keys = new Set(f.marks.flatMap((m) => m.key.split("/")));
   const component = STANDARD_COMPONENTS.get(use)!;
   const named = component.anchors!(
-    component.props.parse({ course }),
+    component.props.parse({ course, ...also }),
     {} as never,
   );
   const all = Object.keys(named).filter((k) => keys.has(k));

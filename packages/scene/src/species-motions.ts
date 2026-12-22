@@ -649,6 +649,10 @@ export const MOTION_WORDS: Readonly<
     ["course", "Great Dying Siberian Traps"],
     ["course", "recover recovers recovered recovery"],
   ],
+  EyeEvolution: [
+    ["course", "fold folds folding"],
+    ["course", "narrow narrows narrowing"],
+  ],
   CarbonCycle: [
     ["course", "absorb absorbs absorbed absorbing"],
     ["course", "eat eats eaten decay decays decaying decompose decomposes"],
@@ -861,6 +865,7 @@ export const SPECIES_MOTIONS: Readonly<
   european_mantis: ["Insect", 0, 1, 2, 7],
   european_mole: ["Quadruped", 0, 1, 6, 7, 8, 13],
   european_plaice: ["Fish", 0, 1],
+  eye_evolution: ["EyeEvolution", 0, 1],
   fever: ["Fever", 0],
   field_mushroom: ["Fungus", 0, 1, 2],
   fire_salamander: ["Salamander", 0, 1],
