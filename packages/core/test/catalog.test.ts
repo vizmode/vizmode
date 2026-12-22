@@ -2280,7 +2280,7 @@ void suite("the catalog", () => {
       assert.match(
         answered,
         new RegExp(
-          `"${c.name}": [^\\n]* · drawn by Avian \\(guide: figures/birds-and-bats\\)`,
+          `"${c.name}": [^\\n]* · drawn by Avian \\(guide: figures/birds\\)`,
         ),
       );
     }

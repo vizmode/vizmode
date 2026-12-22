@@ -276,7 +276,7 @@ void suite("vizmode serve over MCP", () => {
       // schema lists only the pages' names.
       const formerly = await client.callTool({
         name: "scene_guide",
-        arguments: { topic: "figures/birds" },
+        arguments: { topic: "figures/birds-and-bats" },
       });
       assert.notEqual(formerly.isError, true, textOf(formerly));
       assert.equal(
@@ -284,16 +284,16 @@ void suite("vizmode serve over MCP", () => {
         textOf(
           await client.callTool({
             name: "scene_guide",
-            arguments: { topic: "figures/birds-and-bats" },
+            arguments: { topic: "figures/birds" },
           }),
         ),
       );
-      assert.match(textOf(formerly), /^GUIDE: figures\/birds-and-bats, /);
+      assert.match(textOf(formerly), /^GUIDE: figures\/birds, /);
       const pages = JSON.stringify(
         tools.find((t) => t.name === "scene_guide")!.inputSchema,
       );
-      assert.match(pages, /"figures\/birds-and-bats"/);
-      assert.doesNotMatch(pages, /"figures\/birds"/);
+      assert.match(pages, /"figures\/birds"/);
+      assert.doesNotMatch(pages, /"figures\/birds-and-bats"/);
 
       const beat = {
         script: [
