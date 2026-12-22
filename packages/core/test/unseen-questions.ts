@@ -1312,8 +1312,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "What is the flea life cycle?",
     "Eggs, larvae, pupae in carpet and adults on the pet, with where to break the cycle.",
     "cat_flea",
-    "abdomen",
-    "stage",
+    "onPet carpet cocoon",
+    "home=true treat",
   ),
   q(
     "outdoors",

@@ -82,6 +82,7 @@ export const MOTION_WORDS: Readonly<
     ["squeeze", "squeeze squeezing flatten crack cracks crevice"],
     ["honey", "honey nectar comb hive colony"],
     ["lay", "lay laying eggs queen"],
+    ["treat", "treat treating treatment infest infestation emerge emerging"],
   ],
   Arachnid: [
     ["stride", "walk walking gait"],
@@ -804,7 +805,7 @@ export const SPECIES_MOTIONS: Readonly<
   cancer: ["Cancer", 0, 1, 2, 3],
   carbon_cycle: ["CarbonCycle", 0, 1, 2, 3, 4, 5],
   cat: ["Quadruped", 0, 1, 3, 6, 7, 8],
-  cat_flea: ["Insect", 0, 2, 4],
+  cat_flea: ["Insect", 0, 2, 3, 4, 12],
   cell_membrane: ["Membrane", 0, 1, 2, 3, 4, 5],
   cellular_respiration: ["Respiration", 0, 1],
   chambered_nautilus: ["Cephalopod", 0],

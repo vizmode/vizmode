@@ -18,7 +18,23 @@
     "legs": "#ad6a38",
     "eye": "#1c100a",
     "thorax": "#87471f",
-    "abdomenColor": "#965126"
+    "abdomenColor": "#965126",
+    "young": {
+      "larva": "bristled",
+      "pupa": "cocoon",
+      "egg": "capsule",
+      "eggs": 3,
+      "eggColor": "#f3f0e8",
+      "larvaColor": "#eee8dc",
+      "larvaAccent": "#9a6a3c",
+      "pupaColor": "#d6ccb9",
+      "days": {
+        "egg": [2, 5],
+        "larva": [8, 15],
+        "pupa": [5, 365],
+        "adult": [30, 40]
+      }
+    }
   },
   "terms": {
     "common": ["cat flea", "flea"],
@@ -29,7 +45,15 @@
     "It lives on dogs as well as cats, and bites people",
     "How it jumps was measured in the hedgehog's flea, and how far in fleas of no one kind"
   ],
-  "sources": ["wikipedia", "sutton_burrows_2011", "cambridge_fleas"],
+  "sources": [
+    "wikipedia",
+    "sutton_burrows_2011",
+    "cambridge_fleas",
+    "ucipm_fleas",
+    "fleascience_larvae",
+    "ballweber_fleas",
+    "little_starkey_fleas"
+  ],
   "cites": [
     {
       "source": "wikipedia",
@@ -50,6 +74,36 @@
       "source": "cambridge_fleas",
       "url": "https://www.cam.ac.uk/research/news/mystery-of-how-fleas-jump-resolved",
       "facts": "as fast as 1.9 m/s; the energy is held in a pad of resilin, and the push goes down through the tibia onto the tarsus"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Cat_flea",
+      "facts": "of its young: non-adhesive white ovoid eggs 0.5 mm, laid about one an hour, 70% lost from the host in the first 8 hours, dispersed freely into the environment; a larva about 2 mm, avoiding light and hiding in the substrate, eating the crumbs of dried blood that fall from the host's coat and the adults' feces; a cocoon, adhesive, that quickly takes a coat of dirt and dust"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Flea",
+      "facts": "of its young: tiny white oval eggs; larvae small and pale, bristles covering their worm-like bodies, no eyes and no limbs, mouthparts for chewing, eating the feces of adult fleas, which hold dried blood; after three larval stages they weave silken cocoons; vibrations, heat and carbon dioxide trigger emergence"
+    },
+    {
+      "source": "ucipm_fleas",
+      "url": "https://ipm.ucanr.edu/PMG/PESTNOTES/pn7419.html",
+      "facts": "of its young: eggs pearly white, oval, about 1/32 inch, smooth, falling from the pet onto bedding and carpet, hatching in 2 to 5 days; at room temperature the whole cycle in about 18 days; larvae no larger than 3/16 inch, hairy and wormlike with a distinct brownish head but no eyes or legs, feeding on the dried blood and excrement of adults for 8 to 15 days before building small silken cocoons, only where the relative humidity is at least 75%, and faster when warmer, best at 70 to 90 F; at cool temperatures a grown flea can stay in its cocoon up to 12 months; an adult lives about 30 to 40 days on the host; debris such as pet hair, skin and carpet fibers covers the pupae; warmth and the pressure of walking or vacuuming bring the adult out; adult cat fleas stay on the host; vacuuming kills larvae in the carpet and brings adults out of their cocoons; launder pet bedding; treat the pet; insect growth regulators kill larvae but not pupae; fleas go on emerging for about 2 weeks after a spray, which doesn't kill pupae"
+    },
+    {
+      "source": "ballweber_fleas",
+      "url": "https://www.dvm360.com/view/flea-control-does-environment-really-matter-proceedings",
+      "facts": "of its young: eggs hatch in about 5 days, by temperature and humidity; the larvae become pupae in about 11 days at 78% RH and 75 F; adults emerge from the pupae in about 5 days at 80% RH and 80 F, and can stay in them as long as 174 days; as much as 95% of a flea population is thought to be in the environment, where on-animal agents usually don't reach"
+    },
+    {
+      "source": "little_starkey_fleas",
+      "url": "https://todaysveterinarypractice.com/parasitology/conquering-fleas-preventing-infestations-limiting-disease-transmission/",
+      "facts": "of its young: most of a home's fleas, the eggs, larvae and pupae, are in carpets, pet beds and furniture (citing Rust and Dryden 1997); the adults on the pet are only about 5% of the whole; a grown adult can survive indoors in its pupal case 4 to 5 months"
+    },
+    {
+      "source": "fleascience_larvae",
+      "url": "https://fleascience.com/flea-encyclopedia/life-cycle-of-fleas/flea-larvae/what-do-flea-larvae-look-like",
+      "facts": "of its young: a larva of 13 segments, 3 of the thorax and 10 of the abdomen, a distinct head capsule with mandibles and no eyes; setae on each segment and on the head; two anal struts projecting back and down from the last segment; no legs; semi-transparent, white to off-white, its gut dark red to purple as it eats flea dirt"
     }
   ],
   "checked": [

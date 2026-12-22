@@ -9,8 +9,10 @@
  * legs and prolegs, a crawler on six legs (a ladybird's), a legless
  * maggot (a fly's) and a curled grub (a bee's or an ant's, fed where it
  * lies); a chrysalis hung by its tail, a pupa with its wings folded
- * outside, and a puparium, the maggot's last skin gone hard. Each stage
- * is drawn at one size; none is to scale.
+ * outside, and a puparium, the maggot's last skin gone hard. A flea's
+ * young, a bristled larva and a pupa in a cocoon of silk, lie in the
+ * carpet where its eggs fall. Each stage is drawn at one size; none is
+ * to scale.
  */
 
 import { painted, toned } from "./anatomy.ts";
@@ -21,6 +23,7 @@ import { clamp, lerp, smoothstep, wrap } from "./kit.ts";
 import { sharesAt } from "./life-stages.ts";
 import * as libm from "./libm.ts";
 import * as P from "./path.ts";
+import type { StageDays } from "./flea-home.ts";
 
 export const LARVAE = [
   "caterpillar",
@@ -28,8 +31,9 @@ export const LARVAE = [
   "maggot",
   "grub",
   "burrower",
+  "bristled",
 ] as const;
-export const PUPAE = ["chrysalis", "pupa", "puparium"] as const;
+export const PUPAE = ["chrysalis", "pupa", "puparium", "cocoon"] as const;
 export const EGG_SHAPES = ["cone", "spindle", "capsule", "round"] as const;
 export const INSECT_STAGES = ["egg", "larva", "pupa", "adult"] as const;
 
@@ -50,6 +54,8 @@ export interface Young {
   readonly larvaBand: string;
   readonly pupaColor: string;
   readonly pupaAccent: string;
+  /** How long each stage lasts, in days, for a species that gives it. */
+  readonly days?: StageDays;
 }
 
 /** Where the young are drawn: the ground they lie on, and their room. */
@@ -176,9 +182,13 @@ function drawEggs(y: Young, room: Room, outline?: string): Element[] {
             [w, 0.5 * tall],
             [0.8 * w, 0.2 * tall],
           ]);
-  const step = standing
-    ? Math.min(0.26, 1.5 / n)
-    : Math.min(0.42, 1.7 / Math.max(1, n));
+  // A flea's fall from the pet one by one, and lie apart in the carpet.
+  const step =
+    y.larva === "bristled"
+      ? Math.min(0.8, 2 / n)
+      : standing
+        ? Math.min(0.26, 1.5 / n)
+        : Math.min(0.42, 1.7 / Math.max(1, n));
   const eggs = Array.from({ length: n }, (_, i): [boolean, Element] => {
     // A clutch lies in two rows, the far one behind.
     const far = n > 3 && i % 2 === 1;
@@ -1063,6 +1073,372 @@ function drawPuparium(y: Young, len: number, outline?: string): Element[] {
   ];
 }
 
+export const CARPET = "#7d8aa0";
+/** What a flea's larva eats: the adults' droppings, dried blood. */
+export const FLEA_DIRT = "#3a1a1e";
+const GUT = "#5b2130";
+
+/**
+ * A flea's larva: slender, legless and blind, a brown head capsule with
+ * jaws, a ring of bristles round each of its thirteen segments, two
+ * anal struts at its tail, and its gut, through its pale skin, dark with
+ * the flea dirt it eats.
+ */
+export function drawBristled(
+  y: Young,
+  len: number,
+  stride: number,
+  outline?: string,
+): Element[] {
+  const filled = painted(outline);
+  const { lift, ahead } = crawling(stride);
+  const r0 = 0.062 * len;
+  const radius = (s: number): number =>
+    r0 *
+    Math.sqrt(clamp((s + 0.03) / 0.1)) *
+    lerp(1, 0.8, smoothstep((s - 0.55) / 0.45)) *
+    (0.93 + 0.07 * Math.abs(libm.sin(Math.PI * s * SEGMENTS))) *
+    (1 + 0.1 * lift(s));
+  const rings = ringsOf(
+    (s) => [len * (s - 0.52) * 0.86 + 0.06 * len * ahead(s), radius(s)],
+    radius,
+    104,
+    0.12,
+  );
+  const at = (s: number): Ring => ringAt(rings, s);
+  const along = (r: Ring): Vec => [r.n[1], -r.n[0]];
+  const bristle = (s: number, v: number, k: number, key: string) => {
+    const r = at(s);
+    const t = along(r);
+    const from = off(r, 0.92 * v);
+    const reach = 1.25 * r0 * k;
+    return path(
+      P.smooth([
+        from,
+        [
+          from[0] + (r.n[0] * v * 0.7 - t[0] * 0.5) * reach,
+          from[1] + (r.n[1] * v * 0.7 - t[1] * 0.5) * reach,
+        ],
+        [
+          from[0] + (r.n[0] * v * 0.85 - t[0] * 1.1) * reach,
+          from[1] + (r.n[1] * v * 0.85 - t[1] * 1.1) * reach,
+        ],
+      ]),
+      {
+        key,
+        color: toned(y.larvaAccent, -0.15),
+        width: 0.006 * len,
+        cap: "round",
+      },
+    );
+  };
+  const tail = at(0);
+  const tt = along(tail);
+  const head = at(1);
+  const ht = along(head);
+  const face: Vec = [
+    head.p[0] + ht[0] * 0.045 * len,
+    head.p[1] + ht[1] * 0.045 * len,
+  ];
+  return [
+    group(
+      { key: "analStruts" },
+      [0, 1].map((i) =>
+        path(
+          P.smooth([
+            off(tail, -0.1 - 0.25 * i),
+            [
+              tail.p[0] - tt[0] * 0.07 * len,
+              tail.p[1] - tt[1] * 0.07 * len - 0.02 * len * (1 + i * 0.4),
+            ],
+            [tail.p[0] - tt[0] * 0.095 * len, tail.p[1] - 0.005 * len * i],
+          ]),
+          {
+            key: `strut${i}`,
+            color: toned(y.larvaAccent, i === 0 ? -0.2 : 0.05),
+            width: 0.013 * len,
+            cap: "round",
+          },
+        ),
+      ),
+    ),
+    group({ key: "larvaBody" }, [
+      path(skinOf(rings), { key: "skin", ...filled(y.larvaColor) }),
+      path(
+        closed([
+          ...Array.from({ length: 20 }, (_, i) =>
+            off(at(0.1 + 0.7 * (i / 19)), 0.38),
+          ),
+          ...Array.from({ length: 20 }, (_, i) =>
+            off(at(0.8 - 0.7 * (i / 19)), -0.3),
+          ),
+        ]),
+        { key: "larvaGut", fill: GUT, stroke: null, opacity: 0.8 },
+      ),
+      ...Array.from({ length: SEGMENTS - 1 }, (_, i) =>
+        path(P.smooth(seam(rings, (i + 1) / SEGMENTS)), {
+          key: `seg${i}`,
+          color: toned(y.larvaColor, -0.14),
+          width: 0.006 * len,
+        }),
+      ),
+    ]),
+    group(
+      { key: "bristles" },
+      Array.from({ length: SEGMENTS }, (_, i) => {
+        const s = (i + 0.55) / SEGMENTS;
+        return [
+          bristle(s, 1, 1, `b${i}`),
+          bristle(s - 0.012, 1, 0.75, `c${i}`),
+          bristle(s, -1, 0.45, `d${i}`),
+        ];
+      }).flat(),
+    ),
+    group({ key: "larvaHead" }, [
+      ellipse(0.06 * len, 0.052 * len, {
+        key: "capsule",
+        at: face,
+        rotate: (libm.atan2(ht[1], ht[0]) * 180) / Math.PI,
+        ...filled(y.larvaAccent),
+      }),
+      path(
+        P.smooth([
+          [face[0] + 0.04 * len, face[1] - 0.022 * len],
+          [face[0] + 0.07 * len, face[1] - 0.03 * len],
+          [face[0] + 0.078 * len, face[1] - 0.046 * len],
+        ]),
+        {
+          key: "jaws",
+          color: toned(y.larvaAccent, -0.35),
+          width: 0.014 * len,
+          cap: "round",
+        },
+      ),
+      path(
+        P.smooth([
+          [face[0] + 0.01 * len, face[1] + 0.045 * len],
+          [face[0] + 0.03 * len, face[1] + 0.08 * len],
+          [face[0] + 0.06 * len, face[1] + 0.095 * len],
+        ]),
+        {
+          key: "seta",
+          color: toned(y.larvaAccent, -0.15),
+          width: 0.006 * len,
+          cap: "round",
+        },
+      ),
+    ]),
+  ];
+}
+
+/**
+ * A flea's pupa in its cocoon of silk, debris stuck all over it: the
+ * silk is solid, and the pupa shows through it faintly, darker than the
+ * silk in both themes; the strands of silk lie inside its outline.
+ */
+export function drawCocoon(y: Young, len: number, outline?: string): Element[] {
+  const filled = painted(outline);
+  const rx = 0.3 * len;
+  const ry = 0.16 * len;
+  const mid: Vec = [0, ry * 1.02];
+  const oval = (k: number, wob: number): Vec[] =>
+    Array.from({ length: 24 }, (_, i) => {
+      const a = (2 * Math.PI * i) / 24;
+      const r = 1 + wob * libm.sin(3 * a + 0.7) + 0.6 * wob * libm.sin(7 * a);
+      return [
+        mid[0] + rx * k * r * libm.cos(a),
+        mid[1] + ry * k * r * libm.sin(a),
+      ];
+    });
+  const silk = oval(1, 0.03);
+  // The pupa inside, its legs and head folded under it, head to the
+  // right, seen faintly through the silk.
+  const pupa = group({ key: "pupa", opacity: 0.4 }, [
+    path(
+      closed([
+        [-0.2 * len, mid[1] - 0.01 * len],
+        [-0.16 * len, mid[1] + 0.07 * len],
+        [0.02 * len, mid[1] + 0.09 * len],
+        [0.17 * len, mid[1] + 0.06 * len],
+        [0.21 * len, mid[1] - 0.01 * len],
+        [0.15 * len, mid[1] - 0.07 * len],
+        [-0.1 * len, mid[1] - 0.07 * len],
+      ]),
+      { key: "body", fill: toned(y.pupaColor, -0.45), stroke: null },
+    ),
+    ...[0.02, 0.08, 0.13].map((x, i) =>
+      path(
+        P.smooth([
+          [x * len, mid[1] - 0.06 * len],
+          [(x - 0.04) * len, mid[1] - 0.02 * len],
+          [(x - 0.07) * len, mid[1] + 0.03 * len],
+        ]),
+        {
+          key: `fold${i}`,
+          color: toned(y.pupaColor, -0.7),
+          width: 0.01 * len,
+        },
+      ),
+    ),
+  ]);
+  const bits = (
+    [
+      [20, 0.9, 0.03, 0],
+      [62, 0.85, 0.022, 1],
+      [110, 0.95, 0.028, 2],
+      [150, 0.9, 0.02, 0],
+      [200, 0.92, 0.03, 1],
+      [240, 0.8, 0.024, 2],
+      [290, 0.93, 0.026, 0],
+      [330, 0.86, 0.021, 1],
+      [90, 0.55, 0.018, 2],
+      [180, 0.45, 0.02, 0],
+    ] as const
+  ).map(([deg, k, r, kind], i) => {
+    const a = (deg * Math.PI) / 180;
+    const p: Vec = [
+      mid[0] + rx * k * libm.cos(a),
+      mid[1] + ry * k * libm.sin(a),
+    ];
+    return kind === 2
+      ? path(
+          P.smooth([
+            [p[0] - 0.05 * len, p[1] - 0.01 * len],
+            [p[0], p[1] + 0.012 * len],
+            [p[0] + 0.05 * len, p[1] - 0.004 * len],
+          ]),
+          {
+            key: `bit${i}`,
+            color: toned(CARPET, 0.1),
+            width: 0.012 * len,
+            cap: "round",
+          },
+        )
+      : ellipse(r * len, 0.7 * r * len, {
+          key: `bit${i}`,
+          at: p,
+          rotate: deg,
+          fill: kind === 0 ? "#8b7a66" : "#a99a86",
+          stroke: null,
+        });
+  });
+  return [
+    group({ key: "cocoon" }, [
+      path(closed(silk), {
+        key: "silk",
+        ...filled(y.pupaColor),
+      }),
+      pupa,
+      group(
+        // Each strand ends inside the oval, and the oval clips it too.
+        { key: "threads", clip: silk },
+        [-0.45, -0.05, 0.35].map((v, i) =>
+          path(
+            P.smooth([
+              [mid[0] - rx * 0.8 * Math.sqrt(1 - v * v), mid[1] + ry * v],
+              [mid[0], mid[1] + ry * (v + 0.2)],
+              [mid[0] + rx * 0.8 * Math.sqrt(1 - v * v), mid[1] + ry * v],
+            ]),
+            {
+              key: `t${i}`,
+              color: toned(y.pupaColor, 0.12),
+              width: 0.006 * len,
+            },
+          ),
+        ),
+      ),
+      group({ key: "debris" }, bits),
+    ]),
+  ];
+}
+
+/**
+ * The carpet a flea's young live in: its backing, the pile standing up
+ * from it, and the flea dirt that falls from the pet among the fibers;
+ * the young lie low in it, a few fibers in front of them.
+ */
+function carpetOf(w: number, inside: readonly Element[]): Element[] {
+  const fiber = (x: number, h: number, sway: number, key: string, c: string) =>
+    path(
+      P.smooth([
+        [x, 0],
+        [x + 0.4 * sway, 0.5 * h],
+        [x + sway, h],
+      ]),
+      { key, color: c, width: 0.014 * w, cap: "round" },
+    );
+  const n = 26;
+  const behind = Array.from({ length: n }, (_, i) => {
+    const x = (i / (n - 1) - 0.5) * w;
+    const h = (0.26 + 0.05 * libm.sin(i * 2.3)) * w;
+    return fiber(
+      x,
+      h,
+      0.03 * w * libm.sin(i * 1.7),
+      `f${i}`,
+      toned(CARPET, -0.12 + 0.06 * libm.sin(i * 3.1)),
+    );
+  });
+  const front = Array.from({ length: 4 }, (_, i) => {
+    const x = ((i + 0.3) / 4 - 0.5) * w;
+    const h = (0.12 + 0.03 * libm.sin(i * 1.9)) * w;
+    return fiber(
+      x,
+      h,
+      0.02 * w * libm.sin(i * 2.6),
+      `g${i}`,
+      toned(CARPET, 0.1),
+    );
+  });
+  const dirt = Array.from({ length: 7 }, (_, i) =>
+    ellipse(0.012 * w, 0.007 * w, {
+      key: `d${i}`,
+      at: [
+        ((i + 0.5) / 7 - 0.5) * 0.9 * w + 0.03 * w * libm.sin(i * 5.1),
+        0.012 * w,
+      ],
+      rotate: 30 * libm.sin(i * 2.2),
+      fill: FLEA_DIRT,
+      stroke: null,
+    }),
+  );
+  return [
+    group({ key: "carpet" }, [
+      polygon(
+        [
+          [-0.55 * w, -0.06 * w],
+          [0.55 * w, -0.06 * w],
+          [0.55 * w, 0],
+          [-0.55 * w, 0],
+        ],
+        { key: "backing", fill: toned(CARPET, -0.3), stroke: null },
+      ),
+      group({ key: "pile" }, behind),
+    ]),
+    group({ key: "fleaDirt" }, dirt),
+    group({ key: "young", at: [0, 0.005 * w] }, inside),
+    group({ key: "pileFront" }, front),
+  ];
+}
+
+/** A pupa of the kind the build gives. */
+function pupaOf(y: Young, room: Room, outline?: string): Element[] {
+  switch (y.pupa) {
+    case "chrysalis":
+      return drawChrysalis(y, Math.min(1.9, room.height), outline);
+    case "pupa":
+      return drawBarePupa(
+        y,
+        Math.min(1.2, 0.58 * room.width, room.height / 0.62),
+        outline,
+      );
+    case "puparium":
+      return drawPuparium(y, Math.min(1.5, 0.75 * room.width), outline);
+    case "cocoon":
+      return drawCocoon(y, larvaLength(room), outline);
+  }
+}
+
 /** How long a larva is drawn, in its room. */
 const larvaLength = (room: Room): number => Math.min(2, 0.92 * room.width);
 
@@ -1104,6 +1480,16 @@ export function drawYoung(
       ),
     ];
   }
+  if (y.larva === "bristled") {
+    return carpetOf(
+      1.1 * len,
+      at === "egg"
+        ? drawEggs(y, room, outline)
+        : at === "larva"
+          ? drawBristled(y, len, stride, outline)
+          : pupaOf(y, room, outline),
+    );
+  }
   if (at === "egg") {
     return drawEggs(y, room, outline);
   }
@@ -1117,18 +1503,7 @@ export function drawYoung(
         return drawMaggot(y, len, stride, outline);
     }
   }
-  switch (y.pupa) {
-    case "chrysalis":
-      return drawChrysalis(y, Math.min(1.9, room.height), outline);
-    case "pupa":
-      return drawBarePupa(
-        y,
-        Math.min(1.2, 0.58 * room.width, room.height / 0.62),
-        outline,
-      );
-    case "puparium":
-      return drawPuparium(y, Math.min(1.5, 0.75 * room.width), outline);
-  }
+  return pupaOf(y, room, outline);
 }
 
 /** Where a larva's parts are, for a label, facing right. */
@@ -1145,6 +1520,12 @@ export function larvaAnchors(y: Young, room: Room): Record<string, Vec> {
       return {
         head: [0.24 * size, 0.41 * size],
         abdomen: [-0.2 * size, 0.3 * size],
+      };
+    case "bristled":
+      return {
+        head: [0.43 * len, 0.06 * len],
+        mouth: [0.5 * len, 0.03 * len],
+        abdomen: [-0.25 * len, 0.06 * len],
       };
     case "maggot":
       return {

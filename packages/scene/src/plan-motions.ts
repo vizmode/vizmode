@@ -181,6 +181,10 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       set: { lay: 0.8, colony: true, close: "lay" },
       words: "lay laying eggs queen",
     },
+    {
+      set: { treat: 1.5, home: true },
+      words: "treat treating treatment infest infestation emerge emerging",
+    },
   ],
   Arachnid: [
     { set: { stride: 0.3 }, words: WALK },

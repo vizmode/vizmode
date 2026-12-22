@@ -201,6 +201,26 @@ void suite("Insect", () => {
       },
       { hive: true, colony: true, honey: 0.2, lay: 1 },
       { mood: "flying", dusted: 1 },
+      ...(["larva", "pupa"] as const).map((stage) => ({
+        young: { larva: "bristled", pupa: "cocoon", egg: "capsule" },
+        stage,
+      })),
+      // A flea's home, its eggs falling, and then its adults coming out.
+      ...[0, 1.5].map((treat) => ({
+        young: {
+          larva: "bristled",
+          pupa: "cocoon",
+          egg: "capsule",
+          days: {
+            egg: [2, 5],
+            larva: [8, 15],
+            pupa: [5, 365],
+            adult: [30, 40],
+          },
+        },
+        home: true,
+        treat,
+      })),
     ];
     const k = new Set(builds.flatMap((b) => [...keys(draw(b))]));
     for (const [part] of PLAN_PARTS.Insect!) {
