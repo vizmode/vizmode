@@ -1426,6 +1426,37 @@ void suite("Avian's penguins and waders", () => {
   });
 });
 
+void suite("Avian's wings in flight, their lines kept inside them", () => {
+  void test("the bar across the coverts and the primaries' line lie within the wing, at every spread", async () => {
+    for (const asset of [
+      "bald_eagle",
+      "peregrine_falcon",
+      "mallard",
+      "american_robin",
+    ]) {
+      for (const wings of [0.2, 0.6, 1]) {
+        const f = await drawn({ asset, pose: "fly", wings });
+        const wing = markBox(
+          f.marks.find((m) => /\/wing\/shape$/.test(m.key))!,
+        );
+        const pad = 0.01 * (wing.x1 - wing.x0);
+        for (const m of f.marks.filter((m) => /\/wing\/bar\d$/.test(m.key))) {
+          const b = markBox(m);
+          const says = `${asset} ${wings} ${m.key}`;
+          assert.ok(m.clip !== undefined, says);
+          assert.ok(
+            b.x0 >= wing.x0 - pad &&
+              b.x1 <= wing.x1 + pad &&
+              b.y0 >= wing.y0 - pad &&
+              b.y1 <= wing.y1 + pad,
+            says,
+          );
+        }
+      }
+    }
+  });
+});
+
 void suite("Avian's running birds", () => {
   const ostrich = (p: Record<string, unknown> = {}) =>
     drawn({ asset: "common_ostrich", ...p });

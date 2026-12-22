@@ -1255,12 +1255,18 @@ function drawWing(r: Rig, key: string, color: string, far: boolean): Element {
         : shoulderPatch(b, wingPath(length, r.spread, chord), length)),
     ]);
   }
+  const shape = flipper
+    ? flipperPath(length)
+    : wingPath(length, r.spread, chord);
   const lines: Element[] = [];
   if (!far && !flipper) {
-    // A bar across the coverts, and the primaries' line.
+    // A bar across the coverts, and the primaries' line, as broad as the
+    // wing is (its chord, not its reach). A wing that reaches farther
+    // than its chord narrows along them, so there they are cut to it.
+    const bars: Element[] = [];
     for (const [i, t] of [0.4, 0.62].entries()) {
-      const w = length * lerp(0.3, 0.5, r.spread);
-      lines.push(
+      const w = chord * lerp(0.3, 0.5, r.spread);
+      bars.push(
         curve(
           [
             [-t * length, w * 0.35],
@@ -1277,10 +1283,8 @@ function drawWing(r: Rig, key: string, color: string, far: boolean): Element {
         ),
       );
     }
+    lines.push(...(length > chord ? [group({ clip: shape }, bars)] : bars));
   }
-  const shape = flipper
-    ? flipperPath(length)
-    : wingPath(length, r.spread, chord);
   const { primaries, secondaries = primaries } = b.plumage;
   if (!flipper && (primaries !== undefined || secondaries !== undefined)) {
     const long = flightPaths(length, r.spread, chord);
