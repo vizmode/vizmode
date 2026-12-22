@@ -17,6 +17,7 @@ import { evaluateScene } from "../src/evaluate.ts";
 import type { Box, Vec } from "../src/geometry.ts";
 import { union } from "../src/geometry.ts";
 import { AVIAN_POSES } from "../src/avian.ts";
+import { LIFT_PARTS } from "../src/avian-lift.ts";
 import type { Frame } from "../src/mark.ts";
 import { formatIssue, markBox } from "../src/mark.ts";
 import { transformPath } from "../src/path.ts";
@@ -1400,11 +1401,17 @@ void suite("Avian's penguins and waders", () => {
         await drawn({ asset: name, pose: "fly", feathers: true, bones: true }),
       );
       const laying = keys(await drawn({ asset: name, lay: 0.5 }));
+      // The lens of air, only for a bird that flies, as it flaps.
+      const lifted = PENGUINS.includes(name)
+        ? new Set<string>()
+        : keys(await drawn({ asset: name, pose: "fly", flap: 1.5, lift: 0.5 }));
       for (const p of s.parts) {
         assert.ok(
           k.has(p.key) ||
             (FEATHERED.includes(p.key) && whole.has(p.key)) ||
-            (LAYING.includes(p.key) && laying.has(p.key)),
+            (LAYING.includes(p.key) && laying.has(p.key)) ||
+            ((LIFT_PARTS as readonly string[]).includes(p.key) &&
+              lifted.has(p.key)),
           `${name}.${p.key}`,
         );
       }

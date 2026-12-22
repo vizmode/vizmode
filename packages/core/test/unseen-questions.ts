@@ -103,9 +103,9 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     3,
     "How do birds fly?",
     "Wing shape, air flowing over and under the wing, lift, and flapping stroke.",
-    "bald_eagle american_robin mallard rock_pigeon scarlet_macaw",
+    "*birds",
     "wing primaries",
-    "flap lift",
+    "pose=fly flap lift",
   ),
   q(
     "child",

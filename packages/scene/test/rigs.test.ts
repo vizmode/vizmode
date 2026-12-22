@@ -628,8 +628,11 @@ void suite("Avian", () => {
  * hawk, changed on purpose once more (2026-12-14, notebooks/assets.md):
  * a hook drawn deep, curved and hooked past the lower mandible, a
  * front-facing hook drawn from the front, and a brow that shades the
- * eye. The aliases must keep drawing every one exactly so. Hashed through drawingDigest since #168: the same
- * drawings, with the same digest on arm64 and x86-64.
+ * eye. The two caught between wingbeats changed on purpose as well
+ * (2026-12-22): a beat goes down first, and folds the wing as it comes
+ * up. The aliases must keep drawing every one exactly so. Hashed
+ * through drawingDigest since #168: the same drawings, with the same
+ * digest on arm64 and x86-64.
  */
 const GOLDEN: [string, Record<string, unknown>, string][] = [
   ["Dog", {}, "bf4b2dd5b5f02a9d"],
@@ -671,7 +674,7 @@ const GOLDEN: [string, Record<string, unknown>, string][] = [
   [
     "Bird",
     { kind: "hawk", pose: "fly", flap: 0.3, facing: "left" },
-    "94b29e41f078a8ec",
+    "2b86ab31ad17b8d2",
   ],
   [
     "Bird",
@@ -681,7 +684,7 @@ const GOLDEN: [string, Record<string, unknown>, string][] = [
   [
     "Bird",
     { kind: "owl", color: "barn", pose: "fly", flap: 1.6 },
-    "8181429f9e5b8ffa",
+    "475f5c944eecd65d",
   ],
   ["Rodent", {}, "e874c6914306815e"],
   ["Rodent", { kind: "rat", pose: "sit", eyes: 0.3 }, "d9bb1aa6874cfef5"],

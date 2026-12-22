@@ -91,6 +91,10 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
   Avian: [
     { set: { stride: 0.3 }, words: WALK },
     { set: { flap: 0.3, pose: "fly" }, words: FLY },
+    {
+      set: { lift: 0.5, flap: 0.5, pose: "fly" },
+      words: "lift airflow airfoil aerofoil aerodynamic aerodynamics downwash",
+    },
     { set: { pose: "swim" }, words: `${SWIM} diving` },
     { set: { pose: "toboggan" }, words: "toboggan tobogganing sliding" },
     { set: { pose: "peck" }, words: `peck pecking ${FEED}` },

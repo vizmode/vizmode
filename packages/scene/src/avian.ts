@@ -47,6 +47,16 @@ import {
   tonesOf,
 } from "./anatomy.ts";
 import type { BirdYoung } from "./avian-hatch.ts";
+import type { LiftOf } from "./avian-lift.ts";
+import {
+  drawLift,
+  lensBox,
+  lensOf,
+  LIFT_PARTS,
+  liftAnchors,
+  strokeAt,
+  UPSTROKE,
+} from "./avian-lift.ts";
 import {
   BIRD_STAGES,
   CHICK_SIZE,
@@ -91,10 +101,18 @@ import {
   polygon,
   turn,
 } from "./draw.ts";
-import { RenderError } from "./flatten.ts";
+import { placement, RenderError } from "./flatten.ts";
 import { ribbon } from "./growth.ts";
 import { twoBone } from "./skeleton.ts";
-import type { Vec } from "./geometry.ts";
+import type { Box, Matrix, Vec } from "./geometry.ts";
+import {
+  EMPTY_BOX,
+  IDENTITY,
+  isEmpty,
+  multiply,
+  transformBox,
+  union,
+} from "./geometry.ts";
 import { smoothstep, clamp, cycle, lerp } from "./kit.ts";
 import { capsule, woolly } from "./limb.ts";
 import * as P from "./path.ts";
@@ -267,6 +285,10 @@ export interface AvianBuild {
   readonly from: PoseFrom | null;
   readonly wings: number | undefined;
   readonly flap: number;
+  /** The air its wing turns, in a lens below it: lines of air let go, counted (avian-lift.ts). */
+  readonly lift?: number;
+  /** The share of a wingbeat's lift its upstroke gives, where its kind's is known. */
+  readonly upstroke?: number;
   readonly mouth: number;
   readonly eyes: number;
   readonly headTip: number;
@@ -586,9 +608,11 @@ function solve(b: AvianBuild, who = "Avian") {
   }
   // Wings: a pose's spread and lift, and the wings prop over it. Each
   // wingbeat leaves them where it found them, as a wag does, so a flap
-  // counted up to a whole number comes to rest: in flight, up and down
-  // about the glide; perched, the folded wing opens and lifts and
-  // folds again. Underwater, the wings are held lower, as flippers are.
+  // counted up to a whole number comes to rest: in flight, down and up
+  // about the glide, the wing partly folded on the upstroke, most at its
+  // middle, as birds fold it then (Wikipedia, "Bird flight"); perched,
+  // the folded wing opens and lifts and folds again. Underwater, the
+  // wings are held lower, as flippers are.
   let held = pose.spread > 0 ? 0.6 : 0;
   if (pose.under !== undefined) {
     held = lerp(held, 0.25, pose.under);
@@ -603,7 +627,8 @@ function solve(b: AvianBuild, who = "Avian") {
   if (b.flap !== 0) {
     const { phase } = cycle(b.flap);
     if (spread > 0.5) {
-      raise = rest + 50 * libm.sin(2 * Math.PI * phase);
+      raise = rest - 50 * libm.sin(2 * Math.PI * phase);
+      spread *= 1 - FOLD * Math.max(0, -libm.cos(2 * Math.PI * phase));
     } else {
       raise = rest + 40 * (1 - libm.cos(2 * Math.PI * phase));
       spread = Math.max(spread, libm.sin(Math.PI * phase));
@@ -1009,6 +1034,25 @@ function wingPath(length: number, spread: number, chord = length): P.Path {
   return P.smooth(pts, true);
 }
 
+/** What each part of the lens of air is, for a refusal that names it. */
+const LIFT_NAMES: Readonly<Record<(typeof LIFT_PARTS)[number], string>> = {
+  lens: "the lens",
+  cutLine: "the line across the wing where it is cut",
+  flight: "the arrow of the way the bird flies",
+  oncoming: "the arrow of the air meeting the wing",
+  wingMotion: "the arrow of the wing's stroke",
+  wingSection: "the wing cut across",
+  streamlines: "the streamlines",
+  parcels: "the parcels of air",
+  lowPressure: "the lower pressure",
+  highPressure: "the higher pressure",
+  downwash: "the downwash",
+  lift: "the lift",
+};
+
+/** How far a flying bird's wing is folded at the middle of its upstroke, as a share of its spread (judged). */
+const FOLD = 0.4;
+
 /**
  * A flipper in the wing's frame: a stiff, narrow blade from the
  * shoulder, broadest a third of the way out, its tip rounded, no
@@ -1212,6 +1256,35 @@ function wingBars(b: AvianBuild, shape: P.Path, length: number): Element[] {
           ),
         ),
       ];
+}
+
+/**
+ * What the lens of air below a flying bird shows: its near wing cut
+ * across at the middle of its span, where it is in the stroke, and the
+ * lines of air let go past it.
+ */
+function liftOf(r: Rig, color: string): LiftOf {
+  const { b } = r;
+  const { lift: _l, facing: _f, ...alone } = b;
+  const chord = b.wing * lerp(1, 1.25, r.spread);
+  const length =
+    b.reach === undefined ? chord : lerp(b.wing, b.reach, r.spread);
+  const angle = r.tilt + 182 - r.raise - r.roll;
+  const w = chord * lerp(0.3, 0.5, r.spread);
+  return {
+    count: b.lift ?? 0,
+    stroke: strokeAt(b.flap),
+    upstroke: b.upstroke ?? UPSTROKE,
+    lens: lensOf(avianBounds({ ...alone, facing: "right" })),
+    // Across the wing at the middle of its span, from the leading edge
+    // to the trailing edge, as wingPath draws them there.
+    cut: [
+      add(r.shoulder, turn([length * 0.45, -w * 0.36], angle)),
+      add(r.shoulder, turn([length * 0.45, w * 0.56], angle)),
+    ],
+    color,
+    feathers: body(b.plumage.secondaries ?? b.plumage.primaries ?? color),
+  };
 }
 
 function drawWing(r: Rig, key: string, color: string, far: boolean): Element {
@@ -2731,6 +2804,11 @@ export function drawAvian(
   );
   out.push(...(tucked || folded ? [] : front ? legs : legs.slice(1)));
   out.push(drawWing(r, "wing", wingTones.lit, false));
+  if (b.lift !== undefined) {
+    const air = drawLift(liftOf(r, wingTones.lit));
+    out.unshift(...air.under);
+    out.push(...air.over);
+  }
   if (b.bones === true) {
     out.push(drawBones(r));
   }
@@ -3079,6 +3157,7 @@ export function avianAnchors(
     belly: r.body,
     ...(r.neck === null ? {} : { neck: r.neck[r.neck.length >> 1]! }),
     ...(b.bones === true ? { knee: bonesOf(r).knee } : {}),
+    ...(b.lift === undefined ? {} : liftAnchors(liftOf(r, b.plumage.back))),
   };
   return b.facing === "left"
     ? Object.fromEntries(
@@ -3234,6 +3313,95 @@ function grownBounds(b: AvianBuild): [number, number, number, number] {
 }
 
 /**
+ * The box of what elements draw, each mark boxed as the checks box it
+ * (markBox): its path's own box placed where it is drawn, cut to the
+ * shapes it is clipped to.
+ */
+function drawnBox(
+  els: readonly Element[],
+  m: Matrix = IDENTITY,
+  window: Box | null = null,
+): Box {
+  let out = EMPTY_BOX;
+  for (const el of els) {
+    const at = multiply(m, placement(el));
+    let box = EMPTY_BOX;
+    if (el.kind === "group") {
+      const clip = el.clip;
+      const inside =
+        Array.isArray(clip) &&
+        clip.every((c) => Array.isArray((c as { pts?: unknown }).pts))
+          ? transformBox(at, P.pathBounds(clip as P.Path))
+          : null;
+      const cut =
+        inside === null || window === null
+          ? (inside ?? window)
+          : {
+              x0: Math.max(inside.x0, window.x0),
+              y0: Math.max(inside.y0, window.y0),
+              x1: Math.min(inside.x1, window.x1),
+              y1: Math.min(inside.y1, window.y1),
+            };
+      box = drawnBox(el.children, at, cut);
+    } else if (el.kind === "path" && typeof el.d !== "string") {
+      box = transformBox(at, P.pathBounds(el.d));
+      if (window !== null && !isEmpty(box)) {
+        box = {
+          x0: Math.max(box.x0, window.x0),
+          y0: Math.max(box.y0, window.y0),
+          x1: Math.min(box.x1, window.x1),
+          y1: Math.min(box.y1, window.y1),
+        };
+      }
+    }
+    if (!isEmpty(box)) {
+      out = union(out, box);
+    }
+  }
+  return out;
+}
+
+/** Flying birds' boxes by their builds, as working them out draws each many times. */
+const FLIGHT_BOXES = new Map<string, Box>();
+
+/**
+ * The box of a bird flying, wherever its wings are in the stroke: the
+ * bird drawn open-winged at each height the wings prop gives, and each
+ * wing swept through every angle a wingbeat takes it to, from a full
+ * spread to the upstroke's fold. The same at every count, so nothing
+ * moves as it flaps.
+ */
+function flightBox(b: AvianBuild): Box {
+  const key = JSON.stringify({ ...b, flap: 0, wings: 0 });
+  const kept = FLIGHT_BOXES.get(key);
+  if (kept !== undefined) {
+    return kept;
+  }
+  let box = EMPTY_BOX;
+  for (const wings of [0, 0.25, 0.5, 0.75, 1]) {
+    box = union(box, drawnBox(drawAvian({ ...b, flap: 0, wings })));
+  }
+  // The wings swing 50 degrees either way about where the wings prop
+  // holds them, 0 to 95 degrees raised.
+  const r = solve({ ...b, flap: 0, wings: 0.5 });
+  for (let raise = -50; raise <= 145; raise += 2.5) {
+    for (const spread of [1 - FOLD, 0.8, 1]) {
+      for (const far of [false, true]) {
+        box = union(
+          box,
+          drawnBox([drawWing({ ...r, raise, spread }, "wing", "#000", far)]),
+        );
+      }
+    }
+  }
+  if (FLIGHT_BOXES.size >= 64) {
+    FLIGHT_BOXES.clear();
+  }
+  FLIGHT_BOXES.set(key, box);
+  return box;
+}
+
+/**
  * The layout box: the perched bird's for its build, with room for its
  * tail behind and its beak before, the same in every pose. A grown
  * form's holds it in every mood and step too (grownBounds).
@@ -3241,6 +3409,14 @@ function grownBounds(b: AvianBuild): [number, number, number, number] {
 export function avianBounds(
   b: AvianBuild,
 ): readonly [number, number, number, number] {
+  if (b.lift !== undefined) {
+    // The lens below the bird, sized by the perched bird's box, and the
+    // bird above it, wherever its wings are in the stroke.
+    const { lift: _l, facing: _f, ...alone } = b;
+    const right: AvianBuild = { ...alone, facing: "right" };
+    const box = lensBox(avianBounds(right), flightBox(right));
+    return b.facing === "left" ? mirrored(box) : box;
+  }
   if (b.incubation !== undefined) {
     // The egg cut open is framed on itself, as large as it can be.
     const box = eggCutBox(GROUND);
@@ -3407,6 +3583,10 @@ const props = z.object({
   amount: z.number().default(1),
   wings: z.number().optional(),
   flap: z.number().default(0),
+  /** The air a flying wing turns, in a lens below the bird: lines of air let go past it, counted. */
+  lift: z.number().min(0).optional(),
+  /** The share of a wingbeat's lift its upstroke gives: a hummingbird's a quarter. */
+  upstroke: z.number().min(0).max(0.5).optional(),
   mouth: z.number().optional(),
   eyes: z.number().default(1),
   head: z.number().optional(),
@@ -3651,6 +3831,21 @@ function refusals(p: Props): void {
       "feathers",
     );
   }
+  if (p.lift !== undefined && p.pose !== "fly") {
+    throw new RenderError(
+      `"lift" draws the air a wing turns as the bird flies, and in the pose "${p.pose}" its wings turn none: give "pose": "fly"`,
+      "lift",
+    );
+  }
+  if (
+    p.lift !== undefined &&
+    (p.stage !== "adult" || p.incubation !== undefined)
+  ) {
+    throw new RenderError(
+      `"lift" draws the air a grown bird's wing turns in flight: leave "stage" and "incubation" out, or leave "lift" out`,
+      "lift",
+    );
+  }
   if (p.pose === "fly" && p.flippers) {
     throw new RenderError(
       `flippers are stiff wings that fly underwater and never lift a bird into the air: give "pose": "swim"`,
@@ -3838,6 +4033,8 @@ function buildOf(p: Props): AvianBuild {
     from: null,
     wings,
     flap: p.flap,
+    ...(p.lift === undefined ? {} : { lift: p.lift }),
+    ...(p.upstroke === undefined ? {} : { upstroke: p.upstroke }),
     mouth: p.mouth ?? mood.mouth,
     eyes: p.eyes,
     headTip: (p.head ?? mood.head) + 9 * struck(p.peck),
@@ -3932,7 +4129,7 @@ const LONG_LEGS = 2.2;
 
 export const Avian = component({
   describe:
-    'A bird. Built from its parts, in profile: asset names a species, a ready build, as scene_library {"assets": "…"} finds them; the props given beside it change its build. face: side, or front (a facial disc and both eyes turned to you, the beak pointing down, feet apart, whichever way its body faces); beak: short, hook, long, flat, bent (a filter bill, bent down at the middle), cone (a seed-cracker\'s), pouched (its pouch fills as the mouth opens); tail: notched, square, pointed, plumes (loose, drooping), fan or train (fan, 0 to 1, raises either in a wheel, the train one of eyes); tufts: true (ear tufts on a front face, a crest on a side one); comb: a color for a comb and wattles (wattles: them alone); tailUp: degrees the tail is carried up; iris: a color, for a great round eye; brow (shading the eye) and talons (hooked claws): true; markings: none, bars, spots on the breast. legs: short, long (a wader\'s, bending backward at the ankle), or running (an ostrich\'s: stout, the thighs bare; it never flies); feet: perching, webbed, twotoed (a runner\'s); loose: true (soft feathers, wings of plumes; it never flies); lashes: true; flippers: true (stiff, narrow wings, a penguin\'s); span: wingspan over length, bill to tail, as references give both, sets how far open wings reach in flight. posture: degrees the body leans up when perched (26, to 80 nearly upright). proportions scales length, girth, head, skull (its length), beak, wing, tail and height (legs) from 1, eye, and neck from 1 to a long S (20); retract: true folds a long neck back in flight. color is its back and wings; plumage gives breast, face, legs, beak, tail and wing colors, each taken from the back unless given, and cheek (pale under a dark hood, parted by a dark stripe from the eye, a falcon\'s), throat (a hummingbird\'s gorget), collar (a ring at the neck, a drake mallard\'s), neck, ear (a patch behind the eye), eyeRing, stripe (from the beak round the eye to the throat), crown (from the beak over the eye to the nape), band (across the breast), primaries (the flight feathers), secondaries (the inner ones, where they are another color), mandible (the lower), billTip, vent (under the tail), nape, shoulder and bars (on the folded wing), knob (on the beak) and thigh (running legs\' bare ones); outline: a color for a cartoon line, heavy round the bird and thin inside; without one, figures are flat, parts told apart by tone: use it sparingly, to stand a figure off a busy picture. pose: perch, peck (feeding, at the ground or the water), fly, swim (underwater, flippers only), rest (on one leg), toboggan (on the belly, flippers only), run and lie (on the belly, the neck along the ground), on long or running legs; amount (0 to 1) carries it in. mood: calm, alert, stalking, display; crouch (0 to 1) lowers it. peck counts strikes of a perched bird\'s beak. stride counts steps (animate a param from 0 to 3 for three), a bird on short legs rocking side to side, its wings swinging out. bob: true walks it bobbing its head, as a species whose kind does walks with stride, never on webbed feet or talons: each step, the head holds still against the ground as the body walks on under it, then thrusts forward ahead of it; a step carries it 0.14 of its width, so move it along that far a step and its planted foot and its held head stay where they are. wings (0 folded to 1 raised) and flap (count wingbeats: animate a param from 0 to 3 for three) move the wings; mouth (0 to 1) opens the beak; eyes (1 open, 0 shut); head tips the head up by degrees; neck (0 to 1) stretches it, as in a gulp; each given wins over the mood\'s. perch: true draws a branch under its feet. stage: egg, hatching, chick or adult (the default), or a number 0 to 3, for a bird whose young are drawn: animate it, or set a stage name over a few seconds: the chick chips round the blunt end of the egg with its egg tooth, pushes the end off, climbs out and grows up; egg and chick are drawn larger than beside the adult. young, which a species that has it gives, colors them: egg, down and cap (the crown and back). incubation (0 laid to 1 hatching, 21 days for a chicken), with stage egg, draws the egg cut open along its length, framed on itself: the shell, its membranes parted round the air cell at the blunt end, which grows; the white, and the yolk hung in it by the twisted chalazae, its germinal disc on top; from the second day the embryo on the yolk, a web of vessels spreading over it; the embryo grows on the yolk, downy from the tenth day, takes in the white (not drawn from the fifteenth day, when what is left lies under it), and from the eleventh comes into the hatching position: by the eighteenth it fills the egg but for the air cell, its neck bent down from its back to its head, tucked under its right wing with the beak toward the air cell, its legs drawn up under its head, the yolk sac outside at its belly until it draws it in on the nineteenth and twentieth days. A part is drawn only on the days it is there, so label it then. bones: true draws the leg\'s bones through the feathers, the femur and the knee inside the body above the ankle. sex: male marks a bird drawn in plumage only the male has. lay (0 to 1), for a hen whose young are given, forms an egg and lays it, drawn through the body: the yolk leaves the left ovary, the only one that works, the oviduct\'s infundibulum takes it in, the magnum adds the white, the isthmus the membranes, the shell gland the shell over most of a day, and it leaves by the vent under the tail; lay runs by the hours, so the egg lingers in the shell gland as it does. feathers: true draws the wings feather by feather, open or folded: primaries from the hand, secondaries from the forearm\'s ulna, the coverts over their roots and the alula at the wrist; with bones, the arm\'s bones too (humerus, radius, ulna, hand). remiges: {primaries, secondaries}, how many of each a wing has (10 and 10 unless its species gives them). nest: true stands it at its nest, for a species whose nestlings are given, three naked young gaping and begging; feed (0 to 3) counts the young fed, the parent handing each a worm, whose mouth then shuts. nestlings, which a species that has them gives, colors them: skin and gape (the inside of the mouth). facing: right or left. Anchors: beak (its tip), mouth, eye, head (its top), wing, tail (its tip, or on its wheel), feet, belly, neck (its middle) on a long neck, and knee with bones. Keyed parts include head, beak, eye, wing, tail, body, breast, leg, and as built neck, ankle, knee and femur (with bones), web, earPatch, eyeRing, stripe, crown, band, primaries, secondaries, coverts and alula (with feathers), ovary, oviduct, infundibulum, magnum, isthmus, shellGland, vagina and egg (with lay), nest, chick, gape and food (with nest; chick is every nestling, and gape every mouth open now, so there is none once all are fed); of the young, egg, crack, eggTooth, shell, shellEnd, chick; cut open with incubation, shell, membrane, airCell, white, chalazae, yolk, germinalDisc, vessels, embryo. An invisible path keyed "gullet" runs from the mouth to the belly, so {"along": "bird.gullet", "param": "s", "orient": true} swallows prey head first.',
+    'A bird. Built from its parts, in profile: asset names a species, a ready build, as scene_library {"assets": "…"} finds them; the props given beside it change its build. face: side, or front (a facial disc and both eyes turned to you, the beak pointing down, feet apart, whichever way its body faces); beak: short, hook, long, flat, bent (a filter bill, bent down at the middle), cone (a seed-cracker\'s), pouched (its pouch fills as the mouth opens); tail: notched, square, pointed, plumes (loose, drooping), fan or train (fan, 0 to 1, raises either in a wheel, the train one of eyes); tufts: true (ear tufts on a front face, a crest on a side one); comb: a color for a comb and wattles (wattles: them alone); tailUp: degrees the tail is carried up; iris: a color, for a great round eye; brow (shading the eye) and talons (hooked claws): true; markings: none, bars, spots on the breast. legs: short, long (a wader\'s, bending backward at the ankle), or running (an ostrich\'s: stout, the thighs bare; it never flies); feet: perching, webbed, twotoed (a runner\'s); loose: true (soft feathers, wings of plumes; it never flies); lashes: true; flippers: true (stiff, narrow wings, a penguin\'s); span: wingspan over length, bill to tail, as references give both, sets how far open wings reach in flight. posture: degrees the body leans up when perched (26, to 80 nearly upright). proportions scales length, girth, head, skull (its length), beak, wing, tail and height (legs) from 1, eye, and neck from 1 to a long S (20); retract: true folds a long neck back in flight. color is its back and wings; plumage gives breast, face, legs, beak, tail and wing colors, each taken from the back unless given, and cheek (pale under a dark hood, parted by a dark stripe from the eye, a falcon\'s), throat (a hummingbird\'s gorget), collar (a ring at the neck, a drake mallard\'s), neck, ear (a patch behind the eye), eyeRing, stripe (from the beak round the eye to the throat), crown (from the beak over the eye to the nape), band (across the breast), primaries (the flight feathers), secondaries (the inner ones, where they are another color), mandible (the lower), billTip, vent (under the tail), nape, shoulder and bars (on the folded wing), knob (on the beak) and thigh (running legs\' bare ones); outline: a color for a cartoon line, heavy round the bird and thin inside; without one, figures are flat, parts told apart by tone: use it sparingly, to stand a figure off a busy picture. pose: perch, peck (feeding, at the ground or the water), fly, swim (underwater, flippers only), rest (on one leg), toboggan (on the belly, flippers only), run and lie (on the belly, the neck along the ground), on long or running legs; amount (0 to 1) carries it in. mood: calm, alert, stalking, display; crouch (0 to 1) lowers it. peck counts strikes of a perched bird\'s beak. stride counts steps (animate a param from 0 to 3 for three), a bird on short legs rocking side to side, its wings swinging out. bob: true walks it bobbing its head, as a species whose kind does walks with stride, never on webbed feet or talons: each step, the head holds still against the ground as the body walks on under it, then thrusts forward ahead of it; a step carries it 0.14 of its width, so move it along that far a step and its planted foot and its held head stay where they are. wings (0 folded to 1 raised) and flap (count wingbeats: animate a param from 0 to 3 for three; in flight each goes down, then up with the wing partly folded) move the wings; lift (a count, with pose fly; animate it with flap) draws below the bird a lens on its wing cut across where a line marks it, and the air past it: lines of parcels let go together, a line a count, those over the top reaching the trailing edge first; streamlines turned down behind (downwash); pressure lower above, higher below; the lift, tilting forward on the downstroke (thrust), small on the upstroke (upstroke, a species gives: its share of the lift); and arrows for the way it flies, the air meeting the wing and the stroke; mouth (0 to 1) opens the beak; eyes (1 open, 0 shut); head tips the head up by degrees; neck (0 to 1) stretches it, as in a gulp; each given wins over the mood\'s. perch: true draws a branch under its feet. stage: egg, hatching, chick or adult (the default), or a number 0 to 3, for a bird whose young are drawn: animate it, or set a stage name over a few seconds: the chick chips round the blunt end of the egg with its egg tooth, pushes the end off, climbs out and grows up; egg and chick are drawn larger than beside the adult. young, which a species that has it gives, colors them: egg, down and cap (the crown and back). incubation (0 laid to 1 hatching, 21 days for a chicken), with stage egg, draws the egg cut open along its length, framed on itself: the shell, its membranes parted round the air cell at the blunt end, which grows; the white, and the yolk hung in it by the twisted chalazae, its germinal disc on top; from the second day the embryo on the yolk, a web of vessels spreading over it; the embryo grows on the yolk, downy from the tenth day, takes in the white (not drawn from the fifteenth day, when what is left lies under it), and from the eleventh comes into the hatching position: by the eighteenth it fills the egg but for the air cell, its neck bent down from its back to its head, tucked under its right wing with the beak toward the air cell, its legs drawn up under its head, the yolk sac outside at its belly until it draws it in on the nineteenth and twentieth days. A part is drawn only on the days it is there, so label it then. bones: true draws the leg\'s bones through the feathers, the femur and the knee inside the body above the ankle. sex: male marks a bird drawn in plumage only the male has. lay (0 to 1), for a hen whose young are given, forms an egg and lays it, drawn through the body: the yolk leaves the left ovary, the only one that works, the oviduct\'s infundibulum takes it in, the magnum adds the white, the isthmus the membranes, the shell gland the shell over most of a day, and it leaves by the vent under the tail; lay runs by the hours, so the egg lingers in the shell gland as it does. feathers: true draws the wings feather by feather, open or folded: primaries from the hand, secondaries from the forearm\'s ulna, the coverts over their roots and the alula at the wrist; with bones, the arm\'s bones too (humerus, radius, ulna, hand). remiges: {primaries, secondaries}, how many of each a wing has (10 and 10 unless its species gives them). nest: true stands it at its nest, for a species whose nestlings are given, three naked young gaping and begging; feed (0 to 3) counts the young fed, the parent handing each a worm, whose mouth then shuts. nestlings, which a species that has them gives, colors them: skin and gape (the inside of the mouth). facing: right or left. Anchors: beak (its tip), mouth, eye, head (its top), wing, tail (its tip, or on its wheel), feet, belly, neck (its middle) on a long neck, knee with bones, and with lift its parts and leadingEdge and trailingEdge. Keyed parts include head, beak, eye, wing, tail, body, breast, leg, and as built neck, ankle, knee and femur (with bones), web, earPatch, eyeRing, stripe, crown, band, primaries, secondaries, coverts and alula (with feathers), ovary, oviduct, infundibulum, magnum, isthmus, shellGland, vagina and egg (with lay), lens, cutLine, flight, oncoming, wingMotion, wingSection, streamlines, parcels, lowPressure, highPressure, downwash and lift (with lift), nest, chick, gape and food (with nest; chick is every nestling, and gape every mouth open now, so there is none once all are fed); of the young, egg, crack, eggTooth, shell, shellEnd, chick; cut open with incubation, shell, membrane, airCell, white, chalazae, yolk, germinalDisc, vessels, embryo. An invisible path keyed "gullet" runs from the mouth to the belly, so {"along": "bird.gullet", "param": "s", "orient": true} swallows prey head first.',
   props,
   presets: "asset",
   fixes: { outline: "outline" },
@@ -3946,6 +4143,18 @@ export const Avian = component({
       ...(p.lay > 0 ? {} : eggAbsent(p.incubation, at)),
       ...(p.bones ? {} : { knee: KNEE_HIDDEN, femur: KNEE_HIDDEN }),
       ...featherless(p),
+      ...(p.lift === undefined
+        ? Object.fromEntries(
+            LIFT_PARTS.map((k) => [
+              k,
+              `${LIFT_NAMES[k]} is drawn only with the lens of air below a flying bird: give "pose": "fly" and "lift" (lines of air let go past its wing, counted)`,
+            ]),
+          )
+        : (p.flap ?? 0) === 0
+          ? {
+              wingMotion: `the arrow of the wing's stroke is drawn only while the bird flaps: give "flap" (wingbeats, counted); gliding, the wing does not move up or down`,
+            }
+          : {}),
       ...(at < 1.7
         ? Object.fromEntries(
             [

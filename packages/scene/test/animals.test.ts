@@ -114,10 +114,10 @@ void suite("Bird, kept as an alias", () => {
     const wing = (props: Record<string, unknown>) =>
       boxOf(marksOf(run([bird(props)]), "b", "wing"));
     assert.ok(wing({ wings: 1 }).y1 > wing({ wings: 0 }).y1 + 0.4);
-    // In flight, a beat swings up and then down about the glide.
+    // In flight, a beat swings down and then up about the glide.
     const glide = wing({ pose: "fly" }).y1;
-    const up = wing({ pose: "fly", flap: 0.25 }).y1;
-    const down = wing({ pose: "fly", flap: 0.75 }).y1;
+    const down = wing({ pose: "fly", flap: 0.25 }).y1;
+    const up = wing({ pose: "fly", flap: 0.75 }).y1;
     assert.ok(up > glide + 0.1 && down < glide - 0.4, `${up} ${glide} ${down}`);
     // A whole number of beats ends where it began, perched or flying.
     for (const pose of ["fly", "perch"]) {

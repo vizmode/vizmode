@@ -264,6 +264,8 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "span",
     // How many flight feathers each wing has.
     "remiges",
+    // The share of a wingbeat's lift its upstroke gives.
+    "upstroke",
     // A walk that bobs the head, as its kind's does.
     "bob",
     // Drawn in plumage only the male has.
@@ -1340,6 +1342,18 @@ export const PLAN_PARTS: Readonly<
     ["isthmus", "isthmus, where the shell's membranes are added"],
     ["shellGland", "shell gland, where the shell forms"],
     ["vagina", "vagina, out to the vent"],
+    ["lens", "the wing cut across, magnified"],
+    ["cutLine", "where the wing is cut across"],
+    ["flight", "the direction of flight"],
+    ["oncoming", "the air meeting the wing"],
+    ["wingMotion", "the wing's motion in the stroke"],
+    ["wingSection", "wing cut across (airfoil)"],
+    ["streamlines", "the air's paths past the wing (streamlines)"],
+    ["parcels", "parcels of air let go together"],
+    ["lowPressure", "lower pressure, above the wing"],
+    ["highPressure", "higher pressure, below the wing"],
+    ["downwash", "air turned down behind the wing (downwash)"],
+    ["lift", "lift"],
     ["wingFar", "far wing"],
     ["tail", "tail"],
     ["knob", "knob on the beak"],
@@ -4764,6 +4778,7 @@ export const PLAN_SHOWS: Readonly<
     { stage: 1.3 },
     { stage: "chick" },
     { feathers: true, pose: "fly", bones: true },
+    { pose: "fly", flap: 1.5, lift: 0.5 },
     { lay: 0.5 },
     { nest: true },
     { stage: "egg", incubation: 0 },

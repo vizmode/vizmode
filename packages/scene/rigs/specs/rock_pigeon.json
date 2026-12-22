@@ -35,7 +35,16 @@
     "scientific": ["Columba livia"],
     "ncbitaxon": ["NCBITaxon:8932"]
   },
-  "sources": ["wikipedia", "head_bobbing_review"],
+  "sources": [
+    "wikipedia",
+    "head_bobbing_review",
+    "nasa_lift",
+    "nasa_incorrect_lift",
+    "wikipedia_lift",
+    "wikipedia_bird_flight",
+    "wikipedia_flight_feather",
+    "canadian_encyclopedia_bird_flight"
+  ],
   "cites": [
     {
       "source": "wikipedia",
@@ -46,6 +55,36 @@
       "source": "head_bobbing_review",
       "url": "https://reinhold-necker.de/seite10.html",
       "facts": "pigeons and doves bob their heads as they walk: the head is held still against the surroundings while the body walks on, then thrust forward, once a step, the thrust as the hind foot starts its swing; its going back is an illusion; a pigeon on a treadmill, its surroundings still, does not bob. Judged: the pace and the thrust's share of a step"
+    },
+    {
+      "source": "nasa_lift",
+      "url": "https://www.grc.nasa.gov/www/k-12/VirtualAero/BottleRocket/airplane/lift1.html",
+      "facts": "of wings: lift occurs when a flow of gas is turned by a solid object; the flow is turned one way and the lift is made the opposite way; both surfaces of an airfoil turn the flow"
+    },
+    {
+      "source": "nasa_incorrect_lift",
+      "url": "https://www.grc.nasa.gov/www/k-12/VirtualAero/BottleRocket/airplane/wrong1.html",
+      "facts": "of wings: the equal transit theory is incorrect: air over the top arrives at the trailing edge before air under the airfoil, and two molecules near each other at the leading edge do not end up next to each other at the trailing edge; the faster flow above is at lower pressure, and the difference in pressure across the airfoil produces the lift"
+    },
+    {
+      "source": "wikipedia_lift",
+      "url": "https://en.wikipedia.org/wiki/Lift_(force)",
+      "facts": "of wings: an airfoil makes lift by exerting a downward force on the air as it flows past; the average pressure on its upper surface is lower than on its underside; equal transit time is wrong for a body making lift; a cambered airfoil makes lift at zero angle of attack"
+    },
+    {
+      "source": "wikipedia_bird_flight",
+      "url": "https://en.wikipedia.org/wiki/Bird_flight",
+      "facts": "of birds: the downstroke makes the lift and most of the thrust; flapping, the lift is rotated forward to give thrust; at each upstroke the wing is slightly folded inwards; the angle of attack changes continuously within a flap; gliding, the upward force equals the weight"
+    },
+    {
+      "source": "wikipedia_flight_feather",
+      "url": "https://en.wikipedia.org/wiki/Flight_feather",
+      "facts": "of birds: the secondaries give the wing its airfoil shape, for lift; most thrust is made on the downstroke; on the upstroke the primaries are separated and rotated, reducing the air's resistance"
+    },
+    {
+      "source": "canadian_encyclopedia_bird_flight",
+      "url": "https://www.thecanadianencyclopedia.ca/en/article/bird-flight",
+      "facts": "of birds: a bird wing is an airfoil combining the functions of an aircraft wing and a propeller blade, for lift and thrust; most birds have a relatively slow, powered downstroke and a fast, neutral upstroke with the wing partly folded"
     }
   ],
   "checked": [
