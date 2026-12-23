@@ -126,6 +126,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Migration: "behavior",
   Heartworm: "disease",
   AntTrail: "behavior",
+  Cloning: "experiment",
 };
 
 /** The kind a plan's assets are filed under, which is also its word. */
@@ -169,7 +170,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -975,6 +976,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Migration: [],
   Heartworm: [],
   AntTrail: [],
+  Cloning: [],
   Virus: [
     "form",
     "size",
@@ -4508,6 +4510,21 @@ export const PLAN_PARTS: Readonly<
     ["shorter", "the shorter way"],
     ["longer", "the way twice as long"],
   ],
+  Cloning: [
+    ["eggDonor", "the Scottish Blackface ewe that gave the egg"],
+    ["cellDonor", "the Finn Dorset ewe that gave the udder cell"],
+    ["surrogate", "the Blackface ewe that carried her"],
+    ["egg", "the egg"],
+    ["eggNucleus", "the egg's own nucleus"],
+    ["pipette", "the pipette that takes the egg's nucleus out"],
+    ["udderCell", "the udder cell, kept short of food"],
+    ["pulse", "the electric pulse that joins them"],
+    ["embryo", "the early embryo"],
+    ["womb", "the embryo put into the third ewe's womb"],
+    ["lamb", "Dolly, the lamb"],
+    ["dna", "where her DNA came from"],
+    ["count", "the count of eggs joined, embryos and lambs"],
+  ],
   Heartworm: [
     ["infectedDog", "a dog with heartworm"],
     ["blood", "a close look at its blood"],
@@ -5441,6 +5458,7 @@ export const PLAN_SHOWS: Readonly<
     { time: 30, gone: 20 },
     { ways: 2, time: 15 },
   ],
+  Cloning: [1, 2, 3, 4, 5, 6, 7].map((course) => ({ course })),
   Airway: [
     ...[1, 2, 3, 4].map((asthma) => ({ asthma })),
     ...[1, 2, 3].map((copd) => ({ copd })),

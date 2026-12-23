@@ -190,6 +190,7 @@ import { CoralReef } from "./coral-reef.ts";
 import { Migration } from "./migration.ts";
 import { Heartworm } from "./heartworm.ts";
 import { AntTrail } from "./ant-trail.ts";
+import { Cloning } from "./cloning.ts";
 import { Compost } from "./compost.ts";
 import { Succession } from "./succession.ts";
 import { Speciation } from "./speciation.ts";
@@ -5175,6 +5176,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Migration", Migration],
   ["Heartworm", Heartworm],
   ["AntTrail", AntTrail],
+  ["Cloning", Cloning],
   ["Virus", Virus],
   ["Fungus", Fungus],
   ["Bubble", Bubble],

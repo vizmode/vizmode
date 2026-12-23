@@ -245,8 +245,13 @@ void suite("species", () => {
           continue;
         }
         // So is a cycle of matter, which has a heading of its own, and
-        // what an animal does each year, as Animal Migration.
-        if (s.kind === "cycle" || s.kind === "behavior") {
+        // what an animal does each year, as Animal Migration, and an
+        // experiment, as Cloning, Organism.
+        if (
+          s.kind === "cycle" ||
+          s.kind === "behavior" ||
+          s.kind === "experiment"
+        ) {
           assert.match(terms["mesh"]?.[0] ?? "", /^MESH:D\d{6}$/, name);
           continue;
         }

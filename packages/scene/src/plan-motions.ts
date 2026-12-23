@@ -1073,6 +1073,11 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       words: "shorter shortest path paths choose chooses",
     },
   ],
+  Cloning: [
+    { set: { course: 2 }, words: "enucleate enucleated enucleation" },
+    { set: { course: 4 }, words: "fuse fuses fused fusion" },
+    { set: { course: 6 }, words: "implant implanted transfer transferred" },
+  ],
   Heartworm: [
     { set: { course: 1 }, words: "bite bites bitten biting" },
     { set: { course: 4 }, words: "mature matures molt molts" },

@@ -552,10 +552,10 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "genes",
-    when: "DNA as a double helix with its letters and grooves, unwound, copied with a leading and a lagging strand, and a gene read into RNA; a ribosome building a protein from it codon by codon; a mutation and what it changes; PCR, DNA copied over and over in a tube; how a trait passes from two parents to a child, a Punnett square, dominant and recessive alleles, a carrier, a sex-linked trait such as color blindness, and a pair of chromosomes that doesn't part, as in Down syndrome",
-    holds: "DNA copied and read, ribosomes, PCR, inheritance",
-    sections: ["GENES", "INHERITANCE"],
-    components: ["Dna", "Ribosome", "Pcr", "Inheritance"],
+    when: "DNA as a double helix with its letters and grooves, unwound, copied with a leading and a lagging strand, and a gene read into RNA; a ribosome building a protein from it codon by codon; a mutation and what it changes; PCR, DNA copied over and over in a tube; how a trait passes from two parents to a child, a Punnett square, dominant and recessive alleles, a carrier, a sex-linked trait such as color blindness, and a pair of chromosomes that doesn't part, as in Down syndrome; how Dolly the sheep was cloned, an udder cell's nucleus put into an egg with none, and what a clone is",
+    holds: "DNA copied and read, ribosomes, PCR, inheritance, cloning",
+    sections: ["GENES", "INHERITANCE", "CLONING"],
+    components: ["Dna", "Ribosome", "Pcr", "Inheritance", "Cloning"],
   },
   {
     name: "packing",
@@ -1714,6 +1714,7 @@ PITFALLS
       "Flatworm",
       "Heartworm",
       "AntTrail",
+      "Cloning",
       "Tick",
       "Isopod",
       "HermitCrab",
@@ -2530,6 +2531,14 @@ Say what people get wrong. 1 in 4 is each child's chance, not one child in every
 "nondisjunction": "mother" (or "father") draws that parent's pair not parting: one egg gets both copies and one none, so a child has three copies, or one. Set "gene": false to count copies. With chromosome 21, three copies is Down syndrome, trisomy 21; most often the extra copy comes from the egg, and more often as the mother is older. One copy of a chromosome other than the X is almost never born. Germ_cell (figures/cells) draws the parting itself in meiosis; this draws what comes of it. Speak plainly and with respect: a person with Down syndrome, never a sufferer or a "Down's child", and nobody's fault.
 Scale: one pair of 23 is drawn, with one gene of about 20,000; a parent makes millions of eggs or sperm, half with each copy, drawn as one of each.
 Parts: "in.mother", "in.father", "in.nuclei", "in.chromosomes" ("in.maternal", "in.paternal"), "in.alleles" ("in.dominant", "in.recessive"), "in.shown"; from 1 "in.eggs", "in.sperm"; from 2 "in.square", "in.children", "in.genotypes"; at 3 "in.carriers", and on the X "in.sons", "in.daughters"; at 4 "in.family".
+
+CLONING
+Cloning draws how Dolly the sheep was cloned: one experiment, in sheep, at the Roslin Institute in 1996. It explains that one experiment, and says nothing about people. Three ewes each gave one thing, and stand above: a Finn Dorset ewe, white-faced, cells of her udder; a Scottish Blackface ewe the egg; another Blackface ewe the womb that carried her. "course" goes through it, at rest on whole numbers, each step in a lens drawn far larger than the sheep: 0 the three ewes; 1 an egg with its own nucleus, and udder cells kept short of food so that they stopped dividing; 2 the egg's own nucleus drawn out with a pipette; 3 one udder cell put beside the empty egg; 4 an electric pulse joins them and starts it dividing; 5 six days on, an early embryo; 6 into the third ewe's womb; 7 Dolly, born a lamb on July 5, 1996.
+  {"add": {"id": "dolly", "use": "Cloning", "props": {"asset": "cloning", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 1, "to": 2, "at": "out", "over": "line"}
+From 4 a dot stands for each of the 277 eggs joined to udder cells: 29 grew into early embryos; put into 13 ewes, they made one pregnancy, and one lamb. Give the count: it is the part people leave out. Her face was the evidence anyone could see: white, as the Finn Dorset's, where a lamb of the Blackface that carried her would have had a black face; point to "dolly.lamb" and "dolly.surrogate".
+Say what people get wrong. She wasn't grown from an udder cell alone: its nucleus went into an egg with none of its own, and that egg grew into her. She was born a lamb, as any lamb is, and not an adult. A clone is a twin born later, not the same animal: her nucleus came from the udder cell, and her mitochondria, which have DNA of their own, from the egg, so she was a near copy and not a perfect one; the egg's are the teal specks, and "dolly.dna" says where each came from. On her health: she had arthritis, and was put to sleep at six with tumors in her lungs from a virus of sheep; thirteen cloned sheep, four from the same cells as she, were healthy at seven to nine, with mild osteoarthritis at most, so don't say that cloning made her old early.
+Parts: "dolly.eggDonor", "dolly.cellDonor", "dolly.surrogate"; from 1 "dolly.egg", "dolly.eggNucleus", "dolly.udderCell"; from 2 "dolly.pipette"; from 4 "dolly.pulse", "dolly.count"; from 5 "dolly.embryo"; from 6 "dolly.womb"; at 7 "dolly.lamb", "dolly.dna".
 
 PACKING
 Chromatin shows how about 2 meters of DNA fit in a nucleus 6 micrometers across. One count, "pack", zooms out stop by stop, at rest on whole numbers, and each stop is to scale, its width given by the bar under it:

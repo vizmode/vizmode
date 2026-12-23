@@ -1674,8 +1674,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "How was Dolly the sheep cloned?",
     "Nucleus from a body cell put into an egg cell with no nucleus and developing in a surrogate.",
     "cloning",
-    "",
-    "",
+    "udderCell egg surrogate",
+    "course",
   ),
   q(
     "curious",

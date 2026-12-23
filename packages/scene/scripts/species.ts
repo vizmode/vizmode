@@ -888,6 +888,7 @@ const VIEWS: Readonly<
   Migration: ["top"],
   Heartworm: ["section"],
   AntTrail: ["top"],
+  Cloning: ["section"],
   Sleep: ["section"],
   Airway: ["section"],
   Virus: ["section"],

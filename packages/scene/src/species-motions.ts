@@ -716,6 +716,11 @@ export const MOTION_WORDS: Readonly<
     ["gone", "fade fades fading evaporate evaporates"],
     ["ways", "shorter shortest path paths choose chooses"],
   ],
+  Cloning: [
+    ["course", "enucleate enucleated enucleation"],
+    ["course", "fuse fuses fused fusion"],
+    ["course", "implant implanted transfer transferred"],
+  ],
   Heartworm: [
     ["course", "bite bites bitten biting"],
     ["course", "mature matures molt molts"],
@@ -874,6 +879,7 @@ export const SPECIES_MOTIONS: Readonly<
   chicken: ["Avian", 0, 1, 2, 5, 6, 7, 9, 11],
   chimpanzee: ["Primate", 0, 1, 2, 3],
   chromatin: ["Chromatin", 0, 1],
+  cloning: ["Cloning", 0, 1, 2],
   clownfish: ["Fish", 0, 1],
   common_brittle_star: ["Echinoderm", 0, 3],
   common_cuttlefish: ["Cephalopod", 0, 2, 3, 4, 5],

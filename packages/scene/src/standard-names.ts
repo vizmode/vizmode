@@ -166,6 +166,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "Migration",
   "Heartworm",
   "AntTrail",
+  "Cloning",
   "Virus",
   "Fungus",
   "Bubble",

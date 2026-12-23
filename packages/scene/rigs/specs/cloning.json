@@ -1,0 +1,82 @@
+{
+  "name": "cloning",
+  "title": "How Dolly the sheep was cloned by nuclear transfer: the three ewes, the steps, where her DNA came from, and one lamb of 277 tries",
+  "plan": "Cloning",
+  "build": {},
+  "notes": [
+    "One experiment, at the Roslin Institute, in sheep: Wilmut, Schnieke, McWhir, Kind and Campbell, Nature 385:810, 1997, read in full. Cells of the mammary gland, the udder, of a six-year-old Finn Dorset ewe in the last trimester of pregnancy were kept short of food, the serum in their medium cut from 10 to 0.5% for five days, so that they stopped dividing and rested, in G0",
+    "Eggs from Scottish Blackface ewes were enucleated, their own nucleus taken out, at metaphase II. One udder cell was joined to each empty egg by electric pulses, and the same pulses started the egg developing. Most of the embryos were grown for six days in the tied-off oviduct of a ewe; those that reached a morula or a blastocyst, an early embryo, were put into the womb of another Blackface ewe",
+    "Of 277 eggs joined to udder cells, 29 reached an early embryo; put into 13 ewes, they made one pregnancy and one lamb, 6LL3, born after 148 days at 6.6 kg (Tables 1 and 2): Dolly, born on July 5, 1996 (the Roslin Institute). Her DNA matched the cells' at four microsatellite loci. Her white face was the first sign she was a clone; had she been the Blackface's that carried her, her face would have been black (Roslin). All Blackfaces are horned, with black faces and legs (the Blackface Sheep Breeders' Association)",
+    "Her nucleus came from the udder cell and her mitochondria from the egg: the mitochondrial DNA of Dolly and of nine other sheep cloned so was the eggs' alone, none found from the donor cells (Evans and others, Nature Genetics 23:90, 1999, read as its abstract). So she was a near copy and not a perfect one",
+    "She was born a lamb, as any clone is born (FDA, Myths about cloning), and was a twin of the Finn Dorset ewe born years later: identical twins are clones that nature makes (FDA)",
+    "Dolly had arthritis, found in 2001, and was put to sleep on February 14, 2003, at six, with tumors in her lungs from a virus of sheep, Jaagsiekte sheep retrovirus (Roslin). Thirteen cloned sheep, four from the cell line that gave Dolly, were healthy at seven to nine years old: normal blood pressure and sugar, and no sign of joint disease but mild osteoarthritis, moderate in one (Sinclair and others, Nature Communications 7:12359, 2016, read as its abstract). The picture says nothing of her health",
+    "The three ewes are the library's sheep, a Scottish Blackface. All Blackfaces are horned (the Blackface Sheep Breeders' Association), both sexes (the Rare Breeds Survival Trust); the two Blackface ewes have the lighter, open curve the build draws, not the full curl of the library's ram, which is judged, as no source read gives a ewe's horns. The Finn Dorset is the same sheep with a white face, ears and legs, and without horns, also judged. The lamb is the Finn Dorset drawn young",
+    "The cells are a sketch, drawn far larger than the sheep, in lenses: the egg in its coat with its mitochondria, its own nucleus a cluster of chromosomes; the udder cell's own mitochondria are not drawn, as none of theirs were found in Dolly. The early embryo is drawn as sixteen cells, after four halvings. The count draws each of the 277 eggs joined as a dot; which 29 grew is drawn by chance, as the paper doesn't say. The colors are judged: the Finn Dorset's DNA gold, the egg's mitochondria teal, and the egg's own chromosomes violet, unlike either"
+  ],
+  "terms": {
+    "common": [
+      "cloning",
+      "Dolly the sheep",
+      "Dolly",
+      "cloned sheep",
+      "animal cloning",
+      "somatic cell nuclear transfer",
+      "nuclear transfer",
+      "reproductive cloning"
+    ],
+    "mesh": ["MESH:D019976"]
+  },
+  "sources": [
+    "wilmut_dolly_1997",
+    "roslin_life_of_dolly",
+    "evans_mitochondria_1999",
+    "fda_cloning_myths",
+    "sinclair_cloned_sheep_2016",
+    "blackface_breeders",
+    "rbst_blackface"
+  ],
+  "cites": [
+    {
+      "source": "wilmut_dolly_1997",
+      "url": "https://doi.org/10.1038/385810a0",
+      "facts": "mammary gland cells from a 6-year-old Finn Dorset ewe in the last trimester of pregnancy; serum reduced from 10 to 0.5% for 5 days, so the cells exit the growth cycle and arrest in G0; oocytes from Scottish Blackface ewes enucleated at metaphase II; fusion of the donor cell to the enucleated oocyte and activation of the oocyte induced by the same electrical pulses; most reconstructed embryos cultured in ligated oviducts of sheep, and those at morula or blastocyst after 6 days transferred to recipients; mammary epithelium: 277 fused couplets, 29 morulae or blastocysts, 1 pregnancy of 13 recipients, 1 live lamb (Table 1); lamb 6LL3, born after 148 days at 6.6 kg (Table 2); DNA microsatellite analysis at four loci confirmed each lamb came from the nuclear donor's cells; the recipient a Scottish Blackface ewe (Figure 2)"
+    },
+    {
+      "source": "roslin_life_of_dolly",
+      "url": "https://vet.ed.ac.uk/roslin/about/history/dolly/facts/life-of-dolly",
+      "facts": "cloned from a cell of the mammary gland of a six-year-old Finn Dorset sheep and an egg cell of a Scottish Blackface; born to her Scottish Blackface surrogate mother on July 5, 1996; her white face was one of the first signs she was a clone, as a lamb of her surrogate's would have had a black face; diagnosed with arthritis in 2001; tumors in her lungs from Jaagsiekte sheep retrovirus; put to sleep on February 14, 2003, at six"
+    },
+    {
+      "source": "evans_mitochondria_1999",
+      "url": "https://doi.org/10.1038/12696",
+      "facts": "the mitochondrial DNA of Dolly and of nine other nuclear-transfer sheep was derived exclusively from the recipient enucleated oocytes, with no detectable contribution from the donor cells: nuclear clones with oocyte-derived mitochondrial DNA"
+    },
+    {
+      "source": "fda_cloning_myths",
+      "url": "https://www.fda.gov/animal-veterinary/animal-cloning/myths-about-cloning",
+      "facts": "clones are born the same way as other newborn animals, as babies, not at their donors' age; identical twins can be thought of as naturally occurring clones; clones are not always identical in looks"
+    },
+    {
+      "source": "sinclair_cloned_sheep_2016",
+      "url": "https://doi.org/10.1038/ncomms12359",
+      "facts": "13 cloned sheep, four from the cell line that gave rise to Dolly, aged 7 to 9 years, were euglycaemic, insulin sensitive and normotensive, with no clinical signs of degenerative joint disease apart from mild osteoarthritis, moderate in one animal; somatic cell nuclear transfer had no obvious detrimental long-term health effects"
+    },
+    {
+      "source": "blackface_breeders",
+      "url": "https://www.scottish-blackface.co.uk/the-breed/about",
+      "facts": "all Blackfaces are horned, with black or black and white face and legs"
+    },
+    {
+      "source": "rbst_blackface",
+      "url": "https://www.rbst.org.uk/scottish-blackface",
+      "facts": "both sexes are horned, often with impressive curling horns"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-23",
+      "how": "drawn at every step and between, in both themes, enlarged and at 240 pixels, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}
