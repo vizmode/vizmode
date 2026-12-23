@@ -875,6 +875,7 @@ const VIEWS: Readonly<
   Oxygenation: ["section"],
   MassExtinctions: ["section"],
   EyeEvolution: ["section"],
+  NaturalSelection: ["section"],
   CoralReef: ["section"],
   Compost: ["section"],
   Succession: ["section"],

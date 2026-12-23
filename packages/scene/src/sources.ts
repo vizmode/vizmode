@@ -3320,6 +3320,22 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "wood thrushes from Pennsylvania tracked by geolocators to eastern Honduras and Nicaragua, and their stops on the way",
   },
+  openlearn_finches: {
+    id: "openlearn_finches",
+    title: "Natural selection in Darwin's finches",
+    by: "The Open University, OpenLearn, Migration, section 3.4, from P.T. Boag and P.R. Grant",
+    url: "https://www.open.edu/openlearn/science-maths-technology/migration/content-section-3.4",
+    license: "facts cited",
+    note: "the medium ground finches of Daphne Major in the drought of 1977: how many, the seeds left, and the mean beak depth before, of the survivors and of their young",
+  },
+  natgeo_grants: {
+    id: "natgeo_grants",
+    title: "A career among the finches",
+    by: "National Geographic, on Peter and Rosemary Grant",
+    url: "https://www.nationalgeographic.com/science/article/a-career-among-the-finches",
+    license: "facts cited",
+    note: "85% of Daphne Major's finches died in the drought of 1977, beaks 4% deeper after it, and 2.5% shallower after the rains of 1982",
+  },
   jeb_wiltschko_magnetic: {
     id: "jeb_wiltschko_magnetic",
     title: "Magnetic orientation in birds",

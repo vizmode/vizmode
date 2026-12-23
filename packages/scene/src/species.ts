@@ -111,6 +111,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Oxygenation: "history",
   MassExtinctions: "history",
   EyeEvolution: "history",
+  NaturalSelection: "history",
   CoralReef: "history",
   Compost: "cycle",
   Succession: "history",
@@ -161,7 +162,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "CoralReef", "Compost", "Succession", "Speciation", "CarbonCycle", "NitrogenCycle", "Migration" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "CarbonCycle", "NitrogenCycle", "Migration" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -954,6 +955,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Oxygenation: [],
   MassExtinctions: [],
   EyeEvolution: [],
+  NaturalSelection: [],
   CoralReef: [],
   Compost: [],
   Succession: [],
@@ -4242,6 +4244,25 @@ export const PLAN_PARTS: Readonly<
     ["timeline", "the eras and the extinctions' dates"],
     ["deepTime", "Earth's whole history, to scale"],
   ],
+  NaturalSelection: [
+    ["island", "Daphne Major, its year and its rain"],
+    ["seeds", "the seeds on the ground"],
+    ["smallSeed", "a small, soft seed"],
+    ["largeSeed", "a large, hard seed, a caltrop's fruit"],
+    [
+      "shallowBeak",
+      "a medium ground finch's head, its beak shallow, 8 mm deep",
+    ],
+    ["deepBeak", "a medium ground finch's head, its beak deep, 11 mm"],
+    ["parents", "the finches before the drought, a dot each 20, by beak depth"],
+    ["parentsAxis", "beak depth, in millimeters"],
+    ["meanBefore", "the mean beak depth before the drought"],
+    ["dead", "the finches that died in the drought"],
+    ["meanSurvivors", "the survivors' mean beak depth"],
+    ["young", "the survivors' young, by beak depth"],
+    ["meanYoung", "the young's mean beak depth"],
+    ["meanRains", "the mean after the rains of 1982-83"],
+  ],
   EyeEvolution: [
     ["scene", "the scene looked at"],
     ["view", "the picture made of it"],
@@ -5307,6 +5328,7 @@ export const PLAN_SHOWS: Readonly<
   Oxygenation: [1, 2, 3, 4, 5].map((course) => ({ course })),
   MassExtinctions: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   EyeEvolution: [1, 2, 3, 4].map((course) => ({ course })),
+  NaturalSelection: [1, 2, 3].map((course) => ({ course })),
   CoralReef: [1, 2, 3, 4, 5].map((course) => ({ course })),
   Compost: [1, 2, 3, 4, 5].map((course) => ({ course })),
   Succession: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),

@@ -350,6 +350,7 @@ export const ASSET_PROPS: Readonly<Record<string, string>> = {
   Oxygenation: "asset",
   MassExtinctions: "asset",
   EyeEvolution: "asset",
+  NaturalSelection: "asset",
   CoralReef: "asset",
   Compost: "asset",
   Succession: "asset",

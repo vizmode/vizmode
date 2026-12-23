@@ -1260,6 +1260,13 @@ export const SPECIES_WITHIN: Readonly<
     knob: ["head"],
     web: ["leg", "legFar"],
   },
+  natural_selection: {
+    deepBeak: ["island"],
+    largeSeed: ["island"],
+    seeds: ["island"],
+    shallowBeak: ["island"],
+    smallSeed: ["island"],
+  },
   neuron: {
     axonHillock: ["cellBody"],
     cytoplasm: ["axon", "cellBody", "dendrites", "terminals"],

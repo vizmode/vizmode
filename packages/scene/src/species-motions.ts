@@ -650,6 +650,13 @@ export const MOTION_WORDS: Readonly<
     ["course", "Great Dying Siberian Traps"],
     ["course", "recover recovers recovered recovery"],
   ],
+  NaturalSelection: [
+    [
+      "course",
+      "select selects selected selection survive survives survived die died",
+    ],
+    ["course", "inherit inherits inherited offspring"],
+  ],
   EyeEvolution: [
     ["course", "fold folds folding"],
     ["course", "narrow narrows narrowing"],
@@ -985,6 +992,7 @@ export const SPECIES_MOTIONS: Readonly<
   muscle_fiber: ["MuscleFiber", 0],
   muscle_repair: ["MuscleRepair", 0],
   mute_swan: ["Avian", 0, 1, 2, 5, 6],
+  natural_selection: ["NaturalSelection", 0, 1],
   neuron: ["Cell", 8],
   neutrophil: ["Cell", 5, 10],
   nile_crocodile: ["Reptile", 0],

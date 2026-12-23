@@ -988,6 +988,14 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     { set: { course: 3 }, words: "Great Dying Siberian Traps" },
     { set: { course: 6 }, words: "recover recovers recovered recovery" },
   ],
+  NaturalSelection: [
+    {
+      set: { course: 1 },
+      words:
+        "select selects selected selection survive survives survived die died",
+    },
+    { set: { course: 2 }, words: "inherit inherits inherited offspring" },
+  ],
   EyeEvolution: [
     { set: { course: 1 }, words: "fold folds folding" },
     { set: { course: 2, pupil: 1 }, words: "narrow narrows narrowing" },

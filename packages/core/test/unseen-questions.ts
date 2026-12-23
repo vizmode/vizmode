@@ -398,8 +398,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "How did natural selection change Darwin's finches?",
     "Finch populations with different beak sizes on different foods, and the beaks shifting over generations.",
     "natural_selection",
-    "",
-    "",
+    "parents dead young meanSurvivors seeds",
+    "course",
   ),
   q(
     "school",

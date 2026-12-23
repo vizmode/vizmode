@@ -153,6 +153,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "Oxygenation",
   "MassExtinctions",
   "EyeEvolution",
+  "NaturalSelection",
   "CoralReef",
   "Compost",
   "Succession",

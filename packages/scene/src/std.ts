@@ -185,6 +185,7 @@ import { Oxygenation } from "./oxygenation.ts";
 import { MassExtinctions } from "./mass-extinctions.ts";
 import { CarbonCycle } from "./carbon-cycle.ts";
 import { EyeEvolution } from "./eye-evolution.ts";
+import { NaturalSelection } from "./selection.ts";
 import { CoralReef } from "./coral-reef.ts";
 import { Migration } from "./migration.ts";
 import { Compost } from "./compost.ts";
@@ -5156,6 +5157,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Oxygenation", Oxygenation],
   ["MassExtinctions", MassExtinctions],
   ["EyeEvolution", EyeEvolution],
+  ["NaturalSelection", NaturalSelection],
   ["CoralReef", CoralReef],
   ["Compost", Compost],
   ["Succession", Succession],

@@ -557,8 +557,8 @@ export const QUESTIONS: readonly Question[] = [
     "biology",
     "birds",
     "darwin's finches beaks",
-    "medium_ground_finch",
-    "beak",
+    "medium_ground_finch natural_selection",
+    "beak|deepBeak",
   ),
   q("school", "birds", "how birds lay eggs", "chicken", "egg", "lay"),
   q(
