@@ -1389,3 +1389,19 @@ In `export.e2e.ts`:
 **The same checks.** A script ran the old test's loops with `ends` replaced by a recorder: they make the same 54 cases, in the same order, as `labelCases()`, and the five shares, 11, 11, 11, 11 and 10, make them up exactly. A new test in `cell.test.ts` holds that: the shares together are every case, none twice, there are five files, and each runs its own share. The old file and the six new ones were each run alone, all passing: 294 s of CPU before and 291 after.
 
 **Their seconds** in `test-shard.ts` are the 236 s shared by the CPU time each took: 49, 45, 42 and 40 s for four shares, 28 for the fifth, and 30 for what is left in `cell.test.ts`. They are estimates until a run's logs measure them. The slowest unit test is then `story-edits.test.ts`, at 134 s.
+
+## 2026-12-23: no Play for sound after a press on the poster in WebKit, answered
+
+The failure of 2026-12-16 above came back twice (runs 50729561480 and 51245674752), and this time said what the player did. It said the same both times: Replay, 0:04 of 0:04, one source of sound started, the audio context suspended, and no Play for sound.
+
+**The story sounded.** That state, read against audio.ts, leaves one way there:
+
+- A story's clock is the audio context's. It counts on the page's clock only when no sound is wanted: muted, given up after a press in the frame, or with no line to sound. A story waiting for sound stands still.
+- Nothing was muted, a line's source had started, and the test makes no press in the frame. Its one press is on the poster, while the frame's page is still held back.
+- So the clock that reached 0:04 was a running context's. The player suspends a context that has had nothing to sound for 5 s, which is the suspended state read 30 s later.
+
+WebKit let the story sound from the press on the page, and the player was right to ask for nothing. The test's expectation of WebKit was wrong, as that entry allowed.
+
+**Not reproduced, and not known: when WebKit does this.** Probe branch `sound-probe`, the mcp job on GitHub's runner, WebKit, Enter on the poster. Run 51258793583 held the player's page back until the press, 40 rounds: all 40 asked for the press, their contexts never left suspended, and the player was in 1.4 to 2.7 s after it. Run 51260713316 let the page go up to 0.9 s before the press, to have the player in sooner: 8 rounds asked, and in the next the player was in before the press, so the probe ended. None of these had the held press starting the story within a second of being made. WebKit may count a page's gesture for a short time, and a quick load may fall inside it, but no round shows it.
+
+**What the test checks now** is what a person is owed: the story sounds, or it asks for the press that lets it. Playing on unheard fails, and so does standing still. It keeps every state each context has been in, so a context that ran and was suspended when idle is told from one never let run, and it prints which of the two happened. A failure gives those states.

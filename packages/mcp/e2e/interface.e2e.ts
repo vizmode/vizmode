@@ -559,12 +559,13 @@ void suite(
     // and plays the story with its narration once the player is ready:
     // in Chromium holding to the autoplay policy browsers apply to
     // people, on the poster and on the frame; and in WebKit on the
-    // frame. WebKit lets a frame sound only on a gesture of its own, so
-    // a press on the poster, before the player's page is in, plays the
-    // story there and asks for one more press to let its sound start.
+    // frame. WebKit, as a rule, lets a frame sound only on a gesture of
+    // its own, so a press on the poster, before the player's page is in,
+    // plays the story there and asks for one more press to let its sound
+    // start. Where it does let the story sound, nothing is asked.
     // WebKit presses keys: its clicks land in the wrong place while this
     // Mac's display sleeps (STATUS.md).
-    void test("a press on Play before the player has loaded is held, said, and played with its narration, in Chromium and WebKit", async () => {
+    void test("a press on Play before the player has loaded is held, said, and played with its narration, in Chromium and WebKit", async (t) => {
       const story = `${SITE}/story/${publishedPage}`;
       const strict = await launchChromium({
         args: ["--autoplay-policy=document-user-activation-required"],
@@ -578,10 +579,11 @@ void suite(
       const webkit = await launchWebkit();
       try {
         await pressBeforeLoad(webkit, story, "frame", { keys: true });
-        await pressBeforeLoad(webkit, story, "poster", {
+        const how = await pressBeforeLoad(webkit, story, "poster", {
           keys: true,
           sounds: false,
         });
+        t.diagnostic(`WebKit, a press on the poster: ${how}`);
       } finally {
         await webkit.close();
       }
@@ -1128,9 +1130,11 @@ async function homeViews(
  *   itself is still loading (held back until the press), on the frame,
  *   which holds the press itself, as the person's own gesture there.
  *
- * Where the browser lets a frame sound only on its own gesture (`sounds`
- * false), a press on the poster still plays the story, which then waits
- * on its Play for sound, as any story does whose sound has yet to start.
+ * Where the browser may let a frame sound only on its own gesture
+ * (`sounds` false), a press on the poster still plays the story, which
+ * then sounds, or waits on its Play for sound, as any story does whose
+ * sound has yet to start; playing on unheard is the failure. Returns
+ * which it did.
  * With `keys`, each press is Enter or Space on what has the focus, as a
  * person at a keyboard presses, which is a gesture all the same.
  */
@@ -1139,20 +1143,24 @@ async function pressBeforeLoad(
   url: string,
   when: "poster" | "frame",
   o: { readonly sounds?: boolean; readonly keys?: boolean } = {},
-): Promise<void> {
+): Promise<"sounded" | "asked"> {
   const { sounds = true, keys = false } = o;
   const context = await b.newContext({
     viewport: { width: 1280, height: 900 },
   });
-  // Counts the narration started, and keeps the audio contexts, to see
-  // whether sound is running.
+  // Counts the narration started, and keeps the audio contexts and the
+  // states each went through, to see whether sound runs, or has run: a
+  // context the player suspends when idle looks like one never let run.
   await context.addInitScript(() => {
-    const heard = { started: 0, contexts: [] as AudioContext[] };
-    (window as unknown as { heard: typeof heard }).heard = heard;
+    const heard: Heard = { started: 0, contexts: [], states: [] };
+    (window as unknown as { heard: Heard }).heard = heard;
     window.AudioContext = class extends window.AudioContext {
       constructor(options?: AudioContextOptions) {
         super(options);
+        const states: string[] = [this.state];
         heard.contexts.push(this);
+        heard.states.push(states);
+        this.addEventListener("statechange", () => states.push(this.state));
       }
     };
     // oxlint-disable-next-line typescript/unbound-method
@@ -1215,30 +1223,43 @@ async function pressBeforeLoad(
       await tab.locator(".player iframe").elementHandle()
     )?.contentFrame();
     assert.ok(frame !== null && frame !== undefined);
+    let how: "sounded" | "asked" = "sounded";
     if (!sounds) {
-      // The story is under way, waiting on its Play for sound. Without
-      // it, the failure says what the player did instead, twice a
-      // second apart: playing with sound, playing silent, or held.
+      // The story is under way: its sound has run, or it waits on its
+      // Play for sound. With neither, the failure says what the player
+      // did instead, twice a second apart: playing silent, or held.
       const start = frame.locator(".start");
-      await start.waitFor({ timeout: 30_000 }).catch(async (error: unknown) => {
+      how = await Promise.any([
+        frame
+          .waitForFunction(
+            () =>
+              (window as unknown as { heard: Heard }).heard.states.some((l) =>
+                l.includes("running"),
+              ),
+            undefined,
+            { timeout: 30_000 },
+          )
+          .then(() => "sounded" as const),
+        start.waitFor({ timeout: 30_000 }).then(() => "asked" as const),
+      ]).catch(async (error: unknown) => {
         const first = await playerNow(frame);
         await new Promise((done) => setTimeout(done, 1000));
         const second = await playerNow(frame);
         throw new Error(
-          `no Play for sound. The player: ${first}; a second later: ${second}`,
+          `no sound, and no Play for it. The player: ${first}; a second later: ${second}`,
           { cause: error },
         );
       });
-      await (keys ? start.press("Enter") : start.click());
+      if (how === "asked") {
+        await (keys ? start.press("Enter") : start.click());
+      }
     }
     await frame
       .locator('.transport button[aria-label^="Pause"]')
       .waitFor({ timeout: 30_000 });
     await frame.waitForFunction(
       () => {
-        const { heard } = window as unknown as {
-          heard: { started: number; contexts: AudioContext[] };
-        };
+        const { heard } = window as unknown as { heard: Heard };
         return (
           heard.started > 0 && heard.contexts.some((c) => c.state === "running")
         );
@@ -1252,25 +1273,33 @@ async function pressBeforeLoad(
       0,
       "no Play asks for sound",
     );
+    return how;
   } finally {
     release();
     await context.close();
   }
 }
 
+/** What pressBeforeLoad's init script keeps of a frame's sound. */
+interface Heard {
+  /** How many sources of sound have started. */
+  started: number;
+  readonly contexts: AudioContext[];
+  /** The states each context has been in, first to last. */
+  readonly states: string[][];
+}
+
 /**
  * What a story page's player shows and sounds now, for a failure to
  * say: its play button, the Play over the scene, its status, its place
  * on the timeline, and its audio (the narration sources started, and
- * each audio context's state, as pressBeforeLoad's init script keeps
- * them).
+ * the states each audio context has been in, as pressBeforeLoad's init
+ * script keeps them).
  */
 async function playerNow(frame: Frame): Promise<string> {
   return frame
     .evaluate(() => {
-      const { heard } = window as unknown as {
-        heard?: { started: number; contexts: AudioContext[] };
-      };
+      const { heard } = window as unknown as { heard?: Heard };
       const scrubber = document.querySelector(".scrubber [role=slider]");
       return JSON.stringify({
         button: document
@@ -1281,7 +1310,7 @@ async function playerNow(frame: Frame): Promise<string> {
         status: document.querySelector(".overlay .status")?.textContent,
         at: scrubber?.getAttribute("aria-valuetext"),
         started: heard?.started,
-        audio: heard?.contexts.map((c) => c.state),
+        audio: heard?.states,
       });
     })
     .catch((error: unknown) => `unread (${String(error)})`);
