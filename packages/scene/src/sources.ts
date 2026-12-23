@@ -4458,6 +4458,57 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts only, nothing of it is copied",
     note: "when baby teeth fall out, and which goes first",
   },
+  bettendorff_2026_atp: {
+    id: "bettendorff_2026_atp",
+    title:
+      "Energy-Rich Molecules and Group Transfer Potentials in Energetic Coupling Reactions",
+    by: "L. Bettendorff and P. Wins, Molecules 31 (2026)",
+    url: "https://doi.org/10.3390/molecules31020242",
+    license: "CC BY 4.0",
+    note: "where the energy of ATP comes from, and its standard value",
+  },
+  wackerhage_1998_atp: {
+    id: "wackerhage_1998_atp",
+    title:
+      "Recovery of free ADP, Pi, and free energy of ATP hydrolysis in human skeletal muscle",
+    by: "H. Wackerhage and others, Journal of Applied Physiology 85 (1998)",
+    url: "https://doi.org/10.1152/jappl.1998.85.6.2140",
+    license: "facts only, nothing of it is copied",
+    note: "what splitting ATP gives in resting muscle",
+  },
+  schnitzer_1997_kinesin: {
+    id: "schnitzer_1997_kinesin",
+    title: "Kinesin hydrolyses one ATP per 8-nm step",
+    by: "M. J. Schnitzer and S. M. Block, Nature 388 (1997)",
+    url: "https://doi.org/10.1038/41111",
+    license: "facts only, nothing of it is copied",
+    note: "one ATP for each step of a kinesin",
+  },
+  yildiz_2004_kinesin: {
+    id: "yildiz_2004_kinesin",
+    title: "Kinesin walks hand-over-hand",
+    by: "A. Yildiz and others, Science 303 (2004)",
+    url: "https://doi.org/10.1126/science.1093753",
+    license: "facts only, nothing of it is copied",
+    note: "how a kinesin's two heads pass each other",
+  },
+  fujisawa_2023_atp: {
+    id: "fujisawa_2023_atp",
+    title:
+      "Regulation of Adenine Nucleotide Metabolism by Adenylate Kinase Isozymes: Physiological Roles and Diseases",
+    by: "K. Fujisawa, International Journal of Molecular Sciences 24 (2023)",
+    url: "https://doi.org/10.3390/ijms24065561",
+    license: "CC BY 4.0",
+    note: "how much ATP a body holds, and makes in a day",
+  },
+  herrmann_2024_mitochondria: {
+    id: "herrmann_2024_mitochondria",
+    title: "Mitochondria: the beating heart of the eukaryotic cell",
+    by: "J. M. Herrmann, FEBS Open Bio 14 (2024)",
+    url: "https://doi.org/10.1002/2211-5463.13884",
+    license: "CC BY 4.0",
+    note: "how much ATP mitochondria make in a day",
+  },
   noaa_pressure: {
     id: "noaa_pressure",
     title: "How does pressure change with ocean depth?",

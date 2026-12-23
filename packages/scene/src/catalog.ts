@@ -358,6 +358,7 @@ export const ASSET_PROPS: Readonly<Record<string, string>> = {
   Homology: "asset",
   Decompression: "asset",
   BabyTeeth: "asset",
+  Atp: "asset",
   CarbonCycle: "asset",
   NitrogenCycle: "asset",
   Migration: "asset",

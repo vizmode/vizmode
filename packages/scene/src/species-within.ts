@@ -178,6 +178,9 @@ export const SPECIES_WITHIN: Readonly<
     movableFinger: ["majorClaw"],
     pattern: ["carapace"],
   },
+  atp: {
+    energy: ["smallAtp"],
+  },
   axolotl: {
     belly: ["body", "head", "tail"],
     pattern: ["body", "tail"],

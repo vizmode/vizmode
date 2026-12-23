@@ -659,10 +659,10 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "photosynthesis",
-    when: "how a leaf makes sugar from water, carbon dioxide and light, in a cut leaf and in one chloroplast, atom by atom; and cell respiration, how a mitochondrion burns sugar with oxygen to make ATP, with the electron transport chain and ATP synthase",
-    holds: "a leaf making sugar, a cell burning it",
-    sections: ["PHOTOSYNTHESIS", "RESPIRATION"],
-    components: ["Photosynthesis", "Respiration"],
+    when: "how a leaf makes sugar from water, carbon dioxide and light, in a cut leaf and in one chloroplast, atom by atom; and cell respiration, how a mitochondrion burns sugar with oxygen to make ATP, with the electron transport chain and ATP synthase; what ATP is, how splitting it gives a cell energy and moves a motor protein, and how much of it a person makes in a day",
+    holds: "a leaf making sugar, a cell burning it, ATP",
+    sections: ["PHOTOSYNTHESIS", "RESPIRATION", "ATP"],
+    components: ["Photosynthesis", "Respiration", "Atp"],
   },
   {
     name: "fungi",
@@ -1774,6 +1774,7 @@ PITFALLS
       "LooseCrystals",
       "Tooth",
       "BabyTeeth",
+      "Atp",
       "Skin",
       "Airway",
       "Pregnancy",
@@ -2754,6 +2755,18 @@ It is photosynthesis run back, in the same atoms and colors, so the two make one
 The count is for half a glucose, a sugar of three carbons, with 3 oxygens and 3 waters in, and 3 carbon dioxides, 6 waters and 16 ATP out: 2 made without the membrane, and 14 by it. A glucose is twice that, 32, and cells get about 30. In the membrane, two NADH give four electrons, one oxygen takes them, and 20 protons are pumped: 8 by complex I, 8 by III, 4 by IV, and none by II. Eight come back for one turn of the wheel, as a mammal's has eight seats, and make 3 ATP. Bringing in what each ATP is made from takes about one proton more, which is not drawn, so it comes to about four an ATP.
 Simplified: everything is far larger than life and there is far less of it, atoms follow the net count and not each step's chemistry, and the cycle is an arrow, not its eight steps.
 Parts: "mito.sugar", "mito.pyruvate", "mito.oxygen", "mito.water", "mito.carbonDioxide", "mito.hydrogen", "mito.newWater", "mito.nadh", "mito.fadh2", "mito.atp", "mito.adp", "mito.protons", "mito.citricAcidCycle", "mito.matrix", "mito.innerMembrane", "mito.outerMembrane", "mito.cytoplasm"; in the membrane also "complexI" to "complexIV", "ubiquinone", "cytochromeC", "atpSynthase", "electrons" (between 2 and 3), "intermembraneSpace"; @mito.cristae, @mito.wheel.
+
+ATP
+Atp draws what ATP is and how it gives a cell energy. "course" moves three pictures at once, at rest on whole numbers: 0 the molecule whole, adenine, ribose and three phosphates with their charges, and a water near; 1 the water at the last phosphate; 2 ADP and phosphate apart, lower on the line of free energy, and below them a kinesin one step on; 3 joined again with energy from food, back at the top, mostly in mitochondria (some is charged outside them, as sugar is first split).
+  {"add": {"id": "atp", "use": "Atp", "props": {"asset": "atp", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 1, "to": 2, "at": "splits", "over": "line"}
+Say where the energy comes from with care, as it is the part most often taught wrong. It isn't stored in a bond and let out by breaking it: breaking a bond costs energy, always, which is the little hump. What gives it is that ADP and phosphate are lower in energy than ATP and water were, partly since the phosphates' charges, which push one another apart, are apart. Avoid "high-energy bond" and "the energy in the bond". To a child: ATP is like a charged battery, and using it leaves it flat until food charges it again.
+The numbers are free energy: 30.5 kilojoules a mole under standard conditions, which no cell has, and 64 in resting human muscle, where there is little ADP and phosphate about. Give the conditions with either.
+It is no use to a cell unless a protein ties the fall to some work. Here one ATP takes a kinesin one step of 8 nanometers along a microtubule, its back head swinging past the front one. The pump that spends ATP to move sodium is Membrane's "pump" (figures/cells), and how a mitochondrion charges it is Respiration, whose yellow disk this one's is: go there from 3.
+"view": "day" is a seesaw: a person of 70 kilograms and the ATP they make in a day, in disks of the 250 grams a body holds at once. "day", 0 to 1, heaps them to 280, which is how often each is charged again.
+  {"add": {"id": "day", "use": "Atp", "props": {"asset": "atp", "view": "day", "day": {"$": "d"}}}}
+Simplified: drawn flat, with the charges most ATP has near pH 7, no magnesium, and none of the protein that holds it; the water comes in between where in life it comes from the other side; the hump's height, the kinesin's stalk and its vesicle aren't to scale. The water's oxygen is blue, and every atom at 0 is there at 2.
+Parts: "atp.adenine", "atp.ribose", "atp.phosphates", "atp.lastPhosphate", "atp.water", "atp.charges", "atp.energy", "atp.smallAtp", "atp.recharging", "atp.kinesin", "atp.microtubule", "atp.vesicle"; in the day "maker", "madeInADay", "atOnce", "seesaw".
 
 FUNGI
 Fungus draws a fungus as its threads (hyphae), their mass (the mycelium) in what it feeds on, cut open, and the fruiting body they put up to make spores. What most people call the fungus is that body alone, so show the mycelium first: it is the living thing, and a mushroom is to it as an apple is to a tree. "form" is mushroom, bracket, puffball, mold or lichen. "grow" takes each through the same stages, 0 a spore and 1 its threads in a lens, 2 the mycelium spread, 3 a young fruiting body, 4 ripe:

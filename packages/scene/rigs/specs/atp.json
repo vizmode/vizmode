@@ -1,0 +1,90 @@
+{
+  "name": "atp",
+  "title": "What ATP is and how it gives cells energy: the molecule split by water, a kinesin it moves, and how it is charged again",
+  "plan": "Atp",
+  "build": {},
+  "notes": [
+    "No energy is let out by breaking a bond: that costs some, which is the hump on the line. What pays is that ADP and phosphate, with water, are lower in free energy than ATP and water were. Three things are generally given for it: the phosphates' charges push one another apart less, water gathers better round the two pieces, and each spreads its charge over its oxygens. The first is drawn",
+    "The two falls are to scale: 30.5 kilojoules a mole under standard conditions, which no cell has (as much of each as a mole to the liter, at pH 7), and 64 measured in resting human muscle, where there is far less ADP and phosphate for the ATP. Other cells measured lie between about 47 and 70. The hump's height is judged",
+    "Drawn flat, in the usual way, with every atom but the hydrogens on carbon, and with the charges most ATP has near pH 7: four on ATP, three on ADP, two on phosphate, and a hydrogen ion let go. In a cell a magnesium ion sits on the phosphates, which isn't drawn. About half the phosphate holds one more hydrogen",
+    "The water's oxygen is blue, so it can be followed onto the phosphate. It is drawn coming in between; in the reaction it comes to the phosphorus from the other side. Charging again is drawn as the same steps run back, which the enzyme does in its own way",
+    "A protein does it, not ATP by itself in water, where the energy would only warm it. The kinesin stands for all of them: it takes one 8 nanometer step for each ATP, one head passing the other. Just when in a step the ATP splits is judged here, and its stalk and vesicle aren't to scale",
+    "ATP isn't a store. A body's weight of it a day, from the 250 grams there at once, is each one split and charged again about 280 times, or every five minutes on average",
+    "The day's heap is for a person of 70 kilograms, whom it takes 280 disks of 250 grams to balance. The figures are rounded, and another review says about 60 kilograms a day"
+  ],
+  "terms": {
+    "common": [
+      "ATP",
+      "adenosine triphosphate",
+      "ADP",
+      "adenosine diphosphate",
+      "ATP hydrolysis",
+      "ATP cycle",
+      "ATP ADP cycle",
+      "energy currency",
+      "energy currency of the cell",
+      "kinesin"
+    ],
+    "go": ["GO:0046034"],
+    "mesh": ["MESH:D000255"]
+  },
+  "sources": [
+    "wikipedia",
+    "bettendorff_2026_atp",
+    "wackerhage_1998_atp",
+    "cell_biology_by_the_numbers",
+    "schnitzer_1997_kinesin",
+    "yildiz_2004_kinesin",
+    "fujisawa_2023_atp",
+    "herrmann_2024_mitochondria"
+  ],
+  "cites": [
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Adenosine_triphosphate",
+      "facts": "adenine joined by its nitrogen 9 to carbon 1 of ribose, whose carbon 5 carries three phosphates; in neutral solution mostly ATP with four negative charges, and in cells mostly with magnesium; ATP(4-) + H2O gives ADP(3-) + HPO4(2-) + H+"
+    },
+    {
+      "source": "bettendorff_2026_atp",
+      "url": "https://doi.org/10.3390/molecules31020242",
+      "facts": "energy is needed to break a bond, not let out; the bonds between phosphates are weak and not rich in energy; hydrolysis to ADP and phosphate, -30.5 kJ/mol under standard conditions at pH 7; three reasons generally given: the four close negative charges repelling, better solvation of the products, and their resonance; at physiological pH there is about as much H2PO4(-) as HPO4(2-); simple hydrolysis of ATP hardly ever happens in cells"
+    },
+    {
+      "source": "wackerhage_1998_atp",
+      "url": "https://doi.org/10.1152/jappl.1998.85.6.2140",
+      "facts": "measured in the resting muscle of 11 people by phosphorus NMR: -64 kJ/mol, give or take 1 (its table 1, read as BioNumbers gives it, entry 101943)"
+    },
+    {
+      "source": "cell_biology_by_the_numbers",
+      "url": "https://book.bionumbers.org/how-much-energy-is-released-in-atp-hydrolysis/",
+      "facts": "-28 to -34 kJ/mol under standard conditions, by how much magnesium there is; in cells about twice that: -47 in growing E. coli, and about -70 in athletes' muscle recovering"
+    },
+    {
+      "source": "schnitzer_1997_kinesin",
+      "url": "https://doi.org/10.1038/41111",
+      "facts": "kinesin takes steps of 8 nanometers along a microtubule and splits one ATP for each, under little load (its abstract)"
+    },
+    {
+      "source": "yildiz_2004_kinesin",
+      "url": "https://doi.org/10.1126/science.1093753",
+      "facts": "it walks hand over hand: each head moves about 17 nanometers, past the other, while the middle moves 8.3; both heads are held while it waits for ATP (its abstract)"
+    },
+    {
+      "source": "fujisawa_2023_atp",
+      "url": "https://doi.org/10.3390/ijms24065561",
+      "facts": "a human body holds about 250 grams of ATP, and makes an amount equal to its weight in a day"
+    },
+    {
+      "source": "herrmann_2024_mitochondria",
+      "url": "https://doi.org/10.1002/2211-5463.13884",
+      "facts": "a person's mitochondria make about 60 kilograms of ATP a day"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-23",
+      "how": "drawn at every count, whole and close, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

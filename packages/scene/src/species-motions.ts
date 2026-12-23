@@ -676,6 +676,10 @@ export const MOTION_WORDS: Readonly<
     ["course", "inherit inherits inheriting"],
     ['compare "wings"', "contrast contrasts contrasting"],
   ],
+  Atp: [
+    ["course", "split splits release releases hydrolyze"],
+    ["course", "recharge recharges recharged charge charges charged"],
+  ],
   BabyTeeth: [
     ["course", "dissolve dissolves dissolving"],
     ["course", "wobble wobbles wobbling wiggle wiggles"],
@@ -833,6 +837,7 @@ export const SPECIES_MOTIONS: Readonly<
   atlantic_bluefin_tuna: ["Fish", 0, 1],
   atlantic_salmon: ["Fish", 0, 1, 5, 6],
   atlantic_sand_fiddler_crab: ["Crustacean", 0, 1, 4, 6],
+  atp: ["Atp", 0, 1],
   australian_box_jellyfish: ["Cnidarian", 0, 3],
   axolotl: ["Salamander", 0, 1, 2, 3],
   baby_in_womb: ["Pregnancy", 0, 1],

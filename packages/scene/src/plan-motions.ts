@@ -1018,6 +1018,16 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     { set: { course: 7 }, words: "inherit inherits inheriting" },
     { set: { compare: "wings" }, words: "contrast contrasts contrasting" },
   ],
+  Atp: [
+    {
+      set: { course: 2 },
+      words: "split splits release releases hydrolyze",
+    },
+    {
+      set: { course: 3 },
+      words: "recharge recharges recharged charge charges charged",
+    },
+  ],
   BabyTeeth: [
     { set: { course: 1 }, words: "dissolve dissolves dissolving" },
     { set: { course: 2 }, words: "wobble wobbles wobbling wiggle wiggles" },

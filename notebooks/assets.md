@@ -6653,15 +6653,15 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | | found first | found, not first | drawn, not found | drawn without what is asked | not drawn |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | child (30) | 20 / 48 | 2 / 5 | 2 / 5 | 5 / 10 | 1 / 2 |
-| school (30) | 24 / 65 | 2 / 4 | 1 / 3 | 0 / 0 | 3 / 7 |
+| school (30) | 25 / 67 | 2 / 4 | 1 / 3 | 0 / 0 | 2 / 5 |
 | student (30) | 8 / 19 | 0 / 0 | 0 / 0 | 3 / 8 | 19 / 40 |
 | patient (30) | 12 / 34 | 0 / 0 | 0 / 0 | 1 / 3 | 17 / 47 |
 | outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
 | curious (30) | 16 / 43 | 0 / 0 | 1 / 2 | 2 / 5 | 11 / 24 |
-| all 180 | 100 / 260 | 4 / 9 | 6 / 15 | 19 / 42 | 51 / 120 |
+| all 180 | 101 / 262 | 4 / 9 | 6 / 15 | 19 / 42 | 50 / 118 |
 | held out, 60 | 17 / 41 | 3 / 8 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and about half in the open set (56%, 58%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and about half in the open set (56%, 59%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6696,6 +6696,7 @@ So a question nobody wrote for it is answered first a little over a quarter of t
 - _How ants tell each other where the food is._ `ant_trail` answers it, found first. It was drawn for it, so it flatters the count too ("How ants tell each other where the food is", below).
 - _How Dolly the sheep was cloned._ `cloning` answers it, found first. It was drawn for it, so it flatters the count too ("How Dolly the sheep was cloned", below).
 - _How a reflex arc works._ `reflex_arc` answers it, found first. It was drawn for it, so it flatters the count too ("How a reflex arc works", below).
+- _What ATP is._ `atp` answers it, found first. It was drawn for it, so it flatters the count too ("What ATP is", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6738,7 +6739,7 @@ How often, 3, one question each:
 How often, 2, one question each:
 
 - _A drawing there is, lacking something:_ barn_owl + its fringed feathers; brown_bear + hibernation; cat + `purr`; chest_inside + the vocal folds and a hiccup; emperor_penguin + blubber and a huddle; great_white_shark + its teeth replaced; horse + its gut, the cecum and colon; nephron + the salt gradient in the medulla; pea_aphid + `stage`; penny_bun + a second tree's root, the shared network; placenta_inside + the villi; skin_layers + goosebumps; tomato + minerals taken up.
-- _A drawing of its own:_ apoptosis's two pathways; ATP; a biopsy; the cell cycle and its checkpoints; complement; digestive enzymes; the Frank-Starling curve; gastrulation; glaucoma; a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; the neuromuscular junction; a prion; rheumatoid arthritis; RNA splicing; smell; a sneeze; spirometry; the stomach's acid; the stress hormones (the HPA axis); taste; ventilation and perfusion; a Western blot.
+- _A drawing of its own:_ apoptosis's two pathways; a biopsy; the cell cycle and its checkpoints; complement; digestive enzymes; the Frank-Starling curve; gastrulation; glaucoma; a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; the neuromuscular junction; a prion; rheumatoid arthritis; RNA splicing; smell; a sneeze; spirometry; the stomach's acid; the stress hormones (the HPA axis); taste; ventilation and perfusion; a Western blot.
 
 How often, 1: common_green_darner + `stage`; endocytosis; a gene drive; gluconeogenesis; why the heart is on the left.
 
@@ -8002,3 +8003,42 @@ _Judged:_ the gray matter's outline, from the sources' words and no measure; the
 **The guide.** By subject it is the nervous system's cells, and `figures/cells`, which has the neuron and the synapse, takes it: its line in the contents gains "reflexes", and it gains a section, REFLEX ARC, with an example, what each step is, what the ring and the band to the brain mean, what people miss, that the brain has a say, the difference from the knee jerk and that the library doesn't draw that one, that no times or speeds are drawn, and that `elbow_muscles` (figures/anatomy) has the real muscles and bones. The page is 20,293 characters of 25,000, and the contents 2,945 of 3,000.
 
 **Measured.** Cold, on all six sets, on Dolly (4bff9af5). The blind question goes from not drawn to found first, so 100 of 180 are (260 by weight), from 99 (258), and 51 ask for something not drawn (120), from 52 (122); school 23/2/1/0/4 to 24/2/1/0/3. The open set's share found first goes from 55% to 56%, and stays 58% by weight. No other open question changes its class, the species' open questions stay at 752 found first, and every held-out count is unchanged. Read beside them: "reflex" and "spinal cord cross section" find it first, "spinal cord" the cord's two figures and then it, "neuron" the neuron, "motor neuron" the neuron and it third, "knee reflex" the knee first and it second, which the guide answers by saying it is not the knee jerk, "how do muscles work" the muscles, "hot" it before the compost heap and a fever, and "what is pain" it before the skin's layers. A first version named its muscles "biceps" and "triceps" and was found first for "how does the biceps work", ahead of the arm's muscles, which answer it better. Its muscles are now named for what they do here, `pulling` and `letGo`, as the bends name the joints that ache: "how does the biceps work" and "biceps" find the arm's muscles first and `elbow_muscles` third, "how does the triceps work" and "triceps" the arm's muscles from behind and `elbow_muscles`, and "how do muscles bend the arm" `elbow_muscles` first; the reflex arc is in none of their first six.
+
+## 2026-12-23: What ATP is (#240)
+
+**Why.** "What is ATP and how does it give cells energy?", which a school student asks, wants "an ATP molecule losing a phosphate to release energy, then recharged". Respiration and photosynthesis draw ATP as a yellow disk, loaded or spent, and the membrane's pump takes a phosphate from one. Nothing drew the molecule, or said where the energy comes from.
+
+**Three pictures on one count.** `Atp` puts the molecule, how much free energy it has, and a use of it side by side, and moves all three by `course`, 0 to 3:
+
+| Course | The molecule | The energy | The kinesin |
+| --- | --- | --- | --- |
+| 0 | ATP whole, its charges pushing one another; a water near | ATP and water, on the high level | ATP on its front head |
+| 1 | the water at the last phosphate | the same | the same |
+| 2 | ADP and phosphate apart, and a hydrogen ion | over a hump and down to the low level | one step on, its ATP spent |
+| 3 | joined again, the water gone off | up again, with energy from food | a new ATP on the head now in front |
+
+The disk on the line is respiration's own, in its two colors, and the ground under the phosphates is that yellow while they are three and that gray once they are two, so the molecule and the disk are one thing at two sizes.
+
+**Where the energy comes from.** The commonest mistake is that energy is stored in the bond and let out by breaking it. Breaking a bond always costs (Bettendorff and Wins 2026, who trace the mistake to the "high-energy bond" of 1941). What gives energy is that ADP and phosphate are lower in it than ATP and water were. So nothing is drawn coming out of the bond. The line has two levels and a hump between, and the fall is from the one pair to the other. Three reasons are generally given for it: the four charges push one another apart less, water gathers better round the two pieces, and each piece spreads its charge over its oxygens. The first is drawn, as the two arrows between the charges, and its notes say the rest.
+
+**The chemistry is checked atom by atom.** Every atom is there but the hydrogens on carbon, with every bond, and a test counts them: C10 H12 N5 O13 P3 with four charges, and a water, give C10 H12 N5 O10 P2 with three, HPO4 with two, and a hydrogen ion. The water's oxygen is blue, as respiration colors it, and can be followed onto the phosphate.
+
+**Two values, with their conditions.** 30.5 kilojoules a mole is the standard one, with a mole of each to the liter at pH 7, which no cell has. 64 is what was measured in resting human muscle (Wackerhage and others 1998), where there is little ADP and phosphate about. Both are on the line, to scale, each number by its own level: 64 is written in the ground under the low one. Other cells measured lie between about 47 and 70 (Milo and Phillips 2015).
+
+**The use is a kinesin.** The pump is drawn already, in `Membrane`, and a muscle's heads in the sarcomere, so the guide points there. No motor walking on a microtubule was drawn, and this one is known to take one 8 nanometer step for each ATP (Schnitzer and Block 1997), each head going 16 past the other (Yildiz and others 2004), which a test holds. Charging again is Respiration's story: here it is a small mitochondrion and an arrow up, and the guide says to go there. The picture says "mostly in mitochondria", since some is charged outside them, as sugar is first split.
+
+**A day of it.** `"view": "day"` is a seesaw. A body holds about 250 grams of ATP, and makes about its own weight of it a day (Fujisawa 2023; Herrmann 2024 says about 60 kilograms). So a person of 70 kilograms is balanced by 280 disks, each all the ATP there is at once, and `day` heaps them. The person stands on the plank with both soles however it tips, one knee bent.
+
+**Judged:** the hump's height, when in the step the ATP splits, the colors, and the kinesin's stalk and vesicle, which aren't to scale. **Left out:** the magnesium that sits on the phosphates in a cell, the protein that holds the ATP, and the way the water comes, which is from the phosphorus's other side and is drawn coming in between.
+
+**Filed** as a process, the ATP metabolic process in the Gene Ontology (GO:0046034), and under adenosine triphosphate in the Medical Subject Headings.
+
+**The guide's page** is `figures/photosynthesis`, with photosynthesis and respiration. It comes to 9,523 characters.
+
+**Tested** (`scene/test/atp.test.ts`). At every eighth of a count, and through the day: no issue, all in bounds, each label on its part. Every atom has the bonds its element makes. No atom is lost at any count and no charge at any whole one, and 3 is 0 again. The two falls are to scale, measured from the drawing. The disk is yellow while the molecule is whole and gray while it is split. The day's heap weighs what the person does, the plank is level only then, and both soles are on it at every part of the day. Each of the two numbers is three times nearer its own level than the other's. No line of words touches another or a shape. `flat.test` draws it at 0 to 3 and the day, outlined and not: an outline goes round the molecule, the kinesin and its vesicle, or the seesaw and what is on it.
+
+**Measured.** Cold, on all six sets, on the reflex arc (7221b826). The blind question goes from not drawn to found first, so 101 of 180 are (262 by weight), from 100 (260), and 50 ask for something not drawn (118), from 51 (120); school 24/2/1/0/3 to 25/2/1/0/2. The open set's share found first stays at 56%, and goes from 58% to 59% by weight. No other open question changes its class or what it finds first, and every held-out count is unchanged.
+
+**Words it doesn't take.** The parts were first called by plainer names, and took questions from better answers: a "balance" took "how we keep our balance" from the ear, a "mitochondrion" pushed a cell out of the answer to "mitochondria", a "motor protein" took "how are proteins made in a cell", and "energy from food" took "how do cells get energy from food" from respiration. The seesaw, the charging again and the kinesin are called so instead.
+
+**What it leaves.** "How do cells make energy" finds this first, at 31.5, over the membrane at 30, which came first before, and respiration at 23.8, which is the best answer. "How do cells make ATP" finds it a quarter of a point over respiration.

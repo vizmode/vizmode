@@ -89,6 +89,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Atherosclerosis: "disease",
   Decompression: "injury",
   BabyTeeth: "process",
+  Atp: "process",
   Cancer: "disease",
   Chemotherapy: "medicine",
   Immunotherapy: "medicine",
@@ -171,7 +172,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -972,6 +973,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Homology: [],
   Decompression: [],
   BabyTeeth: [],
+  Atp: [],
   CarbonCycle: [],
   NitrogenCycle: [],
   Migration: [],
@@ -4359,6 +4361,24 @@ export const PLAN_PARTS: Readonly<
     ["otherWing", "the other wing, with no bones"],
     ["veins", "the veins that stiffen it"],
   ],
+  Atp: [
+    ["adenine", "adenine"],
+    ["ribose", "ribose, the sugar"],
+    ["phosphates", "the phosphates that ADP keeps"],
+    ["lastPhosphate", "the last phosphate, which comes off"],
+    ["water", "the water that is used"],
+    ["charges", "the charges"],
+    ["energy", "how much free energy they have"],
+    ["smallAtp", "ATP as a disk, charged or spent"],
+    ["recharging", "how it is charged again"],
+    ["kinesin", "kinesin, which it moves"],
+    ["microtubule", "the microtubule, its track"],
+    ["vesicle", "the vesicle it hauls"],
+    ["maker", "whoever makes it, at 70 kilograms"],
+    ["madeInADay", "the ATP made in a day, in disks of 250 grams"],
+    ["atOnce", "the ATP there is in a body at once, 250 grams"],
+    ["seesaw", "the seesaw that weighs them"],
+  ],
   BabyTeeth: [
     ["babyTooth", "the baby tooth, cut through"],
     ["adultTooth", "the adult tooth that replaces it, cut through"],
@@ -5460,6 +5480,7 @@ export const PLAN_SHOWS: Readonly<
   ],
   Decompression: [1, 2, 3, 4, 5, 6, 7].map((course) => ({ course })),
   BabyTeeth: [1, 2, 3, 4, 5].map((course) => ({ course })),
+  Atp: [{ course: 1 }, { course: 2 }, { course: 3 }, { view: "day" }],
   CarbonCycle: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   NitrogenCycle: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   Migration: [

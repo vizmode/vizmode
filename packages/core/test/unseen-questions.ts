@@ -509,8 +509,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "What is ATP and how does it give cells energy?",
     "An ATP molecule losing a phosphate to release energy, then recharged.",
     "atp",
-    "",
-    "",
+    "phosphates lastPhosphate water",
+    "course",
   ),
   q(
     "school",
