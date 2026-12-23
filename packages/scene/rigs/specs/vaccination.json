@@ -1,6 +1,6 @@
 {
   "name": "vaccination",
-  "title": "How a vaccine trains the immune system: memory kept, and a booster",
+  "title": "How a vaccine prevents illness: the immune system trained, memory kept, and a booster",
   "plan": "Vaccination",
   "build": {},
   "notes": [
@@ -26,7 +26,7 @@
     {
       "source": "wikipedia",
       "url": "https://en.wikipedia.org/wiki/Vaccine",
-      "facts": "a vaccine is made from weakened or killed forms of the microbe, its toxins, or one of its surface proteins; immunity can take one to two weeks to develop; some vaccines' immunity wanes, and boosters are given"
+      "facts": "a vaccine is made from weakened or killed forms of the microbe, its toxins, or one of its surface proteins; immunity can take one to two weeks to develop; vaccination is the most effective way of preventing infectious diseases; some vaccines' immunity wanes, and boosters are given"
     },
     {
       "source": "wikipedia",

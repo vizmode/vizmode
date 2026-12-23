@@ -760,7 +760,7 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     {
       set: { vaccinate: 5 },
       words:
-        "vaccinate vaccination immunize immunization booster boosters memory remember wane waning",
+        "vaccinate vaccination immunize immunization booster boosters memory remember wane waning prevent prevents prevention",
     },
     {
       set: { vaccinate: 5, vaccinated: false },

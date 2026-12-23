@@ -502,7 +502,7 @@ export const MOTION_WORDS: Readonly<
   Vaccination: [
     [
       "vaccinate",
-      "vaccinate vaccination immunize immunization booster boosters memory remember wane waning",
+      "vaccinate vaccination immunize immunization booster boosters memory remember wane waning prevent prevents prevention",
     ],
     ["vaccinate", "unvaccinated never vaccinated"],
   ],

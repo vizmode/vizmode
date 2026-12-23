@@ -688,6 +688,27 @@ void suite("the catalog", () => {
     }
   });
 
+  void test("a vaccine is what prevents an illness, and a worm's prevention is still the worm's", async () => {
+    const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
+    const first = async (query: string) =>
+      (await both.search(query, { limit: 8 }))[0]?.name;
+    for (const query of [
+      "how do vaccines prevent diseases",
+      "how do vaccines prevent the spread of disease",
+      "how do vaccines prevent illness",
+      "how do vaccines work",
+    ]) {
+      assert.equal(await first(query), "vaccination", query);
+    }
+    assert.equal(await first("what prevents heartworm"), "heartworm");
+    assert.equal(
+      await first("how do I prevent heartworm in my dog"),
+      "heartworm",
+    );
+    assert.equal(await first("prevent malaria"), "plasmodium_falciparum");
+    assert.equal(await first("prevent Rh disease"), "rh_pregnancy");
+  });
+
   void test("a word that only says what sort of thing is meant carries no answer alone, and is still asked for alone", async () => {
     const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
     const find = (query: string) => both.search(query, { limit: 8 });
