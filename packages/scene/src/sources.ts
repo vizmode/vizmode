@@ -4568,6 +4568,66 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "CC BY 4.0",
     note: "where the energy of ATP comes from, and its standard value",
   },
+  li_2021_sneeze: {
+    id: "li_2021_sneeze",
+    title:
+      "Sneezing reflex is mediated by a peptidergic pathway from nose to brainstem",
+    by: "F. Li and others, Cell 184 (2021)",
+    url: "https://doi.org/10.1016/j.cell.2021.05.017",
+    license: "facts only, nothing of it is copied",
+    note: "the way of a sneeze's signal, from the nose to the brainstem",
+  },
+  rui_2025_sneeze: {
+    id: "rui_2025_sneeze",
+    title:
+      "The sneeze reflex in physiological and pathological states: a mini review",
+    by: "Y. Rui and others, Frontiers in Neuroscience 19 (2025)",
+    url: "https://doi.org/10.3389/fnins.2025.1598027",
+    license: "CC BY 4.0",
+    note: "the order of a sneeze: the breath, the squeeze and the burst",
+  },
+  setzen_2019_sneeze: {
+    id: "setzen_2019_sneeze",
+    title: "The Dangers of Sneezing: A Review of Injuries",
+    by: "S. Setzen and M. Platt, American Journal of Rhinology and Allergy 33 (2019)",
+    url: "https://doi.org/10.1177/1945892418823147",
+    license: "facts only, nothing of it is copied",
+    note: "the pressure behind the shut vocal folds, and why not to hold a sneeze in",
+  },
+  han_2021_sneeze: {
+    id: "han_2021_sneeze",
+    title:
+      "Experimental measurements of airflow features and velocity distribution exhaled from sneeze and speech using particle image velocimetry",
+    by: "M. Han and others, Building and Environment 205 (2021)",
+    url: "https://doi.org/10.1016/j.buildenv.2021.108293",
+    license: "facts only, nothing of it is copied",
+    note: "how fast a sneeze's air goes",
+  },
+  bahl_2021_sneeze: {
+    id: "bahl_2021_sneeze",
+    title: "Flow dynamics of droplets expelled during sneezing",
+    by: "P. Bahl and others, Physics of Fluids 33 (2021)",
+    url: "https://doi.org/10.1063/5.0067609",
+    license: "CC BY 4.0",
+    note: "how fast a sneeze's droplets go, and which way",
+  },
+  tang_2013_sneeze: {
+    id: "tang_2013_sneeze",
+    title:
+      "Airflow Dynamics of Human Jets: Sneezing and Breathing - Potential Sources of Infectious Aerosols",
+    by: "J. W. Tang and others, PLoS ONE 8 (2013)",
+    url: "https://doi.org/10.1371/journal.pone.0059970",
+    license: "CC BY 4.0",
+    note: "how fast a sneeze's plume goes, and where the high figures come from",
+  },
+  songu_2009_sneeze: {
+    id: "songu_2009_sneeze",
+    title: "Sneeze reflex: facts and fiction",
+    by: "M. Songu and C. Cingi, Therapeutic Advances in Respiratory Disease 3 (2009)",
+    url: "https://doi.org/10.1177/1753465809340571",
+    license: "facts only, nothing of it is copied",
+    note: "what sets a sneeze off",
+  },
   wackerhage_1998_atp: {
     id: "wackerhage_1998_atp",
     title:

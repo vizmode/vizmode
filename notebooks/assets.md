@@ -6652,16 +6652,16 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 
 | | found first | found, not first | drawn, not found | drawn without what is asked | not drawn |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| child (30) | 20 / 48 | 2 / 5 | 2 / 5 | 5 / 10 | 1 / 2 |
+| child (30) | 21 / 50 | 2 / 5 | 2 / 5 | 5 / 10 | 0 / 0 |
 | school (30) | 25 / 67 | 2 / 4 | 1 / 3 | 0 / 0 | 2 / 5 |
 | student (30) | 8 / 19 | 0 / 0 | 0 / 0 | 3 / 8 | 19 / 40 |
 | patient (30) | 12 / 34 | 0 / 0 | 0 / 0 | 1 / 3 | 17 / 47 |
 | outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
 | curious (30) | 17 / 45 | 0 / 0 | 1 / 2 | 2 / 5 | 10 / 22 |
-| all 180 | 102 / 264 | 4 / 9 | 6 / 15 | 19 / 42 | 49 / 116 |
+| all 180 | 103 / 266 | 4 / 9 | 6 / 15 | 19 / 42 | 48 / 114 |
 | held out, 60 | 17 / 41 | 3 / 8 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and about half in the open set (57%, 59%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and about half in the open set (57%, 60%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6698,6 +6698,7 @@ So a question nobody wrote for it is answered first a little over a quarter of t
 - _How a reflex arc works._ `reflex_arc` answers it, found first. It was drawn for it, so it flatters the count too ("How a reflex arc works", below).
 - _What ATP is._ `atp` answers it, found first. It was drawn for it, so it flatters the count too ("What ATP is", below).
 - _How taste works._ `taste` answers it, found first. It was drawn for it, so it flatters the count too ("How taste works", below).
+- _Why we sneeze._ `sneeze` answers it, found first. It was drawn for it, so it flatters the count too ("Why we sneeze", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6740,7 +6741,7 @@ How often, 3, one question each:
 How often, 2, one question each:
 
 - _A drawing there is, lacking something:_ barn_owl + its fringed feathers; brown_bear + hibernation; cat + `purr`; chest_inside + the vocal folds and a hiccup; emperor_penguin + blubber and a huddle; great_white_shark + its teeth replaced; horse + its gut, the cecum and colon; nephron + the salt gradient in the medulla; pea_aphid + `stage`; penny_bun + a second tree's root, the shared network; placenta_inside + the villi; skin_layers + goosebumps; tomato + minerals taken up.
-- _A drawing of its own:_ apoptosis's two pathways; a biopsy; the cell cycle and its checkpoints; complement; digestive enzymes; the Frank-Starling curve; gastrulation; glaucoma; a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; the neuromuscular junction; a prion; rheumatoid arthritis; RNA splicing; smell; a sneeze; spirometry; the stomach's acid; the stress hormones (the HPA axis); ventilation and perfusion; a Western blot.
+- _A drawing of its own:_ apoptosis's two pathways; a biopsy; the cell cycle and its checkpoints; complement; digestive enzymes; the Frank-Starling curve; gastrulation; glaucoma; a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; the neuromuscular junction; a prion; rheumatoid arthritis; RNA splicing; smell; spirometry; the stomach's acid; the stress hormones (the HPA axis); ventilation and perfusion; a Western blot.
 
 How often, 1: common_green_darner + `stage`; endocytosis; a gene drive; gluconeogenesis; why the heart is on the left.
 
@@ -8117,3 +8118,48 @@ _Judged:_ the tongue's outline and the papillae's places and sizes; nine vallate
 
 **Measured.** Cold, on all six sets, on the titles of ATP and sugar made (8ab3a93a). The blind question goes from not drawn to found first, so 102 of 180 are (264 by weight), from 101 (262), and 49 ask for something not drawn (116), from 50 (118); curious 16/0/1/2/11 to 17/0/1/2/10. The open set's share found first goes from 56% to 57%, and stays 59% by weight. No other open question changes its class, the species' open questions stay at 752 found first, and every held-out count is unchanged. Read beside them: "tongue", "what does the tongue look like" and "mouth" still find the throat's and mouth's figures first, "nose" `nose_inside`, "inside the mouth" `throat_inside`, "how do we swallow" the throat from behind, "nerve" the nervous system, and "energy" and "what is ATP" what they did; "taste bud", "tongue map", "papillae on the tongue" and "what is umami" find it first. "What is flavor" finds it first. A first title ended "and smell joining in", and took the anatomy question "why armpits smell" from the skin's layers, by the verb: one anatomy question moved from found to another first, which `anatomy.test` caught. What it draws is food's odor reaching the nose, so the title now says "food's odor joining in flavor", and "why armpits smell" finds the skin's layers first again, "smell" and "how does smell work" what they found before. "How does our sense of smell work?", an open question that asks for odor binding receptors in the nose and is marked not drawn, finds it first, by "sense": it draws how smell joins flavor and not the receptors, so the question stays not drawn. "Why do flowers smell so nice?" still finds the zucchini first, and "how does a dog smell" the dog. "Why can't I taste when I have a cold" finds the cranial nerves first and it second; search was left alone for one question.
 
+## 2026-12-23: Why we sneeze (#240)
+
+**Why.** "Why do I sneeze?", which a child asks, wants "dust irritating the nose, nerves signaling the brain, and a burst of air blasting out". The library cut a head down the middle (`throat_inside`, `nose_inside`, `brain_inside`), drew the vocal folds, an allergy in the nose's lining, and a reflex arc in an arm. None of them moved a breath through a head, so the question found the allergy.
+
+**One head, six counts.** `Sneeze` is a child from the side, the way of the air, the brain and the lungs showing in it, and `course`, 0 to 5, takes one sneeze through it:
+
+| Course | In the head and chest | Close up |
+| --- | --- | --- |
+| 0 | dust on the lining of the nose | the lining: mucus, cilia, cells, a nerve's endings, the grains |
+| 1 | the signal gone along the nerve, the brainstem lit | the same, the signal in the endings |
+| 2 | a deep breath: the diaphragm down, the chest out, the lungs full, the head back | the vocal folds from above, open |
+| 3 | the folds shut, the chest squeezed, as much air in less room; the eye shut | the folds shut |
+| 4 | the folds open, the burst out of mouth and nose with the dust, the head forward | none, the burst is there |
+| 5 | the nose clear | the lining clean |
+
+The answer to "why" is 0 and 5 side by side: dust in, dust out. The hard part of "how" is 3, which nothing shows from outside, so it is the one with the arrows and the close-up, and pressure is shown as what it is: the same dots of air in a smaller chest.
+
+**A new head, on the old ones' plan.** The anatomy figures are of adults, still, and carry thirty names each. A jaw that drops, a neck that bends and a chest that fills needed outlines of their own, so the parts lie where those figures have them and are drawn plainly, in a child's proportions.
+
+**How fast.** The speed most often told is 100 miles an hour, or 45 meters a second. Four papers were read for it:
+
+| Study | What was measured | Speed |
+| --- | --- | --- |
+| Tang and others 2013 | how far the plume was seen to go, six people | 4.5 m/s at most |
+| Han and others 2021 | the air, by laser in a fog, ten people | 15.9 m/s at most, within 20 ms |
+| Bahl and others 2021 | the droplets, 35 sneezes of four people | 2 to 5.4 m/s in the mean; the fastest averages near the mouth 8 to 21.9 |
+| Jennison, in the 1940s, as Tang and Bahl tell it | droplets, by flash photography | up to 46 m/s |
+
+So the 100 isn't invented: it is about what Jennison's droplets come to. But it is a droplet's, not the air's, and no measurement since that was read comes near it. The picture gives Han's figure, as the one that measured the air itself, and says "measured"; the guide gives the rest. The people measured were adults, and the drawing is of a child.
+
+**Held in.** The guide says not to tell a child to hold a sneeze in: with the airway shut the pressure can be over twenty times as great, and a review of 52 injuries from sneezes warns of the closed airway above all (Setzen and Platt 2019).
+
+**Judged:** where the parts lie in a child, how far each moves, the cloud's shape, the number of droplets, and the close-ups, which aren't to one scale. **Left out:** the second lung, the muscles between the ribs and of the belly (the arrows stand for them) and the nerves to them, and the soft palate's movement. The nerve from the nose is drawn only while it carries the signal.
+
+**Filed** as a response, the sneeze reflex in the Gene Ontology (GO:0160023), and under sneezing in the Medical Subject Headings.
+
+**The guide's page** is `figures/airway`, with the airway. It comes to 7,853 characters.
+
+**Tested** (`scene/test/sneeze.test.ts`). At every eighth of a count: no issue, all in bounds, each label on its part. The signal only nears the brainstem, and ends on it. The folds touch at 3 alone, in the neck and close up. As many dots of air are in the lungs at 3 as at 2, in a smaller lung, and none is ever outside it. The dust is in the nose to 3 and in the burst at 4. The burst starts at the mouth and the nose and goes down, with every droplet in its cloud. The eye is shut at 3 and 4. The speed is Han's in both units. No line of words touches another or a shape. `flat.test` draws it at every count, outlined and not.
+
+**Measured.** Cold, on all six sets, on taste (1af97718), with the words above. "Why do I sneeze?" goes from not drawn to found first, so 103 of 180 are (266 by weight), from 102 (264), and 48 ask for something not drawn (114), from 49 (116); child 20/2/2/5/1 to 21/2/2/5/0. The open set's share found first stays at 57%, and goes from 59% to 60% by weight. No other open question changes its class or what it finds first, and every held-out count is unchanged. Beside them, "hay fever" and "allergy sneeze" still find the allergy, "nose" the nose cut open, "vocal cords" the vocal folds, "how do we breathe" the chest, and "how do reflexes work" the reflex arc. "How fast is a sneeze" finds this, where it found the bends.
+
+**Its title said too much.** It first told the steps, "a nerve's signal to the brainstem, a deep breath", and so "what is a nerve signal" found the sneeze (31.5) before the neuron, and "deep breath" found it before the muscles that draw one. One held-out anatomy question was lost to it, by the count; the question wasn't read. The title now says what the drawing is of, from dust in the nose to a burst of air, and the part is "the air drawn in". Those questions find what they did, and the count is back.
+
+**What it leaves.** "Dust" and "burst" alone find the sneeze, which draws both. "Why do dogs sneeze" still finds the dog, which draws no sneeze.

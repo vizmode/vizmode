@@ -130,6 +130,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Cloning: "experiment",
   ReflexArc: "response",
   Taste: "sense",
+  Sneeze: "response",
 };
 
 /** The kind a plan's assets are filed under, which is also its word. */
@@ -173,7 +174,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -983,6 +984,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Cloning: [],
   ReflexArc: [],
   Taste: [],
+  Sneeze: [],
   Virus: [
     "form",
     "size",
@@ -4549,6 +4551,29 @@ export const PLAN_PARTS: Readonly<
     ["dna", "where her DNA came from"],
     ["count", "the count of eggs joined, embryos and lambs"],
   ],
+  Sneeze: [
+    ["body", "the chest, from the side"],
+    ["head", "the head, from the side"],
+    ["brain", "the brain"],
+    ["spinalCord", "the spinal cord"],
+    ["brainstem", "the brainstem, which answers"],
+    ["lining", "the lining of the nose and throat"],
+    ["airway", "the way of the air"],
+    ["nose", "the inside of the nose"],
+    ["mouth", "the mouth: tongue, teeth and palate"],
+    ["eye", "the eye, which shuts"],
+    ["lungs", "the lungs and the air in them"],
+    ["diaphragm", "the diaphragm"],
+    ["vocalFolds", "the vocal folds, which shut the throat"],
+    ["dust", "the dust on the lining"],
+    ["nerve", "the nerve from the nose to the brainstem"],
+    ["breathNerve", "the nerve to the diaphragm"],
+    ["squeeze", "the squeeze on the chest"],
+    ["breathIn", "the air drawn in"],
+    ["closeLining", "the nose's lining, close up"],
+    ["closeFolds", "the vocal folds from above, close up"],
+    ["burst", "the burst of air and droplets"],
+  ],
   ReflexArc: [
     ["arm", "the arm, seen from the side"],
     ["hand", "the hand that touched something hot"],
@@ -5520,6 +5545,7 @@ export const PLAN_SHOWS: Readonly<
   Cloning: [1, 2, 3, 4, 5, 6, 7].map((course) => ({ course })),
   ReflexArc: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   Taste: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
+  Sneeze: [1, 2, 3, 4, 5].map((course) => ({ course })),
   Airway: [
     ...[1, 2, 3, 4].map((asthma) => ({ asthma })),
     ...[1, 2, 3].map((copd) => ({ copd })),

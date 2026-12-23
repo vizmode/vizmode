@@ -892,6 +892,7 @@ const VIEWS: Readonly<
   Cloning: ["section"],
   ReflexArc: ["lateral", "section"],
   Taste: ["top", "section"],
+  Sneeze: ["lateral", "section"],
   Sleep: ["section"],
   Airway: ["section"],
   Virus: ["section"],

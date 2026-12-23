@@ -1,0 +1,79 @@
+{
+  "name": "sneeze",
+  "title": "Why we sneeze: from dust in the nose to a burst of air",
+  "plan": "Sneeze",
+  "build": {},
+  "notes": [
+    "The reflex, in order: something irritates the nose's lining (Songu and Cingi, 2009, read as its abstract), the lining's sensory nerve cells signal to a sneeze-evoking region of the brainstem, found in mice, in the place where one is known in cats and people, and cells there pass it to the ventral respiratory group, which drives breathing out (Li and others, Cell 184:3762, 2021, read as its abstract); the nerve is the trigeminal, and the order is a breath in by the diaphragm and the muscles between the ribs, a squeeze, and an explosive breath out (Rui and others, Frontiers in Neuroscience 19:1598027, 2025)",
+    "The pressure builds in the chest behind a closed glottis, the vocal folds shut together, and is let go at once (Setzen and Platt, American Journal of Rhinology and Allergy 33:331, 2019, read as its abstract)",
+    "The one speed written is the air's: at most about 15.9 m/s, in sneezes of ten healthy adults measured by particle image velocimetry (Han and others, Building and Environment 205:108293, 2021), or 36 miles an hour. Tang and others (PLoS One 8:e59970, 2013) measured 4.5 m/s at most from how far the plumes of six people were seen to go. Droplets, in 35 sneezes of four people, went 2 to 5.4 m/s in the mean, and 8 to 21.9 m/s at the fastest of each person's averages close to the mouth (Bahl and others, Physics of Fluids 33:111901, 2021)",
+    "The 100 miles an hour often told is near 46 m/s, the speed of droplets that Jennison gave from flash photographs in the 1940s, as Tang and Bahl tell it; Jennison's own papers were not read, and no measurement since that was read comes near it",
+    "Where the parts of the head lie follows the library's own head cut down the middle (throat_inside, brain_inside, nose_inside), in a child's proportions, judged. How far the chest, the jaw, the head and the diaphragm move is judged, and so are the cloud's shape and the number of droplets; the burst points forward and down, as Bahl measured (7 to 33 degrees down)",
+    "The two lungs are drawn as one, the diaphragm as one band, and the dots of air are as many after the throat shuts as before, in a smaller chest. The nerve to the diaphragm leaves the cord in the neck, and is one line for the phrenic nerve and the many to the ribs and the belly. The dust, the cells and the nerve's endings in the close-up aren't to one scale. The soft palate is drawn still; a sneeze moves it (Rui and others)"
+  ],
+  "terms": {
+    "common": [
+      "sneeze",
+      "sneezes",
+      "sneezing",
+      "sneeze reflex",
+      "sternutation",
+      "achoo"
+    ],
+    "go": ["GO:0160023"],
+    "mesh": ["MESH:D012912"]
+  },
+  "sources": [
+    "li_2021_sneeze",
+    "rui_2025_sneeze",
+    "setzen_2019_sneeze",
+    "han_2021_sneeze",
+    "bahl_2021_sneeze",
+    "tang_2013_sneeze",
+    "songu_2009_sneeze"
+  ],
+  "cites": [
+    {
+      "source": "li_2021_sneeze",
+      "url": "https://doi.org/10.1016/j.cell.2021.05.017",
+      "facts": "sneezing is mediated by a pathway from the nose's sensory neurons to a sneeze-evoking region of the brainstem, by the peptide neuromedin B, and on to the caudal ventral respiratory group; a sneeze-evoking region has been found in cats' and people's brainstems"
+    },
+    {
+      "source": "rui_2025_sneeze",
+      "url": "https://doi.org/10.3389/fnins.2025.1598027",
+      "facts": "the trigeminal nerve carries the signal; in the inhalation phase the diaphragm and intercostal muscles contract to draw in a large volume of air; then compression; then explosive exhalation, as the glottis opens"
+    },
+    {
+      "source": "setzen_2019_sneeze",
+      "url": "https://doi.org/10.1177/1945892418823147",
+      "facts": "pressure in the chest builds against a closed glottis and its sudden release gives a burst of 1 kPa through the upper airway; closing the airway during a sneeze can give over 20 times the airway pressure; 52 reports of injuries; a sneeze should be allowed to proceed"
+    },
+    {
+      "source": "han_2021_sneeze",
+      "url": "https://doi.org/10.1016/j.buildenv.2021.108293",
+      "facts": "in 10 healthy young participants the greatest airflow velocity of a sneeze was about 15.9 m/s, reached in the first 20 ms, and the sneeze lasted 430 ms"
+    },
+    {
+      "source": "bahl_2021_sneeze",
+      "url": "https://doi.org/10.1063/5.0067609",
+      "facts": "35 sneezes of four volunteers: mean droplet velocity 2 to 5.4 m/s; the maximum of the average droplet velocity within 100 mm of the mouth 8 to 21.9 m/s across them; Jennison in the 1940s estimated about 46 m/s"
+    },
+    {
+      "source": "tang_2013_sneeze",
+      "url": "https://doi.org/10.1371/journal.pone.0059970",
+      "facts": "in six volunteers sneezing at pepper the greatest velocity derived was 4.5 m/s and the plumes were seen up to 0.6 m; Jennison reported droplets at up to 46 m/s from strobe lighting and high-speed photography"
+    },
+    {
+      "source": "songu_2009_sneeze",
+      "url": "https://doi.org/10.1177/1753465809340571",
+      "facts": "a sneeze expels air from the lungs through the nose and mouth, most commonly from irritation of the nasal mucosa; bright light, a full stomach and stimulation of the trigeminal nerve can set one off as well"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-23",
+      "how": "drawn at every count and between, whole and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

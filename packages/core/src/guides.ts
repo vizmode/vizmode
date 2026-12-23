@@ -545,10 +545,10 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "airway",
-    when: "the wall of an airway, its lining, cilia, mucus cells, muscle, glands and cartilage; what asthma does to an airway, an attack, and what a reliever inhaler and a preventer inhaler each do; what COPD does, chronic bronchitis and emphysema, and what an inhaler can't mend",
-    holds: "an airway, asthma, COPD, inhalers",
-    sections: ["AIRWAY"],
-    components: ["Airway"],
+    when: "the wall of an airway, its lining, cilia, mucus cells, muscle, glands and cartilage; what asthma does to an airway, an attack, and what a reliever inhaler and a preventer inhaler each do; what COPD does, chronic bronchitis and emphysema, and what an inhaler can't mend; why we sneeze, from dust in the nose to the burst, and how fast a sneeze is",
+    holds: "an airway, asthma, COPD, a sneeze",
+    sections: ["AIRWAY", "SNEEZE"],
+    components: ["Airway", "Sneeze"],
   },
   {
     name: "genes",
@@ -1717,6 +1717,7 @@ PITFALLS
       "Cloning",
       "ReflexArc",
       "Taste",
+      "Sneeze",
       "Tick",
       "Isopod",
       "HermitCrab",
@@ -2485,6 +2486,16 @@ Pregnancy draws a baby growing in the womb: its mother from her left, cut down t
 Say what is missed. The baby's blood and its mother's never mix: in the placenta oxygen and food cross from hers to its, and waste crosses back. The cord's one vein brings the baby its oxygen, and its two arteries take the used blood away, so the vein is the red one. The baby floats: the waters cushion it and give it room to move, and they are what breaks. The womb's top passes the navel at about 20 weeks and reaches the breastbone at about 36, then comes down as the head settles: between 36 and 38 weeks the head drops into her pelvis, engaged just above the cervix, which is what people mean by the baby dropping. The waters are most at about 34 weeks, then fewer as the baby fills the womb.
 Scale: from week 14 the head, belly and limbs are the World Health Organization's medians, and half of healthy babies are larger, half smaller. How the baby lies, its trunk's length and its sizes before week 14 but its length are judged. The scan is drawn, not taken. The baby is drawn turning head down between weeks 15 and 18, but a baby may lie any way until late, so don't say when one turns; and its head drops as it often does by 36 weeks in a first pregnancy, though in some it engages later or only in labor. Nothing here says whether a pregnancy is going well.
 Parts: "pg.mother" with "pg.spine" and "pg.pubicBone", "pg.uterus", "pg.cervix", "pg.amnioticFluid", "pg.placenta", "pg.umbilicalCord", "pg.baby"; on the ultrasound "pg.babyEcho" and "pg.boneEcho", from the side "pg.fluidEcho", and "pg.calipers" from the side to week 14 and across the head in any week; "pg.scaleBar". To look closer at the scan, focus "pg.ultrasound". Anchors "navelPoint", "babysHead" and "wombTop".
+
+SNEEZE
+Sneeze draws why we sneeze, in a child's head and chest from the side, with the nose, throat, brainstem and lungs showing in them. "course", at rest on whole numbers: 0 dust on the lining of the nose; 1 a nerve carries the signal to the brainstem; 2 the brainstem answers with a deep breath in; 3 the vocal folds shut, the chest squeezes and pressure builds; 4 the folds open and the air bursts out through the nose and mouth, dust and droplets with it; 5 the nose is clear. A round close-up shows the nose's lining at 0, 1 and 5, and the vocal folds from above, open at 2 and shut at 3.
+  {"add": {"id": "sn", "use": "Sneeze", "props": {"asset": "sneeze", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 2, "to": 3, "over": "line"}
+For a child, say it as what the body does for you: something tickles, a message goes to the brain, and the body blows it out without being asked. That is a reflex. The dots in the lungs are the air: as many at 3 as at 2, in a smaller space, which is what pressure is.
+Speed: the picture gives the air's, at most about 16 meters a second (36 miles an hour) in ten healthy adults (2021). The droplets are slower on the whole, 2 to 5 meters a second in the mean, though the fastest go past 20 near the mouth. Another study, from how far the plumes were seen to go, found 4.5 at most. "100 miles an hour" is not what these measured: it is near 46 meters a second, a figure for droplets from flash photographs of the 1940s that none of them came near. Say "about as fast as a car in a town" if a comparison helps, and never the 100.
+Pollen, smoke, pepper and a cold set it off as dust does, and in some people so does bright light. In hay fever it is Allergy's histamine that sets off the nerve (figures/immunity). Don't tell a child to hold a sneeze in: with the nose and mouth shut the pressure in the airway can be over twenty times as great, and people have been hurt by it.
+Simplified: the two lungs are one and the nerves for the breath are one line, though many go to the ribs and the belly as well; the soft palate, which moves, is still; the parts' movements, the cloud's shape and the number of droplets are judged, and the close-ups aren't to scale.
+Parts: "sn.nose", "sn.lining", "sn.airway", "sn.brain", "sn.brainstem", "sn.spinalCord", "sn.mouth", "sn.eye", "sn.lungs", "sn.diaphragm", "sn.vocalFolds"; as the count draws them "sn.dust", "sn.nerve", "sn.breathNerve", "sn.breathIn", "sn.squeeze", "sn.burst", "sn.closeLining", "sn.closeFolds".
 
 AIRWAY
 Airway draws a small bronchus of the lung cut across, in the air sacs round it, its wall's layers at their true thickness beside one another, and beside it a piece of the wall twenty times larger, cell by cell. "asthma" goes through asthma, at rest on whole numbers: 0 a healthy airway; 1 asthma between attacks, the wall thickened, its muscle and the membrane under the lining thicker, more mucus cells, some swelling, and eosinophils in it; 2 an attack, the muscle tightened round the airway, the lining swollen and folded, mucus in it; 3 a reliever inhaler, in minutes, the muscle relaxed and the airway open, the swelling and the mucus still there; 4 weeks of a preventer inhaler, the swelling, the eosinophils and the mucus down, the thickened muscle and membrane as they were. "copd" goes through COPD: 0 healthy; 1 chronic bronchitis, the mucus glands larger, more mucus cells and fewer cilia, the wall scarred, mucus in the airway; 2 emphysema round it as well, the walls between the air sacs destroyed, leaving larger spaces; 3 a bronchodilator inhaler, the muscle relaxed and the airway a little wider, the mucus, the scar and the destroyed walls as they were. Give one of them at a time.

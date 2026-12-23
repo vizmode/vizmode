@@ -198,6 +198,7 @@ import { Succession } from "./succession.ts";
 import { Speciation } from "./speciation.ts";
 import { Homology } from "./homology.ts";
 import { Atp } from "./atp.ts";
+import { Sneeze } from "./sneeze.ts";
 import { BabyTeeth } from "./baby-teeth.ts";
 import { Decompression } from "./decompression.ts";
 import { NitrogenCycle } from "./nitrogen-cycle.ts";
@@ -5183,6 +5184,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Cloning", Cloning],
   ["ReflexArc", ReflexArc],
   ["Taste", Taste],
+  ["Sneeze", Sneeze],
   ["Virus", Virus],
   ["Fungus", Fungus],
   ["Bubble", Bubble],

@@ -733,6 +733,7 @@ export const MOTION_WORDS: Readonly<
     ["course", "taste tastes tasted tasting"],
     ["course", "savor savors savored savoring"],
   ],
+  Sneeze: [["course", "sneeze sneezes sneezed sneezing"]],
   Heartworm: [
     ["course", "bite bites bitten biting"],
     ["course", "mature matures molt molts"],
@@ -1107,6 +1108,7 @@ export const SPECIES_MOTIONS: Readonly<
   sleep_stages: ["Sleep", 0],
   smilodon: ["Quadruped", 0, 1, 3, 6, 7, 8],
   smooth_newt: ["Salamander", 0, 1, 4],
+  sneeze: ["Sneeze", 0],
   sodium_glucose_symporter: ["Membrane", 0, 2, 5, 6],
   sodium_potassium_pump: ["Membrane", 0, 2, 5],
   southern_black_widow: ["Arachnid", 0],
