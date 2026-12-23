@@ -673,9 +673,12 @@ void suite("the dressed plans pose as Rig does", () => {
  * from the front, a narrow hook pointing down its length. The horse
  * was hashed again when a long snout's mouth was shortened to the
  * muzzle's end on purpose (2026-12-15, notebooks/assets.md).
+ * The three people were hashed again when their shoes were set on the
+ * ground and their trousers ended inside them on purpose (2026-12-23,
+ * notebooks/scene.md): only each leg's shin and foot changed.
  */
 const BEFORE: [string, Record<string, unknown>, string][] = [
-  ["Person", { pose: "stand", facing: "front" }, "ee9b14f86b30153e"],
+  ["Person", { pose: "stand", facing: "front" }, "d6d3bb1620d49910"],
   [
     "Person",
     {
@@ -684,7 +687,7 @@ const BEFORE: [string, Record<string, unknown>, string][] = [
       label: "Sam",
       hair: "long",
     },
-    "00dba60ddc5cfe3c",
+    "4065deeb0a5581c7",
   ],
   [
     "Person",
@@ -695,7 +698,7 @@ const BEFORE: [string, Record<string, unknown>, string][] = [
       hair: "bun",
       mood: "crying",
     },
-    "aaa4c256b72f9671",
+    "d1fc627562559683",
   ],
   ["Quadruped", { pose: "stand" }, "8711e34d421ea4fd"],
   [

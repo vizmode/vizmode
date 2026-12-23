@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
+import { outlines } from "./drawn.ts";
 import { testShaper } from "./fixtures.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import type { Box, Vec } from "../src/geometry.ts";
@@ -115,6 +116,44 @@ void suite("Person", () => {
         assert.ok(
           Math.abs(feet.y0 - standing.y0) < 0.06,
           `${pose} ${facing}: feet at ${feet.y0}, ground ${standing.y0}`,
+        );
+      }
+    }
+  });
+
+  void test("stands on its soles: the planted sole is on the ground, and no trouser is below it", () => {
+    for (const age of [2, 8, 30, 80]) {
+      for (const props of [
+        { facing: "front" },
+        { facing: "right" },
+        { facing: "left" },
+        { pose: "walk", facing: "front" },
+        ...[0, 0.25, 0.5, 1, 1.5].map((stride) => ({
+          pose: "walk",
+          facing: "right",
+          stride,
+        })),
+      ]) {
+        const f = run([person({ age, ...props })]);
+        const what = JSON.stringify({ age, ...props });
+        // A shoe's lowest point along its curve, and a shin's round end.
+        const low = (part: string) =>
+          Math.min(
+            ...marksOf(f, "p", part).map(
+              (m) =>
+                Math.min(
+                  ...outlines(m)
+                    .flat()
+                    .map((q) => q[1]),
+                ) - (part.startsWith("shin") ? m.width / 2 : 0),
+            ),
+          );
+        const planted = Math.min(low("footL"), low("footR"));
+        assert.ok(low("shinL") > planted && low("shinR") > planted, what);
+        const ground = f.nodes.get("p")!.box.y0;
+        assert.ok(
+          Math.abs(planted - ground) < 0.004,
+          `${what}: sole at ${planted}, ground ${ground}`,
         );
       }
     }

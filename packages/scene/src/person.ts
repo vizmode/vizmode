@@ -1220,7 +1220,7 @@ function drawPerson(p: Props, ctx: RenderContext | undefined): Element[] {
     const toe = g.dir === 0 ? l.side * 0.35 : g.dir;
     return ellipse(b.footX, b.footY, {
       key,
-      at: [l.end[0] + toe * b.footX * 0.45, l.end[1] - b.footY * 0.15],
+      at: [l.end[0] + toe * b.footX * 0.45, l.end[1]],
       rotate: l.a2 * 0.3,
       ...paint(near ? shoesT.base : shoesT.shade),
     });
@@ -1228,9 +1228,15 @@ function drawPerson(p: Props, ctx: RenderContext | undefined): Element[] {
   const leg = (side: "L" | "R"): Element => {
     const l = side === "L" ? g.legL : g.legR;
     const near = side !== far;
+    // The trousers' round end stops inside the shoe, whose sole is what
+    // stands on the ground.
+    const hem = {
+      ...l,
+      l2: Math.max(0.01, l.l2 - (b.legW - b.footY) / 2),
+    };
     return drawLimb(
       `leg${side}`,
-      l,
+      hem,
       b.legW,
       near ? pantsT.base : pantsT.shade,
       [`thigh${side}`, `shin${side}`],

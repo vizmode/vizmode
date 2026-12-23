@@ -1353,3 +1353,13 @@ Small regions still walk their rings, and so does a region with a point that is 
 | all 262 together | 3,989 ms | 1,860 ms |
 
 None is slower by more than 20% plus a millisecond. The highbush blueberry, 296 ms before and 250 ms after, is now the heaviest. Its time is elsewhere and is left for its own look.
+
+## 2026-12-23: A person stands on its soles (#240)
+
+**Found** on ATP's seesaw: the trouser legs showed below the shoes and ran into the plank. The fault was `Person`'s own, on any ground. A grown shin is a round-ended line 0.26 wide that ended at the ankle, so its end came 0.13 below it, where the ground is only 0.085 below. The shoe was drawn a little low as well, its sole 0.013 under the ground.
+
+**Now** the shin's round end stops inside the shoe, and the shoe is centered on the ankle, so its sole is on the ground. Nothing else moves: the joints, the anchors, the box and the settling onto the ground are as they were, so whatever stands by a person or is placed by one stays where it was.
+
+**Who it reaches.** Every story with a person in it, since a component isn't pinned. Two of the library's drawings render one: `Decompression` (its divers, the person who hurts and the one lying in the chamber) and `Atp`. They were looked at before and after, with a person standing, in profile, walking, sitting, kneeling, crouching, riding, a child, and outlined.
+
+**Tested** (`figures.test.ts`): at four ages, from in front, in profile either way and at five points of a walk, the planted sole is within 0.004 of the ground and no trouser is below it.
