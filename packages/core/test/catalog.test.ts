@@ -688,6 +688,69 @@ void suite("the catalog", () => {
     }
   });
 
+  void test("a word that only says what sort of thing is meant carries no answer alone, and is still asked for alone", async () => {
+    const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
+    const find = (query: string) => both.search(query, { limit: 8 });
+    const first = async (query: string) => (await find(query))[0]?.name;
+    // A disease by its whole name, and one it isn't said to be.
+    assert.equal(await first("heartworm disease"), "heartworm");
+    assert.equal(await first("caisson disease"), "decompression_sickness");
+    assert.equal(await first("heart disease"), "atherosclerosis");
+    assert.equal(await first("Down syndrome"), "inheritance");
+    const vaccine = (await find("does a vaccine give you the disease")).map(
+      (c) => c.name,
+    );
+    assert.equal(vaccine[0], "vaccination");
+    assert.ok(!vaccine.includes("heartworm"));
+    // Asked for alone, the word is what is asked for.
+    assert.deepEqual(
+      (await find("disease")).map((c) => c.name),
+      ["heartworm", "rh_pregnancy", "inheritance", "decompression_sickness"],
+    );
+    // Nothing drawn is of a prion or of spirometry, so nothing that is
+    // only a disease answers, and the answer says that nothing is drawn.
+    for (const query of [
+      "What is a prion and how does it cause disease?",
+      "How does spirometry distinguish obstructive and restrictive disease?",
+    ]) {
+      const found = await find(query);
+      assert.deepEqual(found, [], query);
+      assert.ok(
+        searchAnswer(query, found).startsWith(
+          `No asset answers "${query}": nothing in the library is drawn under those words.`,
+        ),
+      );
+    }
+    // In the plural it asks for several of the sort, which is the answer.
+    for (const query of [
+      "infectious diseases",
+      "examples of diseases",
+      "genetic syndromes",
+      "diseases",
+    ]) {
+      const several = (await find(query)).map((c) => c.name);
+      assert.ok(several.includes("inheritance"), query);
+      assert.equal(several.includes("heartworm"), /diseases/.test(query));
+    }
+    // Another word's plural asks for no several of it.
+    for (const query of [
+      "how do antibiotics treat a disease",
+      "do vaccines give you the disease",
+    ]) {
+      const names = (await find(query)).map((c) => c.name);
+      assert.ok(names.length > 0, query);
+      assert.ok(!names.includes("heartworm"), query);
+    }
+    // "Cancer" ends as many names, and something is called that.
+    assert.equal(await first("cancer"), "cancer");
+    assert.equal(await first("how does cancer spread"), "cancer");
+    assert.equal(await first("skin cancer"), "cancer");
+    assert.equal(await first("blood cell"), "red_blood_cell");
+    for (const query of ["cell", "what is a cell"]) {
+      assert.equal((await find(query))[0]?.kind, "cell", query);
+    }
+  });
+
   void test("finds a species by its names and by what it is a kind of, and says what draws it", async () => {
     const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
     const found = async (query: string) =>

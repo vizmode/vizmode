@@ -1043,6 +1043,11 @@ export interface Query {
   readonly organism?: boolean;
   /** The words asked that name such a living thing: "whale". */
   readonly organisms?: readonly string[];
+  /**
+   * The words asked that say what sort of thing is meant and not which
+   * one: "disease", never "diseases" (sortsNamed). Set by the search, as `organism` is.
+   */
+  readonly sorts?: readonly string[];
   /** Whether it asks to see a thing move: "how the knee moves". */
   readonly moves?: boolean;
   /** Whether it asks for the stages of a life: "life cycle of a moth". */
@@ -2251,6 +2256,8 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
   let found = 0;
   // Whether it meets a word asked besides the living thing's name.
   let metOther = false;
+  // How much of `matched` is by words that only say a sort (sortsNamed).
+  let sorted = 0;
   const conditions = conditionsMet(e, q);
   // A proper name is met only by the same name, never by a word spelled
   // as it is: "Down syndrome" is no down. The word after it is of that
@@ -2404,6 +2411,9 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
     if (best > 0) {
       matched += wholly ? 1 : PREFIX_MATCH;
       found += best;
+      if (q.sorts?.includes(group[0]!) === true) {
+        sorted += wholly ? 1 : PREFIX_MATCH;
+      }
       metOther ||= !(q.organisms ?? []).includes(group[0]!);
       germMet ||= group.some((alt) =>
         wordsOf(alt).every((a) => germ.some((w) => whole(w, a))),
@@ -2431,7 +2441,16 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
     }
   }
   const groups = q.words.length + (q.places?.length ?? 0);
-  if (groups > 0 && matched === 0) {
+  // Asked for more than a sort of thing, and meeting nothing of it but the
+  // sort, it is no answer, as one that meets nothing is none: "does a
+  // vaccine give you the disease" asks for no heartworm, though that is a
+  // disease. A condition known by its whole name is more than its sort.
+  const onlySort =
+    sorted === matched &&
+    groups > 1 &&
+    conditions.parts.length === 0 &&
+    !conditions.drawn;
+  if (groups > 0 && (matched === 0 || onlySort)) {
     return 0;
   }
   let score = groups === 0 ? 0 : 20 * (matched / groups) + found / groups;
@@ -2772,7 +2791,11 @@ export async function searchCatalog(
   const limit = Math.min(options.limit ?? ASSETS_LIMIT, ASSETS_MAX);
   const entries = rows.map((r) => JSON.parse(String(r.entry)) as CatalogEntry);
   const organisms = organismsNamed(q, entries);
-  const asked = organisms.length > 0 ? { ...q, organism: true, organisms } : q;
+  const asked = {
+    ...q,
+    sorts: sortsNamed(q, entries),
+    ...(organisms.length > 0 ? { organism: true, organisms } : {}),
+  };
   const sorted = entries
     .map((e) => ({
       e,
@@ -2869,6 +2892,68 @@ function namedBy(
     (w) => !WAYS_SAID.has(w) && !onlySaysWhich(q, w),
   );
   return asked.filter((a) => [...what, ...kinds].some((w) => whole(w, a)));
+}
+
+/**
+ * How many conditions' names a word must end to say only what sort of
+ * thing they are. Of the words that are no condition's whole name,
+ * "cancer" ends 24 of the names known, "disease" 17 and "syndrome" 10,
+ * and the next, "fracture", 7: a fracture, an ulcer or a hernia says what
+ * is wrong, wherever it is, where a disease or a syndrome says only that
+ * something is. This is the middle of that gap.
+ */
+const SORT_NAMES = 9;
+
+/** The words that end so many conditions' names, and are none's whole name. */
+const SORTS: ReadonlySet<string> = (() => {
+  const ends = new Map<string, number>();
+  const alone = new Set<string>();
+  for (const names of CONDITION_NAMES) {
+    const last = new Set<string>();
+    for (const words of names.map(wordsOf)) {
+      for (const w of stems(words.at(-1) ?? "")) {
+        last.add(w);
+        if (words.length === 1) {
+          alone.add(w);
+        }
+      }
+    }
+    for (const w of last) {
+      ends.set(w, (ends.get(w) ?? 0) + 1);
+    }
+  }
+  return new Set(
+    [...ends].flatMap(([w, n]) =>
+      n >= SORT_NAMES && !alone.has(w) ? [w] : [],
+    ),
+  );
+})();
+
+/**
+ * The words asked that say what sort of thing is meant and not which one:
+ * those that end many conditions' names (SORTS), but one that something
+ * drawn is called. "Crohn's disease" and "celiac disease" are diseases,
+ * and nothing is called "disease"; "cancer" ends as many, but a drawing
+ * is called that, so asked for it means that. In the plural the word asks
+ * for several of the sort, "infectious diseases", so there the sort is the
+ * answer; by the word itself, as another plural says nothing of it: "how
+ * do antibiotics treat a disease". SORTS is worked out once, in the
+ * singular, and the drawings' names are read only for a word in it, so a search
+ * that asks no such word pays nothing.
+ */
+function sortsNamed(q: Query, entries: readonly CatalogEntry[]): string[] {
+  return q.words
+    .map((group) => group[0] ?? "")
+    .filter(
+      (asked) =>
+        SORTS.has(asked) &&
+        !entries.some((e) =>
+          e.terms.some((t) => {
+            const words = wordsOf(t);
+            return words.length === 1 && whole(words[0]!, asked);
+          }),
+        ),
+    );
 }
 
 /**
@@ -3009,7 +3094,7 @@ export function searchAnswer(
   found: readonly Candidate[],
 ): string {
   if (found.length === 0) {
-    return `No asset answers "${query}". Search with other words: the part or organ ("femur", "heart") or what it is a kind of ("carpal bones"), and a region ("leg", "chest"), a system ("bones"), a side ("left") or a view ("side view", "inside"); an animal by its name ("dog") or its kind ("birds of prey"). An animal with no species here can be composed from the nearest body's parts: scene_guide {"topic": "figures"} says what each component draws.`;
+    return `No asset answers "${query}": nothing in the library is drawn under those words. Search with other words: the part or organ ("femur", "heart") or what it is a kind of ("carpal bones"), and a region ("leg", "chest"), a system ("bones"), a side ("left") or a view ("side view", "inside"); an animal by its name ("dog") or its kind ("birds of prey"). An animal with no species here can be composed from the nearest body's parts: scene_guide {"topic": "figures"} says what each component draws. What the library doesn't have, draw from the components: scene_guide with no topic lists them.`;
   }
   const first = found[0]!;
   const form = formOfEntry(first);

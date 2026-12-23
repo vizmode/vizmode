@@ -7833,7 +7833,7 @@ _Judged:_ the tissue's half times, chosen to be seen; one tissue for all, where 
 **Words that cost answers elsewhere.** A class can stay as it is while the answer gets worse, so what is found first was read too, for each open question and a few beside.
 
 - _Pressure._ Its parts were named "the sea, with its depth and pressure" and "the pressure chamber". With "blood in a vessel", another part, that met both words of "blood pressure", and a diver came first for "What does high blood pressure do to my body?", ahead of the arteries and veins. They are now "the sea, with its depths" and "the recompression chamber". That question finds the arteries and veins first again, and "blood pressure", "what is high blood pressure" and "pressure in the body" don't find the bends in their first five. "Why do my joints hurt" and "joint pain" find the shoulder's joint first, as they did. The cost: "how does pressure change with depth", which this drawing shows, now finds it third.
-- _Disease._ The bends' old name, "caisson disease", came first for "does a vaccine give you the disease", ahead of vaccination, as "heartworm disease" did for heartworm. That was while this was filed as a disease too, so that the word was met as its kind. The name is left out here, and a search for it doesn't find this until the search itself is mended.
+- _Disease._ The bends' old name, "caisson disease", came first for "does a vaccine give you the disease", ahead of vaccination, as "heartworm disease" did for heartworm. Both names were left out, until the search was mended ("A word that only says what sort of thing is meant", below).
 
 ## 2026-12-23: The Argentine ant (#240)
 
@@ -7868,3 +7868,41 @@ _Judged:_ the rule's form; eight ants a round trip; how much each ant lays going
 **The guide.** The trail has a page of its own, `figures/ant-trails`, named as a reader would look for it. Its line in the contents could have been "colonies", to take what else a colony does together, but the honey bees' dance is a sentence in the insects' section, which draws the bee, and not a subject whole enough to move; so the page is the trails'. The page says which ant it draws; that its foragers lay scent both ways; that the bridge's measure was theirs and that no share of ants is to be given as theirs; that no ant is in charge; that the scent is drawn and can't be seen; that those that have made the trip remember it, but follow the scent where the two disagree; and that other ants find their way with no trail. It is 3,683 characters, and the contents 2,914 of 3,000.
 
 **Measured.** Cold, on all six sets, on the bends (1a096cde) with the Argentine ant. The blind question goes from not drawn to found first, so 97 of 180 are (253 by weight), from 96 (251), and 54 ask for something not drawn (127), from 55 (129); child 18/2/2/5/3 to 19/2/2/5/2. The open set's share found first is 54%, 57% by weight. No other open question changes its class, the species' open questions stay at 752 found first, and every held-out count is unchanged. Read beside them: "how do bees tell each other where flowers are" and "honeybee waggle dance" still find the western honey bee first, "ant" and "ants" the red wood ant and the Argentine ant, and "where does my food go after I eat it" the digestive system. With "how ants find food" among its terms, "how does food go bad", which nothing draws, found the trail first; without it, the trail is sixth, after photosynthesis, which doesn't answer it either, and "how do ants find food" still finds the trail first, by its title. The food is "the cookie they find", and the first ant "searching", so neither part says "food" again.
+
+## 2026-12-23: A word that only says what sort of thing is meant (#240)
+
+**The fault.** Two drawings had to leave out a true name. With "heartworm disease" and "caisson disease" among them, "does a vaccine give you the disease" found heartworm first (14.67), ahead of vaccination (14.5). The word "disease" is met as heartworm's kind, which counts as much as its name, and one of the kind asked for gains as much again as a figure wholly of what is asked. For "cells" that is right, since any cell is one. But "the disease" is some one disease, and "disease" doesn't say which.
+
+**The rule** (`sortsNamed`, in `core/src/catalog.ts`). A word says only a sort when it ends the names of nine or more of the 369 conditions the library knows, and nothing is called by it alone, no condition and no drawing. Where more was asked, an entry that meets nothing of it but such a word is no answer, as one that meets nothing is none. Asked for alone, "disease" finds what it did.
+
+**In the plural the sort is the answer.** "Infectious diseases", "examples of diseases" and "genetic syndromes" ask for several of a sort, and the library has several, so the rule leaves "diseases" and "syndromes" alone. In the singular the word stands for one disease that the rest of the question should name. It goes by the word itself, not by whether the question has a plural: "how do antibiotics treat a disease" has one, and asks for no heartworm.
+
+**Which words.** The words that end the most conditions' names:
+
+| Word | Conditions | Called by the word alone |
+| --- | --- | --- |
+| cancer | 24 | the cancer drawing |
+| disease | 17 | nothing |
+| syndrome | 10 | nothing |
+| fracture | 7 | nothing |
+| loss | 6 | nothing |
+| stenosis, ulcer, failure | 5 | nothing |
+
+"Cancer" ends more names than "disease", but a drawing is called that, so asked for it means that. "Cell" ends no condition's name. That leaves "disease" and "syndrome", and then a gap down to "fracture". A fracture or an ulcer says what is wrong, wherever it is; a disease or a syndrome says only that something is. The number is 9, in the middle of the gap from 7 to 10, and 8, 9 and 10 give the same two words.
+
+**Measured.** Cold, on all six sets, on the ants (9415a774), with both names back:
+
+| | Species found first | Blind found first | Vaccine question | Prion and spirometry |
+| --- | --- | --- | --- | --- |
+| both names, no rule | 751 | 97 | heartworm | heartworm |
+| at 7, which adds "fracture" | 752 | 97 | vaccination | nothing |
+| at 9 | 752 | 97 | vaccination | nothing |
+| at 11, which drops "syndrome" | 752 | 97 | vaccination | nothing |
+
+Every class of all six sets is as it was before the names came back. Two open questions change what they find first, and only those: "What is a prion and how does it cause disease?" and "How does spirometry distinguish obstructive and restrictive disease?" ask for nothing drawn, found Rh pregnancy, and find nothing now. The answer says that nothing in the library is drawn under those words, what to search with, and that the components can draw it. Seven others lose only wrong answers from the end of their lists, as heartworm from Crohn's disease's. "Heartworm disease" and "caisson disease" find their drawings first. "Cancer", "cell", "what is a cell", "skin cancer", "how does cancer spread", "blood cell", "heart disease" and "Down syndrome" score as they did.
+
+**First, a lower score.** Such an entry first counted as one that meets only the start of a word. That put vaccination first, but heartworm still answered for prions, at 9.75, and for spirometry, at 3.9, where it is as wrong.
+
+**What it costs.** Counting over the names of every entry a search matches took 0.2 to 2 ms a search, over 578 assets. The conditions' names don't change between searches, so their words are counted once, as the module loads. A search that asks no such word pays nothing measurable, and one that does 0.5 ms, to see that nothing it matches is called by the word.
+
+**What it leaves.** "How do vaccines prevent diseases" finds heartworm first and vaccination third, as it did before: heartworm meets "prevent" as well as the plural, and vaccination has no such word. Any other word met still answers: the HPA axis and IVF get drawings that have nothing to do with them, at 3.2 and 4.8. The search has no score under which it says that nothing fits. One at 6 would lose no open question a right answer, though the lowest right one scores just that.
