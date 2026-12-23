@@ -688,6 +688,37 @@ void suite("the catalog", () => {
     }
   });
 
+  void test("where a cell's energy comes from is respiration, with ATP near; what ATP is, is ATP; and a plant's is light", async () => {
+    const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
+    const found = async (query: string) => both.search(query, { limit: 8 });
+    for (const query of [
+      "how do cells make energy",
+      "where do cells get energy",
+      "how do cells make ATP",
+    ]) {
+      const all = await found(query);
+      assert.equal(all[0]?.name, "cellular_respiration", query);
+      const atp = all.find((c) => c.name === "atp");
+      assert.ok(atp !== undefined && all[0].score - atp.score < 1, query);
+    }
+    for (const [query, name] of [
+      ["what do mitochondria do", "cellular_respiration"],
+      ["energy from food", "cellular_respiration"],
+      ["how do cells get energy from food", "cellular_respiration"],
+      ["how does food give us energy", "cellular_respiration"],
+      ["Where does my food go after I eat it?", "digestive_system"],
+      ["what is ATP", "atp"],
+      ["how does ATP give cells energy", "atp"],
+      ["how is ATP recharged", "atp"],
+      ["how do plants make energy", "photosynthesis"],
+      ["how do plants make food", "photosynthesis"],
+      ["electric eel", "electric_eel"],
+      ["how do electric eels make electricity", "electric_eel"],
+    ] as const) {
+      assert.equal((await found(query))[0]?.name, name, query);
+    }
+  });
+
   void test("a vaccine is what prevents an illness, and a worm's prevention is still the worm's", async () => {
     const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
     const first = async (query: string) =>

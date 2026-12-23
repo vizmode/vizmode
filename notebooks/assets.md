@@ -8041,4 +8041,28 @@ The disk on the line is respiration's own, in its two colors, and the ground und
 
 **Words it doesn't take.** The parts were first called by plainer names, and took questions from better answers: a "balance" took "how we keep our balance" from the ear, a "mitochondrion" pushed a cell out of the answer to "mitochondria", a "motor protein" took "how are proteins made in a cell", and "energy from food" took "how do cells get energy from food" from respiration. The seesaw, the charging again and the kinesin are called so instead.
 
-**What it leaves.** "How do cells make energy" finds this first, at 31.5, over the membrane at 30, which came first before, and respiration at 23.8, which is the best answer. "How do cells make ATP" finds it a quarter of a point over respiration.
+**What it leaves.** "How do cells make energy" finds this first, at 31.5, over the membrane at 30, which came first before, and respiration at 23.8, which is the best answer. "How do cells make ATP" finds it a quarter of a point over respiration ("Where a cell's energy comes from, in respiration's words", below, mends both).
+
+## 2026-12-23: Where a cell's energy comes from, in respiration's words (#240)
+
+**Why.** "How do cells make energy", "where do cells get energy" and "how do cells make ATP" found the new ATP drawing first. Making ATP from food is what respiration does, and its words said only "how a mitochondrion makes ATP".
+
+**The words.** Its title is now "Cell respiration: how cells get energy and make ATP, in a mitochondrion", and it takes the name "how food gives a cell its energy". ATP's no longer says "cells", since what it tells is how ATP gives energy, wherever it is; its vesicle is hauled "through the cell", which keeps it close. Photosynthesis takes the name "how plants get energy", beside "how plants make food". The pictures are the same, and respiration and photosynthesis as they were are kept.
+
+| Asked | First, before | First, now | ATP now |
+| --- | --- | --- | --- |
+| how do cells make energy | ATP 31.5 | respiration 31.5 | 30.75 |
+| where do cells get energy | ATP 31.5 | respiration 31.5 | 30.75 |
+| how do cells make ATP | ATP 31.75 | respiration 31.5 | 31 |
+| how do plants make energy | a pitcher plant | photosynthesis 29 | not in the first six |
+| energy | ATP 25.5 | respiration 29.25 | 25.5 |
+
+"What is ATP" (32), "how does ATP give cells energy" (31.25) and "how is ATP recharged" (30) find ATP. "What do mitochondria do" (25.5), "energy from food" (30.25) and "how does food give us energy" (23.13) find respiration. "Charge" and the electric eel's questions find what they did, at the same scores. A test holds these.
+
+**Food in the name, not the title.** With "from food" in the title, respiration tied with the amoeba for "how does food get into a cell" and came before it. An amoeba taking its prey in answers that, so the word is in a name of its own, and the amoeba keeps its place. That name was first "how the body gets energy from food", which took "Where does my food go after I eat it?" from the digestive system. The six sets showed it, and the test now holds that question too.
+
+**Not "made".** Respiration was tried with the name "how ATP is made", and photosynthesis's motion with "made" beside "making". Then the down feather was no longer first for "What is down made of?", which an existing test caught: "made" is in too many questions that aren't about making. Both were taken out, so "how is ATP made" finds ATP, whose last count shows it charged again and whose guide points to respiration.
+
+**Measured.** Cold, on all six sets, against the ATP commit: no question changes its class or what it finds first, and every count stays (blind 101 of 180 found first, 262 by weight; 50 not drawn, 118).
+
+**What it leaves.** "Use" and "make" are both left out of a search, so "how do cells use energy" finds respiration first too, with ATP three quarters of a point behind, which is the better answer to it. "How is sugar made" finds ATP, by the ribose in it and the ATP made in a day, and photosynthesis fourth.

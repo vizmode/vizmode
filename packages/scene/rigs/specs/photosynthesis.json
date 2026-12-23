@@ -8,7 +8,12 @@
     "Each atom follows the net count, 3 of carbon dioxide and 6 of water to one sugar of three carbons, 3 of oxygen and 3 of new water, and not each step's chemistry; the phosphate the sugar carries is left out"
   ],
   "terms": {
-    "common": ["photosynthesis", "chloroplast", "how plants make food"],
+    "common": [
+      "photosynthesis",
+      "chloroplast",
+      "how plants make food",
+      "how plants get energy"
+    ],
     "go": ["GO:0009507"]
   },
   "sources": ["openstax_photosynthesis", "wikipedia"],

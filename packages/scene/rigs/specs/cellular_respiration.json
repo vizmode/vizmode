@@ -1,6 +1,6 @@
 {
   "name": "cellular_respiration",
-  "title": "Cell respiration (how a mitochondrion makes ATP)",
+  "title": "Cell respiration: how cells get energy and make ATP, in a mitochondrion",
   "plan": "Respiration",
   "build": {},
   "notes": [
@@ -13,6 +13,7 @@
       "cellular respiration",
       "cell respiration",
       "aerobic respiration",
+      "how food gives a cell its energy",
       "mitochondrion"
     ],
     "go": ["GO:0005739"]
