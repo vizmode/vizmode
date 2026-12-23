@@ -563,8 +563,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "How does a reflex arc work?",
     "A hand touching something hot, signal to spinal cord and straight back to the muscle.",
     "reflex_arc",
-    "",
-    "",
+    "sensory interneuron motor",
+    "course",
   ),
   q(
     "school",

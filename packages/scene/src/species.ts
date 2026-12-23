@@ -127,6 +127,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Heartworm: "disease",
   AntTrail: "behavior",
   Cloning: "experiment",
+  ReflexArc: "response",
 };
 
 /** The kind a plan's assets are filed under, which is also its word. */
@@ -170,7 +171,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -977,6 +978,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Heartworm: [],
   AntTrail: [],
   Cloning: [],
+  ReflexArc: [],
   Virus: [
     "form",
     "size",
@@ -4525,6 +4527,20 @@ export const PLAN_PARTS: Readonly<
     ["dna", "where her DNA came from"],
     ["count", "the count of eggs joined, embryos and lambs"],
   ],
+  ReflexArc: [
+    ["arm", "the arm, seen from the side"],
+    ["hand", "the hand that touched something hot"],
+    ["hot", "the hot plate it touched"],
+    ["skin", "the sensory nerve ending in the fingertip's skin"],
+    ["sensory", "the sensory nerve cell, from the skin to the cord"],
+    ["cellBody", "its cell body, in the swelling on the root outside the cord"],
+    ["cord", "the spinal cord, cut across"],
+    ["interneuron", "the short nerve cell inside the cord"],
+    ["motor", "the motor nerve cell, out to the arm"],
+    ["pulling", "what pulls the hand back, in front of the upper arm"],
+    ["letGo", "what is let go behind it, as the hand comes away"],
+    ["brain", "the brain, told last by the longer way up the cord"],
+  ],
   Heartworm: [
     ["infectedDog", "a dog with heartworm"],
     ["blood", "a close look at its blood"],
@@ -5459,6 +5475,7 @@ export const PLAN_SHOWS: Readonly<
     { ways: 2, time: 15 },
   ],
   Cloning: [1, 2, 3, 4, 5, 6, 7].map((course) => ({ course })),
+  ReflexArc: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   Airway: [
     ...[1, 2, 3, 4].map((asthma) => ({ asthma })),
     ...[1, 2, 3].map((copd) => ({ copd })),

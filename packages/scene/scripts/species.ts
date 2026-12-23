@@ -889,6 +889,7 @@ const VIEWS: Readonly<
   Heartworm: ["section"],
   AntTrail: ["top"],
   Cloning: ["section"],
+  ReflexArc: ["lateral", "section"],
   Sleep: ["section"],
   Airway: ["section"],
   Virus: ["section"],

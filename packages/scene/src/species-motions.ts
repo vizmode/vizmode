@@ -721,6 +721,10 @@ export const MOTION_WORDS: Readonly<
     ["course", "fuse fuses fused fusion"],
     ["course", "implant implanted transfer transferred"],
   ],
+  ReflexArc: [
+    ["course", "withdraw withdraws withdrawn withdrawal"],
+    ["course", "flinch flinches flinched recoil recoils"],
+  ],
   Heartworm: [
     ["course", "bite bites bitten biting"],
     ["course", "mature matures molt molts"],
@@ -1071,6 +1075,7 @@ export const SPECIES_MOTIONS: Readonly<
   red_swamp_crayfish: ["Crustacean", 0, 3, 5, 6],
   red_wiggler: ["Annelid", 0],
   red_wood_ant: ["Insect", 0, 2],
+  reflex_arc: ["ReflexArc", 0, 1],
   rh_pregnancy: ["RhPregnancy", 0, 1],
   ribosome: ["Ribosome", 0, 1],
   rice: ["Plant", 0, 1, 2],

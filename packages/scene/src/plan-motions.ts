@@ -1078,6 +1078,10 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     { set: { course: 4 }, words: "fuse fuses fused fusion" },
     { set: { course: 6 }, words: "implant implanted transfer transferred" },
   ],
+  ReflexArc: [
+    { set: { course: 4 }, words: "withdraw withdraws withdrawn withdrawal" },
+    { set: { course: 5 }, words: "flinch flinches flinched recoil recoils" },
+  ],
   Heartworm: [
     { set: { course: 1 }, words: "bite bites bitten biting" },
     { set: { course: 4 }, words: "mature matures molt molts" },
