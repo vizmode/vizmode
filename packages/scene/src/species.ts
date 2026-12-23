@@ -114,6 +114,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   CoralReef: "history",
   Compost: "cycle",
   Succession: "history",
+  Speciation: "history",
   CarbonCycle: "cycle",
   NitrogenCycle: "cycle",
   Migration: "behavior",
@@ -160,7 +161,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "CoralReef", "Compost", "Succession", "CarbonCycle", "NitrogenCycle", "Migration" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "CoralReef", "Compost", "Succession", "Speciation", "CarbonCycle", "NitrogenCycle", "Migration" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -956,6 +957,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   CoralReef: [],
   Compost: [],
   Succession: [],
+  Speciation: [],
   CarbonCycle: [],
   NitrogenCycle: [],
   Migration: [],
@@ -4284,6 +4286,25 @@ export const PLAN_PARTS: Readonly<
     ["islets", "low islets of sand on the ring"],
     ["age", "how long it has taken"],
   ],
+  Speciation: [
+    ["land", "the land rising between the two seas, the barrier"],
+    ["larvae", "young adrift, which mix the two sides while the sea is open"],
+    ["mangroves", "mangroves on each new shore"],
+    ["pacificShrimp", "the pair on the Pacific side"],
+    ["caribbeanShrimp", "the pair on the Caribbean side"],
+    ["eggs", "eggs a mother carries under her tail"],
+    ["pacificBurrow", "the Pacific pair's burrow"],
+    ["caribbeanBurrow", "the Caribbean pair's burrow"],
+    ["pacificGene", "a gene on the Pacific side, its changed letters blue"],
+    [
+      "caribbeanGene",
+      "the same gene on the Caribbean side, its changed letters orange",
+    ],
+    ["tank", "the tank that stands for the seven pairs tried together"],
+    ["fromPacific", "the one from the Pacific, claws raised"],
+    ["fromCaribbean", "the one from the Caribbean, claws raised"],
+    ["snap", "the snap of a claw, where mates would have courted"],
+  ],
   Succession: [
     ["glacier", "the ice, melting back"],
     ["till", "the ground up rock it leaves, with no nitrogen"],
@@ -5289,6 +5310,7 @@ export const PLAN_SHOWS: Readonly<
   CoralReef: [1, 2, 3, 4, 5].map((course) => ({ course })),
   Compost: [1, 2, 3, 4, 5].map((course) => ({ course })),
   Succession: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
+  Speciation: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   CarbonCycle: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   NitrogenCycle: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   Migration: [

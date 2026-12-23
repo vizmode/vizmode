@@ -659,6 +659,11 @@ export const MOTION_WORDS: Readonly<
     ["course", "cement cements cementing"],
     ["course", "sink sinks sinking sank subside subsides subsidence"],
   ],
+  Speciation: [
+    ["course", "split splits splitting"],
+    ["course", "diverge diverges diverging"],
+    ["course", "interbreed interbreeds interbreeding"],
+  ],
   Succession: [
     ["course", "retreat retreats retreating"],
     ["course", "colonize colonizes colonizing"],
@@ -1046,6 +1051,7 @@ export const SPECIES_MOTIONS: Readonly<
   sodium_potassium_pump: ["Membrane", 0, 2, 5],
   southern_black_widow: ["Arachnid", 0],
   southern_stingray: ["Fish", 0],
+  speciation: ["Speciation", 0, 1, 2],
   sperm_whale: ["Cetacean", 0, 1, 2],
   spiny_dogfish: ["Fish", 0, 1],
   stag_beetle: ["Insect", 0, 1, 2, 3],

@@ -363,13 +363,14 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "earth",
     formerly: ["history"],
-    when: "Earth and its life as one: the Cambrian explosion, the animal phyla appearing in the sea; how photosynthesis evolved and gave the air its oxygen; the five mass extinctions, what caused each, what it took, and the recovery; how an eye could evolve by small steps, and what each step lets its owner see; the carbon cycle, between the air, plants, soil, the ocean and fossil fuels; the nitrogen cycle, bacteria fixing nitrogen in root nodules, nitrification, denitrification, and fertilizer; how composting works, a heap of scraps heating up, who rots it at each stage, and where its weight goes; ecological succession, bare ground becoming a forest by stages, each changing the soil and shade for the next",
+    when: "Earth and its life as one: the Cambrian explosion, the animal phyla appearing in the sea; how photosynthesis evolved and gave the air its oxygen; the five mass extinctions, what caused each, what it took, and the recovery; how an eye could evolve by small steps, and what each step lets its owner see; the carbon cycle, between the air, plants, soil, the ocean and fossil fuels; the nitrogen cycle, bacteria fixing nitrogen in root nodules, nitrification, denitrification, and fertilizer; how composting works, a heap of scraps heating up, who rots it at each stage, and where its weight goes; ecological succession, bare ground becoming a forest by stages, each changing the soil and shade for the next; how a new species forms, one population split by a barrier, its genes drifting apart, and the test of whether the two still interbreed",
     holds:
-      "life's history, extinctions, how an eye evolved, the carbon and nitrogen cycles, compost, succession",
+      "life's history, extinctions, how an eye evolved, the carbon and nitrogen cycles, compost, succession, speciation",
     sections: [
       "THE HISTORY OF LIFE",
       "THE CYCLES OF MATTER",
       "ECOLOGICAL SUCCESSION",
+      "HOW A NEW SPECIES FORMS",
     ],
     components: [
       "CambrianExplosion",
@@ -380,6 +381,7 @@ const FIGURE_PARTS: readonly Part[] = [
       "NitrogenCycle",
       "Compost",
       "Succession",
+      "Speciation",
     ],
   },
   {
@@ -1766,6 +1768,7 @@ PITFALLS
       "NitrogenCycle",
       "Compost",
       "Succession",
+      "Speciation",
       "Migration",
       "Plant",
       "Fungus",
@@ -1942,6 +1945,14 @@ Succession draws the ground below a glacier in China, Hailuogou, that the ice ha
   {"animate": "s", "from": 0, "to": 6, "at": "retreats", "over": "line"}
 Tell what each stage does for the next, not only the order. Ground-up rock has no nitrogen. Moss and milk vetch come first, then sea buckthorn: bacteria in the roots of the last two fix nitrogen from the air. Their leaves rot to soil, 0.8 cm at 15 years and 9 at 125, and its nitrogen goes from under half a gram to nearly 500 under a square meter, a dot for every 10. That feeds poplars, which overtop the sea buckthorn and shade it to death; firs come up in the poplars' shade and replace them. So each stage can end itself. This is primary succession, from bare rock; after a fire or on an old field the soil is there already, and it goes faster: secondary succession. Say that it isn't a ladder every place climbs: the order is read from places of different ages, and plots in Alaska watched for a century kept to no fixed one. Plants' heights are not to one scale.
 Parts: "land.glacier", "land.till", "land.boulders", "land.moss", "land.milkVetch", "land.seaBuckthorn", "land.roots", "land.nodules", "land.nitrogenFromAir", "land.poplars", "land.deadBuckthorn", "land.firs", "land.fallenPoplar", "land.shade", "land.litter", "land.humus", "land.nitrogen".
+
+HOW A NEW SPECIES FORMS
+
+Speciation draws a real case: snapping shrimp of one population, cut in two when the land of Panama rose from the sea. "course" goes a million years a count: 0 is 5 million years ago, the sea open and the shrimp's young drifting both ways; 1, the way across shallow; 2, 3 million years ago, land, and the two are parted; 3, 4 and 5, today, each side's gene changing on its own; at 6 a shrimp from each side is put in one tank.
+  {"add": {"id": "split", "use": "Speciation", "props": {"asset": "speciation", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 0, "to": 5, "at": "land", "over": "line"}
+Three things make it: a barrier, time apart, and the test. Under the picture is the same gene on each side, 1,000 letters. While young cross, a change on either side spreads to both; once they can't, blue changes stay on the Pacific side and orange on the Caribbean, about 7 a side in a million years, and about 42 letters differ today. That is the pace measured across such pairs, 1.4% in a million years, times 3 million years, and not a count of this pair, so say "about". The shrimp still look alike: what splits is inside. The tank stands for what was found in the seven pairs of sister species that were tried, and these two may not have been among them: males and females from opposite sides snapped at each other instead of courting, and seldom had fertile eggs, where each side's own pairs breed. Seldom isn't never, so don't name a moment when one species became two. This is one pair of several: Panama parted fifteen pairs of snapping shrimp at different times, 3 to 18 million years ago, so don't say that all of them split when the land closed. A barrier isn't the only way: some plants become a new species in one step, by doubling their chromosomes, and some populations part while they live side by side.
+Parts: "split.land", "split.larvae", "split.mangroves", "split.pacificShrimp", "split.caribbeanShrimp", "split.eggs", "split.pacificBurrow", "split.caribbeanBurrow", "split.pacificGene", "split.caribbeanGene", "split.tank", "split.fromPacific", "split.fromCaribbean", "split.snap".
 
 BIRDS
 Avian draws a bird from its build, in profile, as Quadruped draws a four-legged animal (figures/animals): "asset" names a species, and props given beside it change only what they name. Some builds: dark all over ("color" and every "plumage" color near black) with a square tail and a longer beak; a hooked beak, a brow, talons and "posture": 58; "beak": "flat"; or "beak": "long" with a tall "height". "face": "front" turns a disc of a face to you. "comb" (a color) gives a comb and wattles, "tailUp" carries the tail up by degrees, and "plumage": {"tail"} colors it. "flap" counts wingbeats, and "span", wingspan over length as references give both, sets how far open wings reach; mouth, eyes and neck open the beak, shut the eyes and stretch the neck; "pose" (perch, peck, fly, and the three below) takes "amount". Every bird has a "gullet", a path from prey held before its beak down to its belly, so prey placed along it is swallowed head first:

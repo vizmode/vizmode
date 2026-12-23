@@ -878,6 +878,7 @@ const VIEWS: Readonly<
   CoralReef: ["section"],
   Compost: ["section"],
   Succession: ["section"],
+  Speciation: ["section"],
   CarbonCycle: ["section"],
   NitrogenCycle: ["section"],
   Migration: ["top"],

@@ -572,8 +572,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "How does a new species form?",
     "A population split by a barrier, diverging over time until they can't interbreed.",
     "speciation",
-    "",
-    "",
+    "land larvae pacificGene",
+    "course",
   ),
   q(
     "school",

@@ -1647,6 +1647,9 @@ export const SPECIES_WITHIN: Readonly<
     pectoralFin: ["body"],
     spiracle: ["head"],
   },
+  speciation: {
+    eggs: ["caribbeanShrimp", "pacificShrimp"],
+  },
   sperm_whale: {
     belly: ["head"],
   },

@@ -4080,6 +4080,67 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "the light cells in an earthworm's skin",
   },
+  silliman_2021_speciation: {
+    id: "silliman_2021_speciation",
+    title:
+      "Base-substitution mutation rate across the nuclear genome of Alpheus snapping shrimp and the timing of isolation by the Isthmus of Panama",
+    by: "K. Silliman and others, BMC Ecology and Evolution 21 (2021)",
+    url: "https://doi.org/10.1186/s12862-021-01836-3",
+    license: "CC BY 4.0",
+    note: "when three pairs of snapping shrimp were parted by Panama, from places all over their genomes",
+  },
+  knowlton_1993_speciation: {
+    id: "knowlton_1993_speciation",
+    title:
+      "Divergence in Proteins, Mitochondrial DNA, and Reproductive Compatibility Across the Isthmus of Panama",
+    by: "N. Knowlton and others, Science 260 (1993)",
+    url: "https://doi.org/10.1126/science.8503007",
+    license: "facts cited",
+    note: "seven pairs of snapping shrimp from either side of Panama, compared and tried together",
+  },
+  knowlton_1998_speciation: {
+    id: "knowlton_1998_speciation",
+    title:
+      "New dates and new rates for divergence across the Isthmus of Panama",
+    by: "N. Knowlton and L. A. Weigt, Proceedings of the Royal Society B 265 (1998)",
+    url: "https://doi.org/10.1098/rspb.1998.0568",
+    license: "facts cited",
+    note: "fifteen such pairs, how much one gene differs in each, and how fast it comes to",
+  },
+  odea_2016_isthmus: {
+    id: "odea_2016_isthmus",
+    title: "Formation of the Isthmus of Panama",
+    by: "A. O'Dea and others, Science Advances 2 (2016)",
+    url: "https://doi.org/10.1126/sciadv.1600883",
+    license: "facts cited",
+    note: "when the sea between the Americas grew shallow, and when the land closed it",
+  },
+  mathews_2002_speciation: {
+    id: "mathews_2002_speciation",
+    title:
+      "Genetic, ecological, and behavioural divergence between two sibling snapping shrimp species (Crustacea: Decapoda: Alpheus)",
+    by: "L. M. Mathews and others, Molecular Ecology 11 (2002)",
+    url: "https://doi.org/10.1046/j.1365-294X.2002.01539.x",
+    license: "facts cited",
+    note: "how snapping shrimp are tried together to see if they are one species, and what the Panama tests found",
+  },
+  pbs_2001_speciation: {
+    id: "pbs_2001_speciation",
+    title: "Evolution Library: Allopatric Speciation",
+    by: "WGBH Educational Foundation (2001)",
+    url: "https://www.pbs.org/wgbh/evolution/library/05/2/l_052_03.html",
+    license: "facts cited",
+    note: "what males and females from the two sides of Panama did when put together",
+  },
+  christoffersen_1984_alpheus: {
+    id: "christoffersen_1984_alpheus",
+    title:
+      "The western Atlantic snapping shrimps related to Alpheus heterochaelis Say (Crustacea, Caridea), with the description of a new species",
+    by: "M. L. Christoffersen, Papéis Avulsos de Zoologia 35 (1984)",
+    url: "https://revistas.usp.br/paz/article/view/211425",
+    license: "facts cited",
+    note: "the first description of the Caribbean one: its colors, its claw, its eggs and where it burrows",
+  },
   yang_2021_succession: {
     id: "yang_2021_succession",
     title:

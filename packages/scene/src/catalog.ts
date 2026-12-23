@@ -353,6 +353,7 @@ export const ASSET_PROPS: Readonly<Record<string, string>> = {
   CoralReef: "asset",
   Compost: "asset",
   Succession: "asset",
+  Speciation: "asset",
   CarbonCycle: "asset",
   NitrogenCycle: "asset",
   Migration: "asset",

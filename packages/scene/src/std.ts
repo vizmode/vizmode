@@ -189,6 +189,7 @@ import { CoralReef } from "./coral-reef.ts";
 import { Migration } from "./migration.ts";
 import { Compost } from "./compost.ts";
 import { Succession } from "./succession.ts";
+import { Speciation } from "./speciation.ts";
 import { NitrogenCycle } from "./nitrogen-cycle.ts";
 import { Tooth } from "./tooth.ts";
 import { Gill } from "./gill.ts";
@@ -5158,6 +5159,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["CoralReef", CoralReef],
   ["Compost", Compost],
   ["Succession", Succession],
+  ["Speciation", Speciation],
   ["CarbonCycle", CarbonCycle],
   ["NitrogenCycle", NitrogenCycle],
   ["Migration", Migration],
