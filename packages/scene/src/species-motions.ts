@@ -659,6 +659,11 @@ export const MOTION_WORDS: Readonly<
     ["course", "cement cements cementing"],
     ["course", "sink sinks sinking sank subside subsides subsidence"],
   ],
+  Compost: [
+    ["course", "heat heats heating"],
+    ["course", "shrink shrinks shrinking"],
+    ["course", "rot rots rotting rotted"],
+  ],
   CarbonCycle: [
     ["course", "absorb absorbs absorbed absorbing"],
     ["course", "eat eats eaten decay decays decaying decompose decomposes"],
@@ -847,6 +852,7 @@ export const SPECIES_MOTIONS: Readonly<
   common_wasp: ["Insect", 0, 1, 2],
   common_wheat: ["Plant", 0, 1, 2],
   common_whelk: ["Gastropod", 0, 1],
+  compost_heap: ["Compost", 0, 1, 2],
   contour_feather: ["Feather", 0],
   coral_reef: ["CoralReef", 0, 1, 2],
   cow: ["Quadruped", 0, 1, 6, 7, 8, 10],

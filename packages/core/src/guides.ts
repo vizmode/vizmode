@@ -362,8 +362,8 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "earth",
     formerly: ["history"],
-    when: "Earth and its life as one: the Cambrian explosion, the animal phyla appearing in the sea; how photosynthesis evolved and gave the air its oxygen; the five mass extinctions, what caused each, what it took, and the recovery; how an eye could evolve by small steps, and what each step lets its owner see; the carbon cycle, between the air, plants, soil, the ocean and fossil fuels; the nitrogen cycle, bacteria fixing nitrogen in root nodules, nitrification, denitrification, and fertilizer",
-    holds: "life's history, carbon and nitrogen cycles",
+    when: "Earth and its life as one: the Cambrian explosion, the animal phyla appearing in the sea; how photosynthesis evolved and gave the air its oxygen; the five mass extinctions, what caused each, what it took, and the recovery; how an eye could evolve by small steps, and what each step lets its owner see; the carbon cycle, between the air, plants, soil, the ocean and fossil fuels; the nitrogen cycle, bacteria fixing nitrogen in root nodules, nitrification, denitrification, and fertilizer; how composting works, a heap of scraps heating up, who rots it at each stage, and where its weight goes",
+    holds: "life's history, carbon, nitrogen cycles, compost",
     sections: ["THE HISTORY OF LIFE", "THE CYCLES OF MATTER"],
     components: [
       "CambrianExplosion",
@@ -372,6 +372,7 @@ const FIGURE_PARTS: readonly Part[] = [
       "EyeEvolution",
       "CarbonCycle",
       "NitrogenCycle",
+      "Compost",
     ],
   },
   {
@@ -1756,6 +1757,7 @@ PITFALLS
       "EyeEvolution",
       "CarbonCycle",
       "NitrogenCycle",
+      "Compost",
       "Migration",
       "Plant",
       "Fungus",
@@ -1919,6 +1921,11 @@ NitrogenCycle follows nitrogen through the bacteria that change it, each kind in
   {"animate": "n", "from": 3, "to": 4, "at": "nitrate", "over": "line"}
 Plants can't use the nitrogen gas around them: its two atoms are held by one of the strongest bonds there is, and only some bacteria, lightning and factories break it. The bean doesn't fix nitrogen either; the bacteria in its nodules do, fed by its sugar. Most of what a plant takes up has been used before, 950 against 118 newly fixed. People now fix about as much as nature does on land and at sea together, and nearly half the people alive are fed by it. These amounts are uncertain, the sea's most: its arrow is solid to the least it may give back and pale to the most.
 Molecules riding an arrow show its way, not how many. In both, carbon is black, nitrogen blue, oxygen red and hydrogen gray. Parts: "carbon.airCarbon", "carbon.tree", "carbon.photosynthesis", "carbon.respiration", "carbon.decomposers", "carbon.soilCarbon", "carbon.deepCarbon", "carbon.intoSea", "carbon.outOfSea", "carbon.volcano", "carbon.coal", "carbon.oilAndGas", "carbon.emissions", "carbon.landCleared", "carbon.added"; "nitrogen.airNitrogen", "nitrogen.lightning", "nitrogen.nodules", "nitrogen.fixingBacteria", "nitrogen.decomposers", "nitrogen.nitrifyingBacteria", "nitrogen.denitrifyingBacteria", "nitrogen.recycling", "nitrogen.runoff", "nitrogen.factory", "nitrogen.fertilizer", "nitrogen.bloom". Label a part only from the count that draws it.
+Compost is a heap of kitchen scraps and leaves cut in half, a cubic yard of it, turning to compost over four months: its temperature along the top, the microbes in its middle and the small animals at its edge each in a lens, and beside it where every 100 kg has gone. "course": 0 just piled, 15 °C; 1 two days on, bacteria that like it warm multiply, 40 °C; 2 a week, 62 °C, and bacteria that like heat have taken over; 3 six weeks, half the size and cooling, fungi in its outer layers; 4 ten weeks, 33 °C, fungi all through it and worms and woodlice moved in; 5 four months, compost, as cool as the air, 36 kg left.
+  {"add": {"id": "heap", "use": "Compost", "props": {"asset": "compost_heap", "course": {"$": "h"}}}}
+  {"animate": "h", "from": 0, "to": 2, "at": "heats", "over": "line"}
+Two things surprise people. The heat is the microbes' own breath: they burn the scraps with oxygen as we burn food, and the heap holds the heat in. And most of what goes in doesn't become compost: 49 kg of the 100 is water that dries off, driven by that heat, and 15 is breathed out, mostly as carbon dioxide. Worms don't make the heat, and stay out until it has passed. For how to do it, say this: about 25 to 30 parts of carbon to one of nitrogen, damp as a wrung-out sponge, and turned to let air in. Too wet or packed, it runs out of air and smells; too much that is dry and brown, and it stays cold. A small heap stays cool and works more slowly. Where the carbon and nitrogen go next is CarbonCycle and NitrogenCycle.
+Parts: "heap.scraps", "heap.crumbs", "heap.heat", "heap.thermometer", "heap.temperature", "heap.warmMicrobes", "heap.heatLovers", "heap.actinomycetes", "heap.fungi", "heap.worms", "heap.woodlice", "heap.airIn", "heap.waterVapor", "heap.carbonDioxide", "heap.firstSize", "heap.leftInHeap", "heap.driedOff", "heap.breathedOut".
 
 BIRDS
 Avian draws a bird from its build, in profile, as Quadruped draws a four-legged animal (figures/animals): "asset" names a species, and props given beside it change only what they name. Some builds: dark all over ("color" and every "plumage" color near black) with a square tail and a longer beak; a hooked beak, a brow, talons and "posture": 58; "beak": "flat"; or "beak": "long" with a tall "height". "face": "front" turns a disc of a face to you. "comb" (a color) gives a comb and wattles, "tailUp" carries the tail up by degrees, and "plumage": {"tail"} colors it. "flap" counts wingbeats, and "span", wingspan over length as references give both, sets how far open wings reach; mouth, eyes and neck open the beak, shut the eyes and stretch the neck; "pose" (perch, peck, fly, and the three below) takes "amount". Every bird has a "gullet", a path from prey held before its beak down to its belly, so prey placed along it is swallowed head first:

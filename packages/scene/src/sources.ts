@@ -4080,6 +4080,75 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "the light cells in an earthworm's skin",
   },
+  wsu_2017_composting: {
+    id: "wsu_2017_composting",
+    title: "Backyard Composting (EB1784E)",
+    by: "C. Cogger, D. Sullivan and A. Bary, Washington State University Extension (1994, revised 2017)",
+    url: "https://wpcdn.web.wsu.edu/wp-ecommerce/uploads/sites/2/product-3350-sku-EB1784E.pdf",
+    license: "facts cited",
+    note: "how big a hot heap is, how hot it gets and for how long, how it shrinks, and how long it cures",
+  },
+  uaf_composting: {
+    id: "uaf_composting",
+    title: "Composting in Alaska (HGA-01027)",
+    by: "University of Alaska Fairbanks Cooperative Extension Service",
+    url: "https://uaf.edu/ces/publications/database/gardening/composting.php",
+    license: "facts cited",
+    note: "how soon a heap warms, where the heat-loving microbes take over, and the carbon, nitrogen, water and air it needs",
+  },
+  cornell_1996_composting: {
+    id: "cornell_1996_composting",
+    title:
+      "Cornell Composting: Compost Microorganisms, Chemistry, Physics and Invertebrates",
+    by: "N. Trautmann and E. Olynciw, Cornell Waste Management Institute (1996)",
+    url: "https://compost.css.cornell.edu/microorg.html",
+    license: "facts cited",
+    note: "which microbes and small animals live in a heap, when and where, and what they do with its carbon",
+  },
+  andersen_2011_compost: {
+    id: "andersen_2011_compost",
+    title:
+      "Mass balances and life cycle inventory of home composting of organic waste",
+    by: "J. K. Andersen and others, Waste Management 31 (2011)",
+    url: "https://doi.org/10.1016/j.wasman.2011.05.004",
+    license: "facts cited",
+    note: "what went into six home composters in a year, and what came out",
+  },
+  storino_2016_compost: {
+    id: "storino_2016_compost",
+    title:
+      "Meat waste as feedstock for home composting: Effects on the process and quality of compost",
+    by: "F. Storino and others, Waste Management 56 (2016)",
+    url: "https://doi.org/10.1016/j.wasman.2016.07.004",
+    license: "facts cited",
+    note: "how hot home composters got, and how much weight they lost",
+  },
+  vergara_2019_compost: {
+    id: "vergara_2019_compost",
+    title:
+      "Greenhouse gas emissions from windrow composting of organic wastes: Patterns and emissions factors",
+    by: "S. E. Vergara and W. L. Silver, Environmental Research Letters 14 (2019)",
+    url: "https://doi.org/10.1088/1748-9326/ab5262",
+    license: "CC BY 3.0",
+    note: "how the temperature of a heap, and the carbon dioxide leaving it, rose and fell over 98 days",
+  },
+  ghaly_2006_compost: {
+    id: "ghaly_2006_compost",
+    title: "Thermal balance of invessel composting of tomato plant residues",
+    by: "A. E. Ghaly and others, Canadian Biosystems Engineering 48 (2006)",
+    url: "https://www.csbe-scgab.ca/docs/journal/48/c0516p.pdf",
+    license: "facts cited",
+    note: "how much heat breaking down a kilogram gives, and how it leaves",
+  },
+  ishii_2000_compost: {
+    id: "ishii_2000_compost",
+    title:
+      "Microbial succession during a composting process as evaluated by denaturing gradient gel electrophoresis analysis",
+    by: "K. Ishii, M. Fukui and S. Takii, Journal of Applied Microbiology 89 (2000)",
+    url: "https://doi.org/10.1046/j.1365-2672.2000.01177.x",
+    license: "facts cited",
+    note: "which bacteria came after which as kitchen garbage heated and cooled",
+  },
   noaa_corals: {
     id: "noaa_corals",
     title: "Corals: How Do Coral Reefs Form?",

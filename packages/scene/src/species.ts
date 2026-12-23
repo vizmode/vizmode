@@ -112,6 +112,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   MassExtinctions: "history",
   EyeEvolution: "history",
   CoralReef: "history",
+  Compost: "cycle",
   CarbonCycle: "cycle",
   NitrogenCycle: "cycle",
   Migration: "behavior",
@@ -158,7 +159,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "CoralReef", "CarbonCycle", "NitrogenCycle", "Migration" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "CoralReef", "Compost", "CarbonCycle", "NitrogenCycle", "Migration" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -952,6 +953,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   MassExtinctions: [],
   EyeEvolution: [],
   CoralReef: [],
+  Compost: [],
   CarbonCycle: [],
   NitrogenCycle: [],
   Migration: [],
@@ -4280,6 +4282,26 @@ export const PLAN_PARTS: Readonly<
     ["islets", "low islets of sand on the ring"],
     ["age", "how long it has taken"],
   ],
+  Compost: [
+    ["scraps", "kitchen scraps, leaves and grass, piled up"],
+    ["crumbs", "the dark crumbs they become"],
+    ["heat", "the heat of the microbes' breathing, held in the middle"],
+    ["thermometer", "a thermometer in the middle of the heap"],
+    ["temperature", "how hot the middle is, week by week"],
+    ["warmMicrobes", "bacteria that like it warm, first and last"],
+    ["heatLovers", "bacteria that like it hot, and their spores"],
+    ["actinomycetes", "gray threads of bacteria, late"],
+    ["fungi", "fungi, from the outside in as it cools"],
+    ["worms", "worms, which move in once it has cooled"],
+    ["woodlice", "woodlice, which move in with them"],
+    ["airIn", "air drawn in at the foot"],
+    ["waterVapor", "water drying off as vapor"],
+    ["carbonDioxide", "the gas the microbes give off"],
+    ["firstSize", "how big the heap was"],
+    ["leftInHeap", "what is left, of 100 kg put in"],
+    ["driedOff", "the water that dried off"],
+    ["breathedOut", "what the microbes used up and gave off"],
+  ],
   CarbonCycle: [
     ["sky", "the sky"],
     ["airCarbon", "the air's carbon"],
@@ -5244,6 +5266,7 @@ export const PLAN_SHOWS: Readonly<
   MassExtinctions: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   EyeEvolution: [1, 2, 3, 4].map((course) => ({ course })),
   CoralReef: [1, 2, 3, 4, 5].map((course) => ({ course })),
+  Compost: [1, 2, 3, 4, 5].map((course) => ({ course })),
   CarbonCycle: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   NitrogenCycle: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   Migration: [

@@ -6656,12 +6656,12 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | school (30) | 19 / 54 | 2 / 4 | 1 / 3 | 0 / 0 | 8 / 18 |
 | student (30) | 8 / 19 | 0 / 0 | 0 / 0 | 3 / 8 | 19 / 40 |
 | patient (30) | 12 / 34 | 0 / 0 | 0 / 0 | 1 / 3 | 17 / 47 |
-| outdoors (30) | 17 / 42 | 0 / 0 | 2 / 5 | 8 / 16 | 3 / 9 |
+| outdoors (30) | 18 / 45 | 0 / 0 | 2 / 5 | 8 / 16 | 2 / 6 |
 | curious (30) | 15 / 41 | 0 / 0 | 1 / 2 | 2 / 5 | 12 / 26 |
-| all 180 | 89 / 233 | 4 / 9 | 6 / 15 | 19 / 42 | 62 / 147 |
+| all 180 | 90 / 236 | 4 / 9 | 6 / 15 | 19 / 42 | 61 / 144 |
 | held out, 60 | 17 / 41 | 3 / 8 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and about half in the open set (49%, 52%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and about half in the open set (50%, 53%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6686,6 +6686,7 @@ So a question nobody wrote for it is answered first a little over a quarter of t
 - _How an eye evolved._ `eye_evolution` answers how something as complex as an eye could evolve, found first. It was drawn for it, so it flatters the count ("How an eye evolved", below).
 - _How a coral reef is built._ `coral_reef` answers how a coral reef forms, found first. It was drawn for it, so it flatters the count ("How a coral reef is built", below).
 - _How a bird knows when to migrate._ `bird_migration` answers how birds know when and where to migrate, found first. It was drawn for it, so it flatters the count ("How a bird knows when to migrate and which way", below).
+- _How composting works._ `compost_heap` answers how composting works, found first. It was drawn for it, so it flatters the count ("How composting works", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6723,7 +6724,7 @@ Wanted by one, most often first. How often, 5: the gut's microbes and the gut-br
 How often, 3, one question each:
 
 - _A drawing there is, lacking something:_ atherosclerosis + the liver, for how a statin works; bald_eagle + lift, the air over a wing; blood_clot + the clotting factors; cat_flea + `stage`; skin_layers + sunlight, tanning and burning; western_diamondback_rattlesnake + what venom does.
-- _A drawing of its own:_ adenosine's receptors, and the caffeine that blocks them; baby teeth and the adult teeth under them; blood pressure kept by the kidney's hormones (renin to aldosterone); blood sugar kept by insulin and glucagon; a colonoscopy; composting; decompression sickness; dialysis; how an eye evolved; fatty liver; A1C, sugar on hemoglobin; heartworm; hemoglobin and its curve; high blood pressure's harm; IVF; memory; the menstrual cycle; a migraine; natural selection in Darwin's finches; osteoporosis; a pacemaker; a baby growing in the womb; a pregnancy ultrasound; a pulmonary embolism; radiation therapy; sepsis; sickle cell disease; sleep apnea; a virus crossing from animals to people; the thyroid's hormones.
+- _A drawing of its own:_ adenosine's receptors, and the caffeine that blocks them; baby teeth and the adult teeth under them; blood pressure kept by the kidney's hormones (renin to aldosterone); blood sugar kept by insulin and glucagon; a colonoscopy; decompression sickness; dialysis; fatty liver; A1C, sugar on hemoglobin; heartworm; hemoglobin and its curve; high blood pressure's harm; IVF; memory; the menstrual cycle; a migraine; natural selection in Darwin's finches; osteoporosis; a pacemaker; a baby growing in the womb; a pregnancy ultrasound; a pulmonary embolism; radiation therapy; sepsis; sickle cell disease; sleep apnea; a virus crossing from animals to people; the thyroid's hormones.
 
 How often, 2, one question each:
 
@@ -7613,3 +7614,34 @@ _Judged:_ the layout and colors; the island drawn twice as tall as it is for its
 **The guide.** figures/birds takes a section, MIGRATION, with the sources by name: 24,979 characters of its 25,000, with the reef. The figures contents say "birds, feathers, migration": 2,993 of 3,000.
 
 **Measured.** "How do birds know when and where to migrate?" goes from not drawn to found first. From the coral reef (e65205d9), of the 180, found first 88 to 89 (230 to 233 by weight) and not drawn 63 to 62 (150 to 147); outdoors 16/0/2/8/4 to 17/0/2/8/3. The open set's share found first is 49%, 52% by weight. The species' open questions are unchanged at 752 found first.
+
+## 2026-12-22: How composting works (#240)
+
+**Why.** "How does composting work?" found nothing. Two things surprise people: a heap heats itself, because the microbes in it are breathing, and most of what goes in never becomes compost. The question asks how it works, not how to do it, so what goes wrong isn't drawn; the guide has a line on it.
+
+**One heap, and four ways of reading it.** `Compost` is a heap 5 ft wide and 3 ft high, about a cubic yard, cut in half. `course`, 0 to 5, is just piled, two days, a week, six weeks, ten weeks and four months. Along the top runs its temperature, with a mark for now and the rest of the course dashed. On the left are two lenses, each joined to a ring on the heap: the microbes in its middle, at 5 µm, and the small animals at its edge, at 1 cm. On the right a bar shows where every 100 kg has gone. The heap shrinks inside a dashed line of its first size.
+
+**Who does it.** Bacteria that like it warm multiply first; past 40 °C those that like heat take over, and wait out the rest as spores; as it cools the first kind come back, with the gray threads of actinomycetes and with fungi, from the outside in. Worms and woodlice wait at the edge of the soil and move in when it has cooled. The red wiggler, the woodlouse and the fungus's thread are drawn by the library's own plans.
+
+**The numbers.**
+
+| | Drawn | From |
+| --- | --- | --- |
+| warms up | 40 °C at 2 days | within 1 to 3 days; past about 40 °C the heat-loving microbes take over (University of Alaska Fairbanks Extension) |
+| hottest | 62 °C at a week | 49 to 66 °C for several weeks (Washington State University Extension 2017); a peak on day 8 in a long heap (Vergara and Silver 2019) |
+| half its size | at 6 weeks | about half in the hot phase (Washington State) |
+| cures | 45 to 16 °C, weeks 6 to 17 | 27 to 43 °C for 2 to 3 months (the same) |
+| 100 kg put in | 36 left, 49 of water dried off, 15 broken down | six home composters over a year: 1,091 kg in, 811 of it water, and 390 out, 279 of it water (Andersen and others 2011) |
+| carbon to nitrogen | 25 to 30 to one, in the guide | Alaska Fairbanks; Cornell (1996) gives 30, falling to 10 to 15 |
+
+**The hundred kilograms** are from composters that seldom passed 25 °C, cooler than this heap. Ones that reached 47 to 66 °C lost as much, 52 to 70 of every 100 kg in 24 weeks (Storino and others 2016), so the end holds for a hot heap too. The heat agrees: at 14.6 MJ for each kilogram broken down (Ghaly and others 2006), 15 kg give about 220 MJ, and driving off what dried, with the water the microbes make, takes some 60% of it, which is the share they found leaving with the air.
+
+_Judged:_ the layout and colors; the air, 15 °C; the smooth curve, where each turning makes a real one dip and heat again; how the loss of weight is spread over the weeks; that the heap ends at 0.42 of its first size; how many scraps, worms and woodlice there are; and the molecules, crumbs and threads, drawn far too large to see them.
+
+**The cycles** aren't drawn again. The guide says where the carbon and nitrogen go next: `CarbonCycle` and `NitrogenCycle`, on the same page. The heap is filed with them, as their step of decay, under MeSH's "Refuse Disposal" and, below that, its own "Composting".
+
+**Tested** (`scene/test/compost.test.ts`). At every quarter of a count: no issue. At every eighth: each label on its part, and a part too faint to see isn't drawn, so can't be named. The temperature rises once and falls once, within what was found; the chart's mark and the words agree with it; the hundred kilograms are all there and each block is as tall as its weight; the heap holds about a cubic yard, halves by six weeks and never grows; and no worm or woodlouse is in it while it is over 45 °C.
+
+**Names, by what they cost.** As first named, one part was "the carbon dioxide they breathe out", and the heap was found for "carbon dioxide" and "how carbon dioxide leaves the blood" before the lung and the leaf. It is now "the gas the microbes give off", which the lung and the leaf come before.
+
+**Measured.** Cold, on all six sets, against bird migration (07c80ea5), and the open sets question by question. The blind question goes from not drawn to found first, so 90 of 180 are (236 by weight), from 89 (233), and 61 ask for something not drawn (144), from 62 (147). No other open question changes its class, and every held-out count is unchanged (species 35 / 7 / 6 / 6 / 6, blind 17 / 3 / 2 / 9 / 29, anatomy 27 / 16 / 1 / 4).

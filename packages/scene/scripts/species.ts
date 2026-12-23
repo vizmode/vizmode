@@ -876,6 +876,7 @@ const VIEWS: Readonly<
   MassExtinctions: ["section"],
   EyeEvolution: ["section"],
   CoralReef: ["section"],
+  Compost: ["section"],
   CarbonCycle: ["section"],
   NitrogenCycle: ["section"],
   Migration: ["top"],

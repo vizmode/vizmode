@@ -1,0 +1,85 @@
+{
+  "name": "compost_heap",
+  "title": "How composting works: a heap of scraps heats up, cools and shrinks to compost",
+  "plan": "Compost",
+  "build": {},
+  "notes": [
+    "The heap is 5 ft wide and 3 ft high, about a cubic yard, cut in half. That is the least that stays hot; a smaller or cooler heap makes compost too, more slowly and without this heat",
+    "The temperatures are of the middle, for a heap turned now and then in air of 15 °C. Each turning really makes it dip and heat again; the smooth line leaves that out",
+    "What is left and where the rest went are from six home composters weighed for a year: of 100 kg put in, 36 were left, 49 of water had dried off and 15 of dry matter had been broken down. Those ran cooler than this heap; ones that got as hot lost as much, 52 to 70 of every 100 kg in 24 weeks. How the loss is spread over the weeks is judged",
+    "The microbes give off what they burn as carbon dioxide and water, so more than carbon is lost",
+    "The heap halves in size by six weeks, as measured; that it ends at about two fifths is judged. The dashed line is how big it was",
+    "The microbes in the lens are the right size against its bar, and far fewer than the billions in a gram. The molecules, the threads of the fungi, the crumbs and the worms and woodlice in the heap are drawn too large to see them, and too few",
+    "The heat-loving bacteria last out the cool as spores, there from the start",
+    "The worms are red wigglers, which live in litter, waiting at the edge of the soil until the heap has cooled. They don't make it hot, and it would kill them"
+  ],
+  "terms": {
+    "common": [
+      "compost",
+      "composting",
+      "compost pile",
+      "compost bin",
+      "decomposition"
+    ],
+    "mesh": ["MESH:D012037", "MESH:D000076282"]
+  },
+  "sources": [
+    "wsu_2017_composting",
+    "uaf_composting",
+    "cornell_1996_composting",
+    "andersen_2011_compost",
+    "storino_2016_compost",
+    "vergara_2019_compost",
+    "ghaly_2006_compost",
+    "ishii_2000_compost"
+  ],
+  "cites": [
+    {
+      "source": "wsu_2017_composting",
+      "url": "https://wpcdn.web.wsu.edu/wp-ecommerce/uploads/sites/2/product-3350-sku-EB1784E.pdf",
+      "facts": "a pile 5 ft wide and 3 ft high is about a cubic yard; it runs at 120 to 150 °F (49 to 66 °C) for several weeks and shrinks to about half, then cures for some 2 to 3 months at 80 to 110 °F (27 to 43 °C), when fungi, worms and insects finish it"
+    },
+    {
+      "source": "uaf_composting",
+      "url": "https://uaf.edu/ces/publications/database/gardening/composting.php",
+      "facts": "it warms within 1 to 3 days, and past about 104 °F (40 °C) heat-loving microbes take over; 25 to 30 parts of carbon to one of nitrogen, 50 to 60% water and more than 5% oxygen suit it"
+    },
+    {
+      "source": "cornell_1996_composting",
+      "url": "https://compost.css.cornell.edu/microorg.html",
+      "facts": "bacteria are 80 to 90% of the billions of microbes in a gram and make most of the heat; bacilli rule it while hot and last out the rest as spores; actinomycetes and fungi show as gray and white threads in the outer layers; small animals keep to the edges until it cools"
+    },
+    {
+      "source": "andersen_2011_compost",
+      "url": "https://doi.org/10.1016/j.wasman.2011.05.004",
+      "facts": "six home composters took in 1,091 kg in a year, 811 of it water, and gave 390 kg of compost, 279 of it water; 63 to 77% of the carbon was lost"
+    },
+    {
+      "source": "storino_2016_compost",
+      "url": "https://doi.org/10.1016/j.wasman.2016.07.004",
+      "facts": "home composters of fruit and vegetable scraps, leaves and grass that reached 47 to 66 °C lost 51.5 to 69.9% of their weight in 24 weeks"
+    },
+    {
+      "source": "vergara_2019_compost",
+      "url": "https://doi.org/10.1088/1748-9326/ab5262",
+      "facts": "a long heap peaked on day 8, and nearly half of its carbon dioxide had left in the first 3 of 14 weeks; each turning made its temperature dip and rise"
+    },
+    {
+      "source": "ghaly_2006_compost",
+      "url": "https://www.csbe-scgab.ca/docs/journal/48/c0516p.pdf",
+      "facts": "breaking down a kilogram of dry matter gave 14.6 MJ of heat, 61% of which left with the air, laden with vapor"
+    },
+    {
+      "source": "ishii_2000_compost",
+      "url": "https://doi.org/10.1046/j.1365-2672.2000.01177.x",
+      "facts": "as kitchen garbage heated from 25 to 58 °C, bacteria of moderate warmth gave way to bacilli that like heat, and then, as it cooled and matured, to a more varied company"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-22",
+      "how": "drawn at every count, whole and close, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

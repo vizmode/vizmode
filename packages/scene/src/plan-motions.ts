@@ -1000,6 +1000,11 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       words: "sink sinks sinking sank subside subsides subsidence",
     },
   ],
+  Compost: [
+    { set: { course: 2 }, words: "heat heats heating" },
+    { set: { course: 3 }, words: "shrink shrinks shrinking" },
+    { set: { course: 5 }, words: "rot rots rotting rotted" },
+  ],
   CarbonCycle: [
     { set: { course: 1 }, words: "absorb absorbs absorbed absorbing" },
     {

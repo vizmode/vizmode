@@ -1194,9 +1194,9 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     3,
     "How does composting work?",
     "Microbes, worms and heat breaking down scraps into soil at different stages.",
-    "composting",
-    "",
-    "",
+    "compost_heap",
+    "warmMicrobes worms heat",
+    "course",
   ),
   q(
     "outdoors",
