@@ -735,6 +735,10 @@ export const MOTION_WORDS: Readonly<
   ],
   Sneeze: [["course", "sneeze sneezes sneezed sneezing"]],
   Hiccup: [["course", "hiccup hiccups hiccupped hiccupping"]],
+  Smell: [
+    ["course", "sniff sniffs sniffed sniffing"],
+    ["course", "smell smells smelled smelling"],
+  ],
   Heartworm: [
     ["course", "bite bites bitten biting"],
     ["course", "mature matures molt molts"],
@@ -1108,6 +1112,7 @@ export const SPECIES_MOTIONS: Readonly<
   short_beaked_echidna: ["Monotreme", 0, 3, 4],
   skin_layers: ["Skin", 0, 1, 2],
   sleep_stages: ["Sleep", 0],
+  smell: ["Smell", 0, 1],
   smilodon: ["Quadruped", 0, 1, 3, 6, 7, 8],
   smooth_newt: ["Salamander", 0, 1, 4],
   sneeze: ["Sneeze", 0],

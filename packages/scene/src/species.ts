@@ -132,6 +132,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Taste: "sense",
   Sneeze: "response",
   Hiccup: "response",
+  Smell: "sense",
 };
 
 /** The kind a plan's assets are filed under, which is also its word. */
@@ -175,7 +176,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -987,6 +988,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Taste: [],
   Sneeze: [],
   Hiccup: [],
+  Smell: [],
   Virus: [
     "form",
     "size",
@@ -4060,7 +4062,10 @@ export const PLAN_PARTS: Readonly<
       "muscle that stands the hair up, making goosebumps (arrector pili)",
     ],
     ["sweatGland", "sweat gland (eccrine)"],
-    ["apocrineGland", "scent gland, the armpit's sweat gland (apocrine)"],
+    [
+      "apocrineGland",
+      "scent gland, the armpit's sweat gland (apocrine), whose sweat smells once bacteria break it down",
+    ],
     ["nerveEndings", "nerve endings that feel touch and pain"],
     ["hornyLayer", "dead outermost cells (horny layer, stratum corneum)"],
     ["grainyLayer", "granular layer (stratum granulosum)"],
@@ -4629,6 +4634,26 @@ export const PLAN_PARTS: Readonly<
     ["everywhere", "all five tasted on every part of the tongue with buds"],
     ["head", "a head, in outline"],
     ["rising", "food's odor rising behind the palate to the nose"],
+  ],
+  Smell: [
+    ["head", "the head, cut from the side"],
+    ["brain", "the brain"],
+    ["nose", "the inside of the nose, the shelves of its side wall"],
+    ["patch", "the smelling patch, high in the nose's roof"],
+    ["bulb", "the olfactory bulb, on the bone under the brain"],
+    ["tract", "the olfactory tract, from the bulb back into the brain"],
+    ["palate", "the palate, between the mouth and the nose"],
+    ["tongue", "the tongue, in the mouth"],
+    ["mucus", "the mucus over the smelling patch"],
+    ["hairs", "the smelling cells' hairs, in the mucus"],
+    ["cells", "the smelling cells, each bearing one kind of receptor"],
+    ["fibers", "their fibers, up through the bone to the bulb"],
+    ["bone", "the bone with holes the fibers pass through"],
+    ["glomeruli", "the spots in the bulb where the cells of one kind meet"],
+    ["mitral", "the cells that carry the signal on from each spot"],
+    ["sniffed", "an odor sniffed in through the nose"],
+    ["fromMouth", "an odor from the mouth, behind the palate"],
+    ["onward", "the signal going on from the bulb to the brain"],
   ],
   Heartworm: [
     ["infectedDog", "a dog with heartworm"],
@@ -5569,6 +5594,7 @@ export const PLAN_SHOWS: Readonly<
   Taste: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   Sneeze: [1, 2, 3, 4, 5].map((course) => ({ course })),
   Hiccup: [1, 2, 3, 4].map((course) => ({ course })),
+  Smell: [1, 2, 3, 4, 5].map((course) => ({ course })),
   Airway: [
     ...[1, 2, 3, 4].map((asthma) => ({ asthma })),
     ...[1, 2, 3].map((copd) => ({ copd })),

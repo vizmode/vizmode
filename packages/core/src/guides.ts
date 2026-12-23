@@ -517,10 +517,10 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "ear",
-    when: "how we hear: inside an ear, the canal, the eardrum, the three small bones, the semicircular canals and the cochlea; a sound going in, what each part does, and where high and low notes are heard along the cochlea; why ears pop; how we keep our balance: a semicircular canal as the head turns, and why spinning makes you dizzy; loose ear crystals, and why the room spins when you lie down or roll over in bed; how taste works: the tongue's bumps and taste buds, the five tastes, why the tongue map is wrong, and smell in flavor",
-    holds: "hearing, balance, vertigo, taste",
-    sections: ["EAR", "BALANCE", "CRYSTALS", "TASTE"],
-    components: ["Ear", "Balance", "LooseCrystals", "Taste"],
+    when: "how we hear: inside an ear, the canal, the eardrum, the three small bones, the semicircular canals and the cochlea; a sound going in, what each part does, and where high and low notes are heard along the cochlea; why ears pop; how we keep our balance: a semicircular canal as the head turns, and why spinning makes you dizzy; loose ear crystals, and why the room spins when you lie down or roll over in bed; how taste works: the tongue's bumps and taste buds, the five tastes, why the tongue map is wrong, and smell in flavor; how smell works: the smelling patch high in the nose, one kind of receptor to a cell, an odor as a pattern, sniffed in or from the mouth",
+    holds: "hearing, balance, vertigo, taste, smell",
+    sections: ["EAR", "BALANCE", "CRYSTALS", "TASTE", "SMELL"],
+    components: ["Ear", "Balance", "LooseCrystals", "Taste", "Smell"],
   },
   {
     name: "tooth",
@@ -1719,6 +1719,7 @@ PITFALLS
       "Taste",
       "Sneeze",
       "Hiccup",
+      "Smell",
       "Tick",
       "Isopod",
       "HermitCrab",
@@ -2432,6 +2433,14 @@ Say what people get wrong. The tongue map, sweet at the tip and bitter at the ba
 Smell plays the leading part in what we call flavor, coming up from the back of the mouth as we swallow and breathe out. Don't give a share: the 80 percent quoted everywhere, and 75 to 95, rest on no study, as a review that looked for one found.
 Numbers, if they're asked for: an adult has some 2,000 to 8,000 buds, a figure no study read here counted whole, and people differ widely, from 3.6 to 514 buds per square centimeter at the tip in one study. A taste cell lives about ten days, measured in rats, from 2 days to over 3 weeks, and is replaced. A bud has 50 to 100 cells, as its label says, and seven are drawn; the other numbers are not drawn. For the real mouth and nose, use Anatomy's "throat_inside" and "nose_inside" (figures/anatomy).
 Parts: "t.tongue", "t.filiform", "t.fungiform", "t.foliate", "t.vallate"; from 1 "t.papilla", "t.buds"; from 2 "t.bud", "t.pore", "t.cells", "t.fibers", "t.food"; from 5 "t.everywhere"; at 6 "t.head", "t.rising".
+
+SMELL
+Smell draws how smell works in a head cut from the side, facing left: the nose with the shelves of its side wall, the smelling patch high in its roof, the olfactory bulb on the bone above it, under the brain, and the mouth and palate. "course", at rest on whole numbers: 0 the head and the patch; 1 the patch enlarged, its smelling cells with their hairs in the mucus and their fibers rising through holes in the bone to the bulb; 2 each cell bears one kind of receptor, four kinds drawn, and the fibers of one kind meet at one spot in the bulb; 3 an odor sniffed in stirs two kinds; 4 another, from the mouth round behind the palate, stirs two, one of them shared; 5 an odor is told by its pattern, and the signal goes on from the bulb.
+  {"add": {"id": "s", "use": "Smell", "props": {"asset": "smell", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 2, "to": 3, "at": "cells", "over": "line"}
+Say what the patterns mean: a receptor answers to several odors and an odor to several receptors, so no one receptor smells a rose. People have some 350 to 400 kinds that work. That a cell bears one kind was found in mice; so was the meeting at two of 1,800 spots, and people have about 16 spots to a kind. Sniffed in, an odor seems to be out in the world; from the mouth, it is tasted as flavor (Taste, step 6).
+The bulb sends straight on to the olfactory cortex, with no stop in the thalamus as every other sense makes; a way through the thalamus goes on to the front of the brain. Don't say we tell a trillion odors apart: two papers found the method behind it wrong.
+Parts: "s.head", "s.brain", "s.nose", "s.patch", "s.bulb", "s.tract", "s.palate", "s.tongue"; from 1 "s.mucus", "s.hairs", "s.cells", "s.fibers", "s.bone", "s.glomeruli", "s.mitral"; from 3 "s.sniffed"; from 4 "s.fromMouth"; at 5 "s.onward".
 
 ENZYMES
 Enzyme draws one enzyme and what it works on: lactase, which cuts lactose, the sugar in milk, into two smaller sugars, using a water. "react" goes through three sugars, three steps to each, at rest on whole numbers: 0 a lactose on its way, 1 in the pocket (the active site), the enzyme closed round it, 2 cut, 3 the two sugars let go and the enzyme as it was, then the next, to 9.

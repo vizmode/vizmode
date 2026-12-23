@@ -1,0 +1,111 @@
+{
+  "name": "smell",
+  "title": "How smell works: the smelling patch high in the nose, its cells and their kinds of receptor, odors told by patterns in the olfactory bulb, sniffed in or from the mouth",
+  "plan": "Smell",
+  "build": {},
+  "notes": [
+    "The head cut from the side, facing left, its nose, the shelves of the nose's side wall, the palate, mouth, tongue and throat, and the brain: judged, a diagram and not a measured section. The smelling cells lie in a lining of the roof and sides of the nose, under the cribriform plate of the ethmoid, and the olfactory bulb lies on the plate under the brain, its tract running back (Kenhub, Olfactory nerve)",
+    "The patch enlarged, its layers as in the head: the smelling cells, bipolar, each with 10 to 20 hairs reaching into the fluid over the lining and a fiber rising through the holes in the cribriform plate to the bulb, where the fibers meet the mitral cells in glomeruli, and the mitral cells carry the signal on (Kenhub, Olfactory nerve). Eight cells, four glomeruli and four mitral cells are drawn, and three of the hairs on each cell",
+    "A smelling cell bears a single kind of receptor, from one of its two copies of the gene (Chess and others, Cell 78:823, 1994, in mice, read as its abstract). People have some 350 to 400 kinds that work: 339 intact genes in one count (Malnic and others, PNAS 101:2584, 2004, read as its abstract), about 400 in another (Wikipedia, Olfactory receptor, after Gilad and Lancet, 2003, which was not read). Four kinds are drawn, two cells of each, apart",
+    "The cells of one kind meet at two of the mouse's 1,800 glomeruli (Mombaerts and others, Cell 87:675, 1996), and the human bulb has over 5,500, about 16 to each kind (Maresh and others, PLoS One 3:e2640, 2008), both read as their abstracts. Each kind is drawn meeting at one spot",
+    "One receptor answers to several odors and one odor to several receptors, a combinatorial code for odors (Malnic and others, Cell 96:713, 1999, in mice, read as its abstract), so each of the two odors drawn stirs two kinds, and the two share one. Which kinds is made up",
+    "An odor comes in two ways: through the nose, sniffed, when it is referred to the world outside, and through the mouth, when it is referred to the mouth as flavor (Small and others, Neuron 47:593, 2005, read as its abstract). The way from the mouth goes round behind the soft palate, judged",
+    "Not drawn: that we tell a trillion odors apart (Bushdid and others, Science 343:1370, 2014), a figure two papers found to rest on a wrong method, an upper bound and not a lower one (Meister, eLife 4:e07865, 2015; Gerkin and Castro, eLife 4:e08127, 2015), all read as their abstracts. Nor the way on from the bulb: the olfactory cortex takes its input directly from the bulb (Kenhub, Olfactory nerve), with none of the relay in the thalamus that every other sense has (Kay and Sherman, Trends in Neurosciences 30:47, 2007, read as its abstract), and a way through the thalamus goes on to the orbitofrontal cortex (Kenhub). The signal is drawn only leaving the bulb along its tract"
+  ],
+  "terms": {
+    "common": [
+      "sense of smell",
+      "olfaction",
+      "olfactory receptor",
+      "olfactory receptors",
+      "olfactory bulb",
+      "olfactory epithelium",
+      "odor",
+      "odors"
+    ],
+    "go": ["GO:0007608"]
+  },
+  "sources": [
+    "kenhub_olfactory_nerve",
+    "chess_allelic_1994",
+    "malnic_human_or_2004",
+    "mombaerts_map_1996",
+    "maresh_glomeruli_2008",
+    "malnic_combinatorial_1999",
+    "small_retronasal_2005",
+    "bushdid_trillion_2014",
+    "meister_odor_space_2015",
+    "gerkin_trillion_2015",
+    "kay_thalamus_2007",
+    "wikipedia"
+  ],
+  "cites": [
+    {
+      "source": "kenhub_olfactory_nerve",
+      "url": "https://www.kenhub.com/en/library/anatomy/the-olfactory-nerve",
+      "facts": "the olfactory epithelium is a mucosal membrane that lines the roof and sides of the nasal cavity; the receptor cells are bipolar, with 10 to 20 non-motile cilia extending into the fluid layer covering the epithelium; their axons pass through the foramina of the cribriform plate of the ethmoid bone and terminate in the olfactory bulb, where in glomeruli they connect with the dendrites of mitral relay neurons; the olfactory cortex receives input directly from the olfactory bulb; information is sent to the orbitofrontal cortex via the dorsal medial nucleus of the thalamus"
+    },
+    {
+      "source": "chess_allelic_1994",
+      "url": "https://doi.org/10.1016/s0092-8674(94)90562-2",
+      "facts": "in mice, a sensory neuron expresses a single receptor from a family of 1000 genes, and its expression derives exclusively from one allele"
+    },
+    {
+      "source": "malnic_human_or_2004",
+      "url": "https://doi.org/10.1073/pnas.0307882100",
+      "facts": "searching the human genome, 339 intact olfactory receptor genes and 297 pseudogenes were identified"
+    },
+    {
+      "source": "mombaerts_map_1996",
+      "url": "https://doi.org/10.1016/s0092-8674(00)81387-2",
+      "facts": "in mice, neurons expressing a specific receptor project to only two topographically fixed loci among the 1800 glomeruli"
+    },
+    {
+      "source": "maresh_glomeruli_2008",
+      "url": "https://doi.org/10.1371/journal.pone.0002640",
+      "facts": "humans express only 350 intact olfactory receptors; the average number of human olfactory bulb glomeruli is over 5,500, a convergence ratio of about 16 to 1"
+    },
+    {
+      "source": "malnic_combinatorial_1999",
+      "url": "https://doi.org/10.1016/s0092-8674(00)80581-4",
+      "facts": "in mice, one olfactory receptor recognizes multiple odorants and one odorant is recognized by multiple receptors, a combinatorial receptor coding scheme for odor identities"
+    },
+    {
+      "source": "small_retronasal_2005",
+      "url": "https://doi.org/10.1016/j.neuron.2005.07.022",
+      "facts": "odors perceived through the mouth (retronasally) as flavor are referred to the oral cavity; odors perceived through the nose (orthonasally) are referred to the external world"
+    },
+    {
+      "source": "bushdid_trillion_2014",
+      "url": "https://doi.org/10.1126/science.1249168",
+      "facts": "from discrimination tests, the authors calculated that humans can discriminate at least 1 trillion olfactory stimuli"
+    },
+    {
+      "source": "meister_odor_space_2015",
+      "url": "https://doi.org/10.7554/elife.07865",
+      "facts": "the claim that humans discriminate a trillion odors is wrong, a failure of the mathematical method used to infer the size of odor space from a limited sample"
+    },
+    {
+      "source": "gerkin_trillion_2015",
+      "url": "https://doi.org/10.7554/eLife.08127",
+      "facts": "the trillion is the result of a fragile estimation framework that gives an upper bound, not a lower bound as reported; there is no evidence for the original claim"
+    },
+    {
+      "source": "kay_thalamus_2007",
+      "url": "https://doi.org/10.1016/j.tins.2006.11.007",
+      "facts": "the olfactory system is unique in that sensory receptors synapse directly into the olfactory bulb without the thalamic relay common to all other sensory pathways; the authors argue the bulb has an equivalent role to the thalamus"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Olfactory_receptor",
+      "facts": "humans have approximately 400 functional genes coding for olfactory receptors, after Gilad and Lancet 2003; individual receptors recognize multiple odorants"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-23",
+      "how": "drawn at every step and between, in both themes, enlarged and at 240 pixels, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

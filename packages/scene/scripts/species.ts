@@ -894,6 +894,7 @@ const VIEWS: Readonly<
   Taste: ["top", "section"],
   Sneeze: ["lateral", "section"],
   Hiccup: ["lateral", "section"],
+  Smell: ["section"],
   Sleep: ["section"],
   Airway: ["section"],
   Virus: ["section"],

@@ -1640,6 +1640,15 @@ export const SPECIES_WITHIN: Readonly<
     sleepSpindle: ["brainWaves", "n2Waves"],
     thetaWaves: ["brainWaves"],
   },
+  smell: {
+    brain: ["head"],
+    bulb: ["head"],
+    nose: ["head"],
+    palate: ["head"],
+    patch: ["head"],
+    tongue: ["head"],
+    tract: ["head"],
+  },
   smilodon: {
     haunch: ["legBack"],
   },

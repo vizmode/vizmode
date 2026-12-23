@@ -1620,8 +1620,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "How does our sense of smell work?",
     "Odor molecules binding receptors in the nose and signals reaching the brain.",
     "smell",
-    "",
-    "",
+    "patch cells glomeruli",
+    "course",
   ),
   q(
     "curious",
