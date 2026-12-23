@@ -320,7 +320,8 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "hoofed",
     when: "hoofed and heavy mammals, and the finer proportions and parts of Quadruped's modeled body: a fleece, humps, horns, a beard, a snout's disc, tusks and a wide gape, hooves, pads and toes, and the gaits: walk, trot, pace, gallop, bound and hop",
-    holds: "hoofed and heavy mammals",
+    holds:
+      "hoofed and heavy mammals; sloths, moles, beavers, hedgehogs, antlers",
     sections: ["HOOFED AND HEAVY", "ONE THING AN ANIMAL DOES"],
     components: [],
   },
@@ -363,7 +364,8 @@ const FIGURE_PARTS: readonly Part[] = [
     name: "earth",
     formerly: ["history"],
     when: "Earth and its life as one: the Cambrian explosion, the animal phyla appearing in the sea; how photosynthesis evolved and gave the air its oxygen; the five mass extinctions, what caused each, what it took, and the recovery; how an eye could evolve by small steps, and what each step lets its owner see; the carbon cycle, between the air, plants, soil, the ocean and fossil fuels; the nitrogen cycle, bacteria fixing nitrogen in root nodules, nitrification, denitrification, and fertilizer; how composting works, a heap of scraps heating up, who rots it at each stage, and where its weight goes",
-    holds: "life's history, carbon, nitrogen cycles, compost",
+    holds:
+      "life's history, extinctions, how an eye evolved, the carbon and nitrogen cycles, compost",
     sections: ["THE HISTORY OF LIFE", "THE CYCLES OF MATTER"],
     components: [
       "CambrianExplosion",
@@ -393,7 +395,7 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "insects",
     when: "insects, spiders, scorpions, centipedes and millipedes from their build as jointed plates and rings, walking in their waves of steps, whose bodies show how they feel; a water bear (tardigrade), walking, drying into a tun and coming back",
-    holds: "insects, spiders, centipedes, water bears",
+    holds: "insects, spiders, scorpions, centipedes, millipedes, water bears",
     sections: [
       "SIX LEGS AND EIGHT",
       "CENTIPEDES AND MILLIPEDES",
@@ -412,7 +414,7 @@ const FIGURE_PARTS: readonly Part[] = [
     name: "amphibians",
     formerly: ["frogs"],
     when: "frogs, toads, salamanders and newts from their build, from spawn, tadpole or larva to adult, whose bodies show how they feel",
-    holds: "frogs, toads, salamanders",
+    holds: "frogs, toads, salamanders, newts",
     sections: ["FROGS AND TOADS", "SALAMANDERS AND NEWTS"],
     components: ["Anuran", "Salamander"],
   },
@@ -475,7 +477,7 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "corals",
     when: "stony corals from their growth form, branching, massive, brain and plate, polyps out by night and in by day, bleached, close at true size, or a polyp cut in its corallite; how a coral reef forms, from one polyp's skeleton to a fringing reef, a barrier reef and an atoll",
-    holds: "stony corals",
+    holds: "stony corals, how a reef is built",
     sections: ["CORALS"],
     components: ["Coral", "CoralReef"],
   },
@@ -549,7 +551,7 @@ const FIGURE_PARTS: readonly Part[] = [
     name: "responses",
     when: "what the body does about a cut, hard work and a meal: how a cut stops bleeding, platelets, fibrin and the clot, with hemophilia, and a clot in a vessel not cut; how an artery clogs, cholesterol and plaque in its wall, and how that becomes a heart attack or a stroke, with angina, statins and a stent; how a cut heals after it, inflammation, new tissue under the scab, and a scar; why a muscle is sore a day or two after new exercise, and how it grows stronger; how insulin lets sugar into a cell, its receptor and carriers, and what goes wrong in type 1 and type 2 diabetes; a night's sleep through its stages, REM and deep sleep, sleep cycles, a hypnogram and the brain's waves on an EEG in each stage, and why we sleep and dream",
     holds:
-      "clotting, healing, muscle growth, insulin, diabetes; clogged arteries, heart attack, stroke",
+      "clotting, healing, muscle growth, insulin, diabetes, sleep; clogged arteries, heart attack, stroke",
     sections: [
       "CLOTTING",
       "CLOGGED ARTERIES",
@@ -3022,6 +3024,42 @@ export const GUIDE_ALIASES: Readonly<Record<string, string>> =
     ),
   );
 
+/**
+ * The pages a name asks for. A page's full name is that page's alone,
+ * and a guide's name the guide's. The contents print a part by its own
+ * name, so that is answered too: "birds" is "figures/birds", and where
+ * two guides have a part of one name, both, for the reader to choose
+ * between by the full names. A former name counts where no page has it.
+ */
+export function pagesNamed(
+  name: string,
+  pages: readonly string[] = GUIDE_PAGES,
+  former: Readonly<Record<string, string>> = GUIDE_ALIASES,
+): readonly string[] {
+  if (pages.includes(name)) {
+    return [name];
+  }
+  if (Object.hasOwn(former, name)) {
+    return [former[name]!];
+  }
+  const isPart = (page: string) => page.slice(page.indexOf("/")) === `/${name}`;
+  const now = pages.filter(isPart);
+  return now.length > 0
+    ? now
+    : [
+        ...new Set(
+          Object.keys(former)
+            .filter(isPart)
+            .map((old) => former[old]!),
+        ),
+      ];
+}
+
+/** What a name that more than one page has is answered with. */
+export function whichPage(name: string, pages: readonly string[]): string {
+  return `more than one guide has a page named "${name}"; ask for one by its full name: ${pages.join(", ")}`;
+}
+
 /** The guide and part a page names, or undefined for no such page. */
 function pageOf(
   page: string,
@@ -3034,9 +3072,7 @@ function pageOf(
   if (name === undefined) {
     return { topic: t, part: undefined };
   }
-  const part = GUIDES[t].parts?.find(
-    (p) => p.name === name || (p.formerly ?? []).includes(name),
-  );
+  const part = GUIDES[t].parts?.find((p) => p.name === name);
   return part === undefined ? undefined : { topic: t, part };
 }
 
@@ -3098,10 +3134,15 @@ export function guideParts(topic: Topic): readonly Part[] {
  * signatures from the library in use. A guide in one piece is answered
  * whole. A guide in parts answers its topic with its contents alone,
  * and "topic/part" with that part, each within
- * GUIDE_ANSWER_BUDGET.
+ * GUIDE_ANSWER_BUDGET. The guide's name, which every part's begins with,
+ * is said once and not on each line.
  */
 export function guidePage(page: string, library: Library): string {
-  const found = pageOf(page);
+  const named = pagesNamed(page);
+  if (named.length > 1) {
+    throw new Error(whichPage(page, named));
+  }
+  const found = pageOf(named[0] ?? page);
   if (found === undefined) {
     throw new Error(
       `no guide "${page}"; the guides are ${GUIDE_PAGES.join(", ")}`,
@@ -3126,29 +3167,27 @@ export function guidePage(page: string, library: Library): string {
       .replace(/\n+$/, "");
   };
   if (part !== undefined) {
-    const others = parts
-      .filter((p) => p !== part)
-      .map((p) => `${topic}/${p.name}`);
+    const others = parts.filter((p) => p !== part).map((p) => p.name);
     return [
       `GUIDE: ${topic}/${part.name}, a part of the ${topic} guide: ${part.when}`,
       partText(part),
       "",
-      `The ${topic} guide's other parts: ${others.join(", ")}; scene_guide {"topic": "${topic}"} says what each covers.`,
+      `The ${topic} guide's other parts, each after "${topic}/": ${others.join(", ")}; scene_guide {"topic": "${topic}"} says what each covers.`,
     ].join("\n");
   }
   // The contents alone, so the first answer is small and says where
   // to read on. A component that draws the library's animals, plants,
   // cells and the rest is not named: scene_library finds the drawing, and
   // names its component and its page.
-  const named = (p: Part): readonly string[] =>
+  const drawing = (p: Part): readonly string[] =>
     p.components.filter((c) => !isBodyPlan(c));
   const line = (p: Part): string =>
-    p.holds === p.name && named(p).length === 0
-      ? `  ${topic}/${p.name}`
-      : `  ${topic}/${p.name}: ${p.holds ?? p.when}${named(p).length > 0 ? ` (${named(p).join(", ")})` : ""}`;
+    p.holds === p.name && drawing(p).length === 0
+      ? `  ${p.name}`
+      : `  ${p.name}: ${p.holds ?? p.when}${drawing(p).length > 0 ? ` (${drawing(p).join(", ")})` : ""}`;
   const first = parts[0]!;
   return [
-    `GUIDE: ${topic}, in parts, each with its components' full props. This answer is the contents: read the parts you need by name, starting with scene_guide {"topic": "${topic}/${first.name}"}, which the rest build on.`,
+    `GUIDE: ${topic}, in parts, each with its components' full props. This answer is the contents, each part by its name after "${topic}/": read the parts you need, starting with scene_guide {"topic": "${topic}/${first.name}"}, which the rest build on.`,
     ...parts.map(line),
     ...(intro === "" ? [] : ["", intro]),
   ].join("\n");

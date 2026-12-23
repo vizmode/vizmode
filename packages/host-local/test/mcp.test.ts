@@ -254,7 +254,7 @@ void suite("vizmode serve over MCP", () => {
       );
       assert.match(
         textOf(guide),
-        /^GUIDE: diagrams, in parts,[^\n]*\n {2}diagrams\/layout: [^\n]*\n[\s\S]*\n {2}diagrams\/sequence: [^\n]*\(Sequence\)\n/,
+        /^GUIDE: diagrams, in parts,[^\n]*\n {2}layout: [^\n]*\n[\s\S]*\n {2}sequence: [^\n]*\(Sequence\)\n/,
       );
       assert.ok(textOf(guide).length < 4_000, `${textOf(guide).length}`);
       const graphs = textOf(
@@ -289,6 +289,19 @@ void suite("vizmode serve over MCP", () => {
         ),
       );
       assert.match(textOf(formerly), /^GUIDE: figures\/birds, /);
+      // So is a part's own name, as the contents print it.
+      const own = await client.callTool({
+        name: "scene_guide",
+        arguments: { topic: "birds" },
+      });
+      assert.notEqual(own.isError, true, textOf(own));
+      assert.equal(textOf(own), textOf(formerly));
+      const none = await client.callTool({
+        name: "scene_guide",
+        arguments: { topic: "nothing" },
+      });
+      assert.equal(none.isError, true);
+      assert.match(textOf(none), /"figures\/birds"/);
       const pages = JSON.stringify(
         tools.find((t) => t.name === "scene_guide")!.inputSchema,
       );

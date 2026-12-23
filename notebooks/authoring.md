@@ -4500,3 +4500,26 @@ The responses' name is their kind's, as the medicines' is (assets.md, "what the 
 **The contents.** They listed every component that draws a body plan, a quarter of their length, and grew with each. Nobody finds a drawing there. scene_library finds it by its everyday name and gives its component and its guide page. So the contents now say what each page holds, in the words someone would ask in, and name only the components scene_library doesn't find, as Person and Sun. They are 2,690 characters. Lines shortened to make room for names, the tooth's, photosynthesis's, the ear's and the people's, are whole again.
 
 **Nothing lost.** Each of the 922 lines of the figures pages before was looked for after. Six had changed: three of the muscle's, made fuller, and three that now name a page a neighbor moved to. All 146 components with a page still have one, and eight have moved. `guide-pages.test.ts` holds each body plan's page to be in the contents, and scene_library's answer to name it.
+
+## A guide's contents say its name once (#240; 2026-12-22)
+
+The figures contents had reached 2,999 characters of 3,000, with each new subject asking for a few words there. `figures/` began all 48 lines, an eighth of the whole. The limit stays, and no word a person searches for was cut. The guide's name is now said once, in the sentence above the list, "each part by its name after "figures/"", and each line begins with the part's own name: `  birds: birds, feathers, migration`. The three guides in parts all do this, by one rule, and so does the list of the other parts at the foot of each part's page.
+
+**A name as printed is answered.** A reader may ask for the name it read, so `scene_guide {"topic": "birds"}` answers with figures/birds. A page's full name is that page's alone, and a whole guide's name is the guide's. A part's own name answers where one guide has a part of that name. Where two do, the answer is an error that names them both by their full names. A former name counts only where no page has it now. No two parts share a name today, and none has a guide's; `guide-pages.test.ts` fails if one comes to, since the contents would then print a name that isn't enough. The tool's schema still lists the full names alone, so it didn't grow.
+
+**Lines that left out a subject.** With the room, these lines say what their pages already held:
+- corals: how a reef is built;
+- responses: sleep;
+- hoofed: sloths, moles, beavers, hedgehogs and antlers, which are under "One thing an animal does";
+- earth: extinctions, and how an eye evolved;
+- insects: scorpions and millipedes;
+- amphibians: newts.
+
+| | before | after |
+| --- | ---: | ---: |
+| the figures contents | 2,999 | 2,789 |
+| the diagrams contents | 2,887 | 2,803 |
+| the components contents | 613 | 626 |
+| figures/insects, of 25,000 | 24,993 | 24,640 |
+| figures/birds, of 25,000 | 24,979 | 24,626 |
+| figures/plants, of 25,000 | 24,421 | 24,068 |

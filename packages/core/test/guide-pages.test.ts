@@ -21,6 +21,8 @@ import {
   guideParts,
   guideSections,
   guideText,
+  pagesNamed,
+  whichPage,
 } from "../src/guides.ts";
 import { searchAnswer } from "../src/catalog.ts";
 import { CORE, manual } from "../src/primer.ts";
@@ -118,6 +120,12 @@ void suite("guide pages", () => {
       ]) {
         assert.doesNotMatch(listed, new RegExp(`${old}\\b(?!-)`), old);
       }
+      // Nor by its own name, as the contents print the others.
+      assert.doesNotMatch(
+        page(old.split("/")[0]!),
+        new RegExp(`\\n {2}${old.split("/")[1]!}(?::|\\n)`),
+        old,
+      );
     }
   });
 
@@ -125,20 +133,21 @@ void suite("guide pages", () => {
     const diagrams = page("diagrams");
     assert.match(
       diagrams,
-      /^GUIDE: diagrams, in parts, each with its components' full props\. This answer is the contents: read the parts you need by name, starting with scene_guide \{"topic": "diagrams\/layout"\}, which the rest build on\.\n {2}diagrams\/layout: [^\n]* \(Box, Row, Column, Grid, Group, Bundle\)\n/,
+      /^GUIDE: diagrams, in parts, each with its components' full props\. This answer is the contents, each part by its name after "diagrams\/": read the parts you need, starting with scene_guide \{"topic": "diagrams\/layout"\}, which the rest build on\.\n {2}layout: [^\n]* \(Box, Row, Column, Grid, Group, Bundle\)\n/,
     );
     for (const p of guideParts("diagrams")) {
-      assert.match(diagrams, new RegExp(`\\n {2}diagrams/${p.name}: `));
+      assert.match(diagrams, new RegExp(`\\n {2}${p.name}: `));
     }
     // A line is the page's name alone exactly when the part holds what
     // its name says and names no component; every other line says what
-    // the page holds after a colon.
+    // the page holds after a colon. The guide's name is said once, above
+    // them, and on no line.
     for (const topic of ["components", "diagrams", "figures"] as const) {
       const lines = page(topic).split("\n");
       for (const p of guideParts(topic)) {
         const bare =
           p.holds === p.name && p.components.every((c) => isBodyPlan(c));
-        const at = `  ${topic}/${p.name}`;
+        const at = `  ${p.name}`;
         assert.equal(lines.includes(at), bare, at);
         assert.equal(
           lines.some((l) => l.startsWith(`${at}: `)),
@@ -146,8 +155,14 @@ void suite("guide pages", () => {
           at,
         );
       }
+      assert.ok(lines[0]!.includes(`by its name after "${topic}/"`), topic);
+      assert.deepEqual(
+        lines.slice(1).filter((l) => l.includes(`${topic}/`)),
+        [],
+        topic,
+      );
     }
-    assert.ok(page("figures").split("\n").includes("  figures/ticks"));
+    assert.ok(page("figures").split("\n").includes("  ticks"));
     assert.doesNotMatch(diagrams, /COMPONENTS|\nLAYOUT\n/);
     for (const topic of ["components", "diagrams", "figures"]) {
       const n = page(topic).length;
@@ -163,11 +178,54 @@ void suite("guide pages", () => {
     assert.doesNotMatch(sequence, /\nLAYOUT\n/);
     assert.match(
       sequence,
-      /\nThe diagrams guide's other parts: diagrams\/layout, diagrams\/shapes, [^\n]*; scene_guide \{"topic": "diagrams"\} says what each covers\.$/,
+      /\nThe diagrams guide's other parts, each after "diagrams\/": layout, shapes, [^\n]*; scene_guide \{"topic": "diagrams"\} says what each covers\.$/,
     );
     // A guide in one piece answers whole, as it always has.
     assert.equal(page("motion"), guideText("motion", STANDARD_COMPONENTS));
     assert.equal(guidePageFor("Belt"), "motion");
+  });
+
+  void test("a part's own name, as the contents print it, answers as the part", () => {
+    for (const t of TOPICS) {
+      for (const p of guideParts(t)) {
+        const full = `${t}/${p.name}`;
+        assert.deepEqual(pagesNamed(full), [full]);
+        // Each is the only page of its name, so what is printed is enough.
+        assert.deepEqual(pagesNamed(p.name), [full]);
+        assert.equal(page(p.name), page(full));
+      }
+      assert.deepEqual(pagesNamed(t), [t]);
+    }
+    assert.match(
+      page("birds"),
+      /^GUIDE: figures\/birds, a part of the figures/,
+    );
+    assert.deepEqual(pagesNamed("birds-and-bats"), ["figures/birds"]);
+    for (const none of ["nothing", "figures/nothing", "constructor", ""]) {
+      assert.deepEqual(pagesNamed(none), [], none);
+      assert.throws(() => page(none), /no guide "/);
+    }
+  });
+
+  void test("a name two guides have a page of needs the full name, and is told which there are", () => {
+    const pages = ["code", "a", "a/maps", "a/code", "b", "b/maps", "b/waves"];
+    const former = { "a/tides": "b/waves", "b/surf": "b/waves", "b/old": "a" };
+    const named = (name: string) => pagesNamed(name, pages, former);
+    assert.deepEqual(named("maps"), ["a/maps", "b/maps"]);
+    assert.equal(
+      whichPage("maps", named("maps")),
+      'more than one guide has a page named "maps"; ask for one by its full name: a/maps, b/maps',
+    );
+    assert.deepEqual(named("a/maps"), ["a/maps"]);
+    assert.deepEqual(named("b/maps"), ["b/maps"]);
+    // A whole guide's name is the guide's, and the part has its full one.
+    assert.deepEqual(named("code"), ["code"]);
+    assert.deepEqual(named("a/code"), ["a/code"]);
+    // A former name counts only where no page has it now.
+    assert.deepEqual(named("waves"), ["b/waves"]);
+    assert.deepEqual(named("tides"), ["b/waves"]);
+    assert.deepEqual(named("a/tides"), ["b/waves"]);
+    assert.deepEqual(named("surf"), ["b/waves"]);
   });
 
   void test("the manual lists each component under the page that covers it", () => {
@@ -227,12 +285,16 @@ void suite("guide pages", () => {
     const plans = offered(STANDARD_COMPONENTS).filter(isBodyPlan);
     assert.ok(plans.length >= 13);
     // What scene_library doesn't find, the contents name.
-    assert.match(contents, /\n {2}figures\/people: [^\n]*\(Person, Bubble\)/);
+    assert.match(contents, /\n {2}people: [^\n]*\(Person, Bubble\)/);
     for (const name of plans) {
       // Its page is in the contents, which say what the page holds and
       // not what draws it; scene_library, finding a drawing, names both.
       const at = guidePageFor(name)!;
-      assert.match(contents, new RegExp(`\\n {2}${at}(: [^\\n(]+)?\\n`), name);
+      assert.match(
+        contents,
+        new RegExp(`\\n {2}${at.replace("figures/", "")}(: [^\\n(]+)?\\n`),
+        name,
+      );
       assert.match(
         searchAnswer("it", [
           { name: "it", title: "It", views: [], parts: [], use: name },
