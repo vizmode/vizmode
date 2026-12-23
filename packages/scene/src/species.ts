@@ -124,6 +124,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   NitrogenCycle: "cycle",
   Migration: "behavior",
   Heartworm: "disease",
+  AntTrail: "behavior",
 };
 
 /** The kind a plan's assets are filed under, which is also its word. */
@@ -167,7 +168,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -971,6 +972,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   NitrogenCycle: [],
   Migration: [],
   Heartworm: [],
+  AntTrail: [],
   Virus: [
     "form",
     "size",
@@ -4480,6 +4482,16 @@ export const PLAN_PARTS: Readonly<
     ["amounts", "millions of tonnes of nitrogen a year"],
     ["scale", "how to read the arrows"],
   ],
+  AntTrail: [
+    ["nest", "the nest"],
+    ["food", "the cookie they find"],
+    ["scout", "the first ant, searching"],
+    ["search", "the first ant's search"],
+    ["scent", "the scent trail, drawn"],
+    ["foragers", "the ants following the trail"],
+    ["shorter", "the shorter way"],
+    ["longer", "the way twice as long"],
+  ],
   Heartworm: [
     ["infectedDog", "a dog with heartworm"],
     ["blood", "a close look at its blood"],
@@ -5405,6 +5417,13 @@ export const PLAN_SHOWS: Readonly<
     { course: 4, season: "spring" },
   ],
   Heartworm: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
+  AntTrail: [
+    { time: 1 },
+    { time: 1.8 },
+    { time: 12 },
+    { time: 30, gone: 20 },
+    { ways: 2, time: 15 },
+  ],
   Airway: [
     ...[1, 2, 3, 4].map((asthma) => ({ asthma })),
     ...[1, 2, 3].map((copd) => ({ copd })),

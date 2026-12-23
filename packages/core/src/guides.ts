@@ -423,6 +423,13 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Tick"],
   },
   {
+    name: "ant-trails",
+    when: "how ants tell each other where food is: a scent trail laid going out and coming home fed, stronger on the shorter of two ways and fading where none come back",
+    holds: "ant trails",
+    sections: ["ANT TRAILS"],
+    components: ["AntTrail"],
+  },
+  {
     name: "amphibians",
     formerly: ["frogs"],
     when: "frogs, toads, salamanders and newts from their build, from spawn, tadpole or larva to adult, whose bodies show how they feel",
@@ -1706,6 +1713,7 @@ PITFALLS
       "Tardigrade",
       "Flatworm",
       "Heartworm",
+      "AntTrail",
       "Tick",
       "Isopod",
       "HermitCrab",
@@ -2089,6 +2097,15 @@ Tick draws a hard tick, an adult female (asset deer_tick), from "above" (the def
   {"animate": "r", "from": 0, "to": 1, "at": "pull", "over": "line"}
 Say what people get wrong. A tick does not burrow its head under the skin: only its mouthparts are in, held by the hypostome's barbs, so it is hard to pull. Grasp it at the skin, not by its body, and do not twist, jerk, burn or smother it; mouthparts left behind come out as the skin heals. A tick cannot jump: it waits on leaves and grass, first legs held out, and climbs on as a host brushes past.
 Parts: "tick.body", "tick.scutum", "tick.capitulum", "tick.palps", "tick.chelicerae", "tick.hypostome", "tick.legs", "tick.hallersOrgan"; from the side "tick.legsFar", "tick.palpsFar"; questing "tick.blade"; in the bite view "tick.epidermis", "tick.dermis", and with "remove" "tick.tweezers" and, once it is out, "tick.biteMark".
+
+ANT TRAILS
+AntTrail draws how ants tell each other where food is, by a trail of scent, in the Argentine ant, the library's own, seen from above, between a nest and a cookie. Its foragers mark the way both going out and coming home, nearly all of them on every trip, and others follow the scent; it evaporates, so it lasts only while ants keep laying it. "ways" 1 draws one way: one ant searches, wandering, marking its way out faintly; it finds the food and comes home along its own scent, marking it more; from then on others leave the nest, the more the stronger the trail, and mark it again, so the way it wandered becomes the trail and grows; once the food is "gone", no ant comes home fed to renew it, and it fades. "ways" 2 draws two ways to the same food, one twice as long; each ant takes one at the nest and again at the food by the scent on each. The shorter's ants come back sooner, so it is marked again sooner and more often, and it wins while the longer fades. Argentine ants given such a bridge usually took the shorter within a few minutes; give no share of ants on each way, as the drawing's are its own. "time" counts round trips of the trail or of the shorter way, from 0 to 40, eight ants a round trip leaving the nest; every ant is worked out one by one, the same each time it is drawn, so a story moves "time" and the trail grows as it would:
+  {"add": {"id": "trail", "use": "AntTrail", "props": {"time": {"$": "t"}, "gone": 20}}}
+  {"animate": "t", "from": 0, "to": 2, "at": "searches", "over": "line", "ease": "linear"}
+  {"animate": "t", "from": 2, "to": 15, "at": "follow", "over": "line", "ease": "linear"}
+  {"animate": "t", "from": 15, "to": 40, "at": "fades", "over": "line", "ease": "linear"}
+The scent cannot be seen: it is drawn as a violet band where an ant has laid it, named in the picture, as wide and deep as it is strong. Say what people get wrong. No ant is in charge: each follows the scent where it is, and the trail, and the choice of the shorter way, come out of many trips. Argentine ants that have made the trip also learn what they see on it, but where that and the scent disagree, most follow the scent; other ants find their way with no trail at all, a desert ant by the sky and a count of its strides, and some lead one nestmate at a time to food, tandem running. The ways are not drawn to any scale, and how much each ant lays and how fast the scent fades are judged.
+Parts: "trail.nest", "trail.food" (until it is gone), "trail.scout" and "trail.search" (while the first ant is out), "trail.scent", "trail.foragers"; with "ways" 2, "trail.shorter" and "trail.longer".
 
 FROGS AND TOADS
 Anuran draws a frog or a toad from its parts, from either view: a short stiff body hinged at the hips, the hind legs folded in a Z beneath it, eyes on top of the head, an eardrum, a "vocalSac" (none, throat or pair), webbed or padded toes, smooth or warty skin and its markings. "hop" counts jumps, the hind legs unfolding and folding again, "swim" counts kicks, "call" counts calls, the sac swelling, and "shoot" counts shots of the tongue at a fly; its "mood" (calm, alert, calling, defensive, swimming) sits it up, fills its sac, or puffs it up with its hindquarters raised. "stage" (egg, tadpole, hindlegs, froglet, adult, or a number 0 to 4) draws its life cycle: set it from one stage to the next, or animate it, and what lies between is metamorphosis, the gills gone, the legs grown and the tail absorbed:

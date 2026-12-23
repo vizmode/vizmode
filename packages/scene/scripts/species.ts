@@ -886,6 +886,7 @@ const VIEWS: Readonly<
   NitrogenCycle: ["section"],
   Migration: ["top"],
   Heartworm: ["section"],
+  AntTrail: ["top"],
   Sleep: ["section"],
   Airway: ["section"],
   Virus: ["section"],

@@ -284,8 +284,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "How do ants tell each other where the food is?",
     "Ants leaving scent trails to food and others following and strengthening the trail.",
     "ant_trail",
-    "",
-    "",
+    "scent foragers",
+    "time",
   ),
   q(
     "child",

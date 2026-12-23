@@ -189,6 +189,7 @@ import { NaturalSelection } from "./selection.ts";
 import { CoralReef } from "./coral-reef.ts";
 import { Migration } from "./migration.ts";
 import { Heartworm } from "./heartworm.ts";
+import { AntTrail } from "./ant-trail.ts";
 import { Compost } from "./compost.ts";
 import { Succession } from "./succession.ts";
 import { Speciation } from "./speciation.ts";
@@ -5171,6 +5172,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["NitrogenCycle", NitrogenCycle],
   ["Migration", Migration],
   ["Heartworm", Heartworm],
+  ["AntTrail", AntTrail],
   ["Virus", Virus],
   ["Fungus", Fungus],
   ["Bubble", Bubble],

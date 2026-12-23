@@ -705,6 +705,12 @@ export const MOTION_WORDS: Readonly<
     ["course", "denitrify denitrifies denitrification"],
     ["course", "fertilize fertilized Haber Bosch"],
   ],
+  AntTrail: [
+    ["time", "search searches searching scout scouts"],
+    ["time", "follow follows following forage forages foraging"],
+    ["gone", "fade fades fading evaporate evaporates"],
+    ["ways", "shorter shortest path paths choose chooses"],
+  ],
   Heartworm: [
     ["course", "bite bites bitten biting"],
     ["course", "mature matures molt molts"],
@@ -802,6 +808,7 @@ export const SPECIES_MOTIONS: Readonly<
   american_white_pelican: ["Avian", 0, 1, 2, 5, 6],
   amoeba: ["Cell", 5, 6, 10],
   animal_cell: ["Cell", 0],
+  ant_trail: ["AntTrail", 0, 1, 2, 3],
   antibiotic: ["Antibiotic", 0, 1],
   antibiotic_resistance: ["AntibioticResistance", 0, 1],
   antibody: ["Antibody", 0, 1],

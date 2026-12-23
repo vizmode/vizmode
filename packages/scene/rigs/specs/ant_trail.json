@@ -1,0 +1,71 @@
+{
+  "name": "ant_trail",
+  "title": "How ants tell each other where the food is: an Argentine ant's scent trail, laid going out and coming home fed, stronger on the shorter of two ways and fading where none come back",
+  "plan": "AntTrail",
+  "build": {},
+  "notes": [
+    "The ants are the library's Argentine ant (Linepithema humile), the ant of the two-branch bridge, seen from above and drawn far larger than they are beside the ways, with six legs on the thorax and elbowed antennae",
+    "With \"ways\" 1, one ant searches, wandering, and marks its way out faintly; it finds the food and comes home along its own scent, marking it more; from then on the others leave the nest, each the more likely the stronger the trail, and mark it going out and coming home fed, so the way it wandered becomes the trail and grows; once the food is gone, no ant comes home fed, and it fades",
+    "Argentine ant foragers lay trail both going to food and coming back to the nest, nearly all of them on every trip (Aron and others 1993); how much each lays each way is judged, an ant coming home fed laying much more, which is what lets a trail fade once the food is gone",
+    "With \"ways\" 2, the nest and the food are joined by two ways, one twice as long, as on the bridge Deneubourg and colleagues gave Argentine ants, which usually chose the shorter within a few minutes; each ant takes a way at the nest and again at the food by the scent on each. No share of ants on each way is given: the papers that would give it were reached only as records, without their text",
+    "The scent cannot be seen: it is drawn as a violet band over the way, named in the picture, as wide and as deep as it is strong, the same violet in either theme, and only where an ant has laid it",
+    "Every ant is worked out one by one by a rule, not drawn to taste: ants leave the nest at an even pace; at a fork each takes a way with a chance that grows with the scent on it; the scent on a way fades by half in a set time. The rule's form, the pace, the scent laid each way, the strength of trail at which every ant follows, and how fast it fades are judged",
+    "Time is counted in round trips of the trail or of the shorter way, as the ways are drawn to no scale; the picture counts the ants out instead of the time",
+    "No ant is in charge: each follows the scent where it is, and the trail, and the choice of the shorter way, come out of many trips",
+    "Argentine ants that have made the trip also learn what they see on it, but where it and the scent disagree, most follow the scent (Aron and others 1993); other ants find their way without trails: a desert ant by the sky and a count of its strides, and a Temnothorax ant leads one nestmate at a time to food, tandem running",
+    "The nest is an entrance in a ring of soil grains and the food a chocolate chip cookie, sketches in colors of their own in either theme"
+  ],
+  "terms": {
+    "common": [
+      "ant trail",
+      "ant trails",
+      "pheromone trail",
+      "scent trail",
+      "trail pheromone",
+      "ant foraging",
+      "stigmergy"
+    ],
+    "mesh": ["MESH:D000819"]
+  },
+  "sources": [
+    "aron_memory_1993",
+    "adw",
+    "scientific_american_swarm",
+    "scientific_american_stilts",
+    "scientific_american_tandem"
+  ],
+  "cites": [
+    {
+      "source": "aron_memory_1993",
+      "url": "https://dipot.ulb.ac.be/dspace/bitstream/2013/19097/1/015AronInsectesSociaux93.pdf",
+      "facts": "in Argentine ants (Iridomyrmex humilis) mass recruitment relies on chemical trails; foragers lay trail both towards and away from the nest, 90% or more of them, and the share stays about the same over four trips (figure 2); foragers that have made the trip learn visual cues, but olfactory cues prevail: with weak trails most still follow them after three trips, and about half follow the visual cue after four; at stronger trails fewer follow visual cues"
+    },
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Linepithema_humile/",
+      "facts": "Argentine ants lay pheromones to make trails that others follow; the pheromones evaporate relatively quickly, so foragers keep reinforcing them; a strong trail recruits large numbers quickly when food is found"
+    },
+    {
+      "source": "scientific_american_swarm",
+      "url": "https://www.scientificamerican.com/article/swarm-smarts-2008-02/",
+      "facts": "Deneubourg and colleagues gave Argentine ants, Linepithema humile, a bridge with two branches, one twice as long, between the nest and food; within a few minutes the colony usually chose the shorter; the first ants home are those that took the shorter both ways, so it is marked first; the integration of the ants' activities needs no supervision"
+    },
+    {
+      "source": "scientific_american_stilts",
+      "url": "https://www.scientificamerican.com/article/ants-on-stilts/",
+      "facts": "desert ants (Cataglyphis) orient by celestial cues and measure distance by an internal pedometer based on stride length: on stilts they marched past their goal, on stumps they stopped short"
+    },
+    {
+      "source": "scientific_american_tandem",
+      "url": "https://www.scientificamerican.com/article/teacher-ants-show-student/",
+      "facts": "in Temnothorax albipennis one ant leads another from the nest to food, tandem running, waiting until the follower taps it"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-23",
+      "how": "drawn at every time, on one way and two, with the food lasting and running out, in both themes, enlarged, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}
