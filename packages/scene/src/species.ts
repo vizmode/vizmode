@@ -88,6 +88,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   RhPregnancy: "response",
   Atherosclerosis: "disease",
   Decompression: "injury",
+  BabyTeeth: "process",
   Cancer: "disease",
   Chemotherapy: "medicine",
   Immunotherapy: "medicine",
@@ -168,7 +169,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -968,6 +969,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Speciation: [],
   Homology: [],
   Decompression: [],
+  BabyTeeth: [],
   CarbonCycle: [],
   NitrogenCycle: [],
   Migration: [],
@@ -4353,6 +4355,20 @@ export const PLAN_PARTS: Readonly<
     ["otherWing", "the other wing, with no bones"],
     ["veins", "the veins that stiffen it"],
   ],
+  BabyTeeth: [
+    ["babyTooth", "the baby tooth, cut through"],
+    ["adultTooth", "the adult tooth that replaces it, cut through"],
+    ["cells", "the cells that dissolve the root (odontoclasts)"],
+    ["ligament", "the ligament that holds a tooth"],
+    ["sac", "the soft sac the adult tooth forms in"],
+    ["gum", "the gum"],
+    ["bone", "the jaw's bone"],
+    ["lip", "the lip and chin"],
+    ["upperTeeth", "the upper front teeth"],
+    ["lowerTeeth", "the lower front teeth beside it"],
+    ["looseTooth", "the loose tooth, in the mouth"],
+    ["newTooth", "the new tooth, in the mouth"],
+  ],
   Decompression: [
     ["sea", "the sea, with its depths"],
     ["diver", "the diver, who comes up slowly"],
@@ -5410,6 +5426,7 @@ export const PLAN_SHOWS: Readonly<
     { compare: "wings", course: 7 },
   ],
   Decompression: [1, 2, 3, 4, 5, 6, 7].map((course) => ({ course })),
+  BabyTeeth: [1, 2, 3, 4, 5].map((course) => ({ course })),
   CarbonCycle: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   NitrogenCycle: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   Migration: [

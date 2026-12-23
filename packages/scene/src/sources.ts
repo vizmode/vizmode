@@ -4290,6 +4290,76 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "CC BY 4.0",
     note: "what a fruit fly's wing is made of",
   },
+  black_1902_teeth: {
+    id: "black_1902_teeth",
+    title: "Descriptive Anatomy of the Human Teeth",
+    by: "G. V. Black, fourth edition (1902)",
+    url: "https://archive.org/details/descriptiveanato1902blac",
+    license: "public domain",
+    note: "how large each baby tooth and each adult tooth is, on average",
+  },
+  xiao_2022_resorption: {
+    id: "xiao_2022_resorption",
+    title:
+      "Advances in the Study of the Mechanisms of Physiological Root Resorption in Deciduous Teeth",
+    by: "M. Xiao and others, Frontiers in Pediatrics 10 (2022)",
+    url: "https://doi.org/10.3389/fped.2022.850826",
+    license: "CC BY 4.0",
+    note: "how a baby tooth's root dissolves, and what isn't known of it",
+  },
+  murthy_2023_resorption: {
+    id: "murthy_2023_resorption",
+    title:
+      "Changes in Pulp and Roots of Deciduous Teeth during Different Stages of Physiologic Resorption: A Histologic Study",
+    by: "P. Murthy and others, International Journal of Clinical Pediatric Dentistry 16 (2023)",
+    url: "https://doi.org/10.5005/jp-journals-10005-2538",
+    license: "facts only, nothing of it is copied",
+    note: "the cells in the hollows of a dissolving root",
+  },
+  caleya_2022_resorption: {
+    id: "caleya_2022_resorption",
+    title:
+      "Relationship between Physiological Resorption of Primary Molars with Its Permanent Successors, Dental Age and Chronological Age",
+    by: "A. M. Caleya and others, Children 9 (2022)",
+    url: "https://doi.org/10.3390/children9070941",
+    license: "CC BY 4.0",
+    note: "how far an adult tooth has formed as the baby tooth's root goes",
+  },
+  kim_2013_mandible: {
+    id: "kim_2013_mandible",
+    title:
+      "Open reduction and internal fixation of mandibular fracture in an 11-month-old infant: a case report",
+    by: "T.-W. Kim and others, Journal of the Korean Association of Oral and Maxillofacial Surgeons 39 (2013)",
+    url: "https://doi.org/10.5125/jkaoms.2013.39.2.90",
+    license: "facts only, nothing of it is copied",
+    note: "where the adult incisors form in a child's jaw",
+  },
+  aminabadi_2009_lingual: {
+    id: "aminabadi_2009_lingual",
+    title:
+      "Lingual eruption of mandibular permanent incisors: a space correlated phenomenon?",
+    by: "N. A. Aminabadi and others, The Journal of Contemporary Dental Practice 10 (2009)",
+    url: "https://doi.org/10.5005/jcdp-10-1-25",
+    license: "facts only, nothing of it is copied",
+    note: "adult incisors that come up behind the baby ones, and what became of them",
+  },
+  huanca_2025_crowns: {
+    id: "huanca_2025_crowns",
+    title:
+      "Analysis of Natural Clinical Crown Height Changes in Central Incisors and First Molars from Age 8 to 18: A Retrospective Digital Study",
+    by: "L. Huanca Ghislanzoni and others, Journal of Clinical Medicine 14 (2025)",
+    url: "https://doi.org/10.3390/jcm14030766",
+    license: "CC BY 4.0",
+    note: "how much of a new incisor shows over the gum",
+  },
+  victoria_teeth: {
+    id: "victoria_teeth",
+    title: "Teeth development in children",
+    by: "Better Health Channel, State Government of Victoria (read in 2026)",
+    url: "https://www.betterhealth.vic.gov.au/health/conditionsandtreatments/teeth-development-in-children",
+    license: "facts only, nothing of it is copied",
+    note: "when baby teeth fall out, and which goes first",
+  },
   noaa_pressure: {
     id: "noaa_pressure",
     title: "How does pressure change with ocean depth?",

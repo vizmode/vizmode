@@ -676,6 +676,11 @@ export const MOTION_WORDS: Readonly<
     ["course", "inherit inherits inheriting"],
     ['compare "wings"', "contrast contrasts contrasting"],
   ],
+  BabyTeeth: [
+    ["course", "dissolve dissolves dissolving"],
+    ["course", "wobble wobbles wobbling wiggle wiggles"],
+    ["course", "erupt erupts erupting"],
+  ],
   Decompression: [
     ["course", "descend descends descending"],
     ["course", "ascend ascends ascending"],
@@ -822,6 +827,7 @@ export const SPECIES_MOTIONS: Readonly<
   australian_box_jellyfish: ["Cnidarian", 0, 3],
   axolotl: ["Salamander", 0, 1, 2, 3],
   baby_in_womb: ["Pregnancy", 0, 1],
+  baby_teeth: ["BabyTeeth", 0, 1, 2],
   bacteriophage_lambda: ["Virus", 0, 3, 4],
   bacteriophage_t4: ["Virus", 0, 3],
   bald_eagle: ["Avian", 0, 1, 2, 5, 6],

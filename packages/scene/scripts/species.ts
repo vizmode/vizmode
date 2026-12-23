@@ -882,6 +882,7 @@ const VIEWS: Readonly<
   Speciation: ["section"],
   Homology: ["section"],
   Decompression: ["section"],
+  BabyTeeth: ["section"],
   CarbonCycle: ["section"],
   NitrogenCycle: ["section"],
   Migration: ["top"],

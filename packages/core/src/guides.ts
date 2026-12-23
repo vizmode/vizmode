@@ -524,10 +524,10 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "tooth",
-    when: "inside a tooth: the enamel, the dentin, the pulp with its nerve, the roots in the jaw; how a cavity forms and why it hurts, an abscess, what a root canal is, and a crown",
-    holds: "a tooth, a cavity, a root canal",
-    sections: ["TOOTH"],
-    components: ["Tooth"],
+    when: "inside a tooth: the enamel, the dentin, the pulp with its nerve, the roots in the jaw; how a cavity forms and why it hurts, an abscess, what a root canal is, and a crown; why baby teeth wobble and fall out, their roots dissolving as adult teeth grow beneath, and how the adult teeth come in",
+    holds: "a tooth, a cavity, a root canal, baby teeth",
+    sections: ["TOOTH", "BABY TEETH"],
+    components: ["Tooth", "BabyTeeth"],
   },
   {
     name: "skin",
@@ -1771,6 +1771,7 @@ PITFALLS
       "Balance",
       "LooseCrystals",
       "Tooth",
+      "BabyTeeth",
       "Skin",
       "Airway",
       "Pregnancy",
@@ -2425,6 +2426,15 @@ Tooth draws a lower first molar cut open in its jaw. Two counts move it, each at
 Say what is missed. Enamel has no nerves, so a cavity in it is not felt; that is why a dentist looks for them. It is made by acid, from what bacteria make of sugar, and before there is a hole it can heal. A hole can't: it is filled. The pulp is alive, shut in hard walls, so when it swells it has nowhere to go, and it hurts; when it dies the pain may stop, and the infection doesn't. A root canal takes out the pulp and leaves the tooth, which feels nothing of its own after, and is fed from round its roots. It is "treat" from 1 to 4, not the canal in the root.
 The years between two counts aren't shown: decay is slow, and no two go alike. The sizes are measured, by the bar; the shapes are composed, from no scan, and the canals are drawn wider than they are. Nothing here is advice for anyone's tooth.
 Parts: "t.enamel", "t.dentin", "t.pulp", "t.cementum", "t.ligament", "t.gum", "t.bone", "t.nerve", "t.bloodVessels", "t.scaleBar" ("scaleBar": false leaves it out); with a cavity "t.decay", "t.abscess"; treated "t.opening", "t.cleanCanals", "t.filling", "t.plug", "t.crown". Anchors "groove", "chamber", "rootTip", "neck", "outside".
+
+BABY TEETH
+BabyTeeth draws why baby teeth fall out, at one lower front tooth: a child's mouth from the front, and beside it the same tooth cut from front to back in the jaw, the adult tooth under and behind it. "course" is at rest on whole numbers: 0 the baby tooth held by its root, the adult tooth's crown formed in the bone; 1 the adult tooth growing a root and moving up, and cells dissolving the baby tooth's root; 2 little root left, and the tooth wobbles; 3 it is out, nearly all crown, and there is a gap; 4 the adult tooth comes through the gum; 5 it has come up to the bite, wider and a little taller than the baby teeth beside it, some of its crown still under the gum and its root still growing. The cells are named at 1 and 2, and the gum and bone at every count.
+  {"add": {"id": "bt", "use": "BabyTeeth", "props": {"asset": "baby_teeth", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 0, "to": 1, "at": "root", "over": "line"}
+Say what is missed. A baby tooth has a real root, nearly twice as long as its crown; it looks as if it had none because it has dissolved by the time the tooth is out. The adult tooth doesn't push it out: cells much like those that take bone away dissolve the root as the adult tooth comes up. Why they start isn't fully known, and a baby tooth with no adult tooth under it loses its root too, though later. To a child: the new tooth grows underneath, tiny cells melt away the old tooth's root, and with nothing left to hold it, it wiggles loose.
+The first to go is usually a lower front one, at about 6, two years earlier or later being normal, and the last at 10 to 12. An adult tooth can come up behind a baby tooth that is still there, two rows for a while, and most often the baby tooth then goes on its own. Nothing here is advice for anyone's tooth: a dentist can look.
+Scale: both teeth are drawn from averages, to one scale in the cut. Where the adult tooth is at each count, how far it has come up, how much root is left and the jaw's shape are judged, and the cells are drawn dozens of times too large. No time is shown between counts; it takes years.
+Parts: "bt.babyTooth" (0 to 3), "bt.adultTooth", "bt.cells" (1 and 2), "bt.sac" (0 to 3), "bt.ligament", "bt.gum", "bt.bone", "bt.lip"; in the mouth "bt.looseTooth" (0 to 2), "bt.newTooth" (4 and 5), "bt.upperTeeth", "bt.lowerTeeth".
 
 SKIN
 Skin draws hairy skin cut down through: a block from the surface to the fat, its layers at their true thickness beside one another, and beside it the epidermis alone, twenty times larger, cell by cell. "rise" follows one cell up the epidermis, at rest on whole numbers: 0 new, made in the bottom layer; 1 two weeks on, pushed up through the living layers, flattening and filling with keratin; 2 four to five weeks after that, dead, flat and without a nucleus, flaking off. "burn" is how deep a burn goes, through both: 0 whole skin; 1 the epidermis alone, as a sunburn (first degree); 2 into the top of the dermis, blistered (second); 3 most of the dermis (a deep second); 4 all of it, to the fat (third). "ink" is a tattoo: 0 none; 1 just done, ink all down the needles' paths; 2 healed, weeks on, the epidermis shed with its ink and the rest held in cells of the dermis; 3 decades on, deeper and spread.

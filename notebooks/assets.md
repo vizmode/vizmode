@@ -6652,13 +6652,13 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 
 | | found first | found, not first | drawn, not found | drawn without what is asked | not drawn |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| child (30) | 19 / 45 | 2 / 5 | 2 / 5 | 5 / 10 | 2 / 5 |
+| child (30) | 20 / 48 | 2 / 5 | 2 / 5 | 5 / 10 | 1 / 2 |
 | school (30) | 23 / 63 | 2 / 4 | 1 / 3 | 0 / 0 | 4 / 9 |
 | student (30) | 8 / 19 | 0 / 0 | 0 / 0 | 3 / 8 | 19 / 40 |
 | patient (30) | 12 / 34 | 0 / 0 | 0 / 0 | 1 / 3 | 17 / 47 |
 | outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
 | curious (30) | 15 / 41 | 0 / 0 | 1 / 2 | 2 / 5 | 12 / 26 |
-| all 180 | 97 / 253 | 4 / 9 | 6 / 15 | 19 / 42 | 54 / 127 |
+| all 180 | 98 / 256 | 4 / 9 | 6 / 15 | 19 / 42 | 53 / 124 |
 | held out, 60 | 17 / 41 | 3 / 8 | 2 / 4 | 9 / 24 | 29 / 76 |
 
 So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and about half in the open set (54%, 57%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
@@ -6731,7 +6731,7 @@ Wanted by one, most often first. How often, 5: the gut's microbes and the gut-br
 How often, 3, one question each:
 
 - _A drawing there is, lacking something:_ atherosclerosis + the liver, for how a statin works; bald_eagle + lift, the air over a wing; blood_clot + the clotting factors; cat_flea + `stage`; skin_layers + sunlight, tanning and burning; western_diamondback_rattlesnake + what venom does.
-- _A drawing of its own:_ adenosine's receptors, and the caffeine that blocks them; baby teeth and the adult teeth under them; blood pressure kept by the kidney's hormones (renin to aldosterone); blood sugar kept by insulin and glucagon; a colonoscopy; dialysis; fatty liver; A1C, sugar on hemoglobin; hemoglobin and its curve; high blood pressure's harm; IVF; memory; the menstrual cycle; a migraine; osteoporosis; a pacemaker; a baby growing in the womb; a pregnancy ultrasound; a pulmonary embolism; radiation therapy; sepsis; sickle cell disease; sleep apnea; a virus crossing from animals to people; the thyroid's hormones.
+- _A drawing of its own:_ adenosine's receptors, and the caffeine that blocks them; blood pressure kept by the kidney's hormones (renin to aldosterone); blood sugar kept by insulin and glucagon; a colonoscopy; dialysis; fatty liver; A1C, sugar on hemoglobin; hemoglobin and its curve; high blood pressure's harm; IVF; memory; the menstrual cycle; a migraine; osteoporosis; a pacemaker; a baby growing in the womb; a pregnancy ultrasound; a pulmonary embolism; radiation therapy; sepsis; sickle cell disease; sleep apnea; a virus crossing from animals to people; the thyroid's hormones.
 
 How often, 2, one question each:
 
@@ -7906,3 +7906,32 @@ Every class of all six sets is as it was before the names came back. Two open qu
 **What it costs.** Counting over the names of every entry a search matches took 0.2 to 2 ms a search, over 578 assets. The conditions' names don't change between searches, so their words are counted once, as the module loads. A search that asks no such word pays nothing measurable, and one that does 0.5 ms, to see that nothing it matches is called by the word.
 
 **What it leaves.** "How do vaccines prevent diseases" finds heartworm first and vaccination third, as it did before: heartworm meets "prevent" as well as the plural, and vaccination has no such word. Any other word met still answers: the HPA axis and IVF get drawings that have nothing to do with them, at 3.2 and 4.8. The search has no score under which it says that nothing fits. One at 6 would lose no open question a right answer, though the lowest right one scores just that.
+
+## 2026-12-23: Why baby teeth fall out (#240)
+
+**Why.** "Why do baby teeth fall out?", which a child asks, wants "adult teeth growing under baby teeth, dissolving the roots until the baby tooth wiggles loose". The library had a molar cut open, with a cavity, and no second tooth.
+
+**The mouth, and a cut.** `BabyTeeth` shows one lower front tooth twice: on the left in a child's mouth, as the child sees it in a mirror, and on the right cut from front to back in the jaw, where the cause is. A lower middle tooth, as it is usually the first to go. The cut runs front to back since the adult tooth forms behind the baby tooth's root, on the tongue's side (Kim and others 2013), and from the front it would be hidden by it. `course`, 0 to 5:
+
+| Course | In the mouth | In the jaw |
+| --- | --- | --- |
+| 0 | the tooth in its row | its whole root, and the adult tooth's crown behind and below |
+| 1 | the same | cells dissolving the root, over half of it left; the adult tooth higher |
+| 2 | it leans, and an arrow says it wobbles | a fifth of the root left |
+| 3 | a gap | the tooth out, nearly all crown; the adult tooth just under the gum |
+| 4 | the adult tooth's edge, its neighbors moved over | it is through the gum |
+| 5 | a wider tooth, a little taller than the baby teeth beside it | come up to the bite, some of its crown still under the gum, the root still growing |
+
+**Measured, and judged.** Both teeth are Black's averages (1902), in millimeters: the baby one 14.0 long, 5.0 of it crown, and 4.0 from front to back; the adult one's crown 8.8, its root 11.8 when done, 6.0 from front to back. The mouth's teeth have his widths, 4.2 for the one that goes and 5.4 for the one that comes. The adult tooth's root is 55% formed when the baby tooth is out, within the half to three quarters that X-rays of back teeth show (Haavikko 1973, in Caleya and others 2022). At 5 it stops at the bite, clear of the upper teeth, with 6.6 of its crown's 8.8 mm showing in both pictures: at 8 years a mean of 7.0 shows, and 0.8 more by 18 (Huanca Ghislanzoni and others 2025). _Judged:_ where the adult tooth is at each count, how far it has come up at 5, how much root is left at 1 and 2, the slant of what is left, the jaw's and the lip's shapes, the spaces between the teeth, and the colors.
+
+**The cells do it.** People say that the adult tooth pushes the baby tooth out. What takes the root is cells with many nuclei, odontoclasts, in hollows they make (Murthy and others 2023), and what starts them isn't fully known; a baby tooth with no adult tooth under it loses its root too, later (Xiao and others 2022). So the cells are in the picture, dozens of times too large, each in its hollow, and named, "cells dissolving the root": they are the answer to the question. The adult tooth never touches the baby one. The guide says it for a grown-up and for a child.
+
+**What is left out.** Years aren't written beside the counts. The bone's own rebuilding, the pulp's part in the end, and the blood when a tooth comes out aren't drawn. That an adult tooth may come up behind one still there is said in the guide and the notes, and not drawn.
+
+**Filed** as a process, tooth replacement in the Gene Ontology (GO:0061648), and under tooth exfoliation in the Medical Subject Headings.
+
+**The guide's page** is `figures/tooth`, with the molar. It comes to 5,689 characters.
+
+**Tested** (`scene/test/baby-teeth.test.ts`). At every eighth of a count: no issue, all in bounds, each label on its part. Both teeth are the lengths and thicknesses Black gives, measured from the drawing, and the new tooth in the mouth is as much wider than the old as he says. The root only shrinks and the adult tooth only rises; the baby tooth stands until a fifth of its root is left. The adult tooth stays behind the baby tooth and no point of either is ever in the other. The cells are at the root's edge at 1 and 2 and nowhere else. The mouth keeps its eleven other teeth, has a gap at 3, and the new tooth stands where the old one did. At 5 the new tooth stands over each baby tooth beside it by 0.4 to 2.5 mm, clears the upper teeth by over 1.5, and shows as much of itself in the mouth as in the cut. The sac turns by under 20 degrees at each of its points, so it has no corner. The cells are named at 1 and 2, on a line that ends on one, and the gum and the bone at every count. No line of words touches another or a shape, but the bone's name, which is on the bone.
+
+**Measured.** Cold, on all six sets, on the search rule before it, and the open sets question by question. The blind question goes from not drawn to found first, so 98 of 180 are (256 by weight), from 97 (253), and 53 ask for something not drawn (124), from 54 (127). A child's go from 19 to 20 of 30. No other open question changes its class or what it finds first, and every held-out count is unchanged (species 35 / 7 / 6 / 6 / 6, blind 17 / 3 / 2 / 9 / 29, anatomy 27 / 16 / 1 / 4). "Baby teeth", "milk teeth", "loose tooth" and "adult teeth" find it first, and "root canal" still finds the molar.

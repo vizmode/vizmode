@@ -212,8 +212,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "Why do baby teeth fall out?",
     "Adult teeth growing under baby teeth, dissolving the roots until the baby tooth wiggles loose.",
     "baby_teeth",
-    "",
-    "",
+    "babyTooth adultTooth cells",
+    "course",
   ),
   q(
     "child",
