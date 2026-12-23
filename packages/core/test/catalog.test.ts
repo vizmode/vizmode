@@ -2093,10 +2093,11 @@ void suite("the catalog", () => {
     // the beetle, and "ant" the ant before every insect's antenna.
     const kinds = async (query: string) =>
       (await both.search(query, { limit: 12 })).map((c) => c.name).sort();
-    // Nineteen insects, more than one answer lists: each it lists is one,
-    // and the bees, wasp and ant are all found by their own kind.
+    // Twenty insects, more than one answer lists: each it lists is one,
+    // and the bees, wasp and ants are all found by their own kind.
     const insects = [
       "american_cockroach",
+      "argentine_ant",
       "buff_tailed_bumblebee",
       "cat_flea",
       "common_eastern_firefly",
@@ -2123,6 +2124,7 @@ void suite("the catalog", () => {
       [],
     );
     assert.deepEqual(await kinds("hymenoptera"), [
+      "argentine_ant",
       "buff_tailed_bumblebee",
       "common_wasp",
       "red_wood_ant",

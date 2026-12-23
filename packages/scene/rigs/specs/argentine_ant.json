@@ -1,0 +1,52 @@
+{
+  "name": "argentine_ant",
+  "title": "Argentine ant",
+  "plan": "Insect",
+  "build": {
+    "antennae": "elbowed",
+    "mouth": "mandibles",
+    "wings": "none",
+    "waist": "node",
+    "abdomen": "oval",
+    "proportions": {
+      "head": 1.0,
+      "mandibles": 0.8,
+      "eye": 0.8,
+      "legs": 1.0,
+      "girth": 0.85
+    },
+    "color": "#8a5a36",
+    "abdomenColor": "#76492b",
+    "legs": "#8f6040"
+  },
+  "notes": [
+    "Workers are all one size, about 2.2 to 2.6 mm long, and usually brown all over; the waist has a single node, its antennae are elbowed and unclubbed, and its eyes are well developed",
+    "Its jaws are drawn small, as an ant's that is not a soldier's, and its head no larger than its thorax, judged from the descriptions",
+    "Older papers call it Iridomyrmex humilis"
+  ],
+  "terms": {
+    "common": ["Argentine ant", "Argentine ants"],
+    "scientific": ["Linepithema humile"],
+    "ncbitaxon": ["NCBITaxon:83485"]
+  },
+  "sources": ["mississippi_entomological_museum_argentine_ant", "adw"],
+  "cites": [
+    {
+      "source": "mississippi_entomological_museum_argentine_ant",
+      "url": "https://mississippientomologicalmuseum.org.msstate.edu/Researchtaxapages/Formicidaepages/genericpages/Line.humile.htm",
+      "facts": "workers small, about 2.2 to 2.6 mm long; usually uniformly brown, or the head and gaster brownish black; antennae 12-segmented, without a club; eyes well developed, in front of the head's midline; a waist of a single petiolar node; the gaster slightly shiny"
+    },
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Linepithema_humile/",
+      "facts": "a small ant with one petiole, a short robust thorax and slender legs; all workers are the same size; dull brown; queens 4.5 to 5 mm"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-23",
+      "how": "drawn by Insect with every listed part labeled, walking calm, alert, defensive and feeding, from the side and from above, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

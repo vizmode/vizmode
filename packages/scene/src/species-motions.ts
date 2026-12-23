@@ -807,6 +807,7 @@ export const SPECIES_MOTIONS: Readonly<
   antibody: ["Antibody", 0, 1],
   antihistamine: ["DrugReceptor", 0, 1, 2],
   apple: ["Plant", 0, 1, 3, 7, 8, 16, 17],
+  argentine_ant: ["Insect", 0, 2],
   atherosclerosis: ["Atherosclerosis", 0, 1, 2, 3, 4, 5, 6, 7, 8],
   atlantic_bluefin_tuna: ["Fish", 0, 1],
   atlantic_salmon: ["Fish", 0, 1, 5, 6],

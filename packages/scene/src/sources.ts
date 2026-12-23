@@ -3370,6 +3370,14 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "heartworm larvae in the yellow fever mosquito: in its Malpighian tubules, then its head and proboscis, infective from the 11th day",
   },
+  mississippi_entomological_museum_argentine_ant: {
+    id: "mississippi_entomological_museum_argentine_ant",
+    title: "Linepithema humile (Mayr) (the Argentine ant)",
+    by: "J. A. MacGown and R. J. Whitehouse, Mississippi Entomological Museum",
+    url: "https://mississippientomologicalmuseum.org.msstate.edu/Researchtaxapages/Formicidaepages/genericpages/Line.humile.htm",
+    license: "facts cited",
+    note: "the Argentine ant worker's length, color, antennae, eyes and single waist node",
+  },
   openlearn_finches: {
     id: "openlearn_finches",
     title: "Natural selection in Darwin's finches",

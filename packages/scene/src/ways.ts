@@ -83,6 +83,7 @@ export const WAYS: Readonly<Record<string, readonly number[]>> = {
     9, 14, 20, 23, 24, 26, 27, 28, 32, 38, 39, 42, 45, 46, 47, 51,
   ],
   amoeba: [14],
+  argentine_ant: [8, 13, 15, 17, 18, 19, 21, 25, 33, 52, 53],
   atlantic_bluefin_tuna: [9, 11, 12, 20, 24, 26, 27, 28, 32, 39, 45, 46, 51],
   atlantic_salmon: [9, 14, 20, 24, 26, 27, 28, 32, 39, 42, 45, 46, 47, 51],
   atlantic_sand_fiddler_crab: [9, 21, 46],
