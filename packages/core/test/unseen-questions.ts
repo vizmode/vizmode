@@ -1240,8 +1240,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "Why do divers get the bends?",
     "Nitrogen dissolving in blood under pressure and forming bubbles when ascending too fast.",
     "decompression_sickness",
-    "",
-    "",
+    "nitrogen bubbles joints",
+    "course",
   ),
   q(
     "outdoors",

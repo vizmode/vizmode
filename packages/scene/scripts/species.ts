@@ -881,6 +881,7 @@ const VIEWS: Readonly<
   Succession: ["section"],
   Speciation: ["section"],
   Homology: ["section"],
+  Decompression: ["section"],
   CarbonCycle: ["section"],
   NitrogenCycle: ["section"],
   Migration: ["top"],

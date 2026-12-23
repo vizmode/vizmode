@@ -1,0 +1,107 @@
+{
+  "name": "decompression_sickness",
+  "title": "Why divers get the bends: nitrogen from the air they breathe",
+  "plan": "Decompression",
+  "build": {},
+  "notes": [
+    "It explains, and is not a dive table. The depth has a scale, but no time is given for the stay, the way up or the stop, and none can be read off it. Divers plan with a table or a computer, and training",
+    "The dots are counted, not judged. The tissue's are 12 for each atmosphere of air whose nitrogen it holds and the blood's 4, so that at rest at the surface there are 16. The blood keeps up with the pressure; the tissue goes half of the way in each of its half times, by the rule dive models use, and its half times here are chosen to be seen",
+    "One tissue stands for all. Real ones fill and empty at different rates, those with much blood in minutes and others over hours, and fat holds about five times as much nitrogen as water does, so no diver has one number",
+    "The slow way up is drawn with no bubbles, and that is no promise. After ordinary dives about six divers in ten have some in the blood, most of them few and never felt, and the bends can follow a dive within the limits. The words under it say few bubbles, or none",
+    "Each bubble's room is worked out: its gas is the dots in it, and it is as large as that gas is at the pressure round it, so it shrinks in the chamber before any gas leaves. The bubbles are drawn far too large beside the cells, and hold only nitrogen, where real ones hold mostly that",
+    "The diver is the library's person with a sketched hood, mask, tank and fins, drawn several times too large beside the scale, or it couldn't be seen. The depth is the head's, marked by a dot on the scale, and the feet hang meters lower than they would. The chamber is a sketch cut open, and the brain and spinal cord are drawn over the body to say where they are",
+    "The aching joints shown are the shoulders and elbows, the commonest. Knees, hips and others ache too, and the skin can itch or mottle",
+    "In the chamber the pressure is that of one common treatment, about 2.8 atmospheres. Pressure and oxygen begin together in it; they are drawn one at a time, at 6 and 7, to show what each does. The breaks for air are not drawn. Bubbles do harm that lasts after they are gone, which is not drawn either"
+  ],
+  "terms": {
+    "common": [
+      "the bends",
+      "decompression sickness",
+      "decompression illness",
+      "getting bent",
+      "nitrogen bubbles in the blood",
+      "coming up too fast from a dive",
+      "scuba diving and nitrogen",
+      "recompression chamber",
+      "hyperbaric chamber"
+    ],
+    "mesh": ["MESH:D003665"]
+  },
+  "sources": [
+    "noaa_pressure",
+    "merck_decompression",
+    "merck_recompression",
+    "cdc_yellow_scuba",
+    "cialoni_2017_bubbles",
+    "howle_2017_severity",
+    "hadanny_2015_recompression",
+    "pisano_2026_myelopathy",
+    "mitchell_2024_dci",
+    "weathersby_1980_solubility",
+    "imbert_2026_models"
+  ],
+  "cites": [
+    {
+      "source": "noaa_pressure",
+      "url": "https://oceanservice.noaa.gov/facts/pressure.html",
+      "facts": "the pressure rises by one atmosphere for every 33 feet (10.06 meters) of sea water; at the surface the air's own is one"
+    },
+    {
+      "source": "merck_decompression",
+      "url": "https://www.merckmanuals.com/professional/injuries-poisoning/injury-during-diving-or-work-in-compressed-air/decompression-sickness",
+      "facts": "the gas dissolved in blood and tissue is in proportion to its pressure; most often pain in joints, elbows and shoulders most of all; the brain and spinal cord in the more serious kind; 2 to 4 in 10,000 recreational dives; half have symptoms within an hour and nine in ten within six; it can follow a dive that needed no stop"
+    },
+    {
+      "source": "merck_recompression",
+      "url": "https://www.merckmanuals.com/professional/injuries-poisoning/injury-during-diving-or-work-in-compressed-air/recompression-therapy",
+      "facts": "a sealed chamber at above one atmosphere, 2.5 to 3 for decompression illness, breathing oxygen: it makes the bubbles smaller and washes nitrogen out faster"
+    },
+    {
+      "source": "cdc_yellow_scuba",
+      "url": "https://www.cdc.gov/yellow-book/hcp/environmental-hazards-risks/scuba-diving-decompression-illness-and-other-dive-related-injuries.html",
+      "facts": "the gas taken up is in proportion to depth and time; decompression illness can come to divers who kept to their tables; oxygen as first aid, then recompression with oxygen"
+    },
+    {
+      "source": "cialoni_2017_bubbles",
+      "url": "https://doi.org/10.3389/fpsyg.2017.01587",
+      "facts": "of 970 recordings of the blood after dives, 38% had no bubbles, 46% few, 11% many and 5% more; bubbles are found in many divers with no symptoms"
+    },
+    {
+      "source": "howle_2017_severity",
+      "url": "https://doi.org/10.1371/journal.pone.0172665",
+      "facts": "190 cases in 3,322 trial dives: 150 were pain alone or worst, and 38 of the serious kind by the usual division"
+    },
+    {
+      "source": "hadanny_2015_recompression",
+      "url": "https://doi.org/10.1371/journal.pone.0124919",
+      "facts": "the U.S. Navy's table 6 treats at 2.8 atmospheres with oxygen; 78% of the divers treated early recovered fully, and 76% of those treated two days or more after surfacing"
+    },
+    {
+      "source": "pisano_2026_myelopathy",
+      "url": "https://doi.org/10.1177/19418744261500155",
+      "facts": "nitrogen is about five times as soluble in fat as in water; on a controlled way up with stops the nitrogen goes back to the blood and out through the lungs; treated with oxygen at 2.8 atmospheres, with breaks for air"
+    },
+    {
+      "source": "mitchell_2024_dci",
+      "url": "https://doi.org/10.28920/dhm54.1.suppl.1-53",
+      "facts": "gas dissolved at more than the pressure round it comes out as bubbles, in tissue and in the blood of small vessels and veins; air forced into the blood from an overexpanded lung is a different injury (its abstract)"
+    },
+    {
+      "source": "weathersby_1980_solubility",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/6262972/",
+      "facts": "a gas is from 60% to 300% as soluble in the body's tissues as in its blood (its abstract)"
+    },
+    {
+      "source": "imbert_2026_models",
+      "url": "https://doi.org/10.3389/fphys.2026.1943519",
+      "facts": "models give each of a set of tissues a half time, in which it goes half of the way to the pressure in the blood; the set stands for no named tissues, and its half times are fitted to how dives turned out"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-22",
+      "how": "drawn at every count, whole and close, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

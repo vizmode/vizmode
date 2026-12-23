@@ -676,6 +676,11 @@ export const MOTION_WORDS: Readonly<
     ["course", "inherit inherits inheriting"],
     ['compare "wings"', "contrast contrasts contrasting"],
   ],
+  Decompression: [
+    ["course", "descend descends descending"],
+    ["course", "ascend ascends ascending"],
+    ["course", "recompress recompresses recompressing"],
+  ],
   Succession: [
     ["course", "retreat retreats retreating"],
     ["course", "colonize colonizes colonizing"],
@@ -882,6 +887,7 @@ export const SPECIES_MOTIONS: Readonly<
   contour_feather: ["Feather", 0],
   coral_reef: ["CoralReef", 0, 1, 2],
   cow: ["Quadruped", 0, 1, 6, 7, 8, 10],
+  decompression_sickness: ["Decompression", 0, 1, 2],
   deer_tick: ["Tick", 0, 1, 2],
   desert_locust: ["Insect", 0, 1, 2, 4],
   dna: ["Dna", 0, 1, 2],

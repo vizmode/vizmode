@@ -561,15 +561,16 @@ const FIGURE_PARTS: readonly Part[] = [
   // something foreign; and what medicine adds.
   {
     name: "responses",
-    when: "what the body does about a cut, hard work and a meal: how a cut stops bleeding, platelets, fibrin and the clot, with hemophilia, and a clot in a vessel not cut; how an artery clogs, cholesterol and plaque in its wall, and how that becomes a heart attack or a stroke, with angina, statins and a stent; how a cut heals after it, inflammation, new tissue under the scab, and a scar; why a muscle is sore a day or two after new exercise, and how it grows stronger; how insulin lets sugar into a cell, its receptor and carriers, and what goes wrong in type 1 and type 2 diabetes; a night's sleep through its stages, REM and deep sleep, sleep cycles, a hypnogram and the brain's waves on an EEG in each stage, and why we sleep and dream",
+    when: "what the body does about a cut, hard work and a meal: how a cut stops bleeding, platelets, fibrin and the clot, with hemophilia, and a clot in a vessel not cut; how an artery clogs, cholesterol and plaque in its wall, and how that becomes a heart attack or a stroke, with angina, statins and a stent; how a cut heals after it, inflammation, new tissue under the scab, and a scar; why a muscle is sore a day or two after new exercise, and how it grows stronger; how insulin lets sugar into a cell, its receptor and carriers, and what goes wrong in type 1 and type 2 diabetes; why divers get the bends, nitrogen dissolving under pressure and coming out as bubbles, and how a chamber treats it; a night's sleep through its stages, REM and deep sleep, sleep cycles, a hypnogram and the brain's waves on an EEG in each stage, and why we sleep and dream",
     holds:
-      "clotting, healing, muscle growth, insulin, diabetes, sleep; clogged arteries, heart attack, stroke",
+      "clotting, healing, muscle growth, insulin, diabetes, sleep; clogged arteries, heart attack, stroke, the bends",
     sections: [
       "CLOTTING",
       "CLOGGED ARTERIES",
       "HEALING",
       "MUSCLE REPAIR",
       "INSULIN",
+      "THE BENDS",
       "SLEEP",
     ],
     components: [
@@ -578,6 +579,7 @@ const FIGURE_PARTS: readonly Part[] = [
       "Healing",
       "MuscleRepair",
       "InsulinUptake",
+      "Decompression",
       "Sleep",
     ],
   },
@@ -1744,6 +1746,7 @@ PITFALLS
       "Clot",
       "Healing",
       "InsulinUptake",
+      "Decompression",
       "Allergy",
       "Vaccination",
       "HerdImmunity",
@@ -2294,6 +2297,15 @@ Take it a step a line. Say what starts each: the wall's lining keeps platelets o
 "hemophilia": true makes no threads. The plug forms as it always does and then gives way, so the blood goes on leaking however far "clot" goes. So people with it don't bleed faster than others but for longer, and the bleeding to fear is inside, in joints. Giving the missing factor mends it. "wall": "unbroken" is the same clot in the wrong place: the lining is hurt but nothing is cut, and the clot fills the vessel and stops the blood (a thrombosis). For one in a deep vein of the leg, set it beside the figure "leg_veins": the clot shows what, the figure where. Compare two with two nodes on one param, rather than by changing either prop on one.
 Scale: the vessel, red cells and platelets are to one scale; the threads are drawn too thick, and there are more platelets to a red cell than in blood. A cut you can see opens thousands of such vessels, and larger ones. Left out, so say them if they matter: the vessel tightening, the dozen factors that act in turn to make the threads, and the white cells that clean up. The plug takes seconds to minutes to form, the healing days.
 Parts: "cut.redCells", "cut.platelets", "cut.plasma", "cut.lining", "cut.collagen", "cut.tissue", "cut.scaleBar"; while they are there "cut.wound", "cut.leak", "cut.plug", "cut.fibrin", "cut.trappedCells". Anchors "blood", "gap".
+
+THE BENDS
+Decompression draws why divers get the bends, decompression sickness: a diver against a scale of depth and pressure, and a close look at the nitrogen in one tissue and its blood vessel, each dot a share of it. "course" goes through one dive, at rest on whole numbers: 0 at the surface, where the body always holds some nitrogen; 1 just down at 30 m, the blood already full of it; 2 there longer, the tissue filling; 3 two ways up from that one dive, slowly with a stop on the left and too fast on the right; 4 both at the surface, one having breathed much of it out, one with bubbles; 5 where bubbles hurt; 6 in a chamber, the bubbles pressed smaller; 7 oxygen to breathe there, the nitrogen leaving.
+  {"add": {"id": "dive", "use": "Decompression", "props": {"asset": "decompression_sickness", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 2, "to": 3, "at": "up", "over": "line"}
+Say why, a step a line. "atm" is one atmosphere, the pressure of the air at sea level. Water adds another for every 10 m, so at 30 m the diver breathes air at four times the pressure, and four times as much nitrogen can dissolve, as gas does in a bottle of soda. It takes time, so both depth and length of the dive count. On the way up it must come out again. Slowly, the blood carries it to the lungs and it is breathed out; too fast, it comes out where it is, as bubbles, as when the bottle is opened. Pain in a joint is the commonest sign, and trouble in the brain or spinal cord the serious one. In the chamber, pressure makes the bubbles smaller, and breathing oxygen, with no nitrogen in it, draws the nitrogen out. The picture takes them one at a time to show what each does; in treatment they begin together. Most people treated recover fully.
+This explains the bends and is not a dive table. Give no depths with times, no rate of ascent and no length of stop, even if asked to add them: send a diver to their training, table or computer. Nor is a careful way up a guarantee. Small bubbles that are never felt are common after ordinary dives, and the bends can follow a dive within the limits, though rarely. Anyone who feels ill after a dive needs emergency care at once, and oxygen while they wait. Lungs torn by holding a breath on the way up are a different injury.
+Scale: a diver's depth is the head's, marked by a dot on the scale; the diver is drawn several times too large beside it, so the feet hang meters lower than they would. The dots are counted by the gas law for one tissue, where a body has many that fill and empty at different rates, fat holding most. The bubbles are drawn far too large.
+Parts: "dive.nitrogen", "dive.tissue", "dive.blood"; while they are there "dive.sea" and "dive.diver" (0 to 4), "dive.fastDiver" and "dive.breathedOut" (3 and 4), "dive.bubbles" (from 3 to 6), "dive.joints" and "dive.nerves" (5), "dive.chamber" and "dive.patient" (6 and 7), "dive.oxygen" (7).
 
 MUSCLE REPAIR
 MuscleRepair draws why a muscle is sore a day or two after exercise it is not used to, and why it grows stronger. On the left, the sarcomeres of three myofibrils along one fiber; on the right, a bundle of seven fibers cut across, each in its basal lamina, with satellite cells between the two; below, a chart of the lactate, the soreness and the fibers' size. "train" goes through it, at rest on whole numbers: 0 rested; 1 the exercise: the muscle lengthens as it pulls, as in walking downhill or lowering a weight, and the weakest sarcomeres in a row give, stretched past where their filaments overlap, their Z discs smeared; 2 an hour on: the lactate cleared, nothing sore yet, the damage still there; 3 a day or two on, sore: white cells at the damage, the satellite cells woken and dividing; 4 a week on: rebuilt, one of each pair fused into its fiber as a new nucleus, the other resting again, the soreness gone; 5 weeks of training: each fiber thicker, so stronger, with more myofibrils in it, and still seven.

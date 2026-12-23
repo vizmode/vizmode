@@ -50,8 +50,10 @@ export const SPECIES_KIND = "species";
  * so is inheritance, though a trait passes by it; and
  * the blood types are a trait, a difference people inherit, though told
  * by the sugars on a cell. How an artery clogs is a disease, and so is how
- * a cancer grows, and how heartworm infects a dog; what is done against one is medicine, and so is a
- * drug on its receptor. How life came to be as it is, over the ages of
+ * a cancer grows, and how heartworm infects a dog; what is done against
+ * one is medicine, and so is a drug on its receptor. The bends are an
+ * injury, done to a body by the pressure round it. How life came to be as
+ * it is, over the ages of
  * the Earth, is history, and how matter goes round between the air, the
  * land, the sea and what lives is a cycle. What a bird does each year,
  * flying between where it breeds and where it winters, is a behavior.
@@ -85,6 +87,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Transfusion: "medicine",
   RhPregnancy: "response",
   Atherosclerosis: "disease",
+  Decompression: "injury",
   Cancer: "disease",
   Chemotherapy: "medicine",
   Immunotherapy: "medicine",
@@ -164,7 +167,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -963,6 +966,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Succession: [],
   Speciation: [],
   Homology: [],
+  Decompression: [],
   CarbonCycle: [],
   NitrogenCycle: [],
   Migration: [],
@@ -4347,6 +4351,21 @@ export const PLAN_PARTS: Readonly<
     ["otherWing", "the other wing, with no bones"],
     ["veins", "the veins that stiffen it"],
   ],
+  Decompression: [
+    ["sea", "the sea, with its depths"],
+    ["diver", "the diver, who comes up slowly"],
+    ["fastDiver", "the diver who comes up too fast"],
+    ["breathedOut", "nitrogen breathed out"],
+    ["tissue", "body tissue"],
+    ["blood", "blood in a vessel"],
+    ["nitrogen", "the nitrogen dissolved in them"],
+    ["bubbles", "bubbles of nitrogen"],
+    ["joints", "the joints that ache"],
+    ["nerves", "the brain and spinal cord"],
+    ["chamber", "the recompression chamber"],
+    ["patient", "the diver being treated"],
+    ["oxygen", "the oxygen breathed there"],
+  ],
   Succession: [
     ["glacier", "the ice, melting back"],
     ["till", "the ground up rock it leaves, with no nitrogen"],
@@ -5378,6 +5397,7 @@ export const PLAN_SHOWS: Readonly<
     ...[1, 2, 3, 4, 5, 6, 7].map((course) => ({ course })),
     { compare: "wings", course: 7 },
   ],
+  Decompression: [1, 2, 3, 4, 5, 6, 7].map((course) => ({ course })),
   CarbonCycle: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   NitrogenCycle: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   Migration: [

@@ -193,6 +193,7 @@ import { Compost } from "./compost.ts";
 import { Succession } from "./succession.ts";
 import { Speciation } from "./speciation.ts";
 import { Homology } from "./homology.ts";
+import { Decompression } from "./decompression.ts";
 import { NitrogenCycle } from "./nitrogen-cycle.ts";
 import { Tooth } from "./tooth.ts";
 import { Gill } from "./gill.ts";
@@ -5165,6 +5166,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Succession", Succession],
   ["Speciation", Speciation],
   ["Homology", Homology],
+  ["Decompression", Decompression],
   ["CarbonCycle", CarbonCycle],
   ["NitrogenCycle", NitrogenCycle],
   ["Migration", Migration],

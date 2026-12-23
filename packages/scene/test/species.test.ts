@@ -250,6 +250,12 @@ void suite("species", () => {
           assert.match(terms["mesh"]?.[0] ?? "", /^MESH:D\d{6}$/, name);
           continue;
         }
+        // An injury is no disease, and the Disease Ontology has none of
+        // decompression: it is filed under its own subject heading.
+        if (s.kind === "injury") {
+          assert.match(terms["mesh"]?.[0] ?? "", /^MESH:D\d{6}$/, name);
+          continue;
+        }
         // A disease is named by the Disease Ontology.
         if (s.kind === "disease") {
           assert.match(terms["doid"]?.[0] ?? "", /^DOID:\d+$/, name);

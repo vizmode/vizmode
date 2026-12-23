@@ -1018,6 +1018,11 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     { set: { course: 7 }, words: "inherit inherits inheriting" },
     { set: { compare: "wings" }, words: "contrast contrasts contrasting" },
   ],
+  Decompression: [
+    { set: { course: 1 }, words: "descend descends descending" },
+    { set: { course: 3 }, words: "ascend ascends ascending" },
+    { set: { course: 6 }, words: "recompress recompresses recompressing" },
+  ],
   Succession: [
     { set: { course: 1 }, words: "retreat retreats retreating" },
     { set: { course: 2 }, words: "colonize colonizes colonizing" },

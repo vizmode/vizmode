@@ -603,6 +603,9 @@ export const SPECIES_WITHIN: Readonly<
     papillae: ["reticulum", "rumen"],
     stomachFolds: ["abomasum"],
   },
+  decompression_sickness: {
+    diver: ["sea"],
+  },
   desert_locust: {
     pattern: ["forewing"],
     pronotum: ["thorax"],

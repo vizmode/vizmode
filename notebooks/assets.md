@@ -6656,9 +6656,9 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | school (30) | 23 / 63 | 2 / 4 | 1 / 3 | 0 / 0 | 4 / 9 |
 | student (30) | 8 / 19 | 0 / 0 | 0 / 0 | 3 / 8 | 19 / 40 |
 | patient (30) | 12 / 34 | 0 / 0 | 0 / 0 | 1 / 3 | 17 / 47 |
-| outdoors (30) | 19 / 48 | 0 / 0 | 2 / 5 | 8 / 16 | 1 / 3 |
+| outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
 | curious (30) | 15 / 41 | 0 / 0 | 1 / 2 | 2 / 5 | 12 / 26 |
-| all 180 | 95 / 248 | 4 / 9 | 6 / 15 | 19 / 42 | 56 / 132 |
+| all 180 | 96 / 251 | 4 / 9 | 6 / 15 | 19 / 42 | 55 / 129 |
 | held out, 60 | 17 / 41 | 3 / 8 | 2 / 4 | 9 / 24 | 29 / 76 |
 
 So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and about half in the open set (53%, 56%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
@@ -6692,6 +6692,7 @@ So a question nobody wrote for it is answered first a little over a quarter of t
 - _How natural selection changed Darwin's finches._ `natural_selection` answers it, found first. It was drawn for it, so it flatters the count ("How natural selection changed Darwin's finches", below).
 - _What homologous structures are._ `homologous_limbs` answers it, found first. It was drawn for it, so it flatters the count ("Homologous structures", below).
 - _How heartworm infects a dog._ `heartworm` answers it, found first. It was drawn for it, so it flatters the count ("How heartworm infects a dog", below).
+- _Why divers get the bends._ `decompression_sickness` answers it, found first. It was drawn for it, so it flatters the count too ("Why divers get the bends", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6729,7 +6730,7 @@ Wanted by one, most often first. How often, 5: the gut's microbes and the gut-br
 How often, 3, one question each:
 
 - _A drawing there is, lacking something:_ atherosclerosis + the liver, for how a statin works; bald_eagle + lift, the air over a wing; blood_clot + the clotting factors; cat_flea + `stage`; skin_layers + sunlight, tanning and burning; western_diamondback_rattlesnake + what venom does.
-- _A drawing of its own:_ adenosine's receptors, and the caffeine that blocks them; baby teeth and the adult teeth under them; blood pressure kept by the kidney's hormones (renin to aldosterone); blood sugar kept by insulin and glucagon; a colonoscopy; decompression sickness; dialysis; fatty liver; A1C, sugar on hemoglobin; hemoglobin and its curve; high blood pressure's harm; IVF; memory; the menstrual cycle; a migraine; osteoporosis; a pacemaker; a baby growing in the womb; a pregnancy ultrasound; a pulmonary embolism; radiation therapy; sepsis; sickle cell disease; sleep apnea; a virus crossing from animals to people; the thyroid's hormones.
+- _A drawing of its own:_ adenosine's receptors, and the caffeine that blocks them; baby teeth and the adult teeth under them; blood pressure kept by the kidney's hormones (renin to aldosterone); blood sugar kept by insulin and glucagon; a colonoscopy; dialysis; fatty liver; A1C, sugar on hemoglobin; hemoglobin and its curve; high blood pressure's harm; IVF; memory; the menstrual cycle; a migraine; osteoporosis; a pacemaker; a baby growing in the womb; a pregnancy ultrasound; a pulmonary embolism; radiation therapy; sepsis; sickle cell disease; sleep apnea; a virus crossing from animals to people; the thyroid's hormones.
 
 How often, 2, one question each:
 
@@ -7788,3 +7789,47 @@ A first draft drew the preventive as a `prevent` prop over course 5. It is a cou
 **A living thing's name alone.** A query that is only a living thing's name, "dog" or "mosquitos", now finds the species of that name before any figure that only holds it, as the heartworm's cycle holds a dog and a mosquito (`speciesFirst`, in catalog.ts); each keeps its order among its own. The scores already put them so for every name tried; the rule makes it hold, and a test holds it over dog, mosquito, finch, thrush, cat and flea, singular and plural, with the figure that holds each, where one does, after it: heartworm after the dog and the mosquito, natural selection after the medium ground finch, the migration after the American robin, a thrush.
 
 **Measured.** "How does heartworm infect my dog?" goes from not drawn to found first. As first titled, "… from a dog's blood … to adults in its heart …", the drawing came first for "How does blood flow through the heart?", ahead of the heart's chambers, which answer it; titled by where the adults live, "… to adults in the arteries of its lungs …", it is not among that question's first four, and the heart's chambers are found first again. From homologous structures (b12f45c9), of the 180, found first 94 to 95 (245 to 248 by weight) and not drawn 57 to 56 (135 to 132); outdoors 18/0/2/8/2 to 19/0/2/8/1. The open set's share found first is 53%, 56% by weight. Two more words cost answers elsewhere, and are gone. With "heartworm disease" among its terms, it came first for "does a vaccine give you the disease", ahead of the vaccine, and for spirometry and prions, which ask for what isn't drawn; the MeSH heading still files it under the disease. With "grow" and "grows" among the words of `course` 4, it came first for "a worm that grows back when you cut it", ahead of the planarian, and the larvae are now "becoming infective", not growing; the stage is still found by "molt" and "mature". The species' open questions stay at 752 found first, and every held-out count is unchanged. A search for "mosquito" or "mosquitos" finds the drawing second, after the yellow fever mosquito it draws, as "dog" finds it after the dog; "mosquitoes" finds the species alone.
+
+## 2026-12-23: Why divers get the bends (#240)
+
+**Why.** "Why do divers get the bends?" asks for something the library didn't draw. The cause can't be seen from outside: a gas that dissolves under pressure, slowly, and must come out again.
+
+**One dive, and a close look.** `Decompression` has a diver against a scale of depth and pressure on the left, and on the right one tissue with a blood vessel, its nitrogen drawn as dots that can be counted. `course`, 0 to 7:
+
+| Course | On the left | Nitrogen in the tissue, in times the surface's |
+| --- | --- | --- |
+| 0 | at the surface | 1 |
+| 1 | just down at 30 m, 4 atm | 1.4, the blood already at 4 |
+| 2 | there longer | 3.4 |
+| 3 | two ways up: slowly, at a stop; too fast, at the surface | 2.7 and 3.3, the first bubbles in the second |
+| 4 | both at the surface | 1.7, and 2.9, most of it in bubbles |
+| 5 | where bubbles hurt | 2.8 |
+| 6 | a chamber at 2.8 atm | 2.8, the bubbles smaller |
+| 7 | oxygen to breathe there | 0.7, the bubbles gone |
+
+**The dots are counted.** Sea water adds an atmosphere for each 10.06 m (NOAA), drawn as 10. A gas dissolves in proportion to its pressure (Merck Manual), so the blood has 4 dots for each atmosphere of air breathed, and the tissue 12 when it is full. The tissue goes half of the way there in each of its half times, the rule that models of a dive use (Imbert and others 2026). On the fast way the dots that make a bubble are drawn inside it, to be counted too. A bubble is as large as its gas is at the pressure round it, so the chamber shrinks it to 71% of its width before any gas has left it.
+
+**It is not a dive table.** The depth has a scale and nothing has a time: no length of stay, no rate, no length of stop. The guide says so, and tells an AI not to add any when asked, but to send a diver to their training, table or computer. A test holds the words of the picture and the guide to it.
+
+**A careful way up is no guarantee.** The slow lens shows no bubbles, and its words say "few bubbles, or none". Of 970 recordings of divers' blood after dives, 38% had none, 46% few, 11% many and 5% more (Cialoni and others 2017), and the bends can follow a dive within the limits (CDC Yellow Book), in 2 to 4 of 10,000 recreational dives (Merck). The notes and the guide say so.
+
+**Where it hurts, and what treats it.** Pain in a joint is the commonest, the shoulder and elbow most of all (Merck): of 190 cases in trial dives, 150 were pain (Howle and others 2017). The brain and spinal cord are the less common and more serious. The chamber is at the 2.8 atm of a common treatment, breathing oxygen (Hadanny and others 2015): pressure makes the bubbles smaller, and with no nitrogen breathed what is there leaves faster. In treatment the two begin together. The picture takes them one at a time, at 6 and 7, so that each count has one cause, and the guide says so. Lungs torn by a held breath are another injury (Mitchell 2024), which the guide says in a sentence.
+
+**The depth is the head's.** A diver drawn to the scale would be 2 m in 30, a fifteenth of the water's height, and couldn't be seen as one. So the diver is several times too large, and at the surface the fins hang past 9 m. A dot on the scale, with dashes to the head once it is under, marks which depth is meant, and the guide and the notes say it.
+
+**What is reused.** The diver, the one in pain and the one in the chamber are the library's `Person`, and the aching joints are at its own joints. The hood, mask, tank, fins and chamber are sketches. The lungs are not drawn: at this size they would be a second lens, and the breath let out, with its dots of nitrogen, says where it goes.
+
+**The guide's page** is `figures/responses`, what the body does about an injury, work or a meal. It comes to 22,045 characters.
+
+**Filed as an injury.** The library names a disease by the Disease Ontology, which has no term for decompression sickness, a harm done by the pressure round the body. So a drawing can now be of an "injury", filed under its Medical Subject Heading (MeSH), as life's history is.
+
+_Judged:_ the tissue's half times, chosen to be seen; one tissue for all, where fat holds about five times what water does and tissues fill at different rates; 12 dots and 4; how many of them go into bubbles; the bubbles' places and their size beside the cells, far too large; the colors; and how much nitrogen is left at each count, which is no diver's.
+
+**Tested** (`scene/test/decompression.test.ts`). At every eighth of a count: no issue, all in bounds, and each label on its part. The scale is an atmosphere for each 10 m, and the diver's head and the dot on the scale are at the depth said. The dots in tissue and blood are the count the gas law gives, at every count and on both ways, each drawn whole. The tissue never passes the pressure breathed, and a longer stay holds more. The two ways are one dive until they part. Only the fast way has bubbles, and at 3 to 6 every dot is in one or out of it, none on an edge; each holds the dots it is said to, and its room is its gas at that pressure. The number under a lens is the nitrogen in it. No time is written in the picture or the guide. No line of words touches another, a diver or a lens.
+
+**Measured.** Cold, on all six sets, on heartworm (0566b598), and the open sets question by question. The blind question goes from not drawn to found first, so 96 of 180 are (251 by weight), from 95 (248), and 55 ask for something not drawn (129), from 56 (132). No outdoors question is left that asks for something not drawn. No other open question changes its class, and every held-out count is unchanged (species 35 / 7 / 6 / 6 / 6, blind 17 / 3 / 2 / 9 / 29, anatomy 27 / 16 / 1 / 4).
+
+**Words that cost answers elsewhere.** A class can stay as it is while the answer gets worse, so what is found first was read too, for each open question and a few beside.
+
+- _Pressure._ Its parts were named "the sea, with its depth and pressure" and "the pressure chamber". With "blood in a vessel", another part, that met both words of "blood pressure", and a diver came first for "What does high blood pressure do to my body?", ahead of the arteries and veins. They are now "the sea, with its depths" and "the recompression chamber". That question finds the arteries and veins first again, and "blood pressure", "what is high blood pressure" and "pressure in the body" don't find the bends in their first five. "Why do my joints hurt" and "joint pain" find the shoulder's joint first, as they did. The cost: "how does pressure change with depth", which this drawing shows, now finds it third.
+- _Disease._ The bends' old name, "caisson disease", came first for "does a vaccine give you the disease", ahead of vaccination, as "heartworm disease" did for heartworm. That was while this was filed as a disease too, so that the word was met as its kind. The name is left out here, and a search for it doesn't find this until the search itself is mended.

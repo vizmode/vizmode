@@ -4249,6 +4249,100 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "CC BY 4.0",
     note: "what a fruit fly's wing is made of",
   },
+  noaa_pressure: {
+    id: "noaa_pressure",
+    title: "How does pressure change with ocean depth?",
+    by: "NOAA National Ocean Service (read in 2026)",
+    url: "https://oceanservice.noaa.gov/facts/pressure.html",
+    license: "public domain",
+    note: "how much pressure sea water adds with depth",
+  },
+  merck_decompression: {
+    id: "merck_decompression",
+    title: "Decompression Sickness",
+    by: "Merck Manual, Professional Version (read in 2026)",
+    url: "https://www.merckmanuals.com/professional/injuries-poisoning/injury-during-diving-or-work-in-compressed-air/decompression-sickness",
+    license: "facts only, nothing of it is copied",
+    note: "what decompression sickness is, where it hurts and how often it comes",
+  },
+  merck_recompression: {
+    id: "merck_recompression",
+    title: "Recompression Therapy",
+    by: "Merck Manual, Professional Version (read in 2026)",
+    url: "https://www.merckmanuals.com/professional/injuries-poisoning/injury-during-diving-or-work-in-compressed-air/recompression-therapy",
+    license: "facts only, nothing of it is copied",
+    note: "what a recompression chamber does",
+  },
+  cdc_yellow_scuba: {
+    id: "cdc_yellow_scuba",
+    title:
+      "CDC Yellow Book: Scuba Diving, Decompression Illness and Other Dive-Related Injuries",
+    by: "U.S. Centers for Disease Control and Prevention (read in 2026)",
+    url: "https://www.cdc.gov/yellow-book/hcp/environmental-hazards-risks/scuba-diving-decompression-illness-and-other-dive-related-injuries.html",
+    license: "public domain",
+    note: "how depth and time load the body with gas, and what is done for a diver who falls ill",
+  },
+  cialoni_2017_bubbles: {
+    id: "cialoni_2017_bubbles",
+    title:
+      "Dive Risk Factors, Gas Bubble Formation, and Decompression Illness in Recreational SCUBA Diving: Analysis of DAN Europe DSL Data Base",
+    by: "D. Cialoni and others, Frontiers in Psychology 8 (2017)",
+    url: "https://doi.org/10.3389/fpsyg.2017.01587",
+    license: "CC BY 4.0",
+    note: "how common bubbles are after ordinary dives, and how seldom they are felt",
+  },
+  howle_2017_severity: {
+    id: "howle_2017_severity",
+    title: "The probability and severity of decompression sickness",
+    by: "L. E. Howle and others, PLOS ONE 12 (2017)",
+    url: "https://doi.org/10.1371/journal.pone.0172665",
+    license: "CC BY 4.0",
+    note: "how many cases are pain and how many are serious",
+  },
+  hadanny_2015_recompression: {
+    id: "hadanny_2015_recompression",
+    title:
+      "Delayed Recompression for Decompression Sickness: Retrospective Analysis",
+    by: "A. Hadanny and others, PLOS ONE 10 (2015)",
+    url: "https://doi.org/10.1371/journal.pone.0124919",
+    license: "CC BY 4.0",
+    note: "the pressure used in treatment, and how many recover",
+  },
+  pisano_2026_myelopathy: {
+    id: "pisano_2026_myelopathy",
+    title:
+      "Decompression Sickness Myelopathy: Case Report and Acute Management Review for the Neurologist",
+    by: "T. J. Pisano and others, The Neurohospitalist (2026)",
+    url: "https://doi.org/10.1177/19418744261500155",
+    license: "facts cited",
+    note: "why fatty tissue takes up more nitrogen, and what oxygen under pressure does to the bubbles",
+  },
+  mitchell_2024_dci: {
+    id: "mitchell_2024_dci",
+    title: "Decompression illness: a comprehensive overview",
+    by: "S. J. Mitchell, Diving and Hyperbaric Medicine 54 (2024)",
+    url: "https://doi.org/10.28920/dhm54.1.suppl.1-53",
+    license: "facts cited",
+    note: "where the bubbles form, and how this differs from a lung torn by its own air",
+  },
+  weathersby_1980_solubility: {
+    id: "weathersby_1980_solubility",
+    title:
+      "Solubility of inert gases in biological fluids and tissues: a review",
+    by: "P. K. Weathersby and L. D. Homer, Undersea Biomedical Research 7 (1980)",
+    url: "https://pubmed.ncbi.nlm.nih.gov/6262972/",
+    license: "facts cited",
+    note: "how much more or less gas a tissue holds than blood does",
+  },
+  imbert_2026_models: {
+    id: "imbert_2026_models",
+    title:
+      "Principles, concepts, and perspectives for the improvement of decompression procedures: a Neo-Haldanian approach bridging bubble physics and decompression physiology",
+    by: "J.-P. Imbert and others, Frontiers in Physiology (2026)",
+    url: "https://doi.org/10.3389/fphys.2026.1943519",
+    license: "CC BY 4.0",
+    note: "how models of a dive fill and empty the body's tissues",
+  },
   silliman_2021_speciation: {
     id: "silliman_2021_speciation",
     title:
