@@ -1000,6 +1000,10 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       words: "sink sinks sinking sank subside subsides subsidence",
     },
   ],
+  Succession: [
+    { set: { course: 1 }, words: "retreat retreats retreating" },
+    { set: { course: 2 }, words: "colonize colonizes colonizing" },
+  ],
   Compost: [
     { set: { course: 2 }, words: "heat heats heating" },
     { set: { course: 3 }, words: "shrink shrinks shrinking" },

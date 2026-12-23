@@ -6653,15 +6653,15 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | | found first | found, not first | drawn, not found | drawn without what is asked | not drawn |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | child (30) | 18 / 43 | 2 / 5 | 2 / 5 | 5 / 10 | 3 / 7 |
-| school (30) | 19 / 54 | 2 / 4 | 1 / 3 | 0 / 0 | 8 / 18 |
+| school (30) | 20 / 56 | 2 / 4 | 1 / 3 | 0 / 0 | 7 / 16 |
 | student (30) | 8 / 19 | 0 / 0 | 0 / 0 | 3 / 8 | 19 / 40 |
 | patient (30) | 12 / 34 | 0 / 0 | 0 / 0 | 1 / 3 | 17 / 47 |
 | outdoors (30) | 18 / 45 | 0 / 0 | 2 / 5 | 8 / 16 | 2 / 6 |
 | curious (30) | 15 / 41 | 0 / 0 | 1 / 2 | 2 / 5 | 12 / 26 |
-| all 180 | 90 / 236 | 4 / 9 | 6 / 15 | 19 / 42 | 61 / 144 |
+| all 180 | 91 / 238 | 4 / 9 | 6 / 15 | 19 / 42 | 60 / 142 |
 | held out, 60 | 17 / 41 | 3 / 8 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and about half in the open set (50%, 53%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and about half in the open set (51%, 53%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6687,6 +6687,7 @@ So a question nobody wrote for it is answered first a little over a quarter of t
 - _How a coral reef is built._ `coral_reef` answers how a coral reef forms, found first. It was drawn for it, so it flatters the count ("How a coral reef is built", below).
 - _How a bird knows when to migrate._ `bird_migration` answers how birds know when and where to migrate, found first. It was drawn for it, so it flatters the count ("How a bird knows when to migrate and which way", below).
 - _How composting works._ `compost_heap` answers how composting works, found first. It was drawn for it, so it flatters the count ("How composting works", below).
+- _What ecological succession is._ `ecological_succession` answers it, found first. It was drawn for it, so it flatters the count ("Ecological succession", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6729,7 +6730,7 @@ How often, 3, one question each:
 How often, 2, one question each:
 
 - _A drawing there is, lacking something:_ barn_owl + its fringed feathers; brown_bear + hibernation; cat + `purr`; chest_inside + the vocal folds and a hiccup; emperor_penguin + blubber and a huddle; great_white_shark + its teeth replaced; horse + its gut, the cecum and colon; nephron + the salt gradient in the medulla; pea_aphid + `stage`; penny_bun + a second tree's root, the shared network; placenta_inside + the villi; skin_layers + goosebumps; tomato + minerals taken up.
-- _A drawing of its own:_ an ant trail; apoptosis's two pathways; ATP; a biopsy; the cell cycle and its checkpoints; cloning; complement; digestive enzymes; ecological succession; the Frank-Starling curve; gastrulation; glaucoma; a gram-positive wall beside the gram-negative; homologous limbs; a kidney stone; the lac operon; the neuromuscular junction; a prion; a reflex arc; rheumatoid arthritis; RNA splicing; smell; a sneeze; speciation; spirometry; the stomach's acid; the stress hormones (the HPA axis); taste; ventilation and perfusion; a Western blot.
+- _A drawing of its own:_ an ant trail; apoptosis's two pathways; ATP; a biopsy; the cell cycle and its checkpoints; cloning; complement; digestive enzymes; the Frank-Starling curve; gastrulation; glaucoma; a gram-positive wall beside the gram-negative; homologous limbs; a kidney stone; the lac operon; the neuromuscular junction; a prion; a reflex arc; rheumatoid arthritis; RNA splicing; smell; a sneeze; speciation; spirometry; the stomach's acid; the stress hormones (the HPA axis); taste; ventilation and perfusion; a Western blot.
 
 How often, 1: common_green_darner + `stage`; endocytosis; a gene drive; gluconeogenesis; why the heart is on the left.
 
@@ -7645,3 +7646,32 @@ _Judged:_ the layout and colors; the air, 15 °C; the smooth curve, where each t
 **Names, by what they cost.** As first named, one part was "the carbon dioxide they breathe out", and the heap was found for "carbon dioxide" and "how carbon dioxide leaves the blood" before the lung and the leaf. It is now "the gas the microbes give off", which the lung and the leaf come before.
 
 **Measured.** Cold, on all six sets, against bird migration (07c80ea5), and the open sets question by question. The blind question goes from not drawn to found first, so 90 of 180 are (236 by weight), from 89 (233), and 61 ask for something not drawn (144), from 62 (147). No other open question changes its class, and every held-out count is unchanged (species 35 / 7 / 6 / 6 / 6, blind 17 / 3 / 2 / 9 / 29, anatomy 27 / 16 / 1 / 4).
+
+## 2026-12-22: Ecological succession (#240)
+
+**Why.** "What is ecological succession?" found nothing. The order of the plants is the part everyone is taught. What is missed is why there is an order: each stage changes the soil and the shade for the next, and so can end itself. So the soil is cut open, and its depth and nitrogen are drawn.
+
+**One place, dated.** The ground below the Hailuogou Glacier, on Mount Gongga in Sichuan, China, bare since 1890. Glacier Bay, the textbook's, was the first choice. Its soil by stage is in papers that aren't open, and here one open table (Yang and others 2021) gives the soil's depth, its nitrogen and the trees at six ages. Surtsey is 60 years old and has no forest.
+
+**Six places at once, not one place in turn.** `Succession` draws them in a row, from the ice to the oldest, and `course`, 0 to 6, is 1890, 1930, 1958, 1970, 1980, 2000 and 2015: the ice draws back past each in the year it left it, and everything at a place follows from how long it has been bare. The last count is what was measured, every stage side by side. One place in turn would have hidden how anyone knows: they compared places of different ages. That the older ones once looked as the younger do now is inferred, and the drawing's notes and the guide say so. Plots at Glacier Bay watched since 1916 kept to no fixed order (Buma and others 2019).
+
+| Bare for | Soil, litter and humus | Nitrogen in it | Drawn on it |
+| --- | --- | --- | --- |
+| 15 years | 0.8 cm | 0.4 g/m² | moss, milk vetch, sea buckthorn, the first poplars |
+| 35 | 2.9 | 136 | poplars over sea buckthorn |
+| 45 | 4.0 | 184 | poplars, sea buckthorn under them, young firs |
+| 57 | 5.6 | 250 | poplars, the last sea buckthorn, firs under them |
+| 85 | 6.9 | 269 | firs, and the last poplars |
+| 125 | 9.0 | 486 | firs |
+
+The soil, nitrogen and trees are from Yang and others (2021); the heights of the shrubs and herbs, and how much the crowns cover (35% at 37 years, 50% at 47), from Basdediós and others (2021); the moss, 79% at 29 years, 30% at 39 and 93% at 89, from Deng and others (2025). A dot is 10 g of nitrogen under a square meter, so there are none at 15 years and 49 at 125.
+
+**Where the nitrogen comes from.** Ground-up rock has none. Bacteria in the roots of milk vetch and sea buckthorn fix it from the air: 81% of what the 37-year-old place held had come so (Basdediós and others 2025). The swellings are drawn on their roots, with arrows from the air while either lives.
+
+**Reused.** The poplar and the sea buckthorn are the library's `Plant`, drawn in summer leaf, with the leaf masses another hides left out: 953 kB at the last count, from 1,341. The library's nearest to a fir isn't one, so the fir is drawn here, with the milk vetch, the moss and the dead wood.
+
+_Judged:_ how tall the poplars and firs are at each age, and when each plant dies, which is put between counts so none is seen half dead; heights by their square root, or a herb of 40 cm couldn't be seen beside a fir of 30 m; the soil drawn far deeper than it is, with a scale; the places side by side, where they lie along 2 km; and the colors. Willow, birch and spruce grow there too and are left out.
+
+**Tested** (`scene/test/succession.test.ts`). At every quarter of a count: no issue. At every eighth: each label on its part. The ice only draws back, past each place in its year; the soil at each is as deep as was measured, by the rule at its side, and never grows thinner; the dots at each are its nitrogen, all in the soil, none hiding another; the plants at each are those of its age, none shrinks, and none is part way to dying at a count; and nitrogen comes from the air only where a plant that fixes it lives.
+
+**Measured.** Cold, on all six sets, against composting and the contents (f46b7b6b), and the open sets question by question. The blind question goes from not drawn to found first, so 91 of 180 are (238 by weight), from 90 (236), and 60 ask for something not drawn (142), from 61 (144). No other open question changes its class, and every held-out count is unchanged (species 35 / 7 / 6 / 6 / 6, blind 17 / 3 / 2 / 9 / 29, anatomy 27 / 16 / 1 / 4).

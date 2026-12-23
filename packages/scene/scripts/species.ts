@@ -877,6 +877,7 @@ const VIEWS: Readonly<
   EyeEvolution: ["section"],
   CoralReef: ["section"],
   Compost: ["section"],
+  Succession: ["section"],
   CarbonCycle: ["section"],
   NitrogenCycle: ["section"],
   Migration: ["top"],

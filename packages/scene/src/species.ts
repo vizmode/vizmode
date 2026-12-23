@@ -113,6 +113,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   EyeEvolution: "history",
   CoralReef: "history",
   Compost: "cycle",
+  Succession: "history",
   CarbonCycle: "cycle",
   NitrogenCycle: "cycle",
   Migration: "behavior",
@@ -159,7 +160,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "CoralReef", "Compost", "CarbonCycle", "NitrogenCycle", "Migration" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "CoralReef", "Compost", "Succession", "CarbonCycle", "NitrogenCycle", "Migration" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -954,6 +955,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   EyeEvolution: [],
   CoralReef: [],
   Compost: [],
+  Succession: [],
   CarbonCycle: [],
   NitrogenCycle: [],
   Migration: [],
@@ -4282,6 +4284,25 @@ export const PLAN_PARTS: Readonly<
     ["islets", "low islets of sand on the ring"],
     ["age", "how long it has taken"],
   ],
+  Succession: [
+    ["glacier", "the ice, melting back"],
+    ["till", "the ground up rock it leaves, with no nitrogen"],
+    ["boulders", "stones the ice left lying"],
+    ["moss", "moss, among the first to come"],
+    ["milkVetch", "milk vetch, a pioneer herb"],
+    ["seaBuckthorn", "sea buckthorn, the shrubs that come next"],
+    ["roots", "the pioneers' roots"],
+    ["nodules", "swellings on them, where bacteria fix nitrogen"],
+    ["nitrogenFromAir", "nitrogen the pioneers take from the air"],
+    ["poplars", "poplars, which overtop the shrubs"],
+    ["deadBuckthorn", "sea buckthorn that died in the poplars' shade"],
+    ["firs", "firs, which come up under the poplars and replace them"],
+    ["fallenPoplar", "poplars that have died and fallen"],
+    ["shade", "the shade under the crowns"],
+    ["litter", "fallen leaves, partly rotted"],
+    ["humus", "the dark soil they rot down to, deeper with age"],
+    ["nitrogen", "the soil's nitrogen, a dot for every 10 g"],
+  ],
   Compost: [
     ["scraps", "kitchen scraps, leaves and grass, piled up"],
     ["crumbs", "the dark crumbs they become"],
@@ -5267,6 +5288,7 @@ export const PLAN_SHOWS: Readonly<
   EyeEvolution: [1, 2, 3, 4].map((course) => ({ course })),
   CoralReef: [1, 2, 3, 4, 5].map((course) => ({ course })),
   Compost: [1, 2, 3, 4, 5].map((course) => ({ course })),
+  Succession: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   CarbonCycle: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   NitrogenCycle: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   Migration: [

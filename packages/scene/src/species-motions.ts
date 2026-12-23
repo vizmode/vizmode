@@ -659,6 +659,10 @@ export const MOTION_WORDS: Readonly<
     ["course", "cement cements cementing"],
     ["course", "sink sinks sinking sank subside subsides subsidence"],
   ],
+  Succession: [
+    ["course", "retreat retreats retreating"],
+    ["course", "colonize colonizes colonizing"],
+  ],
   Compost: [
     ["course", "heat heats heating"],
     ["course", "shrink shrinks shrinking"],
@@ -871,6 +875,7 @@ export const SPECIES_MOTIONS: Readonly<
   ear_inside: ["Ear", 0, 1],
   eastern_box_turtle: ["Chelonian", 0, 1, 2],
   eastern_gray_squirrel: ["Quadruped", 0, 1, 4, 6, 7, 8],
+  ecological_succession: ["Succession", 0, 1],
   egyptian_fruit_bat: ["Bat", 0, 2, 3],
   electric_eel: ["Fish", 0, 1, 4],
   emperor_penguin: ["Avian", 0, 3, 4, 5, 6],

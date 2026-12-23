@@ -4080,6 +4080,78 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "the light cells in an earthworm's skin",
   },
+  yang_2021_succession: {
+    id: "yang_2021_succession",
+    title:
+      "Dynamics of nitrogen and phosphorus accumulation and their stoichiometry along a chronosequence of forest primary succession in the Hailuogou Glacier retreat area, eastern Tibetan Plateau",
+    by: "D. Yang and others, PLOS ONE 16 (2021)",
+    url: "https://doi.org/10.1371/journal.pone.0246433",
+    license: "CC BY 4.0",
+    note: "six places a glacier left 15 to 125 years ago: the trees on each, how thick its soil is, and the nitrogen in it",
+  },
+  basdedios_2021_succession: {
+    id: "basdedios_2021_succession",
+    title:
+      "Initial carbonate weathering is linked with vegetation development along a 127-year glacial retreat chronosequence in the subtropical high mountainous Hailuogou region (SW China)",
+    by: "N. Basdediós and others, Plant and Soil 471 (online 2021, in print 2022)",
+    url: "https://doi.org/10.1007/s11104-021-05250-y",
+    license: "CC BY 4.0",
+    note: "which plants stand on each place, how tall the shrubs and herbs are, and how much of the ground the crowns cover",
+  },
+  basdedios_2025_succession: {
+    id: "basdedios_2025_succession",
+    title:
+      "Shift of the ecosystem nitrogen cycle from open to closed within a century along a glacial retreat chronosequence at Mount Gongga, southwest China",
+    by: "N. Basdediós and others, Plant and Soil 525 (2025)",
+    url: "https://doi.org/10.1007/s11104-024-07128-1",
+    license: "CC BY 4.0",
+    note: "how much of the nitrogen the plants took from the air, and how fast it built up",
+  },
+  deng_2025_moss: {
+    id: "deng_2025_moss",
+    title:
+      "Canopy-Mediated Dynamics of Moss Communities in Primary Succession: Coupling of N2-Fixation and Biomass Accumulation in Subalpine Forests Following Glacial Retreat",
+    by: "J. Deng and others, Ecology and Evolution 15 (2025)",
+    url: "https://doi.org/10.1002/ece3.71763",
+    license: "CC BY 4.0",
+    note: "how much of the ground moss covers at each age, and how the crowns' shade and litter cut it back",
+  },
+  yang_2025_succession: {
+    id: "yang_2025_succession",
+    title:
+      "Nutrient cycling characteristics along a chronosequence of forest primary succession in the Hailuogou Glacier retreat area, eastern Tibetan Plateau",
+    by: "D. Yang and others, PeerJ 13 (2025)",
+    url: "https://doi.org/10.7717/peerj.18867",
+    license: "CC BY 4.0",
+    note: "which pioneers fix nitrogen in root nodules, and why the poplars thin out",
+  },
+  song_2019_succession: {
+    id: "song_2019_succession",
+    title:
+      "Increasing soil age drives shifts in plant-plant interactions from positive to negative and affects primary succession dynamics in a subalpine glacier forefield",
+    by: "M. Song and others, Geoderma 353 (2019)",
+    url: "https://doi.org/10.1016/j.geoderma.2019.07.029",
+    license: "facts cited",
+    note: "poplar and willow grown together helped each other in 20-year-old soil, and competed in 40-year-old soil",
+  },
+  chapin_1994_succession: {
+    id: "chapin_1994_succession",
+    title:
+      "Mechanisms of Primary Succession Following Deglaciation at Glacier Bay, Alaska",
+    by: "F. S. Chapin and others, Ecological Monographs 64 (1994)",
+    url: "https://doi.org/10.2307/2937039",
+    license: "facts cited",
+    note: "in Alaska, how the pioneers changed the soil and the light, and that each stage hinders the next as well as helping it",
+  },
+  buma_2019_succession: {
+    id: "buma_2019_succession",
+    title:
+      "100 yr of primary succession highlights stochasticity and competition driving community establishment and stability",
+    by: "B. Buma and others, Ecology 100 (2019)",
+    url: "https://doi.org/10.1002/ecy.2885",
+    license: "facts cited",
+    note: "plots in Alaska watched for a century, which didn't all follow the order that places of different ages suggest",
+  },
   wsu_2017_composting: {
     id: "wsu_2017_composting",
     title: "Backyard Composting (EB1784E)",

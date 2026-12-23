@@ -363,10 +363,14 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "earth",
     formerly: ["history"],
-    when: "Earth and its life as one: the Cambrian explosion, the animal phyla appearing in the sea; how photosynthesis evolved and gave the air its oxygen; the five mass extinctions, what caused each, what it took, and the recovery; how an eye could evolve by small steps, and what each step lets its owner see; the carbon cycle, between the air, plants, soil, the ocean and fossil fuels; the nitrogen cycle, bacteria fixing nitrogen in root nodules, nitrification, denitrification, and fertilizer; how composting works, a heap of scraps heating up, who rots it at each stage, and where its weight goes",
+    when: "Earth and its life as one: the Cambrian explosion, the animal phyla appearing in the sea; how photosynthesis evolved and gave the air its oxygen; the five mass extinctions, what caused each, what it took, and the recovery; how an eye could evolve by small steps, and what each step lets its owner see; the carbon cycle, between the air, plants, soil, the ocean and fossil fuels; the nitrogen cycle, bacteria fixing nitrogen in root nodules, nitrification, denitrification, and fertilizer; how composting works, a heap of scraps heating up, who rots it at each stage, and where its weight goes; ecological succession, bare ground becoming a forest by stages, each changing the soil and shade for the next",
     holds:
-      "life's history, extinctions, how an eye evolved, the carbon and nitrogen cycles, compost",
-    sections: ["THE HISTORY OF LIFE", "THE CYCLES OF MATTER"],
+      "life's history, extinctions, how an eye evolved, the carbon and nitrogen cycles, compost, succession",
+    sections: [
+      "THE HISTORY OF LIFE",
+      "THE CYCLES OF MATTER",
+      "ECOLOGICAL SUCCESSION",
+    ],
     components: [
       "CambrianExplosion",
       "Oxygenation",
@@ -375,6 +379,7 @@ const FIGURE_PARTS: readonly Part[] = [
       "CarbonCycle",
       "NitrogenCycle",
       "Compost",
+      "Succession",
     ],
   },
   {
@@ -1760,6 +1765,7 @@ PITFALLS
       "CarbonCycle",
       "NitrogenCycle",
       "Compost",
+      "Succession",
       "Migration",
       "Plant",
       "Fungus",
@@ -1928,6 +1934,14 @@ Compost is a heap of kitchen scraps and leaves cut in half, a cubic yard of it, 
   {"animate": "h", "from": 0, "to": 2, "at": "heats", "over": "line"}
 Two things surprise people. The heat is the microbes' own breath: they burn the scraps with oxygen as we burn food, and the heap holds the heat in. And most of what goes in doesn't become compost: 49 kg of the 100 is water that dries off, driven by that heat, and 15 is breathed out, mostly as carbon dioxide. Worms don't make the heat, and stay out until it has passed. For how to do it, say this: about 25 to 30 parts of carbon to one of nitrogen, damp as a wrung-out sponge, and turned to let air in. Too wet or packed, it runs out of air and smells; too much that is dry and brown, and it stays cold. A small heap stays cool and works more slowly. Where the carbon and nitrogen go next is CarbonCycle and NitrogenCycle.
 Parts: "heap.scraps", "heap.crumbs", "heap.heat", "heap.thermometer", "heap.temperature", "heap.warmMicrobes", "heap.heatLovers", "heap.actinomycetes", "heap.fungi", "heap.worms", "heap.woodlice", "heap.airIn", "heap.waterVapor", "heap.carbonDioxide", "heap.firstSize", "heap.leftInHeap", "heap.driedOff", "heap.breathedOut".
+
+ECOLOGICAL SUCCESSION
+
+Succession draws the ground below a glacier in China, Hailuogou, that the ice has left bare since 1890: six places in a row from the ice to the oldest, cut open to their soil, each as it was found to be at its age. As "course" runs, the ice draws back past them and each starts in its turn, so the last count shows every stage side by side. "course": 0 is 1890, bare rock and grit; 1, 1930, the first place 40 years on; 2, 1958; 3, 1970; 4, 1980; 5, 2000; 6, 2015, places bare for 15, 35, 45, 57, 85 and 125 years.
+  {"add": {"id": "land", "use": "Succession", "props": {"asset": "ecological_succession", "course": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 6, "at": "retreats", "over": "line"}
+Tell what each stage does for the next, not only the order. Ground-up rock has no nitrogen. Moss and milk vetch come first, then sea buckthorn: bacteria in the roots of the last two fix nitrogen from the air. Their leaves rot to soil, 0.8 cm at 15 years and 9 at 125, and its nitrogen goes from under half a gram to nearly 500 under a square meter, a dot for every 10. That feeds poplars, which overtop the sea buckthorn and shade it to death; firs come up in the poplars' shade and replace them. So each stage can end itself. This is primary succession, from bare rock; after a fire or on an old field the soil is there already, and it goes faster: secondary succession. Say that it isn't a ladder every place climbs: the order is read from places of different ages, and plots in Alaska watched for a century kept to no fixed one. Plants' heights are not to one scale.
+Parts: "land.glacier", "land.till", "land.boulders", "land.moss", "land.milkVetch", "land.seaBuckthorn", "land.roots", "land.nodules", "land.nitrogenFromAir", "land.poplars", "land.deadBuckthorn", "land.firs", "land.fallenPoplar", "land.shade", "land.litter", "land.humus", "land.nitrogen".
 
 BIRDS
 Avian draws a bird from its build, in profile, as Quadruped draws a four-legged animal (figures/animals): "asset" names a species, and props given beside it change only what they name. Some builds: dark all over ("color" and every "plumage" color near black) with a square tail and a longer beak; a hooked beak, a brow, talons and "posture": 58; "beak": "flat"; or "beak": "long" with a tall "height". "face": "front" turns a disc of a face to you. "comb" (a color) gives a comb and wattles, "tailUp" carries the tail up by degrees, and "plumage": {"tail"} colors it. "flap" counts wingbeats, and "span", wingspan over length as references give both, sets how far open wings reach; mouth, eyes and neck open the beak, shut the eyes and stretch the neck; "pose" (perch, peck, fly, and the three below) takes "amount". Every bird has a "gullet", a path from prey held before its beak down to its belly, so prey placed along it is swallowed head first:

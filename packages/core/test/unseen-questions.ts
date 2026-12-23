@@ -608,8 +608,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "What is ecological succession?",
     "Bare rock over decades turning to lichen, grass, shrubs and forest.",
     "ecological_succession",
-    "",
-    "",
+    "poplars firs nitrogen",
+    "course",
   ),
 
   // ----- Biology and medical students
