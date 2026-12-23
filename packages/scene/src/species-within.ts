@@ -1008,6 +1008,9 @@ export const SPECIES_WITHIN: Readonly<
     margin: ["leftValve", "rightValve"],
     umbo: ["leftValve", "rightValve"],
   },
+  heartworm: {
+    microfilariae: ["blood"],
+  },
   highbush_blueberry: {
     berries: ["fruit"],
     bloom: ["berries", "fruit"],

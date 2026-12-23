@@ -460,10 +460,10 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "worms",
-    when: "earthworms, leeches, ragworms, lugworms and fan worms from their build, crawling, looping, swimming, pumping and drawing in, or cut across and along; flatworms: a planarian cut in pieces, each regrowing a whole worm, and a tapeworm holding on by its head, its segments ripening and breaking off",
-    holds: "earthworms, leeches, sea worms, planarians, tapeworms",
-    sections: ["WORMS", "FLATWORMS"],
-    components: ["Annelid", "Flatworm"],
+    when: "earthworms, leeches, ragworms, lugworms and fan worms from their build, crawling, looping, swimming, pumping and drawing in, or cut across and along; flatworms: a planarian cut in pieces, each regrowing a whole worm, and a tapeworm holding on by its head, its segments ripening and breaking off; heartworm, a roundworm a mosquito carries from one dog's blood to another dog's heart, how long each stage takes, and what a monthly preventive kills",
+    holds: "earthworms, leeches, sea worms, planarians, tapeworms, heartworm",
+    sections: ["WORMS", "FLATWORMS", "ROUNDWORMS"],
+    components: ["Annelid", "Flatworm", "Heartworm"],
   },
   {
     name: "snails",
@@ -1703,6 +1703,7 @@ PITFALLS
       "Myriapod",
       "Tardigrade",
       "Flatworm",
+      "Heartworm",
       "Tick",
       "Isopod",
       "HermitCrab",
@@ -2181,6 +2182,14 @@ Flatworm draws a planarian or a tapeworm ("form") from above and seen through, a
   {"animate": "s", "from": 0, "to": 3, "at": "sheds", "over": "line", "ease": "linear"}
 Say what people get wrong. A planarian regrows from a piece as small as a 279th of one, but it takes a few weeks, so never give the drawing's pace as theirs. A pork tapeworm is two to eight meters long and has hundreds of proglottids; the drawing shows a few dozen, and the order of what grows in them. People are its host, not only pigs: they catch it from undercooked pork, and its larvae can live as cysts in a person's muscles and brain, as in a pig's. Where its organs lie and the colors are judged, for a planarian to tell its parts apart and a tapeworm is nearly white.
 Parts: a planarian's "pl.body", "pl.eyespots", "pl.auricles", "pl.brain", "pl.nerveCords", "pl.gut", "pl.pharynx", "pl.neoblasts", "pl.spots"; while it regrows, "pl.blastema". A tapeworm's "tw.scolex", "tw.suckers", "tw.hooks", "tw.rostellum", "tw.neck", "tw.proglottids", "tw.testes", "tw.ovary", "tw.uterus", "tw.eggs", "tw.genitalPores"; as one breaks off, "tw.shedProglottid"; up close, "tw.villi", "tw.gutWall".
+
+ROUNDWORMS
+Heartworm draws how heartworm, the roundworm Dirofilaria immitis, gets into a dog: the library's dog and its yellow fever mosquito, three lenses, and a timeline of the months in your dog. "course" is one count, at rest on whole numbers: 0 a dog with heartworm, its blood holding microfilariae, the adults' young; 1 a mosquito bites it and takes them up; 2 in 10 to 14 days in the mosquito they grow into infective larvae, which move to its mouthparts; 3 it bites your dog, and they go in at the wound; 4 the months in your dog, each stage's bar over the days in which it begins: a molt at 3 to 12 days, young adults at 50 to 70, the lungs' arteries at 70 to 120, adults at 6 to 7 months; 5 the adults in the lungs' arteries and, when there are many, the heart's right ventricle, the females up to a foot long, living 5 to 7 years; 6 what a monthly preventive kills, shaded on the timeline: the larvae of the last 51 days, not the young adults past them.
+  {"add": {"id": "hw", "use": "Heartworm", "props": {"course": {"$": "c"}}}}
+  {"animate": "c", "from": 0, "to": 3, "at": "bites", "over": "line"}
+  {"animate": "c", "from": 5, "to": 6, "at": "prevents", "over": "line"}
+Say what people get wrong. The worm must grow in a mosquito to be infective, so it passes from dog to dog only by a bite. A preventive doesn't keep the bite or the larvae out: it kills the larvae that came in over the month before, so it is given every month. It is no treatment for adults: a dog that has them needs a vet. The heart is a sketch of a heart, not drawn from a dog's anatomy, and the worms in the lenses are drawn far larger than they are.
+Parts: "hw.infectedDog", "hw.blood", "hw.microfilariae"; from 1 "hw.mosquito", "hw.takenUp"; from 2 "hw.inMosquito", "hw.larvae"; from 3 "hw.yourDog", "hw.bite"; from 4 "hw.inYourDog", "hw.infective", "hw.larva", "hw.young", "hw.arteries", "hw.adult"; from 5 "hw.inHeart", "hw.adults"; at 6 "hw.prevention".
 
 SNAILS AND CLAMS
 Gastropod draws a snail or a slug ("form"): a land snail, a sea snail, a slug or a nudibranch, a head and a foot it glides on, under a mantle that in a snail has grown a coiled shell. Bivalve draws a clam, a mussel, a scallop or a pearl oyster ("form": "pearloyster"): a body between two valves hinged at the top, the ligament opening them and the adductor muscles closing them. Every shell is drawn from the rule it grows by, the edge swept along a spiral, so a species is a few measures: a snail's "shell" gives its whorls, its height over its width ("shape"), its aperture's share of its height, its spire's angle or its growth in a whorl, a canal, ribs and cords, and "coil" right or left; a bivalve's gives its height and width over its length, and a scallop's ribs and ears. The shell never changes shape: it moves as one, and a snail's settles to the ground as it withdraws. Facing left shows the animal's other side, so a right-handed shell stays right-handed. Views: "side", "above", a snail's shell held to its aperture ("view": "aperture"), a bivalve end on ("view": "end").

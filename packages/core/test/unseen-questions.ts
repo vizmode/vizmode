@@ -1303,8 +1303,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "How does heartworm infect my dog?",
     "A mosquito bite, larvae maturing and worms living in the dog's heart.",
     "heartworm",
-    "",
-    "",
+    "bite larvae inHeart adults",
+    "course",
   ),
   q(
     "outdoors",

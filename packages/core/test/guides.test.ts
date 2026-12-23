@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { suite, test } from "node:test";
 import {
   ICON_NAMES,
@@ -10,6 +11,354 @@ import { TOPICS, guideFor, guideText } from "../src/guides.ts";
 import { DESCRIPTION_BUDGET } from "../src/tools.ts";
 import { STORY_TITLE_LIMIT } from "../src/naming.ts";
 import { CORE, manual } from "../src/primer.ts";
+
+/**
+ * Words that name a species, and the forms that a plan draws are not
+ * among them: what teaches bodies may say "fish" and "snakes", never a
+ * cat or a honey bee.
+ */
+const SPECIES_WORDS = [
+  "dog",
+  "cat",
+  "horse",
+  "cow",
+  "lion",
+  "mouse",
+  "hamster",
+  "crow",
+  "owl",
+  "hawk",
+  "duck",
+  "heron",
+  "robin",
+  "raptor",
+  "songbird",
+  "robot",
+  "dragon",
+  // Not "spider" or "insect": since Insect and Arachnid they name
+  // forms the plans draw, as "fish" and "snakes" do, not a species.
+  "bee",
+  "ant",
+  "tarantula",
+  // Nor "frog" or "toad", the forms Anuran draws.
+  "bullfrog",
+  // Nor "ape", "monkey" or "lemur", the forms Primate draws.
+  "chimpanzee",
+  "gorilla",
+  "baboon",
+  "gibbon",
+  // Nor "octopus", "squid", "cuttlefish" or "nautilus", the forms
+  // Cephalopod draws.
+  "vulgaris",
+  "two-spot",
+  "longfin",
+  "pompilius",
+  "humboldt",
+  // Nor "crab", "lobster", "crayfish" or "shrimp", the forms
+  // Crustacean draws, or "fiddler", its claws.
+  "dungeness",
+  "sapidus",
+  "clarkii",
+  "monodon",
+  "pugilator",
+  "prawn",
+  // Nor "jellyfish", "anemone" or "hydra", the forms Cnidarian draws.
+  "moon",
+  "lion",
+  "nettle",
+  "wasp",
+  "beadlet",
+  "aurelia",
+  "chironex",
+  // Nor "earthworm", "leech", "ragworm", "lugworm" or "fan worm",
+  // the forms Annelid draws.
+  "terrestris",
+  "fetida",
+  "medicinalis",
+  "diversicolor",
+  "pavonina",
+  "nightcrawler",
+  "wiggler",
+  "peacock",
+  "lob",
+  // Nor "snail", "slug", "nudibranch", "clam", "mussel" or "scallop",
+  // the forms Gastropod and Bivalve draw.
+  "garden snail",
+  "aspersum",
+  "common whelk",
+  "buccinum",
+  "leopard slug",
+  "limax",
+  "sea lemon",
+  "doris",
+  "hard clam",
+  "quahog",
+  "mercenaria",
+  "blue mussel",
+  "mytilus",
+  "bay scallop",
+  "argopecten",
+  // Nor "sea star", "brittle star" or "sea urchin", the forms
+  // Echinoderm draws.
+  "common starfish",
+  "asterias",
+  "rubens",
+  "ochre",
+  "pisaster",
+  "strongylocentrotus",
+  "purpuratus",
+  "ophiothrix",
+  // Nor "bat", the plan Bat draws.
+  "little brown",
+  "myotis",
+  "lucifugus",
+  "egyptian",
+  "rousette",
+  "rousettus",
+  "aegyptiacus",
+  // Nor a marsupial species: "kangaroo" and "koala" are Marsupial's forms.
+  "red kangaroo",
+  "osphranter",
+  "macropus",
+  "phascolarctos",
+  "cinereus",
+  // Nor a pinniped species: "seal", "sea lion" and "walrus" are the
+  // kinds Pinniped's choices draw.
+  "harbor seal",
+  "phoca",
+  "vitulina",
+  "california sea lion",
+  "zalophus",
+  "odobenus",
+  // Nor a hoofed or heavy mammal, nor an ostrich.
+  "sus domesticus",
+  "ovis aries",
+  "dromedary",
+  "ceratotherium",
+  "struthio",
+  // Nor a seahorse species, Syngnathid's.
+  "lined seahorse",
+  "hippocampus erectus",
+  "leafy seadragon",
+  "phycodurus",
+  // Nor a dinosaur species: "theropod", "sauropod", "ceratopsian" and
+  // "stegosaur" are Dinosaur's forms.
+  "tyrannosaurus",
+  "velociraptor",
+  "triceratops",
+  "stegosaurus",
+  "brachiosaurus",
+  // Nor a fungus species: "mushroom", "bracket", "puffball", "mold" and
+  // "lichen" are Fungus's forms.
+  "field mushroom",
+  "fly agaric",
+  "penny bun",
+  "turkey tail",
+  "gem-studded",
+  "bread mold",
+  "xanthoria",
+  // Nor a monotreme species: "platypus" and "echidna" are Monotreme's forms.
+  "duck-billed",
+  "ornithorhynchus",
+  "short-beaked",
+  "tachyglossus",
+  // Nor "centipede" or "millipede", the forms Myriapod draws.
+  "brown centipede",
+  "lithobius",
+  "forficatus",
+  "snake millipede",
+  "tachypodoiulus",
+  // Nor a cell that is a species: "bacterium", "yeast" and
+  // "amoeba" name kinds, Cell's forms.
+  "e. coli",
+  "escherichia",
+  "saccharomyces",
+  "paramecium caudatum",
+  "amoeba proteus",
+  // Nor "sea cucumber", a form Echinoderm draws.
+  "japanese sea cucumber",
+  "apostichopus",
+  "japonicus",
+  "manamako",
+  "orange-footed",
+  "cucumaria",
+  "frondosa",
+  // Nor "salamander" or "newt", the plan Salamander draws.
+  "fire salamander",
+  "salamandra salamandra",
+  "smooth newt",
+  "lissotriton",
+  "vulgaris",
+  "axolotl",
+  "ambystoma",
+  "mexicanum",
+  "fragilis",
+  // Nor a vase, barrel, tubes, crust or branches, the forms Sponge
+  // draws, nor branching, massive, brain or plate, Coral's.
+  "sycon",
+  "ciliatum",
+  "leucosolenia",
+  "botryoides",
+  "giant barrel",
+  "xestospongia",
+  "muta",
+  "yellow tube",
+  "aplysina",
+  "fistularis",
+  "breadcrumb",
+  "halichondria",
+  "panicea",
+  "mermaid's glove",
+  "haliclona",
+  "oculata",
+  "staghorn",
+  "acropora",
+  "cervicornis",
+  "grooved brain",
+  "diploria",
+  "labyrinthiformis",
+  "mountainous star",
+  "orbicella",
+  "faveolata",
+  "table coral",
+  "hyacinthus",
+  // Nor a herb or a tree, the forms Plant draws, by its species.
+  "tulip",
+  "gesneriana",
+  "sunflower",
+  "helianthus",
+  "annuus",
+  "garden pea",
+  "pisum",
+  "sativum",
+  "lathyrus",
+  "oleraceus",
+  "oak",
+  "quercus",
+  "robur",
+  "maize",
+  "zea",
+  "mays",
+  "male fern",
+  "dryopteris",
+  "filix-mas",
+  "haircap",
+  "polytrichum",
+  "commune",
+  "saguaro",
+  "carnegiea",
+  "gigantea",
+  "scots pine",
+  "pinus",
+  "sylvestris",
+  "flytrap",
+  "dionaea",
+  "muscipula",
+  "water lily",
+  "nymphaea",
+  // Nor a shrub or a cereal by its species.
+  "dog rose",
+  "rosa",
+  "canina",
+  "blueberry",
+  "blueberries",
+  "vaccinium",
+  "corymbosum",
+  "wheat",
+  "triticum",
+  "aestivum",
+  "rice",
+  "oryza",
+  "sativa",
+  // Nor a floating plant by its species.
+  "duckweed",
+  "lemna",
+  "minor",
+  // Nor a rosette by its species.
+  "aloe",
+  "vera",
+  "barbadensis",
+  // Nor a pseudostem herb by its species.
+  "banana",
+  "musa",
+  "acuminata",
+  "cavendish",
+  // Nor a kelp, the brown alga Plant draws, by its species.
+  "giant kelp",
+  "macrocystis",
+  "pyrifera",
+  "bladder kelp",
+  "huiro",
+  "bull kelp",
+  "bullwhip kelp",
+  "ribbon kelp",
+  "nereocystis",
+  "luetkeana",
+  // Nor an epiphyte, by its species.
+  "moth orchid",
+  "moon orchid",
+  "phalaenopsis",
+  "amabilis",
+  // Nor a vine, by its species.
+  "pitcher plant",
+  "raffles",
+  "rafflesiana",
+  "nepenthes",
+];
+
+/** The species words a text says, by the word. */
+function speciesIn(text: string): string[] {
+  // "Sea lion" is a kind Pinniped draws, and no lion.
+  const said = text.replace(/\bsea lions?\b/gi, "");
+  return SPECIES_WORDS.filter((kind) =>
+    new RegExp(`\\b${kind}s?\\b`, "i").test(said),
+  );
+}
+
+/** The kinds of the assets each plan draws, by the plan. */
+const ASSETS_OF: ReadonlyMap<string, readonly string[]> = (() => {
+  const dir = new URL("../../scene/rigs/species/", import.meta.url);
+  const out = new Map<string, string[]>();
+  for (const f of fs.readdirSync(dir).filter((n) => n.endsWith(".json"))) {
+    const asset = JSON.parse(fs.readFileSync(new URL(f, dir), "utf8")) as {
+      kind: string;
+      body?: { plan?: string };
+    };
+    const plan = asset.body?.plan;
+    if (plan !== undefined) {
+      out.set(plan, [...(out.get(plan) ?? []), asset.kind]);
+    }
+  }
+  return out;
+})();
+
+/**
+ * The figures guide's words that teach bodies, from BODIES to GROWING
+ * THINGS, but for the sections about one subject: those whose
+ * components, the ones they add, each draw one asset of their own and
+ * no species, as Heartworm draws only heartworm's cycle. Those say
+ * their subject. A body drawn as one species, the water bear's, is
+ * still a body.
+ */
+function teachingBodies(figures: string): string {
+  const stretch = figures.slice(
+    figures.indexOf("BODIES"),
+    figures.indexOf("GROWING THINGS"),
+  );
+  const ofOne = (use: string): boolean => {
+    const kinds = ASSETS_OF.get(use) ?? [];
+    return kinds.length === 1 && kinds[0] !== "species";
+  };
+  return stretch
+    .split(/\n(?=[A-Z][A-Z0-9 ,'&-]*[A-Z]\n)/)
+    .filter((section) => {
+      const used = [...section.matchAll(/"use": "([A-Za-z]+)"/g)].map(
+        (m) => m[1]!,
+      );
+      return used.length === 0 || !used.every(ofOne);
+    })
+    .join("\n");
+}
 
 void suite("guides", () => {
   void test("the manual gives the story title's limit", () => {
@@ -330,310 +679,29 @@ void suite("bodies", () => {
   void test("what teaches bodies names forms, never a species", () => {
     const figures = guideText("figures", STANDARD_COMPONENTS);
     // The guide's own words about bodies, and the bodies' descriptions.
+    // A plan's own description may gloss an option by an animal that has
+    // that shape ("clubbed (a butterfly's)"): that says what the value
+    // looks like, and how to draw the animal stays the catalog's.
     const words = [
-      figures.slice(
-        figures.indexOf("BODIES"),
-        figures.indexOf("GROWING THINGS"),
-      ),
-      // A plan's own description may gloss an option by an animal that
-      // has that shape ("clubbed (a butterfly's)"): that says what the
-      // value looks like, and how to draw the animal stays the catalog's.
+      teachingBodies(figures),
       ...["Rig", "Person", "Quadruped", "Avian"].map(
         (n) => STANDARD_COMPONENTS.get(n)!.describe ?? "",
       ),
     ].join("\n");
-    for (const kind of [
-      "dog",
-      "cat",
-      "horse",
-      "cow",
-      "lion",
-      "mouse",
-      "hamster",
-      "crow",
-      "owl",
-      "hawk",
-      "duck",
-      "heron",
-      "robin",
-      "raptor",
-      "songbird",
-      "robot",
-      "dragon",
-      // Not "spider" or "insect": since Insect and Arachnid they name
-      // forms the plans draw, as "fish" and "snakes" do, not a species.
-      "bee",
-      "ant",
-      "tarantula",
-      // Nor "frog" or "toad", the forms Anuran draws.
-      "bullfrog",
-      // Nor "ape", "monkey" or "lemur", the forms Primate draws.
-      "chimpanzee",
-      "gorilla",
-      "baboon",
-      "gibbon",
-      // Nor "octopus", "squid", "cuttlefish" or "nautilus", the forms
-      // Cephalopod draws.
-      "vulgaris",
-      "two-spot",
-      "longfin",
-      "pompilius",
-      "humboldt",
-      // Nor "crab", "lobster", "crayfish" or "shrimp", the forms
-      // Crustacean draws, or "fiddler", its claws.
-      "dungeness",
-      "sapidus",
-      "clarkii",
-      "monodon",
-      "pugilator",
-      "prawn",
-      // Nor "jellyfish", "anemone" or "hydra", the forms Cnidarian draws.
-      "moon",
-      "lion",
-      "nettle",
-      "wasp",
-      "beadlet",
-      "aurelia",
-      "chironex",
-      // Nor "earthworm", "leech", "ragworm", "lugworm" or "fan worm",
-      // the forms Annelid draws.
-      "terrestris",
-      "fetida",
-      "medicinalis",
-      "diversicolor",
-      "pavonina",
-      "nightcrawler",
-      "wiggler",
-      "peacock",
-      "lob",
-      // Nor "snail", "slug", "nudibranch", "clam", "mussel" or "scallop",
-      // the forms Gastropod and Bivalve draw.
-      "garden snail",
-      "aspersum",
-      "common whelk",
-      "buccinum",
-      "leopard slug",
-      "limax",
-      "sea lemon",
-      "doris",
-      "hard clam",
-      "quahog",
-      "mercenaria",
-      "blue mussel",
-      "mytilus",
-      "bay scallop",
-      "argopecten",
-      // Nor "sea star", "brittle star" or "sea urchin", the forms
-      // Echinoderm draws.
-      "common starfish",
-      "asterias",
-      "rubens",
-      "ochre",
-      "pisaster",
-      "strongylocentrotus",
-      "purpuratus",
-      "ophiothrix",
-      // Nor "bat", the plan Bat draws.
-      "little brown",
-      "myotis",
-      "lucifugus",
-      "egyptian",
-      "rousette",
-      "rousettus",
-      "aegyptiacus",
-      // Nor a marsupial species: "kangaroo" and "koala" are Marsupial's forms.
-      "red kangaroo",
-      "osphranter",
-      "macropus",
-      "phascolarctos",
-      "cinereus",
-      // Nor a pinniped species: "seal", "sea lion" and "walrus" are the
-      // kinds Pinniped's choices draw.
-      "harbor seal",
-      "phoca",
-      "vitulina",
-      "california sea lion",
-      "zalophus",
-      "odobenus",
-      // Nor a hoofed or heavy mammal, nor an ostrich.
-      "sus domesticus",
-      "ovis aries",
-      "dromedary",
-      "ceratotherium",
-      "struthio",
-      // Nor a seahorse species, Syngnathid's.
-      "lined seahorse",
-      "hippocampus erectus",
-      "leafy seadragon",
-      "phycodurus",
-      // Nor a dinosaur species: "theropod", "sauropod", "ceratopsian" and
-      // "stegosaur" are Dinosaur's forms.
-      "tyrannosaurus",
-      "velociraptor",
-      "triceratops",
-      "stegosaurus",
-      "brachiosaurus",
-      // Nor a fungus species: "mushroom", "bracket", "puffball", "mold" and
-      // "lichen" are Fungus's forms.
-      "field mushroom",
-      "fly agaric",
-      "penny bun",
-      "turkey tail",
-      "gem-studded",
-      "bread mold",
-      "xanthoria",
-      // Nor a monotreme species: "platypus" and "echidna" are Monotreme's forms.
-      "duck-billed",
-      "ornithorhynchus",
-      "short-beaked",
-      "tachyglossus",
-      // Nor "centipede" or "millipede", the forms Myriapod draws.
-      "brown centipede",
-      "lithobius",
-      "forficatus",
-      "snake millipede",
-      "tachypodoiulus",
-      // Nor a cell that is a species: "bacterium", "yeast" and
-      // "amoeba" name kinds, Cell's forms.
-      "e. coli",
-      "escherichia",
-      "saccharomyces",
-      "paramecium caudatum",
-      "amoeba proteus",
-      // Nor "sea cucumber", a form Echinoderm draws.
-      "japanese sea cucumber",
-      "apostichopus",
-      "japonicus",
-      "manamako",
-      "orange-footed",
-      "cucumaria",
-      "frondosa",
-      // Nor "salamander" or "newt", the plan Salamander draws.
-      "fire salamander",
-      "salamandra salamandra",
-      "smooth newt",
-      "lissotriton",
-      "vulgaris",
-      "axolotl",
-      "ambystoma",
-      "mexicanum",
-      "fragilis",
-      // Nor a vase, barrel, tubes, crust or branches, the forms Sponge
-      // draws, nor branching, massive, brain or plate, Coral's.
-      "sycon",
-      "ciliatum",
-      "leucosolenia",
-      "botryoides",
-      "giant barrel",
-      "xestospongia",
-      "muta",
-      "yellow tube",
-      "aplysina",
-      "fistularis",
-      "breadcrumb",
-      "halichondria",
-      "panicea",
-      "mermaid's glove",
-      "haliclona",
-      "oculata",
-      "staghorn",
-      "acropora",
-      "cervicornis",
-      "grooved brain",
-      "diploria",
-      "labyrinthiformis",
-      "mountainous star",
-      "orbicella",
-      "faveolata",
-      "table coral",
-      "hyacinthus",
-      // Nor a herb or a tree, the forms Plant draws, by its species.
-      "tulip",
-      "gesneriana",
-      "sunflower",
-      "helianthus",
-      "annuus",
-      "garden pea",
-      "pisum",
-      "sativum",
-      "lathyrus",
-      "oleraceus",
-      "oak",
-      "quercus",
-      "robur",
-      "maize",
-      "zea",
-      "mays",
-      "male fern",
-      "dryopteris",
-      "filix-mas",
-      "haircap",
-      "polytrichum",
-      "commune",
-      "saguaro",
-      "carnegiea",
-      "gigantea",
-      "scots pine",
-      "pinus",
-      "sylvestris",
-      "flytrap",
-      "dionaea",
-      "muscipula",
-      "water lily",
-      "nymphaea",
-      // Nor a shrub or a cereal by its species.
-      "dog rose",
-      "rosa",
-      "canina",
-      "blueberry",
-      "blueberries",
-      "vaccinium",
-      "corymbosum",
-      "wheat",
-      "triticum",
-      "aestivum",
-      "rice",
-      "oryza",
-      "sativa",
-      // Nor a floating plant by its species.
-      "duckweed",
-      "lemna",
-      "minor",
-      // Nor a rosette by its species.
-      "aloe",
-      "vera",
-      "barbadensis",
-      // Nor a pseudostem herb by its species.
-      "banana",
-      "musa",
-      "acuminata",
-      "cavendish",
-      // Nor a kelp, the brown alga Plant draws, by its species.
-      "giant kelp",
-      "macrocystis",
-      "pyrifera",
-      "bladder kelp",
-      "huiro",
-      "bull kelp",
-      "bullwhip kelp",
-      "ribbon kelp",
-      "nereocystis",
-      "luetkeana",
-      // Nor an epiphyte, by its species.
-      "moth orchid",
-      "moon orchid",
-      "phalaenopsis",
-      "amabilis",
-      // Nor a vine, by its species.
-      "pitcher plant",
-      "raffles",
-      "rafflesiana",
-      "nepenthes",
-    ]) {
-      // "Sea lion" is a kind Pinniped draws, and no lion.
-      const said = words.replace(/\bsea lions?\b/gi, "");
-      assert.doesNotMatch(said, new RegExp(`\\b${kind}s?\\b`, "i"), kind);
+    assert.deepEqual(speciesIn(words), []);
+    // As strict on a body's section as ever, one species' body too: a
+    // dog in FOUR LEGS or in TICKS is found.
+    for (const heading of ["FOUR LEGS", "TICKS"]) {
+      const at = figures.indexOf(`\n${heading}\n`) + heading.length + 2;
+      const planted = `${figures.slice(0, at)}A dog sits. ${figures.slice(at)}`;
+      assert.deepEqual(speciesIn(teachingBodies(planted)), ["dog"], heading);
     }
+    // A section about one subject a component draws is no teaching of
+    // bodies, and says its subject by name.
+    assert.match(
+      figures.slice(figures.indexOf("\nROUNDWORMS\n")),
+      /^\nROUNDWORMS\n[^\n]*\bdog\b/,
+    );
   });
 
   void test("icons are found by kind, in words that fit and name no subject", () => {

@@ -700,6 +700,11 @@ export const MOTION_WORDS: Readonly<
     ["course", "denitrify denitrifies denitrification"],
     ["course", "fertilize fertilized Haber Bosch"],
   ],
+  Heartworm: [
+    ["course", "bite bites bitten biting"],
+    ["course", "mature matures molt molts"],
+    ["course", "prevent prevents prevention preventive"],
+  ],
   Migration: [
     ["along", "migrate migrates migrating"],
     ["course", "navigate navigates navigating navigation orient orientation"],
@@ -942,6 +947,7 @@ export const SPECIES_MOTIONS: Readonly<
   guinea_pig: ["Quadruped", 0, 1, 7, 8],
   harbor_seal: ["Pinniped", 1, 2],
   hard_clam: ["Bivalve", 0, 1],
+  heartworm: ["Heartworm", 0, 1, 2],
   herd_immunity: ["HerdImmunity", 0],
   highbush_blueberry: ["Plant", 0, 1, 2, 3, 16, 17],
   hippopotamus: ["Quadruped", 0, 1, 6, 7, 8],

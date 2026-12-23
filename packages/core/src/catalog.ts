@@ -2790,9 +2790,28 @@ export async function searchCatalog(
         b.says - a.says ||
         (a.e.name < b.e.name ? -1 : a.e.name > b.e.name ? 1 : 0),
     );
-  return eachAsked(sorted, q)
+  return speciesFirst(eachAsked(sorted, q), q, organisms)
     .slice(0, limit)
     .map(({ e, score }) => ({ ...e, score: Math.round(score * 100) / 100 }));
+}
+
+/**
+ * A query that is only a living thing's name, "dog" or "mosquitos", asks
+ * for the living thing: the species of that name come before any figure
+ * that only holds it, as the heartworm's cycle holds a dog and a
+ * mosquito. Each keeps its order among its own.
+ */
+function speciesFirst<C extends { e: CatalogEntry }>(
+  sorted: readonly C[],
+  q: Query,
+  organisms: readonly string[],
+): C[] {
+  const asked = q.words.map((group) => group[0] ?? "");
+  if (asked.length === 0 || !asked.every((a) => organisms.includes(a))) {
+    return [...sorted];
+  }
+  const named = sorted.filter((c) => namedBy(c.e, q, asked).length > 0);
+  return [...named, ...sorted.filter((c) => !named.includes(c))];
 }
 
 /**
@@ -2826,23 +2845,30 @@ function organismsNamed(q: Query, entries: readonly CatalogEntry[]): string[] {
   }
   const named = new Set<string>();
   for (const e of entries) {
-    if (
-      e.kind !== "species" ||
-      !e.terms.some((t) => t.startsWith("NCBITaxon:"))
-    ) {
-      continue;
-    }
-    const what = wordsOf(e.title.replace(/\(.*?\)/g, "")).slice(-1);
-    const kinds = wordsOf(e.kinds ?? "").filter(
-      (w) => !WAYS_SAID.has(w) && !onlySaysWhich(q, w),
-    );
-    for (const a of asked) {
-      if ([...what, ...kinds].some((w) => whole(w, a))) {
-        named.add(a);
-      }
+    for (const a of namedBy(e, q, asked)) {
+      named.add(a);
     }
   }
   return [...named];
+}
+
+/** The words asked that name a species entry, by what it is or a kind it is of; none for any other entry. */
+function namedBy(
+  e: CatalogEntry,
+  q: Query,
+  asked: readonly string[],
+): string[] {
+  if (
+    e.kind !== "species" ||
+    !e.terms.some((t) => t.startsWith("NCBITaxon:"))
+  ) {
+    return [];
+  }
+  const what = wordsOf(e.title.replace(/\(.*?\)/g, "")).slice(-1);
+  const kinds = wordsOf(e.kinds ?? "").filter(
+    (w) => !WAYS_SAID.has(w) && !onlySaysWhich(q, w),
+  );
+  return asked.filter((a) => [...what, ...kinds].some((w) => whole(w, a)));
 }
 
 /**

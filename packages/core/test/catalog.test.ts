@@ -664,6 +664,30 @@ void suite("the catalog", () => {
     );
   });
 
+  void test("a living thing's name alone finds its species before any figure that holds it", async () => {
+    const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
+    const order = async (query: string) =>
+      (await both.search(query, { limit: 8 })).map((c) => c.name);
+    // Each name, singular and plural, the species it names, and a figure
+    // that holds that species, where one does.
+    for (const [names, species, holds] of [
+      [["dog", "dogs"], "dog", "heartworm"],
+      [["mosquito", "mosquitos"], "yellow_fever_mosquito", "heartworm"],
+      [["finch", "finches"], "medium_ground_finch", "natural_selection"],
+      [["thrush", "thrushes"], "american_robin", "bird_migration"],
+      [["cat", "cats"], "cat", undefined],
+      [["flea", "fleas"], "cat_flea", undefined],
+    ] as const) {
+      for (const name of names) {
+        const got = await order(name);
+        assert.equal(got[0], species, name);
+        if (holds !== undefined) {
+          assert.ok(got.indexOf(holds) > got.indexOf(species), name);
+        }
+      }
+    }
+  });
+
   void test("finds a species by its names and by what it is a kind of, and says what draws it", async () => {
     const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
     const found = async (query: string) =>
@@ -2231,7 +2255,12 @@ void suite("the catalog", () => {
     ]);
     assert.deepEqual(await found("tunas"), ["atlantic_bluefin_tuna"]);
     assert.deepEqual(await found("mosquitoes"), ["yellow_fever_mosquito"]);
-    assert.deepEqual(await found("mosquitos"), ["yellow_fever_mosquito"]);
+    // Spelled so, the plural is "mosquito" too, and the heartworm's
+    // cycle, which holds one, follows the mosquito.
+    assert.deepEqual(
+      (await both.search("mosquitos", { limit: 5 })).map((c) => c.name),
+      ["yellow_fever_mosquito", "heartworm"],
+    );
     assert.deepEqual(await found("flies"), [
       "fruit_fly",
       "house_fly",
