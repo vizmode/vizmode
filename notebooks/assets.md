@@ -8061,8 +8061,30 @@ The disk on the line is respiration's own, in its two colors, and the ground und
 
 **Food in the name, not the title.** With "from food" in the title, respiration tied with the amoeba for "how does food get into a cell" and came before it. An amoeba taking its prey in answers that, so the word is in a name of its own, and the amoeba keeps its place. That name was first "how the body gets energy from food", which took "Where does my food go after I eat it?" from the digestive system. The six sets showed it, and the test now holds that question too.
 
-**Not "made".** Respiration was tried with the name "how ATP is made", and photosynthesis's motion with "made" beside "making". Then the down feather was no longer first for "What is down made of?", which an existing test caught: "made" is in too many questions that aren't about making. Both were taken out, so "how is ATP made" finds ATP, whose last count shows it charged again and whose guide points to respiration.
+**Not "made".** Respiration was tried with the name "how ATP is made", and photosynthesis's motion with "made" beside "making". Then the down feather was no longer first for "What is down made of?", which an existing test caught: "made" is in too many questions that aren't about making. Both were taken out, so "how is ATP made" finds ATP, whose last count shows it charged again and whose guide points to respiration ("How ATP and sugar are made", below, mends it).
 
 **Measured.** Cold, on all six sets, against the ATP commit: no question changes its class or what it finds first, and every count stays (blind 101 of 180 found first, 262 by weight; 50 not drawn, 118).
 
-**What it leaves.** "Use" and "make" are both left out of a search, so "how do cells use energy" finds respiration first too, with ATP three quarters of a point behind, which is the better answer to it. "How is sugar made" finds ATP, by the ribose in it and the ATP made in a day, and photosynthesis fourth.
+**What it leaves.** "Use" and "make" are both left out of a search, so "how do cells use energy" finds respiration first too, with ATP three quarters of a point behind, which is the better answer to it. "How is sugar made" finds ATP, by the ribose in it and the ATP made in a day, and photosynthesis fourth; that is mended below too.
+
+## 2026-12-23: How ATP and sugar are made (#240)
+
+**Why.** "How is ATP made" had found respiration, and moved to ATP when that was drawn. ATP's picture shows it charged again, not how, so respiration is the better answer. "How is sugar made" never found photosynthesis first: insulin's uptake came before it, then ATP.
+
+**"Made" in the title, not a name.** Respiration's title is now "Cell respiration: how ATP is made and cells get energy, in a mitochondrion", and photosynthesis's "Photosynthesis (how sugar is made in a leaf)". As short names, "how ATP is made" and "how sugar is made" put both before the down feather for "What is down made of?", as the section above found. A longer phrase that has the word doesn't, as a name or in a title. Photosynthesis also takes the name "how plants make sugar", beside "how plants make food", or "how do plants make sugar" would have lost what the title gave it.
+
+| Asked | First, before | First, now |
+| --- | --- | --- |
+| how is ATP made | ATP 28.5 (respiration 12.75) | respiration 31.5 (ATP 28.5) |
+| how is energy made | ATP 22.25 | respiration 31.5 |
+| how is sugar made | ATP 21.5 (photosynthesis 16.75) | photosynthesis 31.5 |
+| how do plants make sugar | photosynthesis 28.25 | photosynthesis 30.25 |
+| how is oxygen made | the great oxidation 17.25 | photosynthesis 24.75 |
+
+"Insulin and sugar" (31.75) still finds insulin's uptake, and "blood sugar" the blood types (30.25), as before. The test holds these beside the others.
+
+**Left as it is: "where does sugar come from".** A search drops "come" and "from", so this asks for the one word "sugar", which insulin's uptake and photosynthesis now meet alike, at 30, and insulin's comes first. Names that say where sugar comes from were tried and changed nothing. One that won the bare word would also win "why is sugar bad for you" and "how is sugar absorbed", where insulin's uptake, found first now by the same tie, is the nearer of the two.
+
+**What it leaves.** "How is glucose made" finds respiration, by the glucose it burns, where it found the brain's ventricles; photosynthesis would be right, but its drawing stops at a sugar of three carbons and doesn't call it glucose.
+
+**Measured.** Cold, on all six sets, against the commit before: no question changes its class or what it finds first, and every count stays (blind 101 of 180 found first, 262 by weight; 50 not drawn, 118).

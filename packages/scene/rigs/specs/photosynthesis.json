@@ -1,6 +1,6 @@
 {
   "name": "photosynthesis",
-  "title": "Photosynthesis (how a leaf makes sugar)",
+  "title": "Photosynthesis (how sugar is made in a leaf)",
   "plan": "Photosynthesis",
   "build": {},
   "notes": [
@@ -12,6 +12,7 @@
       "photosynthesis",
       "chloroplast",
       "how plants make food",
+      "how plants make sugar",
       "how plants get energy"
     ],
     "go": ["GO:0009507"]
