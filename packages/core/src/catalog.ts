@@ -1044,16 +1044,19 @@ export interface Query {
   /** The words asked that name such a living thing: "whale". */
   readonly organisms?: readonly string[];
   /**
-   * The words asked that say what sort of thing is meant and not which
-   * one: "disease", never "diseases" (sortsNamed). Set by the search, as `organism` is.
+   * The words asked that don't say which thing is meant: what sort it is,
+   * "disease", never "diseases" (sortsNamed), or that it is made (MADE).
+   * Set by the search, as `organism` is.
    */
-  readonly sorts?: readonly string[];
+  readonly vague?: readonly string[];
   /** Whether it asks to see a thing move: "how the knee moves". */
   readonly moves?: boolean;
   /** Whether it asks for the stages of a life: "life cycle of a moth". */
   readonly life?: boolean;
   /** Whether it asks how a thing is made: "how does a gland make sweat". */
   readonly making?: boolean;
+  /** Whether it asks what a thing consists of: "what is a cell made of". */
+  readonly madeOf?: boolean;
   /**
    * Whether it asks what a thing does, ending on the verb: "what the
    * spleen does", "what do platelets do".
@@ -1213,7 +1216,9 @@ export function parseQuery(text: string): Query {
   const spoken = text
     .replace(CANNOT, "cannot")
     .replace(NOT, "not")
-    .replace(CONTRACTION, " ");
+    .replace(CONTRACTION, " ")
+    // "Made up of" and "made out of" say no more than "made of".
+    .replace(/\bmade (?:up|out) of\b/gi, "made of");
   const all = wordsOf(spoken).flatMap((w, i, ws) =>
     TERM_PREFIXES.has(w) && /^\d+$/.test(ws[i + 1] ?? "")
       ? [`${w}${ws[i + 1]}`]
@@ -1333,6 +1338,7 @@ export function parseQuery(text: string): Query {
       : {}),
     ...(/\blife ?cycles?\b/.test(all.join(" ")) ? { life: true } : {}),
     ...(all.some((w) => w === "make" || w === "makes") ? { making: true } : {}),
+    ...(/\bmade of\b/.test(all.join(" ")) ? { madeOf: true } : {}),
     ...(all.length > 1 && ["do", "does"].includes(all.at(-1)!)
       ? { doing: true }
       : {}),
@@ -2256,7 +2262,7 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
   let found = 0;
   // Whether it meets a word asked besides the living thing's name.
   let metOther = false;
-  // How much of `matched` is by words that only say a sort (sortsNamed).
+  // How much of `matched` is by words that don't say which (Query.vague).
   let sorted = 0;
   const conditions = conditionsMet(e, q);
   // A proper name is met only by the same name, never by a word spelled
@@ -2307,6 +2313,12 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
     !q.words.some((g) => g.some((alt) => meets(e.kind, alt)));
   for (const group of q.words) {
     if (others.names.has(group[0]!)) {
+      continue;
+    }
+    // What a thing is made of is what it consists of, and an entry says
+    // "made" of what is brought about, and where: respiration, "how ATP is
+    // made and cells get energy", is no answer to what a cell is made of.
+    if (q.madeOf === true && group[0] === "made") {
       continue;
     }
     const which = others.which.has(group[0]!);
@@ -2411,7 +2423,7 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
     if (best > 0) {
       matched += wholly ? 1 : PREFIX_MATCH;
       found += best;
-      if (q.sorts?.includes(group[0]!) === true) {
+      if (q.vague?.includes(group[0]!) === true) {
         sorted += wholly ? 1 : PREFIX_MATCH;
       }
       metOther ||= !(q.organisms ?? []).includes(group[0]!);
@@ -2441,16 +2453,17 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
     }
   }
   const groups = q.words.length + (q.places?.length ?? 0);
-  // Asked for more than a sort of thing, and meeting nothing of it but the
-  // sort, it is no answer, as one that meets nothing is none: "does a
-  // vaccine give you the disease" asks for no heartworm, though that is a
-  // disease. A condition known by its whole name is more than its sort.
-  const onlySort =
+  // Asked for more than a sort of thing or that it is made, and meeting
+  // nothing of it but that, it is no answer, as one that meets nothing is
+  // none: "does a vaccine give you the disease" asks for no heartworm,
+  // though that is a disease. A condition known by its whole name is more
+  // than its sort.
+  const onlyVague =
     sorted === matched &&
     groups > 1 &&
     conditions.parts.length === 0 &&
     !conditions.drawn;
-  if (groups > 0 && (matched === 0 || onlySort)) {
+  if (groups > 0 && (matched === 0 || onlyVague)) {
     return 0;
   }
   let score = groups === 0 ? 0 : 20 * (matched / groups) + found / groups;
@@ -2793,7 +2806,10 @@ export async function searchCatalog(
   const organisms = organismsNamed(q, entries);
   const asked = {
     ...q,
-    sorts: sortsNamed(q, entries),
+    vague: [
+      ...sortsNamed(q, entries),
+      ...q.words.flatMap(([w]) => (w !== undefined && MADE.has(w) ? [w] : [])),
+    ],
     ...(organisms.length > 0 ? { organism: true, organisms } : {}),
   };
   const sorted = entries
@@ -2893,6 +2909,16 @@ function namedBy(
   );
   return asked.filter((a) => [...what, ...kinds].some((w) => whole(w, a)));
 }
+
+/**
+ * The other forms of "make" and "makes", which a query's words leave out
+ * since they say nothing of which thing is meant (STOP). No form of it says
+ * more: "how is honey made" and "how do bees make honey" both ask for the
+ * honey. But these are kept and counted, as they tell apart two entries
+ * that have the thing: "how is ATP made" asks for the respiration that
+ * makes it, before ATP. Alone they are no answer (Query.vague).
+ */
+const MADE: ReadonlySet<string> = new Set(["made", "making"]);
 
 /**
  * How many conditions' names a word must end to say only what sort of

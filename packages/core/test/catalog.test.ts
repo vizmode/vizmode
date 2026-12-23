@@ -725,6 +725,54 @@ void suite("the catalog", () => {
     }
   });
 
+  void test("that a thing is made says nothing of which, so an entry that says only that is no answer, and it still tells two that have the thing apart", async () => {
+    const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
+    const found = async (query: string) =>
+      (await both.search(query, { limit: 8 })).map((c) => c.name);
+    for (const [query, name] of [
+      ["how is honey made", "western_honey_bee"],
+      ["how is a pearl made", "pearl_oyster"],
+      ["how is urine made", "kidney_inside"],
+      ["how is ATP made", "cellular_respiration"],
+      ["how is sugar made", "photosynthesis"],
+      ["how is cerebrospinal fluid made", "ventricles_front"],
+      ["What is down made of?", "down_feather"],
+    ] as const) {
+      assert.equal((await found(query))[0], name, query);
+    }
+    // The ventricles say where a fluid is made, and nothing of these.
+    for (const query of [
+      "how is honey made",
+      "how is a pearl made",
+      "how is urine made",
+      "how is silk made",
+      "how is bread made",
+    ]) {
+      assert.ok(!(await found(query)).includes("ventricles_front"), query);
+    }
+    // Nothing drawn has anything of these, however "make" is said.
+    for (const query of [
+      "how is glass made",
+      "how is cheese made",
+      "making cheese",
+      "how do you make cheese",
+    ]) {
+      assert.deepEqual(await found(query), [], query);
+    }
+    // What a thing is made of is no matter of where another is made:
+    // respiration says that ATP is, and HIV that its DNA is, from its RNA.
+    for (const [query, name] of [
+      ["what is a cell made of", "animal_cell"],
+      ["what is a cell membrane made of", "cell_membrane"],
+      ["what is a cell membrane made up of", "cell_membrane"],
+      ["what is DNA made of", "dna"],
+    ] as const) {
+      assert.equal((await found(query))[0], name, query);
+    }
+    // Asked for alone, the word finds those that say it.
+    assert.ok((await found("made")).includes("ventricles_front"));
+  });
+
   void test("a vaccine is what prevents an illness, and a worm's prevention is still the worm's", async () => {
     const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
     const first = async (query: string) =>

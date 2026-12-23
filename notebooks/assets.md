@@ -8163,3 +8163,34 @@ So the 100 isn't invented: it is about what Jennison's droplets come to. But it 
 **Its title said too much.** It first told the steps, "a nerve's signal to the brainstem, a deep breath", and so "what is a nerve signal" found the sneeze (31.5) before the neuron, and "deep breath" found it before the muscles that draw one. One held-out anatomy question was lost to it, by the count; the question wasn't read. The title now says what the drawing is of, from dust in the nose to a burst of air, and the part is "the air drawn in". Those questions find what they did, and the count is back.
 
 **What it leaves.** "Dust" and "burst" alone find the sneeze, which draws both. "Why do dogs sneeze" still finds the dog, which draws no sneeze.
+
+## 2026-12-23: That a thing is made says nothing of which (#240)
+
+**The fault.** "How is honey made" found the brain's ventricles first (13.25), whose title says "where cerebrospinal fluid is made", and the honey bee second (13). Pearls and bread went the same way, and urine found the kidney level with the ventricles. "How is silk made" found the ventricles and others that say only "made".
+
+**The rule** (`Query.vague` and `MADE`, in `core/src/catalog.ts`). It is the rule for "disease" (above), for a second kind of word. Where more was asked, an entry that meets nothing of it but "made" or "making" is no answer. Asked for alone, the word finds what it did.
+
+**Why these words.** A query already leaves out "make" and "makes", which say nothing of which thing is meant: "how do bees make honey" asks for the honey. The verb says no more in its other forms, so "made" and "making" are held to the same. They can't be left out as "make" is. In "how is ATP made" the word tells the respiration that makes ATP from ATP itself, and both have "ATP". So the word still counts beside another, and only alone is it nothing.
+
+**"Made of" asks something else** (`Query.madeOf`): what a thing consists of. An entry says "made" of what is brought about, so no entry's "made" answers it. "What is a cell made of" found respiration (31.5), whose title has "ATP is made and cells get energy", and "what is a cell membrane made of" found it before the membrane, since that title came in this same day; before it, both found another wrong drawing. The word is still asked and nothing meets it. Leaving out the whole phrase put the esophagus, which "carries food down", before the down feather.
+
+| Asked | Before | Now |
+| --- | --- | --- |
+| how is honey made | the ventricles, 13.25 | the honey bee, 13 |
+| how is a pearl made | the ventricles, 13.25 | the pearl oyster, 13 |
+| how is urine made | the kidney and the ventricles, 13.25 | the kidney, 13.25, then the nephron, 11 |
+| how is bread made | the ventricles, 13.25 | the black bread mold, 13, then wheat, 10.5 |
+| how is silk made | the ventricles, 13.25 | maize, 11, for its silks, then the cat flea, 9.5 |
+| how is glass, or cheese, made | the ventricles, 13.25 | nothing |
+| what is a cell made of | respiration, 31.5 | the animal cell, 19.5 |
+| what is a cell membrane made of | respiration, 25 | the cell membrane, 23.33 |
+| what is DNA made of | HIV, 23.5 | DNA, 19 |
+| what is the brain made of | the ventricles, 26 | the brain from below, 18.4 |
+| What is down made of? | the down feather, 15.75 | the same |
+| how is ATP made; how is sugar made | respiration; photosynthesis, 31.5 | the same |
+
+**Measured.** Cold, on all six sets, on the sneeze (79d9c6cd): every count is as it was, held out too, and no open question changes what it finds first. Four change further down, where the ventricles, respiration, ATP or the eye's evolution were found for "made" and are gone: the skin of a cell, a scab, genes and the outermost layer of skin.
+
+**Silk.** "How is silk made" finds maize, which has a part called silks, and the cat flea, whose larva spins a cocoon of silk. Both have the word asked for, so the rule keeps them. No drawing says that a spider makes silk: the spiders' parts say "spinnerets", and "how do spiders make silk" finds them as spiders.
+
+**Other verbs do the same,** and are left as they were. "How do rainbows form" finds how a species forms (12.75), "how does money grow" a sore muscle, "how does a plane turn" the antihistamine, whose title says that it "turns nothing on", and "where is the economy going" the ant trail. "Work" and "happen" don't, since a query leaves "work" and "works" to say that the inside is meant, and no drawing says "happened". Held to the rule, the forms of go, form, grow, turn, start, change, store and build would change no class and no first answer in the open sets, and would take wrong answers from the end of 15 lists. They aren't the same case, though: growing, turning, changing and building are what some drawings do, so an entry that meets only those may have what was asked. "Go" alone is as empty as "make", and a query leaves out "go" and "goes".
