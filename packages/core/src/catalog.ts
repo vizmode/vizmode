@@ -1041,6 +1041,8 @@ export interface Query {
    * "skeleton of a whale". Set by the search, which knows what is drawn.
    */
   readonly organism?: boolean;
+  /** The words asked that name such a living thing: "whale". */
+  readonly organisms?: readonly string[];
   /** Whether it asks to see a thing move: "how the knee moves". */
   readonly moves?: boolean;
   /** Whether it asks for the stages of a life: "life cycle of a moth". */
@@ -2247,6 +2249,8 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
   ) as Record<keyof typeof WEIGHTS, string[]>;
   let matched = 0;
   let found = 0;
+  // Whether it meets a word asked besides the living thing's name.
+  let metOther = false;
   const conditions = conditionsMet(e, q);
   // A proper name is met only by the same name, never by a word spelled
   // as it is: "Down syndrome" is no down. The word after it is of that
@@ -2337,6 +2341,7 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
       ) {
         matched += 1;
         found += WEIGHTS.places;
+        metOther = true;
       } else if (!animal && !CARRIED.has(group[0]!)) {
         missed += 1;
       }
@@ -2399,6 +2404,7 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
     if (best > 0) {
       matched += wholly ? 1 : PREFIX_MATCH;
       found += best;
+      metOther ||= !(q.organisms ?? []).includes(group[0]!);
       germMet ||= group.some((alt) =>
         wordsOf(alt).every((a) => germ.some((w) => whole(w, a))),
       );
@@ -2477,7 +2483,12 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
   ) {
     score += WEIGHTS.places;
   }
-  if (q.ofParts === true) {
+  // A figure about an animal, of something it does, that meets nothing
+  // asked but the animal's name, is no answer to the animal, nor to its
+  // parts, of which it draws none (below).
+  const drawsNoneAsked =
+    q.organism === true && e.kind !== "species" && !metOther;
+  if (q.ofParts === true && !drawsNoneAsked) {
     // The figure that shows the most of them, as a plural's does. A
     // species is always drawn whole, so how many it has says nothing;
     // but of one of its parts asked for, "parts of a flower", the one
@@ -2506,6 +2517,11 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
   // person, is asked of that one, not of a person's body: "skeleton of a
   // whale" is no question of the body's skeleton.
   if (q.organism === true && e.family === "anatomy") {
+    missed += 1;
+  }
+  // So is one about it that meets nothing else asked: "bird" and "parts
+  // of a bird" ask for a bird, and no bird's migration.
+  if (drawsNoneAsked) {
     missed += 1;
   }
   score -= SUBJECT * missed;
@@ -2755,7 +2771,8 @@ export async function searchCatalog(
   );
   const limit = Math.min(options.limit ?? ASSETS_LIMIT, ASSETS_MAX);
   const entries = rows.map((r) => JSON.parse(String(r.entry)) as CatalogEntry);
-  const asked = namesOrganism(q, entries) ? { ...q, organism: true } : q;
+  const organisms = organismsNamed(q, entries);
+  const asked = organisms.length > 0 ? { ...q, organism: true, organisms } : q;
   const sorted = entries
     .map((e) => ({
       e,
@@ -2798,28 +2815,34 @@ const HUMAN: ReadonlySet<string> = new Set([
  * rose's "hip" or a woodpecker's "major", names none here. A group a
  * person is of (OURS) names a person too: "how a mammal's heart pumps".
  */
-function namesOrganism(q: Query, entries: readonly CatalogEntry[]): boolean {
+function organismsNamed(q: Query, entries: readonly CatalogEntry[]): string[] {
   const asked = q.words.map((group) => group[0] ?? "");
   if (
     q.person === true ||
     q.said.some((w) => HUMAN.has(w)) ||
     asked.some((a) => stems(a).some((w) => OURS.has(w)))
   ) {
-    return false;
+    return [];
   }
-  return entries.some((e) => {
+  const named = new Set<string>();
+  for (const e of entries) {
     if (
       e.kind !== "species" ||
       !e.terms.some((t) => t.startsWith("NCBITaxon:"))
     ) {
-      return false;
+      continue;
     }
     const what = wordsOf(e.title.replace(/\(.*?\)/g, "")).slice(-1);
     const kinds = wordsOf(e.kinds ?? "").filter(
       (w) => !WAYS_SAID.has(w) && !onlySaysWhich(q, w),
     );
-    return [...what, ...kinds].some((w) => asked.some((a) => whole(w, a)));
-  });
+    for (const a of asked) {
+      if ([...what, ...kinds].some((w) => whole(w, a))) {
+        named.add(a);
+      }
+    }
+  }
+  return [...named];
 }
 
 /**

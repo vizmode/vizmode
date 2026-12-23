@@ -53,7 +53,8 @@ export const SPECIES_KIND = "species";
  * a cancer grows; what is done against one is medicine, and so is a
  * drug on its receptor. How life came to be as it is, over the ages of
  * the Earth, is history, and how matter goes round between the air, the
- * land, the sea and what lives is a cycle.
+ * land, the sea and what lives is a cycle. What a bird does each year,
+ * flying between where it breeds and where it winters, is a behavior.
  */
 const PLAN_KINDS: Readonly<Record<string, string>> = {
   Cell: "cell",
@@ -113,6 +114,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   CoralReef: "history",
   CarbonCycle: "cycle",
   NitrogenCycle: "cycle",
+  Migration: "behavior",
 };
 
 /** The kind a plan's assets are filed under, which is also its word. */
@@ -156,7 +158,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "CoralReef", "CarbonCycle", "NitrogenCycle" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "CoralReef", "CarbonCycle", "NitrogenCycle", "Migration" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -952,6 +954,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   CoralReef: [],
   CarbonCycle: [],
   NitrogenCycle: [],
+  Migration: [],
   Virus: [
     "form",
     "size",
@@ -4352,6 +4355,37 @@ export const PLAN_PARTS: Readonly<
     ["amounts", "millions of tonnes of nitrogen a year"],
     ["scale", "how to read the arrows"],
   ],
+  Migration: [
+    ["map", "the map"],
+    ["flyway", "the flyway, the route tracked wood thrushes flew"],
+    ["breeding", "where the tracked thrushes bred"],
+    ["wintering", "where the tracked thrushes wintered"],
+    ["migrant", "the bird migrating, where it is on its route"],
+    ["when", "when to go"],
+    ["dayLength", "the day's length, on a 24-hour dial"],
+    ["hours", "the hours of light that day"],
+    ["daylight", "the hours of daylight"],
+    ["night", "the hours of night"],
+    ["year", "the day's length through the year"],
+    ["today", "the day, its days shortening or lengthening"],
+    ["sunCompass", "the sun as a compass, seen from above"],
+    ["sun", "the sun"],
+    ["sunPath", "the sun's way across the sky through the day"],
+    ["sunAngle", "the angle the bird keeps to the sun"],
+    ["heading", "the bird's heading"],
+    ["clock", "the bird's inner clock"],
+    ["starCompass", "the stars as a compass, facing north"],
+    ["stars", "the stars"],
+    ["trails", "the stars turning about the pole"],
+    ["pole", "the pole star, at the still point"],
+    ["northPoint", "north on the horizon"],
+    ["magneticCompass", "the magnetic field as a compass"],
+    ["fieldLines", "the Earth's magnetic field lines"],
+    ["earth", "the Earth, cut through"],
+    ["here", "where the bird is"],
+    ["field", "the field where the bird is"],
+    ["dip", "the field's dip into the ground"],
+  ],
   Airway: [
     ["bronchus", "the bronchus, a branch of the windpipe, cut across"],
     ["lining", "the airway's lining (epithelium)"],
@@ -5212,6 +5246,10 @@ export const PLAN_SHOWS: Readonly<
   CoralReef: [1, 2, 3, 4, 5].map((course) => ({ course })),
   CarbonCycle: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   NitrogenCycle: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
+  Migration: [
+    ...[1, 2, 3, 4].map((course) => ({ course })),
+    { course: 4, season: "spring" },
+  ],
   Airway: [
     ...[1, 2, 3, 4].map((asthma) => ({ asthma })),
     ...[1, 2, 3].map((copd) => ({ copd })),

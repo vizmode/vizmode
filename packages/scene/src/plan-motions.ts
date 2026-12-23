@@ -1021,6 +1021,13 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     { set: { course: 5 }, words: "denitrify denitrifies denitrification" },
     { set: { course: 6 }, words: "fertilize fertilized Haber Bosch" },
   ],
+  Migration: [
+    { set: { along: 0.5 }, words: "migrate migrates migrating" },
+    {
+      set: { course: 2 },
+      words: "navigate navigates navigating navigation orient orientation",
+    },
+  ],
   Sleep: [
     // The night's last REM, where its waves are picked out.
     { set: { hour: 7.6 }, words: "dream dreams dreaming dreamed" },

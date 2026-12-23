@@ -377,10 +377,10 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "birds",
     formerly: ["birds-and-bats"],
-    when: "birds from their build, perching, flying, wading and swimming, whose bodies show how they feel; a wing feather by feather, over the bones that carry them; a feather, its barbs and their hooks close up, its vane splitting and zipped again",
-    holds: "birds, feathers",
-    sections: ["BIRDS", "FEATHERS"],
-    components: ["Avian", "Feather"],
+    when: "birds from their build, perching, flying, wading and swimming, whose bodies show how they feel; a wing feather by feather, over the bones that carry them; a feather, its barbs and their hooks close up, its vane splitting and zipped again; how a bird knows when to migrate and which way, by the day's length, the sun, the stars and the magnetic field",
+    holds: "birds, feathers, migration",
+    sections: ["BIRDS", "FEATHERS", "MIGRATION"],
+    components: ["Avian", "Feather", "Migration"],
   },
   {
     name: "bats",
@@ -1756,6 +1756,7 @@ PITFALLS
       "EyeEvolution",
       "CarbonCycle",
       "NitrogenCycle",
+      "Migration",
       "Plant",
       "Fungus",
       "Stem",
@@ -1973,6 +1974,14 @@ Feather draws one feather apart from its bird, its quill down. "form" is flight 
   {"animate": "z", "from": 0, "to": 1, "at": "splits", "over": "line"}
   {"animate": "z", "from": 1, "to": 2, "at": "bill", "over": "line"}
 The barbules are 8 to 16 micrometers apart; nothing else in the close-up is to scale. Parts: "feather.quill", "feather.shaft", "feather.vane", "feather.barbs", "feather.downyBarbs"; with "closeup", "feather.barbules", "feather.hookedBarbules", "feather.groovedBarbules", "feather.hooks", "feather.closeBarbs"; near "zip" 2, "feather.beak".
+
+MIGRATION
+Migration draws how a bird knows when to go and which way: the route wood thrushes from Pennsylvania were tracked on to Honduras and Nicaragua (Stutchbury and others, 2009), the bird on it, and a panel a cue, worked out for its place and day. "course" adds one at a time: 0 the route; 1 when: the day's length where and when it leaves, on a 24-hour dial and through the year, which times it; 2 by day the sun at the "hour", and the heading at an angle to it that its inner clock moves; 3 by night the stars, turning about the pole, as high as its latitude; 4 any time the field, its dip steeper north. Each compass shows the heading: away from the pole and the dip in autumn, toward them in spring. "along", 0 to 1, flies the bird; "season" is "autumn" or "spring"; "day" is the day of the year.
+  {"add": {"id": "mig", "use": "Migration", "props": {"asset": "bird_migration", "course": {"$": "c"}, "along": {"$": "a"}}}}
+  {"animate": "c", "from": 0, "to": 1, "at": "days", "over": "line"}
+  {"animate": "a", "from": 0, "to": 1, "at": "flies", "over": "line", "ease": "linear"}
+Say what is settled and what isn't. That birds steer by the sun, the stars and the field each has experiments behind it: shift the sun, the planetarium's sky or the field, and caged birds turn with it. How a bird senses the field is not known, and the drawing says so; a reaction to light in the eye is the leading idea. A young bird's first flight goes by direction alone. The line between the places tracked is judged, and the dial, the sky and the Earth are far from scale.
+Parts: "mig.map", "mig.flyway", "mig.breeding", "mig.wintering", "mig.migrant"; from 1 "mig.when", "mig.dayLength", "mig.year", "mig.today", "mig.hours"; from 2 "mig.sunCompass", "mig.sun", "mig.heading", "mig.clock"; from 3 "mig.starCompass", "mig.pole"; from 4 "mig.magneticCompass", "mig.earth", "mig.field", "mig.dip".
 
 SIX LEGS AND EIGHT
 Insect draws head, thorax and abdomen as rigid plates that turn only at their joints, from either view: its "antennae", "mouth" and "wings" (clear, netted, scaled, or a beetle's elytra); "stride" counts steps of the alternating-tripod walk and "flap" wingbeats, and "fly" from 0 to 1 opens a beetle's elytra and unfolds the hind wings under them. For a species that jumps, "hop" counts jumps: the hind legs fold, are held while a spring is drawn, and let go at 0.5; animate it from 0 to 1 and move the insect forward as it flies. "spring": true shows that spring: parts "bug.jumpMuscle", "bug.spring". For one that sings, "chirp" counts chirps: a grasshopper rubs its legs on its wings (part "bug.pegs"); a cricket, which many think does too, lifts its forewings and rubs one across the other. Its "mood" (calm, alert, flying, defensive, feeding) raises it, spreads its wings, curls its abdomen or puts out its mouthparts. "pile" grows a coat of long soft hair over its thorax or its whole body, and bands run right across it. For a species whose young are drawn, "stage" (egg, larva, pupa, adult, or a number 0 to 3) is its life cycle: set it from one to the next, or animate it. Parts: "bug.egg", "bug.larvaBody", "bug.pupa". An insect that lives in a hive ("hive" in its species' build) has castes and a colony: "caste" draws the queen or a drone, and "colony": true, in place of the insect, a face of its comb, each at its work. A worker's jobs go by her age: she cleans cells and feeds larvae (the nurse), builds comb (the builder), takes nectar from foragers (the receiver), guards the entrance (not drawn), and forages last. "honey" from 0 to 1 makes honey: a forager passes nectar mouth to mouth to the receiver, who puts it in a cell; a worker fans it until it thickens, and the cell is capped with wax. "lay" from 0 to 1 has the queen lay a fertilized egg, a female, in a worker cell, then an unfertilized one, a male, in a larger drone cell. Her mating flight with many drones, before she lays, is not drawn: say it. "close": "honey" or "lay", with "colony", draws a step large. Give the Callouts "open": ["bug.honeycomb"]. Parts: "bug.queen", "bug.forager", "bug.nectarDrop", "bug.fertilizedEgg".

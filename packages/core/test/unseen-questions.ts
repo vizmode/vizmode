@@ -1249,8 +1249,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "How do birds know when and where to migrate?",
     "Birds using the sun, stars and magnetic field along a flyway map.",
     "bird_migration",
-    "",
-    "",
+    "flyway migrant dayLength sun stars fieldLines",
+    "course",
   ),
   q(
     "outdoors",

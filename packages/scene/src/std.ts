@@ -186,6 +186,7 @@ import { MassExtinctions } from "./mass-extinctions.ts";
 import { CarbonCycle } from "./carbon-cycle.ts";
 import { EyeEvolution } from "./eye-evolution.ts";
 import { CoralReef } from "./coral-reef.ts";
+import { Migration } from "./migration.ts";
 import { NitrogenCycle } from "./nitrogen-cycle.ts";
 import { Tooth } from "./tooth.ts";
 import { Gill } from "./gill.ts";
@@ -5155,6 +5156,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["CoralReef", CoralReef],
   ["CarbonCycle", CarbonCycle],
   ["NitrogenCycle", NitrogenCycle],
+  ["Migration", Migration],
   ["Virus", Virus],
   ["Fungus", Fungus],
   ["Bubble", Bubble],

@@ -1,0 +1,108 @@
+{
+  "name": "bird_migration",
+  "title": "How a bird knows when to migrate and which way: day length, and the sun, the stars and the magnetic field as compasses, on a tracked wood thrush's route",
+  "plan": "Migration",
+  "build": {},
+  "notes": [
+    "The route is the one wood thrushes from northern Pennsylvania flew with geolocators (Stutchbury and others, 2009): through the southeastern United States, across the Gulf of Mexico, to eastern Honduras and Nicaragua; the line between the places reported is judged. The wood thrush flies by night, as the other songbirds whose compasses were tested do",
+    "Day length, where the sun stands and how high the pole stands are worked out for the bird's latitude and the day, by the sunrise equation and the sun's declination; local solar time is used, and the equation of time left out",
+    "The stars are the Big Dipper's and Cassiopeia's, placed by their right ascension and declination; the sky's turning is worked out from the day and the hour, judged to within a few minutes",
+    "Each compass shows the bird's heading as the same arrow: from above round the sun's rose; across the ground facing north, away from the pole the sky turns about in autumn and toward it in spring; and along the ground, away from where the field dips down in autumn and toward it in spring. That is what the experiments found the birds read: the still point of the sky's turning (Emlen), and the dip, not the needle's north (Wiltschko and Wiltschko). The day's length is held where and when the bird leaves, since it is the cue to leave",
+    "The magnetic field is drawn as a dipole's, its latitude taken as the geographic one; Earth's field is not a perfect dipole and its poles lie away from the geographic ones, so the dip where a bird is differs by some degrees",
+    "Which cue a bird uses when, and how they are tied together, is still studied: birds calibrate one compass by another, and a young bird's first flight goes by direction alone, without a map. That birds steer by the sun, the stars and the field each has experiments behind it; how a bird senses the field does not, and the drawing says so: a light-dependent reaction in the eye's cryptochrome is the leading account",
+    "The dial, the sky and the Earth are drawn far from scale"
+  ],
+  "terms": {
+    "common": [
+      "bird migration",
+      "migration",
+      "migratory birds",
+      "flyway",
+      "how birds navigate",
+      "how birds know where to fly",
+      "sun compass",
+      "star compass",
+      "magnetic compass",
+      "magnetoreception",
+      "Zugunruhe",
+      "migratory restlessness"
+    ],
+    "mesh": ["MESH:D025041"]
+  },
+  "sources": [
+    "wikipedia",
+    "usfws_flyways",
+    "stanford_birds_navigation",
+    "york_thrush_geolocators",
+    "jeb_wiltschko_magnetic"
+  ],
+  "cites": [
+    {
+      "source": "york_thrush_geolocators",
+      "url": "https://www.yorku.ca/yfile/?p=12017",
+      "facts": "geolocators were put on 14 wood thrushes breeding in Pennsylvania in 2007 and taken back from five in 2008; four spent one to two weeks in the southeastern United States in late October before crossing the Gulf of Mexico, and two stopped on the Yucatan Peninsula for two to four weeks; all five wintered in a narrow band in eastern Honduras or Nicaragua; migration was two to six times faster in spring than in fall (Stutchbury and others, Science, 2009)"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Wood_thrush",
+      "facts": "it winters from southern Mexico to Panama; it generally arrives on the U.S. Gulf Coast in the first week of April, and its fall migration begins in mid-August; it migrates at night"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Bird_migration",
+      "facts": "the timing of migration seems to be controlled primarily by changes in day length, tied to hormonal changes; caged birds show migratory restlessness (Zugunruhe) at the season; many birds use a sun compass, which needs compensation for the time of day; a young bird on its first migration flies in the right direction by the Earth's magnetic field, by a radical-pair reaction in photopigments; routes narrow into flyways that follow mountain ranges, coastlines and rivers"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Gustav_Kramer",
+      "facts": "birds can use the sun as a compass, shown by shifting where the sun appeared to them; it needs an inner clock to tell the time of day"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Indigo_bunting",
+      "facts": "it migrates by night, using the stars to navigate, and uses the northern sky in autumn and spring; most cross the Gulf of Mexico, about 966 km from Florida"
+    },
+    {
+      "source": "stanford_birds_navigation",
+      "url": "https://web.stanford.edu/group/stanfordbirds/text/uessays/uNavigation.html",
+      "facts": "when the planetarium's stars were shifted, indigo buntings shifted their orientation; young buntings learn the sky by watching it turn, and raised under a false sky turning about Betelgeuse, took Betelgeuse for the pole star"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Magnetoreception",
+      "facts": "migratory birds respond to the direction and the dip of the magnetic field, and cannot tell a 180-degree reversal of it; the sense is thought to lie in cryptochrome in the retina, set off by blue light; the field is about 0.5 gauss"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Magnetic_dip",
+      "facts": "the dip is the angle of the field's lines to the horizontal, positive pointing into the Earth in the northern hemisphere, 90 degrees at the magnetic pole and 0 at the magnetic equator; for a dipole, tan I = 2 tan(latitude)"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Sunrise_equation",
+      "facts": "cos H0 = -tan(latitude) tan(declination), H0 the hour angle at sunset; the Earth turns 15 degrees an hour"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Position_of_the_Sun",
+      "facts": "the declination is about -23.44 cos(360/365 (N + 10)) degrees on day N, from January 1"
+    },
+    {
+      "source": "usfws_flyways",
+      "url": "https://www.fws.gov/partner/migratory-bird-program-administrative-flyways",
+      "facts": "four flyways, the Atlantic, Mississippi, Central and Pacific, are drawn in North America about the routes birds follow between nesting and wintering areas"
+    },
+    {
+      "source": "jeb_wiltschko_magnetic",
+      "url": "https://journals.biologists.com/jeb/article/199/1/29/7370/Magnetic-orientation-in-birds",
+      "facts": "the magnetic compass of birds is an inclination compass: it distinguishes between poleward, where the field lines point to the ground, and equatorward, where they point upwards, ignoring polarity; reversing both components, which inverts polarity, did not alter the birds' behavior (Wiltschko and Wiltschko, 1972)"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-22",
+      "how": "drawn at every count, in both seasons, along the route and through the day, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

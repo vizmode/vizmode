@@ -674,6 +674,10 @@ export const MOTION_WORDS: Readonly<
     ["course", "denitrify denitrifies denitrification"],
     ["course", "fertilize fertilized Haber Bosch"],
   ],
+  Migration: [
+    ["along", "migrate migrates migrating"],
+    ["course", "navigate navigates navigating navigation orient orientation"],
+  ],
   Sleep: [["hour", "dream dreams dreaming dreamed"]],
   Airway: [
     [
@@ -783,6 +787,7 @@ export const SPECIES_MOTIONS: Readonly<
   bay_scallop: ["Bivalve", 0, 2],
   beadlet_anemone: ["Cnidarian", 1, 2, 3],
   beta_blocker: ["DrugReceptor", 0, 1, 2],
+  bird_migration: ["Migration", 0, 1],
   black_bread_mold: ["Fungus", 0, 1, 2],
   black_handed_spider_monkey: ["Primate", 0, 1, 2, 3],
   blood_clot: ["Clot", 0, 1, 2],

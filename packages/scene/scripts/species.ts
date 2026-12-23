@@ -878,6 +878,7 @@ const VIEWS: Readonly<
   CoralReef: ["section"],
   CarbonCycle: ["section"],
   NitrogenCycle: ["section"],
+  Migration: ["top"],
   Sleep: ["section"],
   Airway: ["section"],
   Virus: ["section"],

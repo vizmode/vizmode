@@ -156,6 +156,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "CoralReef",
   "CarbonCycle",
   "NitrogenCycle",
+  "Migration",
   "Virus",
   "Fungus",
   "Bubble",
