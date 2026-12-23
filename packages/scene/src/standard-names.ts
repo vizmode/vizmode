@@ -158,6 +158,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "Compost",
   "Succession",
   "Speciation",
+  "Homology",
   "CarbonCycle",
   "NitrogenCycle",
   "Migration",

@@ -361,30 +361,33 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Dinosaur"],
   },
   {
-    name: "earth",
+    name: "evolution",
     formerly: ["history"],
-    when: "Earth and its life as one: the Cambrian explosion, the animal phyla appearing in the sea; how photosynthesis evolved and gave the air its oxygen; the five mass extinctions, what caused each, what it took, and the recovery; how an eye could evolve by small steps, and what each step lets its owner see; the carbon cycle, between the air, plants, soil, the ocean and fossil fuels; the nitrogen cycle, bacteria fixing nitrogen in root nodules, nitrification, denitrification, and fertilizer; how composting works, a heap of scraps heating up, who rots it at each stage, and where its weight goes; ecological succession, bare ground becoming a forest by stages, each changing the soil and shade for the next; how natural selection changed Darwin's finches' beaks in a drought, within one species; how a new species forms, one population split by a barrier, its genes drifting apart, and the test of whether the two still interbreed",
+    when: "how life evolved: the Cambrian explosion, the animal phyla appearing in the sea; how photosynthesis evolved and gave the air its oxygen; the five mass extinctions, what caused each, what it took, and the recovery; how an eye could evolve by small steps, and what each step lets its owner see; how natural selection changed Darwin's finches' beaks in a drought, within one species; how a new species forms, one population split by a barrier, its genes drifting apart, and the test of whether the two still interbreed; homologous structures, the same bones in a person's arm, a cat's leg, a whale's flipper and a bat's wing, from one ancestor, and analogous ones, alike only in their work, as a bat's wing and a fly's",
     holds:
-      "life's history, extinctions, how an eye evolved, the carbon and nitrogen cycles, compost, succession, natural selection, speciation",
+      "life's history, extinctions, how an eye evolved, natural selection, speciation, homologous structures",
     sections: [
       "THE HISTORY OF LIFE",
-      "THE CYCLES OF MATTER",
-      "ECOLOGICAL SUCCESSION",
       "NATURAL SELECTION",
       "HOW A NEW SPECIES FORMS",
+      "HOMOLOGOUS STRUCTURES",
     ],
     components: [
       "CambrianExplosion",
       "Oxygenation",
       "MassExtinctions",
       "EyeEvolution",
-      "CarbonCycle",
-      "NitrogenCycle",
-      "Compost",
-      "Succession",
       "NaturalSelection",
       "Speciation",
+      "Homology",
     ],
+  },
+  {
+    name: "earth",
+    when: "Earth and its life as one: the carbon cycle, between the air, plants, soil, the ocean and fossil fuels; the nitrogen cycle, bacteria fixing nitrogen in root nodules, nitrification, denitrification, and fertilizer; how composting works, a heap of scraps heating up, who rots it at each stage, and where its weight goes; ecological succession, bare ground becoming a forest by stages, each changing the soil and shade for the next",
+    holds: "the carbon and nitrogen cycles, compost, succession",
+    sections: ["THE CYCLES OF MATTER", "ECOLOGICAL SUCCESSION"],
+    components: ["CarbonCycle", "NitrogenCycle", "Compost", "Succession"],
   },
   {
     name: "birds",
@@ -1772,6 +1775,7 @@ PITFALLS
       "Compost",
       "Succession",
       "Speciation",
+      "Homology",
       "Migration",
       "Plant",
       "Fungus",
@@ -1964,6 +1968,16 @@ Speciation draws a real case: snapping shrimp of one population, cut in two when
   {"animate": "c", "from": 0, "to": 5, "at": "land", "over": "line"}
 Three things make it: a barrier, time apart, and the test. Selection within one population, as NaturalSelection draws in Darwin's finches, changes it without splitting it; here one becomes two. Under the picture is the same gene on each side, 1,000 letters. While young cross, a change on either side spreads to both; once they can't, blue changes stay on the Pacific side and orange on the Caribbean, about 7 a side in a million years, and about 42 letters differ today. That is the pace measured across such pairs, 1.4% in a million years, times 3 million years, and not a count of this pair, so say "about". The shrimp still look alike: what splits is inside. The tank stands for what was found in the seven pairs of sister species that were tried, and these two may not have been among them: males and females from opposite sides snapped at each other instead of courting, and seldom had fertile eggs, where each side's own pairs breed. Seldom isn't never, so don't name a moment when one species became two. This is one pair of several: Panama parted fifteen pairs of snapping shrimp at different times, 3 to 18 million years ago, so don't say that all of them split when the land closed. A barrier isn't the only way: some plants become a new species in one step, by doubling their chromosomes, and some populations part while they live side by side.
 Parts: "split.land", "split.larvae", "split.mangroves", "split.pacificShrimp", "split.caribbeanShrimp", "split.eggs", "split.pacificBurrow", "split.caribbeanBurrow", "split.pacificGene", "split.caribbeanGene", "split.tank", "split.fromPacific", "split.fromCaribbean", "split.snap".
+
+HOMOLOGOUS STRUCTURES
+
+Homology hangs four forelimbs side by side: a person's arm, a small hunter's foreleg, a humpback whale's flipper and a bat's wing. "course" looks inside: 0 is the limbs in their skin, each doing its own work; 1, their bones; then one bone at a time in one color across all four, named in the key: the upper arm at 2, the forearm's two at 3, the wrist at 4, the palm at 5, and the fingers at 6, numbered from the thumb; 7 joins them to the ancestor they share.
+  {"add": {"id": "limbs", "use": "Homology", "props": {"asset": "homologous_limbs", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 1, "to": 2, "at": "upper", "over": "word"}
+Ask what each limb is for before you show the bones, since the surprise is the point: holding, walking, steering and flying are done with the same bones in the same order. They aren't alike because they work alike. They are alike because all four animals had them from one ancestor, and in each line their lengths changed with the work. A bat's wing is a hand: its fingers start out like a walking animal's and then grow faster and longer. The limbs are drawn to one length, so what shows is each bone's share of its limb; their true lengths are written, from about 12 cm to about 3.7 m.
+What is missing is part of the lesson. The whale has no thumb: most baleen whales have lost every bone of it, perhaps 14 million years ago by fossils, so its fingers are numbered 2 to 5, and the third has eight bones, counting the palm's, where a person's has four. The bat's ulna is a sliver. A limb handed down is changed from what it was, by losing a bone, adding to a row or stretching one, and not made afresh for its work.
+"compare": "wings" is the other half: a bat's wing beside a fruit fly's. They do the same work, and one has bones and the other has none, so they are alike in work only: analogous, not homologous. What makes two parts homologous is where they came from, not how much they look alike. The line at 7 says that the four share an ancestor, and not which of them are nearer kin; no fossil is named as that ancestor, whose limb is worked out from those of its descendants.
+Parts, each bone in all four limbs at once: "limbs.humerus", "limbs.radius", "limbs.ulna", "limbs.wrist", "limbs.palm", "limbs.fingers", "limbs.thumb"; the limbs, "limbs.arm", "limbs.foreleg", "limbs.flipper", "limbs.wing"; one bone of one limb, "limbs.flipper.fingers"; and "limbs.gristle", "limbs.ancestor", and with "wings", "limbs.otherWing", the insect's, and "limbs.veins".
 
 BIRDS
 Avian draws a bird from its build, in profile, as Quadruped draws a four-legged animal (figures/animals): "asset" names a species, and props given beside it change only what they name. Some builds: dark all over ("color" and every "plumage" color near black) with a square tail and a longer beak; a hooked beak, a brow, talons and "posture": 58; "beak": "flat"; or "beak": "long" with a tall "height". "face": "front" turns a disc of a face to you. "comb" (a color) gives a comb and wattles, "tailUp" carries the tail up by degrees, and "plumage": {"tail"} colors it. "flap" counts wingbeats, and "span", wingspan over length as references give both, sets how far open wings reach; mouth, eyes and neck open the beak, shut the eyes and stretch the neck; "pose" (perch, peck, fly, and the three below) takes "amount". Every bird has a "gullet", a path from prey held before its beak down to its belly, so prey placed along it is swallowed head first:

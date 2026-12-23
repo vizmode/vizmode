@@ -116,6 +116,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Compost: "cycle",
   Succession: "history",
   Speciation: "history",
+  Homology: "history",
   CarbonCycle: "cycle",
   NitrogenCycle: "cycle",
   Migration: "behavior",
@@ -162,7 +163,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "CarbonCycle", "NitrogenCycle", "Migration" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "CarbonCycle", "NitrogenCycle", "Migration" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -960,6 +961,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Compost: [],
   Succession: [],
   Speciation: [],
+  Homology: [],
   CarbonCycle: [],
   NitrogenCycle: [],
   Migration: [],
@@ -4326,6 +4328,23 @@ export const PLAN_PARTS: Readonly<
     ["fromCaribbean", "the one from the Caribbean, claws raised"],
     ["snap", "the snap of a claw, where mates would have courted"],
   ],
+  Homology: [
+    ["arm", "the arm, a hand that holds"],
+    ["foreleg", "the foreleg, a paw that walks"],
+    ["flipper", "the flipper, four fingers in one paddle"],
+    ["wing", "the wing, skin stretched on long fingers"],
+    ["humerus", "the humerus, in every limb"],
+    ["radius", "the radius, on the thumb's side, in every limb"],
+    ["ulna", "the ulna, on the little finger's side, in every limb"],
+    ["wrist", "the wrist, in every limb"],
+    ["palm", "the palm, in every limb"],
+    ["fingers", "the fingers, in every limb"],
+    ["thumb", "the thumb, which the flipper has lost"],
+    ["gristle", "the gristle between the flipper's finger bones"],
+    ["ancestor", "the line down to the ancestor they share"],
+    ["otherWing", "the other wing, with no bones"],
+    ["veins", "the veins that stiffen it"],
+  ],
   Succession: [
     ["glacier", "the ice, melting back"],
     ["till", "the ground up rock it leaves, with no nitrogen"],
@@ -5333,6 +5352,10 @@ export const PLAN_SHOWS: Readonly<
   Compost: [1, 2, 3, 4, 5].map((course) => ({ course })),
   Succession: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   Speciation: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
+  Homology: [
+    ...[1, 2, 3, 4, 5, 6, 7].map((course) => ({ course })),
+    { compare: "wings", course: 7 },
+  ],
   CarbonCycle: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   NitrogenCycle: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   Migration: [

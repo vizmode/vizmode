@@ -6653,15 +6653,15 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | | found first | found, not first | drawn, not found | drawn without what is asked | not drawn |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | child (30) | 18 / 43 | 2 / 5 | 2 / 5 | 5 / 10 | 3 / 7 |
-| school (30) | 22 / 61 | 2 / 4 | 1 / 3 | 0 / 0 | 5 / 11 |
+| school (30) | 23 / 63 | 2 / 4 | 1 / 3 | 0 / 0 | 4 / 9 |
 | student (30) | 8 / 19 | 0 / 0 | 0 / 0 | 3 / 8 | 19 / 40 |
 | patient (30) | 12 / 34 | 0 / 0 | 0 / 0 | 1 / 3 | 17 / 47 |
 | outdoors (30) | 18 / 45 | 0 / 0 | 2 / 5 | 8 / 16 | 2 / 6 |
 | curious (30) | 15 / 41 | 0 / 0 | 1 / 2 | 2 / 5 | 12 / 26 |
-| all 180 | 93 / 243 | 4 / 9 | 6 / 15 | 19 / 42 | 58 / 137 |
+| all 180 | 94 / 245 | 4 / 9 | 6 / 15 | 19 / 42 | 57 / 135 |
 | held out, 60 | 17 / 41 | 3 / 8 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and about half in the open set (52%, 54%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and about half in the open set (52%, 55%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6690,6 +6690,7 @@ So a question nobody wrote for it is answered first a little over a quarter of t
 - _What ecological succession is._ `ecological_succession` answers it, found first. It was drawn for it, so it flatters the count ("Ecological succession", below).
 - _How a new species forms._ `speciation` answers it, found first. It was drawn for it, so it flatters the count ("How a new species forms", below).
 - _How natural selection changed Darwin's finches._ `natural_selection` answers it, found first. It was drawn for it, so it flatters the count ("How natural selection changed Darwin's finches", below).
+- _What homologous structures are._ `homologous_limbs` answers it, found first. It was drawn for it, so it flatters the count ("Homologous structures", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6732,7 +6733,7 @@ How often, 3, one question each:
 How often, 2, one question each:
 
 - _A drawing there is, lacking something:_ barn_owl + its fringed feathers; brown_bear + hibernation; cat + `purr`; chest_inside + the vocal folds and a hiccup; emperor_penguin + blubber and a huddle; great_white_shark + its teeth replaced; horse + its gut, the cecum and colon; nephron + the salt gradient in the medulla; pea_aphid + `stage`; penny_bun + a second tree's root, the shared network; placenta_inside + the villi; skin_layers + goosebumps; tomato + minerals taken up.
-- _A drawing of its own:_ an ant trail; apoptosis's two pathways; ATP; a biopsy; the cell cycle and its checkpoints; cloning; complement; digestive enzymes; the Frank-Starling curve; gastrulation; glaucoma; a gram-positive wall beside the gram-negative; homologous limbs; a kidney stone; the lac operon; the neuromuscular junction; a prion; a reflex arc; rheumatoid arthritis; RNA splicing; smell; a sneeze; spirometry; the stomach's acid; the stress hormones (the HPA axis); taste; ventilation and perfusion; a Western blot.
+- _A drawing of its own:_ an ant trail; apoptosis's two pathways; ATP; a biopsy; the cell cycle and its checkpoints; cloning; complement; digestive enzymes; the Frank-Starling curve; gastrulation; glaucoma; a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; the neuromuscular junction; a prion; a reflex arc; rheumatoid arthritis; RNA splicing; smell; a sneeze; spirometry; the stomach's acid; the stress hormones (the HPA axis); taste; ventilation and perfusion; a Western blot.
 
 How often, 1: common_green_darner + `stage`; endocytosis; a gene drive; gluconeogenesis; why the heart is on the left.
 
@@ -7726,3 +7727,36 @@ Each row's dots are a normal spread about its mean, in whole dots by largest rem
 **The guide.** figures/earth takes a section of its own, NATURAL SELECTION, just before HOW A NEW SPECIES FORMS, and each points to the other: the finches changed within one species, and the shrimp became two. The page is 21,565 characters, with composting, ecological succession and the shrimp. In the figures contents the page's line gains "natural selection" before "speciation": 2,832 of 3,000.
 
 **Measured.** "How did natural selection change Darwin's finches?" goes from not drawn to found first. From how a new species forms (1bf542c3), of the 180, found first 92 to 93 (240 to 243 by weight) and not drawn 59 to 58 (140 to 137); school 21/2/1/0/6 to 22/2/1/0/5. The open set's share found first is 52%, 54% by weight. Of the species' open questions, "darwin's finches beaks" then found the drawing first, ahead of the medium ground finch it named: it draws the finches' beaks at two depths and the population's spread of them, so it answers too, and the question now names both, the beak or the deep one; the species' open questions stay at 752 found first, and every held-out count is unchanged.
+
+## 2026-12-22: Homologous structures (#240)
+
+**Why.** "What are homologous structures?" found nothing that answers it. The library has each animal and a person's arm bones, but nothing sets the limbs side by side. The point people miss is that the bones match because the animals share an ancestor, and not because the limbs work alike.
+
+**Skin first, then bones.** `Homology`'s `course`, 0 to 7, hangs four forelimbs from the shoulder, a person's, a cat's, a humpback whale's and a bat's, and looks inside:
+
+| Course | Drawn |
+| --- | --- |
+| 0 | the four in their skin, each with its work and its true length |
+| 1 | the skin gone clear, the bones in tones of bone |
+| 2 to 6 | one bone at a time in one color across all four, named in the key: the upper arm (humerus), the forearm (radius and ulna), the wrist, the palm, the fingers, numbered from the thumb |
+| 7 | one line that joins the four to one ancestor |
+
+**One length, not one size.** The four are drawn as long as each other, so what shows is each bone's share of its limb. The whale's is really about 30 times the bat's. The true lengths are written, all "about": 75 cm for a person (between the means of 4,082 men and 1,986 women of one army; Gordon and others 2014), 27 cm for a cat (ten cats; Jayne 1898), 3.7 m for a humpback 40 feet long (Struthers 1889) and 12 cm for a little brown bat (Belinne 2024).
+
+**What is missing is drawn missing.** The whale has fingers two to five, with 3, 8, 7 and 4 bones counting the palm's, as Struthers counted them, and no thumb: most baleen whales have lost every bone of it (Cooper and others 2007). The bat's ulna is a sliver whose tip joins the radius (Swank and others 2021).
+
+**The work of each** is from a source too: the hand "formed for grasping" and the wing of the bat (Darwin 1859), a humpback's flippers in its turns and other maneuvers (Fish and Battle 1995), a cat's forelegs as it walks (Rahmati and others 2025).
+
+**The other half.** `"compare": "wings"` sets the bat's wing beside a fruit fly's, 2.7 mm long. They do the same work, and the picture says "bones" by one and "no bones" by the other. At 7 each has a line of its own, and nothing joins them. A bird's wing would be the poorer contrast: as a forelimb it is homologous with the bat's.
+
+**One name for four.** `wrist` is the wrist of all four at once, `flipper.wrist` one of them. A label for a bone ends on the person's, or beside a fly on the bat's.
+
+**No line round a bone.** The library draws no outline unless an author asks for one, so bones that meet differ in tone until each has its color, and the small bones of one kind are each drawn 0.005 in all round, or they would run into one another.
+
+_Judged:_ the skins' colors and outlines; the tones of bone; the bat's bones, drawn half again as thick as they are, or they would be hairlines; its humerus, 0.62 of its forearm; the wrists' small bones, which are simplified; the limbs fading out where they join the body; and one line for one ancestor, which doesn't say which of the four are nearer kin. No fossil is named as the ancestor.
+
+**The guide's page is split.** With this section `figures/earth` would have come to about 25,000 characters, the most a page may have. The history of life, natural selection, speciation and homologous structures are now `figures/evolution`, and `figures/earth` keeps the cycles of matter and succession. `figures/history`, the page's first name, answers as evolution.
+
+**Tested** (`scene/test/homology.test.ts`). At every quarter of a count, in both pictures: no issue, all in bounds. At every eighth: each label on its part. Each limb has the bones its source counts, each drawn apart and all within its skin but a cat's claws; the whale has no thumb and its fingers are numbered from 2; the bat's ulna ends on its radius; no two bones of one tone touch; each bone is one color in all four and in the key, and no two bones share one; each is lit at its own count and stays lit; the four are of one length; no number meets a bone, a line or another number, and the names over the limbs don't run together; one line joins the four, and none the two wings; and the fly has veins and no bones.
+
+**Measured.** Cold, on all six sets, against Darwin's finches (4966bc4e), and the open sets question by question. The blind question goes from not drawn to found first, so 94 of 180 are (245 by weight), from 93 (243), and 57 ask for something not drawn (135), from 58 (137). No other open question changes its class, and every held-out count is unchanged (species 35 / 7 / 6 / 6 / 6, blind 17 / 3 / 2 / 9 / 29, anatomy 27 / 16 / 1 / 4). A first title and parts that named the bones came first for "the bones of the arm" and "the eight carpal bones" too, over the anatomy figures that answer them, and parts that named the animals put it among the whales and the flies. So the title says "four forelimbs of one pattern", and the parts are "the wrist", "the flipper".

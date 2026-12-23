@@ -1,0 +1,124 @@
+{
+  "name": "homologous_limbs",
+  "title": "Homologous structures: four forelimbs of one pattern",
+  "plan": "Homology",
+  "build": {},
+  "notes": [
+    "The four are drawn to one length, from the shoulder to the tip of the longest finger, not to one size: the whale's flipper is really about 30 times as long as the bat's wing. So what the picture compares is each bone's share of its limb. The true lengths are written, each the sum of the bones down the longest finger, or for the person of the upper arm, forearm and hand",
+    "Each limb hangs from the shoulder with its thumb's side to the left, whichever side of the body it was measured from. The human arm is the library's own figure of its bones; the cat's is the mean of ten cats and a plate of one paw; the flipper is that of one humpback 40 feet long; the wing is a little brown bat's",
+    "The person's 75 cm is between the means of the men and the women of one army, who don't stand for all people",
+    "The whale has no thumb: most baleen whales have lost every bone of it. Its fingers are the second to the fifth, with 3, 8, 7 and 4 bones, counting the palm's. Most of its wrist is gristle, and so is what lies between its finger bones, drawn gray",
+    "The bat's bones are drawn half again as thick as they are, or they would be hairlines at this size. Its ulna is a sliver whose tip joins the radius, and more than half of each long finger is its palm bone",
+    "The cat's wrist has one bone where a person has two",
+    "The one line under the four says only that they share an ancestor, not which of them are nearer kin. No fossil is named as that ancestor: that it had such a limb is worked out from its descendants",
+    "The fly's wing is a fruit fly's, drawn as long as the bat's. Its veins run in a sheet of two layers of cells, and are not bones"
+  ],
+  "terms": {
+    "common": [
+      "homologous structures",
+      "homologous limbs",
+      "homology",
+      "homologous bones",
+      "analogous structures",
+      "comparative anatomy",
+      "common ancestor",
+      "evidence for evolution"
+    ],
+    "mesh": ["MESH:D005552", "MESH:D005075"]
+  },
+  "sources": [
+    "darwin_1859_origin",
+    "ucmp_homology",
+    "bodyparts3d",
+    "gordon_2014_ansur",
+    "jayne_1898_cat",
+    "struthers_1889_humpback",
+    "cooper_2007_flippers",
+    "belinne_2024",
+    "swank_2021_bat_ulna",
+    "sadier_2020_bat_wing",
+    "fish_1995_flipper",
+    "rahmati_2025_cat_forelimb",
+    "zhang_2015_fly_wing",
+    "antson_2022_fly_wing"
+  ],
+  "cites": [
+    {
+      "source": "darwin_1859_origin",
+      "url": "https://www.gutenberg.org/ebooks/1228",
+      "facts": "the hand of a man, formed for grasping, the leg of the horse, the paddle of the porpoise and the wing of the bat have the same bones in the same relative positions; they may change in form and size but always stay joined in the same order; explained if the ancient progenitor of all mammals had limbs on that pattern"
+    },
+    {
+      "source": "ucmp_homology",
+      "url": "https://evolution.berkeley.edu/evolution-101/the-history-of-life-looking-at-the-patterns/homologies-and-analogies/",
+      "facts": "homologous characters are alike because they were inherited from a common ancestor that had them; analogous ones have separate origins and are alike because selection shaped them for the same work, as the wings of birds and bats, which are homologous as forelimbs but not as wings"
+    },
+    {
+      "source": "bodyparts3d",
+      "url": "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/",
+      "facts": "the bones of a right arm, measured from the library's figure of them"
+    },
+    {
+      "source": "gordon_2014_ansur",
+      "url": "https://www.openlab.psu.edu/ansur2/",
+      "facts": "shoulder to elbow, elbow to wrist and hand added: a mean of 79.6 cm in 4,082 men and 73.4 in 1,986 women"
+    },
+    {
+      "source": "jayne_1898_cat",
+      "url": "https://archive.org/details/mammaliananatomy00jayn",
+      "facts": "ten cats: humerus a mean of 94.8 mm, radius 90.7, ulna 106.4; the bones of the left paw drawn at twice their size (figure 507); five digits, the first with two bones past the palm; two of the wrist's bones, apart in a person, are one"
+    },
+    {
+      "source": "struthers_1889_humpback",
+      "url": "https://archive.org/details/memoironanatomyo00stru",
+      "facts": "a male 40 feet long: humerus 23.75 inches, radius 38, ulna 30; four fingers of 3, 8, 7 and 4 bones, counting the palm's, with gristle between them and most of the wrist gristle (table IV, plate III)"
+    },
+    {
+      "source": "cooper_2007_flippers",
+      "url": "https://doi.org/10.1002/ar.20532",
+      "facts": "most baleen whales have four digits, and in those all of the first, the thumb's, is lost, perhaps about 14 million years ago by fossils; the third and fourth have the most bones beyond the three of their ancestors (its abstract)"
+    },
+    {
+      "source": "belinne_2024",
+      "url": "https://par.nsf.gov/servlets/purl/10555416",
+      "facts": "the little brown bat's forearm 35.91 mm, thumb 5.95, palm bones of fingers two to five 30.76, 32.67, 31.62 and 30.86, and the finger bones past them (table 1)"
+    },
+    {
+      "source": "swank_2021_bat_ulna",
+      "url": "https://doi.org/10.1002/ece3.8226",
+      "facts": "the ulna of bats is shorter and thinner than the radius, its far tip fused to it; in the little brown bat's embryo the two start about as wide as each other"
+    },
+    {
+      "source": "sadier_2020_bat_wing",
+      "url": "https://doi.org/10.1590/1678-4685-gmb-2019-0146",
+      "facts": "as they first form, the bones of a bat's forelimb are about the size of a mouse's; then they grow faster and longer"
+    },
+    {
+      "source": "fish_1995_flipper",
+      "url": "https://doi.org/10.1002/jmor.1052250105",
+      "facts": "humpbacks use their long flippers in swimming maneuvers; a flipper has a wing's section and rounded bumps along its leading edge (its abstract)"
+    },
+    {
+      "source": "rahmati_2025_cat_forelimb",
+      "url": "https://doi.org/10.1113/jp287448",
+      "facts": "forelimb muscles of cats measured as they walked; the forelimbs mainly control balance from side to side and turning, rather than drive the cat forward (its abstract)"
+    },
+    {
+      "source": "zhang_2015_fly_wing",
+      "url": "https://doi.org/10.1371/journal.pone.0132093",
+      "facts": "a fruit fly's wing, Drosophila melanogaster, 2.72 mm long"
+    },
+    {
+      "source": "antson_2022_fly_wing",
+      "url": "https://doi.org/10.1080/19336934.2022.2040316",
+      "facts": "five long veins and two that cross them, in a sheet two cell layers thick"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-22",
+      "how": "drawn at every count, the four limbs and the two wings, whole and close, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

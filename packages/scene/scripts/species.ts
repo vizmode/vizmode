@@ -880,6 +880,7 @@ const VIEWS: Readonly<
   Compost: ["section"],
   Succession: ["section"],
   Speciation: ["section"],
+  Homology: ["section"],
   CarbonCycle: ["section"],
   NitrogenCycle: ["section"],
   Migration: ["top"],

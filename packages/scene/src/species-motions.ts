@@ -671,6 +671,11 @@ export const MOTION_WORDS: Readonly<
     ["course", "diverge diverges diverging"],
     ["course", "interbreed interbreeds interbreeding"],
   ],
+  Homology: [
+    ["course", "match matches matching"],
+    ["course", "inherit inherits inheriting"],
+    ['compare "wings"', "contrast contrasts contrasting"],
+  ],
   Succession: [
     ["course", "retreat retreats retreating"],
     ["course", "colonize colonizes colonizing"],
@@ -941,6 +946,7 @@ export const SPECIES_MOTIONS: Readonly<
   highbush_blueberry: ["Plant", 0, 1, 2, 3, 16, 17],
   hippopotamus: ["Quadruped", 0, 1, 6, 7, 8],
   hiv_1: ["Virus", 0, 2],
+  homologous_limbs: ["Homology", 0, 1, 2],
   horse: ["Quadruped", 0, 1, 2, 6, 7, 8],
   house_cricket: ["Insect", 0, 1, 2, 4, 5],
   house_fly: ["Insect", 0, 1, 2, 3],

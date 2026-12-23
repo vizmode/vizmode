@@ -4096,6 +4096,109 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts cited",
     note: "the light cells in an earthworm's skin",
   },
+  darwin_1859_origin: {
+    id: "darwin_1859_origin",
+    title: "On the Origin of Species, chapter XIII",
+    by: "C. Darwin, John Murray (1859)",
+    url: "https://www.gutenberg.org/ebooks/1228",
+    license: "public domain",
+    note: "why the hand of a person, the leg of a horse, the paddle of a porpoise and the wing of a bat have the same bones in the same order",
+  },
+  ucmp_homology: {
+    id: "ucmp_homology",
+    title: "Understanding Evolution: Homologies and analogies",
+    by: "University of California Museum of Paleontology (read in 2026)",
+    url: "https://evolution.berkeley.edu/evolution-101/the-history-of-life-looking-at-the-patterns/homologies-and-analogies/",
+    license: "facts cited",
+    note: "what makes two structures homologous, and what makes them only alike",
+  },
+  gordon_2014_ansur: {
+    id: "gordon_2014_ansur",
+    title:
+      "2012 Anthropometric Survey of U.S. Army Personnel: Methods and Summary Statistics",
+    by: "C. C. Gordon and others, NATICK/TR-15/007 (2014)",
+    url: "https://www.openlab.psu.edu/ansur2/",
+    license: "public data",
+    note: "how long people's upper arms, forearms and hands are",
+  },
+  jayne_1898_cat: {
+    id: "jayne_1898_cat",
+    title:
+      "Mammalian Anatomy: A Preparation for Human and Comparative Anatomy, Part I, The Skeleton of the Cat",
+    by: "H. Jayne, J. B. Lippincott (1898)",
+    url: "https://archive.org/details/mammaliananatomy00jayn",
+    license: "public domain",
+    note: "how long the bones of a cat's foreleg are, and a plate of its paw",
+  },
+  struthers_1889_humpback: {
+    id: "struthers_1889_humpback",
+    title: "Memoir on the Anatomy of the Humpback Whale, Megaptera longimana",
+    by: "J. Struthers, Maclachlan and Stewart (1889)",
+    url: "https://archive.org/details/memoironanatomyo00stru",
+    license: "public domain",
+    note: "every bone of a humpback's flipper, measured and drawn",
+  },
+  cooper_2007_flippers: {
+    id: "cooper_2007_flippers",
+    title:
+      "Evolution of hyperphalangy and digit reduction in the cetacean manus",
+    by: "L. N. Cooper and others, The Anatomical Record 290 (2007)",
+    url: "https://doi.org/10.1002/ar.20532",
+    license: "facts cited",
+    note: "which finger most baleen whales have lost, and which have more bones",
+  },
+  swank_2021_bat_ulna: {
+    id: "swank_2021_bat_ulna",
+    title:
+      "(Non)Parallel developmental mechanisms in vertebrate appendage reduction and loss",
+    by: "S. Swank and others, Ecology and Evolution 11 (2021)",
+    url: "https://doi.org/10.1002/ece3.8226",
+    license: "CC BY 4.0",
+    note: "how small a bat's ulna is, and where it joins the radius",
+  },
+  sadier_2020_bat_wing: {
+    id: "sadier_2020_bat_wing",
+    title: "Making a bat: The developmental basis of bat evolution",
+    by: "A. Sadier and others, Genetics and Molecular Biology 43 (2020)",
+    url: "https://doi.org/10.1590/1678-4685-gmb-2019-0146",
+    license: "CC BY 4.0",
+    note: "how a bat's fingers come to be so long",
+  },
+  fish_1995_flipper: {
+    id: "fish_1995_flipper",
+    title: "Hydrodynamic design of the humpback whale flipper",
+    by: "F. E. Fish and J. M. Battle, Journal of Morphology 225 (1995)",
+    url: "https://doi.org/10.1002/jmor.1052250105",
+    license: "facts cited",
+    note: "what a humpback does with its flippers",
+  },
+  rahmati_2025_cat_forelimb: {
+    id: "rahmati_2025_cat_forelimb",
+    title:
+      "Role of forelimb morphology in muscle sensorimotor functions during locomotion in the cat",
+    by: "S. M. Rahmati and others, The Journal of Physiology 603 (2025)",
+    url: "https://doi.org/10.1113/jp287448",
+    license: "facts cited",
+    note: "what a cat's forelegs do as it walks",
+  },
+  zhang_2015_fly_wing: {
+    id: "zhang_2015_fly_wing",
+    title:
+      "Centripetal Acceleration Reaction: An Effective and Robust Mechanism for Flapping Flight in Insects",
+    by: "C. Zhang and others, PLOS ONE 10 (2015)",
+    url: "https://doi.org/10.1371/journal.pone.0132093",
+    license: "CC BY 4.0",
+    note: "how long a fruit fly's wing is",
+  },
+  antson_2022_fly_wing: {
+    id: "antson_2022_fly_wing",
+    title:
+      "The developing wing crossvein of Drosophila melanogaster: a fascinating model for signaling and morphogenesis",
+    by: "H. Antson and others, Fly 16 (2022)",
+    url: "https://doi.org/10.1080/19336934.2022.2040316",
+    license: "CC BY 4.0",
+    note: "what a fruit fly's wing is made of",
+  },
   silliman_2021_speciation: {
     id: "silliman_2021_speciation",
     title:

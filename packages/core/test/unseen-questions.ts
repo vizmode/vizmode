@@ -581,8 +581,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "What are homologous structures?",
     "Forelimb bones of a human, bat, whale and cat matched to a common ancestor.",
     "homologous_limbs",
-    "",
-    "",
+    "humerus wrist fingers",
+    "course",
   ),
   q(
     "school",
