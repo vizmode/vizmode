@@ -129,6 +129,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   AntTrail: "behavior",
   Cloning: "experiment",
   ReflexArc: "response",
+  Taste: "sense",
 };
 
 /** The kind a plan's assets are filed under, which is also its word. */
@@ -172,7 +173,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -981,6 +982,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   AntTrail: [],
   Cloning: [],
   ReflexArc: [],
+  Taste: [],
   Virus: [
     "form",
     "size",
@@ -4561,6 +4563,26 @@ export const PLAN_PARTS: Readonly<
     ["letGo", "what is let go behind it, as the hand comes away"],
     ["brain", "the brain, told last by the longer way up the cord"],
   ],
+  Taste: [
+    ["tongue", "the tongue from above, its tip at the bottom"],
+    [
+      "filiform",
+      "the filiform papillae, the most, which feel and hold no taste buds",
+    ],
+    ["fungiform", "the fungiform papillae, a few taste buds on top of each"],
+    ["foliate", "the foliate folds at the back of its sides, with many buds"],
+    ["vallate", "the vallate papillae in a V, with many buds in their sides"],
+    ["papilla", "one vallate papilla, cut open"],
+    ["buds", "the taste buds in its sides"],
+    ["bud", "one taste bud, enlarged"],
+    ["pore", "the taste pore, where dissolved food comes in"],
+    ["cells", "its taste cells, each mostly answering one of the five tastes"],
+    ["fibers", "the nerve fibers at its foot, to the brain"],
+    ["food", "food dissolved in saliva, a molecule of each taste"],
+    ["everywhere", "all five tasted on every part of the tongue with buds"],
+    ["head", "a head, in outline"],
+    ["rising", "food's odor rising behind the palate to the nose"],
+  ],
   Heartworm: [
     ["infectedDog", "a dog with heartworm"],
     ["blood", "a close look at its blood"],
@@ -5497,6 +5519,7 @@ export const PLAN_SHOWS: Readonly<
   ],
   Cloning: [1, 2, 3, 4, 5, 6, 7].map((course) => ({ course })),
   ReflexArc: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
+  Taste: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   Airway: [
     ...[1, 2, 3, 4].map((asthma) => ({ asthma })),
     ...[1, 2, 3].map((copd) => ({ copd })),

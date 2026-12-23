@@ -1,0 +1,133 @@
+{
+  "name": "taste",
+  "title": "How taste works: the tongue's bumps and the taste buds in them, the five tastes tasted on every part with buds, and food's odor joining in flavor",
+  "plan": "Taste",
+  "build": {},
+  "notes": [
+    "The tongue from above, its tip at the bottom, with its four kinds of bump: the filiform, the most numerous, over most of it before the terminal groove, holding no taste buds and giving touch; the fungiform, scattered, mostly at the tip and sides, a few buds on top of each; the foliate folds at the back of each side, with many buds; the vallate, usually 8 to 12, in a V before the groove (Kenhub, Surface of the tongue; Wikipedia, Lingual papillae). Nine vallate are drawn, and fewer fungiform than the 171 to 253 counted in six tongues (Cheng and Robinson, Archives of Oral Biology 36:583, 1991, read as its abstract); the tongue's outline and the papillae's places are judged",
+    "One vallate papilla is cut open, its taste buds along the inner wall that faces its trench (Tizzano and others, Chemical Senses 40:655, 2015, read as its abstract), and one bud enlarged: a cluster of 50 to 100 cells (Witt, Handbook of Clinical Neurology 164:147, 2019, read as its abstract), food dissolved in saliva reaching its cells through the taste pore (Wikipedia, Taste bud), and nerve fibers at its foot. Seven tall cells are drawn: five each tuned to one taste, as distinct cells are (Chandrashekar and others, Nature 444:288, 2006, read as its abstract), and two supporting cells",
+    "Sweet, savory and bitter are sensed by G protein-coupled receptors, salty and sour through ion channels (Wikipedia, Taste receptor): salt by cells with the sodium channel ENaC (Chandrashekar and others, Nature 464:297, 2010), sour by the proton channel Otop1 in type III cells (Teng and others, Current Biology 29:3647, 2019), both in mice and read as their abstracts. The key says which; the receptors and channels themselves are too small to draw",
+    "Every part of the tongue with buds tastes all five, so the five are drawn at its tip, a side, a fold and the V. The tongue map that gave each part one taste came from Hänig's measures in 1901 of small differences in threshold across the tongue, replotted by Boring in 1942 and misread as places with no sensation; Collings found all the tastes on all parts in 1974 (Wikipedia, Tongue map). The map is not drawn",
+    "Food's odor reaches the nose from the back of the mouth as we swallow and breathe out (Spence, The Senses and Society 12:209, 2017, read as its abstract), drawn as a band behind the palate in a head in outline, judged. Smell plays the dominant part in flavor, but the figures of 75 to 95 percent, and the 80 percent often quoted, rest on no evidence (Spence, Flavour 4:30, 2015, read as its abstract), so no share is given",
+    "Not drawn: how many buds an adult has, 2,000 to 8,000 on average (Wikipedia, Taste bud, after the Encyclopaedia Britannica, which was not read; no source read counted a whole tongue), and how widely people differ, from 3.6 to 514 buds per square centimeter on the tongue's tip (Miller, The Anatomical Record 216:474, 1986, read as its abstract). Nor how long a taste cell lives: about 250 hours on average in rats, some far shorter and some far longer, before it is replaced (Beidler and Smallman, Journal of Cell Biology 27:263, 1965), from 2 days to over 3 weeks (Hamamichi and others, Neuroscience 141:2129, 2006), both read as their abstracts. The colors of the five tastes are judged; the tongue takes the library's, and the nerve Cell's neuron's"
+  ],
+  "terms": {
+    "common": [
+      "taste",
+      "sense of taste",
+      "gustation",
+      "taste buds",
+      "taste bud",
+      "five tastes",
+      "basic tastes",
+      "tongue map",
+      "flavor",
+      "umami"
+    ],
+    "go": ["GO:0050909"]
+  },
+  "sources": [
+    "kenhub_tongue_surface",
+    "tizzano_vallate_2015",
+    "cheng_fungiform_1991",
+    "miller_bud_density_1986",
+    "witt_taste_anatomy_2019",
+    "chandrashekar_taste_2006",
+    "chandrashekar_sodium_2010",
+    "teng_otop1_2019",
+    "beidler_renewal_1965",
+    "hamamichi_lifespan_2006",
+    "spence_smell_2015",
+    "spence_olfactory_2017",
+    "wikipedia"
+  ],
+  "cites": [
+    {
+      "source": "kenhub_tongue_surface",
+      "url": "https://www.kenhub.com/en/start/structure-of-tongue/atlas",
+      "facts": "filiform papillae are the most numerous, cover most of the presulcal area and do not possess taste buds; fungiform papillae are scattered across the dorsal surface, mostly at the tip and sides, with few taste buds on their apical aspect; the foliate papillae are paired, on the posterolateral end of the body on each side, with numerous taste buds; the vallate papillae, usually 8 to 12, lie anterior and parallel to the terminal sulcus"
+    },
+    {
+      "source": "tizzano_vallate_2015",
+      "url": "https://doi.org/10.1093/chemse/bjv048",
+      "facts": "taste buds were present along the inner wall of the vallate papilla, and in some cases in the outer wall as well"
+    },
+    {
+      "source": "cheng_fungiform_1991",
+      "url": "https://doi.org/10.1016/0003-9969(91)90108-7",
+      "facts": "for six tongues the number of fungiform papillae ranged from 171 to 253, mean 195; a mean of 193 taste buds are carried on the fungiform papillae of the human tongue"
+    },
+    {
+      "source": "miller_bud_density_1986",
+      "url": "https://doi.org/10.1002/ar.1092160404",
+      "facts": "the average taste bud density on the tongue tip was 116 per square centimeter, ranging from 3.6 to 514 among subjects; in the midregion 25.2, ranging from 0 to 85.9"
+    },
+    {
+      "source": "witt_taste_anatomy_2019",
+      "url": "https://doi.org/10.1016/b978-0-444-63855-7.00010-1",
+      "facts": "taste buds are clusters of 50 to 100 neuroepithelial cells, throughout the oral cavity, including the epiglottis and larynx; the qualities bitter, sour, salty, sweet and umami"
+    },
+    {
+      "source": "chandrashekar_taste_2006",
+      "url": "https://doi.org/10.1038/nature05401",
+      "facts": "distinct cell types expressing unique receptors are tuned to detect each of the five basic tastes; receptor cells for each taste quality function as dedicated sensors"
+    },
+    {
+      "source": "chandrashekar_sodium_2010",
+      "url": "https://doi.org/10.1038/nature08783",
+      "facts": "in mice, sodium sensing is mediated by a dedicated population of taste receptor cells, which express the epithelial sodium channel ENaC"
+    },
+    {
+      "source": "teng_otop1_2019",
+      "url": "https://doi.org/10.1016/j.cub.2019.08.077",
+      "facts": "in mice, the proton-selective ion channel Otop1 is expressed in type III taste receptor cells and plays a critical role in the detection of acids, the sour taste"
+    },
+    {
+      "source": "beidler_renewal_1965",
+      "url": "https://doi.org/10.1083/jcb.27.2.263",
+      "facts": "in the rat tongue, the life span of the average taste bud cell is about 250 ± 50 hours; some cells have a much shorter and others a much longer life span"
+    },
+    {
+      "source": "hamamichi_lifespan_2006",
+      "url": "https://doi.org/10.1016/j.neuroscience.2006.05.061",
+      "facts": "in rat vallate taste buds, the average lifespan had been estimated at about 10 days; it ranges from 2 days to over 3 weeks; about half of the cells were eliminated within 2 or 3 days"
+    },
+    {
+      "source": "spence_smell_2015",
+      "url": "https://doi.org/10.1186/s13411-015-0040-2",
+      "facts": "it is frequently asserted that between 75 and 95 percent of what we think of as taste comes from smell, but evidence for such a precise claim is rarely if ever cited, and the study that seems to have given rise to it does not support it; most researchers agree that olfaction plays a dominant role in the tasting of food"
+    },
+    {
+      "source": "spence_olfactory_2017",
+      "url": "https://doi.org/10.1080/17458927.2017.1270800",
+      "facts": "olfactory cues, orthonasal when we inhale and retronasal when we swallow or breathe out, from the back of the nose, play a crucial role in the experience of food and drink"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Tongue_map",
+      "facts": "Hänig's 1901 paper Zur Psychophysik des Geschmackssinnes showed minute differences in threshold across the tongue; Boring's 1942 book replotted the graphs, which were read as no sensation where the curves dipped, suggesting each part tastes one basic taste; Collings in 1974 confirmed that all the tastes exist on all parts of the tongue"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Taste_receptor",
+      "facts": "sweet, bitter and umami are detected by G protein-coupled taste receptors, sweet by TAS1R2 with TAS1R3, umami by TAS1R1 with TAS1R3, bitter by the TAS2Rs; salty and sour are both detected through ion channels, low salt through ENaC"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Taste_bud",
+      "facts": "on average the human tongue has 2,000 to 8,000 taste buds, after the Encyclopaedia Britannica; food dissolved in saliva reaches the taste receptors through small openings in the epithelium, the taste pores"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Lingual_papillae",
+      "facts": "filiform papillae do not contain taste buds and are responsible for the sensation of touch; fungiform papillae have taste buds on their upper surface; foliate papillae bear many taste buds; the circumvallate papillae vary in number from 8 to 12"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-23",
+      "how": "drawn at every step and between, in both themes, enlarged and at 240 pixels, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

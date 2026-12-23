@@ -192,6 +192,7 @@ import { Heartworm } from "./heartworm.ts";
 import { AntTrail } from "./ant-trail.ts";
 import { Cloning } from "./cloning.ts";
 import { ReflexArc } from "./reflex-arc.ts";
+import { Taste } from "./taste.ts";
 import { Compost } from "./compost.ts";
 import { Succession } from "./succession.ts";
 import { Speciation } from "./speciation.ts";
@@ -5181,6 +5182,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["AntTrail", AntTrail],
   ["Cloning", Cloning],
   ["ReflexArc", ReflexArc],
+  ["Taste", Taste],
   ["Virus", Virus],
   ["Fungus", Fungus],
   ["Bubble", Bubble],

@@ -1629,8 +1629,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "How does taste work?",
     "Taste buds on the tongue detecting five tastes, and smell joining in flavor.",
     "taste",
-    "",
-    "",
+    "bud cells rising",
+    "course",
   ),
   q(
     "curious",

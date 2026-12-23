@@ -517,10 +517,10 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "ear",
-    when: "how we hear: inside an ear, the canal, the eardrum, the three small bones, the semicircular canals and the cochlea; a sound going in, what each part does, and where high and low notes are heard along the cochlea; why ears pop; how we keep our balance: a semicircular canal as the head turns, and why spinning makes you dizzy; loose ear crystals, and why the room spins when you lie down or roll over in bed",
-    holds: "hearing, balance, vertigo",
-    sections: ["EAR", "BALANCE", "CRYSTALS"],
-    components: ["Ear", "Balance", "LooseCrystals"],
+    when: "how we hear: inside an ear, the canal, the eardrum, the three small bones, the semicircular canals and the cochlea; a sound going in, what each part does, and where high and low notes are heard along the cochlea; why ears pop; how we keep our balance: a semicircular canal as the head turns, and why spinning makes you dizzy; loose ear crystals, and why the room spins when you lie down or roll over in bed; how taste works: the tongue's bumps and taste buds, the five tastes, why the tongue map is wrong, and smell in flavor",
+    holds: "hearing, balance, vertigo, taste",
+    sections: ["EAR", "BALANCE", "CRYSTALS", "TASTE"],
+    components: ["Ear", "Balance", "LooseCrystals", "Taste"],
   },
   {
     name: "tooth",
@@ -1716,6 +1716,7 @@ PITFALLS
       "AntTrail",
       "Cloning",
       "ReflexArc",
+      "Taste",
       "Tick",
       "Isopod",
       "HermitCrab",
@@ -2420,6 +2421,15 @@ Say what is missed. The head is still while the room spins: the jelly can't tell
 Say which canal it is. This is the posterior one, where 80 to 95 in 100 cases are; the head is turned halfway toward us, which lays it flat on the page. Rolling over in bed and looking up set it off as lying down does. The same can happen in the level canal, mostly on rolling over. It is treated by turning the head through a few positions, so that the crystals fall back out; a clinician does it or teaches it. A room that spins has other causes too, so don't diagnose.
 In life 0 to 1 takes 4 seconds here, 1 to 2 ten, and the rest most of a minute, as long as most attacks are felt. The crystals are drawn nearly twenty times too large.
 Parts: "c.crystals", "c.canal", "c.fluid", "c.jelly", "c.hairs", "c.hairCells", "c.nerve", "c.signals", "c.bone", "c.head", "c.scaleBar" ("scaleBar": false leaves it out); lying "c.pillow"; as it goes "c.turning". Anchors "bend", "noseTip".
+
+TASTE
+Taste draws how taste works. On the left is the tongue from above, its tip at the bottom, with its four kinds of bump: the filiform, the most, which feel and hold no taste buds; the fungiform, scattered, a few buds on top of each; the foliate folds at the back of its sides; and the vallate, in a V before the groove at the back. "course" goes through it, at rest on whole numbers: 0 the tongue and its bumps; 1 a vallate papilla cut open, its buds in the sides that face its trench; 2 one bud enlarged, its cells, its pore, and the nerve fibers at its foot; 3 a sweet molecule, dissolved in saliva, comes in through the pore to the cell for sweet, which signals; 4 all five reach their own cells, and the key says which come by receptors (sweet, bitter, savory) and which through channels (salty, sour); 5 all five tasted on every part of the tongue with buds; 6 food's odor rises from the mouth behind the palate to the nose, in a head in outline.
+  {"add": {"id": "t", "use": "Taste", "props": {"asset": "taste", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 2, "to": 3, "at": "pore", "over": "line"}
+Say what people get wrong. The tongue map, sweet at the tip and bitter at the back, is wrong: Hänig measured small differences in threshold across the tongue in 1901, and when his curves were replotted in 1942 they were read as parts that taste nothing. Every part with buds tastes all five, so step 5 draws them everywhere; never draw the map. A bud answers to all five, and each of its cells mostly to one.
+Smell plays the leading part in what we call flavor, coming up from the back of the mouth as we swallow and breathe out. Don't give a share: the 80 percent quoted everywhere, and 75 to 95, rest on no study, as a review that looked for one found.
+Numbers, if they're asked for: an adult has some 2,000 to 8,000 buds, a figure no study read here counted whole, and people differ widely, from 3.6 to 514 buds per square centimeter at the tip in one study. A taste cell lives about ten days, measured in rats, from 2 days to over 3 weeks, and is replaced. A bud has 50 to 100 cells, as its label says, and seven are drawn; the other numbers are not drawn. For the real mouth and nose, use Anatomy's "throat_inside" and "nose_inside" (figures/anatomy).
+Parts: "t.tongue", "t.filiform", "t.fungiform", "t.foliate", "t.vallate"; from 1 "t.papilla", "t.buds"; from 2 "t.bud", "t.pore", "t.cells", "t.fibers", "t.food"; from 5 "t.everywhere"; at 6 "t.head", "t.rising".
 
 ENZYMES
 Enzyme draws one enzyme and what it works on: lactase, which cuts lactose, the sugar in milk, into two smaller sugars, using a water. "react" goes through three sugars, three steps to each, at rest on whole numbers: 0 a lactose on its way, 1 in the pocket (the active site), the enzyme closed round it, 2 cut, 3 the two sugars let go and the enzyme as it was, then the next, to 9.

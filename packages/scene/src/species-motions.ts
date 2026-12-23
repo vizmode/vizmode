@@ -729,6 +729,10 @@ export const MOTION_WORDS: Readonly<
     ["course", "withdraw withdraws withdrawn withdrawal"],
     ["course", "flinch flinches flinched recoil recoils"],
   ],
+  Taste: [
+    ["course", "taste tastes tasted tasting"],
+    ["course", "savor savors savored savoring"],
+  ],
   Heartworm: [
     ["course", "bite bites bitten biting"],
     ["course", "mature matures molt molts"],
@@ -1118,6 +1122,7 @@ export const SPECIES_MOTIONS: Readonly<
   sycon_ciliatum: ["Sponge", 0],
   synapse: ["Cell", 9],
   table_coral: ["Coral", 0, 1],
+  taste: ["Taste", 0, 1],
   telomere: ["Telomere", 0, 1, 2],
   tiger: ["Quadruped", 0, 1, 3, 6, 7, 8],
   tobacco_mosaic_virus: ["Virus", 1],

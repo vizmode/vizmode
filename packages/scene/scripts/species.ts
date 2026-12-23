@@ -891,6 +891,7 @@ const VIEWS: Readonly<
   AntTrail: ["top"],
   Cloning: ["section"],
   ReflexArc: ["lateral", "section"],
+  Taste: ["top", "section"],
   Sleep: ["section"],
   Airway: ["section"],
   Virus: ["section"],
