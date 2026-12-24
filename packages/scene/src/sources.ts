@@ -5003,6 +5003,77 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts only, nothing of it is copied",
     note: "how far heavy work moves the curve; its abstract was read",
   },
+  donkor_2023: {
+    id: "donkor_2023",
+    title:
+      "X-ray crystallography and sickle cell disease drug discovery: a tribute to Donald Abraham",
+    by: "Donkor and others (2023), Frontiers in Molecular Biosciences 10:1136970",
+    url: "https://doi.org/10.3389/fmolb.2023.1136970",
+    license: "facts only, nothing of it is copied",
+    note: "where valine fits, and that only hemoglobin without its oxygen lets it",
+  },
+  olubiyi_2019: {
+    id: "olubiyi_2019",
+    title:
+      "Rational Drug Design of Peptide-Based Therapies for Sickle Cell Disease",
+    by: "Olubiyi and others (2019), Molecules 24:4551",
+    url: "https://doi.org/10.3390/molecules24244551",
+    license: "facts only, nothing of it is copied",
+    note: "the fibers' double strands, and how thick a fiber is",
+  },
+  nhlbi_sickle_cell: {
+    id: "nhlbi_sickle_cell",
+    title: "Sickle Cell Disease",
+    by: "National Heart, Lung, and Blood Institute (read 2026)",
+    url: "https://www.nhlbi.nih.gov/health/sickle-cell-disease",
+    license: "facts only, nothing of it is copied",
+    note: "how long the cells last, that they block flow, and carriers",
+  },
+  leonard_2024: {
+    id: "leonard_2024",
+    title:
+      "In vivo measurement of RBC survival in patients with sickle cell disease before or after hematopoietic stem cell transplantation",
+    by: "Leonard and others (2024), Blood Advances 8:1806",
+    url: "https://doi.org/10.1182/bloodadvances.2023011397",
+    license: "facts only, nothing of it is copied",
+    note: "how long the cells last, measured; its abstract was read",
+  },
+  horiuchi_1987: {
+    id: "horiuchi_1987",
+    title:
+      "Formation of light irreversibly sickled cells during deoxygenation-oxygenation cycles",
+    by: "Horiuchi and Asakura (1987), Journal of Laboratory and Clinical Medicine 110:653",
+    url: "https://pubmed.ncbi.nlm.nih.gov/3668362/",
+    license: "facts only, nothing of it is copied",
+    note: "that rounds of oxygen leaving and returning make cells that stay bent; its abstract was read",
+  },
+  lux_1976: {
+    id: "lux_1976",
+    title:
+      "Irreversible deformation of the spectrin-actin lattice in irreversibly sickled cells",
+    by: "Lux and others (1976), Journal of Clinical Investigation 58:955",
+    url: "https://doi.org/10.1172/JCI108549",
+    license: "facts only, nothing of it is copied",
+    note: "that a cell that stays bent has a changed membrane skeleton; its abstract was read",
+  },
+  taylor_2012: {
+    id: "taylor_2012",
+    title:
+      "Haemoglobinopathies and the clinical epidemiology of malaria: a systematic review and meta-analysis",
+    by: "Taylor and others (2012), Lancet Infectious Diseases 12:457",
+    url: "https://doi.org/10.1016/S1473-3099(12)70055-5",
+    license: "facts only, nothing of it is copied",
+    note: "how much less severe malaria carriers have; its abstract was read",
+  },
+  piel_2010: {
+    id: "piel_2010",
+    title:
+      "Global distribution of the sickle cell gene and geographical confirmation of the malaria hypothesis",
+    by: "Piel and others (2010), Nature Communications 1:104",
+    url: "https://doi.org/10.1038/ncomms1104",
+    license: "facts only, nothing of it is copied",
+    note: "that the gene is common where malaria was; its abstract was read",
+  },
   nhlbi_2022_lungs: {
     id: "nhlbi_2022_lungs",
     title: "How the Lungs Work",

@@ -489,9 +489,21 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "membranes",
-    when: "a cell's membrane up close, its two layers of lipids and the proteins in them, and what crosses: oxygen by diffusion, water by osmosis, ions through a channel, glucose on a carrier, and the sodium-potassium pump spending ATP; how oxygen gets from the air into the blood in a lung's alveolus, carbon dioxide out, and why blood turns red; why hemoglobin's oxygen dissociation curve is S-shaped, and what shifts it; an enzyme and its substrate, the fit, the cut, and what heat and an inhibitor do",
-    sections: ["MEMBRANES", "GAS EXCHANGE", "HEMOGLOBIN", "ENZYMES"],
-    components: ["Membrane", "GasExchange", "HemoglobinOxygen", "Enzyme"],
+    when: "a cell's membrane up close, its two layers of lipids and the proteins in them, and what crosses: oxygen by diffusion, water by osmosis, ions through a channel, glucose on a carrier, and the sodium-potassium pump spending ATP; how oxygen gets from the air into the blood in a lung's alveolus, carbon dioxide out, and why blood turns red; why hemoglobin's oxygen dissociation curve is S-shaped, and what shifts it; how the sickle cell mutation changes hemoglobin, and bends the red cell; an enzyme and its substrate, the fit, the cut, and what heat and an inhibitor do",
+    sections: [
+      "MEMBRANES",
+      "GAS EXCHANGE",
+      "HEMOGLOBIN",
+      "SICKLE CELL",
+      "ENZYMES",
+    ],
+    components: [
+      "Membrane",
+      "GasExchange",
+      "HemoglobinOxygen",
+      "SickleCell",
+      "Enzyme",
+    ],
   },
   {
     name: "ear",
@@ -1763,6 +1775,7 @@ PITFALLS
       "Gill",
       "GasExchange",
       "HemoglobinOxygen",
+      "SickleCell",
       "Ear",
       "Balance",
       "LooseCrystals",
@@ -2409,6 +2422,19 @@ Pressures are in mmHg with kPa under them. The curve is worked out from a two-st
 Simplified: the molecule is drawn as switching between two forms, and the real one is subtler, with forms between. It stands for the average of a great many: at half full, few molecules hold exactly two, and most hold none, one or all four. The order the places fill in is made up, and the chains' turn and the links that hold the tense form are shown simply.
 For how oxygen gets into the blood use GasExchange, above.
 Parts: "h.hemoglobin", "h.chains", "h.chart"; from 1 "h.boundOxygen", "h.looseOxygen", "h.curve"; while they are there "h.bridges" (tense), "h.flat" and "h.steep", the stretches compared (5), "h.myoglobin" and "h.myoglobinCurve" (6), "h.atRest" ("shift").
+
+SICKLE CELL
+SickleCell draws how the sickle cell mutation changes hemoglobin: ordinary hemoglobin above and sickle hemoglobin below, always under the same oxygen pressure, so the one letter is the only difference between the rows. "course", at rest on whole numbers: 0 the gene, GAG and GTG; 1 the amino acid, one of 146 in two of the four chains; 2 the lungs, 100 mmHg, both rows alike; 3 at 40 mmHg, where a molecule that has let its oxygen go opens a pocket and a neighbor's valine fits in; 4 at 20 mmHg, long stiff fibers, and the cell bent; 5 at 100 again, the fibers apart and the cell round; 6 after many rounds of that, the cell bent with no fibers in it; 7 a small vessel at 20 mmHg, where ordinary cells fold through and sickled ones, stiff with fibers, stop.
+  {"add": {"id": "s", "use": "SickleCell", "props": {"asset": "sickle_cell", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 0, "to": 1, "at": "first", "over": "line"}
+At 1 only the changed three letters stay, over the bead they stand for. From 2 on, each row has two molecules close up, 66 of them, and a red cell, and the oxygen pressure moves all three. A small molecule's four lobes are its chains, bright with oxygen on and dark without, so the empty ones can be counted. As much oxygen leaves one row as the other: the two hemoglobins let it go alike, and only what the empty molecules do next differs. Fibers form as oxygen leaves and come apart as it returns, so take it both ways, 2 to 5.
+Counting: it is the sixth amino acid because the first, methionine, is cut off as the chain is finished. Sources that count it say the seventh.
+Why oxygen decides it: the pocket is open only in the tense form, the one without oxygen, so HemoglobinOxygen, above, explains this one.
+Carriers have one copy of the gene and usually no illness: about 40% of their hemoglobin is the sickle kind, and fibers start so slowly that few cells sickle. They are also much less likely to have severe malaria, which is why the gene is common where malaria has been. Say who has it that way, by where malaria was, and not by race. This isn't drawn; for how it is inherited use a Punnett square, and for malaria "plasmodium_falciparum".
+People live with this. Speak of sickled cells, never of bad ones. There are treatments, and they aren't drawn.
+How long the cells last: 10 to 20 days is the figure usually given. Measured in six people it was 35 to 91 days, 64 on average, against about 124 for ordinary cells.
+Simplified: real fibers have 14 strands, wound together, and two are drawn. In life fibers take a moment to start, and most cells are back in the lungs before they do; here a molecule joins as soon as it is empty. A few molecules in a real fiber may still hold some oxygen. Two rounds stand for many. Cells that stay bent with no fibers may do little harm, so the ones that stop in the vessel have them.
+Parts: "s.usualHemoglobin", "s.sickleHemoglobin" (the rows), "s.glutamicAcid", "s.valine"; "s.changedLetter" (0, 1), "s.betaChain" (1); from 2 "s.molecule", "s.looseMolecules", "s.cell", "s.pressure"; "s.valinePocket", "s.fiber", "s.cellFibers" while the oxygen is low; "s.vessel" (7).
 
 EAR
 Ear draws the inside of an ear, cut through from the front, and a sound going in. "sound" counts it in half waves, at rest on whole numbers: 0 quiet; 1 it has come down the canal to the eardrum; 2 a push, the eardrum in, the hammer and the anvil rocking as one, the stirrup pressing in the oval window and the round window bulging out; 3 a pull, all of them back; 4 a push, 5 a pull; 6 the wave along the basilar membrane has come to the note's own place. It can run on, to 60.

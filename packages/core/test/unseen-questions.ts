@@ -718,8 +718,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "How does the sickle cell mutation change hemoglobin?",
     "A single base change giving valine, hemoglobin polymerizing and cells deforming in low oxygen.",
     "sickle_cell",
-    "",
-    "",
+    "changedLetter valine fiber cell",
+    "course",
   ),
   q(
     "student",

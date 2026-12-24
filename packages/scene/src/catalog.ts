@@ -384,6 +384,7 @@ export const ASSET_PROPS: Readonly<Record<string, string>> = {
   BloodSugarBalance: "asset",
   GlycatedHemoglobin: "asset",
   HemoglobinOxygen: "asset",
+  SickleCell: "asset",
   CellCycle: "asset",
   Placenta: "asset",
   BeatingHeart: "asset",

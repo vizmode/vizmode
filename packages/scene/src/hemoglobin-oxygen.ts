@@ -120,7 +120,7 @@ export const held = (c: number, shift = 0): number =>
 
 // ----- The molecule --------------------------------------------------------------------------------------------
 
-const HUE = {
+export const HUE = {
   empty: "#7c4058",
   full: "#d63b40",
   pocket: "#3b1626",
@@ -135,21 +135,22 @@ const HUE = {
 } as const;
 
 /** The chains, in the order their places fill: which way each lies from the middle. */
-const CHAINS: readonly Vec[] = [
+export const CHAINS: readonly Vec[] = [
   [-1, 1],
   [1, -1],
   [1, 1],
   [-1, -1],
 ];
-const CHAIN = 0.93;
-interface Pose {
+export const CHAIN = 0.93;
+/** How a molecule is held. */
+export interface Pose {
   readonly at: Vec;
   readonly size: number;
   /** From 0, tense, to 1, relaxed. */
   readonly form: number;
 }
 /** A chain's middle and how far it is turned. */
-const chainAt = (i: number, { at, size, form }: Pose): [Vec, number] => {
+export const chainAt = (i: number, { at, size, form }: Pose): [Vec, number] => {
   const [sx, sy] = CHAINS[i]!;
   // The two pairs, left and right, lean apart in the tense form and turn
   // upright as it lets go, closing the gap between them.
@@ -264,13 +265,13 @@ const poseOf = (c: number, form: number): Pose => {
     form,
   };
 };
-const hemoglobin = (c: number, n: number, form: number): Element => {
-  const pose = poseOf(c, form);
+/** A molecule of hemoglobin with `n` oxygens on, of its four. */
+export const molecule = (key: string, pose: Pose, n: number): Element => {
   const r = CHAIN * pose.size;
   const chains = CHAINS.map((_, i) => chainAt(i, pose));
   // Links between the chains hold the tense form.
-  const link = 1 - ramp(form, 0.1, 0.6);
-  return group({ key: "hemoglobin" }, [
+  const link = 1 - ramp(pose.form, 0.1, 0.6);
+  return group({ key }, [
     ...shown("bridges", link, () => [
       strokes(
         [
@@ -293,7 +294,7 @@ const hemoglobin = (c: number, n: number, form: number): Element => {
     group(
       { key: "chains" },
       chains.map(([at, turn], i) =>
-        chain(`chain${i + 1}`, at, turn, r, onPlace(n, i), form),
+        chain(`chain${i + 1}`, at, turn, r, onPlace(n, i), pose.form),
       ),
     ),
     ...oxygens(
@@ -720,7 +721,7 @@ const drawing = ({ course: c, shift }: HemoglobinBuild): Element[] => {
   const form = formOf(n, tenseAt(halfAt(shift)));
   return [
     ...looseOxygen(pressureAt(c)),
-    hemoglobin(c, n, form),
+    molecule("hemoglobin", poseOf(c, form), n),
     ...myoglobin(c, pressureAt(c)),
     chart(c, shift),
     ...written(c, shift, n, form),

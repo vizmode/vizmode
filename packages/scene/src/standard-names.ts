@@ -178,6 +178,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "BloodSugarBalance",
   "GlycatedHemoglobin",
   "HemoglobinOxygen",
+  "SickleCell",
   "CellCycle",
   "Placenta",
   "BeatingHeart",

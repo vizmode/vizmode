@@ -755,6 +755,15 @@ void suite("the catalog", () => {
       ["what does myoglobin do", "oxygen_dissociation_curve"],
       ["cooperative binding", "oxygen_dissociation_curve"],
       ["oxygen saturation", "oxygen_dissociation_curve"],
+      // Nor is sickle cell disease what hemoglobin, a mutation or malaria is.
+      ["sickle cell disease", "sickle_cell"],
+      ["sickle cell anemia", "sickle_cell"],
+      ["sickle cell trait", "sickle_cell"],
+      ["HbS", "sickle_cell"],
+      ["what is a mutation", "ribosome"],
+      ["how does a mutation change a protein", "ribosome"],
+      ["malaria", "plasmodium_falciparum"],
+      ["how does natural selection work", "natural_selection"],
       ["hemoglobin", "plasmodium_falciparum"],
       ["what does hemoglobin do", "plasmodium_falciparum"],
       ["how does oxygen get into the blood", "pulmonary_alveolus"],
@@ -859,7 +868,13 @@ void suite("the catalog", () => {
     // Asked for alone, the word is what is asked for.
     assert.deepEqual(
       (await find("disease")).map((c) => c.name),
-      ["heartworm", "rh_pregnancy", "inheritance", "decompression_sickness"],
+      [
+        "sickle_cell",
+        "heartworm",
+        "rh_pregnancy",
+        "inheritance",
+        "decompression_sickness",
+      ],
     );
     // Nothing drawn is of a prion or of spirometry, so nothing that is
     // only a disease answers, and the answer says that nothing is drawn.

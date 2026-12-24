@@ -1,0 +1,97 @@
+{
+  "name": "sickle_cell",
+  "title": "Sickle cell disease: how one changed letter bends a red cell",
+  "plan": "SickleCell",
+  "build": {},
+  "notes": [
+    "One letter of the gene for hemoglobin's beta chain, GAG to GTG, puts valine where glutamic acid was: the sixth amino acid of 146, counted without the methionine that is cut off, in two of the molecule's four chains",
+    "Valine is greasy, and fits a pocket on a neighboring molecule that is open only in the tense form, without oxygen (Donkor and others 2023; Henry and others 2020). So as oxygen leaves, molecules join into fibers, and as it returns the fibers come apart",
+    "The share of molecules with no oxygen on is worked out from the oxygen pressure by the model of the oxygen dissociation curve, alike in both rows, since the two hemoglobins take up oxygen alike when loose (Henry and others 2020)",
+    "The fibers bend the red cell. It goes round again with oxygen at first, and after many rounds it may stay bent (Horiuchi and Asakura 1987, abstract), the lattice under its membrane set in that shape (Lux and others 1976, abstract)",
+    "Sickled cells last about 10 to 20 days, not 120 (NHLBI). Measured in six people it was 64 days on average (Leonard and others 2024, abstract)",
+    "Carriers, with one copy, usually have no illness and much less severe malaria (Taylor and others 2012, abstract), which is why the gene is common where malaria has been (Piel and others 2010, abstract). It isn't drawn",
+    "Simplified: a molecule joins as soon as it is empty, where in life fibers take a moment to start and most cells are back in the lungs first. Two strands are drawn of a real fiber's 14, and two rounds for many. How far a cell bends for the share of its molecules joined, and the vessel, are judged"
+  ],
+  "terms": {
+    "common": [
+      "sickle cell disease",
+      "sickle cell anemia",
+      "sickled red cells",
+      "HbS",
+      "HbS polymerization",
+      "sickle cell trait"
+    ],
+    "doid": ["DOID:0081445"]
+  },
+  "sources": [
+    "refseq_hbb",
+    "henry_2020",
+    "donkor_2023",
+    "olubiyi_2019",
+    "nhlbi_sickle_cell",
+    "leonard_2024",
+    "horiuchi_1987",
+    "lux_1976",
+    "taylor_2012",
+    "piel_2010"
+  ],
+  "cites": [
+    {
+      "source": "refseq_hbb",
+      "url": "https://www.ncbi.nlm.nih.gov/nuccore/NM_000518.5",
+      "facts": "the gene's start, ATG GTG CAT CTG ACT CCT GAG GAG AAG, and the chain's 147 amino acids counted with the first methionine"
+    },
+    {
+      "source": "henry_2020",
+      "url": "https://doi.org/10.1073/pnas.1922004117",
+      "facts": "only the tense form of hemoglobin S goes into a fiber; molecules of hemoglobin S and of ordinary hemoglobin that are not in fibers take up oxygen alike; fibers are slow to start, so most cells leave the small vessels before any form"
+    },
+    {
+      "source": "donkor_2023",
+      "url": "https://doi.org/10.3389/fmolb.2023.1136970",
+      "facts": "the sixth amino acid's valine on one deoxygenated molecule goes into a greasy pocket of the next, made by alanine 70, phenylalanine 85 and leucine 88 of its beta chain; the fibers have 14 strands; hemoglobin S with its oxygen neither forms fibers nor enters them; the cells become stiff and brittle"
+    },
+    {
+      "source": "olubiyi_2019",
+      "url": "https://doi.org/10.3390/molecules24244551",
+      "facts": "valine takes the place of glutamic acid at the sixth position of the beta chain; molecules join in double strands, and these in fibers about 200 angstroms thick"
+    },
+    {
+      "source": "nhlbi_sickle_cell",
+      "url": "https://www.nhlbi.nih.gov/health/sickle-cell-disease",
+      "facts": "ordinary red cells live 90 to 120 days and sickled ones 10 to 20; sickled cells are not flexible and can block blood flow; in sickle cell trait about 60% of the hemoglobin is ordinary and 40% hemoglobin S"
+    },
+    {
+      "source": "leonard_2024",
+      "url": "https://doi.org/10.1182/bloodadvances.2023011397",
+      "facts": "abstract: the mean life of red cells was 64.1 days (35 to 91) in six people with sickle cell disease, 126 in people with the trait and 123.7 in others"
+    },
+    {
+      "source": "horiuchi_1987",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/3668362/",
+      "facts": "abstract: repeated rounds of taking oxygen away and giving it back turn some cells that had been going round again into ones that stay bent"
+    },
+    {
+      "source": "lux_1976",
+      "url": "https://doi.org/10.1172/JCI108549",
+      "facts": "abstract: irreversibly sickled cells keep their shape when oxygenated, and so does the protein lattice under the membrane once the rest is washed away"
+    },
+    {
+      "source": "taylor_2012",
+      "url": "https://doi.org/10.1016/S1473-3099(12)70055-5",
+      "facts": "abstract: people with one copy of the gene had severe falciparum malaria at odds of 0.09 (0.06 to 0.12) of those with none"
+    },
+    {
+      "source": "piel_2010",
+      "url": "https://doi.org/10.1038/ncomms1104",
+      "facts": "abstract: the gene is found most where malaria was; the match is strong in Africa and was not resolved in the Americas or Asia"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-24",
+      "how": "drawn at every count and between, whole and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

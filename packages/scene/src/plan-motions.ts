@@ -1127,6 +1127,7 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
   // What it counts is a number, asked for by its name.
   GlycatedHemoglobin: [],
   HemoglobinOxygen: [],
+  SickleCell: [],
   BloodSugarBalance: [
     { set: { course: 3 }, words: "insulin meal eat eating" },
     { set: { course: 5 }, words: "glucagon fasting" },

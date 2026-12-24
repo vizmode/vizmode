@@ -904,6 +904,7 @@ const VIEWS: Readonly<
   BloodSugarBalance: ["section"],
   GlycatedHemoglobin: ["section"],
   HemoglobinOxygen: ["section"],
+  SickleCell: ["section"],
   CellCycle: ["section"],
   Placenta: ["section"],
   BeatingHeart: ["section"],

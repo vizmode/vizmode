@@ -1648,6 +1648,11 @@ export const SPECIES_WITHIN: Readonly<
     belly: ["body", "head", "tail"],
     claws: ["legs"],
   },
+  sickle_cell: {
+    changedLetter: ["sickleHemoglobin", "usualHemoglobin"],
+    glutamicAcid: ["usualHemoglobin"],
+    valine: ["sickleHemoglobin"],
+  },
   sleep_stages: {
     alphaWaves: ["brainWaves"],
     awake: ["hypnogram"],

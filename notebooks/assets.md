@@ -6654,14 +6654,14 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | --- | ---: | ---: | ---: | ---: | ---: |
 | child (30) | 23 / 54 | 2 / 5 | 1 / 3 | 4 / 8 | 0 / 0 |
 | school (30) | 27 / 72 | 2 / 4 | 1 / 3 | 0 / 0 | 0 / 0 |
-| student (30) | 9 / 22 | 0 / 0 | 0 / 0 | 3 / 8 | 18 / 37 |
+| student (30) | 10 / 25 | 0 / 0 | 0 / 0 | 3 / 8 | 17 / 34 |
 | patient (30) | 13 / 37 | 0 / 0 | 0 / 0 | 1 / 3 | 16 / 44 |
 | outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
 | curious (30) | 20 / 51 | 0 / 0 | 1 / 2 | 1 / 3 | 8 / 18 |
-| all 180 | 112 / 287 | 4 / 9 | 5 / 13 | 17 / 38 | 42 / 99 |
+| all 180 | 113 / 290 | 4 / 9 | 5 / 13 | 17 / 38 | 41 / 96 |
 | held out, 60 | 17 / 41 | 3 / 8 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and over six times in ten in the open set (62%, 64%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 13 of 30) and on the pathways a student learns (9 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and over six times in ten in the open set (63%, 65%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 13 of 30) and on the pathways a student learns (10 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6709,6 +6709,7 @@ So a question nobody wrote for it is answered first a little over a quarter of t
 - _Enzymes in the gut._ `digestive_enzymes` answers how enzymes in the digestive system break down food, found first, which was not drawn. It was drawn for it, so it flatters the count too ("Enzymes in the gut", below).
 - _What my A1C number means._ `a1c_test` answers it, found first. It was drawn for it, so it flatters the count too ("What an A1C number means", below).
 - _Hemoglobin's oxygen curve._ `oxygen_dissociation_curve` answers why it is sigmoidal, found first. It was drawn for it, so it flatters the count too ("Why hemoglobin's oxygen curve is an S", below).
+- _The sickle cell mutation._ `sickle_cell` answers how it changes hemoglobin, found first. It was drawn for it, so it flatters the count too ("How one letter bends a red cell", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6746,7 +6747,7 @@ Wanted by one, most often first. How often, 5: the gut's microbes and the gut-br
 How often, 3, one question each:
 
 - _A drawing there is, lacking something:_ atherosclerosis + the liver, for how a statin works; bald_eagle + lift, the air over a wing; blood_clot + the clotting factors; cat_flea + `stage`; skin_layers + sunlight, tanning and burning; western_diamondback_rattlesnake + what venom does.
-- _A drawing of its own:_ adenosine's receptors, and the caffeine that blocks them; blood pressure kept by the kidney's hormones (renin to aldosterone); a colonoscopy; dialysis; fatty liver; high blood pressure's harm; IVF; memory; the menstrual cycle; a migraine; osteoporosis; a pacemaker; a baby growing in the womb; a pregnancy ultrasound; a pulmonary embolism; radiation therapy; sepsis; sickle cell disease; sleep apnea; a virus crossing from animals to people; the thyroid's hormones.
+- _A drawing of its own:_ adenosine's receptors, and the caffeine that blocks them; blood pressure kept by the kidney's hormones (renin to aldosterone); a colonoscopy; dialysis; fatty liver; high blood pressure's harm; IVF; memory; the menstrual cycle; a migraine; osteoporosis; a pacemaker; a baby growing in the womb; a pregnancy ultrasound; a pulmonary embolism; radiation therapy; sepsis; sleep apnea; a virus crossing from animals to people; the thyroid's hormones.
 
 How often, 2, one question each:
 
@@ -8856,3 +8857,63 @@ What finds what. This is first for "A1C", "HbA1c", "hemoglobin A1c" and "glycate
 **Measured cold**, on the A1C drawing (above). The blind question was not drawn and is found first. The blind questions go from 111 to 112 found first of 180, by weight from 284 to 287 of 446, 62% and 64% as before, and those not drawn from 43 to 42; a student's go from 8 to 9 of 30. The answer key names the new drawing, so the gain flatters. It is the only question of the open sets whose class or first answer changes. Species 754/19/15/2/8 and anatomy 327/13/7/4/4 are as they were, and so is every held-out count.
 
 What finds what. This is first for "oxygen dissociation curve", "Bohr effect", "cooperative binding", "oxygen saturation", "sigmoid curve" and "how does hemoglobin carry oxygen", which found the oxygen of the early earth, an antihistamine, an antibody, the early earth again, a vein and a cell's membrane, and for "myoglobin" and "P50", which found nothing. "Red blood cell", "how does oxygen get into the blood", "how does blood carry oxygen", "how do red blood cells carry oxygen", "why is blood red" and "oxygen" find what they found. "2,3-BPG" and "carbon monoxide poisoning" still find nothing that answers them.
+
+## 2026-12-24: How one letter bends a red cell (#240)
+
+**Why.** "How does the sickle cell mutation change hemoglobin?", a student's question, wants a single base change giving valine, hemoglobin joining into fibers, and cells bending in low oxygen. `ribosome` can change the letter and shows valine added; nothing drew what follows.
+
+`SickleCell`: ordinary hemoglobin above, sickle hemoglobin below, always under the same oxygen pressure.
+
+| Course | Oxygen pressure | What is drawn | The sickle row |
+| --- | --- | --- | --- |
+| 0 | | the gene's first nine threes, and the amino acids they stand for | GTG where the other has GAG |
+| 1 | | the changed three letters over their bead in the chain of 146, and the whole molecule | valine sixth, in two of the four chains |
+| 2 | 100 mmHg | two molecules close up, 66 of them, and a red cell | as the other: every pocket shut |
+| 3 | 40 | the same | a pocket open with valine in it; 6 of 66 empty, 6 joined |
+| 4 | 20 | the same | 27 empty, 26 joined, and the cell bent |
+| 5 | 100 | the same | all loose, and the cell round |
+| 6 | 100, after two rounds down and up | the same | all loose, and the cell still bent |
+| 7 | 20 | a small vessel | stiff cells stop at the narrow part, where the others fold through |
+
+**Two rows, one pressure.** A row alone would show that fibers form, and not that the letter is why. With both, everything but the letter is the same, and the reader can check it: the captions count as many empty molecules in each row.
+
+**What is worked out.** The course sets a pressure. The share of molecules with no oxygen on, e = (1 + L) / ((1 + 1.04p)⁴ + L(1 + 0.0093p)⁴), is the two-state model's with the numbers of "Why hemoglobin's oxygen curve is an S", above: under 1% at 100 mmHg, 9% at 40, 40% at 20. It is the same for both rows, since the two hemoglobins take up oxygen alike when loose (Henry and others). The same model gives what share holds one oxygen, two, three and four, and the 66 are shared out so, each holding a whole number: at 40 mmHg 6 hold none and at 20, 27. Each lobe of a small molecule is one chain, with its oxygen or without and nothing between, so whoever counts the ones with no bright lobe gets the caption's number. Drawn first in a mixed color, a molecule with one oxygen on looked empty, and three rows did where the caption said 27. A molecule joins only once it is empty, and only in the sickle row, so none in a fiber has oxygen on. The cell bends with the share joined. After 5 the rounds leave a bend of their own. The molecule close up is `HemoglobinOxygen`'s, now exported, and that drawing is unchanged (291 states compared).
+
+**Where valine fits.** Donkor and others: the sixth amino acid's valine goes into a pocket of alanine 70, phenylalanine 85 and leucine 88 on a neighbor's beta chain. The two molecules therefore stand half a step apart, a beta chain against a beta chain, and the fiber is drawn as two strands half a step on from each other. In the ordinary row the pocket opens too, and nothing fits it.
+
+**The sixth, or the seventh.** The gene starts with ATG, methionine, which is cut off as the chain is finished. The older count leaves it out, and is the one people meet, so the drawing numbers from after it, with "cut off" under the first.
+
+**How long the cells last.** The caption has the heart institute's 10 to 20 days. Leonard and others measured 35 to 91, 64 on average, in six people. The guide gives both.
+
+**What was read.**
+
+| Source | What it gives |
+| --- | --- |
+| RefSeq NM_000518.5 | the gene's letters |
+| Henry and others 2020, PNAS 117:15018 | only the tense form goes into a fiber; both hemoglobins take up oxygen alike when loose; fibers are slow to start, so most cells get out of the small vessels first |
+| Donkor and others 2023, Front Mol Biosci 10:1136970, a review | the pocket; 14 strands; none formed with oxygen on; cells stiff and brittle |
+| Olubiyi and others 2019, Molecules 24:4551 | the sixth position; double strands; a fiber about 200 ångströms thick |
+| National Heart, Lung, and Blood Institute, read 2026 | 10 to 20 days against 90 to 120; blocked vessels; carriers' 60% and 40% |
+| Leonard and others 2024, Blood Adv 8:1806, **abstract only** | the cells' life, measured |
+| Horiuchi and Asakura 1987, J Lab Clin Med 110:653, **abstract only** | rounds of oxygen leaving and returning make cells that stay bent |
+| Lux and others 1976, J Clin Invest 58:955, **abstract only** | the lattice under a bent cell's membrane keeps the shape |
+| Taylor and others 2012, Lancet Infect Dis 12:457, **abstract only** | carriers' odds of severe malaria, 0.09 |
+| Piel and others 2010, Nat Commun 1:104, **abstract only** | the gene is common where malaria was: strong in Africa, not resolved in the Americas or Asia |
+
+**Carriers are in the guide.** What a carrier has is a matter of two genes, a child's parents and a parasite, and a ninth count for them would leave the oxygen, which is what this drawing turns on. `inheritance` and `plasmodium_falciparum` draw those, and the guide sends the reader there. It says who has the gene by where malaria was, and not by race.
+
+**Not a person.** `person` is false. It shows a gene, molecules and cells, and no body or part of one, as `blood_types` and `red_blood_cell` do.
+
+**Simplified:** a real fiber has 14 strands, and two are drawn. In life fibers take a moment to start; here a molecule joins as soon as it is empty. A few in a real fiber may still hold some oxygen. Two rounds stand for many. Cells that stay bent with no fibers may do little harm (Reese and others 2024, Biophys J 123:3750, abstract), so the ones that stop in the vessel have fibers in them. _Judged:_ how far a cell bends for the share joined, when each molecule empties, the vessel's shape, and every color. Both rows' cells are one red.
+
+**Told apart without color.** Glutamic acid has a minus sign and valine none; a joined molecule is in line and a loose one isn't; a lobe without oxygen is darker in both themes; the captions count both.
+
+**Tested** (`scene/test/sickle-cell.test.ts`). At every eighth of a count: no issue, all in bounds, each label on its part, and no words on other words or a shape. One letter and one amino acid differ, read by the repo's own table. From 0 to 100 mmHg no molecule with oxygen on has joined, and no ordinary one ever does. As many are empty in each row, and at every whole count from 2 to 6 the drawn molecules with no bright lobe, and those in the fiber, are as many as the caption says. At 1 the framed letter, the line and the sixth bead are one above another. Fibers grow from 2 to 4, come apart by 5, and twice more by 6. Valine is in the pocket at 3 and 4 and out of it at 2, 5 and 6. The cell is round at 5 and bent at 6 with no fibers. In the vessel no cell crosses a wall or another cell. No word calls the cells bad or names a treatment.
+
+**The guide** is a section of `figures/membranes`, after hemoglobin; the page is now about 16,700 characters.
+
+**Filed** as `sickle_cell`, a disease, the Disease Ontology's sickle cell disease (DOID:0081445). It must not take "hemoglobin" or "what is a mutation". With hemoglobin in its title, or "hemoglobin S" among its terms, it came first for "hemoglobin"; with "sickle cell mutation" among them, for "mutation". So its title names the disease and the cell, and its terms say HbS. "Hemoglobin S" therefore still finds the malaria parasite first, tied with this.
+
+**Measured cold**, on hemoglobin's oxygen curve (above). The blind question was not drawn and is found first. The blind questions go from 112 to 113 found first of 180, by weight from 287 to 290 of 446, 63% and 65%, and those not drawn from 42 to 41; a student's go from 9 to 10 of 30. The answer key names the new drawing, so the gain flatters. It is the only question of the open sets whose class or first answer changes. Species 754/19/15/2/8 and anatomy 327/13/7/4/4 are as they were, and so is every held-out count.
+
+What finds what. This is first for "sickle cell", "sickle cell disease", "sickle cell anemia" and "sickle cell trait", which found an animal's cell, a narrowed artery and the blood types, and for "HbS", "anemia" and "polymerization", which found nothing. Anemia has other causes, and none is drawn. "Disease" alone, which finds whatever is called one, now lists it before `heartworm`. "Hemoglobin", "red blood cell", "malaria", "what is a mutation", "how does a mutation change a protein" and "how does natural selection work" find what they found. "Why do sickle cells block blood vessels" finds the skin's layers first and this second, and "why are some red blood cells sickle shaped" the red blood cell first and this second.
