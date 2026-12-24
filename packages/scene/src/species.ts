@@ -143,6 +143,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   CellCycle: "process",
   Placenta: "process",
   BeatingHeart: "process",
+  HighBloodPressure: "disease",
   Digestion: "process",
 };
 
@@ -187,7 +188,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -1010,6 +1011,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   CellCycle: [],
   Placenta: [],
   BeatingHeart: [],
+  HighBloodPressure: [],
   Digestion: ["enzymes"],
   Virus: [
     "form",
@@ -4741,6 +4743,30 @@ export const PLAN_PARTS: Readonly<
     ["secondGate", "the second checkpoint, for the copied DNA"],
     ["thirdGate", "the third checkpoint, for the chromosomes lined up"],
   ],
+  HighBloodPressure: [
+    ["push", "the push of the blood on an artery's wall"],
+    ["trace", "the pressure over three beats, on a chart"],
+    ["topNumber", "the top number, at each beat (systolic)"],
+    ["bottomNumber", "the bottom number, between beats (diastolic)"],
+    ["largeArtery", "a large artery, whose wall moves out at each beat"],
+    ["smallArteries", "small arteries, which narrow"],
+    ["muscle", "the muscle cells of an artery's wall"],
+    ["wayThrough", "the way through an artery"],
+    ["asItWas", "how wide it was at first"],
+    ["cuff", "a cuff that measures it"],
+    ["heart", "the heart, which pushes"],
+    ["brain", "where the brain is"],
+    ["eye", "where the eyes are"],
+    ["kidney", "where the kidneys are"],
+    ["leftSide", "the left side of the heart, whose wall thickens"],
+    ["rightSide", "the right side of the heart"],
+    ["deepArteries", "small arteries deep in the brain"],
+    ["shortOfBlood", "a small part of the brain short of blood"],
+    ["filter", "a filter of a kidney, working"],
+    ["otherFilter", "a filter of a kidney that turns to scar"],
+    ["eyeArteries", "small arteries at the back of an eye"],
+    ["veins", "veins at the back of an eye, pressed on"],
+  ],
   BeatingHeart: [
     ["rightAtrium", "the right atrium, the top room on the person's right"],
     ["rightVentricle", "the right ventricle, the lower room on the right"],
@@ -5896,6 +5922,13 @@ export const PLAN_SHOWS: Readonly<
     { stuck: true },
   ],
   Placenta: [1, 2, 3, 4].map((course) => ({ course })),
+  HighBloodPressure: [
+    { years: 1 },
+    ...["small artery", "larger artery", "heart", "brain", "kidney", "eye"].map(
+      (shows) => ({ shows, years: 1 }),
+    ),
+    { shows: "body" },
+  ],
   BeatingHeart: [
     ...[1, 2, 3, 4, 5].map((course) => ({ course })),
     ...[0, 8].map((course) => ({ course, drop: true })),

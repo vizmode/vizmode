@@ -589,9 +589,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "heart",
-    when: "how a heart beats and how blood flows through it: both sides filling and squeezing together, the four chambers and four valves, oxygen-poor blood to the lungs and oxygen-rich blood to the body, one drop followed all the way, and why it goes lub-dub or thump thump",
-    sections: ["A HEARTBEAT"],
-    components: ["BeatingHeart"],
+    when: "how a heart beats and how blood flows through it: both sides filling and squeezing together, the four chambers and four valves, oxygen-poor blood to the lungs and oxygen-rich blood to the body, one drop followed all the way, and why it goes lub-dub or thump thump; what blood pressure is and what its two numbers mean, what makes it high, and what years of high blood pressure (hypertension) do to the arteries, heart, brain, kidneys and eyes",
+    sections: ["A HEARTBEAT", "BLOOD PRESSURE"],
+    components: ["BeatingHeart", "HighBloodPressure"],
   },
   {
     name: "immunity",
@@ -1723,6 +1723,7 @@ PITFALLS
       "CellCycle",
       "Placenta",
       "BeatingHeart",
+      "HighBloodPressure",
       "OneBreath",
       "Digestion",
       "BloodSugarBalance",
@@ -2344,6 +2345,19 @@ Red is blood with oxygen, and blue is blood that has given much of it up. That i
 Simplified: the heart is flattened so that all four valves show, which no one cut of a real heart does. For its true shape use Anatomy's "heart_chambers" or "heart_left_side", which beat too ("heartbeat"), and "heart_valves" for the four from above. Four veins come from the lungs, and two are drawn. In life the filling takes most of a resting beat, and the counts are equal only to tell it by. The heart's wiring is "heart_conduction", and its own arteries are "coronary_arteries".
 If the person has chest pain, don't explain it with this. Sudden chest pain that doesn't go away, that spreads to an arm, the neck, jaw, stomach or back, or that comes with sweating, feeling sick, light-headedness or shortness of breath can be a heart attack: call the emergency number at once.
 Parts: "h.rightAtrium", "h.rightVentricle", "h.leftAtrium", "h.leftVentricle", "h.muscle", "h.tricuspidValve", "h.mitralValve", "h.pulmonaryValve", "h.aorticValve", "h.cords", "h.pillars", "h.superiorVenaCava", "h.inferiorVenaCava", "h.pulmonaryArtery", "h.pulmonaryVeins", "h.aorta", "h.poorBlood", "h.richBlood"; as the count draws them "h.lubSound" (2), "h.dubSound" (4), "h.push" (2 and 4), "h.squeeze" (3), and with "drop" "h.drop".
+
+BLOOD PRESSURE
+HighBloodPressure draws what blood pressure is and what years of a high one do. "shows" picks the picture, and two counts move it, never both at once.
+"beats", 0 to 3, is heartbeats, about a second each, and only "pressure" has them: the push of the blood on a large artery's wall, on a chart above and as arrows within, the wall giving to it. The top of the line is the first number and the bottom the second. 0.15 is the top of a beat and each whole number is between beats.
+"years", 0 to 1, goes from a usual pressure to years of a high one, and while it moves nothing beats. At 0 or 1 the beats can run.
+  {"add": {"id": "p", "use": "HighBloodPressure", "props": {"asset": "high_blood_pressure", "beats": {"$": "b"}, "years": {"$": "y"}}}}
+  {"animate": "b", "from": 0, "to": 3, "at": "first", "over": "line"}
+"shows": "pressure" (as it comes), then at "years" 1 the small arteries narrower and the whole line higher; "small artery", cut across, 80% as wide inside with the same 24 muscle cells sitting closer; "larger artery", at the wrist, its wall 43% thicker and its way through as wide; "body", a person with a cuff on the arm and the four places it can harm; and "heart", "brain", "kidney" and "eye", each close up beside the person. A good order is pressure, small artery, then the places one at a time. In the close-ups move "years" from 0 to 1 in a line.
+Small and larger arteries change differently, so say which one is on the screen. A small artery gains hardly any tissue: its cells are rearranged. Neither is a clogged artery: that is Atherosclerosis (figures/responses), which high pressure makes likelier.
+What makes it high: for most people there is no one cause. Small arteries that are narrower keep it high, and whether they narrow first or because of the pressure isn't settled. The kidneys' hormones have a part in it, and they aren't drawn.
+Who is asking: often someone who has just been told. Speak of what can happen, not what will: in one clinic's patients nearly half had a heart as usual, and a few filters in 100 are scarred, not the half that is drawn. Give no number to aim for and no advice. If asked where high begins, say whose line it is: 130 over 80 in the U.S. (NHLBI), 140 over 90 measured at a clinic in the U.K. (NHS). Say that changes in habit and medicines help, and can turn some of the change in small arteries back, that they aren't drawn, and that what to do is for them and whoever cares for them.
+Simplified: the measurements compare people with and without high pressure, not one person over years, and what lies between is judged. The large artery gives far more to a beat than it does in life.
+Parts: "p.push", "p.trace", "p.topNumber", "p.bottomNumber", "p.largeArtery", "p.smallArteries"; cut across "p.muscle", "p.wayThrough", "p.asItWas"; "p.heart", "p.brain", "p.eye", "p.kidney", "p.cuff" on the person; close up "p.leftSide", "p.rightSide"; "p.deepArteries", "p.shortOfBlood"; "p.filter", "p.otherFilter"; "p.eyeArteries", "p.veins".
 
 CLOTTING
 Clot draws how a cut in a small blood vessel stops bleeding, the vessel cut along its length. "clot" goes through it, at rest on whole numbers: 0 a whole vessel, its platelets smooth and loose, 1 its wall opened and blood leaking out, 2 platelets stuck in the gap, spiky, as a plug, 3 fibrin threads netting the plug and red cells, the bleeding stopped, 4 the wall healed, 5 the clot dissolved.

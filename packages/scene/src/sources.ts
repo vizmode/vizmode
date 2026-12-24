@@ -5138,6 +5138,118 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts only, nothing of it is copied",
     note: "how a dialyzer's membrane passes small solutes and holds back proteins by size, the fluid running against the blood, and water drawn off by pressure",
   },
+  nhlbi_2024_high_pressure: {
+    id: "nhlbi_2024_high_pressure",
+    title: "What Is High Blood Pressure?",
+    by: "National Heart, Lung, and Blood Institute (2024)",
+    url: "https://www.nhlbi.nih.gov/health/high-blood-pressure",
+    license: "facts only, nothing of it is copied",
+    note: "what the two numbers are, that it is usually not felt, and what it can lead to",
+  },
+  nhs_2024_high_pressure: {
+    id: "nhs_2024_high_pressure",
+    title: "High blood pressure",
+    by: "National Health Service (2024)",
+    url: "https://www.nhs.uk/conditions/high-blood-pressure/",
+    license: "facts only, nothing of it is copied",
+    note: "the organs it strains, that it is usually not felt, and the cuff",
+  },
+  niddk_2020_high_pressure: {
+    id: "niddk_2020_high_pressure",
+    title: "High Blood Pressure & Kidney Disease",
+    by: "National Institute of Diabetes and Digestive and Kidney Diseases (2020)",
+    url: "https://www.niddk.nih.gov/health-information/kidney-disease/high-blood-pressure",
+    license: "facts only, nothing of it is copied",
+    note: "that kidney vessels narrow, and raise the pressure again",
+  },
+  aha_2025_high_pressure: {
+    id: "aha_2025_high_pressure",
+    title: "Health Threats from High Blood Pressure",
+    by: "American Heart Association (2025)",
+    url: "https://www.heart.org/en/health-topics/high-blood-pressure/health-threats-from-high-blood-pressure",
+    license: "facts only, nothing of it is copied",
+    note: "what it can lead to over time, plaque among it",
+  },
+  schiffrin_1999: {
+    id: "schiffrin_1999",
+    title:
+      "Relationship between small-artery structure and systolic, diastolic and pulse pressure in essential hypertension",
+    by: "Schiffrin and Deng (1999), Journal of Hypertension 17:381",
+    url: "https://doi.org/10.1097/00004872-199917030-00011",
+    license: "facts only, nothing of it is copied",
+    note: "how much narrower small arteries are, and how thick their muscle; its abstract was read",
+  },
+  korsgaard_1993: {
+    id: "korsgaard_1993",
+    title:
+      "Histology of subcutaneous small arteries from patients with essential hypertension",
+    by: "Korsgaard and others (1993), Hypertension 22:523",
+    url: "https://doi.org/10.1161/01.hyp.22.4.523",
+    license: "facts only, nothing of it is copied",
+    note: "that a small artery's wall gains no muscle as it narrows; its abstract was read",
+  },
+  heagerty_2010: {
+    id: "heagerty_2010",
+    title: "Small artery structure and function in hypertension",
+    by: "Heagerty, Heerkens and Izzard (2010), Journal of Cellular and Molecular Medicine 14:1037",
+    url: "https://doi.org/10.1111/j.1582-4934.2010.01080.x",
+    license: "facts only, nothing of it is copied",
+    note: "that the same cells are moved closer in small arteries, and larger ones and the heart grow",
+  },
+  laurent_1994: {
+    id: "laurent_1994",
+    title:
+      "Elastic modulus of the radial artery wall material is not increased in patients with essential hypertension",
+    by: "Laurent and others (1994), Arteriosclerosis and Thrombosis 14:1223",
+    url: "https://doi.org/10.1161/01.atv.14.7.1223",
+    license: "facts only, nothing of it is copied",
+    note: "how much thicker the wall of the artery at the wrist is; its abstract was read",
+  },
+  rodrigues_2016: {
+    id: "rodrigues_2016",
+    title:
+      "Comprehensive characterisation of hypertensive heart disease left ventricular phenotypes",
+    by: "Rodrigues and others (2016), Heart 102:1671",
+    url: "https://doi.org/10.1136/heartjnl-2016-309576",
+    license: "facts only, nothing of it is copied",
+    note: "how much muscle the left side has for the blood it holds, in how many people, and their pressures",
+  },
+  osman_2025: {
+    id: "osman_2025",
+    title:
+      "Hypertension and Cerebral Small Vessel Disease: A Review of the Pathophysiology, Progression, and Prevention",
+    by: "Osman and others (2025), Cureus 17:e92760",
+    url: "https://doi.org/10.7759/cureus.92760",
+    license: "facts only, nothing of it is copied",
+    note: "what narrows deep in the brain, and what comes of it",
+  },
+  hughson_2014: {
+    id: "hughson_2014",
+    title:
+      "Hypertension, glomerular hypertrophy and nephrosclerosis: the effect of race",
+    by: "Hughson and others (2014), Nephrology Dialysis Transplantation 29:1399",
+    url: "https://doi.org/10.1093/ndt/gft480",
+    license: "facts only, nothing of it is copied",
+    note: "how many filters a kidney has, and how many are scarred",
+  },
+  zabochnicki_2026: {
+    id: "zabochnicki_2026",
+    title:
+      "Adaptive Optics RTX1 Imaging for Early Detection of Retinal Vascular Remodeling in Hypertensive Retinopathy: A Review",
+    by: "Zabochnicki and others (2026), Journal of Clinical Medicine 15:3376",
+    url: "https://doi.org/10.3390/jcm15093376",
+    license: "facts only, nothing of it is copied",
+    note: "how much narrower the small arteries of the retina are",
+  },
+  buus_2013: {
+    id: "buus_2013",
+    title:
+      "Small artery structure during antihypertensive therapy is an independent predictor of cardiovascular events in essential hypertension",
+    by: "Buus and others (2013), Journal of Hypertension 31:791",
+    url: "https://doi.org/10.1097/hjh.0b013e32835e215e",
+    license: "facts only, nothing of it is copied",
+    note: "that treatment turns some of the change back; its abstract was read",
+  },
   nhlbi_2022_lungs: {
     id: "nhlbi_2022_lungs",
     title: "How the Lungs Work",

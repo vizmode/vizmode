@@ -1,0 +1,132 @@
+{
+  "name": "high_blood_pressure",
+  "title": "High blood pressure",
+  "plan": "HighBloodPressure",
+  "build": {},
+  "person": true,
+  "notes": [
+    "Blood pressure is the push of the blood on the walls of the arteries, most at each beat and least between beats: the two numbers (NHLBI 2024). The chart draws two groups' averages, 128 over 79 mm Hg and 167 over 96 (Rodrigues and others 2016), and the picture names no number, since none of them is one to aim for",
+    "Once it is established, high pressure comes mostly from small arteries being narrower, and for 90 to 95% of people there is no single cause (Wikipedia). Whether they narrow first or because of the pressure isn't settled (Heagerty and others 2010), so the drawing moves the two together",
+    "A small artery cut across is drawn to what was measured: 306 micrometers wide inside and then 244, 80% as wide, its muscle layer 5.33% and then 7.42% of that width (Schiffrin and Deng 1999, abstract). It gains hardly any tissue: the same cells, as large, sit closer together, and the artery is narrower inside and outside (Korsgaard and others 1993, abstract; Heagerty and others 2010). The change is found all over the body, so the small arteries of the brain and the kidney are drawn 80% as wide too, and those of the eye as they were measured, 74 micrometers against 83.5 (Zabochnicki and others 2026)",
+    "A larger artery changes in another way. The one at the wrist is drawn 2.53 and then 2.50 mm wide inside, its wall 0.28 and then 0.40 mm thick (Laurent and others 1994, abstract). The largest arteries, which stiffen, are not cut across here",
+    "The left side of the heart is drawn with 0.80 and then 1.39 g of muscle for each mL of blood it holds, its room no larger. That was so in 24 of 88 patients of one hospital's clinic, and 41 had a left side as usual (Rodrigues and others 2016)",
+    "Two filters stand for about 900,000 in each kidney, and one of the two turns to scar so that it can be seen. In people not known to have kidney disease about 3 in 100 were scarred, against 1 in 100 with a usual pressure (Hughson and others 2014)",
+    "The measurements compare groups of people with a usual and with a high pressure, each once: nobody was followed. What lies between the two ends, the shape of the pressure's line, how far the large artery gives to a beat (drawn much more than it does), how far a vein is pressed in and how much of the brain goes short of blood are judged",
+    "Left out: atherosclerosis, which high pressure makes likelier and is \"atherosclerosis\"; bleeding; the ways high pressure starts, the kidneys' hormones among them; and treatment, which can turn some of the change in small arteries back (Buus and others 2013, abstract)"
+  ],
+  "terms": {
+    "common": [
+      "high blood pressure",
+      "hypertension",
+      "blood pressure",
+      "systolic pressure",
+      "diastolic pressure",
+      "left ventricular hypertrophy",
+      "hypertensive retinopathy",
+      "narrowed small arteries"
+    ],
+    "doid": ["DOID:10763"],
+    "ncit": ["NCIT:C3117"],
+    "mesh": ["MESH:D006973", "MESH:D001794"]
+  },
+  "sources": [
+    "nhlbi_2024_high_pressure",
+    "nhs_2024_high_pressure",
+    "niddk_2020_high_pressure",
+    "aha_2025_high_pressure",
+    "schiffrin_1999",
+    "korsgaard_1993",
+    "heagerty_2010",
+    "laurent_1994",
+    "rodrigues_2016",
+    "osman_2025",
+    "hughson_2014",
+    "zabochnicki_2026",
+    "buus_2013",
+    "wikipedia"
+  ],
+  "cites": [
+    {
+      "source": "nhlbi_2024_high_pressure",
+      "url": "https://www.nhlbi.nih.gov/health/high-blood-pressure",
+      "facts": "blood pressure is the force of blood on the artery walls; the first number is the force as the heart pumps, the second between heartbeats as it fills; no symptoms usually until it causes serious health problems; controlling it can help prevent or delay chronic kidney disease, heart attack, heart failure, stroke and possibly vascular dementia; blood vessels thicken and stiffen with age, and many factors raise the risk"
+    },
+    {
+      "source": "nhs_2024_high_pressure",
+      "url": "https://www.nhs.uk/conditions/high-blood-pressure/",
+      "facts": "it usually causes no symptoms, and the only way to find out is to have it checked, with a cuff round the upper arm; it puts extra strain on the blood vessels, heart, brain, kidneys and eyes; changes in habit and medicines help"
+    },
+    {
+      "source": "niddk_2020_high_pressure",
+      "url": "https://www.niddk.nih.gov/health-information/kidney-disease/high-blood-pressure",
+      "facts": "high blood pressure narrows blood vessels, in the kidneys too, which reduces blood flow; kidneys that can't remove extra fluid raise the pressure even more; it is both a cause and a result of kidney disease"
+    },
+    {
+      "source": "aha_2025_high_pressure",
+      "url": "https://www.heart.org/en/health-topics/high-blood-pressure/health-threats-from-high-blood-pressure",
+      "facts": "in most cases the damage happens over time; it can lead to heart attack, stroke, heart failure, kidney disease and vision loss; it makes the heart work harder; damaged artery walls let plaque build up (atherosclerosis)"
+    },
+    {
+      "source": "schiffrin_1999",
+      "url": "https://doi.org/10.1097/00004872-199917030-00011",
+      "facts": "abstract: small arteries from under the skin of 40 people with a usual pressure and 45 with untreated high pressure: 306 against 244 micrometers wide inside, the muscle layer 5.33% of that width against 7.42%"
+    },
+    {
+      "source": "korsgaard_1993",
+      "url": "https://doi.org/10.1161/01.hyp.22.4.523",
+      "facts": "abstract: in 16 people with untreated high pressure and 16 others, small arteries about 200 micrometers wide were narrower and their walls thicker for that width, with no change in the volume of the muscle layer or, significantly, in the size of its cells"
+    },
+    {
+      "source": "heagerty_2010",
+      "url": "https://doi.org/10.1111/j.1582-4934.2010.01080.x",
+      "facts": "in small arteries the muscle cells are as many and as large, moved so that there are more layers, and the inside and the outside are both narrower; medium-sized arteries and the heart thicken by growth, and those arteries add little to the resistance; whether the small arteries narrow before the pressure rises or because of it is contentious"
+    },
+    {
+      "source": "laurent_1994",
+      "url": "https://doi.org/10.1161/01.atv.14.7.1223",
+      "facts": "abstract: the artery at the wrist in 22 people with a usual pressure and 25 with high pressure never treated, each at their own pressure: 2.53 against 2.50 mm wide inside, its wall 0.28 against 0.40 mm thick"
+    },
+    {
+      "source": "rodrigues_2016",
+      "url": "https://doi.org/10.1136/heartjnl-2016-309576",
+      "facts": "MRI of 88 patients of a hospital's blood pressure clinic, 167 over 96 mm Hg on average, and 29 others, 128 over 79: 0.80 g of left ventricular muscle for each mL it holds in the others and 1.39 in the 24 patients whose walls had grown thicker round a room no larger; 41 patients had a left ventricle as usual"
+    },
+    {
+      "source": "osman_2025",
+      "url": "https://doi.org/10.7759/cureus.92760",
+      "facts": "high pressure over years thickens the walls of the small arteries that run deep into the brain and narrows them, which lays the ground for small areas to die for want of blood (lacunar infarction) and raises the risk of stroke"
+    },
+    {
+      "source": "hughson_2014",
+      "url": "https://doi.org/10.1093/ndt/gft480",
+      "facts": "a kidney had 918,210 filters on average; a filter with too little blood collapses to a knot and its capsule fills with scar; in people not known to have kidney disease about 3 in 100 were scarred with high pressure and 1 in 100 without (medians)"
+    },
+    {
+      "source": "zabochnicki_2026",
+      "url": "https://doi.org/10.3390/jcm15093376",
+      "facts": "small arteries of the retina narrow with no more tissue in their walls: 83.5 micrometers wide inside with a usual pressure and 74 with a high one in one study; the retina is the one place where small vessels can be looked at directly"
+    },
+    {
+      "source": "buus_2013",
+      "url": "https://doi.org/10.1097/hjh.0b013e32835e215e",
+      "facts": "abstract: in 134 people treated for 9 to 12 months, the muscle layer went from 8.4% of the way through to 7.5%"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Hypertension",
+      "facts": "in most people with established high blood pressure a higher resistance to blood flow accounts for it while the heart pumps as much as usual, and that resistance comes mainly from the narrowing of small arteries; 90 to 95% of cases have no single cause"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Hypertensive_retinopathy",
+      "facts": "the retina's small arteries narrow, and veins are pinched where the arteries cross them (nicking); most people notice nothing"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-24",
+      "how": "drawn in every view, at both ends and between, whole and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

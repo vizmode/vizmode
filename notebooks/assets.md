@@ -6655,13 +6655,13 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | child (30) | 23 / 54 | 2 / 5 | 1 / 3 | 4 / 8 | 0 / 0 |
 | school (30) | 27 / 72 | 2 / 4 | 1 / 3 | 0 / 0 | 0 / 0 |
 | student (30) | 10 / 25 | 0 / 0 | 0 / 0 | 3 / 8 | 17 / 34 |
-| patient (30) | 14 / 40 | 0 / 0 | 0 / 0 | 1 / 3 | 15 / 41 |
+| patient (30) | 15 / 43 | 0 / 0 | 0 / 0 | 1 / 3 | 14 / 38 |
 | outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
 | curious (30) | 20 / 51 | 0 / 0 | 1 / 2 | 1 / 3 | 8 / 18 |
-| all 180 | 114 / 293 | 4 / 9 | 5 / 13 | 17 / 38 | 40 / 93 |
+| all 180 | 115 / 296 | 4 / 9 | 5 / 13 | 17 / 38 | 39 / 90 |
 | held out, 60 | 17 / 41 | 3 / 8 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and over six times in ten in the open set (63%, 66%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 13 of 30) and on the pathways a student learns (10 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and over six times in ten in the open set (64%, 66%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 15 of 30) and on the pathways a student learns (10 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6710,6 +6710,8 @@ So a question nobody wrote for it is answered first a little over a quarter of t
 - _What my A1C number means._ `a1c_test` answers it, found first. It was drawn for it, so it flatters the count too ("What an A1C number means", below).
 - _Hemoglobin's oxygen curve._ `oxygen_dissociation_curve` answers why it is sigmoidal, found first. It was drawn for it, so it flatters the count too ("Why hemoglobin's oxygen curve is an S", below).
 - _The sickle cell mutation._ `sickle_cell` answers how it changes hemoglobin, found first. It was drawn for it, so it flatters the count too ("How one letter bends a red cell", below).
+- _Dialysis._ `dialysis` answers how it cleans the blood, found first. It was drawn for it, so it flatters the count too ("How dialysis cleans the blood", below).
+- _High blood pressure._ `high_blood_pressure` answers what it does to the body, found first. It was drawn for it, so it flatters the count too ("What high blood pressure does", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6747,7 +6749,7 @@ Wanted by one, most often first. How often, 5: the gut's microbes and the gut-br
 How often, 3, one question each:
 
 - _A drawing there is, lacking something:_ atherosclerosis + the liver, for how a statin works; bald_eagle + lift, the air over a wing; blood_clot + the clotting factors; cat_flea + `stage`; skin_layers + sunlight, tanning and burning; western_diamondback_rattlesnake + what venom does.
-- _A drawing of its own:_ adenosine's receptors, and the caffeine that blocks them; blood pressure kept by the kidney's hormones (renin to aldosterone); a colonoscopy; dialysis; fatty liver; high blood pressure's harm; IVF; memory; the menstrual cycle; a migraine; osteoporosis; a pacemaker; a baby growing in the womb; a pregnancy ultrasound; a pulmonary embolism; radiation therapy; sepsis; sleep apnea; a virus crossing from animals to people; the thyroid's hormones.
+- _A drawing of its own:_ adenosine's receptors, and the caffeine that blocks them; blood pressure kept by the kidney's hormones (renin to aldosterone); a colonoscopy; fatty liver; IVF; memory; the menstrual cycle; a migraine; osteoporosis; a pacemaker; a baby growing in the womb; a pregnancy ultrasound; a pulmonary embolism; radiation therapy; sepsis; sleep apnea; a virus crossing from animals to people; the thyroid's hormones.
 
 How often, 2, one question each:
 
@@ -8949,3 +8951,71 @@ _Judged:_ how many pieces there are and how fast they go, the room between the h
 **What the nephron says.** "How does the kidney filter blood?", a school student's question marked for the nephron, had the nephron fifth, and this pushed it to sixth, out of the list. The nephron is the part of the kidney that filters the blood, and its title said "one of the kidney's filtering tubes" without saying what they filter. It now says "one of the kidney's tubes that filter the blood and take back most of the water filtered into them", which is true of every nephron (NIDDK, "Your Kidneys & How They Work", 2018: each nephron is a filtering unit, a filter, the glomerulus, whose thin walls let small molecules, wastes and fluid pass from the blood into the tubule, which returns what the body needs to the blood). Redrawn with the generator, only the title changed, and the version it replaces is kept. The question now finds the renal corpuscle, then the nephron (24.67, from 15.83), then this (23.67): found, not first, as before this was drawn.
 
 **Measured.** Cold, on all six sets, on 5dc6e2b1 (with the A1C, hemoglobin and sickle cell drawings). One first answer of the 1,333 open questions changes: the blind dialysis question, now this, from the blood types. The blind open set goes to 114 found first of 180 (293 by weight), from 113 (290), 63% and 66%, and a patient's to 14 in 30. The held-out counts are unchanged, as are the species' and the anatomy's open counts. Three other answers change below the first: "how the kidneys filter blood" (anatomy) has the nephron second, then the kidneys; "How does the kidney filter blood?" (blind) the nephron second and this third, where the kidneys and their vessels were; and "why blood and water flow in opposite directions in gills" still finds the gill, with the nephron second, by its blood and water. Read beside them: "how do the kidneys filter blood" still finds the renal corpuscle, "what does a kidney do" and "kidney failure" the kidneys' figures, "blood" the arteries and "what is diffusion" the cell membrane; "filter" finds the nephron and the renal corpuscle level, then this; "dialysis", "hemodialysis", "kidney dialysis", "how does a dialysis machine work", "how is blood cleaned" and "what cleans the blood" find this first. Its title was first "through a filter and back", which put it first for "filter" alone; it now says "through a machine and back", and the filter is a part. It is filed under Renal Dialysis (MeSH D006435) and under excretion (GO:0007588), the work of the kidneys it takes over, since a process here is named by the Gene Ontology; neither changes an answer.
+
+## 2026-12-24: What high blood pressure does (#240)
+
+**Why.** "What does high blood pressure do to my body?", asked by a patient and among the questions asked most (3), wants the pressure straining artery walls, the heart, the kidneys and the brain over years. It found the arteries and veins first; "What is high blood pressure?" found a chicken, by "high" alone.
+
+`HighBloodPressure`: `shows` picks the picture, `beats` (0 to 3) runs the heart and `years` (0 to 1) goes from a usual pressure to years of a high one.
+
+| `shows` | What is drawn | From `years` 0 to 1 |
+| --- | --- | --- |
+| "pressure" | three beats on a chart, over the heart, a large artery with arrows on its wall, and three small arteries | the small arteries narrow, and the top and the bottom of the line both rise |
+| "small artery" | one cut across, with 24 muscle cells round it | the way through goes to 80% of its width, with the same cells |
+| "larger artery" | the one at the wrist, cut across | the wall goes to 143% of its thickness, round a way through about as wide |
+| "body" | a person with a cuff on the arm, and the brain, eyes, heart and kidneys named | the same at both |
+| "heart" | its two sides, cut across | the left side's wall thickens |
+| "brain" | small arteries going down from its surface | they narrow, and a small part goes short of blood |
+| "kidney" | two filters and the small arteries that feed them | the arteries narrow, and one filter turns to scar |
+| "eye" | its back, as it is seen through the pupil | the arteries narrow, and press on the veins they cross |
+
+**Two times, two numbers.** A beat takes about a second and a wall takes years, so each has its own prop and nothing mixes them. The beating dies away in the first 8% of the years and comes back in the last 8%; between them the push stands at its average, and no `beats` changes the picture. No view but "pressure" has beats at all. The chart has a scale just under its line that says one beat is about a second, and the years have a line of their own at the bottom. The scale stood nearer the artery at first, and read as a length of it. The line of a usual pressure stays on the chart in gray as the years go by, with its name at its end. One pressure, worked out from the two counts, sets the line on the chart, the length of the arrows (in proportion to it, from zero) and how far the large artery's wall gives.
+
+**What years do to a small artery, checked.** The brief had it as narrowing without gaining much tissue, to be checked. It holds. Schiffrin and Deng measured small arteries from under the skin of 85 people: 306 micrometers wide inside with a usual pressure and 244 with a high one, and the muscle 5.33% and 7.42% of that width. The wall is thicker for its width; worked out from those averages the muscle seen in the cut is about 16,500 square micrometers before and 14,900 after, so there is no more of it. Korsgaard and others found no change in the volume of the muscle or, significantly, in the size of its cells, and Heagerty and others say the same cells are moved into more layers, with the artery narrower outside as well as inside. So 24 cells are drawn at both ends, each as large, and closer together, and a dashed ring keeps the old way through. "Thickens" alone would have been wrong of it.
+
+**And to a larger one, which is not the same.** At the wrist Laurent and others found the way through as wide, 2.53 and 2.50 mm, and the wall 0.28 and 0.40 mm thick: that wall does gain tissue. It wasn't stiffer for its material, so the drawing doesn't say it stiffens. The very largest arteries do stiffen, and they aren't cut across here; the asset's notes say so. Each cut names which artery it is.
+
+**One narrowing.** The 80% is one function of the years, and every small artery drawn uses it: past the large artery, in the brain and beside the filters. The eye's have a measure of their own, 83.5 and 74 micrometers.
+
+**What was read.**
+
+| Source | What it gives |
+| --- | --- |
+| National Heart, Lung, and Blood Institute 2024 | what the two numbers are; usually no symptoms; what it can lead to |
+| National Health Service 2024 | the organs it strains; the cuff; habits and medicines help |
+| National Institute of Diabetes and Digestive and Kidney Diseases 2020 | kidney vessels narrow, and kidneys that can't take out extra fluid raise the pressure again |
+| American Heart Association 2025 | harm over time; plaque among what it can lead to |
+| Schiffrin and Deng 1999, J Hypertens 17:381, **abstract only** | small arteries' width and muscle |
+| Korsgaard and others 1993, Hypertension 22:523, **abstract only** | no more muscle, cells about as large |
+| Heagerty, Heerkens and Izzard 2010, J Cell Mol Med 14:1037 | small arteries rearranged, larger ones and the heart grown; which comes first isn't settled |
+| Laurent and others 1994, Arterioscler Thromb 14:1223, **abstract only** | the artery at the wrist |
+| Rodrigues and others 2016, Heart 102:1671 | the left side's muscle for its room; the two groups' pressures |
+| Osman and others 2025, Cureus 17:e92760 | small arteries deep in the brain |
+| Hughson and others 2014, Nephrol Dial Transplant | filters in a kidney, and the share scarred |
+| Zabochnicki and others 2026, J Clin Med 15:3376 | small arteries of the eye |
+| Buus and others 2013, J Hypertens, **abstract only** | treatment turns some of the change back |
+| Wikipedia, "Hypertension" and "Hypertensive retinopathy" | resistance from narrow small arteries; 90 to 95% have no single cause; veins pressed on where arteries cross |
+
+The CDC's pages refuse an automated reader, so none is cited.
+
+**The heart.** Rodrigues and others scanned 88 patients of one clinic. In 24 the wall had thickened round a room no larger, with 1.39 g of muscle for each mL against 0.80, and that is what is drawn; 41 had a left side as usual. So the words say "in some people".
+
+**For someone just told.** Its reds are a wall's and blood's own, and what is short of blood or scarred is a dull violet or gray. No vessel bursts; that bleeding is left out is in the notes. The chart gives no numbers: 128 over 79 and 167 over 96, which it draws, are two groups' averages, and either would be read as a target. The guide says whose line a threshold is, if someone asks: 130 over 80 in the U.S. and 140 over 90 at a clinic in the U.K. It says that habits and medicines help and aren't drawn, and to ask whoever cares for them.
+
+**Not atherosclerosis.** High pressure makes that likelier. The guide points to `atherosclerosis`, and nothing here is a plaque.
+
+**A person.** `person` is true: a body stands in five of the eight views, and all of it is of one.
+
+**Drawings we have, and weren't used.** The heart beside the large artery and on the person is the one `Atherosclerosis` draws. The close-ups are new. The anatomy's heart, brain, kidney and eye have no wall or vessel that can move with the years, and the renal corpuscle's level draws one filter in more detail than two can have here.
+
+_Judged:_ what lies between the two ends, since each study compares groups of people once and nobody was followed; the line's shape within a beat; how far the large artery gives, much more than in life; one filter in two scarred, where about 3 in 100 were, and 1 in 100 with a usual pressure; how much of the brain goes short; how far a vein is pressed in; the colors.
+
+**Tested** (`scene/test/high-blood-pressure.test.ts`). In every view at each eighth of the years, and at each eighth of a beat at both ends, no issue, all in bounds, and each label on its part's own ink. From 0.125 to 0.875 of the years no beat changes anything, and in no other view at all. The line's top and bottom lie on the two dashed levels, the push peaks three times in three beats, the arrows are as long as the push is strong and the wall is wider at each higher push. The beats' scale is within 0.2 of the line and over three times as far from the arteries, and the gray line has its name whenever it shows, at its own end and nearer it than the red one. Measured on the outlines drawn, the small artery's way through goes to 244/306 and its wall from 5.33% to 7.42% of it, with no more tissue; 24 cells are drawn at every step, each within 6% of its first size; the larger artery's wall and way through are as Laurent and others measured them; and the left side's muscle is 0.80 and 1.39 g for each mL. The narrowing measured in the brain and beside the filters is the same one. No words lie on other words or on a shape. None alarms, gives a pressure or tells the reader what to do.
+
+**The guide** is a section of the heart's page, after the heartbeat; the page is now 8,318 characters.
+
+**Filed** as `high_blood_pressure`, a disease (DOID:10763), titled "High blood pressure" and no more. With "and what years of it do to the body" it came first for "body" alone; with "and what it does", for "does a vaccine give you the disease", which a part's words "gives to each beat" also met; and with "and its effects", for "effects of alcohol".
+
+**Measured cold**, on the dialysis drawing (above). The blind question was not drawn and is found first. The blind questions go from 114 to 115 found first of 180, by weight from 293 to 296 of 446, 64% and 66%, and those not drawn from 40 to 39; a patient's go from 14 to 15 of 30. The answer key names the new drawing, so the gain flatters. One other first answer of the open sets changes: "How does the renin-angiotensin-aldosterone system regulate blood pressure?" finds this, from the renal corpuscle, and is still marked not drawn. Species 754/19/15/2/8 and anatomy 327/13/7/4/4 are as they were, and so is every held-out count.
+
+What finds what. This is first for "high blood pressure", "hypertension", "systolic" and "diastolic", which found a chicken or nothing; for "blood pressure" and "how is blood pressure measured", which found the blood types; for "can you feel high blood pressure" (a fever) and for what it does to the arteries, the kidneys, the heart and the eyes, which found those figures and, for the eyes, a chicken. It is also first for "left ventricular hypertrophy" (the coronary arteries) and "small arteries" (the arteries). "Arteries", "artery", "pulse", "heart", "how does the heart work", "heartbeat", "stroke", "heart attack", "clogged arteries", "kidney", "how does the kidney filter blood", "brain", "eye" and "retina" find what they found, and "how does high blood pressure cause stroke" still finds atherosclerosis, with this fourth. "How does the kidney filter blood?" (blind) still has the renal corpuscle and the nephron first, then this, by its two filters, and the dialysis drawing after it. "How do kidneys regulate blood pressure" finds this first, from the kidneys, now second: the kidneys' hormones aren't drawn, and still want a drawing of their own. "How does the renin-angiotensin-aldosterone system work" is as it was.

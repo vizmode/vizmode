@@ -183,6 +183,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "CellCycle",
   "Placenta",
   "BeatingHeart",
+  "HighBloodPressure",
   "Digestion",
   "Virus",
   "Fungus",

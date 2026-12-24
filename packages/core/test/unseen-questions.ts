@@ -999,8 +999,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "What does high blood pressure do to my body?",
     "Pressure straining artery walls, heart, kidneys and brain over years.",
     "high_blood_pressure",
-    "",
-    "",
+    "push muscle leftSide filter shortOfBlood",
+    "years",
   ),
   q(
     "patient",
