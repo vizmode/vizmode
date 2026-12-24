@@ -901,6 +901,7 @@ const VIEWS: Readonly<
   Smell: ["section"],
   Cough: ["lateral", "section"],
   OneBreath: ["lateral", "section"],
+  BloodSugarBalance: ["section"],
   CellCycle: ["section"],
   Placenta: ["section"],
   BeatingHeart: ["section"],

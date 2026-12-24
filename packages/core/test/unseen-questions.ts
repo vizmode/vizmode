@@ -500,8 +500,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "How do insulin and glucagon control blood sugar?",
     "Pancreas releasing each hormone as blood sugar goes up or down, a negative feedback loop.",
     "blood_sugar_balance",
-    "",
-    "",
+    "pancreas insulinLevel glucagonLevel level",
+    "course",
   ),
   q(
     "school",

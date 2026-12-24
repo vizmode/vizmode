@@ -751,6 +751,10 @@ export const MOTION_WORDS: Readonly<
     ["course", "inhale inhales inhaled inhaling"],
     ["course", "exhale exhales exhaled exhaling"],
   ],
+  BloodSugarBalance: [
+    ["course", "insulin meal eat eating"],
+    ["course", "glucagon fasting"],
+  ],
   Cough: [["course", "cough coughs coughed coughing"]],
   BeatingHeart: [["course", "beat beats beating heartbeat heartbeats"]],
   Heartworm: [
@@ -881,6 +885,7 @@ export const SPECIES_MOTIONS: Readonly<
   black_bread_mold: ["Fungus", 0, 1, 2],
   black_handed_spider_monkey: ["Primate", 0, 1, 2, 3],
   blood_clot: ["Clot", 0, 1, 2],
+  blood_sugar_balance: ["BloodSugarBalance", 0, 1],
   blood_transfusion: ["Transfusion", 0, 1],
   blood_types: ["BloodTypes", 0],
   blue_crab: ["Crustacean", 0, 1, 2, 4, 6],

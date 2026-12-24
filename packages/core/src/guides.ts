@@ -545,13 +545,12 @@ const FIGURE_PARTS: readonly Part[] = [
   // something foreign; and what medicine adds.
   {
     name: "responses",
-    when: "what the body does about a cut, hard work and a meal: how a cut stops bleeding, platelets, fibrin and the clot, with hemophilia, and a clot in a vessel not cut; how an artery clogs, cholesterol and plaque in its wall, and how that becomes a heart attack or a stroke, with angina, statins and a stent; how a cut heals after it, inflammation, new tissue under the scab, and a scar; why a muscle is sore a day or two after new exercise, and how it grows stronger; how insulin lets sugar into a cell, its receptor and carriers, and what goes wrong in type 1 and type 2 diabetes; why divers get the bends, nitrogen dissolving under pressure and coming out as bubbles, and how a chamber treats it; a night's sleep through its stages, REM and deep sleep, sleep cycles, a hypnogram and the brain's waves on an EEG in each stage, and why we sleep and dream",
+    when: "what the body does about a cut and hard work: how a cut stops bleeding, platelets, fibrin and the clot, with hemophilia, and a clot in a vessel not cut; how an artery clogs, cholesterol and plaque in its wall, and how that becomes a heart attack or a stroke, with angina, statins and a stent; how a cut heals after it, inflammation, new tissue under the scab, and a scar; why a muscle is sore a day or two after new exercise, and how it grows stronger; why divers get the bends, nitrogen dissolving under pressure and coming out as bubbles, and how a chamber treats it; a night's sleep through its stages, REM and deep sleep, sleep cycles, a hypnogram and the brain's waves on an EEG in each stage, and why we sleep and dream",
     sections: [
       "CLOTTING",
       "CLOGGED ARTERIES",
       "HEALING",
       "MUSCLE REPAIR",
-      "INSULIN",
       "THE BENDS",
       "SLEEP",
     ],
@@ -560,10 +559,15 @@ const FIGURE_PARTS: readonly Part[] = [
       "Atherosclerosis",
       "Healing",
       "MuscleRepair",
-      "InsulinUptake",
       "Decompression",
       "Sleep",
     ],
+  },
+  {
+    name: "blood-sugar",
+    when: "how blood sugar is controlled: the level after a meal and between meals and its usual range, insulin and glucagon from the pancreas, the liver storing sugar and letting it out, negative feedback and homeostasis, and what a very low level looks like; how insulin lets sugar into a cell, its receptor and carriers, and what goes wrong in type 1 and type 2 diabetes",
+    sections: ["BLOOD SUGAR", "INSULIN"],
+    components: ["BloodSugarBalance", "InsulinUptake"],
   },
   {
     name: "heart",
@@ -1703,6 +1707,7 @@ PITFALLS
       "BeatingHeart",
       "OneBreath",
       "Digestion",
+      "BloodSugarBalance",
       "Tick",
       "Isopod",
       "HermitCrab",
@@ -2578,6 +2583,19 @@ Scanner draws a CT scanner and an MRI scanner side by side, each doing what it d
 Say what differs. CT is X-rays: each reading is how much of a ray the body took, bone most, and a computer builds a slice from the readings at every angle; a scan takes seconds, and its dose is some hundreds of chest X-rays' for the abdomen. MRI uses no X-rays: in a field of 1.5 or 3 tesla the hydrogen in the body's water lines up, a radio pulse tips it, and as it goes back it sends a faint radio signal that the coil hears; tissues give it back at different rates (T1, T2), which is why MRI tells soft tissues apart so well. A scan takes 20 to 60 minutes, and is loud.
 Scale: the machines' sizes are judged. The protons are a few for billions, and only a few per million more line up with the field than against it; the signal is drawn slowed some ten million times. As they relax the protons fall out of step, which ends the signal (T2), faster than they come back along the field (T1): drawn, T1 is 2.5 times T2; in soft tissue it is ten times or more.
 Parts: "sc.ctScanner" with "sc.gantry", "sc.xrayTube", "sc.xrayBeam" and "sc.detectors"; "sc.detectorReadings"; "sc.ctPatient" with "sc.spine"; "sc.mriScanner" with "sc.magnet" (its "sc.liquidHelium" and "sc.magnetCoils"), "sc.gradientCoils", "sc.rfCoil" and "sc.magneticField"; "sc.mriPatient"; "sc.protons", "sc.radioPulse" (as "spin" goes from 1 to 2) and "sc.mriSignal". Anchors "tubeFocus", "detectorMiddle", "ctBody", "protonSpot", "magnetTop", "mriBody".
+
+BLOOD SUGAR
+BloodSugarBalance draws how insulin and glucagon keep blood sugar steady: the level on a chart, in mg/dL and mmol/L with its usual range, a column for each hormone, and one blood vessel past the pancreas, the gut, the liver, a muscle and the brain. The orange dots are sugar, squares insulin and triangles glucagon; an outline on an organ is a place for one, empty until it lands. "course", at rest on whole numbers: 0 before a meal, the level steady, the liver letting out what brain and body take; 1 a meal, the level up, so insulin up; 2 insulin on the liver and the muscle, which store sugar, so the level comes down; 3 the level back, so insulin down; 4 hours later, the level starting to fall, so glucagon up; 5 glucagon on the liver, which lets out what it stored, so the level is back and glucagon down.
+  {"add": {"id": "bs", "use": "BloodSugarBalance", "props": {"asset": "blood_sugar_balance", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 0, "to": 1, "at": "rises", "over": "line"}
+One step a sentence, each with its "so". On the way to a count the level moves first and the hormone answers it, or the hormone lands first and the level moves. That is negative feedback: what a hormone does undoes the reason it was let out, so it fades by itself. Say it at 3, where the level is back and insulin falls because of it.
+Say what people miss. Both hormones are always there, and it is their balance that shifts. The liver is a store that fills after a meal and empties between meals. Glucagon acts mainly on the liver, not on muscle: muscle lacks its receptor, and keeps the sugar it stores for its own work. The brain takes sugar without waiting for insulin, all the time, which is why the level may not fall far.
+For a child: your blood carries sugar to feed you. After you eat there is more than you need, so your liver puts some away. When you haven't eaten for a while, it gives some back.
+Numbers, for adults without diabetes: before eating 70 to 99 mg/dL (3.9 to 5.5 mmol/L) is normal, and in a day most of the time is spent between 70 and 140 (3.9 to 7.8), the range drawn. After a meal the level peaks in about an hour and is back in two to three. Give them as rounded: meals and people differ. The level is not a test result, and nothing here is advice on treatment.
+A very low level is an emergency. It is rare without diabetes, and mostly comes with insulin or some other diabetes medicines. Below about 70 mg/dL (4 mmol/L) a person may be shaky, sweaty, hungry, dizzy or confused; very low, they may have a seizure or pass out. If someone can't be woken or isn't responding as usual, call the emergency number, and give them nothing to eat or drink.
+Simplified, and say so if asked: in life all this goes on at once, not by turns. The fall at 4 stays small and in the range, as it does in health. Fat also takes up sugar, the liver also makes new sugar, a meal with much protein raises glucagon too, and other hormones help; none of these is drawn. The dots in the blood are counted, 5 mg/dL each, but how much goes to each organ and how high each column stands are judged.
+For what insulin does at one cell, and for diabetes, use InsulinUptake, below. For the organs' true shapes use Anatomy's "pancreas" and "liver".
+Parts: "bs.level", "bs.usualRange", "bs.insulinLevel", "bs.glucagonLevel", "bs.vessel", "bs.bloodSugar", "bs.insulinInBlood", "bs.glucagonInBlood", "bs.pancreas", "bs.gut", "bs.liver", "bs.liverStore", "bs.muscle", "bs.muscleStore", "bs.brain", "bs.intoBrain"; as the count draws them "bs.mealSugar" (1 and 2), "bs.fromGut" (1 to 3), "bs.intoLiver" and "bs.intoMuscle" (2 and 3), "bs.outOfLiver" (0, 4 and 5).
 
 INSULIN
 InsulinUptake draws how insulin lets sugar into a muscle or fat cell, its membrane cut through to Membrane's scale (figures/membranes), with Membrane's carrier and glucose. "uptake" goes through it, at rest on whole numbers: 0 no insulin, the carriers inside the cell in two vesicles, the glucose outside; 1 insulin on its receptor, and word of it sent in; 2 the vesicles opened into the membrane, their carriers in it; 3 glucose in through them and stored; 4 the insulin gone, the carriers still there; 5 the carriers taken back in.

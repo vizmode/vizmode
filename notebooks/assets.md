@@ -6653,15 +6653,15 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | | found first | found, not first | drawn, not found | drawn without what is asked | not drawn |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | child (30) | 23 / 54 | 2 / 5 | 1 / 3 | 4 / 8 | 0 / 0 |
-| school (30) | 25 / 67 | 2 / 4 | 1 / 3 | 0 / 0 | 2 / 5 |
+| school (30) | 26 / 70 | 2 / 4 | 1 / 3 | 0 / 0 | 1 / 2 |
 | student (30) | 8 / 19 | 0 / 0 | 0 / 0 | 3 / 8 | 19 / 40 |
 | patient (30) | 12 / 34 | 0 / 0 | 0 / 0 | 1 / 3 | 17 / 47 |
 | outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
 | curious (30) | 20 / 51 | 0 / 0 | 1 / 2 | 1 / 3 | 8 / 18 |
-| all 180 | 108 / 276 | 4 / 9 | 5 / 13 | 17 / 38 | 46 / 110 |
+| all 180 | 109 / 279 | 4 / 9 | 5 / 13 | 17 / 38 | 45 / 107 |
 | held out, 60 | 17 / 41 | 3 / 8 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and about half in the open set (60%, 62%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and about half in the open set (61%, 63%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6705,6 +6705,7 @@ So a question nobody wrote for it is answered first a little over a quarter of t
 - _What the placenta does._ `placenta_exchange` answers it, found first. It was drawn for it, so it flatters the count too ("What the placenta does", below).
 - _A heartbeat._ `beating_heart` answers two, how blood flows through the heart and why my heart goes thump thump, and both are found first. It was drawn for them, so it flatters the count too ("A heartbeat", below). The first was found first before it, by the heart cut open.
 - _How breathing works._ `air_in_and_out` answers it, found first. It was drawn for it, and the chest's inside, which breathes and shows no air, was found first before it, so no count changes ("How breathing works", below).
+- _How insulin and glucagon control blood sugar._ `blood_sugar_balance` answers it, found first. It was drawn for it, so it flatters the count too ("How blood sugar is kept steady", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -8662,3 +8663,56 @@ _Judged:_ the child's proportions, where the bite is at each count, its size and
 **Where food goes, asked plainly.** "Where does food go" and "what happens to food when you eat it" find photosynthesis first, the digestive system's figure second and this sixth. The search reads both as "food" alone: "where", "go", "happens", "when", "eat" and "it" meet nothing it weighs, and among what says "food", photosynthesis's name for itself, "how plants make food", comes first. A truthful word for food in this drawing's terms, "food" or "where food goes", puts it first for both, and for "food" too, but also for "how a baby gets food before birth", whose answer is the placenta, and "how the stomach churns food", the stomach's; so it was left out, and they find photosynthesis first still.
 
 **Measured.** Cold, on all six sets, on the rule that an animal's body is asked of the animal (above), on how breathing works (3ad79ca0). No count changes. Two first answers of the open sets change, of 1,333. The blind question on it was found first by `digestive_system`, and now by this, which it takes too, with its food pipe, stomach and intestines. One anatomy question, "how food moves through the small intestine", finds it first, before the whole tract, and takes it as it takes the whole tract, for drawing the duodenum and the food going through it; it stays found. The blind "How does a horse's digestion work, and why colic?" finds the horse first, and this second: it is drawn in a person, and says so. As the third answer it comes into seven questions, among them "how the kidneys take water back" and "why stomach acid comes up into my throat". The open set stays at 108 found first (276 by weight), 60% and 62%. The species' 753, the anatomy's 327 and every held-out count are unchanged. Read beside them: "how long does it take to digest food", "how does digestion work" and "how long is the small intestine" find it first; "digestive system" `digestive_system`, "peristalsis" `digestive_system`, "how do we swallow" the throat from behind, "why food goes down the wrong pipe" the throat cut open, "what does the pancreas do" the pancreas, and "How do enzymes in the digestive system break down food?" the digestive system, as before. It is filed under digestion (GO:0007586).
+
+## 2026-12-24: How blood sugar is kept steady (#240)
+
+**Why.** "How do insulin and glucagon control blood sugar?", a school student's question asked often, wants the pancreas letting out each hormone as blood sugar goes up or down, a negative feedback loop. `insulin_uptake` draws one cell taking sugar in, which answers what insulin does and what goes wrong in diabetes. Nothing drew the loop: the level that both hormones act on, the liver that fills and empties, or a hormone fading because its own work is done. "Blood sugar" found the blood types.
+
+| Course | The level | The hormones | The stores | It says |
+| --- | --- | --- | --- | --- |
+| 0 | 90, steady | glucagon leads, insulin low | the liver lets out what brain and body take | before a meal, blood sugar is steady |
+| 1 | up to 130 | insulin up, glucagon down | the meal comes in from the gut | the level rises, so the pancreas lets out more insulin |
+| 2 | down to 110 | insulin high | the liver and the muscle store | insulin tells the liver and muscle to store sugar, so the level comes down |
+| 3 | 90 again | insulin down | both have stored | the level is back, so insulin fades: its work turned it down |
+| 4 | down to 80 | glucagon up | the liver lets little out | more is taken than let out, so glucagon rises |
+| 5 | 90 again | glucagon down | the liver has let out part of its store | glucagon tells the liver to let more out: the level is back, so glucagon fades |
+
+**The level is the one state.** The chart is across the top at every count, with its usual range, the line up to now and a mark at its end. Each hormone is a function of the level and of nothing else, so the feedback is worked out and not staged: insulin falls at 3 because the level has, and the end is the start again. The table's numbers for the level are in mg/dL.
+
+**One thing at a time,** as in the breath. In each step the level moves first and then the hormones answer it, or the hormones let out in the step before land on their organs, and then the sugar moves. In life it all goes on at once, and the guide says so.
+
+**The sugar is counted.** A dot in the blood is 5 mg/dL, so 18 dots are 90. A dot that leaves one place comes to another: of a meal's 24, 13 go to the liver, 6 to the muscle and 5 to the brain. The muscle's store never gives any back. Between counts the dots and the line agree to within three dots.
+
+**Each hormone has a shape,** a square for insulin and a triangle for glucagon, on its column, in the pancreas's islets, in the blood and where it lands. The liver has places for both, the muscle only for insulin, and the brain none, since it takes sugar without waiting for insulin. An empty place is an outline, and the hormone fills it as it lands: drawn as a paler mark, it read as a little of the hormone.
+
+**What was read.** The first four in their full text, in the parts on the two hormones, the liver, the muscle, the brain and the hours after a meal, and of the study all of it. The fifth's abstract only.
+
+| Source | What it gives |
+| --- | --- |
+| Dimitriadis and others 2021, Nutrients 13:159, a review | the liver stores about half of the glucose eaten, and lets it out between meals; muscle can't let its own out, for want of an enzyme; 6 to 12 hours after a meal as much is let out as is taken, no uptake depends on insulin, and the brain takes 45 to 60%; the ratio of insulin to glucagon rises with a meal and falls in the hours after |
+| Röder and others 2016, Exp Mol Med 48:e219, a review | the two hormones act against each other; glucagon between meals and in sleep, from alpha cells, on the liver's glycogen; insulin after a meal, from beta cells, on muscle, fat and glycogen; an islet is 65 to 80% beta cells and 15 to 20% alpha |
+| Janah and others 2019, Int J Mol Sci 20:3314, a review | glucagon works within minutes on the liver's glycogen, and is let out less as glucose rises; no receptor for it has been found on human skeletal muscle; a meal rich in protein raises it too |
+| Kinny and others 2025, PLOS Digital Health 4:e0001087 | **10** healthy adults under 40 wearing monitors: meals started from 96 to 101 mg/dL, peaked at means of 123 to 161 after 42 to 52 minutes, and were back after 129 to 159 |
+| Shah and others 2019, J Clin Endocrinol Metab 104:4356, abstract | 153 healthy people aged 7 to 80 spent 96% of the time from 70 to 140 mg/dL (3.9 to 7.8 mmol/L) |
+| MedlinePlus 2025, "Blood sugar test" | 70 to 99 mg/dL (3.9 to 5.5 mmol/L) is normal after 8 hours without food |
+| NIDDK 2021 and NHS 2023, on low blood sugar | low is under 70 mg/dL or 4 mmol/L; rare without diabetes; what a very low level does, and when to call for help |
+
+The usual range drawn is the monitors' 70 to 140, since the chart has a meal in it; the 70 to 99 of a test before eating is in the guide. The times rest on ten people, so the guide gives them rounded, "about an hour" and "two to three hours".
+
+**Simplified:** fat, which takes up sugar at insulin's signal too; the new sugar that the liver and the kidneys make, about half of what is let out overnight; the glucagon that a meal with much protein calls up; and the other hormones. The five organs are on one vessel, flat and not to one scale, and the gut's own vein to the liver isn't drawn. _Judged:_ the line's shape, how far the level sags at 4 and when, how much each store holds, how high each hormone goes at a level. At 4 the brain and the body take as much as at 5, and the liver lets out less, which is what glucagon then changes; why it lets out too little just then isn't said. The sag is small and stays in the range, as it does in health.
+
+**Diabetes is left out,** and the guide points to `insulin_uptake`. The guide says what a very low level looks like, that it is an emergency, and "the emergency number", with no treatment.
+
+**Tested** (`scene/test/blood-sugar-balance.test.ts`). At every eighth of a count: no issue, all in bounds, each label on its part. At each count the dots in the blood times 5 are the level, no dot is made or lost, and each part holds as many as it should. The level is always in the usual range, and the mark is where the level says. Each column stands where its function of the level puts it; neither is ever empty; as the level rises one only rises and the other only falls; and at 3 and 5 both stand as at 0. In steps 1, 3, 4 and 5 the hormones move only once the level has stopped, and in step 2 insulin stays high. Every mark of insulin has four sides and of glucagon three. A hormone let out comes from the pancreas; insulin lands on the liver and the muscle, glucagon on the liver only; and no sugar goes in at 2 or out at 5 until it has. No words speak of treatment or of a key. At rest no dot touches another, a hormone or an arrow, and no line of words touches another or a shape.
+
+**The guide** is a page of its own, `figures/blood-sugar`, with `InsulinUptake`'s, which moves there from `figures/responses`. That page was at about 22,100 characters of the 25,000 a page may have, and is now at about 19,400; this one is at about 7,500.
+
+**Filed** as a process, under glucose homeostasis (GO:0042593), blood glucose (D001786) and physiological feedback (D025461), and as of a person, since the organs are a person's. A dog or a cat asked about with diabetes is found first, and `insulin_uptake` second, which is a cell and says nothing of whose. "How do cats control blood sugar" still finds this first, at a lower score, then the blood types and the cat: nothing in the library draws it in a cat.
+
+**Measured cold.** "How do insulin and glucagon control blood sugar?" was not drawn, and is found first. The blind questions go from 108 to 109 found first of 180, by weight from 276 to 279 of 446, and those not drawn from 46 to 45. The answer key names the new drawing, so the gain flatters. Species 753/20/15/2/8 and anatomy 327/13/7/4/4 are as they were, and so is every held-out count. No question lost its class. One found the pancreas first and now finds this, with the pancreas second: "where the pancreas makes insulin", which the pancreas's figure answers without the part, since it has no islets. Here the islets are drawn, with the cells of each hormone, but aren't a part that can be named.
+
+What finds what. This is first for "blood sugar", "low blood sugar", "blood glucose", "hypoglycemia", "how is blood sugar controlled", "insulin and glucagon", "glucagon", "negative feedback", "feedback loop" and "homeostasis", which found the blood types, the nephron or nothing. "High blood sugar" and "hyperglycemia" mostly come from people asking about diabetes, so they are among `insulin_uptake`'s names now, and find it.
+
+One question was lost on the way and is back. "Why is there too much sugar in the blood in diabetes", a species question, found this first, which draws no diabetes, and questions with both "diabetes" and "blood sugar" in them were near ties. `insulin_uptake` draws both types and its title didn't say so. It is now "How insulin lets sugar into a cell, and what fails in diabetes", and "too much sugar in the blood", which is what hyperglycemia is in plain words, is among its names. Asked with "low", "levels" or "control", a question about diabetes still finds this first and that second.
+
+"Insulin", what it does, how it works and where it comes from, both types of diabetes and insulin resistance stay with `insulin_uptake`, and the pancreas and the liver with their own figures. Two bare words change hands: "sugar", which `insulin_uptake` and `photosynthesis` tied for, and "glucose", which found the sodium-glucose symporter; both find this first now, and those next.

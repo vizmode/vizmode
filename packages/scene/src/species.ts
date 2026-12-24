@@ -135,6 +135,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Smell: "sense",
   Cough: "response",
   OneBreath: "process",
+  BloodSugarBalance: "process",
   CellCycle: "process",
   Placenta: "process",
   BeatingHeart: "process",
@@ -182,7 +183,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "CellCycle", "Placenta", "BeatingHeart", "Digestion" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -997,6 +998,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Smell: [],
   Cough: [],
   OneBreath: [],
+  BloodSugarBalance: [],
   CellCycle: [],
   Placenta: [],
   BeatingHeart: [],
@@ -4570,6 +4572,29 @@ export const PLAN_PARTS: Readonly<
     ["dna", "where her DNA came from"],
     ["count", "the count of eggs joined, embryos and lambs"],
   ],
+  BloodSugarBalance: [
+    ["level", "the level of sugar in the blood, over the hours"],
+    ["usualRange", "the usual range of the level"],
+    ["insulinLevel", "how much insulin there is"],
+    ["glucagonLevel", "how much glucagon there is"],
+    ["vessel", "a blood vessel"],
+    ["bloodSugar", "the sugar in the blood, as dots that are counted"],
+    ["insulinInBlood", "insulin, carried in the blood"],
+    ["glucagonInBlood", "glucagon, carried in the blood"],
+    ["pancreas", "the pancreas"],
+    ["gut", "the gut"],
+    ["mealSugar", "the sugar of a meal"],
+    ["liver", "the liver"],
+    ["liverStore", "the sugar the liver stores"],
+    ["muscle", "a muscle"],
+    ["muscleStore", "the sugar the muscle stores"],
+    ["brain", "the brain"],
+    ["fromGut", "sugar coming in from the gut"],
+    ["intoLiver", "sugar going into the liver"],
+    ["outOfLiver", "sugar coming out of the liver"],
+    ["intoMuscle", "sugar going into the muscle"],
+    ["intoBrain", "sugar going into the brain"],
+  ],
   OneBreath: [
     ["outsideAir", "the air outside, before the nose and mouth"],
     ["lungAir", "the air in the lungs, as dots that are counted"],
@@ -5763,6 +5788,7 @@ export const PLAN_SHOWS: Readonly<
   Smell: [1, 2, 3, 4, 5].map((course) => ({ course })),
   Cough: [1, 2, 3, 4, 5].map((course) => ({ course })),
   OneBreath: [1, 2, 3, 4].map((course) => ({ course })),
+  BloodSugarBalance: [1, 2, 3, 4, 5].map((course) => ({ course })),
   CellCycle: [
     ...[1, 2, 3, 4, 5].map((course) => ({ course })),
     { stuck: true },

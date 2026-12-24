@@ -158,6 +158,7 @@ import { InsulinUptake } from "./insulin-uptake.ts";
 import { Clot } from "./clot.ts";
 import { Healing } from "./healing.ts";
 import { MuscleRepair } from "./muscle-repair.ts";
+import { BloodSugarBalance } from "./blood-sugar-balance.ts";
 import { BloodTypes } from "./blood-types.ts";
 import { Transfusion } from "./transfusion.ts";
 import { RhPregnancy } from "./rh-pregnancy.ts";
@@ -5197,6 +5198,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Smell", Smell],
   ["Cough", Cough],
   ["OneBreath", OneBreath],
+  ["BloodSugarBalance", BloodSugarBalance],
   ["CellCycle", CellCycle],
   ["Placenta", Placenta],
   ["BeatingHeart", BeatingHeart],

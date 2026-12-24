@@ -1,6 +1,6 @@
 {
   "name": "insulin_uptake",
-  "title": "How insulin lets sugar into a cell",
+  "title": "How insulin lets sugar into a cell, and what fails in diabetes",
   "plan": "InsulinUptake",
   "build": {},
   "notes": [
@@ -13,6 +13,9 @@
     "common": [
       "insulin",
       "blood sugar",
+      "high blood sugar",
+      "hyperglycemia",
+      "too much sugar in the blood",
       "glucose uptake",
       "GLUT4",
       "insulin receptor",

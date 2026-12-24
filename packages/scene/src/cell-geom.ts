@@ -386,7 +386,7 @@ export function rodOutline(
 
 // ----- Marks ---------------------------------------------------------------------
 
-const closedAll = (loops: readonly (readonly Vec[])[]): P.Path =>
+export const closedAll = (loops: readonly (readonly Vec[])[]): P.Path =>
   loops.flatMap((l) => P.polyline(l, true));
 
 /** Loops filled as one shape, their corners kept. */

@@ -1124,6 +1124,10 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     { set: { course: 2 }, words: "inhale inhales inhaled inhaling" },
     { set: { course: 4 }, words: "exhale exhales exhaled exhaling" },
   ],
+  BloodSugarBalance: [
+    { set: { course: 3 }, words: "insulin meal eat eating" },
+    { set: { course: 5 }, words: "glucagon fasting" },
+  ],
   Cough: [{ set: { course: 4 }, words: "cough coughs coughed coughing" }],
   // Its division is Cell's, which "divide" and "mitosis" find.
   CellCycle: [],
