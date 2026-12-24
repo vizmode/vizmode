@@ -616,6 +616,9 @@ export const SPECIES_WITHIN: Readonly<
     pattern: ["forewing"],
     pronotum: ["thorax"],
   },
+  digestion: {
+    mouth: ["child"],
+  },
   dna: {
     adenine: ["basePairs"],
     codingStrand: ["backbone"],

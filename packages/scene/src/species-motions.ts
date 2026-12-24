@@ -736,6 +736,7 @@ export const MOTION_WORDS: Readonly<
   ],
   Sneeze: [["course", "sneeze sneezes sneezed sneezing"]],
   Hiccup: [["course", "hiccup hiccups hiccupped hiccupping"]],
+  Digestion: [["course", "digest digests digested digesting"]],
   Placenta: [
     [
       "course",
@@ -945,6 +946,7 @@ export const SPECIES_MOTIONS: Readonly<
   decompression_sickness: ["Decompression", 0, 1, 2],
   deer_tick: ["Tick", 0, 1, 2],
   desert_locust: ["Insect", 0, 1, 2, 4],
+  digestion: ["Digestion", 0],
   dna: ["Dna", 0, 1, 2],
   dodo: ["Avian", 0, 5, 6],
   dog: ["Quadruped", 0, 1, 3, 6, 7, 8],

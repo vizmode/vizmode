@@ -195,6 +195,7 @@ import { ReflexArc } from "./reflex-arc.ts";
 import { Taste } from "./taste.ts";
 import { Smell } from "./smell.ts";
 import { Placenta } from "./placenta.ts";
+import { Digestion } from "./digestion.ts";
 import { Compost } from "./compost.ts";
 import { Succession } from "./succession.ts";
 import { Speciation } from "./speciation.ts";
@@ -5199,6 +5200,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["CellCycle", CellCycle],
   ["Placenta", Placenta],
   ["BeatingHeart", BeatingHeart],
+  ["Digestion", Digestion],
   ["Virus", Virus],
   ["Fungus", Fungus],
   ["Bubble", Bubble],

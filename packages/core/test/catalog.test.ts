@@ -706,7 +706,7 @@ void suite("the catalog", () => {
       ["energy from food", "cellular_respiration"],
       ["how do cells get energy from food", "cellular_respiration"],
       ["how does food give us energy", "cellular_respiration"],
-      ["Where does my food go after I eat it?", "digestive_system"],
+      ["Where does my food go after I eat it?", "digestion"],
       ["what is ATP", "atp"],
       ["how does ATP give cells energy", "atp"],
       ["how is ATP recharged", "atp"],

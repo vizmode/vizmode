@@ -650,6 +650,7 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   Transfusion: {},
   RhPregnancy: {},
   Placenta: {},
+  Digestion: {},
   Atherosclerosis: {
     channel: "the middle of the channel",
     crossSection: "the cut across",
@@ -903,6 +904,7 @@ const VIEWS: Readonly<
   CellCycle: ["section"],
   Placenta: ["section"],
   BeatingHeart: ["section"],
+  Digestion: ["front", "lateral", "section"],
   Sleep: ["section"],
   Airway: ["section"],
   Virus: ["section"],

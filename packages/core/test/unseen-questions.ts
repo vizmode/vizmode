@@ -76,8 +76,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     3,
     "Where does my food go after I eat it?",
     "Food traveling mouth, throat, stomach, small intestine, large intestine and out, with labels.",
-    "digestive_system digestive",
-    "esophagus stomach small_intestine|jejunum large_intestine|transverse_colon rectum",
+    "digestive_system digestive digestion",
+    "esophagus|foodPipe stomach small_intestine|jejunum|smallIntestine large_intestine|transverse_colon|largeIntestine rectum",
     "",
   ),
   q(

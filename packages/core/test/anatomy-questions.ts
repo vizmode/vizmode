@@ -2320,8 +2320,9 @@ export const QUESTIONS: readonly Question[] = [
     "student",
     "belly",
     "how food moves through the small intestine",
-    // The whole tract draws the duodenum too, and the rest of the gut.
-    "stomach digestive",
+    // The whole tract draws the duodenum too, and the rest of the gut, and
+    // so does the bite's way through it.
+    "stomach digestive digestion",
     "duodenum",
   ),
   q(

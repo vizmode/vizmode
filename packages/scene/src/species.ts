@@ -138,6 +138,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   CellCycle: "process",
   Placenta: "process",
   BeatingHeart: "process",
+  Digestion: "process",
 };
 
 /** The kind a plan's assets are filed under, which is also its word. */
@@ -181,7 +182,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "CellCycle", "Placenta", "BeatingHeart", "Digestion" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -999,6 +1000,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   CellCycle: [],
   Placenta: [],
   BeatingHeart: [],
+  Digestion: [],
   Virus: [
     "form",
     "size",
@@ -4741,6 +4743,40 @@ export const PLAN_PARTS: Readonly<
     ["head", "a head, in outline"],
     ["rising", "food's odor rising behind the palate to the nose"],
   ],
+  Digestion: [
+    ["child", "the child, from the front"],
+    ["mouth", "the mouth"],
+    ["foodPipe", "the food pipe, or esophagus"],
+    ["stomach", "the stomach, or tummy"],
+    ["liver", "the liver, which makes bile"],
+    ["gallbladder", "the gallbladder, which keeps the bile"],
+    ["pancreas", "the pancreas, which makes a digestive juice"],
+    ["ducts", "the ducts that bring bile and the pancreas's juice in"],
+    ["duodenum", "the duodenum, the first part of the small intestine"],
+    ["smallIntestine", "the small intestine, drawn far shorter than it is"],
+    [
+      "largeIntestine",
+      "the large intestine, which takes the water back and makes poop",
+    ],
+    ["rectum", "the rectum, the large intestine's end"],
+    ["blood", "the blood vessels that take up what the gut lets through"],
+    ["bite", "one bite, followed all the way"],
+    ["throatClose", "the throat from the side, close up"],
+    ["flap", "the epiglottis, the flap that shuts the windpipe"],
+    ["squeeze", "the food pipe squeezing behind the bite"],
+    ["soup", "the bite, a thick soup in the stomach"],
+    ["juices", "bile and the pancreas's juice, coming in"],
+    ["nutrients", "nutrients, passing into the blood"],
+    ["water", "water, taken back into the blood, in the close-up of the wall"],
+    [
+      "nutrientsClose",
+      "the small intestine's wall close up, nutrients passing through it into the blood",
+    ],
+    [
+      "waterClose",
+      "the large intestine's wall close up, water passing through it into the blood",
+    ],
+  ],
   Placenta: [
     ["mother", "the mother late in pregnancy, cut down the middle"],
     ["placenta", "the placenta, on the womb's wall"],
@@ -5736,6 +5772,7 @@ export const PLAN_SHOWS: Readonly<
     ...[1, 2, 3, 4, 5].map((course) => ({ course })),
     ...[0, 8].map((course) => ({ course, drop: true })),
   ],
+  Digestion: [1, 2, 3, 4, 5, 6, 7].map((course) => ({ course })),
   Airway: [
     ...[1, 2, 3, 4].map((asthma) => ({ asthma })),
     ...[1, 2, 3].map((copd) => ({ copd })),

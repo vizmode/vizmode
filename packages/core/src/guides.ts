@@ -524,6 +524,12 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["OneBreath", "Airway", "Sneeze", "Hiccup", "Cough"],
   },
   {
+    name: "digestion",
+    when: "where food goes after you eat it: one bite chewed, swallowed past the flap over the windpipe, squeezed down the food pipe, churned in the stomach, joined by the juices of the liver, gallbladder and pancreas, taken into the blood in the small intestine, dried in the large intestine and out as poop, and how long each part takes",
+    sections: ["DIGESTION"],
+    components: ["Digestion"],
+  },
+  {
     name: "genes",
     when: "DNA as a double helix with its letters and grooves, unwound, copied with a leading and a lagging strand, and a gene read into RNA; a ribosome building a protein from it codon by codon; a mutation and what it changes; PCR, DNA copied over and over in a tube; how a trait passes from two parents to a child, a Punnett square, dominant and recessive alleles, a carrier, a sex-linked trait such as color blindness, and a pair of chromosomes that doesn't part, as in Down syndrome; how Dolly the sheep was cloned, an udder cell's nucleus put into an egg with none, and what a clone is",
     sections: ["GENES", "INHERITANCE", "CLONING"],
@@ -1696,6 +1702,7 @@ PITFALLS
       "Placenta",
       "BeatingHeart",
       "OneBreath",
+      "Digestion",
       "Tick",
       "Isopod",
       "HermitCrab",
@@ -2536,6 +2543,15 @@ When to see a doctor: a cough that lasts more than three weeks, or one with weig
 Choking: someone who coughs hard and can speak should keep coughing, since a strong cough can bring the thing up. Someone who can't cough, speak or breathe needs help at once: call the emergency number, and start first aid if you know it.
 Simplified: the two lungs are one; the nerves for the squeeze, to the ribs and the belly, aren't drawn; how much mucus there is, how far the parts move and the cloud's shape are judged. The close-ups aren't to scale, and a crumb is far wider than the cells, so only its edge is in the round.
 Parts: "co.brainstem", "co.brain", "co.airway", "co.lining", "co.mouth", "co.nose", "co.eye", "co.lungs", "co.diaphragm", "co.vocalFolds"; as the count draws them "co.stuck", "co.nerve", "co.breathNerve", "co.breathIn", "co.squeeze", "co.burst", "co.closeLining", "co.closeFolds".
+
+DIGESTION
+Digestion draws where food goes after you eat it, in the child of Sneeze seen from the front. "course", at rest on whole numbers, follows one bite: 0 on a fork at the mouth; 1 chewed; 2 swallowed, a round close-up showing the throat from the side, where food and air share the way and a flap, the epiglottis, shuts the windpipe, and the food pipe squeezing it down; 3 churned in the stomach to a thick soup; 4 in the first stretch of the small intestine, the liver, gallbladder and pancreas pouring in their juices from the side; 5 along the small intestine, the good parts passing into the blood, and a close-up of its wall, its fingers and a blood vessel under them, the good parts going through; 6 in the large intestine, the water taken back the same way, close up, and poop left; 7 out. Only the part the bite is in is lit, named with a few words, and a bar for each part shows how long it takes.
+  {"add": {"id": "dg", "use": "Digestion", "props": {"asset": "digestion", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 0, "to": 7, "over": "line"}
+For a child, say tummy, poop and bottom, and the end of the trip as plainly as the rest. Food is squeezed along, not dropped, which is why you can swallow upside down. The liver, gallbladder and pancreas only send in juices: food never goes through them, though pictures for children often show it does.
+How long, in healthy grown-ups: the stomach 40 minutes to 4 hours, by the meal; the small intestine 3 to 7 hours; the large intestine 16 to 29 hours, most of the trip, which surprises people; the whole way a day to a day and a half (a review of 22 studies, 2023). The food pipe takes about 10 seconds. Children weren't measured.
+Simplified: the small intestine is wound five times through its place, far shorter than it is. In a grown-up it is about 7 meters, 22 feet, longer than the rest of the way together: say so. The organs' shapes are drawn, and where the bite is and how long a stretch it fills are judged. The organs as they are, from the front, are the figure "digestive_system". For food that goes down the wrong way, Cough.
+Parts: "dg.child", "dg.mouth", "dg.foodPipe", "dg.stomach", "dg.liver", "dg.gallbladder", "dg.pancreas", "dg.ducts", "dg.duodenum", "dg.smallIntestine", "dg.largeIntestine", "dg.rectum", "dg.blood", "dg.bite"; as the count draws them "dg.throatClose", "dg.flap", "dg.squeeze", "dg.soup", "dg.juices", "dg.nutrients", "dg.nutrientsClose", "dg.water", "dg.waterClose".
 
 AIRWAY
 Airway draws a small bronchus of the lung cut across, in the air sacs round it, its wall's layers at their true thickness beside one another, and beside it a piece of the wall twenty times larger, cell by cell. "asthma" goes through asthma, at rest on whole numbers: 0 a healthy airway; 1 asthma between attacks, the wall thickened, its muscle and the membrane under the lining thicker, more mucus cells, some swelling, and eosinophils in it; 2 an attack, the muscle tightened round the airway, the lining swollen and folded, mucus in it; 3 a reliever inhaler, in minutes, the muscle relaxed and the airway open, the swelling and the mucus still there; 4 weeks of a preventer inhaler, the swelling, the eosinophils and the mucus down, the thickened muscle and membrane as they were. "copd" goes through COPD: 0 healthy; 1 chronic bronchitis, the mucus glands larger, more mucus cells and fewer cilia, the wall scarred, mucus in the airway; 2 emphysema round it as well, the walls between the air sacs destroyed, leaving larger spaces; 3 a bronchodilator inhaler, the muscle relaxed and the airway a little wider, the mucus, the scar and the destroyed walls as they were. Give one of them at a time.

@@ -1,0 +1,72 @@
+{
+  "name": "digestion",
+  "title": "Where your food goes after you eat it: one bite, from the mouth to the toilet, and how long each part takes",
+  "plan": "Digestion",
+  "build": {},
+  "person": true,
+  "notes": [
+    "One bite followed all the way: chewed in the mouth, where spit softens it; swallowed, the epiglottis closing over the windpipe; moved down the food pipe by peristalsis, the muscle behind it squeezing while the muscle ahead relaxes; churned with the stomach's juices to a liquid, chyme, which the stomach empties slowly into the small intestine; joined there by bile from the liver, kept in the gallbladder, and the pancreas's juice, both through ducts; its nutrients taken through the small intestine's wall into the blood, which carries them to the liver; its water taken back in the large intestine, which turns what is left from liquid into stool; and out through the anus (NIDDK, Your digestive system and how it works, 2017; Nemours KidsHealth, Digestive system, 2023). The food never goes through the liver, the gallbladder or the pancreas",
+    "Peristalsis is what moves food down, and it works with the body upside down (University College Cork, Inside our guts). The food pipe is drawn narrowed just behind the bite and wide round it, with a mark each side where it squeezes",
+    "Where each part lies follows the library's digestive_system, BodyParts3D's, from the front: the liver on the child's right, the stomach on its left, the duodenum's C round the head of the pancreas, the large intestine's frame and the rectum. The shapes are drawn, not traced, with a child's proportions, and the small intestine is one tube wound five times through its place: in a grown-up it is about 22 feet long, some 7 meters (Cleveland Clinic, Digestive system, 2024), the jejunum 1.5 to 2.5 meters and the ileum 5 to 6 (Nemours KidsHealth). The vessels that take up the nutrients are drawn as a branch between each pair of loops, joined in a vein up to the liver; their number and shape are judged",
+    "How long each part takes, in healthy adults: the stomach 40 minutes to 2 hours or more, and 2 to 4 hours for a heavier meal (Lee, Cleveland Clinic, 2021); the small intestine 3.3 to 7 hours, the large intestine 15.9 to 28.9 hours, and the whole way 23.0 to 37.4 hours, the range of 22 studies' averages measured by swallowed capsules in 1,885 volunteers (Nandhra and others, Journal of Clinical Medicine 12:5272, 2023, a systematic review, read in full). The capsules' time in the stomach is not used: the review found it ranged from 0.4 to 15.3 hours, influenced by the protocol. A shorter time sometimes given for the small intestine, 40 to 120 minutes (Lee), is not used: the capsules measure it directly. The food pipe takes about 9 to 10 seconds (University College Cork)",
+    "Where the bite is along the way at each count, its size and its colors, the soup's level, and the drops that leave the gut are judged. At 5 and 6 a round close-up shows a piece of the gut's wall, the small intestine's with its fingers, the villi, and the large intestine's smooth, with what leaves going through it into a blood vessel beneath and off along it: drawn to be read, not to scale; the villi's number and shape, the pieces and the cells are judged. The times are of adults; none of the studies measured children",
+    "The child is the sneeze's (child-side.ts), seen from the front: its hair, skin and shirt, its head about a sixth of its height, as a young child's is; the proportions are judged. The close-up of the throat is the side drawing of the same child, with the food pipe behind the windpipe and the epiglottis drawn here. Food that goes the wrong way makes you cough (University College Cork), which the Cough drawing shows"
+  ],
+  "terms": {
+    "common": [
+      "digestion",
+      "digestive tract",
+      "alimentary canal",
+      "gastrointestinal tract",
+      "gut"
+    ],
+    "go": ["GO:0007586"]
+  },
+  "sources": [
+    "niddk_2017_digestive",
+    "nemours_2023_digestive",
+    "cleveland_2024_digestive",
+    "lee_2021_digest_time",
+    "nandhra_2023_transit",
+    "ucc_oesophagus"
+  ],
+  "cites": [
+    {
+      "source": "niddk_2017_digestive",
+      "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works",
+      "facts": "the tongue pushes food into the throat and the epiglottis folds over the windpipe; once you begin swallowing it is automatic; in peristalsis the muscle behind the food contracts and squeezes it forward while the muscle in front relaxes; the stomach mixes food with digestive juice and slowly empties the chyme into the small intestine; the pancreas's digestive juice reaches the small intestine through small tubes called ducts; the liver makes bile, stored in the gallbladder, which squeezes it through the bile ducts into the small intestine; the walls of the small intestine absorb water and digested nutrients into the bloodstream, which carries them to the liver; the large intestine absorbs water and changes the waste from liquid into stool; saliva has an enzyme that begins to break down starches"
+    },
+    {
+      "source": "nemours_2023_digestive",
+      "url": "https://www.nemours.org/kidshealth/parents/articles/digestive-system.html",
+      "facts": "saliva contains amylase, which starts to break down starches; the epiglottis closes over the windpipe when we swallow; waves of muscle contractions called peristalsis force food down the esophagus; the jejunum is about 5 to 8 feet (1.5 to 2.5 meters) long and the ileum 16 to 20 feet (5 to 6 meters); bile and the pancreas's enzymes travel through ducts into the small intestine; the large intestine's main job is to remove water and form solid waste; the anus is where poop leaves the body; an adult's digestive tract is about 30 feet long"
+    },
+    {
+      "source": "cleveland_2024_digestive",
+      "url": "https://my.clevelandclinic.org/health/body/7041-digestive-system",
+      "facts": "the small intestine is about 22 feet long, the longest part of the tract; the whole tract is about 30 feet (9 meters)"
+    },
+    {
+      "source": "lee_2021_digest_time",
+      "url": "https://health.clevelandclinic.org/how-long-does-it-take-to-digest-food",
+      "facts": "food stays in the stomach 40 to 120 minutes or more; simple carbohydrates 30 to 60 minutes; a heavier meal up to 2 to 4 hours"
+    },
+    {
+      "source": "nandhra_2023_transit",
+      "url": "https://doi.org/10.3390/jcm12165272",
+      "facts": "22 studies, 1,885 healthy volunteers, ingestible capsules: gastric emptying 0.4 to 15.3 h, influenced by the protocol; small intestinal transit 3.3 to 7 h; colonic transit 15.9 to 28.9 h; whole gut transit 23.0 to 37.4 h; studies of children excluded"
+    },
+    {
+      "source": "ucc_oesophagus",
+      "url": "https://microbemagic.ucc.ie/inside_guts/more_info/oesophagus.html",
+      "facts": "peristalsis takes about 9 to 10 seconds; you can swallow food even standing on your head; the epiglottis closes over the trachea; food that goes down the wrong way makes you cough, more often when eating and talking at once"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-24",
+      "how": "drawn at every count and between, whole and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}
