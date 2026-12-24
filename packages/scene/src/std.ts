@@ -160,6 +160,7 @@ import { Healing } from "./healing.ts";
 import { MuscleRepair } from "./muscle-repair.ts";
 import { BloodSugarBalance } from "./blood-sugar-balance.ts";
 import { GlycatedHemoglobin } from "./glycated-hemoglobin.ts";
+import { HemoglobinOxygen } from "./hemoglobin-oxygen.ts";
 import { BloodTypes } from "./blood-types.ts";
 import { Transfusion } from "./transfusion.ts";
 import { RhPregnancy } from "./rh-pregnancy.ts";
@@ -5201,6 +5202,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["OneBreath", OneBreath],
   ["BloodSugarBalance", BloodSugarBalance],
   ["GlycatedHemoglobin", GlycatedHemoglobin],
+  ["HemoglobinOxygen", HemoglobinOxygen],
   ["CellCycle", CellCycle],
   ["Placenta", Placenta],
   ["BeatingHeart", BeatingHeart],

@@ -4943,6 +4943,66 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts only, nothing of it is copied",
     note: "the line given in the United Kingdom to people at risk",
   },
+  severinghaus_1979: {
+    id: "severinghaus_1979",
+    title:
+      "Simple, accurate equations for human blood O2 dissociation computations",
+    by: "Severinghaus (1979), Journal of Applied Physiology 46:599",
+    url: "https://doi.org/10.1152/jappl.1979.46.3.599",
+    license: "facts only, nothing of it is copied",
+    note: "the measured curve as an equation, which the drawn one is held to; its abstract was read",
+  },
+  henry_2020: {
+    id: "henry_2020",
+    title:
+      "Allosteric control of hemoglobin S fiber formation by oxygen and its relation to the pathophysiology of sickle cell disease",
+    by: "Henry and others (2020), Proceedings of the National Academy of Sciences 117:15018",
+    url: "https://doi.org/10.1073/pnas.1922004117",
+    license: "facts only, nothing of it is copied",
+    note: "how strongly each of hemoglobin's two forms grips oxygen in red cells, for the two-state model",
+  },
+  brunori_2023: {
+    id: "brunori_2023",
+    title: "Modulation of Allosteric Control and Evolution of Hemoglobin",
+    by: "Brunori and Miele (2023), Biomolecules 13:572",
+    url: "https://doi.org/10.3390/biom13030572",
+    license: "facts only, nothing of it is copied",
+    note: "the two-state model and what it leaves out",
+  },
+  goodsell_2003_hemoglobin: {
+    id: "goodsell_2003_hemoglobin",
+    title: "Molecule of the Month: Hemoglobin",
+    by: "Dutta and Goodsell (2003), PDB-101, RCSB Protein Data Bank",
+    url: "https://pdb101.rcsb.org/motm/41",
+    license: "facts only, nothing of it is copied",
+    note: "hemoglobin's four chains, and how the first oxygen on eases the next",
+  },
+  takakura_2017: {
+    id: "takakura_2017",
+    title:
+      "Intracellular oxygen tension limits muscle contraction-induced change in muscle oxygen consumption under hypoxic conditions during Hb-free perfusion",
+    by: "Takakura and others (2017), Physiological Reports 5:e13112",
+    url: "https://doi.org/10.14814/phy2.13112",
+    license: "facts only, nothing of it is copied",
+    note: "the pressure at which myoglobin is half full",
+  },
+  mairbaurl_2013: {
+    id: "mairbaurl_2013",
+    title:
+      "Red blood cells in sports: effects of exercise and training on oxygen supply by red blood cells",
+    by: "Mairbäurl (2013), Frontiers in Physiology 4:332",
+    url: "https://doi.org/10.3389/fphys.2013.00332",
+    license: "facts only, nothing of it is copied",
+    note: "what moves the curve, and that in exercise it moves far more in the muscle than in the lungs",
+  },
+  dempsey_1975: {
+    id: "dempsey_1975",
+    title: "HbO2 dissociation in man during prolonged work in chronic hypoxia",
+    by: "Dempsey and others (1975), Journal of Applied Physiology 38:1022",
+    url: "https://doi.org/10.1152/jappl.1975.38.6.1022",
+    license: "facts only, nothing of it is copied",
+    note: "how far heavy work moves the curve; its abstract was read",
+  },
   nhlbi_2022_lungs: {
     id: "nhlbi_2022_lungs",
     title: "How the Lungs Work",

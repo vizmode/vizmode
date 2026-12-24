@@ -663,9 +663,9 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     3,
     "Why is the oxygen-hemoglobin dissociation curve sigmoidal?",
     "Hemoglobin binding oxygen cooperatively and the curve shifting with pH, CO2 and temperature.",
-    "hemoglobin",
-    "",
-    "",
+    "oxygen_dissociation_curve",
+    "hemoglobin boundOxygen curve",
+    "course shift",
   ),
   q(
     "student",

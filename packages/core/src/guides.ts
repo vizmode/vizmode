@@ -489,9 +489,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "membranes",
-    when: "a cell's membrane up close, its two layers of lipids and the proteins in them, and what crosses: oxygen by diffusion, water by osmosis, ions through a channel, glucose on a carrier, and the sodium-potassium pump spending ATP; how oxygen gets from the air into the blood in a lung's alveolus, carbon dioxide out, and why blood turns red; an enzyme and its substrate, the fit, the cut, and what heat and an inhibitor do",
-    sections: ["MEMBRANES", "GAS EXCHANGE", "ENZYMES"],
-    components: ["Membrane", "GasExchange", "Enzyme"],
+    when: "a cell's membrane up close, its two layers of lipids and the proteins in them, and what crosses: oxygen by diffusion, water by osmosis, ions through a channel, glucose on a carrier, and the sodium-potassium pump spending ATP; how oxygen gets from the air into the blood in a lung's alveolus, carbon dioxide out, and why blood turns red; why hemoglobin's oxygen dissociation curve is S-shaped, and what shifts it; an enzyme and its substrate, the fit, the cut, and what heat and an inhibitor do",
+    sections: ["MEMBRANES", "GAS EXCHANGE", "HEMOGLOBIN", "ENZYMES"],
+    components: ["Membrane", "GasExchange", "HemoglobinOxygen", "Enzyme"],
   },
   {
     name: "ear",
@@ -1762,6 +1762,7 @@ PITFALLS
       "Feather",
       "Gill",
       "GasExchange",
+      "HemoglobinOxygen",
       "Ear",
       "Balance",
       "LooseCrystals",
@@ -2396,6 +2397,18 @@ Say what is missed: nothing pumps the gases across. Each dot wanders at random, 
 Every dot is the same amount of gas, 2.5 mL in 100 of air or of blood, so they can be counted: each red cell comes with 6 of the 8 oxygens it can hold and leaves with 8, and the blood behind it comes with 21 carbon dioxides and leaves with 19. A red cell's oxygen is held by its hemoglobin, so it doesn't count as free: that is how it can hold more than the air and still take more in.
 Blood is never blue: without its oxygen it is a dark red, and blue is how drawings tell it apart. Say so. Scale: sizes across the wall are true, by the bar; its length is not. What is drawn is about the first third of a cell's way past the air, a quarter of a second, in which it fills; the rest is to spare, for exercise. Gas goes out by the capillary's other side too, which isn't drawn. Show the whole alveolus first, the figure "pulmonary_alveolus" (guide: diagrams/anatomy), and this as a close look at its wall.
 Parts: "g.redCells", "g.oxygen", "g.carbonDioxide", "g.typeOneCells", "g.basementMembrane", "g.capillaryWall", "g.plasma", "g.thickSide", "g.markedCell", "g.bloodFlow", "g.scaleBar" ("scaleBar": false leaves it out). Anchors "air", "wall", "blood", "markedCell".
+
+HEMOGLOBIN
+HemoglobinOxygen draws why hemoglobin's oxygen dissociation curve is S-shaped (sigmoidal): one hemoglobin, its four chains each with a place for oxygen, beside its curve, both moved by one number, the oxygen pressure. "course", at rest on whole numbers: 0 empty, in the tense form, which grips oxygen weakly; 1 at 17 mmHg, one place full; 2 at 27, two; 3 at 40, three, and the whole molecule relaxed, which grips it strongly; 4 the lungs, 100 mmHg, all four, the curve flat; 5 the lungs and the tissues compared, the molecule at 20 mmHg; 6 myoglobin beside it, one place and no S. "shift", 0 to 1, moves the curve right as hard work does, the curve at rest left dotted.
+  {"add": {"id": "h", "use": "HemoglobinOxygen", "props": {"asset": "oxygen_dissociation_curve", "course": {"$": "c"}, "shift": {"$": "s"}}}}
+  {"animate": "c", "from": 0, "to": 1, "at": "first", "over": "line"}
+The why, a count at a time. The first oxygen goes on with difficulty, so the curve starts low. Each one on makes it likelier that the whole molecule goes over to the relaxed form, all four places together, so the next goes on more easily and the curve steepens. Then there are no places left, so it flattens. Low, steep, flat is the S. Myoglobin is the test of it: with one place there is nothing to pass on, and its curve only flattens.
+Why the shape matters: from 100 to 80 mmHg hemoglobin lets go 2% of what it can hold, and from 40 to 20, the same fall, 43%. So it fills in the lungs even when the air has somewhat less oxygen, and lets much go where oxygen is short.
+For the shift, stay at 3 and animate "shift": at the same 40 mmHg, three places in four full become about two. Carbon dioxide, acid and heat all favor the tense form (carbon dioxide and acid are the Bohr effect), and a working muscle makes all three. 2,3-BPG, which red cells make more of over days at high altitude, does the same; it isn't drawn. Full, "shift" is what was measured in blood leaving a leg in heavy work: half full at 37 mmHg, not 27. The lungs are cooler and lose carbon dioxide, so the blood there is moved much less.
+Pressures are in mmHg with kPa under them. The curve is worked out from a two-state model and is within 1.3 points of the measured one.
+Simplified: the molecule is drawn as switching between two forms, and the real one is subtler, with forms between. It stands for the average of a great many: at half full, few molecules hold exactly two, and most hold none, one or all four. The order the places fill in is made up, and the chains' turn and the links that hold the tense form are shown simply.
+For how oxygen gets into the blood use GasExchange, above.
+Parts: "h.hemoglobin", "h.chains", "h.chart"; from 1 "h.boundOxygen", "h.looseOxygen", "h.curve"; while they are there "h.bridges" (tense), "h.flat" and "h.steep", the stretches compared (5), "h.myoglobin" and "h.myoglobinCurve" (6), "h.atRest" ("shift").
 
 EAR
 Ear draws the inside of an ear, cut through from the front, and a sound going in. "sound" counts it in half waves, at rest on whole numbers: 0 quiet; 1 it has come down the canal to the eardrum; 2 a push, the eardrum in, the hammer and the anvil rocking as one, the stirrup pressing in the oval window and the round window bulging out; 3 a pull, all of them back; 4 a push, 5 a pull; 6 the wave along the basilar membrane has come to the note's own place. It can run on, to 60.

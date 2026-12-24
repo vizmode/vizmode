@@ -6654,14 +6654,14 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | --- | ---: | ---: | ---: | ---: | ---: |
 | child (30) | 23 / 54 | 2 / 5 | 1 / 3 | 4 / 8 | 0 / 0 |
 | school (30) | 27 / 72 | 2 / 4 | 1 / 3 | 0 / 0 | 0 / 0 |
-| student (30) | 8 / 19 | 0 / 0 | 0 / 0 | 3 / 8 | 19 / 40 |
+| student (30) | 9 / 22 | 0 / 0 | 0 / 0 | 3 / 8 | 18 / 37 |
 | patient (30) | 13 / 37 | 0 / 0 | 0 / 0 | 1 / 3 | 16 / 44 |
 | outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
 | curious (30) | 20 / 51 | 0 / 0 | 1 / 2 | 1 / 3 | 8 / 18 |
-| all 180 | 111 / 284 | 4 / 9 | 5 / 13 | 17 / 38 | 43 / 102 |
+| all 180 | 112 / 287 | 4 / 9 | 5 / 13 | 17 / 38 | 42 / 99 |
 | held out, 60 | 17 / 41 | 3 / 8 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and about half in the open set (62%, 64%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and over six times in ten in the open set (62%, 64%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 13 of 30) and on the pathways a student learns (9 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6708,6 +6708,7 @@ So a question nobody wrote for it is answered first a little over a quarter of t
 - _How insulin and glucagon control blood sugar._ `blood_sugar_balance` answers it, found first. It was drawn for it, so it flatters the count too ("How blood sugar is kept steady", below).
 - _Enzymes in the gut._ `digestive_enzymes` answers how enzymes in the digestive system break down food, found first, which was not drawn. It was drawn for it, so it flatters the count too ("Enzymes in the gut", below).
 - _What my A1C number means._ `a1c_test` answers it, found first. It was drawn for it, so it flatters the count too ("What an A1C number means", below).
+- _Hemoglobin's oxygen curve._ `oxygen_dissociation_curve` answers why it is sigmoidal, found first. It was drawn for it, so it flatters the count too ("Why hemoglobin's oxygen curve is an S", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6745,7 +6746,7 @@ Wanted by one, most often first. How often, 5: the gut's microbes and the gut-br
 How often, 3, one question each:
 
 - _A drawing there is, lacking something:_ atherosclerosis + the liver, for how a statin works; bald_eagle + lift, the air over a wing; blood_clot + the clotting factors; cat_flea + `stage`; skin_layers + sunlight, tanning and burning; western_diamondback_rattlesnake + what venom does.
-- _A drawing of its own:_ adenosine's receptors, and the caffeine that blocks them; blood pressure kept by the kidney's hormones (renin to aldosterone); a colonoscopy; dialysis; fatty liver; hemoglobin and its curve; high blood pressure's harm; IVF; memory; the menstrual cycle; a migraine; osteoporosis; a pacemaker; a baby growing in the womb; a pregnancy ultrasound; a pulmonary embolism; radiation therapy; sepsis; sickle cell disease; sleep apnea; a virus crossing from animals to people; the thyroid's hormones.
+- _A drawing of its own:_ adenosine's receptors, and the caffeine that blocks them; blood pressure kept by the kidney's hormones (renin to aldosterone); a colonoscopy; dialysis; fatty liver; high blood pressure's harm; IVF; memory; the menstrual cycle; a migraine; osteoporosis; a pacemaker; a baby growing in the womb; a pregnancy ultrasound; a pulmonary embolism; radiation therapy; sepsis; sickle cell disease; sleep apnea; a virus crossing from animals to people; the thyroid's hormones.
 
 How often, 2, one question each:
 
@@ -8805,3 +8806,53 @@ _Judged:_ the number of pieces and of cuts, the shapes and colors, the enzymes' 
 **Measured cold.** "What does my A1C number mean?" was not drawn, and is found first. The blind questions go from 110 to 111 found first of 180, by weight from 281 to 284 of 446, and those not drawn from 44 to 43, on the enzymes in the gut (above). The answer key names the new drawing, so the gain flatters. Species 754/19/15/2/8 and anatomy 327/13/7/4/4 are as they were, and so is every held-out count. No question lost its class or its first answer.
 
 What finds what. This is first for "A1C", "HbA1c", "hemoglobin A1c" and "glycated hemoglobin", "what is prediabetes", which found nothing, "average blood sugar", which is what it tells of, and "my blood test results", which found arteries. "Hemoglobin", "red blood cell", how long a red cell lives, "diabetes", its types and how it is diagnosed, "blood sugar" and "what is a normal blood sugar" find what they found.
+
+## 2026-12-24: Why hemoglobin's oxygen curve is an S (#240)
+
+**Why.** "Why is the oxygen-hemoglobin dissociation curve sigmoidal?", a student's question, wants hemoglobin taking on oxygen cooperatively, and the curve moving with pH, carbon dioxide and temperature. Nothing drew it, and nothing drew a molecule of hemoglobin: `red_blood_cell`, `blood_transfusion`, `plasmodium_falciparum` and `a1c_test` have it as dots or as what a cell is filled with, and `gas_exchange` counts oxygen by the red cell. Its oxygen's color and shape are kept here.
+
+`HemoglobinOxygen`: one molecule at the left, its curve at the right, and the oxygen pressure moving both.
+
+| Course | Oxygen pressure | The molecule | The curve | It says |
+| --- | --- | --- | --- | --- |
+| 0 | 0 | tense, empty | its axes | four places, and a weak grip |
+| 1 | 17 mmHg | tense, 1 of 4 | low | the first goes on with difficulty |
+| 2 | 27 | tense, 2 of 4 | steepening | each one on makes the whole readier to shift |
+| 3 | 40 | relaxed, 3 of 4 | steep | the whole has shifted, and grips strongly |
+| 4 | 100 | relaxed, 3.9 of 4 | flat, the S whole | no fifth place, so it flattens |
+| 5 | 20 | tense, 1.3 of 4 | the lungs and the tissues, 20 mmHg each | the same fall: 2% let go, and 43% |
+| 6 | 20 | the same, myoglobin beside it | myoglobin's, dashed, no S | one place and nothing to shift |
+
+`shift`, 0 to 1, at any count: the curve moves right as in hard work, the curve at rest left dotted. At 3 the same 40 mmHg holds 2.2 where it held 3, and the molecule is tense again.
+
+**The molecule and the curve are one number.** The course sets a pressure and nothing else. The share of places full comes from the pressure by the model, the mark is put on the curve by it, the drawn oxygens are the nearest whole number to four times it, and the form is the model's for a molecule with that many on. So neither can say what the other doesn't.
+
+**Which model.** Hill's equation fits the middle of the curve and has no molecule in it. Adair's has four constants and gives no reason for them. Monod, Wyman and Changeux's has the reason this drawing is about: all four places are in one form or the other, oxygen favors the relaxed, and so each one on makes the next easier. It takes three numbers. Two are Henry and others' for red cells at 37 °C, a place's grip in each form, 0.0093 and 1.04 for each mmHg. The third, how much commoner the tense form is when empty, is worked out so that half the places are full at 26.86 mmHg, the pressure in Severinghaus's fit to the measured curve: 445,000 to one. Theirs is 560,000, which puts it at 28.6. With ours the curve is within 0.013 of the measured one at every whole mmHg from 1 to 150. The grips for the four oxygens in turn, from the model, are 0.0093, 0.0096, 0.038 and 0.79 for each mmHg, so the fourth goes on some 85 times as readily as the first. The molecule goes over between two on, when 3% are relaxed, and three, when 76% are.
+
+**How far work moves it.** Dempsey and others measured the blood leaving a leg in prolonged heavy work: at 41 °C and pH 7.30 the half-full pressure was 10.3 mmHg higher. That is what `shift` 1 is, and one prop is enough, since carbon dioxide, acid and heat all move the curve the same way and a working muscle makes all three.
+
+**What was read.**
+
+| Source | What it gives |
+| --- | --- |
+| Severinghaus 1979, J Appl Physiol 46:599, **abstract only** | the measured curve as an equation, within 0.0055; how acid and heat move it |
+| Henry and others 2020, PNAS 117:15018, in its part on the model | the two grips and the ratio of the forms |
+| Brunori and Miele 2023, Biomolecules 13:572, a review, in its parts on the two states | salt bridges broken as it goes to the relaxed form |
+| Dutta and Goodsell 2003, PDB-101's Molecule of the Month | four chains, a heme in each; the first oxygen with difficulty and the next more easily |
+| Takakura and others 2017, Physiol Rep 5:e13112, in its methods | myoglobin half full at 2.4 mmHg |
+| Mairbäurl 2013, Front Physiol 4:332, in its part on affinity | what moves the curve, and that it moves far more in the muscle than in the lungs |
+| Dempsey and others 1975, J Appl Physiol 38:1022, **abstract only** | how far heavy work moves it |
+
+**Simplified:** the molecule switches between two forms, and the real one is subtler. It stands for the average of a great many: by the model, at half full 25% hold none, 25% one, 10% two, 6% three and 34% four. The caption says "on average", and the guide says the rest. 2,3-BPG moves the curve too, over days, and isn't drawn. _Judged:_ the order the places fill in, the chains' outlines, how far the pairs lean, the two links on each side, the pockets' width, and every color. The oxygen round the molecule is one for each 5 mmHg, to show more and less.
+
+**Told apart without color.** Hemoglobin's curve is solid, myoglobin's dashed, and the curve at rest dotted, and each has its name beside it. A full chain is brighter than an empty one in both themes and has two yellow atoms in it.
+
+**Tested** (`scene/test/hemoglobin-oxygen.test.ts`). At every eighth of a count, at rest, half shifted and shifted: no issue, all in bounds, each label on its part, and no words on other words, a molecule or a curve. Half full at 26.86 mmHg, 0.95 to 0.98 at 100, 0.75 at 40, and within 0.013 of the measured equation from 1 to 150. The next oxygen's grip grows each time. The curve is steeper at 20 mmHg than at 1 or at 90, and myoglobin's only flattens. The mark is on the curve and the oxygens drawn agree with it. The links are whole at 0, 1, 2 and 5 and gone at 3 and 4. The shift is 10.3 mmHg, and costs under 6 points at 100 mmHg and over 18 at 40.
+
+**The guide** is a section of `figures/membranes`, after gas exchange; the page is now about 13,200 characters.
+
+**Filed** as `oxygen_dissociation_curve`, a process, the Gene Ontology's oxygen transport (GO:0015671). It is named for the curve, since that is what it explains, and must not take "hemoglobin" or "what does hemoglobin do", which stay with what they found. With its first part named "one hemoglobin" it tied for both and came first; named for what it is, one molecule with four places for oxygen, it comes after. With the flat stretch of the curve named "the lungs' pressures" it took "what happens to oxygen in the lungs" from `gas_exchange`, which shows it. The part is a stretch of a curve and no lung, so it is `flat`, and the other `steep`.
+
+**Measured cold**, on the A1C drawing (above). The blind question was not drawn and is found first. The blind questions go from 111 to 112 found first of 180, by weight from 284 to 287 of 446, 62% and 64% as before, and those not drawn from 43 to 42; a student's go from 8 to 9 of 30. The answer key names the new drawing, so the gain flatters. It is the only question of the open sets whose class or first answer changes. Species 754/19/15/2/8 and anatomy 327/13/7/4/4 are as they were, and so is every held-out count.
+
+What finds what. This is first for "oxygen dissociation curve", "Bohr effect", "cooperative binding", "oxygen saturation", "sigmoid curve" and "how does hemoglobin carry oxygen", which found the oxygen of the early earth, an antihistamine, an antibody, the early earth again, a vein and a cell's membrane, and for "myoglobin" and "P50", which found nothing. "Red blood cell", "how does oxygen get into the blood", "how does blood carry oxygen", "how do red blood cells carry oxygen", "why is blood red" and "oxygen" find what they found. "2,3-BPG" and "carbon monoxide poisoning" still find nothing that answers them.

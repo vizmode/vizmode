@@ -1,0 +1,81 @@
+{
+  "name": "oxygen_dissociation_curve",
+  "title": "The oxygen dissociation curve: why it is S-shaped",
+  "plan": "HemoglobinOxygen",
+  "build": {},
+  "notes": [
+    "Hemoglobin has four places for oxygen. The first oxygen goes on with difficulty and eases the next (Dutta and Goodsell 2003), so the curve starts low and steepens, and as the places run out it flattens",
+    "The curve is worked out and never traced: Monod, Wyman and Changeux's two-state model, each place gripping oxygen with 0.0093 for each mmHg in the tense form and 1.04 in the relaxed (Henry and others 2020). How much commoner the tense form is when empty is set so that half the places are full at 26.86 mmHg: 445,000 to one, where the paper gives 560,000. It is then within 0.013 of the measured curve from 1 to 150 mmHg (Severinghaus 1979, abstract)",
+    "Myoglobin has one place, half full at 2.4 mmHg, and its curve has no S (Takakura and others 2017)",
+    "\"shift\" at 1 raises the half-full pressure by 10.3 mmHg, as was measured in blood leaving a leg in heavy work, at pH 7.30 and 41 degrees (Dempsey and others 1975, abstract). The lungs' blood is moved far less (Mairbäurl 2013). 2,3-BPG moves the curve the same way and isn't drawn",
+    "Simplified: the molecule switches between two forms, and the real one is subtler. It stands for the average of a great many, which at half full mostly hold none, one or four. The order its places fill in, its shape and how far its chains turn are judged"
+  ],
+  "terms": {
+    "common": [
+      "oxygen dissociation curve",
+      "oxygen-hemoglobin dissociation curve",
+      "oxyhemoglobin dissociation curve",
+      "oxygen saturation curve",
+      "sigmoidal curve",
+      "cooperative binding",
+      "cooperativity",
+      "Bohr effect",
+      "myoglobin",
+      "P50"
+    ],
+    "go": ["GO:0015671"]
+  },
+  "sources": [
+    "severinghaus_1979",
+    "henry_2020",
+    "brunori_2023",
+    "goodsell_2003_hemoglobin",
+    "takakura_2017",
+    "mairbaurl_2013",
+    "dempsey_1975"
+  ],
+  "cites": [
+    {
+      "source": "severinghaus_1979",
+      "url": "https://doi.org/10.1152/jappl.1979.46.3.599",
+      "facts": "abstract: S = 1/(23400/(P^3 + 150 P) + 1) fits the standard human curve at pH 7.4 and 37 degrees within 0.0055 of saturation; acid and heat move it to higher pressures"
+    },
+    {
+      "source": "henry_2020",
+      "url": "https://doi.org/10.1073/pnas.1922004117",
+      "facts": "in the two-state model of Monod, Wyman and Changeux, for red cells at 37 degrees, a place in the tense form binds oxygen with a constant of 0.0093 for each mmHg and in the relaxed form 1.04, and with no oxygen on there are 560,000 tense molecules to each relaxed one"
+    },
+    {
+      "source": "brunori_2023",
+      "url": "https://doi.org/10.3390/biom13030572",
+      "facts": "in human hemoglobin salt bridges broken as it goes from the tense to the relaxed form make an important part of the difference between the two, though not all of it"
+    },
+    {
+      "source": "goodsell_2003_hemoglobin",
+      "url": "https://pdb101.rcsb.org/motm/41",
+      "facts": "hemoglobin has four chains, two alpha and two beta, each with a heme whose iron holds an oxygen; the first binds with difficulty and the next ones more and more easily, as the change in one chain moves the others"
+    },
+    {
+      "source": "takakura_2017",
+      "url": "https://doi.org/10.14814/phy2.13112",
+      "facts": "myoglobin's saturation is P/(P + 2.4), P in mmHg, at 37 degrees"
+    },
+    {
+      "source": "mairbaurl_2013",
+      "url": "https://doi.org/10.3389/fphys.2013.00332",
+      "facts": "acid, carbon dioxide, 2,3-DPG and heat move the curve to the right; in exercise the change is much greater in working muscle than in the lung, which is cooler"
+    },
+    {
+      "source": "dempsey_1975",
+      "url": "https://doi.org/10.1152/jappl.1975.38.6.1022",
+      "facts": "abstract: prolonged heavy work raised the pressure at which hemoglobin is half full by 10.3 mmHg in the blood leaving the leg, at pH 7.30 and 41 degrees; the rise at 250 m was similar to that at 3,100 m"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-24",
+      "how": "drawn at every count and between, shifted and not, whole and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

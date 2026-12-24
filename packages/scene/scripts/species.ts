@@ -903,6 +903,7 @@ const VIEWS: Readonly<
   OneBreath: ["lateral", "section"],
   BloodSugarBalance: ["section"],
   GlycatedHemoglobin: ["section"],
+  HemoglobinOxygen: ["section"],
   CellCycle: ["section"],
   Placenta: ["section"],
   BeatingHeart: ["section"],
