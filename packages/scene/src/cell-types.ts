@@ -662,6 +662,21 @@ export interface CellBuild {
   /** From the light, 0, to days in the dark, 1: a flagellate's, whose light and food are drawn only while it is given. */
   readonly dark?: number;
   readonly prey: Prey;
+  /**
+   * How a round cell's chromosomes lie unwound, where a drawing shows them
+   * one by one: a line of 25 points for each and each of its copies, within
+   * a nucleus, and half its width.
+   */
+  readonly unwound?: {
+    readonly half: number;
+    readonly line: (
+      k: number,
+      side: -1 | 1,
+      at: Vec,
+      r: number,
+      copied: boolean,
+    ) => Vec[];
+  };
   /** Drawn from outside, uncut: a disk's. */
   readonly whole: boolean;
   readonly facing: "right" | "left";

@@ -1,0 +1,91 @@
+{
+  "name": "cell_cycle",
+  "title": "The cell cycle: how a cell knows when to go on and when to stop, by its three checkpoints and the signals to grow",
+  "plan": "CellCycle",
+  "build": {},
+  "notes": [
+    "A cell goes round in stages: it grows (G1), copies its DNA (S), grows more and checks the copy (G2), and divides (M). In most mammals' cells a round takes 10 to 30 hours, and a cell in G1 can leave it and rest (G0) (The Nobel Assembly, press release, 2001). Nine tenths of it or more is spent between divisions, so the round drawn is not to scale: dividing has a fifth of it",
+    "The first gate is the restriction point: short of food or of growth factors, cells stop at one point in G1 and go on from the same point (Pardee, PNAS 71:1286, 1974, read as its abstract). In mouse cells in a dish, an hour without growth factors in the first 3 to 4 hours of G1 sent most to rest, and after that the cells went on to divide without them (Zetterberg and Larsson, PNAS 82:5365, 1985, read as its abstract)",
+    "The second: yeast cells with damaged DNA wait in G2 until it is mended, and ones that lack a gene for the check go on dividing, and die (Weinert and Hartwell, Science 241:317, 1988, read as its abstract). Such controls were named checkpoints a year later (Hartwell and Weinert, Science 246:629, 1989)",
+    "The third: chromosomes aren't drawn apart until each is held from both sides. In cells of a small marsupial's kidney the wait ended 23 minutes after the last one was, on average, and a single place not yet held kept it on (Rieder and others, Journal of Cell Biology 130:941, 1995, read as its abstract)",
+    "Cancer cells grow with no signal telling them to (National Cancer Institute, 2026). With \"stuck\" one changed gene stands for whichever keeps the first gate open; the gene, and where it is, are judged",
+    "The DNA is checked at the first gate too, and as it is copied; only the check of the copy is drawn. How many receptors and signals there are, four chromosomes in place of 46, how thick the DNA is, the break and how the gates look are judged. The cell is Cell's round one, its other organelles left out"
+  ],
+  "terms": {
+    "common": [
+      "cell cycle",
+      "cell cycle checkpoint",
+      "cell cycle checkpoints",
+      "cell cycle control",
+      "restriction point",
+      "G1 checkpoint",
+      "G2 checkpoint",
+      "spindle checkpoint",
+      "growth factor",
+      "growth factors",
+      "interphase",
+      "cyclin"
+    ],
+    "go": ["GO:0007049", "GO:0000075"],
+    "mesh": ["MESH:D002453"]
+  },
+  "sources": [
+    "nobel_2001_cell_cycle",
+    "pardee_1974_restriction",
+    "zetterberg_1985_g1",
+    "weinert_1988_rad9",
+    "hartwell_1989_checkpoints",
+    "rieder_1995_spindle",
+    "nci_2026_cancer",
+    "wikipedia"
+  ],
+  "cites": [
+    {
+      "source": "nobel_2001_cell_cycle",
+      "url": "https://www.nobelprize.org/prizes/medicine/2001/press-release/",
+      "facts": "the cell grows in G1, copies its DNA in S, checks in G2 that the copying is completed, and divides in M, both daughters back in G1; 10 to 30 hours in most mammalian cells; it can leave G1 for a resting stage, G0; a checkpoint stops the cycle when DNA is damaged, to allow time for repair; cyclins and CDK drive it"
+    },
+    {
+      "source": "pardee_1974_restriction",
+      "url": "https://doi.org/10.1073/pnas.71.4.1286",
+      "facts": "cells short of any of several things stop in the same resting state and leave it at the same point of G1, the restriction point; malignant cells are proposed to have lost it"
+    },
+    {
+      "source": "zetterberg_1985_g1",
+      "url": "https://doi.org/10.1073/pnas.82.16.5365",
+      "facts": "Swiss 3T3 cells: only in the first 3 to 4 hours of G1 did an hour without serum's growth factors stop the cycle; past that they needed none"
+    },
+    {
+      "source": "weinert_1988_rad9",
+      "url": "https://doi.org/10.1126/science.3291120",
+      "facts": "yeast cells wait in G2 for a time in proportion to the damage, until it is repaired; without RAD9 they don't wait, and die after several generations"
+    },
+    {
+      "source": "hartwell_1989_checkpoints",
+      "url": "https://doi.org/10.1126/science.2683079",
+      "facts": "the controls that hold a late event until an earlier one is complete are called checkpoints"
+    },
+    {
+      "source": "rieder_1995_spindle",
+      "url": "https://doi.org/10.1083/jcb.130.4.941",
+      "facts": "PtK1 cells: anaphase begins 23 minutes on average after the last chromosome is held from both poles; an unattached kinetochore sends the signal to wait"
+    },
+    {
+      "source": "nci_2026_cancer",
+      "url": "https://www.cancer.gov/about-cancer/understanding/what-is-cancer",
+      "facts": "cancer cells grow in the absence of signals telling them to grow, and ignore signals that tell cells to stop dividing or to die; normal cells only grow when they receive such signals"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Cell_cycle",
+      "facts": "three main checkpoints, late in G1, before mitosis and between metaphase and anaphase; interphase is at least 91 percent of the cycle; most nerve cells rest for good; a cell whose damage isn't repaired can destroy itself"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-23",
+      "how": "drawn at every count and between, whole and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

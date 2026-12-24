@@ -615,7 +615,7 @@ function chromatids(
   for (const s of sisters) {
     const pair = Math.floor(s.k / 2);
     const len = (CHROMATID.long - CHROMATID.less * pair) * f;
-    const w = lerp(0.0075, CHROMATID.half * f, s.c);
+    const w = lerp(b.unwound?.half ?? 0.0075, CHROMATID.half * f, s.c);
     const line = s.loose.map((p, i): Vec => {
       const u = i / 12 - 1;
       const x =
@@ -635,11 +635,13 @@ function chromatids(
     }
   }
   const c = sisters[0]?.c ?? 0;
+  // Shown one by one, they are their own colors unwound too.
+  const tone = b.unwound === undefined ? c : 1;
   return n === 0
     ? []
     : part(c > 0.35 ? "chromosomes" : "chromatin", [
-        soft(bodies.a, mix(unwound, one, c), { key: "pairOne" }),
-        soft(bodies.b, mix(unwound, two, c), { key: "pairTwo" }),
+        soft(bodies.a, mix(unwound, one, tone), { key: "pairOne" }),
+        soft(bodies.b, mix(unwound, two, tone), { key: "pairTwo" }),
         ...(kin.length === 0
           ? []
           : [dots(kin, "#f3c04a", { key: "kinetochores" })]),
@@ -784,8 +786,8 @@ function goings(
   return made;
 }
 
-function mitosis(b: CellBuild, L: Layout, d: number): Drawing {
-  const D = layoutOf(b, 0.5);
+/** How a round cell stands at `d` of its mitosis: its two halves' middles, and its outline. */
+export function stanceOf(b: CellBuild, d: number) {
   const R0 = Math.sqrt(b.width);
   const R1 = R0 * HALF;
   const a1 = HALF;
@@ -816,6 +818,12 @@ function mitosis(b: CellBuild, L: Layout, d: number): Drawing {
   } else {
     loops = lobed({ x: -x, r: R }, { x, r: R }, neck, -1);
   }
+  return { R0, round, pinch, x, R, neck, kNow, loops };
+}
+
+function mitosis(b: CellBuild, L: Layout, d: number): Drawing {
+  const D = layoutOf(b, 0.5);
+  const { R0, round, pinch, x, R, neck, kNow, loops } = stanceOf(b, d);
   // Where a place kept through the division lies as the cell changes shape.
   const warp = ([px, py]: Vec): Vec => {
     // Out of the furrow's way as it closes.
@@ -965,7 +973,7 @@ function mitosis(b: CellBuild, L: Layout, d: number): Drawing {
   const haul = ramp(d, 3.1, 4.6);
   const order = [4, 1, 0, 3, 2, 5].filter((k) => k < n);
   const sisters = Array.from({ length: n }, (_, k) => k).flatMap((k) =>
-    [-1, 1].map((side) => {
+    ([-1, 1] as const).map((side) => {
       const y =
         ((order.indexOf(k) - (n - 1) / 2) * 1.04 * b.sizes.chromosomes) /
         Math.max(3, n);
@@ -991,12 +999,15 @@ function mitosis(b: CellBuild, L: Layout, d: number): Drawing {
         k,
         side,
         loose:
-          d < 4
-            ? thread(k, n, L.nucleus.at, L.nucleus.r * 0.96)
-            : thread(k, n, [0, 0], L.nucleus.r * small * 0.96).map((p): Vec => [
-                center[0] + p[0],
-                center[1] + p[1],
-              ]),
+          b.unwound !== undefined
+            ? d < 4
+              ? b.unwound.line(k, side, L.nucleus.at, L.nucleus.r, true)
+              : b.unwound.line(k, side, center, L.nucleus.r * small, false)
+            : d < 4
+              ? thread(k, n, L.nucleus.at, L.nucleus.r * 0.96)
+              : thread(k, n, [0, 0], L.nucleus.r * small * 0.96).map(
+                  (p): Vec => [center[0] + p[0], center[1] + p[1]],
+                ),
         at,
         lean: tilt * (1 - plate),
         bend: lerp(0.55, -1, part1),
@@ -1005,7 +1016,10 @@ function mitosis(b: CellBuild, L: Layout, d: number): Drawing {
     }),
   );
   // Before they can be told apart, one thread stands for both sisters.
-  const shown = d < 0.12 ? sisters.filter((s) => s.side > 0) : sisters;
+  const shown =
+    d < 0.12 && b.unwound === undefined
+      ? sisters.filter((s) => s.side > 0)
+      : sisters;
   const chromosomes = n === 0 || d >= 6 ? [] : chromatids(b, shown);
   // The centrosome doubles and its two go to opposite poles.
   const c0 = L.centrosome[0];

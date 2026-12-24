@@ -373,6 +373,9 @@ export const SPECIES_WITHIN: Readonly<
   cat: {
     haunch: ["legBack"],
   },
+  cell_cycle: {
+    nucleus: ["cell"],
+  },
   cell_membrane: {
     betaSubunit: ["pump"],
     gate: ["channel"],

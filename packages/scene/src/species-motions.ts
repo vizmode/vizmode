@@ -549,6 +549,7 @@ export const MOTION_WORDS: Readonly<
     ["clog", "statin statins"],
   ],
   Cancer: [
+    ["grow", "dividing"],
     ["grow", "invade invades invading invasive malignant"],
     ["grow", "angiogenesis"],
     ["grow", "metastasis metastasize metastatic spread spreads spreading"],
@@ -887,7 +888,7 @@ export const SPECIES_MOTIONS: Readonly<
   california_sea_lion: ["Pinniped", 0, 2],
   california_two_spot_octopus: ["Cephalopod", 0, 1, 4, 5],
   cambrian_explosion: ["CambrianExplosion", 0, 1],
-  cancer: ["Cancer", 0, 1, 2, 3],
+  cancer: ["Cancer", 0, 1, 2, 3, 4],
   carbon_cycle: ["CarbonCycle", 0, 1, 2, 3, 4, 5],
   cat: ["Quadruped", 0, 1, 3, 6, 7, 8],
   cat_flea: ["Insect", 0, 2, 3, 4, 12],

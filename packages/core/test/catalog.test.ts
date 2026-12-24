@@ -2669,6 +2669,30 @@ void suite("the catalog", () => {
     }
   });
 
+  void test("asks what tells a cell to divide, and how it divides, of two drawings", async () => {
+    const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
+    const first = async (query: string) =>
+      (await both.search(query, { limit: 3 }))[0]?.name;
+    for (const [query, name] of [
+      ["how does a cell know when to divide", "cell_cycle"],
+      ["how do cells know when to stop dividing", "cell_cycle"],
+      ["the cell cycle", "cell_cycle"],
+      ["cell cycle checkpoints", "cell_cycle"],
+      ["growth factors", "cell_cycle"],
+      ["how do cells divide", "animal_cell"],
+      ["cell division", "animal_cell"],
+      ["mitosis", "animal_cell"],
+      ["what is mitosis", "animal_cell"],
+      ["dividing cells", "animal_cell"],
+      ["how do cancer cells grow", "cancer"],
+      ["why do cancer cells keep dividing", "cancer"],
+      ["how do checkpoint inhibitors work", "immunotherapy"],
+      ["menstrual cycle", "menstrual_cycle"],
+    ] as const) {
+      assert.equal(await first(query), name, query);
+    }
+  });
+
   void test("asks a person's body, and no living thing the question doesn't name", async () => {
     const person = (query: string) => parseQuery(query).person === true;
     assert.ok(person("how does a baby grow in mommy's tummy"));

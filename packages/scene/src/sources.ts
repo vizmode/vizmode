@@ -4659,6 +4659,66 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "CC BY 4.0",
     note: "where the energy of ATP comes from, and its standard value",
   },
+  nobel_2001_cell_cycle: {
+    id: "nobel_2001_cell_cycle",
+    title: "The Nobel Prize in Physiology or Medicine 2001: press release",
+    by: "The Nobel Assembly at Karolinska Institutet (2001)",
+    url: "https://www.nobelprize.org/prizes/medicine/2001/press-release/",
+    license: "facts only, nothing of it is copied",
+    note: "the cell cycle's phases, how long it takes, the resting stage, and what a checkpoint is",
+  },
+  pardee_1974_restriction: {
+    id: "pardee_1974_restriction",
+    title:
+      "A Restriction Point for Control of Normal Animal Cell Proliferation",
+    by: "A. B. Pardee, Proceedings of the National Academy of Sciences 71 (1974)",
+    url: "https://doi.org/10.1073/pnas.71.4.1286",
+    license: "facts only, nothing of it is copied",
+    note: "that cells short of what they need stop at one point, and go on from it",
+  },
+  zetterberg_1985_g1: {
+    id: "zetterberg_1985_g1",
+    title:
+      "Kinetic analysis of regulatory events in G1 leading to proliferation or quiescence of Swiss 3T3 cells",
+    by: "A. Zetterberg and O. Larsson, Proceedings of the National Academy of Sciences 82 (1985)",
+    url: "https://doi.org/10.1073/pnas.82.16.5365",
+    license: "facts only, nothing of it is copied",
+    note: "until when a cell needs growth factors, and that it goes on without them after",
+  },
+  weinert_1988_rad9: {
+    id: "weinert_1988_rad9",
+    title:
+      "The RAD9 Gene Controls the Cell Cycle Response to DNA Damage in Saccharomyces cerevisiae",
+    by: "T. A. Weinert and L. H. Hartwell, Science 241 (1988)",
+    url: "https://doi.org/10.1126/science.3291120",
+    license: "facts only, nothing of it is copied",
+    note: "that a cell with damaged DNA waits until it is mended, and one that can't wait dies",
+  },
+  hartwell_1989_checkpoints: {
+    id: "hartwell_1989_checkpoints",
+    title: "Checkpoints: Controls That Ensure the Order of Cell Cycle Events",
+    by: "L. H. Hartwell and T. A. Weinert, Science 246 (1989)",
+    url: "https://doi.org/10.1126/science.2683079",
+    license: "facts only, nothing of it is copied",
+    note: "what a checkpoint is, and the word",
+  },
+  rieder_1995_spindle: {
+    id: "rieder_1995_spindle",
+    title:
+      "The checkpoint delaying anaphase in response to chromosome monoorientation is mediated by an inhibitory signal produced by unattached kinetochores",
+    by: "C. L. Rieder and others, The Journal of Cell Biology 130 (1995)",
+    url: "https://doi.org/10.1083/jcb.130.4.941",
+    license: "facts only, nothing of it is copied",
+    note: "that a cell waits until every chromosome is held from both sides, and for how long after",
+  },
+  nci_2026_cancer: {
+    id: "nci_2026_cancer",
+    title: "What Is Cancer?",
+    by: "National Cancer Institute (2026)",
+    url: "https://www.cancer.gov/about-cancer/understanding/what-is-cancer",
+    license: "facts only, nothing of it is copied",
+    note: "that cancer cells grow with no signal to, and don't heed one to stop",
+  },
   polverino_2012_cough: {
     id: "polverino_2012_cough",
     title: "Anatomy and neuro-pathophysiology of the cough reflex arc",

@@ -202,6 +202,7 @@ import { Atp } from "./atp.ts";
 import { Sneeze } from "./sneeze.ts";
 import { Hiccup } from "./hiccup.ts";
 import { Cough } from "./cough.ts";
+import { CellCycle } from "./cell-cycle.ts";
 import { BabyTeeth } from "./baby-teeth.ts";
 import { Decompression } from "./decompression.ts";
 import { NitrogenCycle } from "./nitrogen-cycle.ts";
@@ -5191,6 +5192,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Hiccup", Hiccup],
   ["Smell", Smell],
   ["Cough", Cough],
+  ["CellCycle", CellCycle],
   ["Virus", Virus],
   ["Fungus", Fungus],
   ["Bubble", Bubble],

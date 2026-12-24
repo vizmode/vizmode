@@ -595,9 +595,14 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "cancer",
-    when: "how a cancer starts, grows and spreads: changes adding up in one line of the body's own cells, why it mostly comes late in life, a benign tumor beside a cancer, the basement membrane broken, a vessel grown to a tumor, metastasis to the bone and why it is still the cancer it was; how chemotherapy works and why hair, gut and blood suffer; how immunotherapy works, PD-1 and a checkpoint inhibitor",
-    sections: ["HOW A CANCER GROWS", "CHEMOTHERAPY", "IMMUNOTHERAPY"],
-    components: ["Cancer", "Chemotherapy", "Immunotherapy"],
+    when: "how a cancer starts, grows and spreads: changes adding up in one line of the body's own cells, why it mostly comes late in life, a benign tumor beside a cancer, the basement membrane broken, a vessel grown to a tumor, metastasis to the bone and why it is still the cancer it was; how a cell knows when to divide, the cell cycle, its checkpoints and growth signals, and what goes wrong in a cancer; how chemotherapy works and why hair, gut and blood suffer; how immunotherapy works, PD-1 and a checkpoint inhibitor",
+    sections: [
+      "HOW A CANCER GROWS",
+      "WHEN A CELL DIVIDES",
+      "CHEMOTHERAPY",
+      "IMMUNOTHERAPY",
+    ],
+    components: ["Cancer", "CellCycle", "Chemotherapy", "Immunotherapy"],
   },
   {
     name: "viruses",
@@ -1681,6 +1686,7 @@ PITFALLS
       "Hiccup",
       "Smell",
       "Cough",
+      "CellCycle",
       "Tick",
       "Isopod",
       "HermitCrab",
@@ -2691,6 +2697,17 @@ Keep the tone plain, and answer what is asked: whoever asks may have it, or love
 For how a cell divides, Cell with "divide" (figures/cells); for where a breast, a lung or a prostate is, its figure, found by the cancer's name.
 Scale: the cells are drawn hundreds of times too large beside the bone. From 0 to 3 is years to decades. The way to the bone goes by the heart and the lungs, and many cancers reach lymph nodes first: say so if it matters.
 Parts: "ca.epithelium", "ca.basementMembrane", "ca.tissue", "ca.bloodVessel", "ca.plasma", "ca.redCells", "ca.nuclei", "ca.bone", "ca.marrow", "ca.descent", "ca.wayThere"; while they are there "ca.changedCells" and "ca.changes" (from 1), "ca.lump" (from 2), "ca.cancerCells" and "ca.signal" (from 4), "ca.newVessels" (5), "ca.travelingCell" (6), "ca.settled" (7).
+
+WHEN A CELL DIVIDES
+CellCycle draws how a cell knows when to divide: on the left one cell of the body, cut open, its chromosomes shown one by one; on the right the round it goes, in four stages, with a gate at each of three checkpoints. The small cell on the round is the same cell. In the middle it says Stop or Go, and why. "course" takes it once round, at rest on whole numbers: 0 at rest, off the round, its receptors empty and the first gate shut; 1 growth signals on its receptors, the first gate open, the cell growing; 2 its DNA copied, with a break in the copy, and the second gate shut on it; 3 the break mended, and that gate open; 4 its chromosomes lined up, each held from both sides, and the third gate open; 5 two cells, each waiting at the first gate for a signal of its own.
+  {"add": {"id": "cy", "use": "CellCycle", "props": {"asset": "cell_cycle", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 0, "to": 1, "at": "signal", "over": "line"}
+The short answer: it doesn't decide alone. Other cells tell it to, with growth signals, and it checks itself before each step that can't be undone. For a child: it waits to be asked, and it checks its work.
+Say what people miss. Most cells of a grown body are at rest, some for good, as most nerve cells are: standing still is the usual state, and dividing needs a reason, such as a cut to close or worn-out skin to replace. The signals matter only up to the first gate. Past it the cell goes on without them, which is why they leave at 2. A gate isn't a clock: it stays shut as long as what it checks isn't so. A cell whose DNA can't be mended stays stopped, or takes itself apart.
+"stuck": true is what goes wrong in many cancers: a changed gene, the gold mark, keeps the first gate open, so the cell goes round with no signal, and both its cells have the change. Set it beside one without, on one param; then Cancer shows what such cells come to. One such change isn't yet a cancer.
+In words a class uses: the stages are G1, S, G2 and M, rest is G0, and the first gate is the restriction point. What drives the round is a set of proteins, the cyclins, made and broken down again each time, and the CDKs they switch on; they aren't drawn. A round takes 10 to 30 hours in most cells of mammals.
+Simplified: the round isn't to scale, since dividing takes under a tenth of it; four chromosomes stand for 46; the DNA is checked at the first gate too, and as it is copied; the cell's other organelles are left out, and Cell has them ("animal_cell", with "divide", figures/cells). The gates stand for proteins that hold the next step back: there is no gate in a cell.
+Parts: "cy.cell", "cy.receptors", "cy.place", "cy.rest", "cy.grow", "cy.copy", "cy.check", "cy.divide", "cy.firstGate", "cy.secondGate", "cy.thirdGate"; as the count draws them "cy.signals" and "cy.relay" (1), "cy.dna" and "cy.nucleus" (all but 4), "cy.break" (2 to 3), "cy.chromosomes" and "cy.spindle" (4), "cy.otherReceptors" (5), and with "stuck" "cy.change".
 
 CHEMOTHERAPY
 Chemotherapy draws one cell dividing, large, and five tissues: a tumor, a hair's root, the gut's lining, the marrow that makes blood cells, and muscle, whose cells hardly ever divide. "treat" goes through it, at rest on whole numbers: 0 before; 1 the drug come by the blood to all of them, as much to each, and held on the spindle, the fibers that draw a cell's chromosomes apart; 2 the cells that were dividing unable to finish, and dying; 3 the tumor smaller, the hair shed, the gut's lining thin, few new blood cells, the muscle as it was; 4 weeks after, the hair, the gut and the marrow growing back.

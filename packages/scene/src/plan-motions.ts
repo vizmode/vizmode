@@ -834,6 +834,8 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     { set: { clog: 3, statin: true }, words: "statin statins" },
   ],
   Cancer: [
+    // Its cells go on dividing where a healthy one would stop.
+    { set: { grow: 3 }, words: "dividing" },
     { set: { grow: 4 }, words: "invade invades invading invasive malignant" },
     { set: { grow: 5 }, words: "angiogenesis" },
     {
@@ -1105,6 +1107,8 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     { set: { course: 5 }, words: "smell smells smelled smelling" },
   ],
   Cough: [{ set: { course: 4 }, words: "cough coughs coughed coughing" }],
+  // Its division is Cell's, which "divide" and "mitosis" find.
+  CellCycle: [],
   Heartworm: [
     { set: { course: 1 }, words: "bite bites bitten biting" },
     { set: { course: 4 }, words: "mature matures molt molts" },

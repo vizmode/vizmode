@@ -6657,11 +6657,11 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | student (30) | 8 / 19 | 0 / 0 | 0 / 0 | 3 / 8 | 19 / 40 |
 | patient (30) | 12 / 34 | 0 / 0 | 0 / 0 | 1 / 3 | 17 / 47 |
 | outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
-| curious (30) | 18 / 47 | 0 / 0 | 1 / 2 | 2 / 5 | 9 / 20 |
-| all 180 | 105 / 270 | 4 / 9 | 6 / 15 | 18 / 40 | 47 / 112 |
+| curious (30) | 19 / 49 | 0 / 0 | 1 / 2 | 2 / 5 | 8 / 18 |
+| all 180 | 106 / 272 | 4 / 9 | 6 / 15 | 18 / 40 | 46 / 110 |
 | held out, 60 | 17 / 41 | 3 / 8 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and about half in the open set (58%, 60%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and about half in the open set (59%, 61%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6701,6 +6701,7 @@ So a question nobody wrote for it is answered first a little over a quarter of t
 - _Why we sneeze._ `sneeze` answers it, found first. It was drawn for it, so it flatters the count too ("Why we sneeze", below).
 - _Why we hiccup._ `hiccup` answers it, found first, where the chest's inside had lacked the vocal folds and the jerk. It was drawn for it, so it flatters the count too ("Why we hiccup", below).
 - _How smell works._ `smell` answers it, found first. It was drawn for it, so it flatters the count too ("How smell works", below).
+- _How a cell knows when to divide._ `cell_cycle` answers it, found first. It was drawn for it, so it flatters the count too ("How a cell knows when to divide", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6743,7 +6744,7 @@ How often, 3, one question each:
 How often, 2, one question each:
 
 - _A drawing there is, lacking something:_ barn_owl + its fringed feathers; brown_bear + hibernation; cat + `purr`; emperor_penguin + blubber and a huddle; great_white_shark + its teeth replaced; horse + its gut, the cecum and colon; nephron + the salt gradient in the medulla; pea_aphid + `stage`; penny_bun + a second tree's root, the shared network; placenta_inside + the villi; skin_layers + goosebumps; tomato + minerals taken up.
-- _A drawing of its own:_ apoptosis's two pathways; a biopsy; the cell cycle and its checkpoints; complement; digestive enzymes; the Frank-Starling curve; gastrulation; glaucoma; a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; the neuromuscular junction; a prion; rheumatoid arthritis; RNA splicing; spirometry; the stomach's acid; the stress hormones (the HPA axis); ventilation and perfusion; a Western blot.
+- _A drawing of its own:_ apoptosis's two pathways; a biopsy; complement; digestive enzymes; the Frank-Starling curve; gastrulation; glaucoma; a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; the neuromuscular junction; a prion; rheumatoid arthritis; RNA splicing; spirometry; the stomach's acid; the stress hormones (the HPA axis); ventilation and perfusion; a Western blot.
 
 How often, 1: common_green_darner + `stage`; endocytosis; a gene drive; gluconeogenesis; why the heart is on the left.
 
@@ -8433,3 +8434,53 @@ The answers to each page are unchanged; only the names a model sees before a cal
 **The guide's page** is `figures/airway`, now 13,107 characters.
 
 **Measured.** Cold, on all six sets: no count changes, open or held out, and no open question changes what it finds first. "How does a reflex arc work?" lists the cough second, after the reflex arc.
+
+## 2026-12-23: How a cell knows when to divide (#240)
+
+**Why.** "How does a cell know when to divide?", a curious adult's question, wants "the cell cycle with checkpoints and growth signals deciding go or stop". It found the animal cell, which draws the division itself and nothing that decides it. What it must get right: a cell doesn't decide alone, standing still is the usual state, and a gate waits for something to be so, not for a time.
+
+**Two pictures of one cell.** The textbook's ring of G1, S, G2 and M shows no cell, and a cell alone shows no order. `CellCycle` has both: at the left the cell, at the right the round it goes with three gates, and a small cell on the round that is the same one. The middle says Stop or Go, and why, so each count reads without a label.
+
+| Course | The cell | The round | It says |
+| --- | --- | --- | --- |
+| 0 | at rest, its receptors empty | off the round, the first gate shut | Stop: no signal to grow |
+| 1 | growth signals on its receptors, the word passed to the nucleus | through the first gate | Go: signals to grow |
+| 2 | larger, its DNA copied, one copy with a break | at the second gate, shut | Stop: a break in the copy |
+| 3 | the break mended | through it | Go: the break is mended |
+| 4 | the chromosomes in line, each held from both sides | through the third | Go: held from both sides |
+| 5 | two, each the size of the first, receptors empty | short of the first gate again | Stop: no signal yet |
+
+`stuck` is what goes wrong in many cancers: a changed gene, a gold mark on the DNA, keeps the first gate open. The cell goes round with no signal, the other two gates still work, and both its cells have the change.
+
+**What the library had.** `Cell` draws an animal cell dividing, and `Cancer`, `Chemotherapy` and `Immunotherapy` draw what follows from a lost control. So the cell here is `Cell`'s round one, built by its own code and drawn apart by it. Two things were added there, and neither changes `Cell`: a build may say how each chromosome lies unwound (`unwound`), so that four can be followed one by one from the resting nucleus to the two new ones; and the outline a dividing cell has at each moment is its own function (`stanceOf`), so the receptors stand on it. A digest of the round, budding, walled and rod-shaped `Cell`, at each tenth of a division, and of a meiosis, is the same before and after.
+
+**What was read.**
+
+| Source | What it gives |
+| --- | --- |
+| The Nobel Assembly 2001, press release | the stages; that G2 checks the copy is complete; 10 to 30 hours a round in most cells of mammals; rest, G0; that a checkpoint gives time for repair; the cyclins and CDKs |
+| Pardee 1974, abstract | cells short of what they need stop at one point of G1, and go on from the same one |
+| Zetterberg and Larsson 1985, abstract | mouse cells in a dish: an hour without growth factors stops most of them only in the first 3 to 4 hours of G1; after that they go on without |
+| Weinert and Hartwell 1988, abstract | yeast with damaged DNA waits in G2 until it is mended; without the gene for the check it goes on, and dies |
+| Hartwell and Weinert 1989, abstract | what a checkpoint is |
+| Rieder and others 1995, abstract | the chromosomes aren't parted until the last is held from both sides, and one place not yet held keeps the wait on |
+| The National Cancer Institute 2026 | cancer cells grow with no signal to, and don't heed one to stop |
+| Wikipedia, "Cell cycle" and "Cell cycle checkpoint" | three main checkpoints; nine tenths or more of the time is between divisions; most nerve cells rest for good |
+
+**Why the signals leave.** Zetterberg and Larsson's cells needed growth factors only until a point in G1. So the signals are gone by 1.8 and the cell goes on, which is what makes the first gate the one that decides.
+
+**Why it grows.** It has twice its first volume when it divides, so its radius goes up by a quarter and its two cells are each as large as it was.
+
+**Simplified:** the round isn't to scale, since dividing has a fifth of it and takes under a tenth; four chromosomes stand for 46; the DNA is checked at the first gate too, and as it is copied; the cyclins and CDKs that drive the round are in the guide and not drawn; the cell's other organelles are left out. _Judged:_ the gates, which stand for proteins that hold the next step back; how many receptors and signals there are; the break; which gene is changed, and where it is.
+
+**Words.** Its first title began "How a cell knows when to divide", and with "divide" in it "how do cells divide" found it before the animal cell, which draws the whole of mitosis. The title now names the cycle, and says when to go on and when to stop: "how do cells divide", "cell division" and "mitosis" find the animal cell first as before, and "the cell cycle", "cell cycle checkpoints" and "how do cells know when to stop dividing" find this. "How do checkpoint inhibitors work" still finds immunotherapy. "Why do cancer cells keep dividing" tied the animal cell with `Cancer`, whose own words never said that its cells go on dividing. They do now, by the lump at `grow` 3, and it is found first.
+
+**In both themes.** The arrows on the round were white, and nearly gone on the pale stretches of the light theme. They now take the theme's ink, light on a deep stretch and dark on a pale one, and the four stretches are a little deeper, so an arrow stands off its stretch by 3 to 1 or more at every count in both themes. The ring off the round is named "at rest".
+
+**Filed** as a process, under the cell cycle (GO:0007049, D002453) and its checkpoints (GO:0000075).
+
+**Tested** (`scene/test/cell-cycle.test.ts`). At every eighth of a count, with `stuck` and without: no issue, all in bounds, each label on its part. At every hundredth, the cell goes through no gate that isn't open, never goes back, and ends short of the first gate again; and each gate opens only once what it checks is so, the signals on, the copy whole, the chromosomes in line. The DNA is copied on the copying stretch alone, and each cell ends with four of eight. Every arrow stands off its stretch by 3 to 1 in both themes. With `stuck` no signal ever comes, and both cells have the change. The volume doubles. No line of words touches another or a shape.
+
+**The guide.** `figures/cancer` takes it, between how a cancer grows and chemotherapy, since what goes wrong there is this. The page is 11,836 characters.
+
+**Measured.** Cold, on all six sets. The blind question goes from not drawn to found first, so 106 of 180 are (272 by weight), from 105 (270), and 46 ask for something not drawn (110), from 47 (112); curious 18/0/1/2/9 to 19/0/1/2/8. The open set's share found first goes from 58% to 59%, and from 60% to 61% by weight. No other open question changes its class or what it finds first, and the species', the anatomy's and all three held-out sets keep their counts.
