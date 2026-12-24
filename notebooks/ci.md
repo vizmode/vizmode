@@ -482,7 +482,7 @@ An earlier loop of the signal test alone on origin/main, without the reaper, hun
 
 **Not settled:** the engine's other floors and thresholds on computed values (about 140 in `scene/src`), such as a piece count from an arc length. One that lands exactly on its edge could still draw differently on the two machines. None did in the corpus. The CI job below would catch one that a test draws.
 
-**CI.** A job in `ci.yml`, "Drawings on x86-64" (`ubuntu-24.04`), runs the scene package's tests, so goldens and drawings are held to x86-64 as production's workerd runs them. The rest of the lane stays on Arm. It runs in three shares since 2026-12-19 ("the drawings outgrew one runner", below).
+**CI.** A job in `ci.yml`, "Drawings on x86-64" (`ubuntu-24.04`), runs the scene package's tests, so goldens and drawings are held to x86-64 as production's workerd runs them. The rest of the lane stays on Arm. It runs in shares: three since 2026-12-19 ("the drawings outgrew one runner", below), four since 2026-12-24.
 
 **Verified:** the full scene suite (1,478 tests) passes on arm64 and on x86-64 under Rosetta, `pnpm check` and `pnpm lint` exit 0. resvg's x86-64 binary was fetched into a scratch folder for the four files that rasterize. New tests: depths equal but for a last bit draw as returned (`evaluate.test.ts`) and merge to the earlier list (`mesh.test.ts`), and a point a bit either side of a rounding edge is written the same (`path.test.ts`). Each fails against the old code.
 
@@ -1405,3 +1405,17 @@ WebKit let the story sound from the press on the page, and the player was right 
 **Not reproduced, and not known: when WebKit does this.** Probe branch `sound-probe`, the mcp job on GitHub's runner, WebKit, Enter on the poster. Run 51258793583 held the player's page back until the press, 40 rounds: all 40 asked for the press, their contexts never left suspended, and the player was in 1.4 to 2.7 s after it. Run 51260713316 let the page go up to 0.9 s before the press, to have the player in sooner: 8 rounds asked, and in the next the player was in before the press, so the probe ended. None of these had the held press starting the story within a second of being made. WebKit may count a page's gesture for a short time, and a quick load may fall inside it, but no round shows it.
 
 **What the test checks now** is what a person is owed: the story sounds, or it asks for the press that lets it. Playing on unheard fails, and so does standing still. It keeps every state each context has been in, so a context that ran and was suspended when idle is told from one never let run, and it prints which of the two happened. A failure gives those states.
+
+## 2026-12-24: the shares outgrew their times
+
+**What happened.** Run 51654619763 was cancelled with every test passed: "Drawings on x86-64, 1 of 3" reported 1,001 passed and none failed 884 s in, as its 15 minutes ran out. The three shares had been taking 5 to 14 minutes, the second always the least.
+
+**Why.** The table of seconds was five days old, and the library had grown by a drawing every few hours. On main's run 51649840480 the drawings' shares, 444 s each by the table, ran for 510, 274 and 543 s, and the six unit shares, 493 s each by it, for 232 to 611 s. Nothing had told anyone, since making the table again meant matching the names in a log to files by hand.
+
+**Each share now says what its files took.** `test-seconds.ts` is a second reporter of `node --test`, beside the usual one: a share ends with a line such as `took 101 s packages/host-local/test/mcp.test.ts` for each file of 2 s or more. The same file makes the table of a run's log: `gh run view <run> --log | node packages/mcp/scripts/test-seconds.ts`. A share that comes near its limit is a reason to do that, not to raise the limit.
+
+**Measured** on run 51658499712. The drawings' tests run on Arm and on x86-64, and each file counts for the longer. The files of 2 s or more come to 4,752 s, against 2,842 on 2026-12-19.
+
+- `species.test.ts` took 412 s, more than a share should, and no split of files makes a share shorter than its slowest file. Its two slowest tests are now files of their own. The versions kept, 135 s, are `species-kept.test.ts`. The parts each species lists, about 207 s, are shared out by species to `species-parts-1.test.ts` to `-3`. The tests' bodies are as they were, and `species.test.ts` holds that every species is in one share and that each share has its file. Those five files' seconds are shared out from the tests' own until a run measures them.
+- The drawings run in four shares, 709 s each by the table, and the unit tests in six, 818 s each. A runner has four cores, and a share's files run side by side, so a share ends in about a third of that.
+- The slowest file is now `plant.test.ts`, at 231 s.

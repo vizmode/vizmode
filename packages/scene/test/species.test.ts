@@ -1,10 +1,6 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { suite, test } from "node:test";
-import { testShaper } from "./fixtures.ts";
-import { lostOnGround } from "./ground.ts";
-import { mergedByHold } from "./merged.ts";
 import type { SpeciesSpec } from "../scripts/species.ts";
 import { speciesAsset } from "../scripts/species.ts";
 import type { Asset, AssetTable } from "../src/catalog.ts";
@@ -15,15 +11,9 @@ import {
   encodeAsset,
 } from "../src/catalog.ts";
 import { setAssetLoader } from "../src/catalog-load.ts";
-import { evaluateScene } from "../src/evaluate.ts";
 import { settle } from "../src/geometry.ts";
-import type { Frame, Mark } from "../src/mark.ts";
-import { formatIssue } from "../src/mark.ts";
-import type { Scene } from "../src/scene.ts";
-import type { SpeciesBody } from "../src/species.ts";
+import type { Mark } from "../src/mark.ts";
 import {
-  PLAN_PARTS,
-  PLAN_SHOWS,
   SPECIES_FAMILY,
   SPECIES_KIND,
   kindOf,
@@ -32,94 +22,21 @@ import {
 } from "../src/species.ts";
 import { STANDARD_COMPONENTS } from "../src/std.ts";
 import { TAXA, TAXON_NAMES } from "../src/taxa.ts";
-
-const shaper = await testShaper();
-
-const DIR = new URL("../rigs/species/", import.meta.url);
-
-type Species = Asset<SpeciesBody>;
-
-const versionOf = (text: string): string =>
-  createHash("sha256").update(text).digest("hex").slice(0, 16);
-
-const NAMES = fs
-  .readdirSync(DIR)
-  .filter((f) => f.endsWith(".json"))
-  .map((f) => f.replace(/\.json$/, ""))
-  .sort();
-
-const text = (name: string): string =>
-  fs.readFileSync(new URL(`${name}.json`, DIR), "utf8");
-
-/** Replaced versions, kept for the stories that pin them. */
-const KEPT_DIR = new URL("../rigs/kept/", import.meta.url);
-
-const KEPT = fs
-  .readdirSync(KEPT_DIR)
-  .flatMap((name) =>
-    fs
-      .readdirSync(new URL(`${name}/`, KEPT_DIR))
-      .map((f) => ({ name, version: f.replace(/\.json$/, "") })),
-  );
-
-const keptText = (name: string, version: string): string =>
-  fs.readFileSync(new URL(`${name}/${version}.json`, KEPT_DIR), "utf8");
-
-/** Versions a test made, by name and version, beside the repository's. */
-const made = new Map<string, Asset>();
-
-function read(name: string, version: string): Asset | undefined {
-  const own = made.get(`${name}@${version}`);
-  if (own !== undefined) {
-    return own;
-  }
-  if (!NAMES.includes(name)) {
-    return undefined;
-  }
-  const t = KEPT.some((k) => k.name === name && k.version === version)
-    ? keptText(name, version)
-    : text(name);
-  return versionOf(t) === version ? (JSON.parse(t) as Asset) : undefined;
-}
-
-/** Every species pinned at the repository's version, as a story pins them. */
-const PINS: AssetTable = Object.fromEntries(
-  NAMES.map((n) => [
-    n,
-    {
-      version: versionOf(text(n)),
-      sources: (JSON.parse(text(n)) as Asset).sources.map((s) => s.id),
-    },
-  ]),
-);
-
-function draw(
-  use: string,
-  props: Record<string, unknown>,
-  assets: AssetTable = PINS,
-): Frame {
-  const scene: Scene = {
-    name: "t",
-    nodes: [{ id: "n", use, props }],
-    params: {},
-    camera: {},
-  };
-  return evaluateScene(scene, STANDARD_COMPONENTS, shaper, { assets });
-}
-
-/** A drawing that waits for its species, once they have come. */
-async function drawn(
-  use: string,
-  props: Record<string, unknown>,
-  assets: AssetTable = PINS,
-): Promise<Frame> {
-  await draw(use, props, assets).pending;
-  return draw(use, props, assets);
-}
-
-function errors(f: Frame): string[] {
-  return f.issues.filter((i) => i.severity === "error").map(formatIssue);
-}
+import type { Species } from "./species-drawn.ts";
+import {
+  KEPT,
+  NAMES,
+  PINS,
+  draw,
+  drawn,
+  errors,
+  keptText,
+  made,
+  read,
+  text,
+  versionOf,
+} from "./species-drawn.ts";
+import { SHARES, shareOf } from "./species-parts.ts";
 
 /**
  * Marks as compared across components: the root key each draws under
@@ -143,6 +60,27 @@ function unrooted(marks: readonly Mark[]): unknown {
 }
 
 void suite("species", () => {
+  void test("each species' parts are checked in one share, and each share has its file", () => {
+    const all = Array.from({ length: SHARES }, (_, k) => shareOf(k + 1));
+    assert.deepEqual(all.flat().toSorted(), NAMES);
+    assert.deepEqual(
+      fs
+        .readdirSync(import.meta.dirname)
+        .filter((f) => /^species-parts-\d+\.test\.ts$/.test(f))
+        .toSorted(),
+      all.map((_, k) => `species-parts-${k + 1}.test.ts`),
+    );
+    for (const k of all.keys()) {
+      assert.match(
+        fs.readFileSync(
+          `${import.meta.dirname}/species-parts-${k + 1}.test.ts`,
+          "utf8",
+        ),
+        new RegExp(`^partsSuite\\(${k + 1}\\);$`, "m"),
+      );
+    }
+  });
+
   void test("every species is what its spec and its plan make now, to the byte", () => {
     const specs = new URL("../rigs/specs/", import.meta.url);
     const files = fs.readdirSync(specs).filter((f) => f.endsWith(".json"));
@@ -163,39 +101,6 @@ void suite("species", () => {
         text(name),
         `${name}: run node packages/scene/scripts/species.ts ${name}`,
       );
-    }
-  });
-
-  void test("a replaced version is kept, and draws with all the parts it listed", async () => {
-    assert.ok(KEPT.length > 0);
-    setAssetLoader(read);
-    for (const k of KEPT) {
-      const t = keptText(k.name, k.version);
-      assert.equal(versionOf(t), k.version, k.name);
-      assert.notEqual(versionOf(text(k.name)), k.version, k.name);
-      const s = JSON.parse(t) as Species;
-      const pins: AssetTable = {
-        [k.name]: { version: k.version, sources: s.sources.map((x) => x.id) },
-      };
-      const keys = new Set<string>();
-      for (const shown of [{}, ...(PLAN_SHOWS[s.body.plan] ?? [])]) {
-        const f = await drawn(s.body.plan, { asset: k.name, ...shown }, pins);
-        if (Object.keys(shown).length === 0) {
-          assert.deepEqual(errors(f), [], k.name);
-        }
-        for (const key of f.marks.flatMap((m) => m.key.split("/"))) {
-          keys.add(key);
-        }
-      }
-      // What a story pointed at in it is there still, in it and in the
-      // version that follows it.
-      const now = new Set(
-        (JSON.parse(text(k.name)) as Species).parts.map((p) => p.key),
-      );
-      for (const p of s.parts) {
-        assert.ok(keys.has(p.key), `${k.name}@${k.version} draws ${p.key}`);
-        assert.ok(now.has(p.key), `${k.name} still has ${p.key}`);
-      }
     }
   });
 
@@ -330,81 +235,6 @@ void suite("species", () => {
       // Each fact cited in one of its sources.
       assert.ok((s.body.cites ?? []).length > 0, `${name} cites its facts`);
     }
-  });
-
-  void test("each species lists the parts its drawing keys, by the plan's names, each showing on both grounds", async () => {
-    setAssetLoader(read);
-    // Parts lost where they meet the bare ground, on dark or on white
-    // (ground.ts), and parts the hold paints as one color with the part
-    // they lie on (merged.ts), in every species at rest and in each pose
-    // it shows.
-    const lost: string[] = [];
-    const merged: string[] = [];
-    for (const name of NAMES) {
-      const s = JSON.parse(text(name)) as Species;
-      // Drawn at rest, and in each pose that shows what rest hides, as
-      // an open mouth shows a snake's tongue.
-      const drawnKeys = new Set<string>();
-      for (const shown of [{}, ...(PLAN_SHOWS[s.body.plan] ?? [])]) {
-        const f = await drawn(s.body.plan, { asset: name, ...shown });
-        const refused = errors(f);
-        if (Object.keys(shown).length > 0 && refused.length > 0) {
-          // A pose this animal cannot take, as flight without wings, is
-          // refused in words naming the pose, and shows nothing.
-          for (const e of refused) {
-            assert.ok(
-              Object.keys(shown).some((k) => e.includes(`prop "${k}"`)),
-              `${name}: ${e}`,
-            );
-          }
-          continue;
-        }
-        assert.deepEqual(refused, [], name);
-        for (const k of f.marks.flatMap((m) => m.key.split("/"))) {
-          drawnKeys.add(k);
-        }
-        for (const l of lostOnGround(f)) {
-          lost.push(
-            `${name} ${JSON.stringify(shown)} ${l.key} ${l.paint} on ${l.ground}`,
-          );
-        }
-        for (const m of mergedByHold(f)) {
-          merged.push(
-            `${name} ${JSON.stringify(shown)} ${m.key} on ${m.under}, ${m.paint} on ${m.ground}`,
-          );
-        }
-      }
-      const listed = new Set(s.parts.map((p) => p.key));
-      const named = new Map(
-        PLAN_PARTS[s.body.plan]!.map(([key, plain, beside = {}]) => [
-          key,
-          Object.entries(beside).find(([other]) => listed.has(other))?.[1] ??
-            plain,
-        ]),
-      );
-      // A red blood cell has lost nearly all a cell has.
-      if (name === "red_blood_cell") {
-        assert.deepEqual([...listed].toSorted(), [
-          "cytoplasm",
-          "cytoskeleton",
-          "dimple",
-          "hemoglobin",
-          "membrane",
-          "spikes",
-        ]);
-      } else if (s.kind === "feather") {
-        // A loose one is little but barbs on a shaft.
-        assert.ok(s.parts.length >= (listed.has("vane") ? 8 : 3), name);
-      } else {
-        assert.ok(s.parts.length >= 8, name);
-      }
-      for (const p of s.parts) {
-        assert.ok(drawnKeys.has(p.key), `${name}.${p.key} is drawn`);
-        assert.equal(p.name, named.get(p.key), `${name}.${p.key}`);
-      }
-    }
-    assert.deepEqual(lost, []);
-    assert.deepEqual(merged, []);
   });
 
   void test("the species the retired aliases drew, as they were, draw as the aliases do", async () => {

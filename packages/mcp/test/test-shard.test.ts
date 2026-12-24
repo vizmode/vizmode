@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { suite, test } from "node:test";
+import { tookIn } from "../scripts/test-seconds.ts";
 import {
   LIGHT,
   PATTERN,
@@ -75,6 +76,21 @@ void suite("CI's shares of the unit tests", () => {
       Math.max(...times) - Math.min(...times) <= slowest,
       times.join(" "),
     );
+  });
+
+  void test("are timed from a CI run's log, a file run twice by the longer", () => {
+    const log = [
+      "Test 1 of 6\tRun node\t2026-12-24T19:16:28.1Z took 40 s packages/scene/test/b.test.ts",
+      "Test 1 of 6\tRun node\t2026-12-24T19:16:28.1Z took 9 s packages/mcp/test/c.test.ts",
+      "Drawings\tRun node\t2026-12-24T19:16:30.1Z took 55 s packages/scene/test/b.test.ts",
+      "Drawings\tRun node\t2026-12-24T19:16:30.1Z took 41 s packages/scene/test/a.test.ts",
+      "Drawings\tRun node\t2026-12-24T19:16:30.1Z ✔ took 3 s to draw (3000ms)",
+    ].join("\n");
+    assert.deepEqual(tookIn(log), [
+      ["packages/scene/test/b.test.ts", 55],
+      ["packages/scene/test/a.test.ts", 41],
+      ["packages/mcp/test/c.test.ts", 9],
+    ]);
   });
 
   void test("read i/n as node's --test-shard does", () => {
