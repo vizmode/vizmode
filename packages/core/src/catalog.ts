@@ -2783,7 +2783,8 @@ function saysOf(e: CatalogEntry, q: Query): number {
  * in the order `scoreOf` gives them, then by how their motions suit it
  * (`suits`), then by the longest phrase of it they say (`runOf`), then by
  * how much of it their title says (`titled`), then by how much they say
- * of it (`saysOf`), then by name. None of these falls for what else an
+ * of it (`saysOf`), then by name; and one whose title asks the question
+ * before all (`titledAsked`). None of these falls for what else an
  * entry says, so a drawing that gains a state is found as before by every
  * question that doesn't ask for it.
  */
@@ -2829,12 +2830,87 @@ export async function searchCatalog(
         b.says - a.says ||
         (a.e.name < b.e.name ? -1 : a.e.name > b.e.name ? 1 : 0),
     );
-  return treatmentFirst(
-    speciesFirst(eachAsked(sorted, q), q, organisms),
-    treatmentsAsked(text, entries),
+  return titleFirst(
+    treatmentFirst(
+      speciesFirst(eachAsked(sorted, q), q, organisms),
+      treatmentsAsked(text, entries),
+    ),
+    titledAsked(text, entries),
   )
     .slice(0, limit)
     .map(({ e, score }) => ({ ...e, score: Math.round(score * 100) / 100 }));
+}
+
+/** The words a question asks by: "what", "how", "why" and the rest. */
+const ASKING: ReadonlySet<string> = new Set([
+  "how",
+  "what",
+  "when",
+  "where",
+  "which",
+  "who",
+  "why",
+]);
+
+/**
+ * The words a question puts in that a title asking the same leaves out,
+ * "do", "does" and "did", and the articles: "what does the placenta do"
+ * is what "What the placenta does" asks.
+ */
+const ASKED_ALIKE: ReadonlySet<string> = new Set([
+  "a",
+  "an",
+  "did",
+  "do",
+  "does",
+  "the",
+]);
+
+/** A text's words but those a question and a title asking it differ by. */
+function askedWords(text: string): string[] {
+  return wordsOf(text).filter((w) => !ASKED_ALIKE.has(w));
+}
+
+/**
+ * The entries whose title asks the question: its first clause, up to a
+ * colon or a comma, begins with a word that asks, and says the same words
+ * as the question, in any order and but for a plural's or a verb's "s",
+ * once "do", "does", "did" and the articles are left out of both. "How
+ * does taste work?" is what "How taste works" asks, and "what is an
+ * allergy" what "What an allergy is" asks. A drawing whose title is the
+ * question is its answer, however much more another says of its words.
+ */
+function titledAsked(
+  text: string,
+  entries: readonly CatalogEntry[],
+): ReadonlySet<string> {
+  const asked = askedWords(text);
+  if (!ASKING.has(asked[0] ?? "")) {
+    return new Set();
+  }
+  const same = (a: readonly string[], b: readonly string[]) =>
+    a.length === b.length &&
+    a.every((x) => b.some((y) => whole(x, y))) &&
+    b.every((y) => a.some((x) => whole(x, y)));
+  return new Set(
+    entries
+      .filter((e) => {
+        const title = askedWords(e.title.split(/[:,;]/)[0]!);
+        return ASKING.has(title[0] ?? "") && same(title, asked);
+      })
+      .map((e) => e.name),
+  );
+}
+
+/** The answers whose title asks the question first, each in its order among its own. */
+function titleFirst<C extends { e: CatalogEntry }>(
+  sorted: readonly C[],
+  titled: ReadonlySet<string>,
+): C[] {
+  return [
+    ...sorted.filter((c) => titled.has(c.e.name)),
+    ...sorted.filter((c) => !titled.has(c.e.name)),
+  ];
 }
 
 /** What a question says brings one thing about by another. */

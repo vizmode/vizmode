@@ -2614,6 +2614,48 @@ void suite("the catalog", () => {
     }
   });
 
+  void test("puts first a drawing whose title asks the question", async () => {
+    const all = [...figures(), ...figures(SPECIES)];
+    const first = async (
+      catalog: ReturnType<typeof sqlCatalog>,
+      query: string,
+    ) => (await catalog.search(query, { limit: 1 }))[0]?.name;
+    const today = sqlCatalog(index(all));
+    for (const [query, name] of [
+      ["How does taste work?", "taste"],
+      ["How taste works", "taste"],
+      ["how do tastes work", "taste"],
+      ["Why do we sneeze?", "sneeze"],
+      ["Why we sneeze", "sneeze"],
+      ["what is an allergy", "allergy"],
+      ["how does a cut heal", "wound_healing"],
+      // No title asks it, and it is found as before.
+      ["what does the liver do", "liver"],
+    ] as const) {
+      assert.equal(await first(today, query), name, query);
+    }
+    // A drawing that says little of the liver, but whose title asks what
+    // it does, is first for that and for nothing else.
+    const taste = all.find((e) => e.name === "taste")!;
+    const liver: CatalogEntry = {
+      ...taste,
+      name: "what_the_liver_does",
+      title: "What the liver does, in a drawing of the tongue",
+    };
+    const asked = sqlCatalog(index([...all, liver]));
+    assert.equal(
+      await first(asked, "what does the liver do"),
+      "what_the_liver_does",
+    );
+    assert.equal(
+      await first(asked, "What the liver does"),
+      "what_the_liver_does",
+    );
+    for (const query of ["the liver does what", "what does the liver make"]) {
+      assert.equal(await first(asked, query), await first(today, query), query);
+    }
+  });
+
   void test("puts a treatment asked for first, and where its condition is after it", async () => {
     const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
     for (const [query, ...first] of [
