@@ -1104,6 +1104,7 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     { set: { course: 3 }, words: "sniff sniffs sniffed sniffing" },
     { set: { course: 5 }, words: "smell smells smelled smelling" },
   ],
+  Cough: [{ set: { course: 4 }, words: "cough coughs coughed coughing" }],
   Heartworm: [
     { set: { course: 1 }, words: "bite bites bitten biting" },
     { set: { course: 4 }, words: "mature matures molt molts" },

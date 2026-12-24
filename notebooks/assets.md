@@ -8387,3 +8387,49 @@ Before, any unknown name got the schema library's own error, "Input validation e
 - `model-text.test` reads every page, not only the listed ones, hosted and local, and finds the listed names among the pages.
 
 The answers to each page are unchanged; only the names a model sees before a call, and the answer to a name that is no page, differ.
+
+## 2026-12-23: Why we cough (#240)
+
+**Why.** "Cough" and "why do I cough" found nothing. No question of the open sets asks it, so it isn't drawn for a count: it is as common a thing to ask as a sneeze or a hiccup, and most of its drawing was there.
+
+**The third of the child's drawings.** `Cough` has the sneeze's child, its squeeze and its burst, and a lining close up with the same kind of cells (`child-side.ts`). What is its own is where it starts, the nerve it goes by, and what comes out.
+
+| Course | In the head and chest | Close up |
+| --- | --- | --- |
+| 0 | mucus and a crumb in the windpipe, where it branches | the lining under both |
+| 1 | a signal up the vagus nerve, the brainstem lit | the same, the signal in the nerve |
+| 2 | a deep breath in | the vocal folds, open |
+| 3 | the folds shut, the chest squeezed round the same air | the folds, shut |
+| 4 | the burst out of the mouth, with the mucus and the crumb in it | |
+| 5 | nothing in the way | the lining, clean |
+
+"Why" is 0 beside 5: something is in the way, and then it is gone.
+
+**What was read.**
+
+| Source | What it gives |
+| --- | --- |
+| Polverino and others 2012, a review | where a cough is set off (the windpipe, its branching, the large airways' branchings, the throat, smaller airways); the vagus nerve to the brainstem; the three parts, a breath in, the larynx shut on a squeeze, the fast flow that takes mucus along |
+| Kwon and others 2012, read in full | 15.3 meters a second in 17 men and 10.6 in 9 women, the average as the air leaves the mouth, over three coughs each as hard as they could |
+| Tang and others 2012 | by the shadow of the warm air, the fastest of each: 3.2 to 14 in men and 2.2 to 5.0 in women, mostly under 6 |
+| Brooks 2011, read in part | people can start a cough, or hold one back, at will |
+| The NHS, reviewed in 2023 | what causes coughs; see a GP past three weeks or with weight loss that has no reason; urgent if coughing up blood, with chest pain, or finding it hard to breathe |
+| MedlinePlus, reviewed in 2025 and 2026 | that coughing keeps the airways clear, and more of its causes; that someone who coughs hard and can speak should keep coughing, and one who can't speak or breathe needs help fast |
+
+**The speed.** The picture gives Kwon's averages, rounded, and says they are adults'. The two studies differ because they follow different things, a mist of oil lit by a laser and the edge of the warm air, and the guide gives both. The review says that a cough nears 800 kilometers an hour, as many pages do, and gives no measurement of its own. Neither study here came near it, so it is in neither the picture nor the guide, and a test holds the numbers written to Kwon's.
+
+**A crumb is no size of a cell.** The first close-up had a whole crumb about as wide as a cell. A crumb is far wider than that, so the round holds only its rough edge, pressed into the mucus. The mucus in the windpipe was three beads, and is one lump that keeps to the airway as it goes up and out.
+
+**Simplified:** the two lungs are one; the nerves for the squeeze, to the ribs and the belly, aren't drawn; how much mucus there is, how far each part moves and the cloud are judged.
+
+**Whooping cough finds its place first.** It is a disease with its own cause, filed at the windpipe and the bronchi ("whooping cough, and what a treatment is for", in `anatomy.md`), so a question of it finds the bronchi, and this drawing after them. Its vaccine finds the vaccination first. Kennel cough is a dog's, and isn't filed, so it finds the cough: a dog's cough is one.
+
+**Words.** The first title, "Why we cough: the windpipe, blown clear", put the cough first for "clear". The parts first said "mucus", "the deep breath" and "the tickle", which tied with the airway's wall for "mucus", came before the chest for "breath", and met "tick" by its start. The title is "Why we cough, and what a cough is for", and the parts are named as the sneeze's are. "What asthma does", "what chronic bronchitis is", "bronchitis" and "what is phlegm" find the airway's wall, as before.
+
+**Filed** as a response, under cough in the Medical Subject Headings (D003371), and under reflex (GO:0060004), since the Gene Ontology has no term for a cough.
+
+**Tested** (`scene/test/cough.test.ts`). At every eighth of a count: no issue, all in bounds, each label on its part. The crumb lies in the windpipe to 3, goes only onward in the airway with the throat open, and is in the burst after; nothing of it is left at 5. The signal starts by the crumb and ends at the brainstem, which lights as it comes. The folds touch at 3 alone, on as much air as at 2 in a smaller chest. The burst is the mouth's alone. The numbers are Kwon's. No line of words touches another or a shape. `flat.test` draws it at every count, outlined and not.
+
+**The guide's page** is `figures/airway`, now 13,107 characters.
+
+**Measured.** Cold, on all six sets: no count changes, open or held out, and no open question changes what it finds first. "How does a reflex arc work?" lists the cough second, after the reflex arc.

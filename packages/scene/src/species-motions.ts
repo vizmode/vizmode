@@ -739,6 +739,7 @@ export const MOTION_WORDS: Readonly<
     ["course", "sniff sniffs sniffed sniffing"],
     ["course", "smell smells smelled smelling"],
   ],
+  Cough: [["course", "cough coughs coughed coughing"]],
   Heartworm: [
     ["course", "bite bites bitten biting"],
     ["course", "mature matures molt molts"],
@@ -925,6 +926,7 @@ export const SPECIES_MOTIONS: Readonly<
   compost_heap: ["Compost", 0, 1, 2],
   contour_feather: ["Feather", 0],
   coral_reef: ["CoralReef", 0, 1, 2],
+  cough: ["Cough", 0],
   cow: ["Quadruped", 0, 1, 6, 7, 8, 10],
   decompression_sickness: ["Decompression", 0, 1, 2],
   deer_tick: ["Tick", 0, 1, 2],

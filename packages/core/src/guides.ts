@@ -519,9 +519,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "airway",
-    when: "the wall of an airway, its lining, cilia, mucus cells, muscle, glands and cartilage; what asthma does to an airway, an attack, and what a reliever inhaler and a preventer inhaler each do; what COPD does, chronic bronchitis and emphysema, and what an inhaler can't mend; why we sneeze, from dust in the nose to the burst, and how fast a sneeze is; why we hiccup, and when to see a doctor",
-    sections: ["AIRWAY", "SNEEZE", "HICCUP"],
-    components: ["Airway", "Sneeze", "Hiccup"],
+    when: "the wall of an airway, its lining, cilia, mucus cells, muscle, glands and cartilage; what asthma does to an airway, an attack, and what a reliever inhaler and a preventer inhaler each do; what COPD does, chronic bronchitis and emphysema, and what an inhaler can't mend; why we sneeze, from dust in the nose to the burst, and how fast a sneeze is; why we hiccup, and why we cough, with when to see a doctor about each",
+    sections: ["AIRWAY", "SNEEZE", "HICCUP", "COUGH"],
+    components: ["Airway", "Sneeze", "Hiccup", "Cough"],
   },
   {
     name: "genes",
@@ -1680,6 +1680,7 @@ PITFALLS
       "Sneeze",
       "Hiccup",
       "Smell",
+      "Cough",
       "Tick",
       "Isopod",
       "HermitCrab",
@@ -2477,6 +2478,18 @@ Why they happen isn't known. A full, stretched stomach, eating fast and fizzy dr
 No cure is shown to work. Holding the breath, sipping cold water and the rest are what people try, and there's no evidence that they work for everyone. Most last only a few minutes and stop by themselves. When to see a doctor: if they last longer than 48 hours, or if they come back very often and get in the way of life.
 Simplified: the diaphragm jerks whole, though often only its left half does; the nerve to the folds is drawn straight, though it goes down into the chest and back up; how far each part moves is judged.
 Parts: "hc.brainstem", "hc.brain", "hc.airway", "hc.mouth", "hc.nose", "hc.eye", "hc.lungs", "hc.diaphragm", "hc.vocalFolds", "hc.closeFolds"; as the count draws them "hc.order", "hc.airIn", "hc.jerk", "hc.hic".
+
+COUGH
+Cough draws why we cough, in the same child as Sneeze. "course", at rest on whole numbers: 0 mucus and a crumb in the windpipe, where it branches; 1 the vagus nerve carries the tickle to the brainstem; 2 a deep breath in; 3 the vocal folds shut, the chest squeezes and pressure builds; 4 the folds open and the air bursts out of the mouth, and takes the mucus and the crumb along; 5 the way is clear. A round close-up shows the windpipe's lining at 0, 1 and 5, and the vocal folds from above at 2 and 3.
+  {"add": {"id": "co", "use": "Cough", "props": {"asset": "cough", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 3, "to": 4, "over": "line"}
+For "why", set 0 beside 5, or go from one to the other: something is in the way, then it is gone. For a child: something is in the pipe you breathe through, and your body blows it out before you think about it. That is a reflex, but a cough can be made on purpose too, and often held back for a while.
+What sets it off: most coughs come with a cold or flu. Smoke, an allergy, acid coming up from the stomach, mucus dripping down from the nose, asthma, COPD and infections of the airways do it too, and so does food or drink that goes down the wrong way. The crumb and the mucus stand for all of these. What asthma or COPD does to the airway itself is Airway, below.
+Speed: the picture gives the average as the air leaves the mouth, 11 meters a second in women and 15 in men, 24 to 34 miles an hour, in 26 healthy adults told to cough hard (2012). Another method, the shadow of the warm air, gave less: 14 at the most, and mostly under 6. You will meet far larger figures, hundreds of miles or kilometers an hour; neither study came near one, so don't give one.
+When to see a doctor: a cough that lasts more than three weeks, or one with weight loss that has no reason. Get help soon for coughing up blood, chest pain, or feeling very unwell, and at once for trouble breathing. Say this if someone asks about a cough of their own, and don't name its cause.
+Choking: someone who coughs hard and can speak should keep coughing, since a strong cough can bring the thing up. Someone who can't cough, speak or breathe needs help at once: call the emergency number, and start first aid if you know it.
+Simplified: the two lungs are one; the nerves for the squeeze, to the ribs and the belly, aren't drawn; how much mucus there is, how far the parts move and the cloud's shape are judged. The close-ups aren't to scale, and a crumb is far wider than the cells, so only its edge is in the round.
+Parts: "co.brainstem", "co.brain", "co.airway", "co.lining", "co.mouth", "co.nose", "co.eye", "co.lungs", "co.diaphragm", "co.vocalFolds"; as the count draws them "co.stuck", "co.nerve", "co.breathNerve", "co.breathIn", "co.squeeze", "co.burst", "co.closeLining", "co.closeFolds".
 
 AIRWAY
 Airway draws a small bronchus of the lung cut across, in the air sacs round it, its wall's layers at their true thickness beside one another, and beside it a piece of the wall twenty times larger, cell by cell. "asthma" goes through asthma, at rest on whole numbers: 0 a healthy airway; 1 asthma between attacks, the wall thickened, its muscle and the membrane under the lining thicker, more mucus cells, some swelling, and eosinophils in it; 2 an attack, the muscle tightened round the airway, the lining swollen and folded, mucus in it; 3 a reliever inhaler, in minutes, the muscle relaxed and the airway open, the swelling and the mucus still there; 4 weeks of a preventer inhaler, the swelling, the eosinophils and the mucus down, the thickened muscle and membrane as they were. "copd" goes through COPD: 0 healthy; 1 chronic bronchitis, the mucus glands larger, more mucus cells and fewer cilia, the wall scarred, mucus in the airway; 2 emphysema round it as well, the walls between the air sacs destroyed, leaving larger spaces; 3 a bronchodilator inhaler, the muscle relaxed and the airway a little wider, the mucus, the scar and the destroyed walls as they were. Give one of them at a time.

@@ -105,7 +105,7 @@ const leftward = (l: readonly Vec[]): Vec[] => {
   return area < 0 ? l.toReversed() : [...l];
 };
 /** One smooth shape, or several of one color, each drawn whole where they overlap. */
-const shape = (
+export const shape = (
   loops: readonly (readonly Vec[])[],
   fill: string,
   extra: Record<string, unknown>,
@@ -793,7 +793,8 @@ export interface Jet {
   /** What sets its billows and its droplets' seats apart from another jet's. */
   readonly seed: number;
 }
-const sourceOf = (pose: Pose, from: Jet["from"]): Vec => {
+/** Where a jet leaves the face. */
+export const sourceOf = (pose: Pose, from: Jet["from"]): Vec => {
   if (from === "nose") {
     return head(pose)([1.72, -0.17]);
   }
@@ -1115,19 +1116,25 @@ export const titled = (said: readonly [string, string]): Element[] => [
   word("title", said[0], [0.35, 3.5], 0.36, "left"),
   word("titleToo", said[1], [0.35, 3.06], 0.36, "left"),
 ];
-/** The parts' names, left of the head, each with a line to its part. */
+const LEFT = -4.95;
+/** A part's name, left of the head, with a line to the part. */
+export const partSaid = (
+  key: string,
+  text: string,
+  y: number,
+  to: Vec,
+): Element =>
+  group({ key }, [
+    strokes([[[LEFT + 0.08, y + 0.08], to]], AXIS, 0.03, { key: "leader" }),
+    word("line0", text, [LEFT, y], 0.28, "right"),
+  ]);
+/** The names of the parts that every one of these drawings names. */
 export const partsSaid = (pose: Pose): Element[] => {
   const [h, b] = [head(pose), chest(pose)];
-  const left = -4.95;
-  const name = (key: string, text: string, y: number, to: Vec): Element =>
-    group({ key }, [
-      strokes([[[left + 0.08, y + 0.08], to]], AXIS, 0.03, { key: "leader" }),
-      word("line0", text, [left, y], 0.28, "right"),
-    ]);
   return [
-    name("stemSaid", "brainstem", 1.75, h([-0.58, 0.3])),
-    name("throatSaid", "vocal folds", -0.2, h([-0.36, -1.72])),
-    name("lungSaid", "lung", -1.9, b([-1.72, -3.86])),
-    name("domeSaid", "diaphragm", -3.18, b(domeOf(pose)[4]!)),
+    partSaid("stemSaid", "brainstem", 1.75, h([-0.58, 0.3])),
+    partSaid("throatSaid", "vocal folds", -0.2, h([-0.36, -1.72])),
+    partSaid("lungSaid", "lung", -1.9, b([-1.72, -3.86])),
+    partSaid("domeSaid", "diaphragm", -3.18, b(domeOf(pose)[4]!)),
   ];
 };

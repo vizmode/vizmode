@@ -2645,6 +2645,30 @@ void suite("the catalog", () => {
     }
   });
 
+  void test("asks for a cough, and for whooping cough where it happens", async () => {
+    const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
+    const found = async (query: string) =>
+      (await both.search(query, { limit: 20 })).map((c) => c.name);
+    for (const query of ["cough", "why do I cough", "why we cough"]) {
+      assert.equal((await found(query))[0], "cough", query);
+    }
+    // Whooping cough is found by its place, and a cough after it.
+    for (const query of [
+      "what whooping cough is",
+      "how bacteria cause whooping cough",
+    ]) {
+      assert.equal((await found(query))[0], "segmental_bronchi", query);
+    }
+    for (const [query, name] of [
+      ["what asthma does", "airway_wall"],
+      ["what chronic bronchitis is", "airway_wall"],
+      ["mucus", "airway_wall"],
+      ["breath", "chest_inside"],
+    ] as const) {
+      assert.equal((await found(query))[0], name, query);
+    }
+  });
+
   void test("asks a person's body, and no living thing the question doesn't name", async () => {
     const person = (query: string) => parseQuery(query).person === true;
     assert.ok(person("how does a baby grow in mommy's tummy"));
