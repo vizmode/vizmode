@@ -1,8 +1,10 @@
 /**
  * A child's head and chest from the side, facing right, with the way of
  * the air, the brain, the lungs and the diaphragm showing in them, drawn
- * from a pose. What the child does with them is drawn on it, as the
- * sneeze is (sneeze.ts).
+ * from a pose; the squeeze of the chest and a burst of air out of it; and
+ * the close-ups of the vocal folds and of the airway's lining. What the
+ * child does is drawn with them: a sneeze (sneeze.ts), a hiccup
+ * (hiccup.ts).
  *
  * Where the parts lie is taken from the library's own head cut down the
  * middle (throat_inside, brain_inside, nose_inside), drawn with a child's
@@ -103,7 +105,7 @@ const leftward = (l: readonly Vec[]): Vec[] => {
   return area < 0 ? l.toReversed() : [...l];
 };
 /** One smooth shape, or several of one color, each drawn whole where they overlap. */
-export const shape = (
+const shape = (
   loops: readonly (readonly Vec[])[],
   fill: string,
   extra: Record<string, unknown>,
@@ -720,6 +722,8 @@ const eye = (pose: Pose): Element => {
   ]);
 };
 
+// ----- What the chest does, and what comes of it ---------------------------------------------------------------
+
 const lengthOf = (l: readonly Vec[]): number =>
   l.reduce((sum, p, i) => sum + (i === 0 ? 0 : dist(l[i - 1]!, p)), 0);
 /** Arrows along lines, a head at each one's end. */
@@ -752,12 +756,121 @@ export const arrows = (
   ),
 ];
 
+/** What squeezes the chest: the muscles of the belly and the ribs. */
+export const squeezeOf = (pose: Pose): Vec[][] => {
+  const b = chest(pose);
+  const f = floorAt(pose);
+  return (
+    [
+      [
+        [-1.35, -5.32],
+        [-1.35, f - 0.12],
+      ],
+      [
+        [-0.3, -5.32],
+        [-0.3, f - 0.12],
+      ],
+      [
+        [1.62, -4.3],
+        [1.0, -4.3],
+      ],
+      [
+        [-3.0, -4.3],
+        [-2.38, -4.3],
+      ],
+    ] as Vec[][]
+  ).map((l) => l.map(b));
+};
+
+/** Air that bursts out of the mouth or the nose. */
+export interface Jet {
+  readonly from: "mouth" | "nose";
+  /** Which way it goes, in radians, and how far to each side it spreads. */
+  readonly way: number;
+  readonly wide: number;
+  /** How many droplets are in it. */
+  readonly many: number;
+  /** What sets its billows and its droplets' seats apart from another jet's. */
+  readonly seed: number;
+}
+const sourceOf = (pose: Pose, from: Jet["from"]): Vec => {
+  if (from === "nose") {
+    return head(pose)([1.72, -0.17]);
+  }
+  const [a, b] = [head(pose)([1.5, -0.6]), jaw(pose)([1.46, -0.7])];
+  return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+};
+
+/**
+ * A burst, gone as far as `reach`: a cloud, its core and its droplets.
+ * "carried" draws what else goes with it, each thing at a seat of its own.
+ */
+export const jetOut = (
+  pose: Pose,
+  jet: Jet,
+  reach: number,
+  carried: (seat: (i: number) => Vec) => Element[],
+): Element => {
+  const from = sourceOf(pose, jet.from);
+  const turn = jet.way + 0.6 * pose.tip + 0.08;
+  /** A cloud with a soft, billowed front, `w` to each side. */
+  const cone = (w: number, r: number): Vec[] => {
+    const at = (out: number, a: number): Vec => [
+      out * libm.cos(a * w),
+      out * libm.sin(a * w),
+    ];
+    const front = Array.from({ length: 23 }, (_, i): Vec => {
+      const a = -1 + (2 * i) / 22;
+      const billow =
+        0.03 * (1 - a * a) * libm.cos(a * w * 11 * Math.PI + jet.seed);
+      return at(r * (0.97 - 0.2 * a * a * a * a + billow), a);
+    });
+    const side = (s: 1 | -1): Vec[] => [
+      [0, 0.05 * s],
+      at(0.04 * r + 0.1, 0.8 * s),
+      at(0.25 * r, 0.86 * s),
+      at(0.5 * r, 0.95 * s),
+    ];
+    return putAll(
+      through([...side(-1), ...front, ...side(1).toReversed()], 5, true),
+      from,
+      turn,
+    );
+  };
+  const spot = (i: number): Vec => {
+    // Spread by the golden ratio, so that none lie in a heap.
+    const far =
+      0.1 + 0.76 * Math.sqrt(((i + 0.5) * 0.7549 + 0.21 * jet.seed) % 1);
+    const a = jet.wide * 1.66 * ((((i + 0.5) * 0.5698) % 1) - 0.5);
+    return put(
+      [far * reach * libm.cos(a), far * reach * libm.sin(a)],
+      from,
+      turn,
+    );
+  };
+  return group({ key: jet.from === "mouth" ? "fromMouth" : "fromNose" }, [
+    group({ key: "puff", opacity: 0.32 }, [
+      shape([cone(jet.wide, reach)], HUE.drop, { key: "wide" }),
+    ]),
+    group({ key: "core", opacity: 0.5 }, [
+      shape([cone(jet.wide * 0.5, reach * 0.62)], HUE.drop, { key: "narrow" }),
+    ]),
+    specks(
+      Array.from({ length: jet.many }, (_, i) => spot(i)),
+      HUE.gas,
+      0.05,
+      { key: "droplets" },
+    ),
+    ...carried(spot),
+  ]);
+};
+
 // ----- Close up ------------------------------------------------------------------------------------------------
 
 /** The round close-up beside the head. */
-export const LENS: Vec = [3.75, -0.35];
+const LENS: Vec = [3.75, -0.35];
 const WIDE = 2.05;
-export const ROUND = oval(LENS, WIDE, WIDE, 72);
+const ROUND = oval(LENS, WIDE, WIDE, 72);
 const RIM = "#64757f";
 
 /** The vocal folds as a doctor sees them from above, the front of the neck at the top. */
@@ -811,6 +924,149 @@ export const foldsClose = (pose: Pose): Element[] => {
     ),
   ];
 };
+const CELLS = 7;
+const TOP = -0.1;
+const DEPTH = 1.15;
+const cellX = (i: number): number => -2.3 + (4.6 * i) / CELLS;
+/** The nerve under the lining, and its endings up between the cells. */
+const FIBER: readonly Vec[] = through([
+  [2.2, -1.3],
+  [0.9, -1.44],
+  [-0.5, -1.38],
+  [-2.2, -1.5],
+]);
+const ENDINGS: readonly (readonly Vec[])[] = [
+  through([
+    [0.7, -1.42],
+    [0.44, -1.18],
+    [cellX(4), -0.8],
+    [cellX(4), TOP - 0.02],
+  ]),
+  through([
+    [-0.2, -1.39],
+    [-0.42, -1.16],
+    [cellX(3), -0.8],
+    [cellX(3), TOP - 0.02],
+  ]),
+];
+/**
+ * The airway's lining close up: mucus on cilia, the cells that carry them
+ * and a nerve's endings between. "pulse" is how much of the signal is
+ * seen and "go" how far it has gone; "over" is what lies on the lining,
+ * at places in the close-up's own units.
+ */
+export const liningClose = (
+  pulse: number,
+  go: number,
+  over: (at: (p: Vec) => Vec) => Element[],
+): Element[] => {
+  const at = (p: Vec): Vec => put(p, LENS, 0);
+  const path0 = [
+    ...ENDINGS[0]!.toReversed(),
+    ...FIBER.filter(([x]) => x < 0.6),
+  ];
+  return [
+    facets([ROUND], HUE.air, { key: "airOver" }),
+    facets(
+      [
+        (
+          [
+            [-2.3, 0.5],
+            [2.3, 0.5],
+            [2.3, TOP],
+            [-2.3, TOP],
+          ] as Vec[]
+        ).map(at),
+      ],
+      HUE.mucus,
+      { key: "mucus" },
+    ),
+    facets(
+      [
+        (
+          [
+            [-2.3, TOP - DEPTH],
+            [2.3, TOP - DEPTH],
+            [2.3, -2.3],
+            [-2.3, -2.3],
+          ] as Vec[]
+        ).map(at),
+      ],
+      "#efb3ac",
+      { key: "under" },
+    ),
+    strokes(
+      Array.from({ length: CELLS * 7 }, (_, i): Vec[] => {
+        const x = -2.27 + (4.6 * i) / (CELLS * 7);
+        return [at([x, TOP - 0.02]), at([x + 0.05, TOP + 0.2])];
+      }),
+      HUE.fold,
+      0.028,
+      { key: "cilia" },
+    ),
+    facets(
+      Array.from({ length: CELLS }, (_, i): Vec[] =>
+        (
+          [
+            [cellX(i) + 0.03, TOP],
+            [cellX(i + 1) - 0.03, TOP],
+            [cellX(i + 1) - 0.03, TOP - DEPTH + 0.02],
+            [cellX(i) + 0.03, TOP - DEPTH + 0.02],
+          ] as Vec[]
+        ).map(at),
+      ),
+      "#e58f8d",
+      { key: "cells" },
+    ),
+    facets(
+      Array.from({ length: CELLS }, (_, i): Vec[] =>
+        oval(at([cellX(i + 0.5), TOP - 0.74]), 0.15, 0.2, 18),
+      ),
+      "#b9525d",
+      { key: "nuclei" },
+    ),
+    strokes(
+      [FIBER, ...ENDINGS].map((l) => l.map(at)),
+      HUE.nerveLine,
+      0.13,
+      {
+        key: "nerveSheath",
+      },
+    ),
+    strokes(
+      [FIBER, ...ENDINGS].map((l) => l.map(at)),
+      HUE.nerve,
+      0.08,
+      {
+        key: "nerveWire",
+      },
+    ),
+    ...shown("signal", pulse, () => [
+      specks(
+        [0, 0.24, 0.48].map((k) =>
+          at(stretch(path0, 0, clamp(go - k, 0.01, 1)).at(-1)!),
+        ),
+        "#ffffff",
+        0.095,
+        { key: "pulses" },
+      ),
+    ]),
+    ...over(at),
+    word("nerveName", "nerve", at([0, -1.78]), 0.28, "center", HUE.ink),
+  ];
+};
+
+/** A small rough grain, turned by "turn"; "seed" sets its shape. */
+export const pebble = (at: Vec, r: number, turn: number, seed: number): Vec[] =>
+  putAll(
+    Array.from({ length: 7 }, (_, i): Vec => {
+      const t = (i / 7) * 2 * Math.PI;
+      const q = r * (0.78 + 0.4 * hashed(i, seed));
+      return [q * libm.cos(t), q * libm.sin(t)];
+    }),
+    at,
+    turn,
+  );
 /** Lines from a ring round a place in the head to the close-up's sides. */
 const pointed = (at: Vec, r: number): Element[] => {
   const [dx, dy] = [LENS[0] - at[0], LENS[1] - at[1]];

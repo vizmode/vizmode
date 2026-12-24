@@ -8136,7 +8136,7 @@ _Judged:_ the tongue's outline and the papillae's places and sizes; nine vallate
 
 The answer to "why" is 0 and 5 side by side: dust in, dust out. The hard part of "how" is 3, which nothing shows from outside, so it is the one with the arrows and the close-up, and pressure is shown as what it is: the same dots of air in a smaller chest.
 
-**A new head, on the old ones' plan.** The anatomy figures are of adults, still, and carry thirty names each. A jaw that drops, a neck that bends and a chest that fills needed outlines of their own, so the parts lie where those figures have them and are drawn plainly, in a child's proportions. The child is in a file of its own (`child-side.ts`), drawn from a pose, for what else happens in the same head and chest. The sneeze is the same with it as before, at every eighth of a count, and a test holds that.
+**A new head, on the old ones' plan.** The anatomy figures are of adults, still, and carry thirty names each. A jaw that drops, a neck that bends and a chest that fills needed outlines of their own, so the parts lie where those figures have them and are drawn plainly, in a child's proportions. The child is in a file of its own (`child-side.ts`), drawn from a pose, for what else happens in the same head and chest. The sneeze is the same with it as before, at every eighth of a count, and a test holds that. The squeeze, the burst out of the mouth and the nose, and the lining close up are in it too, for the cough, with the sneeze and the hiccup held the same way.
 
 **How fast.** The speed most often told is 100 miles an hour, or 45 meters a second. Four papers were read for it:
 

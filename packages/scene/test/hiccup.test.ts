@@ -18,6 +18,7 @@ import {
   refusalsAstray,
   words,
 } from "./drawn.ts";
+import { drawingDigest } from "./drawing-digest.ts";
 import type { Vec } from "../src/geometry.ts";
 import * as H from "../src/hiccup.ts";
 import type { Mark } from "../src/mark.ts";
@@ -58,6 +59,20 @@ void suite("why we hiccup", () => {
       assert.deepEqual(wrong, [], `${course}`);
       assert.deepEqual(labelsAstray(USE, course), []);
     }
+  });
+
+  // The child it is drawn on is shared (child-side.ts), and a change made
+  // there for another drawing shows here.
+  void test("it is the drawing it was before more of its body was shared, at every eighth of a count, outlined or not", () => {
+    const drawn = [undefined, "#334155"].map((outline) =>
+      drawingDigest(
+        counts(H.LAST, 8).map((course) => {
+          const build = { course, outline };
+          return [H.drawHiccup(build), H.hiccupAnchors(build)];
+        }),
+      ),
+    );
+    assert.deepEqual(drawn, ["f3281db83492cb9b", "a8339ad3bb2000e3"]);
   });
 
   void test("a count outside its range is refused by name, and an absent part says when it is drawn", () => {
