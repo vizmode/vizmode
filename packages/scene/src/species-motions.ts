@@ -746,6 +746,10 @@ export const MOTION_WORDS: Readonly<
     ["course", "sniff sniffs sniffed sniffing"],
     ["course", "smell smells smelled smelling"],
   ],
+  OneBreath: [
+    ["course", "inhale inhales inhaled inhaling"],
+    ["course", "exhale exhales exhaled exhaling"],
+  ],
   Cough: [["course", "cough coughs coughed coughing"]],
   BeatingHeart: [["course", "beat beats beating heartbeat heartbeats"]],
   Heartworm: [
@@ -832,6 +836,7 @@ export const SPECIES_MOTIONS: Readonly<
   african_bush_elephant: ["Quadruped", 0, 1, 6, 8],
   african_clawed_frog: ["Anuran", 1, 3],
   african_penguin: ["Avian", 0, 3, 4, 5, 6],
+  air_in_and_out: ["OneBreath", 0, 1],
   airway_wall: ["Airway", 0, 1, 2, 3, 4, 5],
   allergy: ["Allergy", 0, 1],
   aloe_vera: ["Plant", 0, 1, 2],

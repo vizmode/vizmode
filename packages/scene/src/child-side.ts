@@ -446,7 +446,8 @@ export const domeOf = (pose: Pose): Vec[] =>
     ],
     8,
   );
-const lungOf = (pose: Pose): Vec[] => {
+/** The lung's outline, its floor on the muscle under it. */
+export const lungOf = (pose: Pose): Vec[] => {
   const up = domeOf(pose).map(([x, y]): Vec => [
     lerp(x, -0.65, 0.07),
     y + 0.05,
@@ -534,34 +535,10 @@ export const wayIn = (pose: Pose): Vec[] =>
 
 // ----- The drawing --------------------------------------------------------------------------------------------
 
-/**
- * The head and the chest, from the shirt to the vocal folds. "lit" is how
- * brightly the brainstem shines as it answers.
- */
-export const childSide = (pose: Pose, lit: number): Element[] => {
-  const [h, j, b] = [head(pose), jaw(pose), chest(pose)];
-  /** The way of the air, or, wider by `more`, its lining. */
-  const airOf = (more: number): Vec[][] => {
-    const wide = (l: readonly Vec[]): Vec[] => inset(leftward(l), -more);
-    return [
-      wide(through(NOSE_IN, 6, true)).map(h),
-      ribbon(THROAT_IN, () => 0.19 + more).map(h),
-      wide(through([...MOUTH_ROOF.map(h), ...MOUTH_FLOOR.map(j)], 6, true)),
-      ribbon(through(PIPE.slice(0, 4)), (u) => 0.19 - 0.05 * u + more).map(h),
-    ];
-  };
-  const wall = 0.05;
-  const lung = lungOf(pose).map(b);
-  const dome = domeOf(pose).map(b);
-  const fill = clamp(pose.air, 0, 1);
+/** The brain, the spinal cord and the brainstem. */
+const thinking = (pose: Pose, lit: number): Element[] => {
+  const [h, b] = [head(pose), chest(pose)];
   return [
-    group({ key: "body" }, [
-      shape([through(BODY, 8, true).map(b)], HUE.shirt, { key: "shirt" }),
-    ]),
-    group({ key: "head" }, [
-      shape([faceOf(pose)], HUE.skin, { key: "face" }),
-      shape([through(HAIR, 8, true).map(h)], HUE.hair, { key: "hair" }),
-    ]),
     group({ key: "brain" }, [
       facets([oval([-1.12, 0.52], 0.44, 0.36, 24, -0.3).map(h)], HUE.crease, {
         key: "cerebellum",
@@ -587,6 +564,44 @@ export const childSide = (pose: Pose, lit: number): Element[] => {
         key: "stem",
       }),
     ]),
+  ];
+};
+
+/**
+ * The head and the chest, from the shirt to the vocal folds. "lit" is how
+ * brightly the brainstem shines as it answers. "plain" leaves out the
+ * brain and its nerves and the vocal folds, for a drawing that is about
+ * the chest, and the diaphragm and the lungs' air, which it draws itself.
+ */
+export const childSide = (
+  pose: Pose,
+  lit: number,
+  plain = false,
+): Element[] => {
+  const [h, j, b] = [head(pose), jaw(pose), chest(pose)];
+  /** The way of the air, or, wider by `more`, its lining. */
+  const airOf = (more: number): Vec[][] => {
+    const wide = (l: readonly Vec[]): Vec[] => inset(leftward(l), -more);
+    return [
+      wide(through(NOSE_IN, 6, true)).map(h),
+      ribbon(THROAT_IN, () => 0.19 + more).map(h),
+      wide(through([...MOUTH_ROOF.map(h), ...MOUTH_FLOOR.map(j)], 6, true)),
+      ribbon(through(PIPE.slice(0, 4)), (u) => 0.19 - 0.05 * u + more).map(h),
+    ];
+  };
+  const wall = 0.05;
+  const lung = lungOf(pose).map(b);
+  const dome = domeOf(pose).map(b);
+  const fill = clamp(pose.air, 0, 1);
+  return [
+    group({ key: "body" }, [
+      shape([through(BODY, 8, true).map(b)], HUE.shirt, { key: "shirt" }),
+    ]),
+    group({ key: "head" }, [
+      shape([faceOf(pose)], HUE.skin, { key: "face" }),
+      shape([through(HAIR, 8, true).map(h)], HUE.hair, { key: "hair" }),
+    ]),
+    ...(plain ? [] : thinking(pose, lit)),
     group({ key: "lining" }, [shape(airOf(wall), HUE.lining, { key: "wall" })]),
     group({ key: "airway" }, [shape(airOf(0), HUE.air, { key: "air" })]),
     group({ key: "nose" }, [
@@ -638,13 +653,17 @@ export const childSide = (pose: Pose, lit: number): Element[] => {
           key: "windpipe",
         },
       ),
-      specks(
-        SEATS.slice(0, RESTING).map((s) => seat(pose, s)),
-        HUE.gas,
-        0.055,
-        { key: "air" },
-      ),
-      ...shown("breath", fill, () => [
+      ...(plain
+        ? []
+        : [
+            specks(
+              SEATS.slice(0, RESTING).map((s) => seat(pose, s)),
+              HUE.gas,
+              0.055,
+              { key: "air" },
+            ),
+          ]),
+      ...shown("breath", plain ? 0 : fill, () => [
         specks(
           SEATS.slice(RESTING).map((s) => seat(pose, s)),
           HUE.gas,
@@ -653,8 +672,12 @@ export const childSide = (pose: Pose, lit: number): Element[] => {
         ),
       ]),
     ]),
-    strokes([dome], HUE.muscle, 0.13, { key: "diaphragm" }),
-    group({ key: "vocalFolds" }, foldsOf(pose)),
+    ...(plain
+      ? []
+      : [
+          strokes([dome], HUE.muscle, 0.13, { key: "diaphragm" }),
+          group({ key: "vocalFolds" }, foldsOf(pose)),
+        ]),
   ];
 };
 

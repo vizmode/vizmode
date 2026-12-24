@@ -897,6 +897,7 @@ const VIEWS: Readonly<
   Hiccup: ["lateral", "section"],
   Smell: ["section"],
   Cough: ["lateral", "section"],
+  OneBreath: ["lateral", "section"],
   CellCycle: ["section"],
   Placenta: ["section"],
   BeatingHeart: ["section"],

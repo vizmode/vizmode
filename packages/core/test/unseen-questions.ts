@@ -490,9 +490,9 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     3,
     "How does breathing work with the diaphragm?",
     "Lungs and diaphragm during inhale and exhale as the chest changes volume.",
-    "chest_inside",
-    "diaphragm right_lung ribs",
-    "breath",
+    "air_in_and_out chest_inside",
+    "diaphragm lungs|right_lung ribs",
+    "course|breath",
   ),
   q(
     "school",

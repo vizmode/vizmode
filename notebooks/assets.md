@@ -6704,6 +6704,7 @@ So a question nobody wrote for it is answered first a little over a quarter of t
 - _How a cell knows when to divide._ `cell_cycle` answers it, found first. It was drawn for it, so it flatters the count too ("How a cell knows when to divide", below).
 - _What the placenta does._ `placenta_exchange` answers it, found first. It was drawn for it, so it flatters the count too ("What the placenta does", below).
 - _A heartbeat._ `beating_heart` answers two, how blood flows through the heart and why my heart goes thump thump, and both are found first. It was drawn for them, so it flatters the count too ("A heartbeat", below). The first was found first before it, by the heart cut open.
+- _How breathing works._ `air_in_and_out` answers it, found first. It was drawn for it, and the chest's inside, which breathes and shows no air, was found first before it, so no count changes ("How breathing works", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -8569,3 +8570,41 @@ _Judged:_ the villus's shape, a stalk and a round end; one loop of vessel, where
 **Measured cold.** "Why does my heart go thump thump?" was drawn and not found, and is found first; "How does blood flow through the heart?" was found first by `heart_inside`, and is by this. With the placenta before it, the blind questions go from 107 to 108 found first of 180, by weight from 274 to 276 of 446. The answer key of both names the new drawing, as do three of the anatomy questions', so the gain flatters. Species 753/20/15/2/8 and anatomy 327/20/4/4 are as they were, and so is every held-out count. No question lost its class.
 
 Three anatomy questions change their first answer and are still found: how blood flows through the heart, how the heart beats, and the cardiac cycle. A true section comes right after it, but for how the heart beats, where `heart_conduction` comes between. "How the heart pumps blood to the body" stays with `heart_left_side`, and questions of the valves with `heart_valves`. "How does the heart know when to beat" found the chambers, and would have found this; its drawing is `heart_conduction`, whose title now begins "How the heart knows when to beat", and which is found first. "Why is the heart on the left", which nothing draws, finds this first and is not answered.
+
+## 2026-12-24: How breathing works (#240)
+
+**Why.** "How does breathing work with the diaphragm?", a school student's question asked often, wants "lungs and diaphragm during inhale and exhale as the chest changes volume". The anatomy's `chest_inside` breathes and was found first, so nothing here was missing by the count. But it shows a chest that grows and shrinks and no air, and so teaches the usual mistake, that the lungs fill themselves, or suck the air in. What people get wrong is the cause: the chest grows, the air in it has more room and pushes less, and the air outside pushes in. That needs the air drawn, inside and out.
+
+| Course | The diaphragm | The chest | The air inside | It says |
+| --- | --- | --- | --- | --- |
+| 0 | relaxed, domed up | small | 19 dots, as crowded as outside | at rest, the air inside pushes as hard as the air outside |
+| 1 | pulls tight, goes down | grown, the ribs lifted | the same 19, less crowded | more room, the same air, so it pushes less |
+| 2 | held tight, down | still | 31, as crowded | the air outside pushes in until both push equally |
+| 3 | lets go, rises | small again | the same 31, more crowded | the lungs spring back: less room, the same air, so it pushes more |
+| 4 | relaxed, domed up | still | 19, as crowded | air goes out until both push equally: at rest, breathing out takes no effort |
+
+**One thing at a time.** In life the chest grows and the air comes in together. Drawn so, the air seems to follow the lungs, and which is the cause can't be seen. So the chest changes size with no dot going in or out, and then dots go in or out with the chest still. The guide says that the two are parted only to be seen.
+
+**The dots are counted.** The lungs' drawn area grows 1.6 times, and 31 dots to 19 is as much, so the crowding is the same at 0, 2 and 4 by the drawing's own measure, not by eye. The air before the face is as crowded as the lungs at rest, and stays so: a dot that goes in leaves another in its place, since the air outside is far more than a breath. Two rounds beside the child hold the same small room of air each, outside and in the lungs, and are what reads at a glance: as many dots, fewer, as many, more, as many.
+
+**What was read.**
+
+| Source | What it gives |
+| --- | --- |
+| National Heart, Lung, and Blood Institute 2022, "How the Lungs Work" | the lungs can't get larger on their own; muscles tighten and air flows in; breathing out, the muscles relax and the lungs deflate on their own, as a balloon does; the diaphragm is the main muscle |
+| Wikipedia, "Breathing" | the lungs grow only as the chest does; the muscles between the ribs lift them, and do less than the diaphragm; breathing out at rest is largely passive, and in exercise the belly's muscles push |
+| Wikipedia, "Alveolar pressure", citing Guyton and Hall | even with the air outside when no air flows; about 1 centimeter of water below on the way in, enough for half a liter in 2 seconds, and as much above on the way out |
+
+The institute gives the muscles between the ribs a part in exercise, and Wikipedia one at rest too, though a lesser. The ribs lift here, and the guide says that they do less at rest.
+
+**Simplified:** the two above, that the chest and the air move by turns, and that the difference is far larger than in life, where it is a thousandth of the air's own pressure (1 centimeter of water in about 1,030); and the two lungs are one, with three ribs of twelve. The guide points to `chest_inside` for the chest's true shape. _Judged:_ how far the chest, the ribs and the diaphragm move, which is more than in a quiet breath, and where the dots lie. The child is the sneeze's, with the brain, its nerves and the vocal folds left out and the hair whole, since none of them is asked about. `child-side.ts` has a word for that, "plain", and draws the sneeze, the hiccup and the cough as it did.
+
+**Filed** as a process, under breathing (GO:0007585, as gas exchange is) and respiratory mechanics (D015656). It is named `air_in_and_out`: as `one_breath` it took "breath" from `chest_inside`.
+
+**Tested** (`scene/test/one-breath.test.ts`). At every eighth of a count: no issue, all in bounds, each label on its part. The lungs hold the same dots from 0 to 1 and from 2 to 3 while their outline changes, and the outline is the same from 1 to 2 and from 3 to 4 while dots move. The dots for a unit of the lungs' drawn area are as many as at rest at 2 and 4, fewer at 1 and more at 3, by 31 to 19, and the rounds agree. Air never goes past even, so it only ever goes from the more crowded side to the less. The air outside doesn't change. A dot of the breath on the face is in the nose, the throat or the windpipe, or at the nostril. What is said changes as each step begins, not halfway. The diaphragm falls and the ribs lift at every step from 0 to 1, and the reverse from 2 to 3, with the arrows pointing the same way. No words say that anything sucks or pulls the air. No dot is on the diaphragm, an arrow or another dot, and no line of words touches another or a shape.
+
+**The guide.** `figures/airway` takes it, first, since the sneeze, the hiccup and the cough follow from it. It says to give the cause at 1, where it happens, that the air outside pushes in at 2, and never that the lungs suck or pull it; which way the diaphragm goes at each count, since most people expect the reverse; that breathing out at rest takes no effort; the two simplifications; and it points to `chest_inside` for the true shape and to Airway for asthma. The page's line in the contents says what the drawing answers, and nothing was added to the manual.
+
+**Measured.** Cold, on all six sets. No count moves: 108 of 180 blind questions are found first (276 by weight), species 753/20/15/2/8, anatomy 327/20/4/4, and every held-out count is as it was. "How does breathing work with the diaphragm?" was found first by `chest_inside`, and is by this, with `chest_inside` second; its answer key names both.
+
+What answers a question on breathing now, of 108 asked before and after. This is first for "breathing out" (from the airway's wall), "inhale and exhale" (from `chest_inside`), "why does air go into the lungs" and "what makes air go into the lungs" (from `lungs`), "inhalation", "exhalation" and "inspiration and expiration", which found nothing, and three that nothing answers well, "out of breath" (from the bends), "tidal breathing" and "negative pressure breathing" (from `chest_inside`). "How do lungs work" still finds `lungs_inside` first, with this second and `chest_inside` moved down. "How we breathe", "why do we breathe", "how does breathing work", "breathing", "breath", "asthma", "hiccups", "diaphragm", "lungs" and how fish, whales, dolphins, frogs, birds, insects, spiders, worms, snakes and plants breathe find first what they did.

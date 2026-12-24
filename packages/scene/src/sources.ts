@@ -4834,6 +4834,14 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts only, nothing of it is copied",
     note: "the same by another method, which gave less",
   },
+  nhlbi_2022_lungs: {
+    id: "nhlbi_2022_lungs",
+    title: "How the Lungs Work",
+    by: "National Heart, Lung, and Blood Institute (2022)",
+    url: "https://www.nhlbi.nih.gov/health/lungs",
+    license: "facts only, nothing of it is copied",
+    note: "the muscles that breathe, why air flows in, and that the lungs deflate on their own",
+  },
   nhs_2023_cough: {
     id: "nhs_2023_cough",
     title: "Cough",

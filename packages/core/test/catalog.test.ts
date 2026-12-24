@@ -2568,11 +2568,15 @@ void suite("the catalog", () => {
       (await both.search(query, { limit: 1 }))[0]?.name;
     // The gullet's figure has "Diaphragm (the breathing muscle)", and
     // "breathing" and "diaphragm" are not the whole name of a part of
-    // it: the figure that breathes, with the diaphragm under the lungs,
-    // comes first.
-    assert.equal(
-      await first("how does breathing work with the diaphragm"),
-      "chest_inside",
+    // it: the breath drawn to answer this comes first, and then the
+    // figure that breathes, with the diaphragm under the lungs.
+    assert.deepEqual(
+      (
+        await both.search("how does breathing work with the diaphragm", {
+          limit: 2,
+        })
+      ).map((c) => c.name),
+      ["air_in_and_out", "chest_inside"],
     );
     // What is in brackets with no article is another name of the part.
     assert.equal(await first("gullet"), "esophagus");
@@ -2711,6 +2715,34 @@ void suite("the catalog", () => {
       ["breath", "chest_inside"],
     ] as const) {
       assert.equal((await found(query))[0], name, query);
+    }
+  });
+
+  void test("asks what moves the air of the breath, and takes no other question on breathing", async () => {
+    const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
+    const first = async (query: string) =>
+      (await both.search(query, { limit: 3 }))[0]?.name;
+    for (const [query, name] of [
+      ["why does air go into the lungs", "air_in_and_out"],
+      ["inhalation", "air_in_and_out"],
+      ["exhalation", "air_in_and_out"],
+      ["inhale and exhale", "air_in_and_out"],
+      ["how we breathe", "chest_inside"],
+      ["why do we breathe", "chest_inside"],
+      ["breathing", "chest_inside"],
+      ["breath", "chest_inside"],
+      ["how the diaphragm moves", "diaphragm"],
+      ["diaphragm", "diaphragm"],
+      ["how the lungs work", "lungs_inside"],
+      ["lungs", "lungs"],
+      ["asthma", "airway_wall"],
+      ["hiccups", "hiccup"],
+      ["how fish breathe", "gill"],
+      ["how whales breathe", "blue_whale"],
+      ["how do frogs breathe", "red_eyed_tree_frog"],
+      ["how do dolphins breathe", "bottlenose_dolphin"],
+    ] as const) {
+      assert.equal(await first(query), name, query);
     }
   });
 

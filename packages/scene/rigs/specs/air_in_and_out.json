@@ -1,0 +1,51 @@
+{
+  "name": "air_in_and_out",
+  "title": "How breathing works with the diaphragm: why air goes in and out of the lungs",
+  "plan": "OneBreath",
+  "build": {},
+  "notes": [
+    "The lungs don't fill themselves: they get larger only as the chest round them does, which the diaphragm does most of by pulling tight, and the muscles between the ribs less, by lifting them (Wikipedia, \"Breathing\"; National Heart, Lung, and Blood Institute, 2022). The institute gives the muscles between the ribs a part in breathing during physical activity",
+    "At rest between breaths the air in the lungs presses as hard as the air outside. As the chest grows it falls to about 1 centimeter of water below, enough to bring in half a liter in 2 seconds, and by the end of the breath in it is even again. Breathing out, it rises as much above (Wikipedia, \"Alveolar pressure\", which cites Guyton and Hall). The air outside presses with about 1,030 centimeters of water, so the difference is a thousandth",
+    "At rest breathing out is largely passive: the muscles relax, and the lungs and the chest wall spring back (Wikipedia, \"Breathing\"). The lungs deflate on their own, as a stretched balloon does (National Heart, Lung, and Blood Institute, 2022). In exercise the belly's muscles push as well",
+    "Simplified: in life the chest grows and the air comes in together. Here the chest changes first, round the same air, and then the air moves, so that the cause is seen before what comes of it",
+    "Simplified: the crowding is drawn far stronger than in life. Nineteen dots are in the lungs at rest and 31 after the breath in; the lungs' drawn area grows by as much, 1.6 times. A dot is a share of the air, not a molecule, and the rounds hold the same room of air each, enlarged, not a view through a microscope",
+    "How far the chest, the ribs and the diaphragm move is judged, and more than in a quiet breath. Three ribs of twelve are drawn, and the two lungs are one. \"chest_inside\" is the chest true to life. The child is the sneeze's (child-side.ts)"
+  ],
+  "terms": {
+    "common": [
+      "inhalation",
+      "exhalation",
+      "inhale",
+      "exhale",
+      "inspiration and expiration",
+      "mechanics of breathing"
+    ],
+    "go": ["GO:0007585"],
+    "mesh": ["MESH:D015656"]
+  },
+  "sources": ["nhlbi_2022_lungs", "wikipedia"],
+  "cites": [
+    {
+      "source": "nhlbi_2022_lungs",
+      "url": "https://www.nhlbi.nih.gov/health/lungs/body-controls-breathing",
+      "facts": "the lungs can't get bigger on their own; muscles contract, a slight vacuum forms round the lungs, and air flows in; breathing out, the muscles relax and the lungs deflate on their own like a balloon; the diaphragm is the main muscle of breathing, and the muscles between the ribs play a role during physical activity"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Breathing",
+      "facts": "the lungs expand only when the chest cavity does, mainly by the diaphragm and less by the intercostal muscles, which lift the rib cage; at rest breathing out is largely passive, by the elastic recoil of the lungs and chest wall; in heavy breathing the abdominal muscles take part"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Alveolar_pressure",
+      "facts": "even with the air outside when no air flows; about 1 cmH2O below during a breath in, which moves 500 mL in 2 seconds, and about 1 above during a breath out"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-24",
+      "how": "drawn at every count and between, whole and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}
