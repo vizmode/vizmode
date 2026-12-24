@@ -2661,6 +2661,40 @@ void suite("the catalog", () => {
     for (const query of ["the liver does what", "what does the liver make"]) {
       assert.equal(await first(asked, query), await first(today, query), query);
     }
+    // The asker's "I" and "my" are the reader's "you" and "your".
+    const yours = sqlCatalog(
+      index([
+        ...all,
+        {
+          ...liver,
+          name: "what_your_liver_does",
+          title: "What your liver does for you, in a drawing of the tongue",
+        },
+        {
+          ...liver,
+          name: "where_your_bile_goes",
+          title:
+            "Where your bile goes after you eat, in a drawing of the tongue",
+        },
+      ]),
+    );
+    for (const query of [
+      "what does my liver do for me",
+      "What does your liver do for you?",
+    ]) {
+      assert.equal(await first(yours, query), "what_your_liver_does", query);
+    }
+    // A verb's "es", as "goes", is its "s".
+    assert.equal(
+      await first(yours, "Where does my bile go after I eat?"),
+      "where_your_bile_goes",
+    );
+    for (const query of [
+      "what does my liver do",
+      "what does my liver do for us",
+    ]) {
+      assert.equal(await first(yours, query), await first(today, query), query);
+    }
   });
 
   void test("puts a treatment asked for first, and where its condition is after it", async () => {

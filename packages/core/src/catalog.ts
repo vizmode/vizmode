@@ -2866,16 +2866,33 @@ const ASKED_ALIKE: ReadonlySet<string> = new Set([
   "the",
 ]);
 
+/**
+ * What one asking says of the one who asks, and what a title says of the
+ * same person, its reader: "where does my food go after I eat it" is what
+ * "Where your food goes after you eat it" asks.
+ */
+const ASKER_AS_READER: ReadonlyMap<string, string> = new Map([
+  ["i", "you"],
+  ["me", "you"],
+  ["my", "your"],
+  ["mine", "yours"],
+  ["myself", "yourself"],
+]);
+
 /** A text's words but those a question and a title asking it differ by. */
 function askedWords(text: string): string[] {
-  return wordsOf(text).filter((w) => !ASKED_ALIKE.has(w));
+  return wordsOf(text)
+    .filter((w) => !ASKED_ALIKE.has(w))
+    .map((w) => ASKER_AS_READER.get(w) ?? w);
 }
 
 /**
  * The entries whose title asks the question: its first clause, up to a
  * colon or a comma, begins with a word that asks, and says the same words
  * as the question, in any order and but for a plural's or a verb's "s",
- * once "do", "does", "did" and the articles are left out of both. "How
+ * once "do", "does", "did" and the articles are left out of both, and
+ * the asker's "I" and "my" read as the reader's "you" and "your". A
+ * verb's "s" may be an "es", as in "goes". "How
  * does taste work?" is what "How taste works" asks, and "what is an
  * allergy" what "What an allergy is" asks. A drawing whose title is the
  * question is its answer, however much more another says of its words.
@@ -2888,10 +2905,13 @@ function titledAsked(
   if (!ASKING.has(asked[0] ?? "")) {
     return new Set();
   }
+  // A verb's "s" is "es" after an o: "goes" is "go".
+  const alike = (x: string, y: string) =>
+    whole(x, y) || `${x}es` === y || `${y}es` === x;
   const same = (a: readonly string[], b: readonly string[]) =>
     a.length === b.length &&
-    a.every((x) => b.some((y) => whole(x, y))) &&
-    b.every((y) => a.some((x) => whole(x, y)));
+    a.every((x) => b.some((y) => alike(x, y))) &&
+    b.every((y) => a.some((x) => alike(x, y)));
   return new Set(
     entries
       .filter((e) => {
