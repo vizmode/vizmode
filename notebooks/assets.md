@@ -6655,13 +6655,13 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | child (30) | 23 / 54 | 2 / 5 | 1 / 3 | 4 / 8 | 0 / 0 |
 | school (30) | 27 / 72 | 2 / 4 | 1 / 3 | 0 / 0 | 0 / 0 |
 | student (30) | 8 / 19 | 0 / 0 | 0 / 0 | 3 / 8 | 19 / 40 |
-| patient (30) | 12 / 34 | 0 / 0 | 0 / 0 | 1 / 3 | 17 / 47 |
+| patient (30) | 13 / 37 | 0 / 0 | 0 / 0 | 1 / 3 | 16 / 44 |
 | outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
 | curious (30) | 20 / 51 | 0 / 0 | 1 / 2 | 1 / 3 | 8 / 18 |
-| all 180 | 110 / 281 | 4 / 9 | 5 / 13 | 17 / 38 | 44 / 105 |
+| all 180 | 111 / 284 | 4 / 9 | 5 / 13 | 17 / 38 | 43 / 102 |
 | held out, 60 | 17 / 41 | 3 / 8 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and about half in the open set (61%, 63%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and about half in the open set (62%, 64%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6707,6 +6707,7 @@ So a question nobody wrote for it is answered first a little over a quarter of t
 - _How breathing works._ `air_in_and_out` answers it, found first. It was drawn for it, and the chest's inside, which breathes and shows no air, was found first before it, so no count changes ("How breathing works", below).
 - _How insulin and glucagon control blood sugar._ `blood_sugar_balance` answers it, found first. It was drawn for it, so it flatters the count too ("How blood sugar is kept steady", below).
 - _Enzymes in the gut._ `digestive_enzymes` answers how enzymes in the digestive system break down food, found first, which was not drawn. It was drawn for it, so it flatters the count too ("Enzymes in the gut", below).
+- _What my A1C number means._ `a1c_test` answers it, found first. It was drawn for it, so it flatters the count too ("What an A1C number means", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6744,7 +6745,7 @@ Wanted by one, most often first. How often, 5: the gut's microbes and the gut-br
 How often, 3, one question each:
 
 - _A drawing there is, lacking something:_ atherosclerosis + the liver, for how a statin works; bald_eagle + lift, the air over a wing; blood_clot + the clotting factors; cat_flea + `stage`; skin_layers + sunlight, tanning and burning; western_diamondback_rattlesnake + what venom does.
-- _A drawing of its own:_ adenosine's receptors, and the caffeine that blocks them; blood pressure kept by the kidney's hormones (renin to aldosterone); blood sugar kept by insulin and glucagon; a colonoscopy; dialysis; fatty liver; A1C, sugar on hemoglobin; hemoglobin and its curve; high blood pressure's harm; IVF; memory; the menstrual cycle; a migraine; osteoporosis; a pacemaker; a baby growing in the womb; a pregnancy ultrasound; a pulmonary embolism; radiation therapy; sepsis; sickle cell disease; sleep apnea; a virus crossing from animals to people; the thyroid's hormones.
+- _A drawing of its own:_ adenosine's receptors, and the caffeine that blocks them; blood pressure kept by the kidney's hormones (renin to aldosterone); a colonoscopy; dialysis; fatty liver; hemoglobin and its curve; high blood pressure's harm; IVF; memory; the menstrual cycle; a migraine; osteoporosis; a pacemaker; a baby growing in the womb; a pregnancy ultrasound; a pulmonary embolism; radiation therapy; sepsis; sickle cell disease; sleep apnea; a virus crossing from animals to people; the thyroid's hormones.
 
 How often, 2, one question each:
 
@@ -8763,3 +8764,44 @@ _Judged:_ the number of pieces and of cuts, the shapes and colors, the enzymes' 
 **Named for what it is, and not for every enzyme.** It mustn't take what answers a question about enzymes in general, the enzyme and its substrate (`lactase`). Two things gave it that. First, the views: the build had the trip's, front, side and section, and "how … works" is read as asking for the inside, which a figure drawn in section gains 6 for. The close-up is drawn as neither a side nor a section, the throat's side drawing isn't in it, and the child beside it is from the front, so its views are now the front alone (`scripts/species.ts`'s table of views, by build, as Fish's are). With them, "how do enzymes work" and "how an enzyme works" find `lactase` first and this second, and "how food moves through the small intestine" the trip, as before. Second, the title: "pieces small enough for the blood" put it third in seven questions on blood, from malaria to dialysis, and "break down food" took "how food gets down to the stomach" from the esophagus, by its "down". It now says "small enough to be absorbed" and "break food apart in digestion", which also lets "what do enzymes do in digestion" find it first, where the fungi that digest outside their bodies came first.
 
 **Measured.** Cold, on all six sets, on the rule that an animal's insides are asked of that animal (above), with blood sugar before it. One first answer of the open sets changes, of 1,333: the blind enzyme question, found first by this, from the digestive system's figure, and it was marked not drawn. The blind open set goes to 110 found first of 180 (281 by weight), 61% and 63%, and a school student's to 27 in 30. One held-out anatomy question is no longer found first, 25 of 48 from 26; the held-out set stays unread, so which is not known. The species' 754 and the anatomy's open 327, and the other held-out counts, are unchanged. It comes in as the second or third answer to ten questions, among them "how do enzymes work", "is an enzyme used up in a reaction" and "how does the stomach secrete acid". Read beside them: the child's question, "Where does my food go after I eat it?", still finds the trip; "what enzymes do" and "how an enzyme works" `lactase`, then this; "what does amylase do", "what does bile do", "digestive enzymes", "how is protein digested", "how is fat digested" and "how are nutrients absorbed" this first. It is filed under the digestion of starch, protein and fat (GO:0044245, GO:0044256, GO:0044241).
+
+## 2026-12-24: What an A1C number means (#240)
+
+**Why.** "What does my A1C number mean?", a patient's question asked often, wants sugar attaching to red blood cells over three months and a scale of normal, prediabetes and diabetes. Nothing drew it. `red_blood_cell` is the cell's shape, with no hemoglobin to count and no sugar, and `blood_sugar_balance` is hours, not months.
+
+| Course | In the two bloods | Below them | It says |
+| --- | --- | --- | --- |
+| 0 | a new cell, ringed, among nine older | that cell close up: no sugar on its ten hemoglobins | a new red cell has hardly any sugar stuck to it |
+| 1 | it is halfway through its life | 1 in each | sugar in the blood comes and goes, but what sticks stays |
+| 2 | it is the oldest | 1 at the usual level, 2 at the higher | the cell lives three to four months, and more sugar has left more stuck |
+| 3 | it is gone, and a new one is ringed | none again | its sugar goes with it, so the blood keeps a record of about three months |
+| 4 | the same | the hundred hemoglobins of each blood: 5 with sugar, and 8 | how many of 100 is the A1C, a percentage |
+| 5 | the same | the scale, its bands named, both results on it | a result is read on a scale; one number alone is not a diagnosis |
+
+**Why three months is what is seen.** The cells are lined up by age, so the row is the record: the sugar that is loose changes at every count and many times between, and the sugar that is stuck leaves only at the right-hand end, with its cell. That answers "why not just measure my sugar today" by showing it.
+
+**The count is worked out.** Cohen and others found that a cell gains A1C in a line with its age. So a cell that keeps what it gains has, by the end, twice what cells of every age have on average. A cell of ten hemoglobins at 5% takes on 1 in its life, and at 8% 1.6; each sugar is drawn stuck as its share passes the half. Ten cells of ages 6, 18 … 114 days then hold 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, which is 5, and 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, which is 8. Neither total is written anywhere in the drawing's code as a count. 5 and 8 were chosen since they come out whole; the scale carries the decimals. By the same law the last 30 days of 120 make 44% of what is counted and days 90 to 120 6%, near the half and the tenth that Chen and others report.
+
+**What was read.**
+
+| Source | What it gives |
+| --- | --- |
+| NIDDK 2018, "The A1C Test & Diabetes", in full | what the test measures; normal below 5.7%, prediabetes 5.7 to 6.4%, diabetes 6.5% or above; a second test to confirm; 6.8% may come back as 6.4 to 7.2%; what makes it wrong |
+| Nathan and others 2008, Diabetes Care 31:1473, in full | the average level that goes with each A1C, from 507 people: 97 mg/dL (76 to 120) at 5%, 183 (147 to 217) at 8% |
+| Chen and others 2022, Exp Ther Med 24:707, a review, in its parts on the chemistry and on what changes the result | glucose is bound for good; a red cell lives 100 to 115 days on average, from 70 to 140; which weeks count the most; the formula between percent and mmol/mol |
+| Cohen and others 2008, Blood 112:4284, **abstract only** | A1C rises in a line with a cell's age; the mean age of the cells was 38 to 60 days in 12 people |
+| Diabetes UK, "What is HbA1c?", read in 2026, its page gives no date | 42 mmol/mol (6%) as the line for people at risk |
+
+**Told to someone with a number.** The bands have their names and one hue, darker by steps, and no word says good or bad. The guide begins with the units and whose bands they are, says what the number can't tell and what makes it wrong for a person, gives no target, and says that whoever ordered the test can say what it means for them. Sources that give targets are not quoted for them.
+
+**Simplified:** ten hemoglobins for hundreds of millions; cells in a line by age, where in the blood they are mixed; every cell living 120 days, the four months of the axis. A cell just made is drawn with no sugar, where it has a little. The test counts sugar at one place on the hemoglobin, and some sticks at others. _Judged:_ how the loose sugar goes up and down, which hemoglobin a sugar sticks to, and every color. It isn't said to be of a person: it is blood, as the blood types are.
+
+**Tested** (`scene/test/glycated-hemoglobin.test.ts`). At every eighth of a count: no issue, all in bounds, each label on its part. At each count 5 and 8 of 100 have sugar, in the drawing and by the law. Followed at every sixty-fourth of a count, no cell loses a sugar or moves it to another hemoglobin, and what a cell has goes with it. The loose sugar turns at least five times between two counts, its mean is the study's average, and those averages are the study's formula at 5% and 8%. The ring is on the cell shown close up. At rest the loose sugar is clear of the cells, of the ring and of other sugar; first drawn at even steps along the blood, it went half under the ring. The hundred's sugars are the cells', each on a place. The bands' limits and both results are right in both units by the formula. No word of alarm, target or verdict is written, and no line of words touches another or a shape.
+
+**The guide** is a section of `figures/blood-sugar`, between how the level is controlled and what insulin does at a cell; the page goes from about 7,500 characters to about 11,300.
+
+**Filed** as `a1c_test`, a measurement, a kind of its own: what a laboratory measures in blood is no process in the body, and the Gene Ontology has no term for sugar sticking to a protein. The NCI Thesaurus names it, Hemoglobin A1C Measurement (C64849), as it does the imaging tests, and MeSH has glycated hemoglobin (D006442). The answer key had named it `glycated_hemoglobin` before anything was drawn, and names `a1c_test` now. By that first name, and by a title with "hemoglobin" in it, it was found first for "hemoglobin" and "what does hemoglobin do", which it doesn't answer, and by "number" in the title for "what does my cholesterol number mean". It is named for the test, its title says what the test reads, and "glycated hemoglobin" is among its names as "glycated hemoglobin A1c" and "glycated hemoglobin test".
+
+**Measured cold.** "What does my A1C number mean?" was not drawn, and is found first. The blind questions go from 110 to 111 found first of 180, by weight from 281 to 284 of 446, and those not drawn from 44 to 43, on the enzymes in the gut (above). The answer key names the new drawing, so the gain flatters. Species 754/19/15/2/8 and anatomy 327/13/7/4/4 are as they were, and so is every held-out count. No question lost its class or its first answer.
+
+What finds what. This is first for "A1C", "HbA1c", "hemoglobin A1c" and "glycated hemoglobin", "what is prediabetes", which found nothing, "average blood sugar", which is what it tells of, and "my blood test results", which found arteries. "Hemoglobin", "red blood cell", how long a red cell lives, "diabetes", its types and how it is diagnosed, "blood sugar" and "what is a normal blood sugar" find what they found.

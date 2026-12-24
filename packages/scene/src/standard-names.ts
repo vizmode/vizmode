@@ -176,6 +176,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "Cough",
   "OneBreath",
   "BloodSugarBalance",
+  "GlycatedHemoglobin",
   "CellCycle",
   "Placenta",
   "BeatingHeart",

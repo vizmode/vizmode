@@ -232,8 +232,9 @@ void suite("species", () => {
         // A crowd, of people or of bacteria, shows what a term of the NCI
         // Thesaurus names: herd immunity, antibiotic resistance. So does a
         // trait, which people inherit and differ in: a blood type.
-        // An imaging test is a procedure, which it names too: MRI, CT.
-        if (["crowd", "trait", "imaging"].includes(s.kind)) {
+        // An imaging test is a procedure, which it names too: MRI, CT. So
+        // is what a laboratory measures in blood: A1C.
+        if (["crowd", "trait", "imaging", "measurement"].includes(s.kind)) {
           assert.match(terms["ncit"]?.[0] ?? "", /^NCIT:C\d+$/, name);
           continue;
         }

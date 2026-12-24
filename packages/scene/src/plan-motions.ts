@@ -1124,6 +1124,8 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     { set: { course: 2 }, words: "inhale inhales inhaled inhaling" },
     { set: { course: 4 }, words: "exhale exhales exhaled exhaling" },
   ],
+  // What it counts is a number, asked for by its name.
+  GlycatedHemoglobin: [],
   BloodSugarBalance: [
     { set: { course: 3 }, words: "insulin meal eat eating" },
     { set: { course: 5 }, words: "glucagon fasting" },

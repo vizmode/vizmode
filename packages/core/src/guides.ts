@@ -565,9 +565,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "blood-sugar",
-    when: "how blood sugar is controlled: the level after a meal and between meals and its usual range, insulin and glucagon from the pancreas, the liver storing sugar and letting it out, negative feedback and homeostasis, and what a very low level looks like; how insulin lets sugar into a cell, its receptor and carriers, and what goes wrong in type 1 and type 2 diabetes",
-    sections: ["BLOOD SUGAR", "INSULIN"],
-    components: ["BloodSugarBalance", "InsulinUptake"],
+    when: "how blood sugar is controlled: the level after a meal and between meals and its usual range, insulin and glucagon from the pancreas, the liver storing sugar and letting it out, negative feedback and homeostasis, and what a very low level looks like; what an A1C or HbA1c number means, sugar on hemoglobin over about three months, and the scale it is read on; how insulin lets sugar into a cell, its receptor and carriers, and what goes wrong in type 1 and type 2 diabetes",
+    sections: ["BLOOD SUGAR", "A1C", "INSULIN"],
+    components: ["BloodSugarBalance", "GlycatedHemoglobin", "InsulinUptake"],
   },
   {
     name: "heart",
@@ -1708,6 +1708,7 @@ PITFALLS
       "OneBreath",
       "Digestion",
       "BloodSugarBalance",
+      "GlycatedHemoglobin",
       "Tick",
       "Isopod",
       "HermitCrab",
@@ -2601,6 +2602,18 @@ A very low level is an emergency. It is rare without diabetes, and mostly comes 
 Simplified, and say so if asked: in life all this goes on at once, not by turns. The fall at 4 stays small and in the range, as it does in health. Fat also takes up sugar, the liver also makes new sugar, a meal with much protein raises glucagon too, and other hormones help; none of these is drawn. The dots in the blood are counted, 5 mg/dL each, but how much goes to each organ and how high each column stands are judged.
 For what insulin does at one cell, and for diabetes, use InsulinUptake, below. For the organs' true shapes use Anatomy's "pancreas" and "liver".
 Parts: "bs.level", "bs.usualRange", "bs.insulinLevel", "bs.glucagonLevel", "bs.vessel", "bs.bloodSugar", "bs.insulinInBlood", "bs.glucagonInBlood", "bs.pancreas", "bs.gut", "bs.liver", "bs.liverStore", "bs.muscle", "bs.muscleStore", "bs.brain", "bs.intoBrain"; as the count draws them "bs.mealSugar" (1 and 2), "bs.fromGut" (1 to 3), "bs.intoLiver" and "bs.intoMuscle" (2 and 3), "bs.outOfLiver" (0, 4 and 5).
+
+A1C
+GlycatedHemoglobin draws what an A1C number means. Its results are in percent, with mmol/mol beside them, and its bands are those used in the United States: normal is below 5.7% (39 mmol/mol), prediabetes 5.7 to 6.4% (39 to 46), and diabetes 6.5% (48) or above. Many countries report mmol/mol and may draw the lower line elsewhere: Diabetes UK gives 42 mmol/mol (6%) for people at risk. A1C and HbA1c are the same test.
+Two bloods, one with a usual level of sugar and one with a higher, each with ten red cells lined up by age, new on the left and four months old on the right. The dark dots are hemoglobin, the orange ones sugar. "course", at rest on whole numbers: 0 a new cell, ringed and close up, no sugar on it; 1 halfway through its life, sugar stuck on it; 2 at its end, 1 stuck in the usual blood and 2 in the higher; 3 it is gone, and a new cell comes; 4 the hundred hemoglobins of each blood counted, 5 with sugar and 8; 5 both on the scale.
+  {"add": {"id": "a1c", "use": "GlycatedHemoglobin", "props": {"asset": "a1c_test", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 0, "to": 1, "at": "sticks", "over": "line"}
+Why not just measure today's sugar? Because that is one moment, and it goes up and down with meals. Sugar that sticks to hemoglobin stays until the red cell dies, three to four months on, so the count is a record. It is an average of about three months, and the last month counts for the most of it, about half. Let them see it from 1 to 3: the loose sugar comes and goes, and the stuck sugar only leaves with its cell.
+For the average it stands for: 5% is about 97 mg/dL (5.4 mmol/L), 6% 126 (7.0), 7% 154 (8.6), 8% 183 (10.2). These are what a group's results fit; one person's average can be a good deal higher or lower, 147 to 217 at 8%.
+Someone asking about their own number: say which band it is in, in plain words and without alarm, and what the number can't tell. It is not today's level, it hides highs and lows that even out, and one result is not a diagnosis: unless there are clear symptoms, a second test confirms it. The same blood tested again can differ a little: 6.8% may come back as 6.4 to 7.2%. It can be wrong for the person when red cells live shorter or longer than usual or their hemoglobin differs: after blood loss or a transfusion, in sickle cell disease, thalassemia, kidney failure or liver disease, or with very low iron. It isn't used to diagnose type 1 diabetes or diabetes in pregnancy. Say that whoever ordered the test can say what it means for them. Give no target and no advice on treatment, and don't call a number good or bad.
+Simplified: a red cell holds hundreds of millions of hemoglobins, not ten, and cells of every age are mixed in the blood. Cells live 100 to 115 days on average, some 70 and some 140; here each lives 120. The count of 5 and 8 isn't set: each cell takes on sugar at a steady rate for its blood, and the drawing counts what is stuck. The test counts sugar at one place on the hemoglobin; some sticks elsewhere.
+For how blood sugar is controlled use BloodSugarBalance, above; for what goes wrong in diabetes, InsulinUptake, below.
+Parts: "a1c.usualBlood", "a1c.higherBlood", in either "a1c.redCells", "a1c.hemoglobin", "a1c.stuckSugar" and "a1c.looseSugar", "a1c.followed", "a1c.age"; as the count draws them "a1c.closeUp" (0 to 3), "a1c.count" (4) and "a1c.scale" (5).
 
 INSULIN
 InsulinUptake draws how insulin lets sugar into a muscle or fat cell, its membrane cut through to Membrane's scale (figures/membranes), with Membrane's carrier and glucose. "uptake" goes through it, at rest on whole numbers: 0 no insulin, the carriers inside the cell in two vesicles, the glucose outside; 1 insulin on its receptor, and word of it sent in; 2 the vesicles opened into the membrane, their carriers in it; 3 glucose in through them and stored; 4 the insulin gone, the carriers still there; 5 the carriers taken back in.

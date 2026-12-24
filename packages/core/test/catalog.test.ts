@@ -738,6 +738,17 @@ void suite("the catalog", () => {
       ["glucagon", "blood_sugar_balance"],
       ["negative feedback", "blood_sugar_balance"],
       ["homeostasis", "blood_sugar_balance"],
+      // What a test finds in blood is not what blood, its cells or
+      // diabetes are.
+      ["A1C", "a1c_test"],
+      ["what does HbA1c mean", "a1c_test"],
+      ["glycated hemoglobin", "a1c_test"],
+      ["what is prediabetes", "a1c_test"],
+      ["average blood sugar", "a1c_test"],
+      ["diabetes", "insulin_uptake"],
+      ["what is a normal blood sugar", "blood_sugar_balance"],
+      ["red blood cell", "red_blood_cell"],
+      ["how long do red blood cells live", "red_blood_cell"],
       ["what does the pancreas do", "pancreas"],
       ["what does the liver do", "liver"],
       ["What is down made of?", "down_feather"],

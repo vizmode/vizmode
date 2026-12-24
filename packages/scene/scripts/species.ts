@@ -902,6 +902,7 @@ const VIEWS: Readonly<
   Cough: ["lateral", "section"],
   OneBreath: ["lateral", "section"],
   BloodSugarBalance: ["section"],
+  GlycatedHemoglobin: ["section"],
   CellCycle: ["section"],
   Placenta: ["section"],
   BeatingHeart: ["section"],

@@ -4901,6 +4901,48 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts only, nothing of it is copied",
     note: "the signs of a low level, who gets it, and when it is an emergency",
   },
+  niddk_2018_a1c: {
+    id: "niddk_2018_a1c",
+    title: "The A1C Test & Diabetes",
+    by: "National Institute of Diabetes and Digestive and Kidney Diseases (2018)",
+    url: "https://www.niddk.nih.gov/health-information/diagnostic-tests/a1c-test",
+    license: "facts only, nothing of it is copied",
+    note: "what the test measures, the bands used in the United States, how precise it is, and what makes it wrong",
+  },
+  nathan_2008: {
+    id: "nathan_2008",
+    title: "Translating the A1C Assay Into Estimated Average Glucose Values",
+    by: "Nathan and others (2008), Diabetes Care 31:1473",
+    url: "https://doi.org/10.2337/dc08-0545",
+    license: "facts only, nothing of it is copied",
+    note: "the average level of glucose that goes with each A1C, in 507 people",
+  },
+  chen_2022_hba1c: {
+    id: "chen_2022_hba1c",
+    title:
+      "Interpretation of HbA1c lies at the intersection of analytical methodology, clinical biochemistry and hematology (Review)",
+    by: "Chen, Shao, Jiang, Ba, Ma and Zhou (2022), Experimental and Therapeutic Medicine 24:707",
+    url: "https://doi.org/10.3892/etm.2022.11643",
+    license: "facts only, nothing of it is copied",
+    note: "how glucose is bound to hemoglobin for good, how long red cells live, which weeks count the most, and the two units",
+  },
+  cohen_2008: {
+    id: "cohen_2008",
+    title:
+      "Red cell life span heterogeneity in hematologically normal people is sufficient to alter HbA1c",
+    by: "Cohen and others (2008), Blood 112:4284",
+    url: "https://doi.org/10.1182/blood-2008-04-154112",
+    license: "facts only, nothing of it is copied",
+    note: "that a red cell gains A1C at a steady rate, and that cells' lives differ from person to person; its abstract was read",
+  },
+  diabetes_uk_hba1c: {
+    id: "diabetes_uk_hba1c",
+    title: "What is HbA1c?",
+    by: "Diabetes UK (read 2026)",
+    url: "https://www.diabetes.org.uk/about-diabetes/looking-after-diabetes/hba1c",
+    license: "facts only, nothing of it is copied",
+    note: "the line given in the United Kingdom to people at risk",
+  },
   nhlbi_2022_lungs: {
     id: "nhlbi_2022_lungs",
     title: "How the Lungs Work",

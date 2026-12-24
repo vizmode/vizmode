@@ -9,6 +9,13 @@
 export const SPECIES_WITHIN: Readonly<
   Record<string, Readonly<Record<string, readonly string[]>>>
 > = {
+  a1c_test: {
+    followed: ["higherBlood", "usualBlood"],
+    hemoglobin: ["higherBlood", "usualBlood"],
+    looseSugar: ["higherBlood", "usualBlood"],
+    redCells: ["higherBlood", "usualBlood"],
+    stuckSugar: ["higherBlood", "usualBlood"],
+  },
   adelie_penguin: {
     beak: ["head"],
     eye: ["head"],

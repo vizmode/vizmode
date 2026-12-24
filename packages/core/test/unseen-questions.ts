@@ -908,9 +908,9 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     3,
     "What does my A1C number mean?",
     "Sugar attaching to red blood cells over three months and a scale of normal, prediabetes and diabetes.",
-    "glycated_hemoglobin",
-    "",
-    "",
+    "a1c_test",
+    "stuckSugar redCells scale",
+    "course",
   ),
   q(
     "patient",
