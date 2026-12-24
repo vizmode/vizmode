@@ -219,7 +219,7 @@ void suite("a figure that moves", () => {
       draw(props, version).issues.map(formatIssue).join("\n");
     assert.match(
       why({ figure: "skull", heartbeat: 1 }),
-      /skull has no heartbeat; scene_library \{"assets": "heart beats"\}/,
+      /skull has no heartbeat; scene_library \{"assets": "heart chambers beat"\}/,
     );
     // A story's pinned version drawn before it moved says so too.
     const before = "ef5eac9f7280b206";

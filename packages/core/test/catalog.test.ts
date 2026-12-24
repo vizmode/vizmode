@@ -2714,6 +2714,35 @@ void suite("the catalog", () => {
     }
   });
 
+  void test("asks how a heart beats of the one that beats, and its parts of the hearts true to life", async () => {
+    const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
+    const first = async (query: string) =>
+      (await both.search(query, { limit: 3 }))[0]?.name;
+    for (const [query, name] of [
+      ["how does blood flow through the heart", "beating_heart"],
+      ["why does my heart go thump thump", "beating_heart"],
+      ["heart sounds", "beating_heart"],
+      ["lub dub", "beating_heart"],
+      ["heartbeat", "beating_heart"],
+      ["systole and diastole", "beating_heart"],
+      ["how the heart pumps blood to the body", "heart_left_side"],
+      ["what are the heart valves for", "heart_valves"],
+      ["what is a heart murmur", "heart_valves"],
+      ["how does the heart know when to beat", "heart_conduction"],
+      ["heart", "heart"],
+      ["parts of the heart", "heart"],
+      ["heart failure", "heart_chambers"],
+      ["heart attack", "atherosclerosis"],
+      ["how blood gets oxygen", "pulmonary_alveolus"],
+      ["pulse", "arm_arteries"],
+      // Its valves' cords and its sounds are none of the voice's.
+      ["how the vocal cords make sound", "vocal_folds"],
+      ["what makes a sound", "ear_inside"],
+    ] as const) {
+      assert.equal(await first(query), name, query);
+    }
+  });
+
   void test("asks what tells a cell to divide, and how it divides, of two drawings", async () => {
     const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
     const first = async (query: string) =>

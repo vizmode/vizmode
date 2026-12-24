@@ -136,6 +136,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Cough: "response",
   CellCycle: "process",
   Placenta: "process",
+  BeatingHeart: "process",
 };
 
 /** The kind a plan's assets are filed under, which is also its word. */
@@ -179,7 +180,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "CellCycle", "Placenta" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "CellCycle", "Placenta", "BeatingHeart" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -995,6 +996,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Cough: [],
   CellCycle: [],
   Placenta: [],
+  BeatingHeart: [],
   Virus: [
     "form",
     "size",
@@ -4609,6 +4611,34 @@ export const PLAN_PARTS: Readonly<
     ["secondGate", "the second checkpoint, for the copied DNA"],
     ["thirdGate", "the third checkpoint, for the chromosomes lined up"],
   ],
+  BeatingHeart: [
+    ["rightAtrium", "the right atrium, the top room on the person's right"],
+    ["rightVentricle", "the right ventricle, the lower room on the right"],
+    ["leftAtrium", "the left atrium, the top room on the person's left"],
+    ["leftVentricle", "the left ventricle, the lower room on the left"],
+    ["rightAtriumWall", "the right atrium's wall"],
+    ["leftAtriumWall", "the left atrium's wall"],
+    ["muscle", "the ventricles' muscle"],
+    ["tricuspidValve", "the valve between the right rooms (tricuspid)"],
+    ["mitralValve", "the valve between the left rooms (mitral)"],
+    ["pulmonaryValve", "the valve out to the lungs (pulmonary)"],
+    ["aorticValve", "the valve out to the body (aortic)"],
+    ["cords", "the heart strings that hold the valves (chordae tendineae)"],
+    ["pillars", "the muscles that hold the heart strings (papillary)"],
+    ["superiorVenaCava", "the vein from the upper body"],
+    ["inferiorVenaCava", "the vein from the lower body"],
+    ["pulmonaryArtery", "the artery to the lungs"],
+    ["otherPulmonaryArtery", "its branch to the right lung"],
+    ["pulmonaryVeins", "the veins from the lungs"],
+    ["aorta", "the aorta, the artery to the body"],
+    ["poorBlood", "oxygen-poor blood"],
+    ["richBlood", "oxygen-rich blood"],
+    ["drop", "one drop of blood, marked"],
+    ["lubSound", "lub, the first heart sound"],
+    ["dubSound", "dub, the second heart sound"],
+    ["push", "the blood pushing a valve shut"],
+    ["squeeze", "the ventricles' squeeze"],
+  ],
   Hiccup: [
     ["body", "the chest, from the side"],
     ["head", "the head, from the side"],
@@ -5676,6 +5706,10 @@ export const PLAN_SHOWS: Readonly<
     { stuck: true },
   ],
   Placenta: [1, 2, 3, 4].map((course) => ({ course })),
+  BeatingHeart: [
+    ...[1, 2, 3, 4, 5].map((course) => ({ course })),
+    ...[0, 8].map((course) => ({ course, drop: true })),
+  ],
   Airway: [
     ...[1, 2, 3, 4].map((asthma) => ({ asthma })),
     ...[1, 2, 3].map((copd) => ({ copd })),

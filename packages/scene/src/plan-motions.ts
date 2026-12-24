@@ -1116,6 +1116,10 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
   Cough: [{ set: { course: 4 }, words: "cough coughs coughed coughing" }],
   // Its division is Cell's, which "divide" and "mitosis" find.
   CellCycle: [],
+  // The hearts cut true to life pump too, and stay first for "pump".
+  BeatingHeart: [
+    { set: { course: 3 }, words: "beat beats beating heartbeat heartbeats" },
+  ],
   Heartworm: [
     { set: { course: 1 }, words: "bite bites bitten biting" },
     { set: { course: 4 }, words: "mature matures molt molts" },

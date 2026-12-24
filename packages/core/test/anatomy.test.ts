@@ -273,9 +273,13 @@ void suite("what people ask of the anatomy figures", () => {
     // A figure named for how it is seen is of the same thing, after the
     // one named for the thing alone, unless the query asks to see it so.
     assert.equal(await first("heart"), "heart");
-    assert.equal(
-      await first("how blood flows through the heart"),
-      "heart_inside",
+    // The drawing with blood going through it, and of the hearts true to
+    // life the one cut open.
+    assert.deepEqual(
+      (
+        await catalog.search("how blood flows through the heart", { limit: 2 })
+      ).map((e) => e.name),
+      ["beating_heart", "heart_inside"],
     );
     assert.equal(await first("what the tailbone is"), "tailbone");
     assert.equal(await first("why my tailbone hurts"), "tailbone");
@@ -309,7 +313,7 @@ void suite("what people ask of the anatomy figures", () => {
     const first = async (query: string) =>
       (await catalog.search(query, { limit: 1 }))[0];
     for (const [query, name] of [
-      ["how the heart beats", "heart_chambers"],
+      ["how the heart beats", "beating_heart"],
       ["how we breathe", "chest_inside"],
       ["how the diaphragm moves when you breathe in", "chest_inside"],
       ["how food gets down to the stomach", "esophagus"],
@@ -326,6 +330,12 @@ void suite("what people ask of the anatomy figures", () => {
     ]) {
       assert.equal((await first(query!))?.name, name, query);
     }
+    // Of the hearts true to life that beat, the one with both its sides.
+    const beats = await catalog.search("how the heart beats");
+    assert.equal(
+      beats.find((e) => e.motions?.[0]?.[0] === "heartbeat")?.name,
+      "heart_chambers",
+    );
     // What a refusal says to search for leads to a figure that does it.
     for (const [prop, query] of Object.entries(MOTION_SEARCH)) {
       const found = await first(query);

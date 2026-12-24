@@ -899,6 +899,7 @@ const VIEWS: Readonly<
   Cough: ["lateral", "section"],
   CellCycle: ["section"],
   Placenta: ["section"],
+  BeatingHeart: ["section"],
   Sleep: ["section"],
   Airway: ["section"],
   Virus: ["section"],

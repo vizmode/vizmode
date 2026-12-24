@@ -747,6 +747,7 @@ export const MOTION_WORDS: Readonly<
     ["course", "smell smells smelled smelling"],
   ],
   Cough: [["course", "cough coughs coughed coughing"]],
+  BeatingHeart: [["course", "beat beats beating heartbeat heartbeats"]],
   Heartworm: [
     ["course", "bite bites bitten biting"],
     ["course", "mature matures molt molts"],
@@ -868,6 +869,7 @@ export const SPECIES_MOTIONS: Readonly<
   barn_owl: ["Avian", 0, 1, 2, 5, 6],
   bay_scallop: ["Bivalve", 0, 2],
   beadlet_anemone: ["Cnidarian", 1, 2, 3],
+  beating_heart: ["BeatingHeart", 0],
   beta_blocker: ["DrugReceptor", 0, 1, 2],
   bird_migration: ["Migration", 0, 1],
   black_bread_mold: ["Fungus", 0, 1, 2],

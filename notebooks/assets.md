@@ -6652,16 +6652,16 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 
 | | found first | found, not first | drawn, not found | drawn without what is asked | not drawn |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| child (30) | 22 / 52 | 2 / 5 | 2 / 5 | 4 / 8 | 0 / 0 |
+| child (30) | 23 / 54 | 2 / 5 | 1 / 3 | 4 / 8 | 0 / 0 |
 | school (30) | 25 / 67 | 2 / 4 | 1 / 3 | 0 / 0 | 2 / 5 |
 | student (30) | 8 / 19 | 0 / 0 | 0 / 0 | 3 / 8 | 19 / 40 |
 | patient (30) | 12 / 34 | 0 / 0 | 0 / 0 | 1 / 3 | 17 / 47 |
 | outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
-| curious (30) | 19 / 49 | 0 / 0 | 1 / 2 | 2 / 5 | 8 / 18 |
-| all 180 | 106 / 272 | 4 / 9 | 6 / 15 | 18 / 40 | 46 / 110 |
+| curious (30) | 20 / 51 | 0 / 0 | 1 / 2 | 1 / 3 | 8 / 18 |
+| all 180 | 108 / 276 | 4 / 9 | 5 / 13 | 17 / 38 | 46 / 110 |
 | held out, 60 | 17 / 41 | 3 / 8 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and about half in the open set (59%, 61%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and about half in the open set (60%, 62%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6702,6 +6702,8 @@ So a question nobody wrote for it is answered first a little over a quarter of t
 - _Why we hiccup._ `hiccup` answers it, found first, where the chest's inside had lacked the vocal folds and the jerk. It was drawn for it, so it flatters the count too ("Why we hiccup", below).
 - _How smell works._ `smell` answers it, found first. It was drawn for it, so it flatters the count too ("How smell works", below).
 - _How a cell knows when to divide._ `cell_cycle` answers it, found first. It was drawn for it, so it flatters the count too ("How a cell knows when to divide", below).
+- _What the placenta does._ `placenta_exchange` answers it, found first. It was drawn for it, so it flatters the count too ("What the placenta does", below).
+- _A heartbeat._ `beating_heart` answers two, how blood flows through the heart and why my heart goes thump thump, and both are found first. It was drawn for them, so it flatters the count too ("A heartbeat", below). The first was found first before it, by the heart cut open.
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -8521,3 +8523,49 @@ _Judged:_ the villus's shape, a stalk and a round end; one loop of vessel, where
 **The guide.** `figures/womb` takes it, with a section, PLACENTA: an example, each step, the cord the right way round, which surprises people, and that the two bloods flow apart but the layer is not sealed: some of the baby's red cells reach her blood, most at the birth, which is why Rh matters, pointing to `rh_pregnancy`. If asked, what else crosses: her antibodies, which protect the baby for months, and alcohol, nicotine, some medicines and some germs, such as cytomegalovirus; of medicines, to say only to ask a doctor or midwife; and that the placenta makes hormones, hCG among them. Pregnancy's "never mix" now says the bloods flow apart, and points here. The page's line in the contents says what the drawing answers. The page is 9,498 characters of 25,000, and nothing was added to the manual.
 
 **Measured.** Cold, on all six sets, with the title rule before it. The blind question goes from drawn without what is asked to found first: 107 of 180 are found first (274 by weight), from 106 (272) with the cell cycle, and 17 are drawn without what is asked (38), from 18 (40); curious 19/0/1/2/8 to 20/0/1/1/8. The open set's share found first stays 59%, and 61% by weight. No other open question changes its class, the species' open questions stay at 753 found first, the anatomy questions at 327 of 355 open, and every held-out count is unchanged. Which drawings the three questions on it accept was widened only as far as it answers them: "What does the placenta do?" now takes it with its cord and villus, and three anatomy questions take it: how a baby gets food before birth, with its cord and placenta, and how the baby gets its food in the womb and what the placenta does, each as the baby in the womb is taken. "What does the placenta do?" and "what the placenta does" find it first, then the anatomy's `placenta` and `placenta_inside`. Read beside them: "what crosses the placenta", "placental barrier" and "how does the baby get oxygen in the womb" find it first; "parts of the placenta" finds `placenta`, "umbilical cord" `placenta_inside`, "Rh" and "Rh disease" `rh_pregnancy`, "baby at 20 weeks" and "pregnancy week by week" `baby_in_womb`, "where oxygen gets into the blood" the alveolus, and "how carbon dioxide leaves the blood" gas exchange. It is filed under female pregnancy (GO:0007565), as the baby in the womb is.
+
+## 2026-12-24: A heartbeat (#240)
+
+**Why.** Two open questions ask for it. "How does blood flow through the heart?", a school student's, wants "the four chambers and valves with arrows showing oxygen-poor and oxygen-rich blood paths", and "Why does my heart go thump thump?", a child's, "a heart squeezing in two beats with valves closing making the two sounds and blood moving". They are one drawing, one beat step by step. The first found the heart cut open, which has the chambers and no blood; the second found the heart from the front, and nothing that beats.
+
+**Why a new drawing.** Two figures beat already, from true sections: `heart_chambers`, both sides at once, and `heart_left_side`. Neither can answer these. No one flat cut of a heart passes through all four valves, so the first has the two between the rooms and no arteries, and its atria fill the place where the arteries would go; the second has one side. No figure has blood moving, or a sound. So `BeatingHeart` is a flat heart, which its first sentence says, with four rooms, four valves, and the vessels in and out. The two sections stay as they are, and each is named in its guide for the true shape.
+
+| Course | The rooms | The valves | It says |
+| --- | --- | --- | --- |
+| 0 | the lower rooms filling | the two between the rooms open | filling: both sides at once |
+| 1 | the top rooms squeezed | the same two open | top-up: the top rooms squeeze |
+| 2 | full, nothing moves | all four shut | lub: blood pushes two valves shut |
+| 3 | the lower rooms squeezed | the two out of the heart open | squeeze: out of both sides at once |
+| 4 | as small as they get, nothing moves | all four shut | dub: blood pushes the other two shut |
+| 5 | filling again | as at 0 | filling |
+
+5 to 10 are another beat.
+
+**The path and the beat.** Most pictures teach one path, body to right side to lungs to left side to body, and leave a reader thinking the sides take turns. Here blood moves on both sides alike at every count, eight marks a beat on each, and `drop` marks one with a gold ring to follow. Its first beat takes it through the right side; it comes back red, and a later beat takes it through the left. While it is on one side the other pumps just the same, so the path and the beat are seen at once. The ring is its sign, since its color changes. As it comes back the picture says "some beats later": in 58 adults at rest blood took 8 beats, give or take 2, from one ventricle to the other.
+
+**What makes the sound.** The two valves that have just shut have rings round them, an arrow shows the blood pushing on them, and the word is the rings' color. The muscle has no part in it: the squeeze is a count of its own, silent, with arrows on the wall.
+
+**What was read.**
+
+| Source | What it gives |
+| --- | --- |
+| National Heart, Lung, and Blood Institute 2025, "How the Heart Works" | the way of the blood; which valve is where; that the lub is the valves between the rooms closing, and the dub the two out of the heart |
+| Wikipedia, "Heart sounds" and "Cardiac cycle" | what shuts each pair; that the sound is the blood stopped short; that the sides work together; that all four valves are shut twice in a beat |
+| Nelsson and others 2021, full text | 8 ± 2 beats from the right ventricle to the left, in 58 adults at rest, 37 of them patients |
+| Wikipedia, "Blood" | bright red with oxygen, dark red without; why veins look blue |
+| The NHS 2023, "Chest pain" | when it is an emergency |
+| notebooks/anatomy.md, "figures that move" | the top rooms' 20 to 30 percent of the filling; the left ventricle a third narrower; the valves' plane down 14 mm at the left and 22 at the right; the tip still |
+
+**The filling.** Six marks in eight go through before the top rooms squeeze, and two with the squeeze, a quarter, and the rooms' size keeps to the same shares.
+
+**Simplified:** flat; two of the four lung veins; no wiring, no arteries of its own, no fat or sac; the lungs and the body are words at the vessels' ends. In life the filling takes most of a resting beat. _Judged:_ the vessels' courses, the walls, the shape and place of the two muscles in each lower room, how much the right ventricle (34%) and the top rooms (20%) narrow, how many marks of blood there are and where they rest, and that some stay behind in each lower room.
+
+**Filed** as a process, under heart contraction (GO:0060047, D009200) and heart sounds (D006347). The strings that hold the valves are called heart strings, and "heart sounds" is a name of the two parts that draw them and not of the whole, since as "cords" and as a term they took "how the vocal cords make sound" from the vocal folds. A figure that has no `heartbeat` used to say to search for "heart beats", which now finds this drawing, which has none either, so it says "heart chambers beat".
+
+**Tested** (`scene/test/beating-heart.test.ts`). At every eighth of a count, with the drop and without: no issue, all in bounds, each label on its part. At each sound all four valves are shut, by the gap between their edges, and at no hundredth of a count is a valve in and a valve out open at once. At every two-hundredth, each mark of blood that goes through a valve goes while it is open and only onward, eight in and eight out on each side in a beat, and so does the drop. No room's size changes while the valves are shut. The two sides' rooms, by their drawn outlines, fill and empty alike. The rings hold the two valves that have just shut, and are drawn at no other count. The lower rooms have no sharp corner, at their walls or round the muscles that stand up in them, and no mark of blood is on muscle. An artery's blood begins inside its room, so no edge crosses it at an open valve. The drop is in the vessel or the room it should be at each count, and in its ring is a mark like the rest. The drop's ring, the valves and the words stand out by 3 to 1 in both themes. The person's right and left are written once each, and no line of words touches another or a shape.
+
+**The guide** is a page of its own, `figures/heart`, since `figures/responses`, which has clogged arteries, is near the most a page may hold. It has the words for a child, squeeze, doors and thump, and says that spent blood is dark red and never blue. It gives no advice but when chest pain is an emergency.
+
+**Measured cold.** "Why does my heart go thump thump?" was drawn and not found, and is found first; "How does blood flow through the heart?" was found first by `heart_inside`, and is by this. With the placenta before it, the blind questions go from 107 to 108 found first of 180, by weight from 274 to 276 of 446. The answer key of both names the new drawing, as do three of the anatomy questions', so the gain flatters. Species 753/20/15/2/8 and anatomy 327/20/4/4 are as they were, and so is every held-out count. No question lost its class.
+
+Three anatomy questions change their first answer and are still found: how blood flows through the heart, how the heart beats, and the cardiac cycle. A true section comes right after it, but for how the heart beats, where `heart_conduction` comes between. "How the heart pumps blood to the body" stays with `heart_left_side`, and questions of the valves with `heart_valves`. "How does the heart know when to beat" found the chambers, and would have found this; its drawing is `heart_conduction`, whose title now begins "How the heart knows when to beat", and which is found first. "Why is the heart on the left", which nothing draws, finds this first and is not answered.

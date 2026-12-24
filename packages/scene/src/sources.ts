@@ -4715,6 +4715,31 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "CC BY 4.0",
     note: "where the energy of ATP comes from, and its standard value",
   },
+  nhlbi_2025_heart: {
+    id: "nhlbi_2025_heart",
+    title: "How the Heart Works",
+    by: "National Heart, Lung, and Blood Institute (2025)",
+    url: "https://www.nhlbi.nih.gov/health/heart",
+    license: "facts only, nothing of it is copied",
+    note: "the way blood goes through the heart, its four valves, and which close at the lub and at the dub",
+  },
+  nelsson_2021_transit: {
+    id: "nelsson_2021_transit",
+    title:
+      "Pulmonary blood volume measured by cardiovascular magnetic resonance: influence of pulmonary transit time methods and left atrial volume",
+    by: "A. Nelsson and others, Journal of Cardiovascular Magnetic Resonance 23 (2021)",
+    url: "https://doi.org/10.1186/s12968-021-00809-1",
+    license: "facts only, nothing of it is copied",
+    note: "how many beats blood takes from the right ventricle to the left",
+  },
+  nhs_2023_chest_pain: {
+    id: "nhs_2023_chest_pain",
+    title: "Chest pain",
+    by: "NHS (2023)",
+    url: "https://www.nhs.uk/symptoms/chest-pain/",
+    license: "facts only, nothing of it is copied",
+    note: "when chest pain is an emergency",
+  },
   nobel_2001_cell_cycle: {
     id: "nobel_2001_cell_cycle",
     title: "The Nobel Prize in Physiology or Medicine 2001: press release",

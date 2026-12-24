@@ -92,7 +92,7 @@ export const FIGURE_MOTIONS: Readonly<
 
 /** What to search for, to find the figures each moves. */
 export const MOTION_SEARCH: Readonly<Record<MotionProp, string>> = {
-  heartbeat: "heart beats",
+  heartbeat: "heart chambers beat",
   breath: "breathing",
   swallow: "peristalsis",
   bend: "knee bends",

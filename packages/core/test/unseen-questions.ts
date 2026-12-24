@@ -130,9 +130,9 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     2,
     "Why does my heart go thump thump?",
     "A heart squeezing in two beats with valves closing making the two sounds and blood moving.",
-    "heart_left_side heart_chambers",
-    "mitral_valve ventricles|left_ventricle",
-    "heartbeat",
+    "beating_heart",
+    "tricuspidValve mitralValve pulmonaryValve aorticValve lubSound dubSound",
+    "course",
   ),
   q(
     "child",
@@ -424,8 +424,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     3,
     "How does blood flow through the heart?",
     "The four chambers and valves with arrows showing oxygen-poor and oxygen-rich blood paths.",
-    "heart_inside heart_chambers",
-    "left_atrium right_atrium ventricles|left_ventricle mitral_valve tricuspid_valve",
+    "beating_heart heart_inside heart_chambers",
+    "left_atrium|leftAtrium right_atrium|rightAtrium ventricles|left_ventricle|leftVentricle mitral_valve|mitralValve tricuspid_valve|tricuspidValve",
     "",
   ),
   q(
