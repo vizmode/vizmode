@@ -8290,7 +8290,7 @@ The heading line says so: "Components, one a line, and one line for all that dra
 
 **Tested.** `guide-pages.test` holds that the list has a line for each component that draws no thing by name, ending in its page, no line for one that does, the drawings' line once, naming both ways on, and the same length with one plan or all of them. `mcp.test` holds over MCP that the line is there, Quadruped's is not, and `"names": ["Quadruped"]` still gives its props; its budget test is unchanged.
 
-**What still grows.** The figures contents, at 2,967 of 3,000. Its 50 pages hold 537,201 characters, about 4,900 a drawing, judged by dividing all of them among the 109 plans. At 500 drawings, with pages filled to 20,000 of their 25,000, there would be about 124 pages and a contents of about 7,000 characters. The fix is in which pages it describes. A model composing a body, a person or a stem opens a page from the contents. A model drawing a finished drawing reaches its page from search. The contents could name the drawings' pages without what each holds. This is proposed and not done here, since it changes what the model reads to choose a page.
+**What still grows.** The figures contents, at 2,967 of 3,000. Its 50 pages hold 537,201 characters, about 4,900 a drawing, judged by dividing all of them among the 109 plans. At 500 drawings, with pages filled to 20,000 of their 25,000, there would be about 124 pages and a contents of about 7,000 characters. The fix is in which pages it describes. A model composing a body, a person or a stem opens a page from the contents. A model drawing a finished drawing reaches its page from search. The contents could name the drawings' pages without what each holds. This was done the same day ("what is drawn by name, in the manual and the contents", below).
 
 ## 2026-12-23: How smell works (#240)
 
@@ -8317,3 +8317,52 @@ _Judged:_ the head's cut, a diagram and not a measured section; the shelves' sha
 **The guide.** `figures/ear`, which holds hearing, balance and taste, takes it: its line in the contents gains "smell", and it gains a section, SMELL, with an example, what each step is, that an odor is a pattern, the numbers with the animal each is from, the way on from the bulb, and not to say a trillion. The page is 13,909 characters of 25,000, and the contents 2,974 of 3,000.
 
 **Measured.** Cold, on all six sets, on hiccups and the library's one line for the drawings. The blind question goes from not drawn to found first, so 105 of 180 are (270 by weight), from 104 (268), and 47 ask for something not drawn (112), from 48 (114); curious 17/0/1/2/10 to 18/0/1/2/9. The open set's share found first goes from 57% to 58%, and stays 60% by weight. No other open question changes its class, the species' open questions stay at 753 found first, the anatomy questions keep theirs, 327 of 355 open, and every held-out count is unchanged. Read beside them: "How does our sense of smell work?" finds it at 29.33, taste second; "how does smell work", "smell" and "olfactory bulb" find it first; "How does taste work?" and "what is flavor" find taste, "nose" and "inside the nose" `nose_inside`, "why skunks smell" the skunk, "Why do flowers smell so nice?" the zucchini, "how does a dog smell" the dog, "why armpits smell" and "why does sweat smell" the skin's layers, and "why do feet smell" the foot. "Why can't I smell when I have a cold" finds the cranial nerves first and it second, as the same question of taste does; search was left alone for one question.
+
+## 2026-12-23: what is drawn by name, in the manual and the contents (#240)
+
+**The manual's entry.** The manual is what a model reads before its first beat. Its one entry for the drawings was headed "animals, plants, fungi, cells and viruses", and DRAW THE THING said "Animals, plants and the body's organs do" have a component. Nothing in it said that how taste works, a vaccine, a hiccup or ATP is drawn already, so a model trusting it would build one by hand. The entry now says what the library's line says:
+
+> drawn by name (scene_guide {"topic": "figures"} lists their pages):
+>   Any animal, plant, fungus, cell or virus by its name, posed, moving and labeled, and how a part of the body, a sense, an illness, a medicine, the earth or life's history works. scene_library {"assets": "horse"} finds one by name, kind ("big cats") or subject ("how taste works"), and says which component draws it, its guide page and its parts: …
+
+It was "animals, plants, fungi, cells and viruses (…):" and "… finds one by everyday name or kind ("big cats", "insects", "plants"), and says …"; the rest of the entry is unchanged. DRAW THE THING's "look for one with scene_library {"assets": "octopus"}" now reads "look for one, or for how a thing works, with scene_library {"assets": "octopus"}".
+
+The room came from one cut. The line under the components' index, "Your own components draw everything else: guide "components".", said again what DRAW THE THING's first point says, that what no standard component draws is drawn by your own, in the beat's library (guide: components). The manual went from 44,949 to 44,981 characters on this computer, from 44,963 to 44,995 hosted for developers, and from 44,943 to 44,975 with links, all within 45,000. That leaves 5 characters in the hosted text, so the next addition needs a cut of its own.
+
+**The figures contents.** A page's line said what it holds so that a reader could choose which page to open. For a drawing, search chooses: `scene_library {"assets": …}` names the page with each drawing it finds. So a page that teaches only drawings by name (`isDrawingsPage`: every component it names draws an asset) is now named alone, with the others like it, on one line. Its `holds` is gone, and a drawing added to it adds nothing. The pages a reader opens from the contents keep their lines: bodies, people and things, whose components a composer uses, and hoofed, herbs, trees and succulents-water, which teach no component and which search never names. Before, 50 lines:
+
+```
+  bodies: any body: its bones, poses and colors (Rig)
+  people: a person, their mood and speech (Person, Bubble)
+  animals: four-legged animals, whales
+  fish: fish, sharks, rays, gills
+  … one line for each of 46 more …
+  things: stems, icons, the sky, photographs (Stem, Icon, Image, Sun, Planet, Orbit)
+```
+
+After:
+
+```
+  bodies: any body: its bones, poses and colors (Rig)
+  people: a person, their mood and speech (Person, Bubble)
+  drawn by name, a page for each kind, which scene_library {"assets": "horse"} names with each drawing it finds: animals, fish, reptiles, marsupials, pinnipeds, seahorses, monotremes, dinosaurs, evolution, earth, birds, bats, insects, ticks, ant-trails, amphibians, primates, cephalopods, crustaceans, jellyfish, worms, snails, echinoderms, sponges, corals, cells, membranes, ear, tooth, skin, womb, airway, genes, packing, responses, immunity, medicines, cancer, viruses, malaria, plants, photosynthesis, fungi
+  hoofed: hoofed and heavy mammals; sloths, moles, beavers, hedgehogs, antlers
+  herbs: herbs, tubers, grasses, ferns, mosses, vines, fruits on the wind
+  trees: trees, shrubs and giant herbs
+  succulents-water: succulents, water plants and algae
+  things: stems, icons, the sky, photographs (Stem, Icon, Image, Sun, Planet, Orbit)
+```
+
+The opening line of the contents is unchanged. Each figures page's last line, which lists the other parts, said the contents give what each covers; it now adds "except the pages of drawings ready by name, which search names". The contents went from 2,974 to 1,194 characters. Made-up pages of drawings, named as long as the real ones, give 1,873 at 124 pages, about what 500 drawings would fill at 20,000 characters a page, and 2,644 at 200. A new page costs its name, about 9 characters; a drawing on a page that has one costs nothing.
+
+**Who else reads it.** `holds` was read by the contents alone. Guide search reads the pages' sections, not their lines in the contents. Searched for each of 457 subjects, every drawing's asset title and every plan's name, it gives the same sections in the same order before and after. The one answer whose text differs quotes DRAW THE THING. The site's docs don't print the contents. The topic names in `scene_guide`'s schema are unchanged.
+
+**The schema's topic names.** `scene_guide`'s `topic` is an enum of every page, 77 names and 1,312 characters, which a model reads with the tool's schema before any call. Each new page adds about 26. Without the drawings' pages it would be 34 names and 525 characters. A drawing's page doesn't need to be in it: a model reaches the page from the search that found the drawing, by its name, and the schema's preprocess (`pagesNamed`) already resolves a name before the enum checks it. If the enum held only the topics and the pages a reader opens from the contents, and a page outside it was still accepted by name, the schema would stop growing with drawings. Not changed here.
+
+**Tested.** In `guide-pages.test`:
+- Each contents has one line for its pages of drawings, if it has any, naming them in order. No such page has `holds` or a line of its own, and every plan's page is among them.
+- A former name is listed nowhere, now including that line.
+- The manual's entry is headed "drawn by name", says how things work is drawn, and gives a subject to search for. DRAW THE THING sends a process to "assets".
+- The manual's index is read up to GUIDES, now that the line before GUIDES is gone.
+
+No budget changed and no assertion was dropped.

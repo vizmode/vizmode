@@ -98,7 +98,7 @@ interface Guide {
 }
 
 /** A part of a guide: some of its sections, with their components. */
-interface Part {
+export interface Part {
   readonly name: string;
   /** What it covers, heading the part. */
   readonly when: string;
@@ -107,7 +107,9 @@ interface Part {
    * page to open, in the words they would ask in. What the page can draw
    * is read there. Left out where `when` is that short itself. Where it
    * is the part's name and the part names no component, the contents
-   * print the name alone, which says it already.
+   * print the name alone, which says it already. Never on a page of
+   * drawings ready by name (`isDrawingsPage`): search names that page
+   * with each drawing it finds, and the contents name it alone.
    */
   readonly holds?: string;
   /** The body's section headings it holds, as written there. */
@@ -299,21 +301,18 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "animals",
     when: "four-legged animals and whales from their build, whose bodies show how they feel",
-    holds: "four-legged animals, whales",
     sections: ["FOUR LEGS"],
     components: ["Quadruped", "Cetacean"],
   },
   {
     name: "fish",
     when: "fish from their build, whose fins and color show how they feel, swelling, luring, shocking, a salmon from the egg to the spawning fish, and how gills work",
-    holds: "fish, sharks, rays, gills",
     sections: ["FISH", "GILLS"],
     components: ["Fish", "Gill"],
   },
   {
     name: "reptiles",
     when: "snakes, lizards, crocodilians, turtles and tortoises from their build, crawling, walking, striking, basking and withdrawing, whose bodies show how they feel, and a lizard dropping its tail",
-    holds: "snakes, lizards, crocodiles, turtles",
     sections: ["SNAKES, LIZARDS AND TURTLES"],
     components: ["Serpent", "Reptile", "Chelonian"],
   },
@@ -328,35 +327,30 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "marsupials",
     when: "kangaroos and koalas from their build, hopping, walking on five, climbing and sleeping, and the pouch with a joey at every stage",
-    holds: "kangaroos, koalas",
     sections: ["MARSUPIALS"],
     components: ["Marsupial"],
   },
   {
     name: "pinnipeds",
     when: "seals, sea lions and walruses from their build, hitching along on the belly or walking on all four flippers, hauled out, lying and swimming; a sea otter afloat on its back, cracking a mussel on a stone",
-    holds: "seals, sea lions, walruses, sea otters",
     sections: ["SEALS AND SEA LIONS", "SEA OTTERS"],
     components: ["Pinniped", "SeaOtter"],
   },
   {
     name: "seahorses",
     when: "seahorses and seadragons from their build, holding on, swimming, feeding and the male brooding, whose bodies show how they feel",
-    holds: "seahorses, seadragons",
     sections: ["SEAHORSES AND SEADRAGONS"],
     components: ["Syngnathid"],
   },
   {
     name: "monotremes",
     when: "the platypus and echidnas from their build, walking, swimming, feeding, curling up and laying eggs",
-    holds: "the platypus, echidnas",
     sections: ["MONOTREMES"],
     components: ["Monotreme"],
   },
   {
     name: "dinosaurs",
     when: "dinosaurs from their build, walking, feeding, on the defensive, and the skeleton inside, with what is known of them told from what is inferred",
-    holds: "dinosaurs, their skeletons",
     sections: ["DINOSAURS"],
     components: ["Dinosaur"],
   },
@@ -364,8 +358,6 @@ const FIGURE_PARTS: readonly Part[] = [
     name: "evolution",
     formerly: ["history"],
     when: "how life evolved: the Cambrian explosion, the animal phyla appearing in the sea; how photosynthesis evolved and gave the air its oxygen; the five mass extinctions, what caused each, what it took, and the recovery; how an eye could evolve by small steps, and what each step lets its owner see; how natural selection changed Darwin's finches' beaks in a drought, within one species; how a new species forms, one population split by a barrier, its genes drifting apart, and the test of whether the two still interbreed; homologous structures, the same bones in a person's arm, a cat's leg, a whale's flipper and a bat's wing, from one ancestor, and analogous ones, alike only in their work, as a bat's wing and a fly's",
-    holds:
-      "life's history, extinctions, how an eye evolved, natural selection, speciation, homologous structures",
     sections: [
       "THE HISTORY OF LIFE",
       "NATURAL SELECTION",
@@ -385,7 +377,6 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "earth",
     when: "Earth and its life as one: the carbon cycle, between the air, plants, soil, the ocean and fossil fuels; the nitrogen cycle, bacteria fixing nitrogen in root nodules, nitrification, denitrification, and fertilizer; how composting works, a heap of scraps heating up, who rots it at each stage, and where its weight goes; ecological succession, bare ground becoming a forest by stages, each changing the soil and shade for the next",
-    holds: "the carbon and nitrogen cycles, compost, succession",
     sections: ["THE CYCLES OF MATTER", "ECOLOGICAL SUCCESSION"],
     components: ["CarbonCycle", "NitrogenCycle", "Compost", "Succession"],
   },
@@ -393,21 +384,18 @@ const FIGURE_PARTS: readonly Part[] = [
     name: "birds",
     formerly: ["birds-and-bats"],
     when: "birds from their build, perching, flying, wading and swimming, whose bodies show how they feel; a wing feather by feather, over the bones that carry them; a feather, its barbs and their hooks close up, its vane splitting and zipped again; how a bird knows when to migrate and which way, by the day's length, the sun, the stars and the magnetic field",
-    holds: "birds, feathers, migration",
     sections: ["BIRDS", "FEATHERS", "MIGRATION"],
     components: ["Avian", "Feather", "Migration"],
   },
   {
     name: "bats",
     when: "bats from their build, flying and roosting, the wing a hand, calling and hearing the echoes",
-    holds: "bats",
     sections: ["BATS"],
     components: ["Bat"],
   },
   {
     name: "insects",
     when: "insects, spiders, scorpions, centipedes and millipedes from their build as jointed plates and rings, walking in their waves of steps, whose bodies show how they feel; a water bear (tardigrade), walking, drying into a tun and coming back",
-    holds: "insects, spiders, scorpions, centipedes, millipedes, water bears",
     sections: [
       "SIX LEGS AND EIGHT",
       "CENTIPEDES AND MILLIPEDES",
@@ -418,14 +406,12 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "ticks",
     when: "a tick, questing, swelling as it feeds, and taken off with tweezers",
-    holds: "ticks",
     sections: ["TICKS"],
     components: ["Tick"],
   },
   {
     name: "ant-trails",
     when: "how ants tell each other where food is: a scent trail laid going out and coming home fed, stronger on the shorter of two ways and fading where none come back",
-    holds: "ant trails",
     sections: ["ANT TRAILS"],
     components: ["AntTrail"],
   },
@@ -433,134 +419,114 @@ const FIGURE_PARTS: readonly Part[] = [
     name: "amphibians",
     formerly: ["frogs"],
     when: "frogs, toads, salamanders and newts from their build, from spawn, tadpole or larva to adult, whose bodies show how they feel",
-    holds: "frogs, toads, salamanders, newts",
     sections: ["FROGS AND TOADS", "SALAMANDERS AND NEWTS"],
     components: ["Anuran", "Salamander"],
   },
   {
     name: "primates",
     when: "apes, monkeys and lemurs from their build, on all fours, upright, sitting, hanging and climbing, whose bodies show how they feel",
-    holds: "apes, monkeys, lemurs",
     sections: ["APES AND MONKEYS"],
     components: ["Primate"],
   },
   {
     name: "cephalopods",
     when: "octopuses, squid, cuttlefish and the nautilus from their build, crawling, jetting, swimming and striking, whose skin and bodies show how they feel",
-    holds: "octopuses, squid, cuttlefish, the nautilus",
     sections: ["OCTOPUSES AND SQUID"],
     components: ["Cephalopod"],
   },
   {
     name: "crustaceans",
     when: "crabs, lobsters, crayfish and shrimp from their build, walking, sidling, swimming, waving a claw, flipping away and molting, whose claws and bodies show how they feel; a pill bug, a woodlouse, rolling into a ball; a hermit crab drawing into its shell, and changing it for a larger one",
-    holds: "crabs, lobsters, shrimp, pill bugs, hermit crabs",
     sections: ["CRABS AND LOBSTERS", "PILL BUGS", "HERMIT CRABS"],
     components: ["Crustacean", "Isopod", "HermitCrab"],
   },
   {
     name: "jellyfish",
     when: "jellyfish, box jellyfish, sea anemones and hydras from their build, pulsing, feeding and drawing in, or cut in half; a stinging cell firing, and a jellyfish from egg to adult",
-    holds: "jellyfish, their stings, anemones, hydras",
     sections: ["JELLYFISH AND ANEMONES"],
     components: ["Cnidarian"],
   },
   {
     name: "worms",
     when: "earthworms, leeches, ragworms, lugworms and fan worms from their build, crawling, looping, swimming, pumping and drawing in, or cut across and along; flatworms: a planarian cut in pieces, each regrowing a whole worm, and a tapeworm holding on by its head, its segments ripening and breaking off; heartworm, a roundworm a mosquito carries from one dog's blood to another dog's heart, how long each stage takes, and what a monthly preventive kills",
-    holds: "earthworms, leeches, sea worms, planarians, tapeworms, heartworm",
     sections: ["WORMS", "FLATWORMS", "ROUNDWORMS"],
     components: ["Annelid", "Flatworm", "Heartworm"],
   },
   {
     name: "snails",
     when: "snails, slugs, nudibranchs, clams, mussels, scallops and pearl oysters from their build, gliding, withdrawing, digging and swimming, their shells grown by their rule, or cut open, a pearl growing in one",
-    holds: "snails, slugs, clams, mussels, oysters",
     sections: ["SNAILS AND CLAMS"],
     components: ["Gastropod", "Bivalve"],
   },
   {
     name: "echinoderms",
     when: "sea stars, brittle stars, sea urchins and sea cucumbers from their build, creeping on their tube feet, rowing, feeding, chewing and throwing out the gut, or cut to the water vascular system and the organs",
-    holds: "sea stars, urchins, sea cucumbers",
     sections: ["SEA STARS AND URCHINS", "SEA CUCUMBERS"],
     components: ["Echinoderm"],
   },
   {
     name: "sponges",
     when: "sponges from their growth form, vases, barrels, tubes, crusts and branches, pumping water in at their pores and out at their oscula, cut to their canals or magnified to their cells",
-    holds: "sponges",
     sections: ["SPONGES"],
     components: ["Sponge"],
   },
   {
     name: "corals",
     when: "stony corals from their growth form, branching, massive, brain and plate, polyps out by night and in by day, bleached, close at true size, or a polyp cut in its corallite; how a coral reef forms, from one polyp's skeleton to a fringing reef, a barrier reef and an atoll",
-    holds: "stony corals, how a reef is built",
     sections: ["CORALS"],
     components: ["Coral", "CoralReef"],
   },
   {
     name: "cells",
     when: "a cell cut open to its organelles, an animal's, a plant's, a bacterium, yeast, Paramecium or an amoeba, dividing, swimming, crawling and feeding; meiosis, one cell to four eggs or sperm, beside mitosis; a neuron and a synapse, and the signal along one and across the other; red and white blood cells, and one engulfing a bacterium; a red cell and a plant cell in salt water and fresh; a muscle fiber and a sarcomere contracting; a sheet of epithelium with its junctions; how a reflex arc works, a hand pulled back from something hot by the spinal cord before the pain is felt",
-    holds:
-      "cells and microbes, what is in them, dividing; neurons, reflexes, blood cells, muscle fibers",
     sections: ["CELLS", "REFLEX ARC"],
     components: ["Cell", "MuscleFiber", "Epithelium", "ReflexArc"],
   },
   {
     name: "membranes",
     when: "a cell's membrane up close, its two layers of lipids and the proteins in them, and what crosses: oxygen by diffusion, water by osmosis, ions through a channel, glucose on a carrier, and the sodium-potassium pump spending ATP; how oxygen gets from the air into the blood in a lung's alveolus, carbon dioxide out, and why blood turns red; an enzyme and its substrate, the fit, the cut, and what heat and an inhibitor do",
-    holds: "what crosses a membrane, oxygen into the blood, enzymes",
     sections: ["MEMBRANES", "GAS EXCHANGE", "ENZYMES"],
     components: ["Membrane", "GasExchange", "Enzyme"],
   },
   {
     name: "ear",
     when: "how we hear: inside an ear, the canal, the eardrum, the three small bones, the semicircular canals and the cochlea; a sound going in, what each part does, and where high and low notes are heard along the cochlea; why ears pop; how we keep our balance: a semicircular canal as the head turns, and why spinning makes you dizzy; loose ear crystals, and why the room spins when you lie down or roll over in bed; how taste works: the tongue's bumps and taste buds, the five tastes, why the tongue map is wrong, and smell in flavor; how smell works: the smelling patch high in the nose, one kind of receptor to a cell, an odor as a pattern, sniffed in or from the mouth",
-    holds: "hearing, balance, vertigo, taste, smell",
     sections: ["EAR", "BALANCE", "CRYSTALS", "TASTE", "SMELL"],
     components: ["Ear", "Balance", "LooseCrystals", "Taste", "Smell"],
   },
   {
     name: "tooth",
     when: "inside a tooth: the enamel, the dentin, the pulp with its nerve, the roots in the jaw; how a cavity forms and why it hurts, an abscess, what a root canal is, and a crown; why baby teeth wobble and fall out, their roots dissolving as adult teeth grow beneath, and how the adult teeth come in",
-    holds: "a tooth, a cavity, a root canal, baby teeth",
     sections: ["TOOTH", "BABY TEETH"],
     components: ["Tooth", "BabyTeeth"],
   },
   {
     name: "skin",
     when: "the layers of the skin and how thick they are; a hair, its oil gland and the muscle that makes goosebumps; sweat glands; what gives skin its color; how the skin renews itself; how deep a burn goes, by degrees, and why a deep one may not hurt; where a tattoo's ink sits, and why it lasts",
-    holds: "the skin's layers, hair, sweat, color, burns, tattoos",
     sections: ["SKIN"],
     components: ["Skin"],
   },
   {
     name: "womb",
     when: "the menstrual cycle, a period, ovulation, the womb's lining, a follicle, the corpus luteum, and what estrogen, progesterone, LH and FSH do over it; the fertile days; a baby growing in the womb, how large it is week by week, the placenta, umbilical cord and amniotic fluid, and what an ultrasound in pregnancy shows",
-    holds: "the menstrual cycle, pregnancy, ultrasound",
     sections: ["MENSTRUAL CYCLE", "PREGNANCY"],
     components: ["MenstrualCycle", "Pregnancy"],
   },
   {
     name: "airway",
     when: "the wall of an airway, its lining, cilia, mucus cells, muscle, glands and cartilage; what asthma does to an airway, an attack, and what a reliever inhaler and a preventer inhaler each do; what COPD does, chronic bronchitis and emphysema, and what an inhaler can't mend; why we sneeze, from dust in the nose to the burst, and how fast a sneeze is; why we hiccup, and when to see a doctor",
-    holds: "an airway, asthma, COPD, a sneeze, a hiccup",
     sections: ["AIRWAY", "SNEEZE", "HICCUP"],
     components: ["Airway", "Sneeze", "Hiccup"],
   },
   {
     name: "genes",
     when: "DNA as a double helix with its letters and grooves, unwound, copied with a leading and a lagging strand, and a gene read into RNA; a ribosome building a protein from it codon by codon; a mutation and what it changes; PCR, DNA copied over and over in a tube; how a trait passes from two parents to a child, a Punnett square, dominant and recessive alleles, a carrier, a sex-linked trait such as color blindness, and a pair of chromosomes that doesn't part, as in Down syndrome; how Dolly the sheep was cloned, an udder cell's nucleus put into an egg with none, and what a clone is",
-    holds: "DNA copied and read, ribosomes, PCR, inheritance, cloning",
     sections: ["GENES", "INHERITANCE", "CLONING"],
     components: ["Dna", "Ribosome", "Pcr", "Inheritance", "Cloning"],
   },
   {
     name: "packing",
     when: "how DNA fits in a nucleus: wound on histones, strung like beads, folded, held in loops, each chromosome in its own place, and drawn up into a chromosome when the cell divides; telomeres, why they shorten at each division, and telomerase; chromatin closed and open, and how a gene is opened and read",
-    holds: "chromosomes, chromatin, telomeres",
     sections: ["PACKING"],
     components: ["Chromatin", "Telomere", "OpenChromatin"],
   },
@@ -569,8 +535,6 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "responses",
     when: "what the body does about a cut, hard work and a meal: how a cut stops bleeding, platelets, fibrin and the clot, with hemophilia, and a clot in a vessel not cut; how an artery clogs, cholesterol and plaque in its wall, and how that becomes a heart attack or a stroke, with angina, statins and a stent; how a cut heals after it, inflammation, new tissue under the scab, and a scar; why a muscle is sore a day or two after new exercise, and how it grows stronger; how insulin lets sugar into a cell, its receptor and carriers, and what goes wrong in type 1 and type 2 diabetes; why divers get the bends, nitrogen dissolving under pressure and coming out as bubbles, and how a chamber treats it; a night's sleep through its stages, REM and deep sleep, sleep cycles, a hypnogram and the brain's waves on an EEG in each stage, and why we sleep and dream",
-    holds:
-      "clotting, healing, muscle growth, insulin, diabetes, sleep; clogged arteries, heart attack, stroke, the bends",
     sections: [
       "CLOTTING",
       "CLOGGED ARTERIES",
@@ -593,7 +557,6 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "immunity",
     when: "how the body meets a germ: an antibody and what it binds; how B cells make antibodies at a first meeting with a germ or a vaccine, and why the second response is faster and larger; a killer T cell finding an infected cell and killing it; what an allergy is, a first meeting that arms the mast cells and a second that sets them off; why the body runs a fever, its set point turned up, and why it feels cold, shivers, and sweats when it breaks",
-    holds: "fighting germs: antibodies, white cells, fever, allergies",
     sections: ["IMMUNITY", "ALLERGY", "FEVER"],
     components: [
       "Antibody",
@@ -606,8 +569,6 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "medicines",
     when: "what medicine does in the body: how a vaccine trains it over months and years, and herd immunity, who a germ can reach in a crowd; why an antibiotic kills a bacterium and not a virus, and how a course leaves the bacteria that resist it; the blood types, who can give blood to whom and why a mismatch harms; and Rh in a second pregnancy, with the injection that prevents it; how a drug acts on its receptor, an agonist and an antagonist, the dose, a beta blocker and an antihistamine, and why a drug acts only where its receptor is; how a CT scanner and an MRI scanner work and differ, X-rays turning round the body, and a magnet, protons, a radio pulse and the signal they give back",
-    holds:
-      "drugs, vaccines, antibiotics, herd immunity, resistance; blood types, transfusions, Rh in pregnancy; CT, MRI",
     sections: [
       "VACCINES",
       "ANTIBIOTICS",
@@ -630,21 +591,18 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "cancer",
     when: "how a cancer starts, grows and spreads: changes adding up in one line of the body's own cells, why it mostly comes late in life, a benign tumor beside a cancer, the basement membrane broken, a vessel grown to a tumor, metastasis to the bone and why it is still the cancer it was; how chemotherapy works and why hair, gut and blood suffer; how immunotherapy works, PD-1 and a checkpoint inhibitor",
-    holds: "how cancer spreads, chemotherapy, immunotherapy",
     sections: ["HOW A CANCER GROWS", "CHEMOTHERAPY", "IMMUNOTHERAPY"],
     components: ["Cancer", "Chemotherapy", "Immunotherapy"],
   },
   {
     name: "viruses",
     when: "a virus cut open to its genome or whole, a coronavirus, the flu, HIV, rabies, an adenovirus or a bacteriophage, and one infecting a cell: attaching, entering, being copied and leaving; the lytic and the lysogenic cycle, a phage asleep in a bacterium and woken",
-    holds: "viruses, infecting a cell",
     sections: ["VIRUSES"],
     components: ["Virus"],
   },
   {
     name: "malaria",
     when: "a malaria parasite in the blood: a merozoite getting into a red cell, growing on its hemoglobin as a ring and a trophozoite, dividing into many, and bursting the cell; why the fever comes back",
-    holds: "malaria's parasite in the blood",
     sections: ["MALARIA"],
     components: ["Plasmodium"],
   },
@@ -653,21 +611,18 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "plants",
     when: "plants from their growth form, whole, an organ close, or cut to its tissues: growing from seed, through a day and a year, drinking and wilting",
-    holds: "any plant, whole or cut, growing, drinking, wilting",
     sections: ["PLANTS"],
     components: ["Plant"],
   },
   {
     name: "photosynthesis",
     when: "how a leaf makes sugar from water, carbon dioxide and light, in a cut leaf and in one chloroplast, atom by atom; and cell respiration, how a mitochondrion burns sugar with oxygen to make ATP, with the electron transport chain and ATP synthase; what ATP is, how splitting it gives a cell energy and moves a motor protein, and how much of it a person makes in a day",
-    holds: "a leaf making sugar, a cell burning it, ATP",
     sections: ["PHOTOSYNTHESIS", "RESPIRATION", "ATP"],
     components: ["Photosynthesis", "Respiration", "Atp"],
   },
   {
     name: "fungi",
     when: "a mushroom, bracket, puffball, mold or lichen: its mycelium, growth from a spore, spores let go, feeding, and trading with a tree's roots",
-    holds: "mushrooms, molds, lichens",
     sections: ["FUNGI"],
     components: ["Fungus"],
   },
@@ -3264,6 +3219,18 @@ export function guidePageFor(component: string): string | undefined {
 }
 
 /**
+ * A page of drawings ready by name: every component it teaches draws
+ * one, so search names the page with each drawing it finds, and the
+ * contents name the page alone.
+ */
+export const isDrawingsPage = (p: Part): boolean =>
+  p.components.length > 0 && p.components.every((c) => isBodyPlan(c));
+
+/** The contents' line for the pages of drawings, before their names. */
+export const DRAWINGS_PAGES =
+  'drawn by name, a page for each kind, which scene_library {"assets": "horse"} names with each drawing it finds';
+
+/**
  * A guide's body cut at its section headings, lines in capitals: the
  * text before the first, and each section with its heading.
  */
@@ -3344,23 +3311,32 @@ export function guidePage(page: string, library: Library): string {
       `GUIDE: ${topic}/${part.name}, a part of the ${topic} guide: ${part.when}`,
       partText(part),
       "",
-      `The ${topic} guide's other parts, each after "${topic}/": ${others.join(", ")}; scene_guide {"topic": "${topic}"} says what each covers.`,
+      `The ${topic} guide's other parts, each after "${topic}/": ${others.join(", ")}; scene_guide {"topic": "${topic}"} says what each covers${parts.some(isDrawingsPage) ? ", except the pages of drawings ready by name, which search names" : ""}.`,
     ].join("\n");
   }
   // The contents alone, so the first answer is small and says where
   // to read on. A component that draws the library's animals, plants,
   // cells and the rest is not named: scene_library finds the drawing, and
-  // names its component and its page.
+  // names its component and its page. So a page of such drawings is
+  // named alone, on one line with the others, and only a page reached
+  // from here says what it holds; a new drawing adds nothing.
   const drawing = (p: Part): readonly string[] =>
     p.components.filter((c) => !isBodyPlan(c));
   const line = (p: Part): string =>
     p.holds === p.name && drawing(p).length === 0
       ? `  ${p.name}`
       : `  ${p.name}: ${p.holds ?? p.when}${drawing(p).length > 0 ? ` (${drawing(p).join(", ")})` : ""}`;
+  const drawn = parts.filter(isDrawingsPage);
   const first = parts[0]!;
   return [
     `GUIDE: ${topic}, in parts, each with its components' full props. This answer is the contents, each part by its name after "${topic}/": read the parts you need, starting with scene_guide {"topic": "${topic}/${first.name}"}, which the rest build on.`,
-    ...parts.map(line),
+    ...parts.flatMap((p) =>
+      !isDrawingsPage(p)
+        ? [line(p)]
+        : p === drawn[0]
+          ? [`  ${DRAWINGS_PAGES}: ${drawn.map((d) => d.name).join(", ")}`]
+          : [],
+    ),
     ...(intro === "" ? [] : ["", intro]),
   ].join("\n");
 }

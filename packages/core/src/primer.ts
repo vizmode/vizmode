@@ -21,7 +21,7 @@ const MANUAL = String.raw`VizMode: explain with a live, narrated, animated scene
 
 DRAW THE THING
 A scene is a drawing of what the explanation is about: the thing itself, its parts, and what they do, moving as the narration says it. Labels, charts, equations and tables support that drawing; they never stand in for it. A story told in text, formulas, boxes and plots alone has missed what VizMode is for, however correct each piece.
-- If no standard component draws what you are explaining, write your own, in TypeScript, in the beat's "library" (guide: components), made of shapes, curves and gradients, each part keyed so the script can label, focus, move and animate it, all driven by params. Few things have a standard component, so most explainers need one or more. Animals, plants and the body's organs do: look for one with scene_library {"assets": "octopus"} before drawing your own.
+- If no standard component draws what you are explaining, write your own, in TypeScript, in the beat's "library" (guide: components), made of shapes, curves and gradients, each part keyed so the script can label, focus, move and animate it, all driven by params. Few things have a standard component, so most explainers need one or more. Animals, plants and the body's organs do: look for one, or for how a thing works, with scene_library {"assets": "octopus"} before drawing your own.
 - Before the first beat, decide what the viewer should see: how the thing looks, which parts matter, what moves or changes, and what is inside. Open on that drawing, and let each later beat change it.
 - Then bring in what supports the drawing, tied to it: labels on its parts, a formula whose terms light as their parts move, a plot whose point follows the param that drives the drawing.
 - Each guide teaches one kind of visual (GUIDES below): its full props, the patterns that work and the pitfalls. Before a kind's first use in a conversation, read its guide (scene_guide).
@@ -117,7 +117,6 @@ COMPONENTS
 {{SIGNATURES}}
 More, under the guide page that teaches each, with the props a first use needs ("=" a default, "?" optional). Not all: before a component's first use, scene_guide {"search": "Callouts"} gives every prop and its guide.
 {{INDEX}}
-Your own components draw everything else: guide "components".
 
 GUIDES (scene_guide with the topic; a guide in parts answers with its contents, and "diagrams/sequence" reads one part, as the component list above heads them)
 {{GUIDES}}
@@ -150,8 +149,8 @@ A first beat: the thing drawn, its parts named as they appear, what it does, and
  * nothing here, and what each draws is in the figures guide's contents
  * and scene_library's search (guide-pages.test.ts holds them to it).
  */
-const ANIMALS = String.raw`animals, plants, fungi, cells and viruses (scene_guide {"topic": "figures"} lists their pages):
-  Any animal, plant, fungus, cell or virus by its name, posed, moving and labeled. scene_library {"assets": "horse"} finds one by everyday name or kind ("big cats", "insects", "plants"), and says which component draws it, its guide page and its parts: {"use": "Quadruped", "props": {"asset": "horse", "mood": "alert"}}. A prop beside "asset" changes only what it names; "mood", "pose" and counts of steps, strokes or beats, those its page lists, bring it to life. An animal it lacks is built from parts on the nearest component.`;
+const ANIMALS = String.raw`drawn by name (scene_guide {"topic": "figures"} lists their pages):
+  Any animal, plant, fungus, cell or virus by its name, posed, moving and labeled, and how a part of the body, a sense, an illness, a medicine, the earth or life's history works. scene_library {"assets": "horse"} finds one by name, kind ("big cats") or subject ("how taste works"), and says which component draws it, its guide page and its parts: {"use": "Quadruped", "props": {"asset": "horse", "mood": "alert"}}. A prop beside "asset" changes only what it names; "mood", "pose" and counts of steps, strokes or beats, those its page lists, bring it to life. An animal it lacks is built from parts on the nearest component.`;
 
 /**
  * scene_library's one line for every component that draws a thing by

@@ -10,6 +10,7 @@ import { STANDARD_COMPONENTS, isBodyPlan, offered } from "@vizmode/scene";
 import { kindOf } from "@vizmode/scene/fold";
 import { PLAN_MOTIONS } from "@vizmode/scene/plan-motions";
 import {
+  DRAWINGS_PAGES,
   GUIDE_ALIASES,
   GUIDE_ANSWER_BUDGET,
   GUIDE_PAGES,
@@ -21,6 +22,7 @@ import {
   guideParts,
   guideSections,
   guideText,
+  isDrawingsPage,
   pagesNamed,
   whichPage,
 } from "../src/guides.ts";
@@ -120,10 +122,13 @@ void suite("guide pages", () => {
       ]) {
         assert.doesNotMatch(listed, new RegExp(`${old}\\b(?!-)`), old);
       }
-      // Nor by its own name, as the contents print the others.
+      // Nor by its own name, as the contents print the others, on a
+      // line of its own or among the drawings' pages.
       assert.doesNotMatch(
         page(old.split("/")[0]!),
-        new RegExp(`\\n {2}${old.split("/")[1]!}(?::|\\n)`),
+        new RegExp(
+          `\\n {2}${old.split("/")[1]!}(?::|\\n)|[:,] ${old.split("/")[1]!}(?:,|\\n|$)`,
+        ),
         old,
       );
     }
@@ -140,11 +145,30 @@ void suite("guide pages", () => {
     }
     // A line is the page's name alone exactly when the part holds what
     // its name says and names no component; every other line says what
-    // the page holds after a colon. The guide's name is said once, above
-    // them, and on no line.
+    // the page holds after a colon, but for the pages of drawings ready
+    // by name, named together on one line and on no other. The guide's
+    // name is said once, above them, and on no line.
     for (const topic of ["components", "diagrams", "figures"] as const) {
       const lines = page(topic).split("\n");
+      const drawn = lines.filter((l) => l.startsWith(`  ${DRAWINGS_PAGES}: `));
+      const pages = guideParts(topic).filter(isDrawingsPage);
+      assert.equal(drawn.length, pages.length > 0 ? 1 : 0, topic);
+      if (pages.length > 0) {
+        assert.deepEqual(
+          drawn[0]!.slice(`  ${DRAWINGS_PAGES}: `.length).split(", "),
+          pages.map((p) => p.name),
+          topic,
+        );
+      }
       for (const p of guideParts(topic)) {
+        if (isDrawingsPage(p)) {
+          // Search names it with each drawing, so it says nothing of
+          // what it holds, and a new drawing adds nothing here.
+          assert.equal(p.holds, undefined, p.name);
+          assert.ok(!lines.includes(`  ${p.name}`), p.name);
+          assert.ok(!lines.some((l) => l.startsWith(`  ${p.name}: `)), p.name);
+          continue;
+        }
         const bare =
           p.holds === p.name && p.components.every((c) => isBodyPlan(c));
         const at = `  ${p.name}`;
@@ -162,7 +186,7 @@ void suite("guide pages", () => {
         topic,
       );
     }
-    assert.ok(page("figures").split("\n").includes("  ticks"));
+    assert.ok(page("figures").includes(", ticks, "));
     assert.doesNotMatch(diagrams, /COMPONENTS|\nLAYOUT\n/);
     for (const topic of ["components", "diagrams", "figures"]) {
       const n = page(topic).length;
@@ -259,14 +283,14 @@ void suite("guide pages", () => {
 
   void test("the manual lists each component under the page that covers it", () => {
     const m = manual(STANDARD_COMPONENTS);
-    const index = m.slice(m.indexOf("\nMore, under"), m.indexOf("\nYour own"));
+    const index = m.slice(m.indexOf("\nMore, under"), m.indexOf("\n\nGUIDES"));
     // Each page's heading, then its components, a line each.
     const under = new Map<string, string>();
     let page = "";
     for (const line of index.split("\n").slice(2)) {
-      // The one entry for every animal, plant, fungus, cell and virus, which the next test reads.
+      // The one entry for every drawing ready by name, which the next test reads.
       if (
-        /^animals, plants, fungi, cells and viruses \(|^ {2}Any animal, plant, fungus, cell or virus /.test(
+        /^drawn by name \(|^ {2}Any animal, plant, fungus, cell or virus /.test(
           line,
         )
       ) {
@@ -294,36 +318,41 @@ void suite("guide pages", () => {
     assert.equal(under.get("Plot"), "math");
   });
 
-  void test("the manual has one entry for every animal, plant, fungus, cell and virus, whose length no body plan adds to, and which leads to each plan's page", () => {
+  void test("the manual has one entry for every drawing ready by name, whose length no body plan adds to, and which leads to each plan's page", () => {
     const m = manual(STANDARD_COMPONENTS);
     const entry =
-      /\nanimals, plants, fungi, cells and viruses \((.*)\):\n {2}(Any animal, plant, fungus, cell or virus .*)\n/.exec(
+      /\ndrawn by name \((.*)\):\n {2}(Any animal, plant, fungus, cell or virus .*)\n/.exec(
         m,
       );
-    assert.ok(
-      entry !== null,
-      "the manual's entry for animals, plants, fungi, cells and viruses",
-    );
+    assert.ok(entry !== null, "the manual's entry for the drawings by name");
     assert.ok(m.indexOf(entry[0]) > m.indexOf("\nfigures/people:"));
     assert.ok(m.indexOf(entry[0]) < m.indexOf("\nfigures/things:"));
     // It says how one is found, and where each plan is taught.
     assert.match(entry[2]!, /scene_library \{"assets": "horse"\}/);
+    // It says that how things work is drawn too, as the library's list
+    // does, and the first thing read sends a process to search as well.
+    assert.match(entry[2]!, /, and how [^.]*works\./);
+    assert.match(entry[2]!, /\("how taste works"\)/);
     assert.match(entry[1]!, /scene_guide \{"topic": "figures"\}/);
-    assert.match(m, /Animals, plants and the body's organs do: [^\n]*"assets"/);
+    assert.match(
+      m,
+      /Animals, plants and the body's organs do: look for one, or for how a thing works, [^\n]*"assets"/,
+    );
     const contents = page("figures");
     const plans = offered(STANDARD_COMPONENTS).filter(isBodyPlan);
     assert.ok(plans.length >= 13);
     // What scene_library doesn't find, the contents name.
     assert.match(contents, /\n {2}people: [^\n]*\(Person, Bubble\)/);
+    const drawn = contents
+      .split("\n")
+      .find((l) => l.startsWith(`  ${DRAWINGS_PAGES}: `))!
+      .slice(`  ${DRAWINGS_PAGES}: `.length)
+      .split(", ");
     for (const name of plans) {
-      // Its page is in the contents, which say what the page holds and
+      // Its page is named in the contents, among the drawings' pages, and
       // not what draws it; scene_library, finding a drawing, names both.
       const at = guidePageFor(name)!;
-      assert.match(
-        contents,
-        new RegExp(`\\n {2}${at.replace("figures/", "")}(: [^\\n(]+)?\\n`),
-        name,
-      );
+      assert.ok(drawn.includes(at.replace("figures/", "")), name);
       assert.match(
         searchAnswer("it", [
           { name: "it", title: "It", views: [], parts: [], use: name },
@@ -371,10 +400,7 @@ void suite("guide pages", () => {
     const one = new Map(
       [...STANDARD_COMPONENTS].filter(([n]) => !isBodyPlan(n)),
     );
-    assert.doesNotMatch(
-      manual(one),
-      /\nanimals, plants, fungi, cells and viruses \(/,
-    );
+    assert.doesNotMatch(manual(one), /\ndrawn by name \(/);
     one.set("Quadruped", STANDARD_COMPONENTS.get("Quadruped")!);
     assert.equal(manual(one).length, m.length);
   });
