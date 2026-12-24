@@ -2603,6 +2603,48 @@ void suite("the catalog", () => {
     );
   });
 
+  void test("finds whooping cough, by either name, where its germ holds on", async () => {
+    const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
+    for (const query of ["what whooping cough is", "pertussis"]) {
+      assert.deepEqual(
+        (await both.search(query, { limit: 3 })).map((c) => c.name),
+        ["segmental_bronchi", "bronchial_tree", "airways"],
+        query,
+      );
+    }
+  });
+
+  void test("puts a treatment asked for first, and where its condition is after it", async () => {
+    const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
+    for (const [query, ...first] of [
+      ["pneumonia vaccine", "vaccination", "lungs"],
+      ["whooping cough vaccine", "vaccination", "segmental_bronchi"],
+      ["how do antibiotics treat pneumonia", "antibiotic", "lungs"],
+      ["how is pneumonia treated with antibiotics", "antibiotic", "lungs"],
+      ["chemotherapy for breast cancer", "chemotherapy", "breast"],
+      ["chemotherapy for cancer", "chemotherapy", "cancer"],
+      ["does the shingles vaccine cause hives", "vaccination", "allergy"],
+      // One said to cause the other, or to have come before it.
+      ["can antibiotics cause hives", "allergy"],
+      ["does chemotherapy cause cancer", "cancer", "chemotherapy"],
+      ["hepatitis B from a blood transfusion", "liver_segments_back"],
+      ["pneumonia after chemotherapy", "lungs"],
+      // The place asked for.
+      ["where does chemotherapy go for liver cancer", "liver_segments_back"],
+      ["what a hip replacement replaces", "hip"],
+      // No drawing is of these, and none is first for having a word of one.
+      ["side effects of steroids for asthma", "airway_wall"],
+      ["antivirals for hepatitis C", "liver_segments_back"],
+      ["statins for a heart attack", "atherosclerosis"],
+    ] as const) {
+      assert.deepEqual(
+        (await both.search(query, { limit: first.length })).map((c) => c.name),
+        first,
+        query,
+      );
+    }
+  });
+
   void test("asks a person's body, and no living thing the question doesn't name", async () => {
     const person = (query: string) => parseQuery(query).person === true;
     assert.ok(person("how does a baby grow in mommy's tummy"));

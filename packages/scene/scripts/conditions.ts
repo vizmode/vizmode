@@ -175,6 +175,19 @@ export const CONDITIONS: readonly Condition[] = [
     "Lobar bronchus",
     "Main bronchus",
   ),
+  // "Inflammation located in respiratory tract ... toxins that paralyze the
+  // cilia": the bacteria were found in those of the windpipe and the
+  // bronchi (Paddock and others, 2008, doi.org/10.1086/589753).
+  t(
+    "DOID:1116",
+    ["whooping cough", "pertussis"],
+    "Trachea",
+    "Bronchus",
+    "Segmental bronchus",
+    "Bronchial tree",
+    "Lobar bronchus",
+    "Main bronchus",
+  ),
   c("DOID:552", ["pneumonia"], "Lung"),
   also({ "collapsed lung": LUNG }, c("DOID:1673", ["pneumothorax"], "Pleura")),
   c("DOID:10247", ["pleurisy"], "Pleura"),

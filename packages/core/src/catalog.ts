@@ -2829,9 +2829,94 @@ export async function searchCatalog(
         b.says - a.says ||
         (a.e.name < b.e.name ? -1 : a.e.name > b.e.name ? 1 : 0),
     );
-  return speciesFirst(eachAsked(sorted, q), q, organisms)
+  return treatmentFirst(
+    speciesFirst(eachAsked(sorted, q), q, organisms),
+    treatmentsAsked(text, entries),
+  )
     .slice(0, limit)
     .map(({ e, score }) => ({ ...e, score: Math.round(score * 100) / 100 }));
+}
+
+/** What a question says brings one thing about by another. */
+const CAUSING: ReadonlySet<string> = new Set([
+  "cause",
+  "caused",
+  "causes",
+  "causing",
+]);
+
+/** "Treat" in any form: "treated with antibiotics". */
+const TREATING = /^treat(s|ed|ing|ments?)?$/;
+
+/**
+ * The treatments a question names with the condition they are for:
+ * "pneumonia vaccine", "antibiotics for pneumonia", "how do antibiotics
+ * treat pneumonia". A condition is found where it happens, which answers a
+ * question about the condition. Here the treatment is what is asked, and
+ * the condition only says what for.
+ *
+ * A treatment is an entry of the kind "medicine", named by a name no other
+ * medicine goes by, said whole: "side effects" is said of two, and names
+ * neither. So one that isn't drawn, a hip replacement or a statin, names
+ * none. It is for the condition where it is said right after it or
+ * anywhere before it, or where the question says "treat". It is not where
+ * one is said to cause the other, "can antibiotics cause hives", or the
+ * condition comes first and the treatment some way after, "hepatitis from
+ * a blood transfusion". And "where" asks for the place.
+ */
+function treatmentsAsked(
+  text: string,
+  entries: readonly CatalogEntry[],
+): ReadonlySet<string> {
+  const said = wordsOf(text);
+  const medicines = entries.filter((e) => e.kind === "medicine");
+  if (medicines.length === 0 || said.includes("where")) {
+    return new Set();
+  }
+  // Where a name is said, its words together and whole: [from, to).
+  const spans = (name: string): (readonly [number, number])[] => {
+    const words = wordsOf(name);
+    return said.flatMap((_, i) =>
+      words.length > 0 &&
+      words.every((w, k) => i + k < said.length && whole(said[i + k]!, w))
+        ? [[i, i + words.length] as const]
+        : [],
+    );
+  };
+  const conditions = [
+    ...CONDITION_NAMES.flat(),
+    ...entries.filter((e) => e.kind === "disease").flatMap((e) => e.terms),
+  ].flatMap(spans);
+  const treats = said.some((w) => TREATING.test(w));
+  const isFor = ([from, to]: readonly [number, number]) =>
+    conditions.some(
+      ([start, end]) =>
+        end === from ||
+        (to <= start && !said.slice(to, start).some((w) => CAUSING.has(w))) ||
+        (end < from && treats),
+    );
+  return new Set(
+    medicines
+      .filter((e) =>
+        e.terms.some(
+          (t) =>
+            !medicines.some((o) => o !== e && o.terms.includes(t)) &&
+            spans(t).some(isFor),
+        ),
+      )
+      .map((e) => e.name),
+  );
+}
+
+/** The answers with the treatments asked for first, each in its order among its own. */
+function treatmentFirst<C extends { e: CatalogEntry }>(
+  sorted: readonly C[],
+  treatments: ReadonlySet<string>,
+): C[] {
+  return [
+    ...sorted.filter((c) => treatments.has(c.e.name)),
+    ...sorted.filter((c) => !treatments.has(c.e.name)),
+  ];
 }
 
 /**

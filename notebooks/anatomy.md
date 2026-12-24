@@ -2899,3 +2899,36 @@ A search of the test folder, made while drawing hiccups, printed one line of `an
 The search and the figures are the same on both sides: the held-out score is one lower because the new question is a harder one. A search of the tests leaves out the held-out files by name (`*-held-out.ts`).
 
 The hiccup is drawn since ("Why we hiccup", in `assets.md`): `hiccup` answers that question, as a condition drawn. Of the conditions found first, 35 find a drawing of the condition and 87 only where it happens, from 34 and 88.
+
+## 2026-12-23: whooping cough, and what a treatment is for (#240)
+
+**Whooping cough is filed,** with pertussis, as the rest of the conditions are: MedlinePlus has a topic for it, and both names are its term's in the Disease Ontology (DOID:1116). Its definition puts it in the respiratory tract, on the cilia of its cells, and the bacteria were found in those of the windpipe and the bronchi (Paddock and others, 2008, read as its abstract), so its site is marked as taught. It found nothing, and finds the bronchi now, then the bronchial tree and the airways.
+
+**What filing broke, and had already.** "Whooping cough vaccine" had found the vaccination, and with the place filed it found the bronchi. "Pneumonia vaccine" found the lungs already, "hepatitis B vaccine" the liver, "how do antibiotics treat pneumonia" the lungs and "chemotherapy for breast cancer" the breast. A condition's place answers a question about the condition. Where the question names a treatment and says which condition it is for, the treatment is what is asked.
+
+**The rule** (`treatmentsAsked`, in `core/src/catalog.ts`). A drawing of the kind "medicine" that the question calls by name comes first, where the question says which condition it is for, and every other answer keeps its order and its score after it. It is read from what the entries hold, and lists no drug:
+
+- Its names are its own terms, said whole, but none that another medicine has too. "Side effects" is the antihistamine's and the beta blocker's, so "side effects of steroids for asthma" lifts neither. A statin, a stent or a new hip has no drawing, and lifts none.
+- It is for the condition where it is said right after it ("pneumonia vaccine") or anywhere before it ("antibiotics for", "how chemo shrinks"), or where the question says "treat" ("how is pneumonia treated with antibiotics").
+- It is not where the question says one causes the other ("can antibiotics cause hives"), or says the condition first and the treatment some way after ("hepatitis B from a blood transfusion", "pneumonia after chemotherapy").
+- "Where" asks for the place: "where does chemotherapy go for liver cancer" finds the liver.
+- A condition is any name filed, or a name of a drawing of the kind "disease", so "chemotherapy for cancer" finds chemotherapy and then cancer.
+
+| Asked | First before | First now |
+| --- | --- | --- |
+| pneumonia vaccine | lungs | vaccination, then the lungs |
+| hepatitis B vaccine | the liver's segments | vaccination, then those |
+| shingles vaccine | the lower back's nerve roots | vaccination, then those |
+| how do antibiotics treat pneumonia | lungs (antibiotic fourth) | antibiotic, then the lungs |
+| do antibiotics work on an ear infection | the inside of the ear | antibiotic, then that |
+| chemotherapy for breast cancer | breast (chemotherapy fourth) | chemotherapy, then the breast |
+| immunotherapy for lung cancer | lungs | immunotherapy, then the lungs |
+| beta blockers for heart failure | the heart's chambers | beta blocker, then those |
+| antihistamine for hay fever | allergy | antihistamine, then allergy |
+| how does chemotherapy kill cancer | immunotherapy (chemotherapy third) | chemotherapy, then immunotherapy |
+
+"Insulin for diabetes", "flu vaccine", "measles vaccine", "can antibiotics cause C. diff", "lung cancer from smoking", "liver damage from alcohol", "where a chest tube goes", "what a hip replacement replaces", "what heart bypass surgery does" and "where a spinal tap goes in" find what they did.
+
+**Tried and dropped: a condition's name met only whole.** So that "whooping cough" would find no drawing of a cough, an entry without the condition was first made unmet by any word of its name. It took out some noise, and with it true answers further down: "what a lumbar puncture is" lost the lumbar spine, "what a frozen shoulder is" every shoulder but the capsule, and "what a hole in the heart is" went from five answers to one. A condition's name mostly names its place, and its words are true of that place. Filing alone puts the bronchi first, and a cough after them is a fair answer.
+
+**Measured.** Cold, on all six sets, question by question, against the commit before: no question's answers change, first or after, and no count does, open or held out. None of them asks for a treatment by its condition, so the test in `catalog.test.ts` holds the rule.
