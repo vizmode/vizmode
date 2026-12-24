@@ -7,7 +7,12 @@
  * than the server itself.
  */
 
-import { ICON_KINDS, VIZMODE_NAMES, isBodyPlan } from "@vizmode/scene/fold";
+import {
+  ICON_KINDS,
+  VIZMODE_NAMES,
+  editDistance,
+  isBodyPlan,
+} from "@vizmode/scene/fold";
 import type { Library } from "@vizmode/scene/fold";
 import { COMPONENT_DIFFERENCES, sharedFunctions } from "./functions.ts";
 import type { PictureReach } from "./images.ts";
@@ -3152,6 +3157,21 @@ export const GUIDE_ALIASES: Readonly<Record<string, string>> =
   );
 
 /**
+ * The longest name a page answers to, its full name or a former one: a
+ * part's own name is shorter than either.
+ */
+const longestOf = (
+  pages: readonly string[],
+  former: Readonly<Record<string, string>>,
+): number =>
+  Math.max(0, ...[...pages, ...Object.keys(former)].map((n) => n.length));
+export const PAGE_NAME_MAX = longestOf(GUIDE_PAGES, GUIDE_ALIASES);
+
+/** A name as an answer quotes it: whole if a page's could be as long, else its start. */
+export const quotedName = (name: string): string =>
+  name.length <= PAGE_NAME_MAX ? name : `${name.slice(0, PAGE_NAME_MAX)}…`;
+
+/**
  * The pages a name asks for. A page's full name is that page's alone,
  * and a guide's name the guide's. The contents print a part by its own
  * name, so that is answered too: "birds" is "figures/birds", and where
@@ -3163,13 +3183,17 @@ export function pagesNamed(
   pages: readonly string[] = GUIDE_PAGES,
   former: Readonly<Record<string, string>> = GUIDE_ALIASES,
 ): readonly string[] {
+  if (name.length > longestOf(pages, former)) {
+    return [];
+  }
   if (pages.includes(name)) {
     return [name];
   }
   if (Object.hasOwn(former, name)) {
     return [former[name]!];
   }
-  const isPart = (page: string) => page.slice(page.indexOf("/")) === `/${name}`;
+  const own = `/${name}`;
+  const isPart = (page: string) => page.slice(page.indexOf("/")) === own;
   const now = pages.filter(isPart);
   return now.length > 0
     ? now
@@ -3180,6 +3204,48 @@ export function pagesNamed(
             .map((old) => former[old]!),
         ),
       ];
+}
+
+/**
+ * The pages scene_guide's schema lists: every guide, and every page a
+ * reader opens from the contents. A page of drawings ready by name is
+ * left out, as the contents name it alone: search names it with each
+ * drawing it finds, and it is taken by its name all the same. So a new
+ * page of drawings adds nothing to what a model reads before a call.
+ */
+export function listedPages(pages: readonly string[] = GUIDE_PAGES): string[] {
+  return pages.filter((p) => {
+    const part = pageOf(p)?.part;
+    return part === undefined || !isDrawingsPage(part);
+  });
+}
+
+/**
+ * What a name that is no page is answered with: the pages nearest it,
+ * by its full name or a part's own, and where the rest are named. A name
+ * twice as long as any page's is near none, so its distances are not
+ * measured, and it is quoted only as far as a page's name could go.
+ */
+export function noPage(
+  name: string,
+  pages: readonly string[] = GUIDE_PAGES,
+): string {
+  const rest = `Leave "topic" out for the manual, which lists the guides; a guide in parts lists its pages, as {"topic": "figures"} does, and search names the page of each drawing it finds.`;
+  if (name.length > 2 * PAGE_NAME_MAX) {
+    return `no guide page "${quotedName(name)}": no page's name is longer than ${PAGE_NAME_MAX} characters, and this is ${name.length}. ${rest}`;
+  }
+  const asked = name.toLowerCase();
+  const own = (p: string) => p.slice(p.indexOf("/") + 1);
+  const near = pages
+    .map((p, i) => ({
+      p,
+      i,
+      d: Math.min(editDistance(asked, p), editDistance(asked, own(p))),
+    }))
+    .sort((a, b) => a.d - b.d || a.i - b.i)
+    .slice(0, 3)
+    .map(({ p }) => `"${p}"`);
+  return `no guide page "${quotedName(name)}"; the nearest are ${near.join(", ")}. ${rest}`;
 }
 
 /** What a name that more than one page has is answered with. */

@@ -8357,7 +8357,7 @@ The opening line of the contents is unchanged. Each figures page's last line, wh
 
 **Who else reads it.** `holds` was read by the contents alone. Guide search reads the pages' sections, not their lines in the contents. Searched for each of 457 subjects, every drawing's asset title and every plan's name, it gives the same sections in the same order before and after. The one answer whose text differs quotes DRAW THE THING. The site's docs don't print the contents. The topic names in `scene_guide`'s schema are unchanged.
 
-**The schema's topic names.** `scene_guide`'s `topic` is an enum of every page, 77 names and 1,312 characters, which a model reads with the tool's schema before any call. Each new page adds about 26. Without the drawings' pages it would be 34 names and 525 characters. A drawing's page doesn't need to be in it: a model reaches the page from the search that found the drawing, by its name, and the schema's preprocess (`pagesNamed`) already resolves a name before the enum checks it. If the enum held only the topics and the pages a reader opens from the contents, and a page outside it was still accepted by name, the schema would stop growing with drawings. Not changed here.
+**The schema's topic names.** `scene_guide`'s `topic` is an enum of every page, 77 names and 1,312 characters, which a model reads with the tool's schema before any call. Each new page adds about 26. Without the drawings' pages it would be 34 names and 525 characters. A drawing's page doesn't need to be in it: a model reaches the page from the search that found the drawing, by its name, and the schema's preprocess (`pagesNamed`) already resolves a name before the enum checks it. If the enum held only the topics and the pages a reader opens from the contents, and a page outside it was still accepted by name, the schema would stop growing with drawings. This was done the same day ("the schema's topic names", below).
 
 **Tested.** In `guide-pages.test`:
 - Each contents has one line for its pages of drawings, if it has any, naming them in order. No such page has `holds` or a line of its own, and every plan's page is among them.
@@ -8366,3 +8366,24 @@ The opening line of the contents is unchanged. Each figures page's last line, wh
 - The manual's index is read up to GUIDES, now that the line before GUIDES is gone.
 
 No budget changed and no assertion was dropped.
+
+## 2026-12-23: the schema's topic names (#240)
+
+**What changed.** `scene_guide`'s `topic` was an enum of every page. It now lists the guides and the pages a reader opens from the contents (`listedPages`: every page but those of drawings ready by name, `isDrawingsPage`), and takes any other string as well. The handler checks the name against every page: the preprocess resolves a full name, a former name or a part's own name, as before, and a name that is still no page is answered by `noPage`, in words, with the three pages nearest it by edit distance, measured on the full name and on a part's own name:
+
+```
+no guide page "figures/brids"; the nearest are "figures/birds", "figures/bodies", "figures/bats". Leave "topic" out for the manual, which lists the guides; a guide in parts lists its pages, as {"topic": "figures"} does, and search names the page of each drawing it finds.
+```
+
+While the topic was an enum, nothing long reached the handler; now any string does, so a name is bounded by what a page's name can be. No page or former name is longer than 24 characters (`PAGE_NAME_MAX`, derived from the pages and the former names). `pagesNamed` answers none for a name longer than that without comparing it. `noPage` measures no distances for a name past twice that, which is near no page, and says so instead. Every answer quotes a name only up to 24 characters, cut with "…", including the answer to a topic given with a search. The answer stays in words, so the string has no `.max()`. One call's arguments are already at most 256 KB (`arguments.ts`), so the longest name that reaches the handler is about that; one of 200,000 characters is answered in 281.
+
+Before, any unknown name got the schema library's own error, "Input validation error: Invalid arguments for tool scene_guide: topic: Invalid option: expected one of …" followed by all 77 names, 1,413 characters. Now it gets 264 to 271. The parameter's description adds "A drawing's page, as search names it ("figures/ear"), is taken too."
+
+**Sizes.** The listed names went from 77 and 1,312 characters of JSON to 34 and 525. The whole of `scene_guide`'s input schema, as a client lists it, went from 1,992 to 1,305 characters, the description's 68 new characters included. A new page of drawings now adds nothing to it, and a new page a reader opens from the contents adds its name.
+
+**Tested.**
+- In `mcp.test`, over a real server: every page and every former name is read, each answering with its own page. The schema's listed names are `listedPages()`: they include "figures/bodies" and leave out "figures/birds" and every former name. The description says a drawing's page is taken. "nothing", "figures/brids" and "diagrams/graph" are each an error naming three pages, the nearest first where there is one, and never the schema's own wording. A topic of 200,000 characters, alone and with a search, is an error under 600 characters that quotes only its start, with no schema wording.
+- In `guide-pages.test`: the listed pages are every page but the drawings', and include every topic. Listed from the pages with one page of drawings, or with all of them, the names are the same length. `noPage` puts "figures/birds" first for "figures/brids", and "diagrams/sequence" first for "sequnce". Every page and former name is at most `PAGE_NAME_MAX` long and one is that long; a megabyte name finds no page and gets the short answer, word for word.
+- `model-text.test` reads every page, not only the listed ones, hosted and local, and finds the listed names among the pages.
+
+The answers to each page are unchanged; only the names a model sees before a call, and the answer to a name that is no page, differ.

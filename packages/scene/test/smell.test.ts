@@ -137,7 +137,7 @@ void suite(
         const q = inHead(p);
         assert.ok(
           Math.hypot(q[0] - RING.at[0], q[1] - RING.at[1]) < RING.r - 0.05,
-          `${p}`,
+          p.join(", "),
         );
       }
       assert.equal(within(draw("Smell", { course: 0 }), "ring").length, 0);

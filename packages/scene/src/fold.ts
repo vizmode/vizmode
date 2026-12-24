@@ -36,7 +36,7 @@ export {
 export type { Frame, Issue } from "./mark.ts";
 export { formatIssue, inkBoxes } from "./mark.ts";
 export { PICTURE_BY_URL, PICTURE_SRC } from "./picture-src.ts";
-export { suggest } from "./suggest.ts";
+export { editDistance, suggest } from "./suggest.ts";
 // What a session's readouts, primer and guides read of the standard
 // library and of a frame the engine drew, as names, data and small
 // functions of them, without loading the components.

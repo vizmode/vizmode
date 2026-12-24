@@ -10,9 +10,13 @@ import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import {
   BEAT_META,
   DESCRIPTION_BUDGET,
+  GUIDE_ALIASES,
   GUIDE_ANSWER_BUDGET,
+  GUIDE_PAGES,
   STORY_TITLE_LIMIT,
   feedbackPrimer,
+  listedPages,
+  pagesNamed,
 } from "@vizmode/core";
 import { annotationProblems } from "../../core/test/annotations.ts";
 import { tempDir } from "./temp.ts";
@@ -296,17 +300,78 @@ void suite("vizmode serve over MCP", () => {
       });
       assert.notEqual(own.isError, true, textOf(own));
       assert.equal(textOf(own), textOf(formerly));
-      const none = await client.callTool({
-        name: "scene_guide",
-        arguments: { topic: "nothing" },
-      });
-      assert.equal(none.isError, true);
-      assert.match(textOf(none), /"figures\/birds"/);
-      const pages = JSON.stringify(
-        tools.find((t) => t.name === "scene_guide")!.inputSchema,
+      // A name that is no page is answered in words, with the pages
+      // nearest it, never with the schema's own error.
+      for (const [asked, near] of [
+        ["nothing", undefined],
+        ["figures/brids", "figures/birds"],
+        ["diagrams/graph", "diagrams/graphs"],
+      ] as const) {
+        const none = await client.callTool({
+          name: "scene_guide",
+          arguments: { topic: asked },
+        });
+        assert.equal(none.isError, true, asked);
+        assert.match(
+          textOf(none),
+          new RegExp(
+            `^no guide page "${asked}"; the nearest are "[^"]+", "[^"]+", "[^"]+"\\. `,
+          ),
+          asked,
+        );
+        assert.doesNotMatch(textOf(none), /validation|Invalid/, asked);
+        if (near !== undefined) {
+          assert.match(
+            textOf(none),
+            new RegExp(`nearest are "${near}"`),
+            asked,
+          );
+        }
+      }
+      // A name far longer than any page's, as long as a call may carry,
+      // is quoted only in part, and answered as soon, alone or beside a
+      // search.
+      const long = "figures/".padEnd(200_000, "x");
+      for (const args of [{ topic: long }, { topic: long, search: "ear" }]) {
+        const none = await client.callTool({
+          name: "scene_guide",
+          arguments: args,
+        });
+        assert.equal(none.isError, true);
+        assert.ok(textOf(none).length < 600, textOf(none).slice(0, 600));
+        assert.match(textOf(none), /"figures\/x+…"/);
+        assert.doesNotMatch(textOf(none), /validation|Invalid/);
+      }
+      // The schema lists the guides and the pages the contents describe;
+      // every page, and every former name, is taken all the same.
+      const topic = (
+        tools.find((t) => t.name === "scene_guide")!.inputSchema as unknown as {
+          properties: { topic: { anyOf: { enum?: string[] }[] } };
+        }
+      ).properties.topic;
+      assert.deepEqual(
+        topic.anyOf.find((a) => a.enum !== undefined)!.enum,
+        listedPages(),
       );
-      assert.match(pages, /"figures\/birds"/);
-      assert.doesNotMatch(pages, /"figures\/birds-and-bats"/);
+      assert.ok(listedPages().includes("figures/bodies"));
+      assert.ok(!listedPages().includes("figures/birds"));
+      assert.doesNotMatch(JSON.stringify(topic), /"figures\/birds-and-bats"/);
+      assert.match(
+        JSON.stringify(topic),
+        /a drawing's page, as search names it/i,
+      );
+      for (const asked of [...GUIDE_PAGES, ...Object.keys(GUIDE_ALIASES)]) {
+        const read = await client.callTool({
+          name: "scene_guide",
+          arguments: { topic: asked },
+        });
+        assert.notEqual(read.isError, true, `${asked}: ${textOf(read)}`);
+        assert.match(
+          textOf(read),
+          new RegExp(`^GUIDE: ${pagesNamed(asked)[0]!}\\b`),
+          asked,
+        );
+      }
 
       const beat = {
         script: [

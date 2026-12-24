@@ -76,7 +76,10 @@ import {
   guidePage,
   guidePageFor,
   localGuide,
+  listedPages,
+  noPage,
   pagesNamed,
+  quotedName,
   whichPage,
 } from "./guides.ts";
 import { searchAnswer } from "./catalog.ts";
@@ -1860,8 +1863,9 @@ export function registerTools(
       description: unvoiced ? GUIDE_PRIMER_UNVOICED : GUIDE_PRIMER,
       inputSchema: z.object({
         // A part's own name, as the contents print it, and a page's
-        // former name are answered as the page; the schema lists only the
-        // pages' full names.
+        // former name are answered as the page. The schema lists the
+        // guides and the pages the contents describe; a page of drawings,
+        // as search names it, is taken by its name, checked below.
         topic: z
           .preprocess(
             (v, ctx) => {
@@ -1875,7 +1879,10 @@ export function registerTools(
               }
               return pages[0] ?? v;
             },
-            z.enum(GUIDE_PAGES as [string, ...string[]]),
+            z.union([
+              z.enum(listedPages() as [string, ...string[]]),
+              z.string(),
+            ]),
           )
           .optional()
           .describe(TOPIC_PRIMER),
@@ -1903,10 +1910,13 @@ export function registerTools(
           isError: true,
           content: [
             text(
-              `give "topic" or "search", not both: {"topic": "${topic}"} reads that page whole, and {"search": "${search}"} finds the sections that answer it across the manual and every guide`,
+              `give "topic" or "search", not both: {"topic": "${quotedName(topic)}"} reads that page whole, and {"search": "${search}"} finds the sections that answer it across the manual and every guide`,
             ),
           ],
         };
+      }
+      if (topic !== undefined && !GUIDE_PAGES.includes(topic)) {
+        return { isError: true, content: [text(noPage(topic))] };
       }
       s.host.log?.(
         `guide ${s.record.id}: ${search === undefined ? (topic ?? "manual") : `search "${search}"`}`,

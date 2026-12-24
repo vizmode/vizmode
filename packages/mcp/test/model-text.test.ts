@@ -37,6 +37,7 @@ import {
   BEAT_PRIMER_UNVOICED,
   DESCRIPTION_BUDGET,
   FILM_PRIMER_UNVOICED,
+  GUIDE_PAGES,
   GUIDE_PRIMER_UNVOICED,
   PICTURE_PRIMER_DATA,
   PICTURE_SRC_DATA,
@@ -112,10 +113,17 @@ async function readAll(client: Client, hosted: boolean): Promise<Read> {
     (t) => !isToolVisibilityAppOnly(t),
   );
   const guide = tools.find((t) => t.name === "scene_guide");
+  // The schema lists the guides and the pages the contents describe,
+  // and takes every page by name: each is read, listed or not.
   const topic = guide?.inputSchema.properties?.["topic"] as
-    | { enum?: string[] }
+    | { anyOf?: { enum?: string[] }[] }
     | undefined;
-  assert.ok(topic?.enum !== undefined && topic.enum.length > 0, "the topics");
+  const listed = topic?.anyOf?.find((a) => a.enum !== undefined)?.enum;
+  assert.ok(listed !== undefined && listed.length > 0, "the topics");
+  assert.ok(
+    listed.every((p) => GUIDE_PAGES.includes(p)),
+    "the topics",
+  );
   let session: string | undefined;
   const calls: [string, string][] = [];
   const call = async (name: string, args: Record<string, unknown> = {}) => {
@@ -149,7 +157,7 @@ async function readAll(client: Client, hosted: boolean): Promise<Read> {
     ]);
   };
   await call("scene_guide");
-  for (const t of topic.enum) {
+  for (const t of GUIDE_PAGES) {
     await call("scene_guide", { topic: t });
   }
   // Search reads the same manual, guides and components everywhere.

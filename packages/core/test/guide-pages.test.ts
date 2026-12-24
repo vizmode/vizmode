@@ -23,9 +23,14 @@ import {
   guideSections,
   guideText,
   isDrawingsPage,
+  PAGE_NAME_MAX,
+  listedPages,
+  noPage,
+  quotedName,
   pagesNamed,
   whichPage,
 } from "../src/guides.ts";
+import type { Topic } from "../src/guides.ts";
 import { searchAnswer } from "../src/catalog.ts";
 import { CORE, DRAWN_BY_NAME, manual, standardList } from "../src/primer.ts";
 
@@ -207,6 +212,52 @@ void suite("guide pages", () => {
     // A guide in one piece answers whole, as it always has.
     assert.equal(page("motion"), guideText("motion", STANDARD_COMPONENTS));
     assert.equal(guidePageFor("Belt"), "motion");
+  });
+
+  void test("scene_guide's schema lists the guides and the pages read from the contents, as long with one page of drawings as with all", () => {
+    const drawn = GUIDE_PAGES.filter((p) => {
+      const [t, name] = p.split("/") as [Topic, string | undefined];
+      const part = guideParts(t).find((q) => q.name === name);
+      return part !== undefined && isDrawingsPage(part);
+    });
+    assert.ok(drawn.length > 1);
+    assert.deepEqual(
+      listedPages(),
+      GUIDE_PAGES.filter((p) => !drawn.includes(p)),
+    );
+    for (const t of TOPICS) {
+      assert.ok(listedPages().includes(t), t);
+    }
+    const one = GUIDE_PAGES.filter((p) => p === drawn[0] || !drawn.includes(p));
+    assert.equal(
+      JSON.stringify(listedPages(one)).length,
+      JSON.stringify(listedPages()).length,
+    );
+    // A name that is no page is told the pages nearest it.
+    assert.match(
+      noPage("figures/brids"),
+      /^no guide page "figures\/brids"; the nearest are "figures\/birds", /,
+    );
+    assert.match(noPage("sequnce"), /the nearest are "diagrams\/sequence", /);
+    // No page's name, nor a former one, is longer than PAGE_NAME_MAX, and
+    // a name past twice that is near none, measured or not.
+    assert.ok(
+      [...GUIDE_PAGES, ...Object.keys(GUIDE_ALIASES)].every(
+        (n) => n.length <= PAGE_NAME_MAX,
+      ),
+    );
+    assert.ok(
+      [...GUIDE_PAGES, ...Object.keys(GUIDE_ALIASES)].some(
+        (n) => n.length === PAGE_NAME_MAX,
+      ),
+    );
+    const long = "x".repeat(1 << 20);
+    assert.deepEqual(pagesNamed(long), []);
+    assert.equal(
+      noPage(long),
+      `no guide page "${"x".repeat(PAGE_NAME_MAX)}…": no page's name is longer than ${PAGE_NAME_MAX} characters, and this is ${1 << 20}. Leave "topic" out for the manual, which lists the guides; a guide in parts lists its pages, as {"topic": "figures"} does, and search names the page of each drawing it finds.`,
+    );
+    assert.equal(quotedName("figures/birds"), "figures/birds");
   });
 
   void test("a part's own name, as the contents print it, answers as the part", () => {

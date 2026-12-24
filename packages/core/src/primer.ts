@@ -342,7 +342,7 @@ export const GUIDE_PRIMER_UNVOICED =
 
 /** What scene_guide's topic says. */
 export const TOPIC_PRIMER =
-  'Leave it out for the manual, which lists the guides; or a guide\'s topic; or one part of a guide in parts, such as "diagrams/sequence". Not with "search".';
+  'Leave it out for the manual, which lists the guides; or a guide\'s topic; or one part of a guide in parts, such as "diagrams/sequence". A drawing\'s page, as search names it ("figures/ear"), is taken too. Not with "search".';
 
 /** What scene_guide's search says. */
 export const SEARCH_PRIMER =
