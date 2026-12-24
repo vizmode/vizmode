@@ -26,8 +26,8 @@ void suite("what people ask of the species", () => {
     ]);
     // Only the counts, so that the set stays unread by whoever works here.
     assert.deepEqual(await counts(HELD_OUT), [
-      ["found first", 35],
-      ["found, not first", 7],
+      ["found first", 36],
+      ["found, not first", 6],
       ["drawn, not found", 6],
       ["drawn without the part or the motion", 6],
       ["not drawn", 6],

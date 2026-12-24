@@ -58,6 +58,11 @@ export interface CatalogEntry {
   readonly lacks?: readonly string[];
   /** Its parts laid by landmark, not modeled from a body (scene's AssetPart). */
   readonly laid?: readonly string[];
+  /**
+   * True for a drawing of a person's body or a part of it: a figure of
+   * the anatomy family, or an asset that says so (scene's AssetHead).
+   */
+  readonly person?: true;
   /** What a reader must be told of it (scene's AssetHead). */
   readonly notes?: readonly string[];
   readonly parts: readonly {
@@ -449,6 +454,9 @@ export function entryOf(
     ...(asset.subject === undefined ? {} : { subject: asset.subject }),
     ...(asset.lacks === undefined ? {} : { lacks: asset.lacks }),
     ...(laid.length === 0 ? {} : { laid }),
+    ...(asset.family === "anatomy" || asset.person === true
+      ? { person: true as const }
+      : {}),
     ...(asset.notes === undefined ? {} : { notes: asset.notes }),
     parts: parts.map((p) => {
       const classes = classWords(asset, p);
@@ -2546,9 +2554,11 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
     missed += 1;
   }
   // And a question of an animal or a plant the library draws, and of no
-  // person, is asked of that one, not of a person's body: "skeleton of a
-  // whale" is no question of the body's skeleton.
-  if (q.organism === true && e.family === "anatomy") {
+  // person, is asked of that one, not of a person's body, whatever the
+  // drawing of it is filed as: "skeleton of a whale" is no question of
+  // the body's skeleton, nor "how does a whale's heart work" of a heart
+  // beating in a child.
+  if (q.organism === true && e.person === true) {
     missed += 1;
   }
   // So is one about it that meets nothing else asked: "bird" and "parts

@@ -3,6 +3,7 @@
   "title": "How a reflex arc works: a hand pulled back from something hot by the spinal cord, its nerve cells and muscles, before the pain is felt",
   "plan": "ReflexArc",
   "build": {},
+  "person": true,
   "notes": [
     "The withdrawal reflex, in an arm: heat sensed in the skin of a fingertip; a sensory nerve cell to the spinal cord, its cell body in the dorsal root ganglion, a swelling on the root just outside the cord, and its fiber in at the back; short nerve cells, interneurons, in the cord's gray matter; a motor nerve cell, its body in the front horn and its fiber out through the ventral root, at the front, to the biceps (Kenhub, The reflex arc; Wikipedia, Dorsal root ganglion)",
     "The withdrawal reflex has interneurons between the sensory and the motor cells (Wikipedia, Withdrawal reflex, after A Dictionary of Biology). Its flexors pull and its extensors are let go (Pearson and Gordon, Principles of Neural Science, as Wikipedia gives them): an inhibitory interneuron stops the triceps' motor cell, as one stops the antagonist's in the knee jerk (Wikipedia, Reflex arc). The knee jerk is not drawn: it is monosynaptic, with no interneuron between its two cells, and set off when the tendon is tapped and the muscle spindle stretched, not by pain (Kenhub; Wikipedia, Reflex arc)",

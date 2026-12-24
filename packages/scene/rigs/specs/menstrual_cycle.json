@@ -3,6 +3,7 @@
   "title": "The menstrual cycle: the uterus and its lining, an ovary, its follicle, egg and corpus luteum, and the hormones that run it, day by day",
   "plan": "MenstrualCycle",
   "build": {},
+  "person": true,
   "notes": [
     "Composed from published measurements, not drawn from a scan: the shapes are schematic",
     "The uterus, the ovary, the follicle, the corpus luteum and the lining are at one scale; the egg, a tenth of a millimeter, is drawn larger, and the tube shorter than it is",

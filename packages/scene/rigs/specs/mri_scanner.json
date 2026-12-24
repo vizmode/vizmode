@@ -3,6 +3,7 @@
   "title": "An MRI scanner and a CT scanner side by side, how each works: CT's X-ray tube and detectors turning round the body, MRI's magnet and coils, and the protons that line up, are tipped by a radio pulse and give back a signal",
   "plan": "Scanner",
   "build": {},
+  "person": true,
   "notes": [
     "The machines' sizes are judged, a unit about 30 centimeters; the body is an abdomen and its spine, cut across in CT, lying along the bore in MRI",
     "CT's readings are each ray's length through the body, bone counted 2.6 times soft tissue, judged within bone's Hounsfield units",

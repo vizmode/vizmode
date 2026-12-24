@@ -183,6 +183,15 @@ export interface AssetHead {
    */
   readonly notes?: readonly string[];
   /**
+   * True for a drawing of a person, or of a part of a person's body as a
+   * person has it: a child sneezing, a heart beating in a child's chest,
+   * a woman's womb. A question of an animal is not answered by it, as it
+   * is not by a figure of the anatomy family, which draws a person's body
+   * whole. Left out for what people and animals share, a cell, a tissue,
+   * a molecule, and for anything else.
+   */
+  readonly person?: true;
+  /**
    * The asset's own terms, by vocabulary, as a part has its own: a
    * species' plain names, its scientific name and its NCBI Taxonomy id,
    * `{"common": ["red fox"], "scientific": ["Vulpes vulpes"],
@@ -548,6 +557,9 @@ export function assetProblems(
   strings("subject", false);
   strings("lacks", false);
   strings("notes", false);
+  if (a.person !== undefined && a.person !== true) {
+    out.push(`"person" is true, or left out`);
+  }
   if (
     a.sides !== undefined &&
     (!Array.isArray(a.sides) ||
@@ -677,6 +689,7 @@ export function encodeAsset(asset: Asset): string {
     "subject",
     "lacks",
     "notes",
+    "person",
     "terms",
     "parts",
     "anchors",

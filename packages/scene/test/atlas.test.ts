@@ -173,6 +173,16 @@ void suite("anatomy figures", () => {
     ]);
   });
 
+  void test("an asset says it is of a person by true, or says nothing", () => {
+    const fig = JSON.parse(
+      fs.readFileSync(new URL("thyroid_gland.json", DIR), "utf8"),
+    ) as Figure;
+    assert.deepEqual(assetProblems({ ...fig, person: true }), []);
+    assert.deepEqual(assetProblems({ ...fig, person: false }), [
+      `"person" is true, or left out`,
+    ]);
+  });
+
   void test("a current version credits its sources as they are known now, and a replaced one as it did", () => {
     const fig = JSON.parse(
       fs.readFileSync(new URL("liver_lobule.json", DIR), "utf8"),

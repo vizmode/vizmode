@@ -57,6 +57,8 @@ export interface SpeciesSpec {
   readonly sexes?: SpeciesBody["sexes"];
   /** What a reader must be told of it: extinct, and what is inferred. */
   readonly notes?: readonly string[];
+  /** True for a drawing of a person, or of a part of a person's body (AssetHead). */
+  readonly person?: true;
   readonly terms: Readonly<Record<string, readonly string[]>>;
   /** The sources' ids, each in SOURCES. */
   readonly sources: readonly string[];
@@ -940,6 +942,7 @@ export function speciesAsset(
     title: spec.title,
     views: viewsOf(spec.plan, spec.build),
     ...(spec.notes === undefined ? {} : { notes: spec.notes }),
+    ...(spec.person === undefined ? {} : { person: spec.person }),
     terms: spec.terms,
     parts,
     ...(anchors.length === 0 ? {} : { anchors }),

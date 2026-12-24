@@ -2872,6 +2872,50 @@ void suite("the catalog", () => {
     );
   });
 
+  void test("asks an animal's body of the animal, not of a drawing of a person, however it is filed", async () => {
+    const species = figures(SPECIES);
+    const of = (name: string) => species.find((e) => e.name === name);
+    // A figure of the anatomy family is of a person's body, and so is a
+    // drawing that says so; a cell, which people and animals share, isn't.
+    assert.equal(entry("heart_inside").person, true);
+    assert.equal(of("sneeze")?.person, true);
+    assert.equal(of("beating_heart")?.person, true);
+    assert.equal(of("animal_cell")?.person, undefined);
+    const both = sqlCatalog(index([...figures(), ...species]));
+    const first = async (query: string) => (await both.search(query))[0]?.name;
+    // Asked of no animal, the person's drawings answer.
+    assert.equal(await first("why do we sneeze"), "sneeze");
+    // Asked of a dog, the dog comes first, and the child sneezing after.
+    const dogs = (await both.search("why do dogs sneeze")).map((c) => c.name);
+    assert.equal(dogs[0], "dog");
+    assert.ok(dogs.includes("sneeze"));
+    // It is what the drawing says of itself that moves it: unsaid, the
+    // child sneezing would answer for the dog.
+    const unsaid = sqlCatalog(
+      index([
+        ...figures(),
+        ...species.map((e) => {
+          if (e.name !== "sneeze") {
+            return e;
+          }
+          const { person: _, ...unsaid } = e;
+          return unsaid;
+        }),
+      ]),
+    );
+    assert.equal(
+      (await unsaid.search("why do dogs sneeze"))[0]?.name,
+      "sneeze",
+    );
+    // A heart beating in a child is no dog's heart.
+    const hearts = (await both.search("how does a dog's heart work")).map(
+      (c) => c.name,
+    );
+    const beating = hearts.indexOf("beating_heart");
+    assert.ok(hearts.includes("dog"));
+    assert.ok(beating === -1 || beating > hearts.indexOf("dog"));
+  });
+
   void test("asks for feeding by how a thing eats, never by what it eats", async () => {
     assert.deepEqual(parseQuery("how do fungi eat").words, [
       ["fungi"],

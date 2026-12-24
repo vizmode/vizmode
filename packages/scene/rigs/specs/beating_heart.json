@@ -3,6 +3,7 @@
   "title": "A heartbeat: how blood flows through the heart, and why it goes lub-dub",
   "plan": "BeatingHeart",
   "build": {},
+  "person": true,
   "notes": [
     "The heart is drawn flat, so that its four rooms and all four valves show at once. No one cut of a real heart passes through all four. \"heart_chambers\" and \"heart_left_side\" are true sections, and beat too",
     "Blood from the body comes into the right atrium, and the right ventricle sends it to the lungs; from the lungs it comes into the left atrium, and the left ventricle sends it to the body (National Heart, Lung, and Blood Institute, 2025). Both sides do this at the same moment, each with its own blood",
