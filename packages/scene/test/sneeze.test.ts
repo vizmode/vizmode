@@ -18,6 +18,7 @@ import {
   refusalsAstray,
   words,
 } from "./drawn.ts";
+import { drawingDigest } from "./drawing-digest.ts";
 import type { Vec } from "../src/geometry.ts";
 import type { Mark } from "../src/mark.ts";
 import * as S from "../src/sneeze.ts";
@@ -64,6 +65,20 @@ void suite("why we sneeze", () => {
       assert.deepEqual(wrong, [], `${course}`);
       assert.deepEqual(labelsAstray(USE, course), []);
     }
+  });
+
+  // The child it is drawn on is shared (child-side.ts), and a change made
+  // there for another drawing shows here.
+  void test("it is the drawing it was before its body was shared, at every eighth of a count, outlined or not", () => {
+    const drawn = [undefined, "#334155"].map((outline) =>
+      drawingDigest(
+        counts(S.LAST, 8).map((course) => {
+          const build = { course, outline };
+          return [S.drawSneeze(build), S.sneezeAnchors(build)];
+        }),
+      ),
+    );
+    assert.deepEqual(drawn, ["7ef9de851038b27e", "41f57db03b9c1db6"]);
   });
 
   void test("a count outside its range is refused by name, and an absent part says when it is drawn", () => {
