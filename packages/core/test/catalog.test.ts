@@ -2941,6 +2941,38 @@ void suite("the catalog", () => {
     assert.ok(beating === -1 || beating > hearts.indexOf("dog"));
   });
 
+  void test("asks an animal's insides of that animal, or one of its kind, and a cut-open drawing of another gains nothing", async () => {
+    const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
+    const names = async (query: string) =>
+      (await both.search(query)).map((c) => c.name);
+    // A whale, drawn whole, before a frog or a fish drawn cut open with a
+    // heart, and before the heart of a person.
+    const whale = await names("how does a whale's heart work");
+    assert.equal(whale[0], "blue_whale");
+    for (const other of [
+      "heart_inside",
+      "african_clawed_frog",
+      "atlantic_salmon",
+    ]) {
+      const at = whale.indexOf(other);
+      assert.ok(at === -1 || at > 2, `${other} at ${at}`);
+    }
+    // One of the kind named answers for it, by any name it goes by.
+    assert.equal(
+      (await names("how snakes move without legs"))[0],
+      "common_garter_snake",
+    );
+    assert.equal(
+      (await names("is a pill bug an insect"))[0],
+      "common_pill_woodlouse",
+    );
+    assert.equal((await names("how do fish breathe"))[0], "gill");
+    assert.equal(
+      (await names("how does a frog's heart work"))[0],
+      "red_eyed_tree_frog",
+    );
+  });
+
   void test("asks for feeding by how a thing eats, never by what it eats", async () => {
     assert.deepEqual(parseQuery("how do fungi eat").words, [
       ["fungi"],

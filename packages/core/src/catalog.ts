@@ -2561,6 +2561,17 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
   if (q.organism === true && e.person === true) {
     missed += 1;
   }
+  // And of that animal, or of one of its kind, by any name it goes by:
+  // "how does a whale's heart work" is asked of a whale, not of a frog
+  // drawn with a heart, and "how do fish breathe" of any fish.
+  if (
+    q.organism === true &&
+    e.kind === "species" &&
+    !animal &&
+    e.terms.some((t) => t.startsWith("NCBITaxon:"))
+  ) {
+    missed += 1;
+  }
   // So is one about it that meets nothing else asked: "bird" and "parts
   // of a bird" ask for a bird, and no bird's migration.
   if (drawsNoneAsked) {
@@ -2604,7 +2615,10 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
     // query asks for a cut.
     const cut = q.view !== "section" && views.includes("section");
     score += views.includes(q.view) ? (cut ? 3 : 6) : -3;
-  } else if (q.inside === true && e.views.includes("section")) {
+  } else if (q.inside === true && e.views.includes("section") && missed === 0) {
+    // A look inside is worth something only when it is inside what is
+    // asked: a drawing of something else, or of no part asked, gains
+    // nothing for being cut open.
     score += 6;
   } else if (
     e.views.includes("front") &&

@@ -3611,15 +3611,15 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 106 | 753 |
-| found, but not first | 31 | 20 |
+| found first, with every part and motion | 106 | 754 |
+| found, but not first | 31 | 19 |
 | drawn, but not found | 23 | 15 |
 | drawn, but without a part or a motion asked of it | 67 | 2 |
 | not drawn | 571 | 8 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 753.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 754.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
@@ -8716,3 +8716,26 @@ What finds what. This is first for "blood sugar", "low blood sugar", "blood gluc
 One question was lost on the way and is back. "Why is there too much sugar in the blood in diabetes", a species question, found this first, which draws no diabetes, and questions with both "diabetes" and "blood sugar" in them were near ties. `insulin_uptake` draws both types and its title didn't say so. It is now "How insulin lets sugar into a cell, and what fails in diabetes", and "too much sugar in the blood", which is what hyperglycemia is in plain words, is among its names. Asked with "low", "levels" or "control", a question about diabetes still finds this first and that second.
 
 "Insulin", what it does, how it works and where it comes from, both types of diabetes and insulin resistance stay with `insulin_uptake`, and the pancreas and the liver with their own figures. Two bare words change hands: "sugar", which `insulin_uptake` and `photosynthesis` tied for, and "glucose", which found the sodium-glucose symporter; both find this first now, and those next.
+
+## 2026-12-24: an animal's insides are asked of that animal (#240)
+
+**Why.** "How does a whale's heart work" found no whale among its first eight, though "whale heart" finds the blue whale first. The two parse to the same words, whale and heart. The difference is "work", which reads as asking to see inside, and gives a drawing in section 6. The blue whale is drawn whole, from the side and above, and draws no heart: it meets "whale" by its name, and scores 17.5 either way. The frogs, the salmon, a mussel and a whelk are drawn cut open with a heart: each meets "heart" by a part, 12, and the look inside made it 18. Nothing counted against them that they aren't whales. And the heart of a person (`heart_inside`), already marked as no animal's by the rule above, gained the 6 back by being cut open, 18.4.
+
+**Two causes, two rules,** each over any query:
+- (a) _A look inside is worth something only when it is the inside of what was asked._ A drawing already marked as missing something asked gains nothing for its view.
+- (b) _A question about a named animal is asked of that animal, or of one of its kind._ A question often names a group, "how do fish breathe" or "snakes", and a member of it answers. A living thing the query doesn't name, by its title, any name it goes by or the kinds it is of, is of something else, as a person's drawing is (above), and as a living thing is to a question about a person.
+
+**Measured,** cold, on all six sets, on blood sugar (6cb422da), each alone and both, with every first answer of the open sets that changes:
+
+| | (a) alone | (b) alone | both |
+| --- | --- | --- | --- |
+| "how snakes move without legs" | the snake millipede | the garter snake, right | the garter snake, right |
+| "How do dragonflies grow up?" | the English oak | the green darner | the green darner |
+| "how does a whale's heart work" | the clawed frog | `heart_inside`, the whale second | the blue whale |
+| held-out counts | unchanged | unchanged | unchanged |
+
+The species' open set goes to 754 found first, from 753, and found but not first to 19. The dragonfly question is answered by the darner, which lacks its `stage` as the table above says, so the blind count doesn't move. (a) alone moves no open question, and puts a frog first for the whale; (b) alone puts the whale second. Both are kept: neither does it alone, and together they lose no true answer.
+
+**Tried and changed.** (b) first counted only the last word of a living thing's title and its kinds as naming it. "Is a pill bug an insect" then lost the pill woodlouse, a true answer, to the cockroach, since "pill bug" is among its names but not its title. It counts every name it goes by now, as the person rule does, and the woodlouse is first again.
+
+**Read beside them:** "how do fish breathe" finds the gill, "how do whales breathe" and "whale heart" the blue whale, and "how does a frog's heart work" the red-eyed tree frog, as before.
