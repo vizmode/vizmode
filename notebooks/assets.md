@@ -3611,15 +3611,15 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 | what the library answers | before | after |
 | --- | ---: | ---: |
-| found first, with every part and motion | 106 | 752 |
-| found, but not first | 31 | 21 |
+| found first, with every part and motion | 106 | 753 |
+| found, but not first | 31 | 20 |
 | drawn, but not found | 23 | 15 |
 | drawn, but without a part or a motion asked of it | 67 | 2 |
 | not drawn | 571 | 8 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 752.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 753.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
@@ -8194,3 +8194,28 @@ So the 100 isn't invented: it is about what Jennison's droplets come to. But it 
 **Silk.** "How is silk made" finds maize, which has a part called silks, and the cat flea, whose larva spins a cocoon of silk. Both have the word asked for, so the rule keeps them. No drawing says that a spider makes silk: the spiders' parts say "spinnerets", and "how do spiders make silk" finds them as spiders.
 
 **Other verbs do the same,** and are left as they were. "How do rainbows form" finds how a species forms (12.75), "how does money grow" a sore muscle, "how does a plane turn" the antihistamine, whose title says that it "turns nothing on", and "where is the economy going" the ant trail. "Work" and "happen" don't, since a query leaves "work" and "works" to say that the inside is meant, and no drawing says "happened". Held to the rule, the forms of go, form, grow, turn, start, change, store and build would change no class and no first answer in the open sets, and would take wrong answers from the end of 15 lists. They aren't the same case, though: growing, turning, changing and building are what some drawings do, so an entry that meets only those may have what was asked. "Go" alone is as empty as "make", and a query leaves out "go" and "goes".
+
+## 2026-12-23: Where proteins are made, in the ribosome's title (#240)
+
+**Why.** "How are proteins made" found HIV first (23.5), for its "viral DNA (made from its RNA)" and "new viral proteins", then the cell membrane, and the ribosome not among the first five. The ribosome met "proteins" and nothing else of the question. Its title was the one word, and its names say "protein synthesis" and "how a cell makes a protein from a gene's message", where "makes" isn't "made".
+
+**The words.** The title is "Ribosome, where proteins are made". The drawing shows that: the chain grows by an amino acid at each codon, and is let go at the last.
+
+**Why not before.** "Made" was tried on the ribosome and taken out, since it came before DNA for "what are genes made of" ("Words tried and taken out", above). It would take "what is the skin of a cell made of" from the membrane too. Now that no entry's "made" meets a question of what a thing is made of (the section before this), both stay where they were, and "what are proteins made of" finds the ribosome's chain of amino acids, 18.75.
+
+| Asked | Before | Now |
+| --- | --- | --- |
+| how are proteins made | HIV, 23.5; the ribosome below the fifth | the ribosome, 31.5 |
+| how are proteins made in a cell | HIV, 23.83; the ribosome, 22.67 | the ribosome, 31.67 |
+| what are proteins made of | the cell membrane, 16.5 | the ribosome, 18.75 |
+| how is RNA made | HIV, 23.5 | DNA, 29.5; the ribosome, 28.75 |
+| how is messenger RNA made | HIV, 23.83 | DNA, 29.67; the ribosome, 28.5 |
+| what is RNA made of | HIV, 12.5 | DNA, 18; the ribosome, 16 |
+| messenger RNA | the influenza virus, 24.5 | DNA, 30 |
+| protein | the cell membrane, 28.5 | the same, the ribosome second, 25.5 |
+
+**RNA is DNA's.** With its new title the ribosome took "how is RNA made" (28.75), a stronger wrong answer than HIV had been: it met "made" in the title and "RNA" in its parts. DNA's drawing shows a gene read into messenger RNA, and its words said "messenger RNA" and "the stretch that is read", never that RNA is made. It has a name for that now, "how messenger RNA is made", as the ribosome has "how a cell makes a protein from a gene's message". On the messenger RNA part, the same words left DNA third (23). In the title, "DNA, where RNA is made" answered too, but took "RNA" alone from the RNA viruses. "What is DNA made of", "what are genes made of" and "how are proteins made" find what they did, and the tests hold them with the two new questions.
+
+**Measured.** Cold, on all six sets, on the rule for "made". "How are proteins made in a cell" goes from found, not first, to found first, so 753 of the species' 798 are. No other question changes its class or what it finds first, and every held-out count is unchanged. The ribosome comes in third for "what are genes made of", after DNA and chromatin, and second for "how are egg and sperm cells made", after the cells dividing.
+
+**What it leaves.** "How is a protein built" still finds the cell membrane. "How does DNA make a protein" still finds the viruses.

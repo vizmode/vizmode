@@ -1,6 +1,6 @@
 {
   "name": "ribosome",
-  "title": "Ribosome",
+  "title": "Ribosome, where proteins are made",
   "plan": "Ribosome",
   "build": {
     "sequence": "AUG GUG CAU CUG ACU CCU GAG GAG UAA"

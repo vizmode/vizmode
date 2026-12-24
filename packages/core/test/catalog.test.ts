@@ -1896,6 +1896,15 @@ void suite("the catalog", () => {
       ["ribosome", "ribosome"],
       ["translation", "ribosome"],
       ["protein synthesis", "ribosome"],
+      ["how are proteins made", "ribosome"],
+      ["where are proteins made in a cell", "ribosome"],
+      // Its title says that proteins are made, and no question of what a
+      // thing is made of is one of where proteins are.
+      ["what are genes made of", "dna"],
+      // RNA is made where a gene is read, though the ribosome reads it.
+      ["how is RNA made", "dna"],
+      ["how is messenger RNA made", "dna"],
+      ["what is the skin of a cell made of", "cell_membrane"],
       ["genetic code", "ribosome"],
       ["anticodons", "ribosome"],
       ["plasmolysis", "plant_cell"],
