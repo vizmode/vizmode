@@ -736,6 +736,12 @@ export const MOTION_WORDS: Readonly<
   ],
   Sneeze: [["course", "sneeze sneezes sneezed sneezing"]],
   Hiccup: [["course", "hiccup hiccups hiccupped hiccupping"]],
+  Placenta: [
+    [
+      "course",
+      "exchange exchanges exchanged exchanging cross crosses crossed crossing",
+    ],
+  ],
   Smell: [
     ["course", "sniff sniffs sniffed sniffing"],
     ["course", "smell smells smelled smelling"],
@@ -1073,6 +1079,7 @@ export const SPECIES_MOTIONS: Readonly<
   peregrine_falcon: ["Avian", 0, 1, 2, 5, 6],
   photosynthesis: ["Photosynthesis", 0, 1],
   pig: ["Quadruped", 0, 1, 6, 7, 8],
+  placenta_exchange: ["Placenta", 0],
   plains_zebra: ["Quadruped", 0, 1, 2, 6, 7, 8],
   planarian: ["Flatworm", 0],
   plant_cell: ["Cell", 14, 15],

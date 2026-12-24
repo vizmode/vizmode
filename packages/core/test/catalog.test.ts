@@ -2629,6 +2629,9 @@ void suite("the catalog", () => {
       ["Why we sneeze", "sneeze"],
       ["what is an allergy", "allergy"],
       ["how does a cut heal", "wound_healing"],
+      // Before the placenta's two drawings as anatomy, which say more of it.
+      ["What does the placenta do?", "placenta_exchange"],
+      ["what the placenta does", "placenta_exchange"],
       // No title asks it, and it is found as before.
       ["what does the liver do", "liver"],
     ] as const) {

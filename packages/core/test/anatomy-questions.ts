@@ -1597,8 +1597,8 @@ export const QUESTIONS: readonly Question[] = [
     "student",
     "pelvis",
     "how a baby gets food before birth",
-    "placenta",
-    "umbilical_cord|umbilical_vein placenta|chorionic_plate",
+    "placenta placenta_exchange",
+    "umbilical_cord|umbilical_vein|umbilicalCord placenta|chorionic_plate",
   ),
   {
     ...q(
@@ -2454,7 +2454,7 @@ export const QUESTIONS: readonly Question[] = [
     "patient",
     "pelvis",
     "how the baby gets its food in the womb",
-    "baby_in_womb",
+    "baby_in_womb placenta_exchange",
     "placenta umbilicalCord",
   ),
   // The placenta's own figures draw it, and its vessels.
@@ -2462,7 +2462,7 @@ export const QUESTIONS: readonly Question[] = [
     "student",
     "pelvis",
     "what the placenta does",
-    "baby_in_womb placenta placenta_inside",
+    "baby_in_womb placenta placenta_inside placenta_exchange",
     "placenta|chorionic_plate",
   ),
   q(

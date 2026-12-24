@@ -647,6 +647,7 @@ const ANCHORS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   BloodTypes: {},
   Transfusion: {},
   RhPregnancy: {},
+  Placenta: {},
   Atherosclerosis: {
     channel: "the middle of the channel",
     crossSection: "the cut across",
@@ -897,6 +898,7 @@ const VIEWS: Readonly<
   Smell: ["section"],
   Cough: ["lateral", "section"],
   CellCycle: ["section"],
+  Placenta: ["section"],
   Sleep: ["section"],
   Airway: ["section"],
   Virus: ["section"],

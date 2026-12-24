@@ -1556,8 +1556,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     2,
     "What does the placenta do?",
     "The placenta with mother's and baby's blood passing nutrients and oxygen without mixing.",
-    "placenta_inside",
-    "umbilical_cord villi",
+    "placenta_inside placenta_exchange",
+    "umbilical_cord|umbilicalCord villi|villus",
     "",
   ),
   q(

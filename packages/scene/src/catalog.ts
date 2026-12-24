@@ -372,6 +372,7 @@ export const ASSET_PROPS: Readonly<Record<string, string>> = {
   Smell: "asset",
   Cough: "asset",
   CellCycle: "asset",
+  Placenta: "asset",
   Virus: "asset",
   Fungus: "asset",
 };

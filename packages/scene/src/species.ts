@@ -135,6 +135,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Smell: "sense",
   Cough: "response",
   CellCycle: "process",
+  Placenta: "process",
 };
 
 /** The kind a plan's assets are filed under, which is also its word. */
@@ -178,7 +179,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "CellCycle" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "CellCycle", "Placenta" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -993,6 +994,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Smell: [],
   Cough: [],
   CellCycle: [],
+  Placenta: [],
   Virus: [
     "form",
     "size",
@@ -4684,6 +4686,30 @@ export const PLAN_PARTS: Readonly<
     ["head", "a head, in outline"],
     ["rising", "food's odor rising behind the palate to the nose"],
   ],
+  Placenta: [
+    ["mother", "the mother late in pregnancy, cut down the middle"],
+    ["placenta", "the placenta, on the womb's wall"],
+    ["umbilicalCord", "the umbilical cord, from the placenta to the baby"],
+    ["baby", "the baby, at 36 weeks"],
+    ["villus", "one villus of the placenta, enlarged"],
+    ["layer", "the thin layer of cells between the two bloods"],
+    ["mothersBlood", "the mother's blood, loose in a pool round the villi"],
+    ["mothersCells", "the mother's red cells"],
+    ["babysBlood", "the baby's blood, in its own vessels in the villus"],
+    ["babysCells", "the baby's red cells"],
+    ["wombWall", "the womb's wall, on the mother's side"],
+    ["chorionicPlate", "the chorionic plate, on the baby's side"],
+    ["spiralArtery", "a spiral artery, bringing the mother's blood in"],
+    ["mothersVein", "a vein, taking the mother's blood away"],
+    [
+      "cordKey",
+      "the cord's one vein, to the baby, and its two arteries, back from it",
+    ],
+    ["oxygen", "oxygen, crossing the placenta to the baby"],
+    ["sugar", "sugar (glucose), crossing the placenta to the baby"],
+    ["carbonDioxide", "carbon dioxide, crossing the placenta from the baby"],
+    ["urea", "urea, a waste, crossing the placenta from the baby"],
+  ],
   Smell: [
     ["head", "the head, cut from the side"],
     ["brain", "the brain"],
@@ -5649,6 +5675,7 @@ export const PLAN_SHOWS: Readonly<
     ...[1, 2, 3, 4, 5].map((course) => ({ course })),
     { stuck: true },
   ],
+  Placenta: [1, 2, 3, 4].map((course) => ({ course })),
   Airway: [
     ...[1, 2, 3, 4].map((asthma) => ({ asthma })),
     ...[1, 2, 3].map((copd) => ({ copd })),

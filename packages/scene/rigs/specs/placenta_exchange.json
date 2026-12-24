@@ -1,0 +1,84 @@
+{
+  "name": "placenta_exchange",
+  "title": "What the placenta does: what passes each way between the mother and the baby, across a thin layer, and which way the cord's vein and arteries go",
+  "plan": "Placenta",
+  "build": {},
+  "notes": [
+    "The mother at 36 weeks, seen from her left, with the placenta on the womb's wall and the cord from it to the baby, is the Pregnancy drawing at that week (baby_in_womb), without its scale bar",
+    "One villus is enlarged, not to the mother's scale: a stalk from the chorionic plate, on the baby's side, and a rounded end in the space where the mother's blood pools. The mother's blood enters that space from a spiral artery of the womb's wall (McNanley and Woods, GLOWM, 2008) and drains back through a vein; drawn as two lanes from the artery to the vein, one round under the villus, up its right side and in beside the stalk to the plate, then down outside, the other straight under it, with cells at rest. The villus's shape, its one loop of vessel and the lanes are judged",
+    "The two bloods are told apart by where they lie and what holds them: hers loose in the pool on a straw-colored plasma, the baby's in single file inside its own walled vessel on a pale one, within the villus, under a single layer of trophoblast (McNanley and Woods). A red cell is drawn red when rich in oxygen and blue when spent, both bloods' alike, and changes only beside where oxygen crosses: hers in the lane nearest the villus lose their red there, and the baby's turn red",
+    "The cord has two arteries and one vein (Cleveland Clinic, Single umbilical artery). The arteries bring the baby's spent blood to the placenta and the vein takes it back to the baby, enriched (Stanford Medicine Children's Health, Blood circulation in the fetus and newborn); the picture says so in words",
+    "Oxygen and glucose, drawn as sugar, cross from the mother's blood to the baby's, and carbon dioxide and urea from the baby's to hers (Gest, Placenta, TTUHSC El Paso, 2015; Stanford Medicine Children's Health; Cleveland Clinic, Placenta). Each is drawn as a row of marks named beside them, going in on the villus's right and out on its left: in life everything crosses all along the villus, and the picture sets them apart to be read. How many of each are drawn, their marks and where each crosses are judged",
+    "Not drawn, and said in the guide: the mother's IgG antibodies, which cross and protect the baby for months after birth (Gest; Cleveland Clinic); alcohol, nicotine, some medicines and some viruses, which cross too (Gest; NHS, Drinking alcohol while pregnant; Better Health Channel); the baby's red cells that reach her blood (Gest); and the hormones the placenta makes (Cleveland Clinic)"
+  ],
+  "terms": {
+    "common": [
+      "placental exchange",
+      "placental barrier",
+      "placental membrane",
+      "chorionic villus",
+      "chorionic villi",
+      "intervillous space"
+    ],
+    "go": ["GO:0007565"]
+  },
+  "sources": [
+    "mcnanley_placental_physiology_2008",
+    "gest_placenta_2015",
+    "stanford_fetal_circulation",
+    "cleveland_placenta",
+    "cleveland_single_umbilical_artery",
+    "nhs_alcohol_pregnancy",
+    "betterhealth_pregnancy_medicines",
+    "wikipedia"
+  ],
+  "cites": [
+    {
+      "source": "mcnanley_placental_physiology_2008",
+      "url": "https://www.glowm.com/section-view/item/195",
+      "facts": "maternal blood enters the intervillous space via the spiral arteries; the villus is composed of a single layer of trophoblast separating maternal blood from fetal vessels; the syncytiotrophoblast is 10 micrometers thick in the first trimester and 1.7 in the third; only dissolved oxygen diffuses across the syncytiotrophoblast; glucose is transported by facilitated diffusion; carbon dioxide is very lipid soluble and rapidly transferred"
+    },
+    {
+      "source": "gest_placenta_2015",
+      "url": "https://anatomy.ttuhscep.edu/embryo/06placenta.htm",
+      "facts": "the placental membrane separates maternal blood from fetal blood; across it pass oxygen and carbon dioxide; glucose, amino acids, free fatty acids and vitamins; carbon dioxide, urea, uric acid, bilirubin, creatine and creatinine; IgG, conferring fetal passive immunity; carbon monoxide, viruses such as HIV and cytomegalovirus, and drugs such as cocaine, alcohol, caffeine and nicotine; some erythrocytes produced in the fetus routinely escape into the mother's systemic circulation; the cord contains the right and left umbilical arteries and the left umbilical vein"
+    },
+    {
+      "source": "stanford_fetal_circulation",
+      "url": "https://www.stanfordchildrens.org/en/topic/default?id=blood-circulation-in-the-fetus-and-newborn-90-P02362",
+      "facts": "oxygen and nutrients from the mother's blood are transferred across the placenta to the fetus through the umbilical cord; this enriched blood flows through the umbilical vein toward the baby's liver; the descending aorta connects to the umbilical arteries, from which blood flows back into the placenta; there the carbon dioxide and waste products are released into the mother's circulatory system"
+    },
+    {
+      "source": "cleveland_placenta",
+      "url": "https://my.clevelandclinic.org/health/body/22337-placenta",
+      "facts": "the placenta provides the fetus with oxygen and nutrients, glucose among them, and removes waste products and carbon dioxide, without ever mixing the bloodstreams; it passes antibodies from the mother's immune system to the fetus, which give the baby immunity for several months after birth; it makes hCG, estrogen, progesterone, human placental lactogen, placental growth hormone and relaxin"
+    },
+    {
+      "source": "cleveland_single_umbilical_artery",
+      "url": "https://my.clevelandclinic.org/health/articles/single-umbilical-artery",
+      "facts": "a typical umbilical cord has two arteries and one vein"
+    },
+    {
+      "source": "nhs_alcohol_pregnancy",
+      "url": "https://www.nhs.uk/pregnancy/keeping-well/drinking-alcohol-while-pregnant/",
+      "facts": "when you drink, alcohol passes from your blood through the placenta to your baby"
+    },
+    {
+      "source": "betterhealth_pregnancy_medicines",
+      "url": "https://www.betterhealth.vic.gov.au/health/healthyliving/pregnancy-medication-drugs-and-alcohol",
+      "facts": "drugs or medication taken in pregnancy can cross the placenta and impact on the developing baby; see your doctor or pharmacist; tell your doctor or midwife"
+    },
+    {
+      "source": "wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Umbilical_cord",
+      "facts": "the umbilical vein supplies the fetus with oxygenated, nutrient-rich blood from the placenta; the umbilical arteries carry deoxygenated, nutrient-depleted blood from the fetus back to the placenta"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-23",
+      "how": "drawn at every step and between, in both themes, enlarged and at 240 pixels, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

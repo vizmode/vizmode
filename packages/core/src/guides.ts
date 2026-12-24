@@ -513,9 +513,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "womb",
-    when: "the menstrual cycle, a period, ovulation, the womb's lining, a follicle, the corpus luteum, and what estrogen, progesterone, LH and FSH do over it; the fertile days; a baby growing in the womb, how large it is week by week, the placenta, umbilical cord and amniotic fluid, and what an ultrasound in pregnancy shows",
-    sections: ["MENSTRUAL CYCLE", "PREGNANCY"],
-    components: ["MenstrualCycle", "Pregnancy"],
+    when: "the menstrual cycle, a period, ovulation, the womb's lining, a follicle, the corpus luteum, and what estrogen, progesterone, LH and FSH do over it; the fertile days; a baby growing in the womb, how large it is week by week, the placenta, umbilical cord and amniotic fluid, and what an ultrasound in pregnancy shows; what the placenta does: the mother's blood round a villus and the baby's in its vessels, what crosses between them, and which way the cord's vein and arteries carry the blood",
+    sections: ["MENSTRUAL CYCLE", "PREGNANCY", "PLACENTA"],
+    components: ["MenstrualCycle", "Pregnancy", "Placenta"],
   },
   {
     name: "airway",
@@ -1687,6 +1687,7 @@ PITFALLS
       "Smell",
       "Cough",
       "CellCycle",
+      "Placenta",
       "Tick",
       "Isopod",
       "HermitCrab",
@@ -2460,9 +2461,17 @@ Pregnancy draws a baby growing in the womb: its mother from her left, cut down t
   {"add": {"id": "pg", "use": "Pregnancy", "props": {"asset": "baby_in_womb", "week": {"$": "w"}}}}
   {"animate": "w", "from": 12, "to": 36, "over": "line", "ease": "linear"}
 "scan" is where the ultrasound is pointed: "side", the baby from its side, measured from crown to rump to week 14, which is how a pregnancy is dated; "head", across its head, measured from side to side, as a later scan does; false leaves the ultrasound out. On it fluid is black, soft tissue gray and bone white, because bone sends the sound back and fluid lets it through. It can't show a large baby whole, as a real one can't.
-Say what is missed. The baby's blood and its mother's never mix: in the placenta oxygen and food cross from hers to its, and waste crosses back. The cord's one vein brings the baby its oxygen, and its two arteries take the used blood away, so the vein is the red one. The baby floats: the waters cushion it and give it room to move, and they are what breaks. The womb's top passes the navel at about 20 weeks and reaches the breastbone at about 36, then comes down as the head settles: between 36 and 38 weeks the head drops into her pelvis, engaged just above the cervix, which is what people mean by the baby dropping. The waters are most at about 34 weeks, then fewer as the baby fills the womb.
+Say what is missed. The baby's blood and its mother's flow apart: in the placenta oxygen and food cross from hers to its, and waste crosses back (Placenta draws how). The cord's one vein brings the baby its oxygen, and its two arteries take the used blood away, so the vein is the red one. The baby floats: the waters cushion it and give it room to move, and they are what breaks. The womb's top passes the navel at about 20 weeks and reaches the breastbone at about 36, then comes down as the head settles: between 36 and 38 weeks the head drops into her pelvis, engaged just above the cervix, which is what people mean by the baby dropping. The waters are most at about 34 weeks, then fewer as the baby fills the womb.
 Scale: from week 14 the head, belly and limbs are the World Health Organization's medians, and half of healthy babies are larger, half smaller. How the baby lies, its trunk's length and its sizes before week 14 but its length are judged. The scan is drawn, not taken. The baby is drawn turning head down between weeks 15 and 18, but a baby may lie any way until late, so don't say when one turns; and its head drops as it often does by 36 weeks in a first pregnancy, though in some it engages later or only in labor. Nothing here says whether a pregnancy is going well.
 Parts: "pg.mother" with "pg.spine" and "pg.pubicBone", "pg.uterus", "pg.cervix", "pg.amnioticFluid", "pg.placenta", "pg.umbilicalCord", "pg.baby"; on the ultrasound "pg.babyEcho" and "pg.boneEcho", from the side "pg.fluidEcho", and "pg.calipers" from the side to week 14 and across the head in any week; "pg.scaleBar". To look closer at the scan, focus "pg.ultrasound". Anchors "navelPoint", "babysHead" and "wombTop".
+
+PLACENTA
+Placenta draws what the placenta does: the mother at 36 weeks from her left, as Pregnancy draws her, and a lens on one villus, enlarged and not to her scale. Her blood comes in from a spiral artery of the womb's wall and lies loose in a pool round the villus; the baby's runs inside its own vessels within it, under a thin layer of cells. "course", at rest on whole numbers: 0 the placenta on the womb's wall and the cord to the baby; 1 the villus enlarged, the two bloods; 2 oxygen and sugar cross from her blood to the baby's; 3 carbon dioxide and urea cross from the baby's to hers; 4 both at once, as they always go. Each is named beside its marks, in on the villus's right and out on its left: say that everything crosses all along the villus, and the picture sets them apart to be read.
+  {"add": {"id": "pl", "use": "Placenta", "props": {"asset": "placenta_exchange", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 1, "to": 2, "at": "villus", "over": "line"}
+Say the cord the right way round, which surprises people: its one vein takes the blood rich in oxygen to the baby, and its two arteries bring the spent blood back. The two bloods flow apart, but the layer is not sealed: some of the baby's red cells reach her blood, most at the birth, which is why Rh matters (RhPregnancy, "rh_pregnancy").
+What else crosses, if asked: her antibodies, which protect the baby for months after birth; and alcohol, nicotine, some medicines and some germs, such as cytomegalovirus. Of medicines, say only to ask a doctor or midwife. The placenta makes hormones too: hCG, which a pregnancy test finds, progesterone and estrogen among them. For its plates, vessels and cord as anatomy, use Anatomy's "placenta_inside" (figures/anatomy).
+Parts: "pl.mother", "pl.placenta", "pl.umbilicalCord", "pl.baby"; from 1 "pl.villus", "pl.layer", "pl.mothersBlood", "pl.mothersCells", "pl.babysBlood", "pl.babysCells", "pl.wombWall", "pl.chorionicPlate", "pl.spiralArtery", "pl.mothersVein", "pl.cordKey"; at 2 and 4 "pl.oxygen", "pl.sugar"; from 3 "pl.carbonDioxide", "pl.urea".
 
 SNEEZE
 Sneeze draws why we sneeze, in a child's head and chest from the side, with the nose, throat, brainstem and lungs showing in them. "course", at rest on whole numbers: 0 dust on the lining of the nose; 1 a nerve carries the signal to the brainstem; 2 the brainstem answers with a deep breath in; 3 the vocal folds shut, the chest squeezes and pressure builds; 4 the folds open and the air bursts out through the nose and mouth, dust and droplets with it; 5 the nose is clear. A round close-up shows the nose's lining at 0, 1 and 5, and the vocal folds from above, open at 2 and shut at 3.

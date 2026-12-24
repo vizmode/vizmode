@@ -939,6 +939,7 @@ export const spineAt = (y: number): number => BACK(y) - 6.2;
 function drawing(p: PregnancyBuild): {
   els: Element[];
   anchors: Record<string, Vec>;
+  places: PregnancyPlaces;
 } {
   const { week } = p;
   const lying = lyingAt(week);
@@ -1062,8 +1063,28 @@ function drawing(p: PregnancyBuild): {
       babysHead: lay(b.head.at),
       wombTop: M([topX(week), top(week)]),
     },
+    places: {
+      placenta: M(mid(bed[12]!, leaves, 0.5)),
+      placentaFace: M(leaves),
+      cord: M(P.pointAt(cord, 0.55)!),
+      baby: lay(b.head.at),
+    },
   };
 }
+
+/** Where a drawing that shows a pregnancy points into it. */
+export interface PregnancyPlaces {
+  /** The placenta's middle, halfway through it. */
+  readonly placenta: Vec;
+  /** Where the cord leaves the placenta's face. */
+  readonly placentaFace: Vec;
+  /** A point along the cord. */
+  readonly cord: Vec;
+  /** The middle of the baby's head. */
+  readonly baby: Vec;
+}
+export const pregnancyPlaces = (b: PregnancyBuild): PregnancyPlaces =>
+  drawing(b).places;
 
 export const drawPregnancy = (b: PregnancyBuild): Element[] => [
   group(
