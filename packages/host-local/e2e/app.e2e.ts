@@ -2746,27 +2746,43 @@ function shownBy(view: Frame): Promise<string> {
  * Plays a view that waits on Play, and leaves one that started by
  * itself, for a test of something else: a view starts by itself only
  * where the browser's audio starts, which a runner's may not. A test of
- * the start itself waits for it, and presses nothing.
+ * the start itself waits for it, and presses nothing. The press is the
+ * browser's own, not a script's `click()`: where the audio never runs,
+ * only a person's press has the story play on in silence.
  */
 async function played(view: Frame): Promise<void> {
-  try {
-    await view.waitForFunction(
-      () => {
-        const button = document.querySelector<HTMLButtonElement>(
-          '.transport button[aria-label$="(space)"]',
-        );
-        const label = button?.getAttribute("aria-label") ?? "";
-        if (label.startsWith("Play")) {
-          button?.click();
-          return false;
-        }
-        return label !== "";
-      },
-      undefined,
-      { polling: "raf" },
+  const deadline = Date.now() + STATE_MS;
+  const label = () =>
+    view.evaluate(
+      () =>
+        document
+          .querySelector('.transport button[aria-label$="(space)"]')
+          ?.getAttribute("aria-label") ?? "",
     );
-  } catch (err) {
-    throw new Error(`never played: ${await shownBy(view)}`, { cause: err });
+  let last: unknown;
+  while (true) {
+    const now = await label();
+    if (now !== "" && !now.startsWith("Play")) {
+      return;
+    }
+    if (Date.now() > deadline) {
+      throw new Error(`never played: ${await shownBy(view)}`, { cause: last });
+    }
+    // It may start by itself meanwhile, and then there is no Play to press.
+    await view
+      .click('.transport button[aria-label^="Play"]', { timeout: 1000 })
+      .then(() =>
+        view.waitForFunction(
+          () =>
+            document.querySelector('.transport button[aria-label^="Play"]') ===
+            null,
+          undefined,
+          { timeout: 5000 },
+        ),
+      )
+      .catch((err: unknown) => {
+        last = err;
+      });
   }
 }
 
@@ -2850,6 +2866,7 @@ async function scriptsInTheView(
     [],
     `fonts of scripts the story does not use: ${loaded.join(", ")}`,
   );
+  await played(scripts);
   await untilDrawn(scripts, 200);
   for (const [name, line] of Object.entries(SCRIPT_LINES)) {
     await untilCaption(scripts, line);
