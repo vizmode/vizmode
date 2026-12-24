@@ -148,9 +148,9 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     2,
     "Why do I get hiccups?",
     "The diaphragm spasming and the vocal cords snapping shut making the hic sound.",
-    "chest_inside",
-    "diaphragm vocal_folds",
     "hiccup",
+    "diaphragm vocalFolds",
+    "course",
   ),
   q(
     "child",

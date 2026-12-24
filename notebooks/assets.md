@@ -6652,16 +6652,16 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 
 | | found first | found, not first | drawn, not found | drawn without what is asked | not drawn |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| child (30) | 21 / 50 | 2 / 5 | 2 / 5 | 5 / 10 | 0 / 0 |
+| child (30) | 22 / 52 | 2 / 5 | 2 / 5 | 4 / 8 | 0 / 0 |
 | school (30) | 25 / 67 | 2 / 4 | 1 / 3 | 0 / 0 | 2 / 5 |
 | student (30) | 8 / 19 | 0 / 0 | 0 / 0 | 3 / 8 | 19 / 40 |
 | patient (30) | 12 / 34 | 0 / 0 | 0 / 0 | 1 / 3 | 17 / 47 |
 | outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
 | curious (30) | 17 / 45 | 0 / 0 | 1 / 2 | 2 / 5 | 10 / 22 |
-| all 180 | 103 / 266 | 4 / 9 | 6 / 15 | 19 / 42 | 48 / 114 |
+| all 180 | 104 / 268 | 4 / 9 | 6 / 15 | 18 / 40 | 48 / 114 |
 | held out, 60 | 17 / 41 | 3 / 8 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and about half in the open set (57%, 60%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and about half in the open set (58%, 60%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 12 of 30) and on the pathways a student learns (8 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6699,6 +6699,7 @@ So a question nobody wrote for it is answered first a little over a quarter of t
 - _What ATP is._ `atp` answers it, found first. It was drawn for it, so it flatters the count too ("What ATP is", below).
 - _How taste works._ `taste` answers it, found first. It was drawn for it, so it flatters the count too ("How taste works", below).
 - _Why we sneeze._ `sneeze` answers it, found first. It was drawn for it, so it flatters the count too ("Why we sneeze", below).
+- _Why we hiccup._ `hiccup` answers it, found first, where the chest's inside had lacked the vocal folds and the jerk. It was drawn for it, so it flatters the count too ("Why we hiccup", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6740,7 +6741,7 @@ How often, 3, one question each:
 
 How often, 2, one question each:
 
-- _A drawing there is, lacking something:_ barn_owl + its fringed feathers; brown_bear + hibernation; cat + `purr`; chest_inside + the vocal folds and a hiccup; emperor_penguin + blubber and a huddle; great_white_shark + its teeth replaced; horse + its gut, the cecum and colon; nephron + the salt gradient in the medulla; pea_aphid + `stage`; penny_bun + a second tree's root, the shared network; placenta_inside + the villi; skin_layers + goosebumps; tomato + minerals taken up.
+- _A drawing there is, lacking something:_ barn_owl + its fringed feathers; brown_bear + hibernation; cat + `purr`; emperor_penguin + blubber and a huddle; great_white_shark + its teeth replaced; horse + its gut, the cecum and colon; nephron + the salt gradient in the medulla; pea_aphid + `stage`; penny_bun + a second tree's root, the shared network; placenta_inside + the villi; skin_layers + goosebumps; tomato + minerals taken up.
 - _A drawing of its own:_ apoptosis's two pathways; a biopsy; the cell cycle and its checkpoints; complement; digestive enzymes; the Frank-Starling curve; gastrulation; glaucoma; a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; the neuromuscular junction; a prion; rheumatoid arthritis; RNA splicing; smell; spirometry; the stomach's acid; the stress hormones (the HPA axis); ventilation and perfusion; a Western blot.
 
 How often, 1: common_green_darner + `stage`; endocytosis; a gene drive; gluconeogenesis; why the heart is on the left.
@@ -8219,3 +8220,47 @@ So the 100 isn't invented: it is about what Jennison's droplets come to. But it 
 **Measured.** Cold, on all six sets, on the rule for "made". "How are proteins made in a cell" goes from found, not first, to found first, so 753 of the species' 798 are. No other question changes its class or what it finds first, and every held-out count is unchanged. The ribosome comes in third for "what are genes made of", after DNA and chromatin, and second for "how are egg and sperm cells made", after the cells dividing.
 
 **What it leaves.** "How is a protein built" still finds the cell membrane. "How does DNA make a protein" still finds the viruses.
+
+## 2026-12-23: Why we hiccup (#240)
+
+**Why.** "Why do I get hiccups?", which a child asks, wants "the diaphragm spasming and the vocal cords snapping shut making the hic sound". It found the diaphragm, by the condition filed there from MedlinePlus, and was marked for the chest's inside, which has neither the folds nor a jerk.
+
+**A sibling of the sneeze, and not a prop of a figure.** A hiccup is one event in two places, the diaphragm and the folds, a moment apart. The chest's inside stops below the throat, and stands still. The sneeze's child has both places and already moves, so the child is now a file of its own (`child-side.ts`), drawn from a pose, and `Sneeze` and `Hiccup` are each what the child does.
+
+| Course | In the head and chest | The folds, close up |
+| --- | --- | --- |
+| 0 | breathing quietly | open |
+| 1 | the brainstem lit, a signal on its way down each of two nerves | open |
+| 2 | the diaphragm down from where it was, the chest out, air on its way in | wide |
+| 3 | the folds shut: some of the breath is past them, the rest stopped above; "hic!" | shut |
+| 4 | the diaphragm back, the throat open | open |
+
+The close-up is there at every count, since the folds are what a hiccup has that a breath hasn't, and what no one sees.
+
+**What was read.**
+
+| Source | What it gives |
+| --- | --- |
+| Howes 2012 | the folds shut about 35 ms after the muscles jerk; 4 to 60 a minute; often the left half of the diaphragm alone; a full stomach, fast eating and fizzy drinks set them off; commonest in newborns |
+| Seifi and Fox 2022 | filmed by X-ray with sound in one man, the sound comes as the glottis shuts, and not the epiglottis |
+| Straus and others 2003 | where hiccups come from and what they are for are unresolved |
+| Moretto and others 2013 (Cochrane) | too little evidence for any treatment of hiccups in adults that last over 48 hours |
+| The NHS, reviewed in 2023 | often no obvious reason; no evidence that what people try works for everyone; see a doctor past 48 hours, or if they come back very often and affect your life |
+
+Howes gives the 35 milliseconds from recordings of the 1970s and 1980s, which weren't read. Straus was read as its abstract. Seifi and Fox have an interest in a device sold for hiccups, and nothing they say of it is used.
+
+**What it doesn't say.** The picture says "often for no clear reason", and gives no cause. Howes's own idea, that a hiccup clears air from a suckling mammal's stomach, is an idea, and the guide says that what they are for is guessed at. No cure is named as one.
+
+**Simplified:** the diaphragm jerks whole; the nerve to the folds is drawn straight, though it goes down into the chest and back up; how far each part moves is judged.
+
+**The move left the sneeze as it was.** Its elements, label points and what it says of absent parts are the same at every eighth of a count, outlined or not, and so is the finished SVG in the dark theme and the light. `sneeze.test` holds the digest.
+
+**Words.** The first title, "a breath in, cut off by the vocal folds", with a part keyed "breath", put the hiccup first for "breath" (25.5, over the chest's inside). The title is "Why we hiccup, and what makes the hic", and "breath", "sound" and "air" find what they did. Its motion is named for the hiccup, which makes it the drawing of a condition the library had filed at the diaphragm: "hiccups" finds the drawing (52), then the diaphragm (37.64). `anatomy.test` held that the diaphragm came first, and now holds the two in that order.
+
+**Filed** as a response, under hiccup in the Medical Subject Headings (D006606). The Gene Ontology has no term for a hiccup, so it is under reflex (GO:0060004), which is what Howes calls it.
+
+**Tested** (`scene/test/hiccup.test.ts`). At every eighth of a count: no issue, all in bounds, each label on its part. The order ends at the diaphragm and at the folds. The diaphragm is down and the throat wide before the folds shut, and they touch at 3 alone. Air is on both sides of them then, and none goes through while they are shut. "Hic!" is written only while they are shut. The numbers are Howes's, and no count names a cause or a cure. No line of words touches another or a shape. `flat.test` draws it at every count, outlined and not.
+
+**The guide's page** is `figures/airway`, now 10,142 characters. The list of components that `scene_library` gives may take 25,000 characters, and with a line of the usual length for the hiccup it took 25,031, so the hiccup's is short.
+
+**Measured.** Cold, on all six sets, on the new held-out question (cef82976). "Why do I get hiccups?" goes from drawn without what is asked to found first, so 104 of 180 are (268 by weight), from 103 (266), and 18 are drawn without what is asked (40), from 19 (42); child 21/2/2/5/0 to 22/2/2/4/0. The open set's share found first goes from 57% to 58%, and stays at 60% by weight. No other open question changes its class or what it finds first. Among the anatomy's, "why we get hiccups" is now a condition that is drawn, and not only where it happens, so 35 are drawn and 87 by place, from 34 and 88; 327 of its 355 are found first, as before. Every held-out count is unchanged. "What the diaphragm is" and "how the diaphragm moves" still find the diaphragm first.

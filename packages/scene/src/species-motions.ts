@@ -734,6 +734,7 @@ export const MOTION_WORDS: Readonly<
     ["course", "savor savors savored savoring"],
   ],
   Sneeze: [["course", "sneeze sneezes sneezed sneezing"]],
+  Hiccup: [["course", "hiccup hiccups hiccupped hiccupping"]],
   Heartworm: [
     ["course", "bite bites bitten biting"],
     ["course", "mature matures molt molts"],
@@ -989,6 +990,7 @@ export const SPECIES_MOTIONS: Readonly<
   hard_clam: ["Bivalve", 0, 1],
   heartworm: ["Heartworm", 0, 1, 2],
   herd_immunity: ["HerdImmunity", 0],
+  hiccup: ["Hiccup", 0],
   highbush_blueberry: ["Plant", 0, 1, 2, 3, 16, 17],
   hippopotamus: ["Quadruped", 0, 1, 6, 7, 8],
   hiv_1: ["Virus", 0, 2],

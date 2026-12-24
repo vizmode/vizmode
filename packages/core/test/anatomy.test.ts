@@ -134,7 +134,7 @@ void suite("what people ask of the anatomy figures", () => {
         found[x.condition] += 1;
       }
     }
-    assert.deepEqual(found, { drawn: 34, place: 88 });
+    assert.deepEqual(found, { drawn: 35, place: 87 });
   });
 
   // A title is read by its words, so what each is taken to be of is held
@@ -156,6 +156,7 @@ void suite("what people ask of the anatomy figures", () => {
         "myocardial infarction",
       ],
       herniated_disk: ["herniated disk"],
+      hiccup: ["hiccup", "hiccups"],
       insulin_uptake: ["type 1 diabetes"],
       neck_pinched_nerve: ["herniated disk", "pinched nerve"],
       tooth_inside: ["root canal", "tooth abscess"],
@@ -213,7 +214,15 @@ void suite("what people ask of the anatomy figures", () => {
     assert.equal(await first("spinal tap"), "lumbar_vertebra");
     // And what a library of health lists, whether or not it was ever asked.
     assert.equal(await first("Achilles tendonitis"), "achilles_tendon");
-    assert.equal(await first("why do we get hiccups"), "diaphragm");
+    // The drawing of a hiccup comes before the muscle that has them.
+    assert.deepEqual(
+      (await catalog.search("why do we get hiccups"))
+        .slice(0, 2)
+        .map((c) => c.name),
+      ["hiccup", "diaphragm"],
+    );
+    assert.equal(await first("what the diaphragm is"), "diaphragm");
+    assert.equal(await first("how the diaphragm moves"), "diaphragm");
     assert.equal(await first("what an IUD is"), "uterus_inside");
     assert.equal(await first("what strabismus is"), "eye_muscles_side");
     // Part of a condition's name is none of it.

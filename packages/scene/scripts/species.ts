@@ -893,6 +893,7 @@ const VIEWS: Readonly<
   ReflexArc: ["lateral", "section"],
   Taste: ["top", "section"],
   Sneeze: ["lateral", "section"],
+  Hiccup: ["lateral", "section"],
   Sleep: ["section"],
   Airway: ["section"],
   Virus: ["section"],

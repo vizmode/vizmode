@@ -291,10 +291,10 @@ export const QUESTIONS: readonly Question[] = [
       "patient",
       "chest",
       "why we get hiccups",
-      "diaphragm chest_inside phrenic_nerves",
-      "diaphragm",
+      "hiccup",
+      "diaphragm vocalFolds",
     ),
-    condition: "place",
+    condition: "drawn",
   },
   q(
     "student",

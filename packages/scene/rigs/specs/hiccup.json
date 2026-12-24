@@ -1,0 +1,60 @@
+{
+  "name": "hiccup",
+  "title": "Why we hiccup, and what makes the hic",
+  "plan": "Hiccup",
+  "build": {},
+  "notes": [
+    "A hiccup is a forceful contraction of the muscles that breathe in, and the vocal folds shut about 35 milliseconds after it starts, which cuts the breath off and makes the sound; 4 to 60 come a minute, and a center in the medulla, apart from the one for steady breathing, is taken to order it (Howes, BioEssays 34:451, 2012, which gives the 35 milliseconds from earlier recordings that were not read here)",
+    "That the sound comes as the glottis shuts, not the epiglottis, was seen by X-ray film with the sound recorded, in one man (Seifi and Fox, BMJ Open Gastroenterology 9:e000918, 2022). The authors have an interest in a device sold for hiccups, and what they say of it is not used",
+    "What they are for is not known: their origin and use in the body are unresolved (Straus and others, BioEssays 25:182, 2003, read as its abstract). Howes gives an idea, that they clear air from a suckling mammal's stomach, and it is an idea",
+    "No cure is said to work: a Cochrane review found too little evidence for any treatment of hiccups in adults that last over 48 hours (Moretto and others, 2013), and the NHS says of what people try at home that there's no evidence it works for everyone",
+    "Often only the left half of the diaphragm jerks (Howes). It is drawn as one band, jerking whole. How far it goes, how far the head and jaw move, and the dots of air are judged",
+    "The two nerves are drawn as they serve: the phrenic nerve leaves the cord in the neck, and the nerve to the vocal folds, which goes down into the chest and back up, is drawn straight. The child is the sneeze's (child-side.ts)"
+  ],
+  "terms": {
+    "common": ["hiccup", "hiccups", "hiccupping", "hiccough", "singultus"],
+    "go": ["GO:0060004"],
+    "mesh": ["MESH:D006606"]
+  },
+  "sources": [
+    "howes_2012_hiccup",
+    "seifi_2022_hiccup",
+    "moretto_2013_hiccup",
+    "straus_2003_hiccup",
+    "nhs_2023_hiccup"
+  ],
+  "cites": [
+    {
+      "source": "howes_2012_hiccup",
+      "url": "https://doi.org/10.1002/bies.201100194",
+      "facts": "the vocal cords close about 35 ms after the forceful contraction of the breathing muscles; 4 to 60 a minute; often only the left half of the diaphragm; set off by a stretched stomach, fast eating and fizzy drinks; commonest in newborns, and seen before birth"
+    },
+    {
+      "source": "seifi_2022_hiccup",
+      "url": "https://doi.org/10.1136/bmjgast-2022-000918",
+      "facts": "in one man, filmed by X-ray with sound, the sound of the hiccup came with the closing of the glottis and not of the epiglottis"
+    },
+    {
+      "source": "moretto_2013_hiccup",
+      "url": "https://doi.org/10.1002/14651858.CD008768.pub2",
+      "facts": "too little evidence to guide the treatment of persistent hiccups, over 48 hours, or intractable ones, over a month, with or without drugs"
+    },
+    {
+      "source": "straus_2003_hiccup",
+      "url": "https://doi.org/10.1002/bies.10224",
+      "facts": "the origin of hiccups and what they are for in the body are unresolved"
+    },
+    {
+      "source": "nhs_2023_hiccup",
+      "url": "https://www.nhs.uk/symptoms/hiccups/",
+      "facts": "they should last only a few minutes; there is often no obvious reason; no evidence that what people do at home works for everyone; see a GP if they last longer than 48 hours or come back very often and affect your life"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-23",
+      "how": "drawn at every count and between, whole and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

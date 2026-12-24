@@ -545,10 +545,10 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "airway",
-    when: "the wall of an airway, its lining, cilia, mucus cells, muscle, glands and cartilage; what asthma does to an airway, an attack, and what a reliever inhaler and a preventer inhaler each do; what COPD does, chronic bronchitis and emphysema, and what an inhaler can't mend; why we sneeze, from dust in the nose to the burst, and how fast a sneeze is",
-    holds: "an airway, asthma, COPD, a sneeze",
-    sections: ["AIRWAY", "SNEEZE"],
-    components: ["Airway", "Sneeze"],
+    when: "the wall of an airway, its lining, cilia, mucus cells, muscle, glands and cartilage; what asthma does to an airway, an attack, and what a reliever inhaler and a preventer inhaler each do; what COPD does, chronic bronchitis and emphysema, and what an inhaler can't mend; why we sneeze, from dust in the nose to the burst, and how fast a sneeze is; why we hiccup, and when to see a doctor",
+    holds: "an airway, asthma, COPD, a sneeze, a hiccup",
+    sections: ["AIRWAY", "SNEEZE", "HICCUP"],
+    components: ["Airway", "Sneeze", "Hiccup"],
   },
   {
     name: "genes",
@@ -1718,6 +1718,7 @@ PITFALLS
       "ReflexArc",
       "Taste",
       "Sneeze",
+      "Hiccup",
       "Tick",
       "Isopod",
       "HermitCrab",
@@ -2496,6 +2497,17 @@ Speed: the picture gives the air's, at most about 16 meters a second (36 miles a
 Pollen, smoke, pepper and a cold set it off as dust does, and in some people so does bright light. In hay fever it is Allergy's histamine that sets off the nerve (figures/immunity). Don't tell a child to hold a sneeze in: with the nose and mouth shut the pressure in the airway can be over twenty times as great, and people have been hurt by it.
 Simplified: the two lungs are one and the nerves for the breath are one line, though many go to the ribs and the belly as well; the soft palate, which moves, is still; the parts' movements, the cloud's shape and the number of droplets are judged, and the close-ups aren't to scale.
 Parts: "sn.nose", "sn.lining", "sn.airway", "sn.brain", "sn.brainstem", "sn.spinalCord", "sn.mouth", "sn.eye", "sn.lungs", "sn.diaphragm", "sn.vocalFolds"; as the count draws them "sn.dust", "sn.nerve", "sn.breathNerve", "sn.breathIn", "sn.squeeze", "sn.burst", "sn.closeLining", "sn.closeFolds".
+
+HICCUP
+Hiccup draws why we hiccup, in the same child as Sneeze, with the vocal folds close up from above beside it throughout. "course", at rest on whole numbers: 0 breathing quietly, the folds open; 1 the brainstem sends an order down two nerves, to the diaphragm and to the folds; 2 the diaphragm jerks down and a breath rushes in; 3 the folds snap shut on it, "hic!", with part of the breath past them and the rest stopped above; 4 the throat opens, until the next.
+  {"add": {"id": "hc", "use": "Hiccup", "props": {"asset": "hiccup", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 1, "to": 3, "over": "line"}
+For a child: the muscle you breathe with gives a jump by itself, air starts to rush in, and a little gate in your throat snaps shut on it. The snap is the "hic". You aren't doing it, and it isn't a sneeze's burst: the air is coming in.
+The numbers: the folds shut about 35 thousandths of a second after the jerk begins, and hiccups come 4 to 60 times a minute (2012). The picture is far slower than that.
+Why they happen isn't known. A full, stretched stomach, eating fast and fizzy drinks can set them off, and often nothing plain does. Babies hiccup most, and do before they are born. What hiccups are for is only guessed at: say so if you tell a guess.
+No cure is shown to work. Holding the breath, sipping cold water and the rest are what people try, and there's no evidence that they work for everyone. Most last only a few minutes and stop by themselves. When to see a doctor: if they last longer than 48 hours, or if they come back very often and get in the way of life.
+Simplified: the diaphragm jerks whole, though often only its left half does; the nerve to the folds is drawn straight, though it goes down into the chest and back up; how far each part moves is judged.
+Parts: "hc.brainstem", "hc.brain", "hc.airway", "hc.mouth", "hc.nose", "hc.eye", "hc.lungs", "hc.diaphragm", "hc.vocalFolds", "hc.closeFolds"; as the count draws them "hc.order", "hc.airIn", "hc.jerk", "hc.hic".
 
 AIRWAY
 Airway draws a small bronchus of the lung cut across, in the air sacs round it, its wall's layers at their true thickness beside one another, and beside it a piece of the wall twenty times larger, cell by cell. "asthma" goes through asthma, at rest on whole numbers: 0 a healthy airway; 1 asthma between attacks, the wall thickened, its muscle and the membrane under the lining thicker, more mucus cells, some swelling, and eosinophils in it; 2 an attack, the muscle tightened round the airway, the lining swollen and folded, mucus in it; 3 a reliever inhaler, in minutes, the muscle relaxed and the airway open, the swelling and the mucus still there; 4 weeks of a preventer inhaler, the swelling, the eosinophils and the mucus down, the thickened muscle and membrane as they were. "copd" goes through COPD: 0 healthy; 1 chronic bronchitis, the mucus glands larger, more mucus cells and fewer cilia, the wall scarred, mucus in the airway; 2 emphysema round it as well, the walls between the air sacs destroyed, leaving larger spaces; 3 a bronchodilator inhaler, the muscle relaxed and the airway a little wider, the mucus, the scar and the destroyed walls as they were. Give one of them at a time.

@@ -4568,6 +4568,47 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "CC BY 4.0",
     note: "where the energy of ATP comes from, and its standard value",
   },
+  howes_2012_hiccup: {
+    id: "howes_2012_hiccup",
+    title: "Hiccups: A new explanation for the mysterious reflex",
+    by: "D. Howes, BioEssays 34 (2012)",
+    url: "https://doi.org/10.1002/bies.201100194",
+    license: "facts only, nothing of it is copied",
+    note: "what happens in a hiccup, in order, and how often they come",
+  },
+  seifi_2022_hiccup: {
+    id: "seifi_2022_hiccup",
+    title: "What puts the 'Hic' into Hiccups?",
+    by: "A. Seifi and M. Fox, BMJ Open Gastroenterology 9 (2022)",
+    url: "https://doi.org/10.1136/bmjgast-2022-000918",
+    license: "facts only, nothing of it is copied",
+    note: "that the sound is the vocal folds shutting",
+  },
+  moretto_2013_hiccup: {
+    id: "moretto_2013_hiccup",
+    title:
+      "Interventions for treating persistent and intractable hiccups in adults",
+    by: "E. Moretto and others, Cochrane Database of Systematic Reviews (2013)",
+    url: "https://doi.org/10.1002/14651858.CD008768.pub2",
+    license: "facts only, nothing of it is copied",
+    note: "that too little is known to say what cures them",
+  },
+  straus_2003_hiccup: {
+    id: "straus_2003_hiccup",
+    title: "A phylogenetic hypothesis for the origin of hiccough",
+    by: "C. Straus and others, BioEssays 25 (2003)",
+    url: "https://doi.org/10.1002/bies.10224",
+    license: "facts only, nothing of it is copied",
+    note: "that what hiccups are for isn't known",
+  },
+  nhs_2023_hiccup: {
+    id: "nhs_2023_hiccup",
+    title: "Hiccups",
+    by: "NHS (2023)",
+    url: "https://www.nhs.uk/symptoms/hiccups/",
+    license: "facts only, nothing of it is copied",
+    note: "when to see a doctor about hiccups",
+  },
   li_2021_sneeze: {
     id: "li_2021_sneeze",
     title:

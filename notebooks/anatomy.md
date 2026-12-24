@@ -2897,3 +2897,5 @@ A search of the test folder, made while drawing hiccups, printed one line of `an
 | not drawn                                           |         4 |         4 |                4 |             4 |
 
 The search and the figures are the same on both sides: the held-out score is one lower because the new question is a harder one. A search of the tests leaves out the held-out files by name (`*-held-out.ts`).
+
+The hiccup is drawn since ("Why we hiccup", in `assets.md`): `hiccup` answers that question, as a condition drawn. Of the conditions found first, 35 find a drawing of the condition and 87 only where it happens, from 34 and 88.
