@@ -2884,3 +2884,16 @@ Judged, as the stomach's meal is: how many dots, how wide the ring opens, and wh
 **A rounding is not leaving the frame.** The frame cuts the gullet, and the gullet bends, so the thin-plate spline that bends it puts its cut edge a ten-billionth of a unit past the frame where it should be on it. The test that a moving figure stays in its frame took that as leaving; it now allows a millionth of a unit, which no picture shows. The eye that focuses was the same rounding inside the frame, and the same sum written another way put it outside.
 
 **Questions.** Eight were written before any drawing, and all eight find `acid_reflux` first. The two older ones it answers, "what acid reflux is" and "what heartburn is", name it among their figures now and find it first; "where a feeding tube goes" finds it first in place of the stomach, and is marked with it, as it draws the gullet the tube goes down and the stomach it ends in. The measure finds 317 of 354, from 309 of 346. Of the blind questions, "What is acid reflux doing in my esophagus?" finds it first.
+
+## 2026-12-23: a held-out question seen, and replaced (#240)
+
+A search of the test folder, made while drawing hiccups, printed one line of `anatomy-held-out.ts`: the question "why we get hiccups". Nothing was tuned on it. It is spent all the same, so it is in `QUESTIONS` now, as a condition that is drawn only where it happens, and someone who neither draws the figures nor tunes the search wrote another in its place, before searching for it.
+
+| first answer                                        | open, 354 | open, 355 | held out, before | held out, now |
+| --------------------------------------------------- | --------: | --------: | ---------------: | ------------: |
+| found: the figure, with every part                  |       326 |       327 |               27 |            26 |
+| found, but another figure came first                |        20 |        20 |               16 |            17 |
+| drawn, but without a part the explanation points at |         4 |         4 |                1 |             1 |
+| not drawn                                           |         4 |         4 |                4 |             4 |
+
+The search and the figures are the same on both sides: the held-out score is one lower because the new question is a harder one. A search of the tests leaves out the held-out files by name (`*-held-out.ts`).

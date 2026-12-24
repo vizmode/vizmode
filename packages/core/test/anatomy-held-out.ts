@@ -66,7 +66,7 @@ export const HELD_OUT: readonly Question[] = [
   q(
     "patient",
     "chest",
-    "why we get hiccups",
+    "why a blow to the stomach knocks the wind out of you",
     "diaphragm chest_inside phrenic_nerves",
     "diaphragm",
   ),

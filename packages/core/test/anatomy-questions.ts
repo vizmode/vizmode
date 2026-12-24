@@ -286,6 +286,16 @@ export const QUESTIONS: readonly Question[] = [
     "chest_inside",
     "ribs right_lung",
   ),
+  {
+    ...q(
+      "patient",
+      "chest",
+      "why we get hiccups",
+      "diaphragm chest_inside phrenic_nerves",
+      "diaphragm",
+    ),
+    condition: "place",
+  },
   q(
     "student",
     "chest",
