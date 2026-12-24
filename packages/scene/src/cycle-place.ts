@@ -357,6 +357,8 @@ export function borrowed(
   name: string,
   from: Component,
   build: Readonly<Record<string, unknown>>,
+  // A change to the drawing made while its parts still have their names.
+  change: (els: readonly Element[]) => Element[] = (els) => [...els],
 ): Element[] {
   let els = kept.get(name);
   if (els === undefined) {
@@ -366,7 +368,7 @@ export function borrowed(
         ? { ...e, children: e.children.filter((c) => c.key !== "ground") }
         : e,
     );
-    els = ringsApart(unnamed(els));
+    els = ringsApart(unnamed(change(els)));
     kept.set(name, els);
   }
   return els;

@@ -582,6 +582,12 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["BloodSugarBalance", "GlycatedHemoglobin", "InsulinUptake"],
   },
   {
+    name: "kidneys",
+    when: "how dialysis cleans the blood when the kidneys fail: the blood out of the arm through needles, a pump and a filter, the dialyzer, and back; inside the filter, blood and a cleaning fluid running opposite ways on either side of a thin wall with tiny holes, waste and extra salt passing through, blood cells and proteins too big to, and extra water drawn off by pressure; how long and how often, and what dialysis can't do",
+    sections: ["DIALYSIS"],
+    components: ["Dialysis"],
+  },
+  {
     name: "heart",
     when: "how a heart beats and how blood flows through it: both sides filling and squeezing together, the four chambers and four valves, oxygen-poor blood to the lungs and oxygen-rich blood to the body, one drop followed all the way, and why it goes lub-dub or thump thump",
     sections: ["A HEARTBEAT"],
@@ -1721,6 +1727,7 @@ PITFALLS
       "Digestion",
       "BloodSugarBalance",
       "GlycatedHemoglobin",
+      "Dialysis",
       "Tick",
       "Isopod",
       "HermitCrab",
@@ -2662,6 +2669,15 @@ Take it a step a line. Then say what people get wrong. Insulin doesn't carry the
 "diabetes" names what is missing. "type1": no insulin comes, because the body's own defenses have killed the cells that make it; the carriers stay inside and the sugar outside, however far "uptake" goes. It is about 1 in 10 cases, and treated with insulin. "type2": insulin comes, but the cell answers it weakly, so fewer carriers come up and less sugar gets in. It is most cases, and goes with genes, weight and too little exercise; sweet drinks raise the risk with the weight they add, among much else. Exercise brings the carriers up in muscle by another way, which still works in type 2. Compare them with two nodes side by side on one param.
 Scale: the membrane, receptor and carriers are to one scale, and the glucose is drawn 2.5 times its size, to be seen; the vesicles are drawn few and near, and a cell has many. The signal inside is drawn as a few dots: it is a chain of proteins, each turning on the next. The sugar is drawn as stored as soon as it is in; it is made into glycogen, and used.
 Parts: "ins.receptor", "ins.carrier", "ins.glucose", "ins.glycogen", "ins.membrane", "ins.cytoplasm", "ins.extracellularFluid"; while they are there "ins.insulin", "ins.phosphates", "ins.signal", "ins.vesicles".
+
+DIALYSIS
+Dialysis draws how hemodialysis cleans the blood, for a patient: a person at ease in a reclining chair, two needles taped on the bare forearm, the blood going out to a machine, through its pump and filter, and back, an arrowhead on each line; the two kidneys seen through the body; beside them the filter up close, the blood above a thin wall with tiny holes and a cleaning fluid below it running the other way. Blood cells are red ovals, proteins three lobes, waste round dots, extra salt small squares and extra water drops. "course", at rest on whole numbers: 0 healthy kidneys, the blood up close; 1 the kidneys failed, waste, salt and water building up in it, evenly all along; 2 the machine and its lines, the blood out and back a little at a time; 3 the filter's wall and fluid; 4 waste and salt going through, the blood losing them along the filter; 5 the pressure lowered on the fluid's side, so extra water goes through too; 6 the cleaned blood back by the second needle; 7 a usual week.
+  {"add": {"id": "dy", "use": "Dialysis", "props": {"asset": "dialysis", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 0, "to": 7, "over": "line"}
+Every piece up close is followed: one that goes through a hole is the one that comes out in the fluid, so the waste thins along the filter because each piece is drawn where it is; until then it lies evenly from end to end, so thinning means cleaning. Say why it goes: there is less of it in the fluid, which comes in fresh. Cells and proteins are too big for the holes. The blood and the fluid never mix.
+For someone facing it, keep it calm and plain. Say what it isn't: it does part of the kidneys' work, not all of it, and it doesn't heal them. A session is usually about four hours, three times a week, at a center, and only about a small teacup of blood is outside the body at once. Give no advice on drinks, food, medicines or numbers: that is for their care team.
+Not drawn, and say so if asked: peritoneal dialysis, which uses the lining of the belly as its filter; dialysis at home or overnight, on other schedules; the fistula under the skin that the needles go into; the medicines; and a transplant. The filter is many thin hollow fibers, drawn as one wall; how many pieces there are and how fast they go are judged. For how healthy kidneys filter, Anatomy's "nephron" and "renal_corpuscle".
+Parts: "dy.patient", "dy.kidneys", "dy.chair", "dy.armrest", "dy.bloodSide", "dy.cells", "dy.proteins", "dy.waste"; as the count draws them "dy.machine", "dy.pump", "dy.filter", "dy.needleOut", "dy.needleBack", "dy.bloodOut", "dy.bloodBack", "dy.fluidLines" (from 2), "dy.wall", "dy.fluidSide" (from 3), "dy.week" (7).
 
 GENES
 DNA's letters make a protein in two steps: a gene is read into RNA, and a ribosome reads the RNA. Dna draws the first and Ribosome the second, each from a "sequence" you can change; all else follows from its letters, so nothing can be drawn mispaired. "dna" and "ribosome" both have the start of the gene for one of hemoglobin's chains. For a twisted ladder that is no particular DNA, or one to cut, mark or turn by hand, use Helix (figures/3d).

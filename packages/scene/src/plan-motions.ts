@@ -1128,6 +1128,8 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
   GlycatedHemoglobin: [],
   HemoglobinOxygen: [],
   SickleCell: [],
+  // It cleans the blood from "course" 3 on.
+  Dialysis: [{ set: { course: 4 }, words: "clean cleans cleaned cleaning" }],
   BloodSugarBalance: [
     { set: { course: 3 }, words: "insulin meal eat eating" },
     { set: { course: 5 }, words: "glucagon fasting" },

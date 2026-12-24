@@ -1,0 +1,87 @@
+{
+  "name": "dialysis",
+  "title": "How dialysis cleans the blood: out of the arm, through a machine and back",
+  "plan": "Dialysis",
+  "build": {},
+  "person": true,
+  "notes": [
+    "Healthy kidneys take wastes and extra water out of the blood all day, and keep its salts and minerals in balance (NIDDK, kidneys, 2018). When they fail, waste and extra water build up in the body (NIDDK, kidney failure, 2018)",
+    "In hemodialysis the blood goes through a filter, the dialyzer, outside the body: it enters at one end and runs through many very thin hollow fibers, and the dialysis solution runs the opposite way outside them. Waste moves into the solution, which is made to take out wastes, extra salt and fluid, and the filtered blood stays in the fibers and goes back (NIDDK, hemodialysis, 2018). The blood is on one side of a very thin filter and the fluid on the other (National Kidney Foundation 2026)",
+    "The filter's wall holds things back by their size: small solutes pass it readily by diffusion, while proteins such as albumin are kept, and water is drawn off by a pressure across it (Davenport 2023). The fibers are drawn as one flat wall with a row of holes, and the holes far larger than they are against the pieces",
+    "Two needles go into the arm, one taking the blood out and one bringing it back (NIDDK, hemodialysis, 2018; University Hospitals Plymouth 2023). The blood goes through the machine a few ounces at a time (NIDDK 2003), and only about a small teacup of it is outside the body at once (University Hospitals Plymouth 2023). The needles are drawn under tape",
+    "At a center a session usually lasts about 4 hours, usually three times a week (NIDDK, hemodialysis, 2018; NHS 2025); the National Kidney Foundation gives 3 to 5 hours, most people 3 days a week. When in the day a session falls is judged",
+    "Dialysis replaces part, but not all, of what the kidneys do, and it is not a cure (NIDDK, hemodialysis, 2018; National Kidney Foundation 2026)",
+    "Up close, every piece is followed: a piece of waste, salt or water that goes through the wall is the same piece in the fluid after. How many there are, how far each goes before its hole, and how fast the blood and fluid run are judged. Left out: peritoneal dialysis, dialysis at home and at night, the fistula under the skin, the medicines, and a transplant"
+  ],
+  "terms": {
+    "common": [
+      "dialysis",
+      "hemodialysis",
+      "haemodialysis",
+      "kidney dialysis",
+      "dialysis machine",
+      "dialyzer"
+    ],
+    "go": ["GO:0007588"],
+    "mesh": ["MESH:D006435"]
+  },
+  "sources": [
+    "niddk_2018_hemodialysis",
+    "niddk_2018_kidneys",
+    "niddk_2018_kidney_failure",
+    "niddk_2003_hemodialysis",
+    "nkf_2026_hemodialysis",
+    "nhs_2025_dialysis",
+    "uhp_2023_haemodialysis",
+    "davenport_2023"
+  ],
+  "cites": [
+    {
+      "source": "niddk_2018_hemodialysis",
+      "url": "https://www.niddk.nih.gov/health-information/kidney-disease/kidney-failure/hemodialysis",
+      "facts": "hemodialysis filters wastes and water from the blood as healthy kidneys did; the blood goes through a filter, the dialyzer, outside the body, entering at one end and forced into many very thin hollow fibers, while the dialysis solution passes the opposite way outside them; waste moves into the solution, which is made to remove wastes, extra salt and fluid; the filtered blood stays in the fibers and returns; two needles go into the arm; at a center each session lasts about 4 hours, usually three times a week; it can replace part, but not all, of the kidneys' function, and is not a cure"
+    },
+    {
+      "source": "niddk_2018_kidneys",
+      "url": "https://www.niddk.nih.gov/health-information/kidney-disease/kidneys-how-they-work",
+      "facts": "healthy kidneys filter about half a cup of blood a minute, removing wastes and extra water to make urine, about 150 quarts a day, and keep water, salts and minerals in balance"
+    },
+    {
+      "source": "niddk_2018_kidney_failure",
+      "url": "https://www.niddk.nih.gov/health-information/kidney-disease/kidney-failure/what-is-kidney-failure",
+      "facts": "with kidney failure, waste products and extra water build up in the body, and the kidneys can't get rid of extra water; the treatments are hemodialysis, peritoneal dialysis and a kidney transplant"
+    },
+    {
+      "source": "niddk_2003_hemodialysis",
+      "url": "https://webharvest.gov/peth04/20041022025233/http://kidney.niddk.nih.gov/kudiseases/pubs/hemodialysis/index.htm",
+      "facts": "the blood flows through the machine a few ounces at a time; the dialyzer holds thousands of small fibers, the cleansing fluid pumped round them, and wastes and extra fluid pass from the blood into it"
+    },
+    {
+      "source": "nkf_2026_hemodialysis",
+      "url": "https://www.kidney.org/kidney-topics/hemodialysis",
+      "facts": "inside the dialyzer the blood flows on one side of a very thin filter and dialysis fluid on the other; waste and extra minerals move into the fluid, and extra fluid can be removed; at a center most people go 3 days a week, for 3 to 5 hours; it replaces only part of what healthy kidneys do, and is not a cure"
+    },
+    {
+      "source": "nhs_2025_dialysis",
+      "url": "https://www.nhs.uk/tests-and-treatments/dialysis/how-its-done/",
+      "facts": "each session of haemodialysis takes around 4 hours, and most people need 3 a week, usually at a hospital or dialysis unit"
+    },
+    {
+      "source": "uhp_2023_haemodialysis",
+      "url": "https://www.plymouthhospitals.nhs.uk/display-pil/pil-haemodialysis-7047",
+      "facts": "only a small amount of blood, a small teacup, is out of the body at any one time; two needles, one drawing the blood out and one returning it"
+    },
+    {
+      "source": "davenport_2023",
+      "url": "https://doi.org/10.1111/sdi.13161",
+      "facts": "a dialyzer's membrane restricts what it removes mainly by size, and too many large pores would lose albumin and other proteins; diffusion clears small solutes well; the dialysate runs against the blood; water is removed by a hydrostatic pressure across the membrane"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-24",
+      "how": "drawn at every count and between, whole and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

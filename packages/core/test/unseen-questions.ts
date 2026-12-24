@@ -1017,8 +1017,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "How does dialysis clean my blood?",
     "Blood passing through a filter machine with waste removed and clean blood returned.",
     "dialysis",
-    "",
-    "",
+    "machine filter wall waste bloodBack",
+    "course",
   ),
   q(
     "patient",

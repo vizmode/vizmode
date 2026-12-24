@@ -905,6 +905,7 @@ const VIEWS: Readonly<
   GlycatedHemoglobin: ["section"],
   HemoglobinOxygen: ["section"],
   SickleCell: ["section"],
+  Dialysis: ["section"],
   CellCycle: ["section"],
   Placenta: ["section"],
   BeatingHeart: ["section"],

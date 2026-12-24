@@ -751,6 +751,7 @@ export const MOTION_WORDS: Readonly<
     ["course", "inhale inhales inhaled inhaling"],
     ["course", "exhale exhales exhaled exhaling"],
   ],
+  Dialysis: [["course", "clean cleans cleaned cleaning"]],
   BloodSugarBalance: [
     ["course", "insulin meal eat eating"],
     ["course", "glucagon fasting"],
@@ -951,6 +952,7 @@ export const SPECIES_MOTIONS: Readonly<
   decompression_sickness: ["Decompression", 0, 1, 2],
   deer_tick: ["Tick", 0, 1, 2],
   desert_locust: ["Insect", 0, 1, 2, 4],
+  dialysis: ["Dialysis", 0],
   digestion: ["Digestion", 0],
   digestive_enzymes: ["Digestion", 0],
   dna: ["Dna", 0, 1, 2],
