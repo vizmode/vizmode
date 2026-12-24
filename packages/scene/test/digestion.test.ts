@@ -20,6 +20,7 @@ import { inside as insideLoop } from "../src/cell-geom.ts";
 import type { Element } from "../src/draw.ts";
 import type { Vec } from "../src/geometry.ts";
 import { markBox } from "../src/mark.ts";
+import { STANDARD_COMPONENTS } from "../src/std.ts";
 import {
   BILE_DUCT,
   DIGESTION_BOUNDS,
@@ -443,7 +444,7 @@ void suite(
     });
 
     void test("how long each part takes, as cited, the large intestine's the longest", () => {
-      const said = texts(drawDigestion({ course: LAST }));
+      const said = texts(drawDigestion({ course: LAST, enzymes: false }));
       for (const s of [
         "tummy: 40 minutes to 4 hours",
         "small intestine: 3 to 7 hours",
@@ -460,6 +461,278 @@ void suite(
       };
       assert.ok(width("largeHours") > width("smallHours"));
       assert.ok(width("smallHours") > width("stomachHours"));
+    });
+  },
+);
+
+void suite(
+  "how enzymes break food down on its way (digestive_enzymes): the food up close beside the child, cut by enzymes that each fit their own food",
+  () => {
+    const up = (course: number) => draw("Digestion", { course, enzymes: true });
+    const shownAt = (course: number, part: string): boolean =>
+      marksOf(up(course), part).length > 0;
+    const pathsOf = (course: number, part: string, end: string): number =>
+      marksOf(up(course), part)
+        .filter((m) => m.key.endsWith(end))
+        .reduce((n, m) => n + outlines(m).length, 0);
+
+    void test("draws at every quarter count within its bounds, and every label ends on what it names", () => {
+      for (const course of counts(LAST, 4)) {
+        const f = up(course);
+        assert.deepEqual(issues(f), [], `${course}`);
+        for (const m of f.marks) {
+          const b = markBox(m);
+          assert.ok(
+            b.x0 >= DIGESTION_BOUNDS[0] - 1e-6 &&
+              b.x1 <= DIGESTION_BOUNDS[2] + 1e-6 &&
+              b.y0 >= DIGESTION_BOUNDS[1] - 1e-6 &&
+              b.y1 <= DIGESTION_BOUNDS[3] + 1e-6,
+            `${course} ${m.key}`,
+          );
+        }
+      }
+      for (const course of counts(LAST)) {
+        assert.deepEqual(
+          labelsAstray("Digestion", course, { enzymes: true }),
+          [],
+        );
+      }
+    });
+
+    void test("a part not drawn at a count says when it is, and that count draws it", () => {
+      const component = STANDARD_COMPONENTS.get("Digestion")!;
+      // And the trip refuses what only the close-up draws.
+      const trip = component.absent!(
+        component.props.parse({ course: 4 }),
+        {} as never,
+      );
+      for (const part of ["closeUp", "starch", "amylase", "bileClose"]) {
+        assert.match(trip[part] ?? "", /with "enzymes": true/, part);
+      }
+      for (const course of counts(LAST)) {
+        const absent = component.absent!(
+          component.props.parse({ course, enzymes: true }),
+          {} as never,
+        );
+        for (const [part, why] of Object.entries(absent)) {
+          const to = [...why.matchAll(/"course" (\d)|, (\d)[,]/g)].map((m) =>
+            Number(m[1] ?? m[2]),
+          );
+          if (/without "enzymes"/.test(why)) {
+            assert.ok(!counts(LAST).some((k) => shownAt(k, part)), part);
+            continue;
+          }
+          assert.ok(to.length > 0, `${course} ${part}: ${why}`);
+          assert.ok(shownAt(to[0]!, part), `${course} ${part}: ${why}`);
+        }
+      }
+    });
+
+    void test("the child is small and quiet beside the close-up", () => {
+      const height = (f: ReturnType<typeof draw>): number => {
+        const bs = marksOf(f, "child").map(markBox);
+        return (
+          Math.max(...bs.map((b) => b.y1)) - Math.min(...bs.map((b) => b.y0))
+        );
+      };
+      assert.ok(height(up(0)) < 0.6 * height(draw("Digestion", { course: 0 })));
+      for (const k of [
+        "throatClose",
+        "nutrientsClose",
+        "waterClose",
+        "stomachHours",
+      ]) {
+        assert.ok(!counts(LAST, 4).some((c) => shownAt(c, k)), k);
+      }
+    });
+
+    void test("an enzyme cuts, lets go and cuts again, and is not used up", () => {
+      // From before amylase cuts to the count: one enzyme throughout, and two bonds fewer.
+      const bonds = (course: number) => pathsOf(course, "starch", "/bonds");
+      assert.equal(bonds(0.5), 11);
+      for (const course of [0.65, 0.8, 0.9, 1]) {
+        assert.equal(
+          marksOf(up(course), "amylase").filter((m) => m.key.endsWith("/body"))
+            .length,
+          1,
+          `${course}`,
+        );
+      }
+      assert.equal(bonds(0.8), 10);
+      assert.equal(bonds(1), 9);
+      assert.ok(shownAt(1, "again"));
+      // The same with pepsin and the pancreas's enzymes.
+      assert.equal(pathsOf(3, "protein", "/bonds"), 9);
+      assert.equal(pathsOf(4, "protein", "/bonds"), 6);
+      assert.equal(bonds(4), 6);
+    });
+
+    void test("each fits its own food, and the shapes say so: starch one ring, protein different beads, fat a backbone with three tails", () => {
+      const f = up(0);
+      const rings = marksOf(f, "starch").filter((m) =>
+        m.key.endsWith("/rings"),
+      );
+      assert.equal(rings.length, 1);
+      // Twelve rings, each the same shape.
+      const sizes = outlines(rings[0]!).map((o) => {
+        const xs = o.map((p) => p[0]);
+        const ys = o.map((p) => p[1]);
+        return [
+          Math.max(...xs) - Math.min(...xs),
+          Math.max(...ys) - Math.min(...ys),
+          o.length,
+        ];
+      });
+      assert.equal(sizes.length, 12);
+      for (const z of sizes) {
+        assert.ok(
+          z.every((v, i) => Math.abs(v - sizes[0]![i]!) < 1e-6),
+          JSON.stringify(z),
+        );
+      }
+      const kinds = marksOf(f, "protein").filter((m) =>
+        /\/kind\d$/.test(m.key),
+      );
+      assert.ok(kinds.length >= 4);
+      const fats = marksOf(up(4), "cutFat");
+      assert.equal(fats.filter((m) => m.key.endsWith("/backbone")).length, 1);
+      assert.equal(
+        fats
+          .filter((m) => m.key.endsWith("/tails"))
+          .reduce((n, m) => n + outlines(m).length, 0),
+        3,
+      );
+    });
+
+    void test("where each works: amylase in the mouth, stopped in the stomach's acid, pepsin in it, the pancreas's three and bile in the small intestine", () => {
+      const said = (course: number): string[] =>
+        texts(drawDigestion({ course, enzymes: true }));
+      assert.ok(said(1).includes("amylase, in spit"));
+      // Each count is headed by its place and what works there, and the
+      // place is named under the child.
+      for (const [k, heading, place] of [
+        [1, "mouth: amylase", "mouth"],
+        [3, "stomach: pepsin", "stomach"],
+        [4, "small intestine: the pancreas's enzymes", "small intestine"],
+        [5, "the wall: the last cuts", "small intestine"],
+      ] as const) {
+        assert.ok(said(k).includes(heading), heading);
+        assert.ok(said(k).includes(place), `${k} ${place}`);
+      }
+      // What it starts from: not that food is mostly these, nor that fat is
+      // a chain.
+      const first = said(0).join(" ");
+      assert.ok(!/mostly/.test(first) && !/chains/.test(first), first);
+      assert.ok(said(3).includes("amylase, stopped by acid"));
+      assert.ok(said(3).includes("pepsin, works in acid"));
+      for (const s of [
+        "amylase, from the pancreas",
+        "trypsin, from the pancreas",
+        "lipase, from the pancreas",
+        "bile: not an enzyme",
+      ]) {
+        assert.ok(said(4).includes(s), s);
+      }
+      for (const [part, at, not] of [
+        ["pepsin", 3, [1, 2, 4, 5]],
+        ["lipase", 4, [1, 3, 5]],
+        ["bileClose", 4, [1, 3, 5]],
+      ] as const) {
+        assert.ok(shownAt(at, part), part);
+        for (const k of not) {
+          assert.ok(!shownAt(k, part), `${part} ${k}`);
+        }
+      }
+      // Bile is drawn as no enzyme: none of its marks is an enzyme's body.
+      assert.ok(
+        marksOf(up(4), "bileClose").every((m) => !m.key.endsWith("/body")),
+      );
+    });
+
+    void test("at rest each enzyme holds a piece of its own food, its notch closed over it", () => {
+      // What each fits, by the marks of its food.
+      const fits: Record<string, readonly [string, RegExp]> = {
+        amylase: ["starch", /\/rings$/],
+        maltase: ["starch", /\/rings$/],
+        pepsin: ["protein", /\/kind\d$/],
+        trypsin: ["protein", /\/kind\d$/],
+        peptidase: ["protein", /\/kind\d$/],
+        lipase: ["cutFat", /\/tails$/],
+      };
+      const centerOf = (o: readonly Vec[]): Vec => [
+        o.reduce((t, p) => t + p[0], 0) / o.length,
+        o.reduce((t, p) => t + p[1], 0) / o.length,
+      ];
+      for (const course of [1, 2, 3, 4, 5]) {
+        const f = up(course);
+        const rims = f.marks.filter(
+          (m) =>
+            m.key.endsWith("/rim") &&
+            m.key.split("/").some((k) => fits[k] !== undefined),
+        );
+        assert.ok(rims.length > 0, `${course}`);
+        for (const rim of rims) {
+          const name = rim.key.split("/").find((k) => fits[k] !== undefined)!;
+          // One stopped by acid holds nothing: it is gray.
+          const rgb = rgbOf(rim.fill);
+          if (Math.max(...rgb) - Math.min(...rgb) < 0.15) {
+            continue;
+          }
+          const box = markBox(rim);
+          const mid = (box.x0 + box.x1) / 2;
+          const [food, end] = fits[name]!;
+          const points = marksOf(f, food)
+            .filter((m) => end.test(m.key))
+            .flatMap((m) =>
+              m.key.endsWith("/tails")
+                ? outlines(m).flat()
+                : outlines(m).map(centerOf),
+            );
+          assert.ok(
+            points.some(
+              (p) =>
+                Math.abs(p[0] - mid) < 0.15 &&
+                p[1] > box.y0 &&
+                p[1] < box.y1 &&
+                !inside(rim, p),
+            ),
+            `${course} ${rim.key}`,
+          );
+        }
+      }
+    });
+
+    void test("it ends where the trip does: the wall's own enzymes make the last cuts, and only single pieces pass the wall", () => {
+      const f = up(5);
+      for (const s of ["maltase, on the wall", "peptidase, on the wall"]) {
+        assert.ok(
+          texts(drawDigestion({ course: 5, enzymes: true })).includes(s),
+          s,
+        );
+      }
+      const [wall] = marksOf(f, "cells");
+      assert.ok(wall !== undefined);
+      const box = markBox(wall);
+      for (const row of ["starch", "protein"]) {
+        const pieces = marksOf(f, row)
+          .filter((m) => /\/(rings|kind\d)$/.test(m.key))
+          .flatMap(outlines)
+          .map((o) => {
+            const xs = o.map((p) => p[0]);
+            return (Math.min(...xs) + Math.max(...xs)) / 2;
+          });
+        const past = pieces.filter((x) => x > box.x0);
+        assert.ok(past.length >= 2, `${row}: ${past.length}`);
+        // No bond reaches past the wall's face.
+        for (const m of marksOf(f, row).filter((m) =>
+          m.key.endsWith("/bonds"),
+        )) {
+          for (const p of outlines(m).flat()) {
+            assert.ok(p[0] < box.x0, row);
+          }
+        }
+      }
+      assert.ok(!shownAt(6, "closeUp"));
     });
   },
 );

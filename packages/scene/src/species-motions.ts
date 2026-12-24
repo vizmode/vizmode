@@ -952,6 +952,7 @@ export const SPECIES_MOTIONS: Readonly<
   deer_tick: ["Tick", 0, 1, 2],
   desert_locust: ["Insect", 0, 1, 2, 4],
   digestion: ["Digestion", 0],
+  digestive_enzymes: ["Digestion", 0],
   dna: ["Dna", 0, 1, 2],
   dodo: ["Avian", 0, 5, 6],
   dog: ["Quadruped", 0, 1, 3, 6, 7, 8],

@@ -130,12 +130,19 @@ export function labelsAstray(
 /**
  * What is wrong with how a component refuses a count outside its course,
  * and with what it says of each part a count doesn't draw: the count it
- * sends its reader to must draw the part.
+ * sends its reader to must draw the part. A part drawn only with
+ * another prop, 'is drawn with "enzymes": true', must be drawn with it
+ * at some count.
  */
 export function refusalsAstray(use: string, last: number): string[] {
   const component = STANDARD_COMPONENTS.get(use)!;
-  const keysAt = (course: number): ReadonlySet<string> =>
-    drawnKeys(component.render(component.props.parse({ course }), {} as never));
+  const keysAt = (
+    course: number,
+    also: Record<string, unknown> = {},
+  ): ReadonlySet<string> =>
+    drawnKeys(
+      component.render(component.props.parse({ ...also, course }), {} as never),
+    );
   const out = [-0.1, last + 0.1].flatMap((course) => {
     const [said = ""] = issues(draw(use, { course }));
     return /prop "course"/.test(said) &&
@@ -143,13 +150,21 @@ export function refusalsAstray(use: string, last: number): string[] {
       ? []
       : [`${course}: ${said}`];
   });
-  const drawn = counts(last).map(keysAt);
+  const drawn = counts(last).map((k) => keysAt(k));
   for (const course of counts(last)) {
     const absent = component.absent!(
       component.props.parse({ course }),
       {} as never,
     );
     for (const [part, why] of Object.entries(absent)) {
+      const other = /is drawn with "(\w+)": (true|false|\d+)/.exec(why);
+      if (other !== null && other[1] !== "course") {
+        const also = { [other[1]!]: JSON.parse(other[2]!) as unknown };
+        if (!counts(last).some((k) => keysAt(k, also).has(part))) {
+          out.push(`${use} ${course} ${part}: ${why}`);
+        }
+        continue;
+      }
       const to = /"course" (\d)/.exec(why);
       if (
         !/[a-z]/.test(why) ||

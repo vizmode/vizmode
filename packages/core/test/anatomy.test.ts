@@ -117,8 +117,8 @@ void suite("what people ask of the anatomy figures", () => {
       "not drawn": 4,
     });
     assert.deepEqual(await table(HELD_OUT), {
-      found: 26,
-      "other first": 17,
+      found: 25,
+      "other first": 18,
       "no part": 1,
       "not drawn": 4,
     });

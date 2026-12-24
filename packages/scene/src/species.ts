@@ -1002,7 +1002,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   CellCycle: [],
   Placenta: [],
   BeatingHeart: [],
-  Digestion: [],
+  Digestion: ["enzymes"],
   Virus: [
     "form",
     "size",
@@ -4800,6 +4800,23 @@ export const PLAN_PARTS: Readonly<
     [
       "waterClose",
       "the large intestine's wall close up, water passing through it into the blood",
+    ],
+    ["closeUp", "the food up close, and the enzymes that cut it"],
+    ["starch", "starch, a chain of one ring, cut into sugars"],
+    ["protein", "protein, a chain of different amino acids, cut into them"],
+    [
+      "fat",
+      "fat, a backbone with three tails, its tails cut off as fatty acids",
+    ],
+    [
+      "amylase",
+      "amylase, the enzyme that cuts starch, in spit and from the pancreas",
+    ],
+    ["pepsin", "pepsin, the stomach's enzyme that cuts protein in acid"],
+    ["lipase", "lipase, the pancreas's enzyme that cuts fat"],
+    [
+      "bileClose",
+      "bile up close, which is no enzyme: it breaks fat into small drops",
     ],
   ],
   Placenta: [

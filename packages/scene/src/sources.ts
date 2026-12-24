@@ -4941,6 +4941,23 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts only, nothing of it is copied",
     note: "the way food goes, how it is moved and what each part, and the liver, gallbladder and pancreas beside them, does to it; not how long it takes",
   },
+  openlearn_digestive_enzymes: {
+    id: "openlearn_digestive_enzymes",
+    title:
+      "The science of nutrition and healthy eating, 2.9: Digestive enzymes",
+    by: "The Open University, OpenLearn",
+    url: "https://www.open.edu/openlearn/mod/oucontent/view.php?id=72177&section=2.9",
+    license: "facts only, nothing of it is copied",
+    note: "which enzyme acts on which food, where, and into what it breaks it: salivary amylase, pepsin, the pancreas's amylase, trypsin and lipase, bile, and the small intestine's own enzymes",
+  },
+  cleveland_2021_enzymes: {
+    id: "cleveland_2021_enzymes",
+    title: "Enzymes",
+    by: "Cleveland Clinic (2021)",
+    url: "https://my.clevelandclinic.org/health/articles/21532-enzymes",
+    license: "facts only, nothing of it is copied",
+    note: "pepsin in the stomach breaks down proteins and needs the stomach's acid; lipase breaks fats into fatty acids; protease breaks protein into amino acids",
+  },
   nemours_2023_digestive: {
     id: "nemours_2023_digestive",
     title: "Digestive System",

@@ -905,7 +905,11 @@ const VIEWS: Readonly<
   CellCycle: ["section"],
   Placenta: ["section"],
   BeatingHeart: ["section"],
-  Digestion: ["front", "lateral", "section"],
+  // The trip shows the child's insides from the front, and its throat
+  // from the side; the food up close (enzymes) is drawn as neither, and
+  // the child beside it from the front.
+  Digestion: (build) =>
+    build.enzymes === true ? ["front"] : ["front", "lateral", "section"],
   Sleep: ["section"],
   Airway: ["section"],
   Virus: ["section"],

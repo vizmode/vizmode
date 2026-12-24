@@ -619,6 +619,12 @@ export const SPECIES_WITHIN: Readonly<
   digestion: {
     mouth: ["child"],
   },
+  digestive_enzymes: {
+    fat: ["closeUp"],
+    mouth: ["child"],
+    protein: ["closeUp"],
+    starch: ["closeUp"],
+  },
   dna: {
     adenine: ["basePairs"],
     codingStrand: ["backbone"],

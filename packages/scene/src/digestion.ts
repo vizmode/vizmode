@@ -1303,9 +1303,83 @@ const PANEL_X = 2.7;
 /** How much of a count's words show: whole near it, gone halfway to the next. */
 const sayOf = (c: number, k: number): number =>
   clamp((0.5 - Math.abs(c - k)) / 0.2, 0, 1);
-const said = (c: number): Element[] => {
+/** What is said at a count when the food is drawn up close: for a student, the place and what works there, the part named under the child, and the enzymes by name. */
+const ENZYMES_SAID: Readonly<
+  Record<number, readonly [string, string, readonly string[]]>
+> = {
+  0: [
+    "one bite",
+    "",
+    [
+      "The starch, protein and fat in food are too big to",
+      "pass into the blood. Enzymes cut them up. Each fits",
+      "its own kind, and none is used up.",
+    ],
+  ],
+  1: [
+    "mouth: amylase",
+    "mouth",
+    [
+      "Amylase in spit cuts starch: it cuts a bond, lets",
+      "go, and cuts again. The enzyme is not used up.",
+    ],
+  ],
+  2: [
+    "food pipe: amylase goes on",
+    "food pipe",
+    ["Amylase goes on cutting starch on the way down."],
+  ],
+  3: [
+    "stomach: pepsin",
+    "stomach",
+    [
+      "The stomach's acid stops amylase. Pepsin, made in",
+      "the stomach's wall, needs that acid: it cuts protein.",
+    ],
+  ],
+  4: [
+    "small intestine: the pancreas's enzymes",
+    "small intestine",
+    [
+      "The pancreas sends amylase, trypsin and lipase. Bile",
+      "is not an enzyme: it breaks fat into small drops, so",
+      "lipase can reach it and cut its tails off.",
+    ],
+  ],
+  5: [
+    "the wall: the last cuts",
+    "small intestine",
+    [
+      "Enzymes on the wall, maltase and peptidase, make the",
+      "last cuts. Single sugars and amino acids pass into the",
+      "blood; fatty acids go into the wall.",
+    ],
+  ],
+  6: [
+    "large intestine: water",
+    "large intestine",
+    [
+      "Water goes back into the blood. What is left is",
+      "stool, which leaves the body.",
+    ],
+  ],
+};
+const said = (c: number, enzymes: boolean): Element[] => {
   const k = clamp(Math.round(c), 0, LAST);
-  const [what, part, lines] = SAID[k]!;
+  const [what, part, told] = SAID[k]!;
+  if (enzymes) {
+    const [heading, place, lines] = ENZYMES_SAID[k] ?? [what, part, told];
+    return shown(`said${k}`, sayOf(c, k), () => [
+      word("what", heading, [UP_X, 3.6], 0.42, "left"),
+      ...lines.map((l, i) =>
+        word(`line${i}`, l, [UP_X, 3.08 - 0.36 * i], 0.27, "left"),
+      ),
+      ...(place === ""
+        ? []
+        : [word("part", place, [SMALL_MID, -2.95], 0.27, "center")]),
+    ]);
+  }
+  const lines = told;
   const o = biteCenter(c);
   return shown(`said${k}`, sayOf(c, k), () => [
     word("what", what, [PANEL_X, 3.35], 0.42, "left"),
@@ -1389,35 +1463,677 @@ const timeEl = (c: number): Element[] => {
   ];
 };
 
+// ----- The food up close, and the enzymes that cut it (digestive_enzymes) --------------------------------------
+
+/** With "enzymes" the child is drawn small and quiet at the left, its middle at SMALL_MID, and the food up close beside it. */
+const SMALL_S = 0.55;
+const SMALL_MID = -5.7;
+const SMALL_AT: Vec = [SMALL_MID - SMALL_S * MID, -0.3];
+/** A point of the child as it is drawn small. */
+const small = (p: Vec): Vec => [
+  SMALL_AT[0] + SMALL_S * p[0],
+  SMALL_AT[1] + SMALL_S * p[1],
+];
+/** Where the words and the rows' names begin, and the first piece of each chain. */
+const UP_X = -3.3;
+const CHAIN_X = -1.75;
+const ROW_Y = { starch: 1.1, protein: -0.45, fat: -2.0 } as const;
+/** The small intestine's wall, drawn at 5, and the blood beyond it. */
+const UP_WALL_X = 4.75;
+const UP_WALL_W = 0.85;
+const UP_BLOOD_X0 = UP_WALL_X + UP_WALL_W + 0.08;
+const UP_BLOOD_X1 = 6.75;
+const UP_WALL_TOP = 1.75;
+const UP_WALL_BOTTOM = -2.7;
+/** Twelve pieces to a chain, PITCH apart, and GAP more where a bond is cut. */
+const BEADS = 12;
+const PITCH = 0.4;
+const GAP = 0.2;
+const STARCH = "#d9a93c";
+const AMINO = ["#c0504d", "#4f81bd", "#7aa63a", "#8064a2"];
+const FAT = "#e9c23a";
+const GLYCEROL = "#b8862f";
+const BILE_DOT = "#5f9e3a";
+const ENZYME = "#5b9bd5";
+const STOPPED = "#a3acb4";
+/** An enzyme's size, and how far above the piece it holds its middle is. */
+const ENZYME_R = 0.39;
+const SEAT = 0.27;
+
+/** A bond cut, and when the cut is made. */
+interface Cut {
+  readonly bond: number;
+  readonly at: number;
+}
+/** An enzyme's visit to a chain: what it is, while it is drawn, and the bonds it cuts, one after another. */
+interface Visit {
+  readonly name: string;
+  readonly said: string;
+  readonly from: number;
+  readonly to: number;
+  readonly cuts: readonly Cut[];
+  readonly fits: "ring" | "bead" | "tail";
+  readonly stopped?: boolean;
+  /** Where it waits, as a bond, when it cuts none. */
+  readonly over?: number;
+}
+/** Starch: amylase in spit cuts it, and goes on as it is swallowed; acid stops it; the pancreas's amylase cuts it into pairs. */
+const STARCH_VISITS: readonly Visit[] = [
+  {
+    name: "amylase",
+    said: "amylase, in spit",
+    from: 0.55,
+    to: 1.45,
+    fits: "ring",
+    cuts: [
+      { bond: 3, at: 0.72 },
+      { bond: 7, at: 0.95 },
+    ],
+  },
+  {
+    name: "amylase",
+    said: "amylase, swallowed",
+    from: 1.55,
+    to: 2.45,
+    fits: "ring",
+    cuts: [{ bond: 9, at: 1.92 }],
+  },
+  {
+    name: "amylase",
+    said: "amylase, stopped by acid",
+    from: 2.55,
+    to: 3.45,
+    fits: "ring",
+    cuts: [],
+    over: 9,
+    stopped: true,
+  },
+  {
+    name: "amylase",
+    said: "amylase, from the pancreas",
+    from: 3.55,
+    to: 4.45,
+    fits: "ring",
+    cuts: [
+      { bond: 1, at: 3.72 },
+      { bond: 5, at: 3.95 },
+    ],
+  },
+];
+/** Protein: pepsin cuts it in the stomach's acid, and the pancreas's trypsin into pairs. */
+const PROTEIN_VISITS: readonly Visit[] = [
+  {
+    name: "pepsin",
+    said: "pepsin, works in acid",
+    from: 2.55,
+    to: 3.45,
+    fits: "bead",
+    cuts: [
+      { bond: 3, at: 2.72 },
+      { bond: 7, at: 2.95 },
+    ],
+  },
+  {
+    name: "trypsin",
+    said: "trypsin, from the pancreas",
+    from: 3.55,
+    to: 4.45,
+    fits: "bead",
+    cuts: [
+      { bond: 1, at: 3.68 },
+      { bond: 5, at: 3.83 },
+      { bond: 9, at: 3.97 },
+    ],
+  },
+];
+/** The wall's enzymes, at 5: each cuts the pair at the wall, and its two pieces pass in. */
+const AT_WALL = { cut: 4.88, pass: [4.88, 4.95], on: [4.93, 5.0] } as const;
+/** Where the last piece rests, under the wall's enzyme, which sits on the wall's face. */
+const AT_FACE = UP_WALL_X - ENZYME_R - 0.04;
+const SHIFT = AT_FACE - (CHAIN_X + (BEADS - 1) * PITCH + 5 * GAP);
+/** After the last two pass, the rest come on, the next pair's second where the last was. */
+const ON = 2 * PITCH + GAP;
+const shiftOf = (c: number): number =>
+  SHIFT * eased(c, 4.55, 4.85) + ON * eased(c, AT_WALL.on[0], AT_WALL.on[1]);
+const wallIn = (c: number): number => eased(c, 4.5, 4.75);
+
+/** How far a cut has opened. */
+const opened = (c: number, k: Cut): number =>
+  eased(c, k.at - 0.08, k.at + 0.02);
+/** Where a chain's piece is along its row. */
+const pieceX = (visits: readonly Visit[], c: number, i: number): number => {
+  let x = CHAIN_X + i * PITCH + shiftOf(c);
+  for (const v of visits) {
+    for (const k of v.cuts) {
+      if (k.bond < i) {
+        x += GAP * opened(c, k);
+      }
+    }
+  }
+  const pass = eased(c, AT_WALL.pass[0], AT_WALL.pass[1]);
+  // The two that pass don't come on with the rest.
+  const on = ON * eased(c, AT_WALL.on[0], AT_WALL.on[1]);
+  if (i === BEADS - 1) {
+    x = lerp(x - on, UP_BLOOD_X0 + 0.35, pass);
+  } else if (i === BEADS - 2) {
+    x = lerp(x - on, UP_WALL_X + UP_WALL_W / 2, pass);
+  }
+  return x;
+};
+/** Whether a chain's bond holds, as a weight from 1 to 0. */
+const bondOf = (visits: readonly Visit[], c: number, i: number): number => {
+  const cut = visits
+    .flatMap((v) => v.cuts)
+    .concat(i === BEADS - 2 ? [{ bond: i, at: AT_WALL.cut }] : [])
+    .find((k) => k.bond === i);
+  return cut === undefined ? 1 : 1 - eased(c, cut.at - 0.08, cut.at - 0.03);
+};
+
+/** Where an enzyme holds its food: the piece its notch closes over, and whether it comes down onto it (1) or up to it (-1). It cuts the bond beside that piece. */
+type CutAt = (bond: number) => readonly [Vec, 1 | -1];
+/** The notch's edge, above the piece held, as it would be facing down: the upper half of a ring, a square socket for an amino acid, a channel for a fat's tail. */
+const NOTCH: Readonly<Record<Visit["fits"], readonly Vec[]>> = {
+  ring: [
+    [-0.21, 0],
+    [-0.105, 0.182],
+    [0.105, 0.182],
+    [0.21, 0],
+  ],
+  bead: [
+    [-0.2, 0],
+    [-0.2, 0.2],
+    [0.2, 0.2],
+    [0.2, 0],
+  ],
+  tail: [
+    [-0.24, 0],
+    [-0.24, 0.1],
+    [0.24, 0.1],
+    [0.24, 0],
+  ],
+};
+/** An enzyme: a round with a notch shaped to the one food it fits, facing down onto it, or up. */
+const enzymeShape = (o: Vec, fits: Visit["fits"], up: 1 | -1 = 1): Vec[] => {
+  const notch = NOTCH[fits];
+  const w = notch[notch.length - 1]![0];
+  // The round, from the notch's right edge round the top to its left.
+  const a0 = libm.atan2(-Math.sqrt(ENZYME_R * ENZYME_R - w * w), w);
+  const a1 = Math.PI - a0;
+  const arc = Array.from({ length: 29 }, (_, j): Vec => {
+    const a = a0 + (j / 28) * (a1 - a0);
+    return [ENZYME_R * libm.cos(a), ENZYME_R * libm.sin(a)];
+  });
+  const edge = arc[0]![1];
+  const into = notch.map(([x, y]): Vec => [x, Math.max(-SEAT + y, edge)]);
+  return [...arc, ...into].map(([x, y]): Vec => [o[0] + up * x, o[1] + up * y]);
+};
+/** An enzyme drawn: a darker rim round its body. */
+const enzymeEl = (
+  key: string,
+  o: Vec,
+  fits: Visit["fits"],
+  up: 1 | -1,
+  color: string,
+): Element =>
+  group({ key }, [
+    facets([enzymeShape(o, fits, up)], darker(color, 0.25), { key: "rim" }),
+    facets(
+      [
+        enzymeShape(o, fits, up).map(([x, y]): Vec => [
+          o[0] + (x - o[0]) * 0.86,
+          o[1] + (y - o[1]) * 0.86 + 0.012 * up,
+        ]),
+      ],
+      color,
+      { key: "body" },
+    ),
+  ]);
+/** Where an enzyme is on its visit, and which way it faces: on each bond as it cuts it, let go and over to the next, and off after the last. */
+const enzymeAt = (v: Visit, c: number, at: CutAt): readonly [Vec, 1 | -1] => {
+  const place = (bond: number, lift: number): readonly [Vec, 1 | -1] => {
+    const [p, up] = at(bond);
+    return [[p[0], p[1] + up * (SEAT + lift)], up];
+  };
+  if (v.cuts.length === 0) {
+    return place(v.over ?? 0, 0.25);
+  }
+  const first = v.cuts[0]!;
+  if (c < first.at - 0.1) {
+    const u = eased(c, v.from, first.at - 0.1);
+    const [o, up] = place(first.bond, 0);
+    return [[o[0] - 0.6 * (1 - u), o[1] + up * 0.6 * (1 - u)], up];
+  }
+  for (let j = 0; j < v.cuts.length; j += 1) {
+    const k = v.cuts[j]!;
+    const next = v.cuts[j + 1];
+    if (c <= k.at) {
+      return place(k.bond, 0);
+    }
+    if (next === undefined) {
+      return place(k.bond, 0);
+    }
+    if (c < next.at - 0.1) {
+      const u = eased(c, k.at, next.at - 0.1);
+      const [a, up] = place(k.bond, 0);
+      const [b, upNext] = place(next.bond, 0);
+      const lift = libm.sin(Math.PI * u) * 0.2;
+      return [
+        [
+          lerp(a[0], b[0], u),
+          lerp(a[1], b[1], u) + (up === upNext ? up * lift : 0),
+        ],
+        u < 0.5 ? up : upNext,
+      ];
+    }
+  }
+  return place(v.cuts.at(-1)!.bond, 0);
+};
+/** How much of a visit is drawn: quickly in, and quickly out. */
+const visitShown = (v: Visit, c: number): number =>
+  clamp(Math.min(c - v.from, v.to - c) / 0.08, 0, 1);
+
+/** A visit drawn: the enzyme, its name, and, after more than one cut from above, the way it went from bond to bond. */
+const visitEl = (key: string, v: Visit, c: number, at: CutAt): Element[] =>
+  shown(key, visitShown(v, c), () => {
+    const [o, up] = enzymeAt(v, c, at);
+    const color = v.stopped === true ? STOPPED : ENZYME;
+    const done = v.cuts.filter((k) => c > k.at + 0.02);
+    const hops = done.slice(1).flatMap((k, j): Vec[][] => {
+      const [a, upA] = at(done[j]!.bond);
+      const [b, upB] = at(k.bond);
+      return upA === 1 && upB === 1
+        ? [
+            through([
+              [a[0], a[1] + SEAT + ENZYME_R + 0.08],
+              [(a[0] + b[0]) / 2, a[1] + SEAT + ENZYME_R + 0.34],
+              [b[0] - ENZYME_R - 0.04, b[1] + SEAT + ENZYME_R * 0.6],
+            ]),
+          ]
+        : [];
+    });
+    return [
+      enzymeEl(v.name, o, v.fits, up, color),
+      ...(hops.length === 0
+        ? []
+        : [strokes(hops, LEADER, 0.025, { key: "again" })]),
+      word(
+        "name",
+        v.said,
+        up === 1
+          ? [o[0] + ENZYME_R + 0.08, o[1] + 0.04]
+          : [o[0] + ENZYME_R + 0.08, o[1] - 0.3],
+        0.24,
+        "left",
+      ),
+    ];
+  });
+
+/** Where a chain's enzyme holds it: on the piece after the bond it cuts. */
+const heldOn =
+  (visits: readonly Visit[], row: "starch" | "protein", c: number): CutAt =>
+  (b) => [[pieceX(visits, c, b + 1), ROW_Y[row]], 1];
+/** A ring of starch, a glucose. */
+const hexagon = (o: Vec, r: number): Vec[] =>
+  Array.from({ length: 6 }, (_, j): Vec => [
+    o[0] + r * libm.cos((j * Math.PI) / 3),
+    o[1] + r * libm.sin((j * Math.PI) / 3),
+  ]);
+/** An amino acid: four kinds, four shapes. */
+const bead = (o: Vec, i: number, r: number): Vec[] => {
+  const kind = i % 4;
+  const n = kind === 0 ? 20 : kind === 1 ? 4 : kind === 2 ? 3 : 4;
+  const turn = kind === 1 ? Math.PI / 4 : kind === 2 ? Math.PI / 2 : 0;
+  const size = kind === 0 ? r : kind === 2 ? r * 1.25 : r * 1.2;
+  return Array.from({ length: n }, (_, j): Vec => [
+    o[0] + size * libm.cos(turn + (j * 2 * Math.PI) / n),
+    o[1] + size * libm.sin(turn + (j * 2 * Math.PI) / n),
+  ]);
+};
+/** The bond between amino acids, of none of their colors. */
+const BOND = "#9b8f86";
+/** A chain: its bonds, then its pieces over them. */
+const chainEl = (
+  key: "starch" | "protein",
+  visits: readonly Visit[],
+  c: number,
+): Element[] => {
+  const y = ROW_Y[key];
+  const xs = Array.from({ length: BEADS }, (_, i) => pieceX(visits, c, i));
+  const bonds = xs.slice(0, -1).flatMap((x, i): Vec[][] =>
+    bondOf(visits, c, i) > 0.05
+      ? [
+          [
+            [x, y],
+            [xs[i + 1]!, y],
+          ],
+        ]
+      : [],
+  );
+  const shapeOf = (i: number, r: number): Vec[] =>
+    key === "starch" ? hexagon([xs[i]!, y], r) : bead([xs[i]!, y], i, r);
+  return [
+    group({ key }, [
+      // A mid tone, which reads on either theme: the chain must show as one.
+      strokes(bonds, key === "starch" ? darker(STARCH, 0.3) : BOND, 0.06, {
+        key: "bonds",
+      }),
+      ...(key === "starch"
+        ? [
+            facets(
+              xs.map((_, i) => shapeOf(i, 0.18)),
+              darker(STARCH, 0.3),
+              {
+                key: "rims",
+              },
+            ),
+            facets(
+              xs.map((_, i) => shapeOf(i, 0.145)),
+              STARCH,
+              {
+                key: "rings",
+              },
+            ),
+          ]
+        : AMINO.map((color, k) =>
+            facets(
+              xs.flatMap((_, i) => (i % 4 === k ? [shapeOf(i, 0.14)] : [])),
+              color,
+              { key: `kind${k}` },
+            ),
+          )),
+    ]),
+  ];
+};
+
+/** Fat: its fats, each a backbone with three tails, in one drop; bile breaks it into small drops, and lipase cuts tails off. */
+const FAT_DROP: Vec = [CHAIN_X + 1.9, ROW_Y.fat];
+const SMALL_DROPS: readonly Vec[] = [
+  [CHAIN_X + 1.1, ROW_Y.fat],
+  [CHAIN_X + 2.4, ROW_Y.fat],
+  [CHAIN_X + 3.6, ROW_Y.fat],
+];
+const LIPASE: Visit = {
+  name: "lipase",
+  said: "lipase, from the pancreas",
+  from: 3.55,
+  to: 4.45,
+  fits: "tail",
+  cuts: [
+    { bond: 0, at: 3.86 },
+    { bond: 2, at: 3.98 },
+  ],
+};
+/** The fat lipase cuts, out of the first small drop, and where it cuts its top tail, from above, and its bottom one, from below. */
+const CUT_FAT: Vec = [SMALL_DROPS[0]![0] - 0.45, ROW_Y.fat];
+const lipaseAt =
+  (c: number): CutAt =>
+  (k) => {
+    const cut = LIPASE.cuts.find((x) => x.bond === k);
+    const [dx, dy] = cut === undefined ? [0, 0] : freeOf(k, opened(c, cut));
+    return [
+      [CUT_FAT[0] + 0.85 * 0.38 + dx, CUT_FAT[1] + 0.85 * TAIL_Y[k]! + dy],
+      k === 0 ? 1 : -1,
+    ];
+  };
+/** How far a tail lipase has cut is from where it was. */
+const freeOf = (k: number, u: number): Vec => [
+  0.35 * u,
+  (k === 0 ? 0.18 : -0.18) * u,
+];
+/** The tails, from the top, of a fat whose backbone is at o. */
+const TAIL_Y = [0.22, 0, -0.22];
+const tailOf = (o: Vec, k: number, s: number): Vec[] =>
+  Array.from({ length: 7 }, (_, j): Vec => [
+    o[0] + s * (0.08 + 0.13 * j),
+    o[1] + s * (TAIL_Y[k]! + (j % 2 === 0 ? 0.035 : -0.035)),
+  ]);
+const fatGlyph = (
+  key: string,
+  o: Vec,
+  s: number,
+  freed: (k: number) => Vec,
+): Element[] => [
+  group({ key }, [
+    strokes(
+      [
+        [
+          [o[0], o[1] - 0.3 * s],
+          [o[0], o[1] + 0.3 * s],
+        ],
+      ],
+      GLYCEROL,
+      0.1 * s,
+      {
+        key: "backbone",
+        cap: "round",
+      },
+    ),
+    strokes(
+      [0, 1, 2].map((k) => tailOf(add(o, freed(k)), k, s)),
+      darker(FAT, 0.2),
+      0.05 * s,
+      { key: "tails", cap: "round" },
+    ),
+  ]),
+];
+const fatEl = (c: number): Element[] => {
+  const y = ROW_Y.fat;
+  const bile = eased(c, 3.5, 3.65) * (1 - eased(c, 4.4, 4.5));
+  const split = eased(c, 3.6, 3.8);
+  const reached = eased(c, 3.7, 3.8);
+  const cutO = CUT_FAT;
+  const freedOf =
+    (pass: number) =>
+    (k: number): Vec => {
+      const cut = LIPASE.cuts.find((x) => x.bond === k);
+      if (cut === undefined) {
+        return [0, 0];
+      }
+      const u = opened(c, cut);
+      const into: Vec = [UP_WALL_X + 0.08 - cutO[0], k === 0 ? 0.25 : -0.25];
+      const free = freeOf(k, u);
+      return [lerp(free[0], into[0], pass), lerp(free[1], into[1], pass)];
+    };
+  const pass = eased(c, AT_WALL.pass[0], AT_WALL.pass[1]);
+  return [
+    group({ key: "fat" }, [
+      ...shown("drop", 1 - split, () => [
+        facets([oval(FAT_DROP, 1.55, 0.5, 40)], mix(FAT, "#ffffff", 0.45), {
+          key: "body",
+        }),
+        ...[-0.9, 0, 0.9].flatMap((dx, j) =>
+          fatGlyph(`fat${j}`, [FAT_DROP[0] + dx - 0.3, y], 0.6, () => [0, 0]),
+        ),
+      ]),
+      ...shown("drops", split, () =>
+        SMALL_DROPS.flatMap((o, j) => [
+          ...(j === 0
+            ? shown("opened", 1 - reached, () => [
+                facets([oval(o, 0.55, 0.38, 28)], mix(FAT, "#ffffff", 0.45), {
+                  key: "small0",
+                }),
+              ])
+            : [
+                facets([oval(o, 0.55, 0.38, 28)], mix(FAT, "#ffffff", 0.45), {
+                  key: `small${j}`,
+                }),
+              ]),
+          ...(j === 0
+            ? fatGlyph(
+                "cutFat",
+                [lerp(o[0] - 0.3, cutO[0], reached), y],
+                lerp(0.5, 0.85, reached),
+                freedOf(pass),
+              )
+            : fatGlyph(`smallFat${j}`, [o[0] - 0.25, y], 0.5, () => [0, 0])),
+        ]),
+      ),
+      ...shown("bileClose", bile, () => [
+        dots(
+          Array.from({ length: 10 }, (_, j): [number, number, number] => {
+            const a = (j / 10) * 2 * Math.PI;
+            const o = split < 0.5 ? FAT_DROP : SMALL_DROPS[1 + (j % 2)]!;
+            const rx = split < 0.5 ? 1.7 : 0.65;
+            return [o[0] + rx * libm.cos(a), o[1] + 0.5 * libm.sin(a), 0.055];
+          }),
+          BILE_DOT,
+          { key: "salts" },
+        ),
+        word(
+          "bileSaid",
+          "bile: not an enzyme",
+          [SMALL_DROPS[2]![0] + 0.8, y - 0.08],
+          0.24,
+          "left",
+        ),
+      ]),
+    ]),
+    ...visitEl("lipaseVisit", LIPASE, c, lipaseAt(c)),
+  ];
+};
+
+/** The rows' names, and at the end what each became. */
+const FOODS: readonly (readonly ["starch" | "protein" | "fat", string])[] = [
+  ["starch", "sugars"],
+  ["protein", "amino acids"],
+  ["fat", "fatty acids"],
+];
+/** The wall at 5: its enzymes on its face, and the blood beyond it. */
+const wallEl = (c: number): Element[] =>
+  shown("wall", wallIn(c), () => {
+    const finish: readonly (readonly [
+      "starch" | "protein",
+      string,
+      Visit["fits"],
+    ])[] = [
+      ["starch", "maltase, on the wall", "ring"],
+      ["protein", "peptidase, on the wall", "bead"],
+    ];
+    const down = eased(c, AT_WALL.cut - 0.12, AT_WALL.cut - 0.02);
+    // Off the pair that passes, and down onto the next as it comes on.
+    const lift =
+      eased(c, AT_WALL.cut, AT_WALL.cut + 0.03) *
+      (1 - eased(c, AT_WALL.on[1] - 0.03, AT_WALL.on[1]));
+    return [
+      facets(
+        [
+          [
+            [UP_BLOOD_X0, UP_WALL_BOTTOM],
+            [UP_BLOOD_X1, UP_WALL_BOTTOM],
+            [UP_BLOOD_X1, UP_WALL_TOP],
+            [UP_BLOOD_X0, UP_WALL_TOP],
+          ],
+        ],
+        mix(BLOOD, "#ffffff", 0.6),
+        { key: "blood" },
+      ),
+      facets(
+        [
+          [
+            [UP_WALL_X, UP_WALL_BOTTOM],
+            [UP_WALL_X + UP_WALL_W, UP_WALL_BOTTOM],
+            [UP_WALL_X + UP_WALL_W, UP_WALL_TOP],
+            [UP_WALL_X, UP_WALL_TOP],
+          ],
+        ],
+        mix(GUT_EDGE, "#ffffff", 0.3),
+        { key: "cells" },
+      ),
+      ...finish.flatMap(([row, name, fits]) => {
+        const y = ROW_Y[row];
+        const o: Vec = [AT_FACE, y + lerp(SEAT + 0.3, SEAT, down) + 0.2 * lift];
+        return [
+          enzymeEl(name.split(",")[0]!, o, fits, 1, ENZYME),
+          word(
+            `${row}Finish`,
+            name,
+            [o[0] - ENZYME_R - 0.08, o[1] + 0.04],
+            0.24,
+            "right",
+          ),
+        ];
+      }),
+      word(
+        "wallSaid",
+        "wall",
+        [UP_WALL_X + UP_WALL_W / 2, UP_WALL_BOTTOM - 0.32],
+        0.24,
+        "center",
+      ),
+      word(
+        "bloodSaid",
+        "blood",
+        [(UP_BLOOD_X0 + UP_BLOOD_X1) / 2, UP_WALL_BOTTOM - 0.32],
+        0.24,
+        "center",
+      ),
+    ];
+  });
+const closeEl = (c: number): Element[] =>
+  shown("closeUp", 1 - eased(c, 5.55, 5.9), () => [
+    ...wallEl(c),
+    ...FOODS.flatMap(([key, ends]) => [
+      word(`${key}Said`, key, [UP_X, ROW_Y[key] - 0.1], 0.3, "left"),
+      ...shown(`${key}Ends`, eased(c, 4.6, 4.9), () => [
+        word("said", `into ${ends}`, [UP_X, ROW_Y[key] - 0.5], 0.24, "left"),
+      ]),
+    ]),
+    ...chainEl("starch", STARCH_VISITS, c),
+    ...chainEl("protein", PROTEIN_VISITS, c),
+    ...fatEl(c),
+    ...STARCH_VISITS.flatMap((v, j) =>
+      visitEl(`starchVisit${j}`, v, c, heldOn(STARCH_VISITS, "starch", c)),
+    ),
+    ...PROTEIN_VISITS.flatMap((v, j) =>
+      visitEl(`proteinVisit${j}`, v, c, heldOn(PROTEIN_VISITS, "protein", c)),
+    ),
+  ]);
+
 // ----- The picture ---------------------------------------------------------------------------------------------
 
 export interface DigestionBuild {
   readonly course: number;
+  /** The food up close, and the juices that cut it, in place of the times. */
+  readonly enzymes: boolean;
   readonly outline?: string | undefined;
 }
 
-const drawing = (c: number): Element[] => [
+/** The child and what goes on in it. */
+const body = (c: number, enzymes: boolean): Element[] => [
   ...childFront(c),
   group({ key: "gut" }, gutEl(c)),
   ...soupEl(c),
   ...squeezeEl(c),
   ...leavingEl(c),
   ...biteEl(c),
-  ...throatEl(c),
-  ...leavingCloseEl(c),
-  ...said(c),
-  ...helperWords(c),
-  ...timeEl(c),
+  ...(enzymes ? [] : [...throatEl(c), ...leavingCloseEl(c)]),
 ];
 
 const SOLID = ["child"];
 const INKED = ["body", "edge"];
+const drawing = (b: DigestionBuild): Element[] =>
+  b.enzymes
+    ? [
+        group(
+          { key: "small", at: SMALL_AT, scale: SMALL_S },
+          lined(body(b.course, true), b.outline, SOLID, INKED),
+        ),
+        ...said(b.course, true),
+        ...closeEl(b.course),
+      ]
+    : [
+        ...lined(body(b.course, false), b.outline, SOLID, INKED),
+        ...said(b.course, false),
+        ...helperWords(b.course),
+        ...timeEl(b.course),
+      ];
+
 /** How far the whole is raised, to leave the captions their room. */
 export const RAISED = 0.3;
 export const drawDigestion = (b: DigestionBuild): Element[] => [
   group(
     { key: "digestion", at: [0, RAISED], trueColor: true, scaleWidth: true },
-    lined(drawing(b.course), b.outline, SOLID, INKED),
+    drawing(b),
   ),
 ];
 export const DIGESTION_BOUNDS: readonly [number, number, number, number] = [
@@ -1430,7 +2146,7 @@ export const DIGESTION_BOUNDS: readonly [number, number, number, number] = [
 export function digestionAnchors(b: DigestionBuild): Record<string, Vec> {
   const c = b.course;
   const here = drawnKeys(drawDigestion(b));
-  const every: Record<string, Vec> = {
+  const inBody: Record<string, Vec> = {
     child: X(-1.1, 1.2),
     mouth: X(-0.19, 2.32),
     foodPipe: X(0.05, 1.2),
@@ -1447,23 +2163,68 @@ export function digestionAnchors(b: DigestionBuild): Record<string, Vec> {
     juices: BILE_DUCT[0]!,
     bite: biteCenter(c),
     nutrients: nutrientsAt(c).at(-1)!,
-    // On the piece the words name, off the end of their leader.
-    water: add(throughWallAt(c, 6)[0]!, [-0.045, 0.03]),
     soup: X(0.55, -0.3),
     squeeze: add(squeezeAt(c), [0.27, 0.045]),
-    throatClose: add(LENS, [LENS_R * 0.7, LENS_R * 0.7]),
-    nutrientsClose: add(LENS, [LENS_R * 0.7, LENS_R * 0.7]),
-    waterClose: add(LENS, [LENS_R * 0.7, LENS_R * 0.7]),
-    flap: inLens(
-      head(REST)([lerp(0.04, -0.12, flapAt(c)), lerp(-1.25, -1.44, flapAt(c))]),
-    ),
   };
+  const every: Record<string, Vec> = b.enzymes
+    ? {
+        ...Object.fromEntries(
+          Object.entries(inBody).map(([k, p]) => [k, small(p)]),
+        ),
+        ...closeAnchors(c),
+      }
+    : {
+        ...inBody,
+        // On the piece the words name, off the end of their leader.
+        water: add(throughWallAt(c, 6)[0]!, [-0.045, 0.03]),
+        throatClose: add(LENS, [LENS_R * 0.7, LENS_R * 0.7]),
+        nutrientsClose: add(LENS, [LENS_R * 0.7, LENS_R * 0.7]),
+        waterClose: add(LENS, [LENS_R * 0.7, LENS_R * 0.7]),
+        flap: inLens(
+          head(REST)([
+            lerp(0.04, -0.12, flapAt(c)),
+            lerp(-1.25, -1.44, flapAt(c)),
+          ]),
+        ),
+      };
   return Object.fromEntries(
     Object.entries(every)
       .filter(([k]) => here.has(k))
       .map(([k, [x, y]]) => [k, [x, y + RAISED]]),
   );
 }
+
+/** Where each food and each enzyme named is, up close. */
+const closeAnchors = (c: number): Record<string, Vec> => {
+  const out: Record<string, Vec> = {
+    closeUp: [pieceX(STARCH_VISITS, c, 0), ROW_Y.starch],
+    starch: [pieceX(STARCH_VISITS, c, 0), ROW_Y.starch],
+    protein: [pieceX(PROTEIN_VISITS, c, 0), ROW_Y.protein],
+    fat:
+      c < 3.7
+        ? [FAT_DROP[0] + 1.2, ROW_Y.fat]
+        : [SMALL_DROPS[2]![0] + 0.25, ROW_Y.fat],
+    bileClose: [SMALL_DROPS[1]![0] + 0.65, ROW_Y.fat],
+  };
+  const visits: readonly (readonly [Visit, CutAt])[] = [
+    ...STARCH_VISITS.map((v): readonly [Visit, CutAt] => [
+      v,
+      heldOn(STARCH_VISITS, "starch", c),
+    ]),
+    ...PROTEIN_VISITS.map((v): readonly [Visit, CutAt] => [
+      v,
+      heldOn(PROTEIN_VISITS, "protein", c),
+    ]),
+    [LIPASE, lipaseAt(c)],
+  ];
+  for (const [v, at] of visits) {
+    if (visitShown(v, c) > 0.5) {
+      const [o, up] = enzymeAt(v, c, at);
+      out[v.name] = [o[0], o[1] + up * 0.12];
+    }
+  }
+  return out;
+};
 
 /** When each part that comes and goes is drawn. */
 const WHEN: Readonly<Record<string, string>> = {
@@ -1478,6 +2239,20 @@ const WHEN: Readonly<Record<string, string>> = {
   nutrientsClose: 'is drawn at "course" 5, in the small intestine',
   waterClose: 'is drawn at "course" 6, in the large intestine',
 };
+/** The same, for what is drawn up close, with "enzymes". */
+const WHEN_CLOSE: Readonly<Record<string, string>> = {
+  closeUp: 'is drawn from "course" 0 to 5',
+  starch: 'is drawn from "course" 0 to 5, until it passes into the blood',
+  protein: 'is drawn from "course" 0 to 5, until it passes into the blood',
+  fat: 'is drawn from "course" 0 to 5, until it goes into the wall',
+  amylase:
+    'is drawn at "course" 1, in spit, 2, swallowed, 3, stopped by acid, and 4, from the pancreas',
+  pepsin: 'is drawn at "course" 3, in the stomach',
+  lipase: 'is drawn at "course" 4, from the pancreas',
+  bileClose: 'is drawn at "course" 4, breaking fat into drops',
+};
+/** What only one of the two builds draws. */
+const LENSES = ["throatClose", "flap", "nutrientsClose", "water", "waterClose"];
 
 const props = z.object({
   /** Where food goes, by name (species.ts): its build, under the props given here. */
@@ -1486,6 +2261,8 @@ const props = z.object({
   course: z.number().default(0),
   /** A cartoon line round the child. */
   outline: z.string().optional(),
+  /** For a student: the child small, and beside it the food up close, starch, protein and fat, cut from 0 to 5 by the enzymes that fit each, named: amylase, pepsin, trypsin, lipase and the wall's; and bile, which is none. */
+  enzymes: z.boolean().default(false),
 });
 type Props = z.infer<typeof props>;
 function buildOf(p: Props): DigestionBuild {
@@ -1497,6 +2274,7 @@ function buildOf(p: Props): DigestionBuild {
   }
   return {
     course: p.course,
+    enzymes: p.enzymes,
     outline: p.outline === undefined ? undefined : named(p.outline, {}),
   };
 }
@@ -1510,8 +2288,28 @@ export const Digestion = component({
   bounds: () => DIGESTION_BOUNDS,
   absent: (p: Props) => {
     const here = drawnKeys(drawDigestion(buildOf(p)));
+    const when = p.enzymes
+      ? {
+          ...WHEN,
+          ...WHEN_CLOSE,
+          ...Object.fromEntries(
+            LENSES.map((k) => [
+              k,
+              'is drawn without "enzymes", as digestion draws it',
+            ]),
+          ),
+        }
+      : {
+          ...WHEN,
+          ...Object.fromEntries(
+            Object.keys(WHEN_CLOSE).map((k) => [
+              k,
+              'is drawn with "enzymes": true, the food up close',
+            ]),
+          ),
+        };
     return Object.fromEntries(
-      Object.entries(WHEN).filter(([k]) => !here.has(k)),
+      Object.entries(when).filter(([k]) => !here.has(k)),
     );
   },
 });
