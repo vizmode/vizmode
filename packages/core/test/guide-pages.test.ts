@@ -25,7 +25,7 @@ import {
   whichPage,
 } from "../src/guides.ts";
 import { searchAnswer } from "../src/catalog.ts";
-import { CORE, manual } from "../src/primer.ts";
+import { CORE, DRAWN_BY_NAME, manual, standardList } from "../src/primer.ts";
 
 const page = (name: string) => guidePage(name, STANDARD_COMPONENTS);
 
@@ -226,6 +226,35 @@ void suite("guide pages", () => {
     assert.deepEqual(named("tides"), ["b/waves"]);
     assert.deepEqual(named("a/tides"), ["b/waves"]);
     assert.deepEqual(named("surf"), ["b/waves"]);
+  });
+
+  void test("scene_library's list has a line for each component, and one for all that draw a thing by name, which no plan lengthens", () => {
+    const list = standardList(STANDARD_COMPONENTS);
+    assert.equal(list.filter((l) => l === DRAWN_BY_NAME).length, 1);
+    // It says how one is found, and where the pages are listed.
+    assert.match(DRAWN_BY_NAME, /scene_library \{"assets": "octopus"\}/);
+    assert.match(DRAWN_BY_NAME, /scene_guide \{"topic": "figures"\}/);
+    for (const name of offered(STANDARD_COMPONENTS)) {
+      const page = guidePageFor(name);
+      const line = `standard  ${name}: `;
+      const at = list.filter((l) => l.startsWith(line));
+      if (isBodyPlan(name)) {
+        assert.deepEqual(at, [], name);
+      } else {
+        assert.equal(at.length, 1, name);
+        assert.ok(
+          at[0]!.endsWith(page === undefined ? "." : `(${page})`),
+          at[0],
+        );
+      }
+    }
+    // One plan in the library or all of them, the list is as long.
+    const one = new Map(
+      [...STANDARD_COMPONENTS].filter(([n]) => !isBodyPlan(n)),
+    );
+    assert.ok(!standardList(one).includes(DRAWN_BY_NAME));
+    one.set("Quadruped", STANDARD_COMPONENTS.get("Quadruped")!);
+    assert.equal(standardList(one).join("\n").length, list.join("\n").length);
   });
 
   void test("the manual lists each component under the page that covers it", () => {

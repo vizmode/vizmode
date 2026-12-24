@@ -8264,3 +8264,29 @@ Howes gives the 35 milliseconds from recordings of the 1970s and 1980s, which we
 **The guide's page** is `figures/airway`, now 10,142 characters. The list of components that `scene_library` gives may take 25,000 characters, and with a line of the usual length for the hiccup it took 25,031, so the hiccup's is short.
 
 **Measured.** Cold, on all six sets, on the new held-out question (cef82976). "Why do I get hiccups?" goes from drawn without what is asked to found first, so 104 of 180 are (268 by weight), from 103 (266), and 18 are drawn without what is asked (40), from 19 (42); child 21/2/2/5/0 to 22/2/2/4/0. The open set's share found first goes from 57% to 58%, and stays at 60% by weight. No other open question changes its class or what it finds first. Among the anatomy's, "why we get hiccups" is now a condition that is drawn, and not only where it happens, so 35 are drawn and 87 by place, from 34 and 88; 327 of its 355 are found first, as before. Every held-out count is unchanged. "What the diaphragm is" and "how the diaphragm moves" still find the diaphragm first.
+
+## 2026-12-23: the drawings are one line in the library's list (#240)
+
+`scene_library` with no names lists the components, a line each: the first sentence of what it draws and its guide page. With hiccups it was 24,940 characters of its 25,000 (`GUIDE_ANSWER_BUDGET`), and each new drawing added a line, 138 characters on average, so the next one could only fit by cutting its first sentence or another's.
+
+**What grows with each drawing**, measured on 6501cc7f, before this change:
+
+| answer | size | of | what a drawing adds |
+| --- | --- | --- | --- |
+| `scene_library`, no names | 24,940 | 25,000 | a line, 138 on average (109 drawings, 15,080 characters) |
+| the manual | 44,949 | 45,000 | nothing; the drawings are one entry there since 2026-12-15 |
+| the figures contents | 2,967 | 3,000 | its subject in its page's `holds` (smell's: 7), and a page's line, 55 on average, when a page fills |
+| the diagrams and components contents | 2,803, 626 | 3,000 | nothing; they grow with composing pages |
+| `scene_guide`'s topic names | 1,312 | none | a page's name, 26 on average, when a page fills |
+
+**Who reads the list.** A model composing a scene reads it to choose what to build from: Arrow, Box, Dot, Callouts. A model drawing a thing that is drawn already, a horse or how taste works, does not choose it from a list. It asks for its subject, and `scene_library {"assets": …}` answers with the asset, the component that draws it and its guide page. The list's lines for those drawings were read by neither. The manual reached the same answer for the body plans on 2026-12-15, so the list now follows it.
+
+**The drawings are now one line.** The components that draw a thing by its name (`isBodyPlan`, from `BUILD_PROPS`) have one line together, `DRAWN_BY_NAME` in `primer.ts`, after the standard components and before the session's own:
+
+> drawn by name  Any animal, plant, fungus, cell or virus, and how a part of the body, a sense, an illness, a medicine, the earth or life's history works, each drawn by a component of its kind: scene_library {"assets": "octopus"} or {"assets": "how taste works"} finds one, with that component, its guide page and its parts; scene_guide {"topic": "figures"} lists the pages and what each holds.
+
+The heading line says so: "Components, one a line, and one line for all that draw a thing by its name." Every other line is unchanged. The list is 10,305 characters, from 24,940, with 81 standard lines in place of 190. At 500 drawings, made by copying the real plans under new names, it would have been about 80,100; it is now 10,305 at any number. Every drawing is still answered by its name (`"names"`), found by search, which names its page, and taught on its page. Nothing a composer uses has left the list.
+
+**Tested.** `guide-pages.test` holds that the list has a line for each component that draws no thing by name, ending in its page, no line for one that does, the drawings' line once, naming both ways on, and the same length with one plan or all of them. `mcp.test` holds over MCP that the line is there, Quadruped's is not, and `"names": ["Quadruped"]` still gives its props; its budget test is unchanged.
+
+**What still grows.** The figures contents, at 2,967 of 3,000. Its 50 pages hold 537,201 characters, about 4,900 a drawing, judged by dividing all of them among the 109 plans. At 500 drawings, with pages filled to 20,000 of their 25,000, there would be about 124 pages and a contents of about 7,000 characters. The fix is in which pages it describes. A model composing a body, a person or a stem opens a page from the contents. A model drawing a finished drawing reaches its page from search. The contents could name the drawings' pages without what each holds. This is proposed and not done here, since it changes what the model reads to choose a page.

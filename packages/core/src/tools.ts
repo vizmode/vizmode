@@ -35,6 +35,7 @@ import {
   TRUST_PRIMER,
   manual,
   seriesChangePrimer,
+  standardList,
 } from "./primer.ts";
 import type { ExportKind, FeedbackReach } from "./primer.ts";
 import type { FeedbackSink, SessionStore, ViewerVoice } from "./host.ts";
@@ -1827,21 +1828,19 @@ export function registerTools(
           ],
         };
       }
-      // One line each: a list of names to choose from, not their docs.
+      // One line each: a list of names to choose from, not their docs;
+      // the drawings ready by name are one line, found by "assets".
       const first = (c: { readonly describe?: string }) =>
         (c.describe ?? "").split(/(?<=\.)\s/)[0] ?? "";
       const listed = [
-        'Components, one a line. scene_library {"names": ["Box", "Arrow"]} gives their full props ("props": true, the props alone), and "name" your own one\'s source, or part of it with "lines": [40, 90] or "find": "text"; the guide named covers each.',
+        'Components, one a line, and one line for all that draw a thing by its name. scene_library {"names": ["Box", "Arrow"]} gives their full props ("props": true, the props alone), and "name" your own one\'s source, or part of it with "lines": [40, 90] or "find": "text"; the guide named covers each.',
+        ...standardList(lib, (n) => own[n] !== undefined),
         ...[...lib]
-          .filter(([, c]) => c.aliasOf === undefined)
+          .filter(([n, c]) => c.aliasOf === undefined && own[n] !== undefined)
           .map(([n, c]) => {
-            const src = own[n];
-            if (src !== undefined) {
-              const data = s.dataImports(n);
-              return `own  ${n}: ${first(c)} ${sourceHash(src)} (${src.split("\n").length} lines)${data.length === 0 ? "" : ` · imports data: ${data.join(", ")}`}`;
-            }
-            const page = guidePageFor(n);
-            return `standard  ${n}: ${first(c)}${page === undefined ? "" : ` (${page})`}`;
+            const src = own[n]!;
+            const data = s.dataImports(n);
+            return `own  ${n}: ${first(c)} ${sourceHash(src)} (${src.split("\n").length} lines)${data.length === 0 ? "" : ` · imports data: ${data.join(", ")}`}`;
           }),
         ...Object.keys(own)
           .filter(isModuleName)

@@ -9,7 +9,7 @@
  */
 
 import { isBodyPlan } from "@vizmode/scene/fold";
-import type { Library } from "@vizmode/scene/fold";
+import type { Component, Library } from "@vizmode/scene/fold";
 import { CATEGORY_IDS } from "./categories.ts";
 import { EXPRESSION_ONLY, sharedFunctions } from "./functions.ts";
 import { GUIDE_PAGES, guideIndex, guidePageFor } from "./guides.ts";
@@ -148,10 +148,51 @@ A first beat: the thing drawn, its parts named as they appear, what it does, and
  * chosen from the manual: the species is, by scene_library, whose
  * answer names its component and its guide page. So a new plan adds
  * nothing here, and what each draws is in the figures guide's contents
- * and scene_library's list (guide-pages.test.ts holds them to it).
+ * and scene_library's search (guide-pages.test.ts holds them to it).
  */
 const ANIMALS = String.raw`animals, plants, fungi, cells and viruses (scene_guide {"topic": "figures"} lists their pages):
   Any animal, plant, fungus, cell or virus by its name, posed, moving and labeled. scene_library {"assets": "horse"} finds one by everyday name or kind ("big cats", "insects", "plants"), and says which component draws it, its guide page and its parts: {"use": "Quadruped", "props": {"asset": "horse", "mood": "alert"}}. A prop beside "asset" changes only what it names; "mood", "pose" and counts of steps, strokes or beats, those its page lists, bring it to life. An animal it lacks is built from parts on the nearest component.`;
+
+/**
+ * scene_library's one line for every component that draws a thing by
+ * its name, in place of a line for each, as the manual has one entry
+ * for them (ANIMALS). The list is read to compose: what to build a
+ * scene from. A drawing ready by name is found by its subject instead,
+ * by "assets", whose answer names its component and its guide page;
+ * and it is answered by its name, by "names", as every component is.
+ * So a new drawing adds nothing to the list.
+ */
+export const DRAWN_BY_NAME =
+  'drawn by name  Any animal, plant, fungus, cell or virus, and how a part of the body, a sense, an illness, a medicine, the earth or life\'s history works, each drawn by a component of its kind: scene_library {"assets": "octopus"} or {"assets": "how taste works"} finds one, with that component, its guide page and its parts; scene_guide {"topic": "figures"} lists the pages and what each holds.';
+
+/**
+ * scene_library's list of the standard components, one a line: the
+ * first sentence of what each draws and the guide page that covers it,
+ * and one line for all that draw a thing by its name.
+ */
+export function standardList(
+  library: Iterable<readonly [string, Component]>,
+  own: (name: string) => boolean = () => false,
+): string[] {
+  const first = (c: Component) =>
+    (c.describe ?? "").split(/(?<=\.)\s/)[0] ?? "";
+  const lines: string[] = [];
+  let drawn = false;
+  for (const [n, c] of library) {
+    if (c.aliasOf !== undefined || own(n)) {
+      continue;
+    }
+    if (isBodyPlan(n)) {
+      drawn = true;
+      continue;
+    }
+    const page = guidePageFor(n);
+    lines.push(
+      `standard  ${n}: ${first(c)}${page === undefined ? "" : ` (${page})`}`,
+    );
+  }
+  return drawn ? [...lines, DRAWN_BY_NAME] : lines;
+}
 
 /** Components every scene uses: their full props are always at hand. */
 export const CORE = ["Text", "Box", "Dot", "Line", "Arrow"];

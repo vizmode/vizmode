@@ -504,6 +504,17 @@ void suite("vizmode serve over MCP", () => {
       // One line each, not each one's whole props.
       assert.doesNotMatch(lib, /Arrow\(/);
       assert.ok(lib.length <= GUIDE_ANSWER_BUDGET, `${lib.length}`);
+      // The drawings ready by name are one line, and each is still
+      // answered by its name.
+      assert.match(lib, /^drawn by name {2}.*"assets"/m);
+      assert.doesNotMatch(lib, /^standard {2}Quadruped:/m);
+      const plan = textOf(
+        await client.callTool({
+          name: "scene_library",
+          arguments: { names: ["Quadruped"], props: true },
+        }),
+      );
+      assert.match(plan, /^Quadruped\(.*asset/);
       // Several at once, whole or their props alone.
       const several = textOf(
         await client.callTool({
