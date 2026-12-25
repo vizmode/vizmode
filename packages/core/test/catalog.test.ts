@@ -917,6 +917,24 @@ void suite("the catalog", () => {
       ["stroke volume", "atherosclerosis"],
       ["blood pressure", "high_blood_pressure"],
       ["why does taking more medicine make it work more", "antihistamine"],
+      // How the stomach makes its acid is not what a stomach is, nor how
+      // food is digested, nor what goes wrong with it.
+      ["how does the stomach secrete acid", "stomach_acid"],
+      ["how does the stomach make acid", "stomach_acid"],
+      ["stomach acid", "stomach_acid"],
+      ["parietal cell", "stomach_acid"],
+      ["why doesn't the stomach digest itself", "stomach_acid"],
+      ["stomach", "stomach"],
+      ["what does the stomach do", "stomach"],
+      ["how does the stomach work", "esophagus"],
+      ["stomach ulcer", "stomach"],
+      ["acid reflux", "acid_reflux"],
+      ["why stomach acid comes up into my throat", "acid_reflux"],
+      ["acid coming up into my throat", "acid_reflux"],
+      ["digestion", "digestion"],
+      ["digestive enzymes", "digestive_enzymes"],
+      ["vagus nerve", "vagus_nerves"],
+      ["histamine", "allergy"],
       // Where a nerve meets a muscle is not a synapse between two nerve
       // cells, nor what a muscle, its fiber, a nerve or a reflex is.
       ["neuromuscular junction", "neuromuscular_junction"],

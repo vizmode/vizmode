@@ -224,6 +224,7 @@ import { RadiationTherapy } from "./radiation-therapy.ts";
 import { Memory } from "./memory.ts";
 import { NeuromuscularJunction } from "./neuromuscular.ts";
 import { FrankStarling } from "./frank-starling.ts";
+import { StomachAcid } from "./stomach-acid.ts";
 import { BabyTeeth } from "./baby-teeth.ts";
 import { Decompression } from "./decompression.ts";
 import { NitrogenCycle } from "./nitrogen-cycle.ts";
@@ -5234,6 +5235,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Memory", Memory],
   ["NeuromuscularJunction", NeuromuscularJunction],
   ["FrankStarling", FrankStarling],
+  ["StomachAcid", StomachAcid],
   ["Digestion", Digestion],
   ["Virus", Virus],
   ["Fungus", Fungus],

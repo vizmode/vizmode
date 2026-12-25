@@ -6654,14 +6654,14 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | --- | ---: | ---: | ---: | ---: | ---: |
 | child (30) | 23 / 54 | 2 / 5 | 1 / 3 | 4 / 8 | 0 / 0 |
 | school (30) | 27 / 72 | 2 / 4 | 1 / 3 | 0 / 0 | 0 / 0 |
-| student (30) | 13 / 32 | 0 / 0 | 0 / 0 | 3 / 8 | 14 / 27 |
+| student (30) | 14 / 34 | 0 / 0 | 0 / 0 | 3 / 8 | 13 / 25 |
 | patient (30) | 22 / 64 | 0 / 0 | 0 / 0 | 1 / 3 | 7 / 17 |
 | outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
 | curious (30) | 21 / 54 | 0 / 0 | 1 / 2 | 1 / 3 | 7 / 15 |
-| all 180 | 126 / 327 | 4 / 9 | 5 / 13 | 17 / 38 | 28 / 59 |
+| all 180 | 127 / 329 | 4 / 9 | 5 / 13 | 17 / 38 | 27 / 57 |
 | held out, 60 | 18 / 44 | 2 / 5 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over six times in ten in the open set (70%, 73%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 22 of 30) and on the pathways a student learns (13 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over seven times in ten in the open set (71%, 74%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 22 of 30) and on the pathways a student learns (14 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6723,6 +6723,7 @@ So a question nobody wrote for it is answered first three times in ten held out 
 - _The neuromuscular junction._ `neuromuscular_junction` answers how it transmits signals, found first. It was drawn for it, and flatters the count too ("How the neuromuscular junction works", below).
 - _Sepsis._ `sepsis` answers a student's question on how sepsis comes about, found first. It was drawn for it, and flatters the count ("What sepsis is", below).
 - _The Frank-Starling mechanism._ `frank_starling` answers how it works, found first. It was drawn for it, and flatters the count too ("Why a fuller heart squeezes harder", below).
+- _The stomach's acid._ `stomach_acid` answers how the stomach secretes acid, found first. It was drawn for it, and flatters the count too ("How the stomach makes acid", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6765,7 +6766,7 @@ How often, 3, one question each:
 How often, 2, one question each:
 
 - _A drawing there is, lacking something:_ barn_owl + its fringed feathers; brown_bear + hibernation; cat + `purr`; emperor_penguin + blubber and a huddle; great_white_shark + its teeth replaced; horse + its gut, the cecum and colon; nephron + the salt gradient in the medulla; pea_aphid + `stage`; penny_bun + a second tree's root, the shared network; placenta_inside + the villi; skin_layers + goosebumps; tomato + minerals taken up.
-- _A drawing of its own:_ apoptosis's two pathways; a biopsy; complement; gastrulation; glaucoma; a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; a prion; rheumatoid arthritis; RNA splicing; spirometry; the stomach's acid; the stress hormones (the HPA axis); ventilation and perfusion; a Western blot.
+- _A drawing of its own:_ apoptosis's two pathways; a biopsy; complement; gastrulation; glaucoma; a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; a prion; rheumatoid arthritis; RNA splicing; spirometry; the stress hormones (the HPA axis); ventilation and perfusion; a Western blot.
 
 How often, 1: common_green_darner + `stage`; endocytosis; a gene drive; gluconeogenesis; why the heart is on the left.
 
@@ -9640,3 +9641,59 @@ _Judged:_ the three fillings and what they send out, the curve's bend, the usual
 **Measured cold**, with sepsis (above). The blind question was marked not drawn and is found first. The blind questions go from 125 to 126 found first of 180, by weight from 325 to 327 of 446, 70% and 73%, and those not drawn from 29 to 28, by weight from 61 to 59; a student's go from 12 to 13 of 30. The answer key names the new drawing, so the gain flatters. No other first answer of the open sets changes. The species' counts are as they were, 754/19/15/2/8, the anatomy's too, 327/13/7/4/4, and so is every held-out count.
 
 What finds what. "Heart", "beating heart", "heartbeat", "how does the heart beat", "blood pressure", "sarcomere", "muscle contraction", "heart failure", "stroke" and "stroke volume" find what they found. This is first for "preload", "Frank-Starling" and "Starling's law of the heart"; for "Starling curve", from hemoglobin's oxygen curve; "end-diastolic volume", from the nerve roots; "length-dependent activation", from bird migration; and "why does the heart pump harder when it fills more", from the heart. "Starling" by itself, which found nothing, finds this, and no starling is drawn.
+
+## 2026-12-25: How the stomach makes acid (#240)
+
+**Why.** "How does the stomach secrete acid?", asked by a student (2), wants a parietal cell with its proton pumps and what turns them up and down. It found acid reflux, which draws the acid in the wrong place and not where it comes from.
+
+`StomachAcid`: `shows` picks the picture.
+
+| `shows` | What is drawn | Moved by |
+| --- | --- | --- |
+| "place" | from the stomach to its wall, a gland, and one parietal cell | `near`, 0 to 3, one step nearer each time |
+| "cell" | what crosses that cell, counted | `course`: 0 at rest, 1 water and carbon dioxide joined and split, 2 potassium and chloride out, 3 hydrogen pumped out for potassium, 4 bicarbonate to the blood |
+| "control" | what turns it up and down, and how many pumps are at the surface | `signals`: 0 between meals, 1 the vagus nerve, 2 gastrin and histamine too, 3 the acid itself, by somatostatin |
+| "lining" | why the stomach doesn't digest itself, with the pH through the mucus | `meets`: 0 to 1, the acid and the bicarbonate meeting |
+
+**The idea first.** Cells in the stomach's wall pump acid out, and the stomach is built to keep that acid off itself. The two halves belong together: the bicarbonate that a parietal cell gives the blood as it makes acid is what, in rats and mice, the surface cells put in the mucus to meet that acid.
+
+**Our own stomach.** It is the figure `stomach`'s, loop for loop, and a box on it opens onto the wall, one on the wall onto a gland, and one on the gland onto a cell.
+
+**The count is the drawing.** Three of each ion are followed. Where each is, is one function of `course`, and the tally counts which side of the membranes they are on, so the words can't say what isn't drawn. At each whole step no side has a charge: potassium and chloride go out together, hydrogen then goes out for that potassium, and bicarbonate leaves for chloride. At the end the stomach has three hydrogen ions and three chlorides, the blood three bicarbonates for three chlorides, and the cell the ions it began with. In life all of it goes on at once, which the guide says.
+
+**Pumps at the surface.** There are always 27, three to a sac. A sac that joins the channel's wall adds to it, so the wall grows as pumps come and shrinks as they are taken back: 3 of 27, 12, 24, and 6. Those numbers are an example, and the drawing says so.
+
+**The pH.** About 2 in the stomach and about 7 at the wall, a hundred thousand-fold. The mucus takes its color from the same curve the chart draws. The curve's shape is judged. How acid gets out through the mucus is still debated, and isn't drawn.
+
+**Medicines** are only in the guide: an antacid neutralizes acid already made, an H2 blocker keeps histamine from the parietal cell, a proton pump inhibitor stops the pumps, and a potassium-competitive acid blocker keeps potassium from them (MedlinePlus, NIDDK, and Engevik and others 2020). No doses and no advice.
+
+**What was read.**
+
+| Source | What it gives |
+| --- | --- |
+| Engevik, Kaji and Goldenring 2020, Physiol Rev 100:573 (abstract) | what the cell does, what turns it up and down, the sacs that join its surface, and the medicines that stop the pump |
+| Yuan and others 2020, Evid Based Complement Alternat Med 2020:2869138 | each channel, pump and exchanger, and which way each ion goes |
+| Yamamoto and others 2019, eLife 8:e47701 | one hydrogen ion and one potassium for each ATP |
+| Ito and Schofield 1974, J Cell Biol 63:364 (abstract) | in mice, fewer sacs and more surface as acid is made, and the reverse |
+| Waldum, Sørdal and Mjønes 2019, Int J Mol Sci 20:2444 | gastrin acts by the ECL cells' histamine; somatostatin on both cells |
+| Papantoniou and others 2025, Biology 14:558 | the G, D, ECL and parietal cells, and how acid turns itself down |
+| Feldman and Richardson 1986, Gastroenterology 90:428 (abstract) | the thought, sight or smell of food raises acid |
+| Zagami and others 2022, Int J Mol Sci 23:3632 | where a gland's cells lie |
+| Phillipson 2004, Ups J Med Sci 109:1 (abstract) | in rats and mice, neutral at the wall, and the bicarbonate brought by the blood |
+| Aggarwal, Cogan and Lewis 2021, J Math Biol 83:30 | the hundred thousand-fold across the mucus |
+
+**A person.** `person` is true: it is a person's stomach.
+
+_Judged:_ the numbers of pumps, the curve through the mucus, how thick the mucus is drawn, and the order the steps are told in. **Left out:** pepsin, intrinsic factor, the sodium-potassium pump, how acid crosses the mucus, that somatostatin quiets the G and ECL cells too (the guide says it), what else guards the wall, _Helicobacter pylori_, ulcers and medicines.
+
+**Tested** (`scene/test/stomach-acid.test.ts`). The stomach's loops are the figure's. At 81 places in the course the ions on each side are counted from the discs drawn: they are what the tally says, none is made or lost but where water is split, and at each whole step no side has a charge. At the end, for each hydrogen ion out there is one potassium in, one chloride out, one bicarbonate to the blood and one ATP spent. Each ion crosses a membrane only at its own gate. There are 27 pumps at every signal, and those on the surface are as many as the words say. No acid reaches the wall; as many waters and carbon dioxides are left as pairs met. The pH only rises toward the wall. In every view all the way there is no issue, each label is on its part, and no words touch.
+
+**Costs.** Nothing is found as it plays. Drawing a new state takes 0.8 to 1.0 ms (median) in each view, and 1.9 at the slowest. With the checks a commit makes it takes 4.9 to 7.2, and 11.1 at the slowest.
+
+**The guide** is a page of its own, "stomach-acid", before the Frank-Starling mechanism's. It hands on to `acid_reflux`, `digestive_enzymes` and `stomach`.
+
+**Filed** as `stomach_acid`, a process, by GO:0001696 (gastric acid secretion), titled "How the stomach secretes acid, and why it doesn't digest itself". It is filed as seen from the front and as a chart, not as a section: as a section it was found first for "how does the stomach work", which `esophagus` and `stomach` answer. "Stomach acid" isn't among its terms, and its parts don't say "up" or "into": with those it was found first for "why stomach acid comes up into my throat", which is acid reflux.
+
+**Measured cold**, with the Frank-Starling mechanism (above). The blind question was marked not drawn and is found first. The blind questions go from 126 to 127 found first of 180, by weight from 327 to 329 of 446, 71% and 74%, and those not drawn from 28 to 27, by weight from 59 to 57; a student's go from 13 to 14 of 30. The answer key names the new drawing, so the gain flatters. No other first answer of the open sets changes. The species' counts are as they were, 754/19/15/2/8, the anatomy's too, 327/13/7/4/4, and so is every held-out count.
+
+What finds what. "Stomach", "acid reflux", "digestion", "ulcer", "stomach ulcer", "peptic ulcer", "digestive enzymes", "pH", "vagus nerve", "histamine", "how does the stomach work", "what does the stomach do", "why stomach acid comes up into my throat" and "proton pump inhibitor" find what they found. This is first for "stomach acid" and "how does the stomach make acid", from the digestive enzymes; "why doesn't the stomach digest itself", from the stomach; "proton pump", from acid reflux; "gastric acid", "hydrochloric acid" and "acid", from DNA; "parietal cell", from the kidney's corpuscle; "hydrogen ion", level with cellular respiration; and "gastrin", "somatostatin" and "bicarbonate", which found nothing.

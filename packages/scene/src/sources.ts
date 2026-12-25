@@ -5433,6 +5433,92 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts only, read in the abstract; nothing of it is copied",
     note: "the right side sends more as a person breathes in",
   },
+  engevik_2020: {
+    id: "engevik_2020",
+    title: "The Physiology of the Gastric Parietal Cell",
+    by: "Engevik AC, Kaji I, Goldenring JR (2020). Physiol Rev 100:573-602",
+    url: "https://doi.org/10.1152/physrev.00016.2019",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "what a parietal cell does, what turns it up and down, its pumps brought to the surface, and the medicines that stop them",
+  },
+  yuan_2020: {
+    id: "yuan_2020",
+    title:
+      "Physiological Significance of Ion Transporters and Channels in the Stomach and Pathophysiological Relevance in Gastric Cancer",
+    by: "Yuan D, Ma Z, Tuo B and others (2020). Evid Based Complement Alternat Med 2020:2869138",
+    url: "https://doi.org/10.1155/2020/2869138",
+    license: "CC BY 4.0; facts only, nothing of it is copied",
+    note: "what crosses a parietal cell's two membranes, and by what",
+  },
+  yamamoto_2019: {
+    id: "yamamoto_2019",
+    title:
+      "A single K+-binding site in the crystal structure of the gastric proton pump",
+    by: "Yamamoto K, Dubey V, Irie K and others (2019). eLife 8:e47701",
+    url: "https://doi.org/10.7554/eLife.47701",
+    license: "CC BY 4.0; facts only, nothing of it is copied",
+    note: "the pump: one hydrogen ion out and one potassium in for each ATP",
+  },
+  ito_1974: {
+    id: "ito_1974",
+    title:
+      "Studies on the depletion and accumulation of microvilli and changes in the tubulovesicular compartment of mouse parietal cells in relation to gastric acid secretion",
+    by: "Ito S, Schofield GC (1974). J Cell Biol 63:364-382",
+    url: "https://doi.org/10.1083/jcb.63.2.364",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "in mice, the sacs used up and the surface grown as acid is made, and the reverse",
+  },
+  waldum_2019: {
+    id: "waldum_2019",
+    title:
+      "The Enterochromaffin-like [ECL] Cell-Central in Gastric Physiology and Pathology",
+    by: "Waldum HL, Sørdal ØF, Mjønes PG (2019). Int J Mol Sci 20:2444",
+    url: "https://doi.org/10.3390/ijms20102444",
+    license: "CC BY 4.0; facts only, nothing of it is copied",
+    note: "gastrin acts on ECL cells, whose histamine acts on parietal cells; somatostatin on both",
+  },
+  papantoniou_2025: {
+    id: "papantoniou_2025",
+    title: "The Role of Somatostatin in the Gastrointestinal Tract",
+    by: "Papantoniou K, Aggeletopoulou I, Pastras P and others (2025). Biology (Basel) 14:558",
+    url: "https://doi.org/10.3390/biology14050558",
+    license: "CC BY 4.0; facts only, nothing of it is copied",
+    note: "G, D, ECL and parietal cells, and how acid turns acid down",
+  },
+  feldman_1986: {
+    id: "feldman_1986",
+    title:
+      "Role of thought, sight, smell, and taste of food in the cephalic phase of gastric acid secretion in humans",
+    by: "Feldman M, Richardson CT (1986). Gastroenterology 90:428-433",
+    url: "https://doi.org/10.1016/0016-5085(86)90943-1",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "thinking of food, or smelling it, is enough to start acid",
+  },
+  zagami_2022: {
+    id: "zagami_2022",
+    title: "Morphogen Signals Shaping the Gastric Glands in Health and Disease",
+    by: "Zagami C, Papp D, Daddi AA, Boccellato F (2022). Int J Mol Sci 23:3632",
+    url: "https://doi.org/10.3390/ijms23073632",
+    license: "CC BY 4.0; facts only, nothing of it is copied",
+    note: "a gastric gland's cells, from its pit to its base",
+  },
+  phillipson_2004: {
+    id: "phillipson_2004",
+    title: "Acid transport through gastric mucus",
+    by: "Phillipson M (2004). Ups J Med Sci 109:1-24",
+    url: "https://doi.org/10.3109/2000-1967-106",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "in rats and mice: neutral at the wall while acid is made, and bicarbonate from the parietal cells brought by the blood",
+  },
+  aggarwal_2021: {
+    id: "aggarwal_2021",
+    title:
+      "Physiological insights into electrodiffusive maintenance of gastric mucus through sensitivity analysis and simulations",
+    by: "Aggarwal M, Cogan NG, Lewis OL (2021). J Math Biol 83:30",
+    url: "https://doi.org/10.1007/s00285-021-01643-w",
+    license: "facts only; nothing of it is copied",
+    note: "a hundred thousand times as many hydrogen ions on one side of the mucus as on the other",
+  },
   slater_2017: {
     id: "slater_2017",
     title:

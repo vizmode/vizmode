@@ -781,8 +781,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "How does the stomach secrete acid?",
     "A parietal cell with proton pump, histamine, gastrin and acetylcholine pathways.",
     "stomach_acid",
-    "",
-    "",
+    "parietalCell pumps gastrin somatostatin",
+    "course signals",
   ),
   q(
     "student",

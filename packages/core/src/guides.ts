@@ -594,6 +594,12 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Osteoporosis"],
   },
   {
+    name: "stomach-acid",
+    when: "how the stomach makes (secretes) acid: from the stomach to a gland to one parietal cell, its proton pumps, and the hydrogen, potassium, chloride and bicarbonate that cross it; what turns acid up and down (the vagus nerve, gastrin, histamine, somatostatin); why the stomach doesn't digest itself, with the pH through its mucus; and which step an acid-lowering medicine acts on",
+    sections: ["STOMACH ACID"],
+    components: ["StomachAcid"],
+  },
+  {
     name: "starling",
     when: "how the Frank-Starling mechanism works: the more the heart fills, the harder it squeezes and the more it sends out, with nothing telling it to; the Starling curve, stroke volume against how full the ventricle was (preload); why, in stretched heart muscle, and what of that is debated; and how the heart's right and left sides stay matched",
     sections: ["THE FRANK-STARLING MECHANISM"],
@@ -1816,6 +1822,7 @@ PITFALLS
       "Memory",
       "NeuromuscularJunction",
       "FrankStarling",
+      "StomachAcid",
       "Immunotherapy",
       "Inheritance",
       "DrugReceptor",
@@ -2791,6 +2798,18 @@ The share written is the drawing's own: the bone drawn falls by just as much, an
 For someone who may just have been told, keep it calm. Say that treatments and exercise exist and aren't drawn here, and to ask whoever cares for them which suit them. Give no advice on food, drinks, medicines or exercise, and no scan numbers to aim for.
 Not drawn, and say so if asked: treatments, exercise and falls, the scan's numbers, the bone's hard outer shell, and the many places like the one drawn, all at work at once. How many struts there are and how fast they thin are judged; the curve's shape is from sources, not anyone's own bone. For the bones themselves, Anatomy's "skeleton", "hip", "spine" and "wrist" (figures/anatomy).
 Parts: "op.person", "op.closeUp", "op.struts", "op.marrow", "op.site"; as the count draws them "op.osteoclast" (1), "op.osteoblasts", "op.newBone" (2), "op.parted", "op.healthy" (4), "op.hip", "op.spine", "op.wrist" (5), "op.curve", "op.womenCurve", "op.menCurve" (6), "op.scan" (7).
+
+STOMACH ACID
+StomachAcid draws how the stomach makes acid, and why it doesn't digest itself. Say the idea first: cells in the stomach's wall pump the acid out, and the stomach is built to keep it off itself. "shows" is "place" (as it comes), "cell", "control" or "lining".
+  {"add": {"id": "sa", "use": "StomachAcid", "props": {"asset": "stomach_acid", "shows": "cell", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 0, "to": 1, "over": "line"}
+"place" goes nearer with "near": 0 the stomach, 1 its wall, 2 one gland, 3 one parietal cell.
+"cell" is what that cell does, by "course", a line for each: 0 at rest; 1 an enzyme (carbonic anhydrase) joins water and carbon dioxide, and they part as a hydrogen ion and bicarbonate; 2 potassium and chloride go out, each by its channel; 3 the proton pumps swap hydrogen out for that potassium, one for one, an ATP each; 4 bicarbonate goes to the blood, each for a chloride in. It counts what has crossed. The cell ends with the ions it began with, so the stomach has gained acid and the blood as much bicarbonate. Say that in life all this goes on at once.
+"control" is what turns it up and down, by "signals": 0 between meals; 1 the vagus nerve, which the thought or smell of food is enough to start; 2 gastrin, which makes ECL cells let go of histamine; 3 the acid itself, which makes D cells let go of somatostatin. Pumps wait in sacs inside the cell and work when the sacs join its surface: it counts them, 3, 12, 24 and 6 of 27, and the numbers are an example. Gastrin comes by the blood, from lower in the stomach. Somatostatin quiets the G and ECL cells too.
+"lining" is why it doesn't digest itself, by "meets", 0 to 1: bicarbonate in the mucus meets the acid on its way in and makes water and carbon dioxide of it. The pH is about 2 in the stomach and about 7 at the wall, a hundred thousand times fewer hydrogen ions. In rats and mice, that bicarbonate is what the parietal cells gave the blood in "cell": the cells that make the acid also make what guards against it. The mucus is drawn thick.
+Medicines that lower acid aren't drawn; say in words which step each acts on. An antacid neutralizes acid already made. An H2 blocker keeps histamine from the parietal cell. A proton pump inhibitor stops the pumps themselves, and a potassium-competitive acid blocker keeps potassium from them. Give no doses and no advice: which one, or whether any, is for their doctor or pharmacist. For what an antacid and a proton pump inhibitor do in reflux, "acid_reflux" (figures/motion).
+For how the stomach churns and empties, Anatomy's "stomach"; for pepsin, which needs the acid, Digestion with "digestive_enzymes".
+Parts: in "place" "sa.stomach", "sa.wall", "sa.gland", "sa.parietalCell"; in "cell" "sa.pumps", "sa.chlorideChannel", "sa.potassiumChannel", "sa.exchanger", "sa.enzyme", "sa.hydrogen", "sa.potassium", "sa.chloride", "sa.bicarbonate", "sa.tally"; in "control" "sa.vesicles", "sa.nerve", "sa.gastrin", "sa.histamine", "sa.somatostatin"; in "lining" "sa.mucus", "sa.liningCells", "sa.scale". It names what matters itself: put no label of your own on those.
 
 THE FRANK-STARLING MECHANISM
 FrankStarling draws why a heart that fills more sends out more: stretched, its muscle pulls harder, so when more comes in, more goes out, beat by beat, with nothing telling it to. Say that first, in those words, and the name after. "shows" is "curve" (as it comes), "fills", "fiber" or "sides".
