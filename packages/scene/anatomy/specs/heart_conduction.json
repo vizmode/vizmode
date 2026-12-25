@@ -24,7 +24,7 @@
   "parts": [
     {
       "key": "sinoatrial_node",
-      "name": "Sinoatrial node, the heart's pacemaker",
+      "name": "Sinoatrial node, the heart's natural pacemaker",
       "system": "nerve",
       "fma": ["FMA9477"],
       "course": {

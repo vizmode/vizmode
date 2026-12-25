@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { suite, test } from "node:test";
 import { tempDirSync } from "../../host-local/test/temp.ts";
-import { codeOf, drawnOf, readDrawn } from "../scripts/drawn.ts";
+import { codeOf, drawnOf, readDrawn, titlesApart } from "../scripts/drawn.ts";
 import { readSpecs } from "../scripts/specs.ts";
 import type { Figure } from "../src/atlas.ts";
 
@@ -12,6 +12,32 @@ const DIR = new URL("../anatomy/figures/", import.meta.url);
 /** What puts a figure right, for whoever reads the failure. */
 const REDRAW =
   "draw them again where the sources are: pnpm --filter @vizmode/scene redraw";
+
+/** The figures no generator makes: their specs are written by hand, title and all. */
+const BY_HAND = [
+  "airways",
+  "brain",
+  "digestive",
+  "heart",
+  "heart_inside",
+  "hip",
+  "hip_side",
+  "intestinal_villus",
+  "kidney_inside",
+  "kidneys",
+  "knee",
+  "knee_side",
+  "leg",
+  "liver",
+  "liver_lobule",
+  "lungs",
+  "lungs_inside",
+  "nephron",
+  "portal_triad",
+  "pulmonary_alveolus",
+  "renal_corpuscle",
+  "trunk_muscles",
+];
 
 void suite("every figure is what its generator draws", () => {
   const specs = readSpecs();
@@ -23,7 +49,7 @@ void suite("every figure is what its generator draws", () => {
       return [figure.name, figure];
     }),
   );
-  const { code, figures: drawn } = readDrawn();
+  const { code, figures: drawn, titles } = readDrawn();
 
   void test("with the generators as they are", () => {
     assert.equal(
@@ -47,6 +73,30 @@ void suite("every figure is what its generator draws", () => {
       [],
       `their spec or drawing changed since they were drawn; ${REDRAW}`,
     );
+  });
+
+  // A title changed in the spec alone is undone by the next redraw.
+  void test("by the title its generator gives it", () => {
+    assert.deepEqual(
+      specs.map((s) => s.name).filter((n) => titles[n] === undefined),
+      BY_HAND,
+      `every other figure's generator gives it a title; ${REDRAW}`,
+    );
+    assert.deepEqual(
+      Object.keys(titles).filter((n) => !figures.has(n)),
+      [],
+    );
+    assert.deepEqual(
+      titlesApart(specs, titles),
+      [],
+      `a title is changed in its generator (scripts/body/, scripts/skeleton.ts), not in the spec; then ${REDRAW}`,
+    );
+    for (const { name, spec } of specs) {
+      if (titles[name] !== undefined) {
+        const other = { name, spec: { ...spec, title: `${spec.title}, too` } };
+        assert.equal(titlesApart([other], titles).length, 1, name);
+      }
+    }
   });
 
   void test("with every part its spec names", () => {

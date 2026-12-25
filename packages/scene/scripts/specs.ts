@@ -13,6 +13,7 @@ import type { FigureSpec, PartSpec } from "./anatomy.ts";
 import { MISPLACED, drawFigure, unseen, writeFigure } from "./anatomy.ts";
 import type { Lists, Side } from "./bodyparts3d.ts";
 import { meshesOf } from "./bodyparts3d.ts";
+import { recordTitle } from "./drawn.ts";
 
 const SPECS = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -188,6 +189,7 @@ export async function makeFigure(
     };
   }
   fs.writeFileSync(fileOf(name), `${JSON.stringify(spec, null, 2)}\n`);
+  recordTitle(name, made.title);
 }
 
 /** The specs on disk, formatted as the repository's check wants them. */

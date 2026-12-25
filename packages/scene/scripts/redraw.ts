@@ -37,7 +37,7 @@ const run = (script: string, ...more: string[]) =>
 const before = versions();
 // Taken before drawing, so an edit while it draws is an edit since.
 const code = codeOf();
-writeDrawn({ code: "", figures: {} });
+writeDrawn({ code: "", figures: {}, titles: {} });
 run("body.ts", "--draw");
 run("skeleton.ts", "--draw");
 // What neither made has its spec written by hand.
@@ -47,7 +47,7 @@ for (const { name } of readSpecs()) {
     run("anatomy.ts", name);
   }
 }
-writeDrawn({ code, figures: readDrawn().figures });
+writeDrawn({ ...readDrawn(), code });
 
 const changed = [...versions()].filter(([f, v]) => before.get(f) !== v);
 console.log(

@@ -6749,7 +6749,7 @@ Wanted by one, most often first. How often, 5: the gut's microbes and the gut-br
 How often, 3, one question each:
 
 - _A drawing there is, lacking something:_ atherosclerosis + the liver, for how a statin works; bald_eagle + lift, the air over a wing; blood_clot + the clotting factors; cat_flea + `stage`; skin_layers + sunlight, tanning and burning; western_diamondback_rattlesnake + what venom does.
-- _A drawing of its own:_ adenosine's receptors, and the caffeine that blocks them; blood pressure kept by the kidney's hormones (renin to aldosterone); a colonoscopy; fatty liver; IVF; memory; the menstrual cycle; a migraine; osteoporosis; a pacemaker; a baby growing in the womb; a pregnancy ultrasound; a pulmonary embolism; radiation therapy; sepsis; sleep apnea; a virus crossing from animals to people; the thyroid's hormones.
+- _A drawing of its own:_ adenosine's receptors, and the caffeine that blocks them; blood pressure kept by the kidney's hormones (renin to aldosterone); a colonoscopy; fatty liver; IVF; memory; the menstrual cycle; a migraine; a pacemaker; a baby growing in the womb; a pregnancy ultrasound; a pulmonary embolism; radiation therapy; sepsis; sleep apnea; a virus crossing from animals to people; the thyroid's hormones.
 
 How often, 2, one question each:
 

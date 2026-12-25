@@ -2932,3 +2932,13 @@ The hiccup is drawn since ("Why we hiccup", in `assets.md`): `hiccup` answers th
 **Tried and dropped: a condition's name met only whole.** So that "whooping cough" would find no drawing of a cough, an entry without the condition was first made unmet by any word of its name. It took out some noise, and with it true answers further down: "what a lumbar puncture is" lost the lumbar spine, "what a frozen shoulder is" every shoulder but the capsule, and "what a hole in the heart is" went from five answers to one. A condition's name mostly names its place, and its words are true of that place. Filing alone puts the bronchi first, and a cough after them is a fair answer.
 
 **Measured.** Cold, on all six sets, question by question, against the commit before: no question's answers change, first or after, and no count does, open or held out. None of them asks for a treatment by its condition, so the test in `catalog.test.ts` holds the rule.
+
+## 2026-12-24: a title the next redraw would undo, and the heart's natural pacemaker (#240)
+
+**What was wrong.** Three titles had been changed in the specs and not in the generators that write them: `heart_conduction`, `heart_left_side` and `spine_side`. Nothing said so. Each figure had been drawn again from its own spec, so `drawn.json` held a digest of the changed one, and the digest of the generators' code hadn't moved. The next `redraw` would have put the old titles back, and did when it was run. Every drawing came out the same.
+
+**What holds it now.** The generators have the three titles. `drawn.json` keeps the title a generator gave each figure it makes, 216 of the 238, written only when the generator runs, and `drawn.test.ts` fails when a spec says another, giving both. A title changed in a generator without a redraw already fails the code's digest. So CI can tell, though it has none of the sources. The other 22 specs are written by hand and have no generator to differ from; the test lists them, so that a figure can't leave the rest unseen.
+
+**The sinus node's name.** `heart_conduction` called the node "the heart's pacemaker". It is now "Sinoatrial node, the heart's natural pacemaker", its common name (British Heart Foundation), which tells it from the device: someone who asks for the heart's natural pacemaker wants the node. The name was changed in the generator (`scripts/body/laid.ts`).
+
+**Drawn again,** all of them: `heart_conduction` is the one figure that changed, by that name alone, and the version it replaces is kept.

@@ -513,13 +513,13 @@ export const FIGURES: readonly FigureDef[] = [
   // The spine, whole and by part.
   ...(
     [
-      ["", "front", "from the front"],
-      ["_side", "left", "from the left side"],
-      ["_back", "back", "from behind"],
+      ["", "front", "The spine, from the front"],
+      ["_side", "left", "The spine and its curves, from the left side"],
+      ["_back", "back", "The spine, from behind"],
     ] as const
-  ).map(([suffix, view, how]): FigureDef => ({
+  ).map(([suffix, view, title]): FigureDef => ({
     name: `spine${suffix}`,
-    title: `The spine, ${how}`,
+    title,
     view,
     regions: ["vertebral column"],
     margin: 8,

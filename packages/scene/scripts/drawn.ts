@@ -6,7 +6,9 @@
  * anatomy/drawn.json holds a digest of the generators' code, taken when
  * every figure was last drawn with it, and one of each figure's spec and
  * drawing, taken when it was written. A test takes them again
- * (test/drawn.test.ts).
+ * (test/drawn.test.ts). It holds the title its generator gave each
+ * figure too, so a title changed in the spec alone, which the next
+ * redraw would undo, is told from one the generator holds.
  *
  * It can't see a change to the sources, whose releases are fixed, nor to
  * what Node computes.
@@ -34,17 +36,20 @@ export interface Drawn {
   readonly code: string;
   /** Each figure's, of its spec and its drawing. */
   readonly figures: Readonly<Record<string, string>>;
+  /** The title each figure's generator gave it; none where its spec is written by hand. */
+  readonly titles: Readonly<Record<string, string>>;
 }
 
 export function readDrawn(): Drawn {
   return JSON.parse(fs.readFileSync(FILE, "utf8")) as Drawn;
 }
 
-export function writeDrawn({ code, figures }: Drawn): void {
-  const sorted = Object.entries(figures).sort(([a], [b]) => (a < b ? -1 : 1));
+export function writeDrawn({ code, figures, titles }: Drawn): void {
+  const sorted = (of: Readonly<Record<string, string>>) =>
+    Object.fromEntries(Object.entries(of).sort(([a], [b]) => (a < b ? -1 : 1)));
   fs.writeFileSync(
     FILE,
-    `${JSON.stringify({ code, figures: Object.fromEntries(sorted) }, null, 2)}\n`,
+    `${JSON.stringify({ code, figures: sorted(figures), titles: sorted(titles) }, null, 2)}\n`,
   );
 }
 
@@ -59,8 +64,30 @@ export function recordDrawn(
   spec: FigureSpec,
   body: unknown,
 ): void {
-  const { code, figures } = readDrawn();
-  writeDrawn({ code, figures: { ...figures, [name]: drawnOf(spec, body) } });
+  const was = readDrawn();
+  writeDrawn({
+    ...was,
+    figures: { ...was.figures, [name]: drawnOf(spec, body) },
+  });
+}
+
+/** Records the title a figure's generator gave it. */
+export function recordTitle(name: string, title: string): void {
+  const was = readDrawn();
+  writeDrawn({ ...was, titles: { ...was.titles, [name]: title } });
+}
+
+/** The figures whose spec has another title than its generator gave, each with both. */
+export function titlesApart(
+  specs: readonly { readonly name: string; readonly spec: FigureSpec }[],
+  titles: Drawn["titles"],
+): string[] {
+  return specs.flatMap(({ name, spec }) => {
+    const given = titles[name];
+    return given === undefined || given === spec.title
+      ? []
+      : [`${name}: the spec says "${spec.title}", its generator "${given}"`];
+  });
 }
 
 /**

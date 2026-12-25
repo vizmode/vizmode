@@ -506,7 +506,7 @@ function heart(of: Draw): Figure[] {
       name: "heart_left_side",
       spec: {
         title:
-          "The heart's left side, cut from its atrium to the aorta: the mitral valve, and the aortic valve blood leaves by",
+          "The heart's left side, which sends blood to the body, cut from its atrium to the aorta: the mitral valve, and the aortic valve blood leaves by",
         view: "front",
         width: 1200,
         regions: ["thorax"],

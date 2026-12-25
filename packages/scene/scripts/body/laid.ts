@@ -31,7 +31,7 @@ const NAMES: Readonly<
   Record<string, readonly [name: string, system: string, ...fma: string[]]>
 > = {
   sinoatrial_node: [
-    "Sinoatrial node, the heart's pacemaker",
+    "Sinoatrial node, the heart's natural pacemaker",
     "nerve",
     "Sinuatrial node",
   ],
@@ -244,7 +244,7 @@ async function figuresOf(ctx: Context): Promise<Figure[]> {
   const specs: Record<string, FigureSpec> = {
     heart_conduction: {
       title:
-        "The heart's electrical conduction system, on the heart cut from top to tip",
+        "How the heart knows when to beat: its electrical conduction system, on the heart cut from top to tip",
       view: "front",
       width: 1200,
       regions: ["thorax"],
