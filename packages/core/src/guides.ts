@@ -525,9 +525,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "womb",
-    when: "the menstrual cycle, a period, ovulation, the womb's lining, a follicle, the corpus luteum, and what estrogen, progesterone, LH and FSH do over it; the fertile days; a baby growing in the womb, how large it is week by week, the placenta, umbilical cord and amniotic fluid, and what an ultrasound in pregnancy shows; what the placenta does: the mother's blood round a villus and the baby's in its vessels, what crosses between them, and which way the cord's vein and arteries carry the blood",
-    sections: ["MENSTRUAL CYCLE", "PREGNANCY", "PLACENTA"],
-    components: ["MenstrualCycle", "Pregnancy", "Placenta"],
+    when: "the menstrual cycle, a period, ovulation, the womb's lining, a follicle, the corpus luteum, and what estrogen, progesterone, LH and FSH do over it; the fertile days; a baby growing in the womb, how large it is week by week, the placenta, umbilical cord and amniotic fluid, and what an ultrasound in pregnancy shows; what the placenta does: the mother's blood round a villus and the baby's in its vessels, what crosses between them, and which way the cord's vein and arteries carry the blood; the steps of IVF on one line of days: eggs ripened with injections and collected with a needle, joined with sperm in a dish or by ICSI, the embryo growing to day 5, one put back into the womb, the wait for a test, and embryos frozen for later",
+    sections: ["MENSTRUAL CYCLE", "PREGNANCY", "PLACENTA", "IVF"],
+    components: ["MenstrualCycle", "Pregnancy", "Placenta", "Ivf"],
   },
   {
     name: "airway",
@@ -1751,6 +1751,7 @@ PITFALLS
       "Osteoporosis",
       "FattyLiver",
       "Colonoscopy",
+      "Ivf",
       "Tick",
       "Isopod",
       "HermitCrab",
@@ -2601,6 +2602,16 @@ Placenta draws what the placenta does: the mother at 36 weeks from her left, as 
 Say the cord the right way round, which surprises people: its one vein takes the blood rich in oxygen to the baby, and its two arteries bring the spent blood back. The two bloods flow apart, but the layer is not sealed: some of the baby's red cells reach her blood, most at the birth, which is why Rh matters (RhPregnancy, "rh_pregnancy").
 What else crosses, if asked: her antibodies, which protect the baby for months after birth; and alcohol, nicotine, some medicines and some germs, such as cytomegalovirus. Of medicines, say only to ask a doctor or midwife. The placenta makes hormones too: hCG, which a pregnancy test finds, progesterone and estrogen among them. For its plates, vessels and cord as anatomy, use Anatomy's "placenta_inside" (figures/anatomy).
 Parts: "pl.mother", "pl.placenta", "pl.umbilicalCord", "pl.baby"; from 1 "pl.villus", "pl.layer", "pl.mothersBlood", "pl.mothersCells", "pl.babysBlood", "pl.babysCells", "pl.wombWall", "pl.chorionicPlate", "pl.spiralArtery", "pl.mothersVein", "pl.cordKey"; at 2 and 4 "pl.oxygen", "pl.sugar"; from 3 "pl.carbonDioxide", "pl.urea".
+
+IVF
+Ivf draws the steps of IVF on one line of days: on the left, in the body, the uterus from the front with its tubes and both ovaries, named for someone new to them; on the right, in the lab, a dish of clear drops that comes with the first egg, each egg in its own drop, and one up close as a microscope shows it; under both, the days, the body's above the line and the lab's below, the test's days numbered, and the day drawn marked with what happens on it. "course", at rest on whole numbers: 0 a usual month, one follicle ripening one egg; 1 injections each day for about 12 days (10 to 14), several follicles ripening; 2 the eggs being collected with a fine needle through the vagina's wall, follicle by follicle, each egg going down the needle to the dish, 36 hours after a last injection, on day 0; 3 the next morning, day 1, after egg and sperm were put together (or ICSI), which are fertilized; 4 the embryos growing, two to four cells on day 2, six to eight on day 3, a ball on day 4 and a hollow ball, a blastocyst, on day 5; 5 one being put into the womb through a thin, soft tube; 6 the wait, about two weeks, and a test, with two others frozen in a straw for later.
+  {"add": {"id": "iv", "use": "Ivf", "props": {"asset": "ivf", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 3, "to": 4, "over": "line"}
+The days are the heart of it: say where each step happens and on what day, as the line shows. The embryo's days are counted from the eggs' collection. Clinics differ: some put an embryo back on day 2 or 3, and the test is on the day the clinic gives, about two weeks after the transfer.
+Whoever asks may be hoping hard, or may have been through it before. Keep it warm and plain, with no promises, no blame and no advice. Many kinds of people and families use IVF, single people and couples of any kind, so don't assume a couple: no one is drawn. Some use one sperm put into each egg (ICSI); donated eggs, sperm or embryos; or embryos frozen in an earlier cycle, put back with no injections to ripen eggs (a frozen embryo transfer). Name these when they matter to the one asking.
+Not every egg is fertilized, not every embryo keeps growing, and not every embryo put back becomes a pregnancy or a baby; many need more than one transfer. The dish shows it as one example, eight eggs, six fertilized and three reaching day 5, and says so: never give its counts as anyone's chances. Give a number only as a source gives it, and for whom: in the UK in 2022, births per fresh embryo put back were about 35 in 100 for those 18 to 34 (preliminary), 10 for those 40 to 42 and 5 for those 43 to 44 (HFEA). Chances depend on age and on the cause of infertility.
+Not drawn, and say so if asked: the medicines and hormones, the risks, testing embryos, costs and choosing a clinic. The eggs and embryos are drawn far larger than they are; the follicles are at one scale with the womb and the ovaries. For the cycle itself, MenstrualCycle; for a pregnancy once begun, Pregnancy and Placenta.
+Parts: "iv.uterus", "iv.lining", "iv.cavity", "iv.vagina", "iv.tubes", "iv.ovaries", "iv.follicles", "iv.eggs", "iv.timeline"; from 0.1 "iv.today"; as the count draws them "iv.needle" (2), "iv.dish" (from 2), "iv.sperm" (3), "iv.embryo" (3 and 4), "iv.catheter" (5), "iv.frozen" and "iv.test" (6).
 
 BREATH
 OneBreath draws one quiet breath and what moves the air, in the same child as Sneeze, with two rounds beside it that hold the same small room of air, outside and in the lungs. The blue dots are air. "course", at rest on whole numbers: 0 at rest, the air inside as crowded as outside; 1 the diaphragm pulls tight and goes down, the ribs lift, and the same dots have more room, so they push less; 2 the air outside has pushed in, until both push equally; 3 the diaphragm lets go and rises, the lungs spring back, and the same dots have less room, so they push more; 4 air has gone out, until both push equally, which is 0 again.

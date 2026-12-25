@@ -1133,6 +1133,7 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
   // Its struts thin on the way to "course" 4.
   Osteoporosis: [{ set: { course: 4 }, words: "thin thins thinning thinner" }],
   FattyLiver: [],
+  Ivf: [],
   BloodSugarBalance: [
     { set: { course: 3 }, words: "insulin meal eat eating" },
     { set: { course: 5 }, words: "glucagon fasting" },

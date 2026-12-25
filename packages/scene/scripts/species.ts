@@ -908,6 +908,7 @@ const VIEWS: Readonly<
   Dialysis: ["section"],
   Osteoporosis: ["section"],
   FattyLiver: ["section"],
+  Ivf: ["section"],
   CellCycle: ["section"],
   Placenta: ["section"],
   BeatingHeart: ["section"],

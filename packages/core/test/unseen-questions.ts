@@ -1143,8 +1143,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "What are the steps of IVF?",
     "Stimulating ovaries, retrieving eggs, fertilizing in a lab, and transferring an embryo.",
     "ivf",
-    "",
-    "",
+    "ovaries follicles eggs needle dish embryo catheter timeline",
+    "course",
   ),
   q(
     "patient",

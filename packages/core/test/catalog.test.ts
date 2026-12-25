@@ -796,6 +796,17 @@ void suite("the catalog", () => {
       ["liver lobule", "liver_lobule"],
       ["liver cells", "liver_lobule"],
       ["hepatitis", "liver_segments_back"],
+      // IVF is not fertilization, an embryo, the womb or a pregnancy.
+      ["IVF", "ivf"],
+      ["in vitro fertilization", "ivf"],
+      ["embryo transfer", "ivf"],
+      ["fertilization", "apple"],
+      ["embryo", "baby_in_womb"],
+      ["ovary", "female_reproductive_side"],
+      ["uterus", "uterus_inside"],
+      ["pregnancy", "baby_in_womb"],
+      ["how is a baby made", "baby_in_womb"],
+      ["why do we get shots", "vaccination"],
       // Nor is osteoporosis what a bone, the skeleton or a bone's healing is.
       ["osteoporosis", "osteoporosis"],
       ["osteopenia", "osteoporosis"],
