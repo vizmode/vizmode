@@ -11,8 +11,8 @@
  * The share written is the share drawn: the cells holding fat are
  * counted among the cells drawn, and the scar is the area inside its own
  * outlines, against the patch's. Up to the scar the count runs back as
- * well as forward, as it can in life; cirrhosis is said to be mostly not
- * undone.
+ * well as forward, as it can in life; cirrhosis is said to be what
+ * mostly can't be undone, as its words say.
  */
 
 import { lined } from "./cell-draw.ts";
