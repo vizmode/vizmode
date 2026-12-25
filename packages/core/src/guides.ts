@@ -594,6 +594,12 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Osteoporosis"],
   },
   {
+    name: "memory",
+    when: "how the brain forms, stores and recalls a memory of an event: taken in by the cortex, held with the hippocampus, replayed in sleep, leaning more on the cortex over weeks to years, and what recalling it does; what is still debated about it; and what learning changes at a synapse, more receptors and a larger spine (synaptic plasticity, long-term potentiation)",
+    sections: ["MEMORY"],
+    components: ["Memory"],
+  },
+  {
     name: "liver",
     when: "what fatty liver disease is, MASLD, once called NAFLD, and MASH, once NASH: liver cells in rows with blood between them; fat gathering in the cells, and in some inflammation, scar and cirrhosis over years; how many go on, what can go back and what mostly can't; no signs early, and found by a blood test or a scan done for something else",
     sections: ["FATTY LIVER"],
@@ -1788,6 +1794,7 @@ PITFALLS
       "Cancer",
       "Chemotherapy",
       "RadiationTherapy",
+      "Memory",
       "Immunotherapy",
       "Inheritance",
       "DrugReceptor",
@@ -2763,6 +2770,20 @@ The share written is the drawing's own: the bone drawn falls by just as much, an
 For someone who may just have been told, keep it calm. Say that treatments and exercise exist and aren't drawn here, and to ask whoever cares for them which suit them. Give no advice on food, drinks, medicines or exercise, and no scan numbers to aim for.
 Not drawn, and say so if asked: treatments, exercise and falls, the scan's numbers, the bone's hard outer shell, and the many places like the one drawn, all at work at once. How many struts there are and how fast they thin are judged; the curve's shape is from sources, not anyone's own bone. For the bones themselves, Anatomy's "skeleton", "hip", "spine" and "wrist" (figures/anatomy).
 Parts: "op.person", "op.closeUp", "op.struts", "op.marrow", "op.site"; as the count draws them "op.osteoclast" (1), "op.osteoblasts", "op.newBone" (2), "op.parted", "op.healthy" (4), "op.hip", "op.spine", "op.wrist" (5), "op.curve", "op.womenCurve", "op.menCurve" (6), "op.scan" (7).
+
+MEMORY
+Memory draws how the brain stores a memory of an event, and what recalling it does. "shows" is "brain" (as it comes), one memory followed through time; "debated", two views of recall years later, side by side; or "synapse", what changes up close.
+  {"add": {"id": "me", "use": "Memory", "props": {"asset": "memory", "time": {"$": "t"}}}}
+  {"animate": "t", "from": 0, "to": 1, "over": "line"}
+"time", at rest on whole numbers: 0 before; 1 taken in, what was seen, heard and where in three places of the cortex, and the hippocampus tying them together; 2 held by both, the first days; 3 replayed in sleep, the hippocampus and the cortex active together; 4 years later, the links across the cortex strong and the hippocampus's faint and broken, since how much of its part is left is debated; 5 recalled, what was heard bringing back the rest. Take one stage to a beat. A link's width is how much the memory leans on it, judged and not measured.
+Say first that a memory isn't a file in one place: it is some of the cells in several places, and what joins them. The cells beside them are drawn too, and have shares of other memories.
+  {"add": {"id": "ms", "use": "Memory", "props": {"asset": "memory", "shows": "synapse", "used": {"$": "u"}}}}
+  {"animate": "u", "from": 0, "to": 4, "over": "line"}
+"used": 0 three synapses on one cell, all alike; 1 one signal has come to each, and three receptors make three traces the same size; 2 two are used together, again and again, the last time drawn at its height: the transmitter over, the cell firing, calcium in those two spines; 3 those two have six receptors and a larger spine, and the one not used is as it was; 4 the same signal again, twice as large at those two. The traces are counted from the receptors drawn, and the transmitter let go is the same each time. To 1 an axon's end, receptors, a spine and the cell are named, and at 2 the transmitter and calcium; put no label of your own on those. The numbers are an example: a real spine has many more.
+What is settled: a new memory of an event needs the hippocampus and the cortex, and with time it leans more on the cortex. What is debated: how that comes about, how long it takes (weeks to years), and whether the hippocampus is always needed for the details. Say so, with "shows": "debated" if they ask; both views agree about a new memory. That recalling a memory can strengthen it, and can change it, has been shown in people. The change at a synapse was seen in rats and mice, and memory in people is thought to rest on it too.
+This is memory for events and facts. Skills and habits, such as riding a bike, lean on other parts: the striatum and the cerebellum.
+Who is asking may be worried about their own memory, or someone else's. This drawing says nothing about memory loss: suggest no cause, give no advice, and leave that to their doctor. For the brain's parts, "brain_lobes" and "brain_deep" (figures/body); for one synapse and its signal, Cell with "synapse" (figures/cells); for a night's stages, Sleep.
+Parts: in the brain "me.brain", "me.hippocampus", "me.memoryCells", "me.hippocampusLinks" (from 1), "me.cortexLinks" (from 2), "me.stages", and "me.signals" on their way; in "debated" the first four and "cortexLinks"; in "synapse" "ms.axonEnds", "ms.transmitter", "ms.cleft", "ms.receptors", "ms.nextCell", "ms.calcium" (from 1 to 3), "ms.traces", and "ms.signals" on their way.
 
 FATTY LIVER
 FattyLiver draws what fatty liver disease is, for a patient: a person standing at ease, the whole organ, and beside it one patch of its cells up close, in rows one cell thick, with blood running between the rows from a corner, where a vein, an artery and a bile duct come in, to a vein at the middle. "course", at rest on whole numbers: 0 healthy, 2% of the cells holding a little fat; 1 fat gathered as drops in 40% of the cells, the liver yellower, paler and a little larger; 2 inflamed, four cells swollen and hurt and white cells, which fight infection, gathered by them; 3 scar in strands between the rows, 8% of the patch; 4 cirrhosis, scar ringing rounded lumps of regrown cells, packed with no rows, 20% of the patch; the blood bends round the lumps, its arrow thinner and fewer blood cells passing, never through scar; the liver smaller, tan, with lumps of uneven size and a smooth, bumpy edge; 5 how many go on, as 100 people; 6 how it is usually found. Under the patch are the five stages, the one drawn lit, with arrows back from fat, inflammation and scar and none from cirrhosis.

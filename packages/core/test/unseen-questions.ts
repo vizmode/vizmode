@@ -1467,8 +1467,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "How does the brain form and store memories?",
     "The hippocampus encoding, neurons strengthening connections and moving memories into storage during sleep.",
     "memory",
-    "",
-    "",
+    "memoryCells hippocampus hippocampusLinks cortexLinks stages receptors nextCell traces",
+    "time used",
   ),
   q(
     "curious",

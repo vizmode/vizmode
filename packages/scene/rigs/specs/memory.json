@@ -1,0 +1,122 @@
+{
+  "name": "memory",
+  "title": "How a memory is stored and recalled",
+  "plan": "Memory",
+  "build": {},
+  "person": true,
+  "notes": [
+    "The brain is BodyParts3D's left half from its side, the figure brain_lobes, loop for loop. The hippocampus is the figure brain_deep's, put where it lies in the same brain by the parts brain_inside shares with each. It is deep in the temporal lobe and is drawn as if seen through it. The other half has one too",
+    "One event, as an example: what was seen, at the back of the brain; what was heard, in the temporal lobe; and where, in the parietal lobe. Real memories draw on many more places. In each, some of the cells have a share of it, and the others are there too. How many, and which, was chosen",
+    "How wide a link is drawn is how much the memory leans on it, and was judged: no one has measured it. The links stand for long paths of many cells, not for single fibers",
+    "Settled: a new memory of an event needs the hippocampus and the cortex, and in time it leans more on the cortex (Squire and others 2015). Debated: how that comes about, how long it takes, and whether recalling the details ever does without the hippocampus (Yassa and Reagh 2013; Barry and Maguire 2019). The two views are drawn side by side, and the links from the hippocampus are drawn broken once it is debated",
+    "Up close, the signal is counted: each receptor drawn lets in the same amount, so a trace is as high as the receptors are many, 3 before and 6 after at a spine that was used with another. The transmitter let go is the same each time, 12 drawn. A real spine has many more receptors, and the numbers are an example",
+    "That a spine grows and gains receptors where it is used, and the one beside it doesn't, was seen in slices of rats' brains and in mice (Matsuzaki and others 2004; Poo and others 2016). That memory in people rests on the same change is well supported, and not seen directly",
+    "Simplified: the three synapses are close together and on one cell; the receptors calcium enters by (NMDA receptors) aren't drawn; synapses also weaken, and spines come and go",
+    "Left out: working memory, the amygdala and how feeling strengthens a memory, forgetting, and any illness of memory"
+  ],
+  "terms": {
+    "common": [
+      "memory",
+      "memories",
+      "how memory works",
+      "forming memories",
+      "making memories",
+      "long-term memory",
+      "memory consolidation",
+      "episodic memory",
+      "declarative memory",
+      "remembering",
+      "recall",
+      "synaptic plasticity",
+      "long-term potentiation",
+      "LTP",
+      "engram",
+      "sleep and memory"
+    ],
+    "go": ["GO:0007613", "GO:0007616"],
+    "mesh": ["MESH:D008568", "MESH:D057567", "MESH:D017774"]
+  },
+  "sources": [
+    "bodyparts3d",
+    "squire_2015_consolidation",
+    "yassa_2013",
+    "barry_2019",
+    "tallman_2024",
+    "guskjolen_2023",
+    "poo_2016",
+    "matsuzaki_2004",
+    "luscher_2012",
+    "squire_2015_systems",
+    "geva_sagiv_2023",
+    "forcato_2011"
+  ],
+  "cites": [
+    {
+      "source": "bodyparts3d",
+      "url": "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/",
+      "facts": "the brain's lobes, cerebellum and brainstem and the hippocampus, from the left side, adapted from its models (© The Database Center for Life Science, CC BY 4.0) by way of the figures brain_lobes and brain_deep"
+    },
+    {
+      "source": "squire_2015_consolidation",
+      "url": "https://doi.org/10.1101/cshperspect.a021766",
+      "facts": "conscious memory of something new depends at first on both the hippocampus and the neocortex; over time what is held in the neocortex is reorganized until it can do without the hippocampus; harm to the hippocampus takes recent memories and typically spares older ones; findings and theories still disagree in places; replay in sharp wave ripples (read in its abstract)"
+    },
+    {
+      "source": "yassa_2013",
+      "url": "https://doi.org/10.3389/fnbeh.2013.00107",
+      "facts": "the two main accounts differ: in one, old memories come to be recalled without the hippocampus; in the other, it is always needed for the detail of an event; the authors propose something between them"
+    },
+    {
+      "source": "barry_2019",
+      "url": "https://doi.org/10.1016/j.tics.2018.11.005",
+      "facts": "the hippocampus is drawn on in recalling events of the distant past, though its own traces seem to fade; it may put the scene together again from parts held in the neocortex (read in its abstract)"
+    },
+    {
+      "source": "tallman_2024",
+      "url": "https://europepmc.org/article/PMC/PMC10915245",
+      "facts": "24 older adults recognized sentences learned an hour, a day, a week and a month before: activity in the hippocampus fell with the memory's age, and parts of the cortex rose or fell; the exact course isn't well established"
+    },
+    {
+      "source": "guskjolen_2023",
+      "url": "https://doi.org/10.1038/s41380-023-02137-5",
+      "facts": "in rodents, some of the cells in each of several places take part in a memory; the ones in the cortex take weeks to gain spines and stronger connections with each other; over weeks to perhaps years in people it comes to rest less on the hippocampus"
+    },
+    {
+      "source": "poo_2016",
+      "url": "https://doi.org/10.1186/s12915-016-0261-6",
+      "facts": "calcium entering through NMDA receptors has more AMPA receptors put in; spines appear, grow and go with learning; shrinking the spines new after learning took the learning away, in mice"
+    },
+    {
+      "source": "matsuzaki_2004",
+      "url": "https://doi.org/10.1038/nature02617",
+      "facts": "in hippocampal cells of rats, repeated glutamate at one spine enlarged that spine and no other, for good in small ones, with a larger AMPA receptor current there; it needs NMDA receptors (read in its abstract)"
+    },
+    {
+      "source": "luscher_2012",
+      "url": "https://doi.org/10.1101/cshperspect.a005710",
+      "facts": "set off typically by the cell before and the cell after being active together; more AMPA receptors are added first, and changes of shape come after (read in its abstract)"
+    },
+    {
+      "source": "squire_2015_systems",
+      "url": "https://doi.org/10.1101/cshperspect.a021667",
+      "facts": "memory for facts and events depends on the hippocampus and what is around it; habits and skills depend on others, the striatum and the cerebellum among them (read in its abstract)"
+    },
+    {
+      "source": "geva_sagiv_2023",
+      "url": "https://doi.org/10.1038/s41593-023-01324-5",
+      "facts": "in people with electrodes in the brain, stimulation timed to their slow waves in sleep brought hippocampus and cortex more into step, and they recognized more the next day"
+    },
+    {
+      "source": "forcato_2011",
+      "url": "https://doi.org/10.1371/journal.pone.0023305",
+      "facts": "a reminder makes a memory open to change for a while; it can take in something new then, and being reminded twice made it stronger, in people learning pairs of syllables (read in its abstract)"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-25",
+      "how": "drawn in every view, through the years and through the synapse's steps, whole and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

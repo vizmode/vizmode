@@ -5315,6 +5315,101 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "CC BY 4.0; facts only, nothing of it is copied",
     note: "how two broken chromosomes are joined wrongly",
   },
+  squire_2015_consolidation: {
+    id: "squire_2015_consolidation",
+    title: "Memory consolidation",
+    by: "Squire LR, Genzel L, Wixted JT, Morris RG (2015). Cold Spring Harb Perspect Biol 7:a021766",
+    url: "https://doi.org/10.1101/cshperspect.a021766",
+    license: "facts only, nothing of it is copied",
+    note: "a new memory held by hippocampus and cortex, and reorganized over time",
+  },
+  yassa_2013: {
+    id: "yassa_2013",
+    title:
+      "Competitive Trace Theory: A Role for the Hippocampus in Contextual Interference during Retrieval",
+    by: "Yassa MA, Reagh ZM (2013). Front Behav Neurosci 7:107",
+    url: "https://doi.org/10.3389/fnbeh.2013.00107",
+    license: "CC BY 4.0; facts only, nothing of it is copied",
+    note: "the two leading views of recalling old memories",
+  },
+  barry_2019: {
+    id: "barry_2019",
+    title: "Remote Memory and the Hippocampus: A Constructive Critique",
+    by: "Barry DN, Maguire EA (2019). Trends Cogn Sci 23:128-142",
+    url: "https://doi.org/10.1016/j.tics.2018.11.005",
+    license: "facts only, nothing of it is copied",
+    note: "that the hippocampus is active in recalling the distant past",
+  },
+  tallman_2024: {
+    id: "tallman_2024",
+    title:
+      "Human brain activity and functional connectivity associated with verbal long-term memory consolidation across 1 month",
+    by: "Tallman CW, Luo Z, Smith CN (2024). Front Hum Neurosci 18",
+    url: "https://europepmc.org/article/PMC/PMC10915245",
+    license: "CC BY 4.0; facts only, nothing of it is copied",
+    note: "how activity in recall changes over a month, in people",
+  },
+  guskjolen_2023: {
+    id: "guskjolen_2023",
+    title:
+      "Engram neurons: Encoding, consolidation, retrieval, and forgetting of memory",
+    by: "Guskjolen A, Cembrowski MS (2023). Mol Psychiatry 28:3207-3219",
+    url: "https://doi.org/10.1038/s41380-023-02137-5",
+    license: "CC BY 4.0; facts only, nothing of it is copied",
+    note: "the cells of a memory, from place to place and over weeks",
+  },
+  poo_2016: {
+    id: "poo_2016",
+    title: "What is memory? The present state of the engram",
+    by: "Poo MM, Pignatelli M, Ryan TJ, Tonegawa S and others (2016). BMC Biol 14:40",
+    url: "https://doi.org/10.1186/s12915-016-0261-6",
+    license: "CC BY 4.0; facts only, nothing of it is copied",
+    note: "what changes at a synapse, and that spines hold it",
+  },
+  matsuzaki_2004: {
+    id: "matsuzaki_2004",
+    title:
+      "Structural basis of long-term potentiation in single dendritic spines",
+    by: "Matsuzaki M, Honkura N, Ellis-Davies GC, Kasai H (2004). Nature 429:761-766",
+    url: "https://doi.org/10.1038/nature02617",
+    license: "facts only, nothing of it is copied",
+    note: "that a used spine grows, with its receptors' current, and the ones beside it don't",
+  },
+  luscher_2012: {
+    id: "luscher_2012",
+    title:
+      "NMDA receptor-dependent long-term potentiation and long-term depression (LTP/LTD)",
+    by: "Lüscher C, Malenka RC (2012). Cold Spring Harb Perspect Biol 4:a005710",
+    url: "https://doi.org/10.1101/cshperspect.a005710",
+    license: "facts only, nothing of it is copied",
+    note: "receptors added where both cells are active together",
+  },
+  squire_2015_systems: {
+    id: "squire_2015_systems",
+    title: "Conscious and unconscious memory systems",
+    by: "Squire LR, Dede AJ (2015). Cold Spring Harb Perspect Biol 7:a021667",
+    url: "https://doi.org/10.1101/cshperspect.a021667",
+    license: "facts only, nothing of it is copied",
+    note: "memory for events and facts, and for skills",
+  },
+  geva_sagiv_2023: {
+    id: "geva_sagiv_2023",
+    title:
+      "Augmenting hippocampal-prefrontal neuronal synchrony during sleep enhances memory consolidation in humans",
+    by: "Geva-Sagiv M, Mankin EA, Eliashiv D and others (2023). Nat Neurosci 26:1100-1110",
+    url: "https://doi.org/10.1038/s41593-023-01324-5",
+    license: "CC BY 4.0; facts only, nothing of it is copied",
+    note: "hippocampus and cortex together in sleep, in people",
+  },
+  forcato_2011: {
+    id: "forcato_2011",
+    title:
+      "Repeated labilization-reconsolidation processes strengthen declarative memory in humans",
+    by: "Forcato C, Rodríguez ML, Pedreira ME (2011). PLoS One 6:e23305",
+    url: "https://doi.org/10.1371/journal.pone.0023305",
+    license: "CC BY 4.0; facts only, nothing of it is copied",
+    note: "that recalling a memory can strengthen it or change it",
+  },
   van_leeuwen_2018: {
     id: "van_leeuwen_2018",
     title:

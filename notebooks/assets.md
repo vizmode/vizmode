@@ -6657,11 +6657,11 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | student (30) | 10 / 25 | 0 / 0 | 0 / 0 | 3 / 8 | 17 / 34 |
 | patient (30) | 22 / 64 | 0 / 0 | 0 / 0 | 1 / 3 | 7 / 17 |
 | outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
-| curious (30) | 20 / 51 | 0 / 0 | 1 / 2 | 1 / 3 | 8 / 18 |
-| all 180 | 122 / 317 | 4 / 9 | 5 / 13 | 17 / 38 | 32 / 69 |
+| curious (30) | 21 / 54 | 0 / 0 | 1 / 2 | 1 / 3 | 7 / 15 |
+| all 180 | 123 / 320 | 4 / 9 | 5 / 13 | 17 / 38 | 31 / 66 |
 | held out, 60 | 18 / 44 | 2 / 5 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over six times in ten in the open set (68%, 71%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 22 of 30) and on the pathways a student learns (10 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over six times in ten in the open set (68%, 72%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 22 of 30) and on the pathways a student learns (10 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6717,6 +6717,7 @@ So a question nobody wrote for it is answered first three times in ten held out 
 - _A colonoscopy._ `colonoscopy` answers what they look at during one, found first. It was drawn for it, so it flatters the count too ("What a colonoscopy looks at", below).
 - _IVF._ `ivf` answers what its steps are, found first. It was drawn for it, and flatters the count ("The steps of IVF", below).
 - _Radiation therapy._ `radiation_therapy` answers how it kills a tumor, found first. It was drawn for it, and flatters the count as well ("How radiation therapy works", below).
+- _Memory._ `memory` answers how the brain forms and stores memories, found first. It was drawn for it, and flatters the count as well ("How the brain stores a memory", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6754,7 +6755,7 @@ Wanted by one, most often first. How often, 5: the gut's microbes and the gut-br
 How often, 3, one question each:
 
 - _A drawing there is, lacking something:_ atherosclerosis + the liver, for how a statin works; bald_eagle + lift, the air over a wing; blood_clot + the clotting factors; cat_flea + `stage`; skin_layers + sunlight, tanning and burning; western_diamondback_rattlesnake + what venom does.
-- _A drawing of its own:_ adenosine's receptors, and the caffeine that blocks them; blood pressure kept by the kidney's hormones (renin to aldosterone); memory; the menstrual cycle; a baby growing in the womb; a pregnancy ultrasound; a pulmonary embolism; sepsis; sleep apnea; a virus crossing from animals to people; the thyroid's hormones.
+- _A drawing of its own:_ adenosine's receptors, and the caffeine that blocks them; blood pressure kept by the kidney's hormones (renin to aldosterone); the menstrual cycle; a baby growing in the womb; a pregnancy ultrasound; a pulmonary embolism; sepsis; sleep apnea; a virus crossing from animals to people; the thyroid's hormones.
 
 How often, 2, one question each:
 
@@ -9424,3 +9425,57 @@ _Judged:_ the head, skull and covering around the lent brain; the scene in sight
 **The guide.** A page of its own, "migraine", with a section "MIGRAINE": what each count draws and an example; that the wave and the edge are one number, the edge growing faster outward; that stages differ and most attacks have no aura; what is agreed and still debated of the pain, the widening vessels the old account; that nothing in it flickers, and not to add a flashing, blinking, fast or striped thing beside it; calm and plain, no agony, no advice, no triggers listed as blame. What isn't drawn: treatments and medicines, other headaches, and auras of touch or speech; and a sudden, very severe headache, a first aura, an aura over an hour, or weakness, trouble speaking or losing sight is for a doctor at once (NHS).
 
 **Measured.** Cold, on all six sets, with radiation therapy (above). One first answer of the open questions changes: the blind migraine question, from the underside of the brain to this. The blind open set goes to 122 found first of 180 (317 by weight of 446), from radiation therapy's 121 (314), 68% and 71%; those not drawn from 33 to 32 (69 by weight); a patient's to 22 in 30. The anatomy's and the species' open counts are unchanged, and so, by the drawing, are the held-out counts. Below the first it comes second or third where a question shares a word with it: feeling dizzy after spinning, the stages of sleep and its brain waves, the visual pathway, the stages of meiosis, reacting to an allergen the first time, antibodies after a vaccine, an ovule after fertilization, a jellyfish's stages. Read beside them: "brain" finds the underside of the brain, "vision" the retina, "visual cortex" the brain's areas, "stroke" atherosclerosis, "hypothalamus" the brain cut down the middle, "occipital lobe" the brain from above, "epilepsy" the same, and "seizure" nothing, as before. "Migraine", "migraine aura", "aura", "what causes migraines", "trigeminal nerve", "CGRP", "spreading depression", "zigzag lines" and "headache", which nothing had, find this first; so do "cluster headache", which it doesn't draw and its guide says so, and "pain signals", which found the MRI scanner. "Nerve signals" found it too, and a neuron answers that better: the neuron is now named for what it carries along its axon, "nerve signal" and "nerve impulse" with their plurals, and is found first for them, pinned. That moves no first answer of the open sets; the neuron comes third for how protons give the MRI its signal and how the neuromuscular junction passes on signals. Held out, one question asked most (3) that found another drawing first now finds its own: found first 17 to 18 of 60 (41 to 44 by weight), found but not first 3 to 2 (8 to 5). Only the counts were read; with the neuron's old names they are as they were.
+
+## 2026-12-25: How the brain stores a memory (#240)
+
+**Why.** "How does the brain form and store memories?", asked by a curious adult and among the questions asked most (3), wants the hippocampus taking a memory in, neurons strengthening their connections, and memories moved into storage in sleep. It found the brain's deep parts, where the hippocampus is named and does nothing. "Memory" by itself found a vaccine.
+
+`Memory`: `shows` picks the picture.
+
+| `shows` | What is drawn | Moved by |
+| --- | --- | --- |
+| "brain" | one event's memory in the brain, and its stages down the side | `time`: 0 before, 1 taken in, 2 held by the hippocampus and the cortex, 3 replayed in sleep, 4 years later, 5 recalled |
+| "debated" | two views of recall years later, side by side | nothing |
+| "synapse" | three synapses on one cell, two of them used together | `used`: 0 alike, 1 one signal each, 2 two used together, 3 those two changed, 4 the same signal again |
+
+**The brain is the library's.** Its lobes, cerebellum and brainstem are `brain_lobes`' loops, copied as that figure holds them, and the hippocampus is `brain_deep`'s. The two figures are at sizes of their own. `brain_inside` has the brainstem the one shows and the cerebellum the other does, so it gives the way from the one to the other, and the hippocampus falls inside the temporal lobe, where it is. It is drawn as if seen through the lobe, and the words say "deep inside". What was seen is at the back, what was heard in the temporal lobe, and where in the parietal lobe.
+
+**Not a file in one place.** In each of the three places and in the hippocampus some of the cells have a share of the memory and the ones beside them don't. What makes it one memory is what joins them, drawn as links: from the hippocampus to each place, and from place to place across the cortex. A link is as wide as the memory leans on it. That width is judged, and the guide says so.
+
+**What is settled and what is debated.** Settled: a new memory of an event needs the hippocampus and the cortex, and with time leans more on the cortex. Debated: how that comes about; how long it takes, for which the drawing says "over weeks to years"; and whether the hippocampus is always needed for the details. So at 4 the hippocampus's links are faint and broken, the words name those three things, and "debated" draws the two views with the same cortex in both. A drawing that chose one would have been simpler, and wrong to half of those who study it.
+
+**At a synapse.** Three stand on one cell, all alike, three receptors each. One signal to each makes three traces the same size. Two are then used together, again and again; the cell fires, and calcium enters those two spines and not the third. They get three more receptors and a larger spine. The same signal, as much transmitter as before, now makes a trace twice as high at those two. The trace is worked out from the receptors drawn, each letting in as much, and the number written is their count. The third is there so that being used is seen to be what did it. It looks as `synapse` does, in its colors, with the spine that one leaves out. At 0 and 1 an axon's end, receptors, a spine and the cell are each named once, by a short line, since someone new to this can't tell what the purple bars are. At 2 the last round rests at its height, so that the transmitter and the calcium can be named where they are.
+
+**What was read.**
+
+| Source | What it gives |
+| --- | --- |
+| Squire, Genzel, Wixted and Morris 2015, Cold Spring Harb Perspect Biol 7:a021766 (abstract) | held at first by hippocampus and cortex; reorganized over time; findings and theories that disagree |
+| Yassa and Reagh 2013, Front Behav Neurosci 7:107 | the two main views of recalling old memories, and one between them |
+| Barry and Maguire 2019, Trends Cogn Sci 23:128 (abstract) | the hippocampus active in recalling the distant past, though its traces fade |
+| Tallman and others 2024, Front Hum Neurosci 18 | in people, activity in the hippocampus falling from an hour to a month |
+| Guskjolen and Cembrowski 2023, Mol Psychiatry 28:3207 | some cells in each of several places; weeks, in rodents, for the cortex's to strengthen |
+| Poo and others 2016, BMC Biol 14:40 | calcium, receptors added, spines that grow and come and go with learning |
+| Matsuzaki and others 2004, Nature 429:761 (abstract) | one spine used grows, with its receptors' current, and the ones beside it don't |
+| Lüscher and Malenka 2012, Cold Spring Harb Perspect Biol 4:a005710 (abstract) | receptors first and shape after, where both cells are active together |
+| Squire and Dede 2015, Cold Spring Harb Perspect Biol 7:a021667 (abstract) | events and facts, and what skills and habits lean on |
+| Geva-Sagiv and others 2023, Nat Neurosci 26:1100 | hippocampus and cortex brought into step in sleep, in people, and more recognized the next day |
+| Forcato and others 2011, PLoS One 6:e23305 (abstract) | in people, being reminded strengthens a memory, and opens it to change |
+
+**No advice.** Someone who asks may be worried about their own memory or someone else's. The drawing says nothing about losing it and names no illness, and the guide says to suggest no cause and give no advice.
+
+**A person.** `person` is true: it is a person's brain.
+
+_Judged:_ the three places, how many cells are drawn and which have a share, every link's width and course, three receptors and then six, how much a spine grows, and the colors. **Left out:** working memory, the amygdala and how feeling strengthens a memory, forgetting, synapses that weaken, the receptors calcium comes in by, and any illness of memory.
+
+**Tested** (`scene/test/memory.test.ts`). The loops are the figures' own. The way from one figure to the other holds for the brainstem and the cerebellum, and all of the hippocampus is inside the temporal lobe. Every cell is in its own lobe, and none touches another. The links' widths, read from the drawing, go the way the words say, and are broken only once what they stand for is debated. Recall begins at one place and ends at all three. The receptors are counted from the lobes drawn and the traces measured: each trace is as high as its receptors are many, before and after, and the number written agrees. Each part named at a synapse is named once, by a line that ends on it, and no such line crosses a word at any whole count. The transmitter is as much each time, calcium enters only the spines used together, and the third spine stays exactly as wide. In every view all the way there is no issue, each label is on its part, and no words touch.
+
+**What a new state costs.** 0.8 ms at the median and 2.1 at the slowest in the brain, 0.8 and 1.6 at the synapses, and 0.9 and 1.1 for the two views, over 150 places in each on a busy computer. With the checks a beat gets when it is committed it took 16.8 and 21.1, 6.7 and 10.8, and 27.5 and 30.0: the brain's folds are most of it, and there are two in the last.
+
+**The guide** is a page of its own, "memory", after the bones.
+
+**Filed** as `memory`, a process, by its own names (GO:0007613 memory and GO:0007616 long-term memory, MeSH D008568, D057567 and D017774), titled "How a memory is stored and recalled". "Brain" is left out of the title so that it doesn't answer for the brain.
+
+**Measured cold**, with the migraine (above). The blind question was marked not drawn and is found first. The blind questions go from 122 to 123 found first of 180, by weight from 317 to 320 of 446, 68% and 72%, and those not drawn from 32 to 31, by weight from 69 to 66; a curious adult's go from 20 to 21 of 30. The answer key names the new drawing, so the gain flatters. "Forming memories" is among its terms because without it the question still found the brain's deep parts first and this third: worked on, as the others were. No other first answer of the open sets changes. The species' counts are as they were, 754/19/15/2/8, the anatomy's too, 327/13/7/4/4, and so is every held-out count.
+
+What finds what. "Brain", "hippocampus", "neuron", "synapse", "neurotransmitter", "sleep", "why do we sleep", "immune memory" and "memory T cells" find what they found; "Alzheimer's disease" still finds the brain's deep parts, and "dementia" and "Alzheimer's" nothing. This is first for "memory", "short-term memory", "working memory", "memory loss" and "why am I losing my memory", from a vaccine; for "memories" and "where are memories stored", from the brain's deep parts; for "does sleep help memory", from the immune response; for "synaptic plasticity", from the synapse; for "long-term memory" and "long-term potentiation", from the elbow; and for "recall" and "engram", which found nothing. It draws no working memory and says nothing of losing it, but it is nearer than a vaccine. "How the brain makes memories", of the anatomy's questions, still finds the brain's deep parts, its marked answer. For "hippocampus" this is third, so the seahorses, whose genus that is, go from third to fourth.

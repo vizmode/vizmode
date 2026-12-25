@@ -874,6 +874,22 @@ void suite("the catalog", () => {
       ["chemotherapy", "chemotherapy"],
       ["immunotherapy", "immunotherapy"],
       ["adaptive radiation", "cambrian_explosion"],
+      // How a memory is stored is not the brain, nor its parts, nor sleep,
+      // nor what the immune system remembers.
+      ["memory", "memory"],
+      ["where are memories stored", "memory"],
+      ["long-term memory", "memory"],
+      ["synaptic plasticity", "memory"],
+      ["brain", "brain_base"],
+      ["hippocampus", "brain_deep"],
+      ["neuron", "neuron"],
+      ["synapse", "synapse"],
+      ["neurotransmitter", "synapse"],
+      ["sleep", "sleep_stages"],
+      ["why do we sleep", "sleep_stages"],
+      ["Alzheimer's disease", "brain_deep_top"],
+      ["immune memory", "vaccination"],
+      ["memory T cells", "immune_response"],
       // Nor is sickle cell disease what hemoglobin, a mutation or malaria is.
       ["sickle cell disease", "sickle_cell"],
       ["sickle cell anemia", "sickle_cell"],
@@ -2352,10 +2368,11 @@ void suite("the catalog", () => {
     ]) {
       assert.equal((await both.search(query!, { limit: 1 }))[0]?.name, name);
     }
-    // The brain's hippocampus first, the seahorses' genus after it.
+    // The brain's hippocampus first, then what it does, the seahorses'
+    // genus after them.
     assert.deepEqual(
-      (await both.search("hippocampus", { limit: 3 })).map((c) => c.name),
-      ["brain_deep", "brain_deep_top", "lined_seahorse"],
+      (await both.search("hippocampus", { limit: 4 })).map((c) => c.name),
+      ["brain_deep", "brain_deep_top", "memory", "lined_seahorse"],
     );
     // Fish, by the ranks NCBI gives them, seahorses among them: as many
     // as one answer holds, and nothing else before them. There are more
