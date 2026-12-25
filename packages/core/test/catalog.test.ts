@@ -917,6 +917,20 @@ void suite("the catalog", () => {
       ["stroke volume", "atherosclerosis"],
       ["blood pressure", "high_blood_pressure"],
       ["why does taking more medicine make it work more", "antihistamine"],
+      // What a test of the lungs measures is not the lungs, nor breathing,
+      // nor what can go wrong with them.
+      ["what is spirometry", "spirometry"],
+      ["what happens in a lung function test", "spirometry"],
+      ["asthma", "airway_wall"],
+      ["copd", "airway_wall"],
+      ["lungs", "lungs"],
+      ["how do lungs work", "lungs_inside"],
+      ["breathing", "chest_inside"],
+      ["how does breathing work", "gas_exchange"],
+      ["breath", "chest_inside"],
+      ["inhaler", "airway_wall"],
+      ["blood oxygen", "pulmonary_alveolus"],
+      ["blow", "lugworm"],
       // What is done to a sample is not what it is a sample of, nor what
       // it may be looked at for.
       ["what happens to a biopsy sample", "biopsy"],
@@ -1116,12 +1130,18 @@ void suite("the catalog", () => {
         "decompression_sickness",
       ],
     );
-    // Nothing drawn is of a prion or of spirometry, so nothing that is
-    // only a disease answers, and the answer says that nothing is drawn.
-    for (const query of [
-      "What is a prion and how does it cause disease?",
-      "How does spirometry distinguish obstructive and restrictive disease?",
-    ]) {
+    // What names a thing drawn finds that, and nothing that is only a disease.
+    assert.deepEqual(
+      (
+        await find(
+          "How does spirometry distinguish obstructive and restrictive disease?",
+        )
+      ).map((c) => c.name),
+      ["spirometry"],
+    );
+    // Nothing drawn is of a prion, so nothing that is only a disease
+    // answers, and the answer says that nothing is drawn.
+    for (const query of ["What is a prion and how does it cause disease?"]) {
       const found = await find(query);
       assert.deepEqual(found, [], query);
       assert.ok(

@@ -1,0 +1,90 @@
+{
+  "name": "spirometry",
+  "title": "What a spirometry test measures: how much air you can breathe out, and how fast",
+  "plan": "Spirometry",
+  "build": {},
+  "person": true,
+  "notes": [
+    "The numbers are examples, for no one in particular: 4.0 liters out in all, 3.2 of them in the first second",
+    "One number moves the lungs and the chart. The lung's area on the page is the air left in it, so it falls as the curve rises. In a body the lungs shrink in depth too, and the muscle under them rises less than it does here",
+    "Each blow is worked out from what is out after one second and in all, as air that leaves quickly and air that leaves late. A real blow is less smooth",
+    "How much air stays is judged, since this test can't measure it",
+    "The spirometer is drawn as a tube to a screen. Many are held in the hand",
+    "Only the breath out is charted. Many machines measure the breath in after it too, which closes the second chart into a loop",
+    "Left out: how the results are set beside what is expected, repeated blows, and blows that go wrong"
+  ],
+  "terms": {
+    "common": [
+      "spirometry",
+      "spirometry test",
+      "spirometer",
+      "lung function test",
+      "pulmonary function test",
+      "FEV1",
+      "FVC",
+      "forced vital capacity",
+      "flow-volume curve"
+    ],
+    "mesh": ["MESH:D013147"],
+    "ncit": ["NCIT:C85397"]
+  },
+  "sources": [
+    "nhs_spirometry",
+    "medlineplus_enc_pulmonary_function",
+    "medlineplus_test_lung_function",
+    "asthma_lung_uk_spirometry",
+    "graham_2019",
+    "bhakta_2023",
+    "ranu_2011",
+    "myrberg_2022"
+  ],
+  "cites": [
+    {
+      "source": "nhs_spirometry",
+      "url": "https://www.nhs.uk/tests-and-treatments/spirometry/",
+      "facts": "a soft clip on the nose; a deep breath in, so the lungs are completely filled; lips tight around the tube; breathe out as quickly and strongly as possible to empty the lungs fully; may be asked to use an inhaler and repeat the test after a short break, which helps check if it affects the result"
+    },
+    {
+      "source": "medlineplus_enc_pulmonary_function",
+      "url": "https://medlineplus.gov/ency/article/003853.htm",
+      "facts": "results are compared with those of peers in age, sex, height and weight; in obstructive disorders the lungs take longer to empty; in others they contain too little air"
+    },
+    {
+      "source": "medlineplus_test_lung_function",
+      "url": "https://medlineplus.gov/lab-tests/lung-function-tests/",
+      "facts": "a lung volume test measures the air that remains after breathing out as much as possible"
+    },
+    {
+      "source": "asthma_lung_uk_spirometry",
+      "url": "https://www.asthmaandlung.org.uk/symptoms-tests-treatments/tests/spirometry",
+      "facts": "an obstructive result can mean a condition that narrows the airways, such as COPD or asthma; a restrictive one, less air in all, might be because of conditions of the lung's tissue, or being overweight; a repeat after a reliever may give a different result; a usual result doesn't rule out asthma"
+    },
+    {
+      "source": "graham_2019",
+      "url": "https://doi.org/10.1164/rccm.201908-1590ST",
+      "facts": "FVC is what comes out in a breath as forceful and complete as possible; FEV1 is what is out one second from its start; the blow ends when no more than 0.025 liters come in the last second, or after 15 seconds; a volume-time and a flow-volume chart are both required"
+    },
+    {
+      "source": "bhakta_2023",
+      "url": "https://doi.org/10.1164/rccm.202302-0310ST",
+      "facts": "recommends reporting with race-neutral average reference equations in place of race and ethnicity-specific ones, and cautions that the effects of the change are uncertain"
+    },
+    {
+      "source": "ranu_2011",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3229853/",
+      "facts": "static lung volumes, among them the residual volume, can't be measured by spirometry"
+    },
+    {
+      "source": "myrberg_2022",
+      "url": "https://doi.org/10.1111/cpf.12745",
+      "facts": "total lung capacity is the gold standard measure of restrictive lung function"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-25",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

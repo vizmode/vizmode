@@ -808,8 +808,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "How does spirometry distinguish obstructive and restrictive disease?",
     "Flow volume loops and volume time curves for normal, COPD and fibrosis.",
     "spirometry",
-    "",
-    "",
+    "usual slow less",
+    "shows=flow blow",
   ),
   q(
     "student",

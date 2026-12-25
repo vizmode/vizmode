@@ -594,6 +594,12 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Osteoporosis"],
   },
   {
+    name: "spirometry",
+    when: "what a spirometry test, a lung function test, measures: a deep breath in and one long hard blow, the lungs emptying as the machine draws its curve; the air out in the first second (FEV1) and in all (FVC), and their ratio; a usual blow beside one that comes out slowly (obstructive) and one with less air (restrictive), flow-volume curves too; the test again after an inhaler; the air it can't measure",
+    sections: ["A SPIROMETRY TEST"],
+    components: ["Spirometry"],
+  },
+  {
     name: "biopsy",
     when: "what happens to a biopsy sample: put in a preservative, set in wax, sliced thinner than a hair, laid on glass, stained, and read under a microscope by a pathologist who writes a report; what a slice looks like before and after staining, usual tissue beside tissue that looks different, how long results may take and why some take longer",
     sections: ["A BIOPSY SAMPLE"],
@@ -1844,6 +1850,7 @@ PITFALLS
       "Glaucoma",
       "RheumatoidArthritis",
       "Biopsy",
+      "Spirometry",
       "Immunotherapy",
       "Inheritance",
       "DrugReceptor",
@@ -2819,6 +2826,19 @@ The share written is the drawing's own: the bone drawn falls by just as much, an
 For someone who may just have been told, keep it calm. Say that treatments and exercise exist and aren't drawn here, and to ask whoever cares for them which suit them. Give no advice on food, drinks, medicines or exercise, and no scan numbers to aim for.
 Not drawn, and say so if asked: treatments, exercise and falls, the scan's numbers, the bone's hard outer shell, and the many places like the one drawn, all at work at once. How many struts there are and how fast they thin are judged; the curve's shape is from sources, not anyone's own bone. For the bones themselves, Anatomy's "skeleton", "hip", "spine" and "wrist" (figures/anatomy).
 Parts: "op.person", "op.closeUp", "op.struts", "op.marrow", "op.site"; as the count draws them "op.osteoclast" (1), "op.osteoblasts", "op.newBone" (2), "op.parted", "op.healthy" (4), "op.hip", "op.spine", "op.wrist" (5), "op.curve", "op.womenCurve", "op.menCurve" (6), "op.scan" (7).
+
+A SPIROMETRY TEST
+Spirometry draws what a spirometry test measures, for someone who may be about to have one. Say the idea first: you breathe in as far as you can, then blow out as hard and as long as you can, and a machine measures how much air comes out and how fast. "shows" is "test" (as it comes), "amounts", "shapes", "flow", "inhaler" or "stays".
+  {"add": {"id": "sp", "use": "Spirometry", "props": {"asset": "spirometry", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 0, "to": 1, "over": "line"}
+"test" is the person, the lungs and the machine's chart together, by "course", a line for each: 0 seated, a clip on the nose, lips round the tube; 1 breathed in, the lungs full; 2 one second into the blow; 3 all out that can come out. The air gone from the lungs is always the height of the curve.
+"amounts" is what is read off it, by "amount": 0 the air out in the first second, FEV1; 1 all of it, FVC; 2 the one as a share of the other. The numbers are an example.
+"shapes" is three blows on one chart, by "blow": 0 not begun, 1 after the first second, 2 over. One is usual, one comes out slowly (called obstructive), and one has less air in all (called restrictive). "flow" is the same three by how fast the air comes against how much is out, as a flow-volume loop shows them, without the breath in. Say what a shape shows, and hedge what it means: air that comes slowly can mean narrowed airways, as in asthma or COPD; less air in all can have many causes, and only suggests small lungs, which takes another test to know. A usual result doesn't rule out asthma, which comes and goes.
+"inhaler" is a blow before and after a reliever inhaler, by "after" from 0 to 1. The NHS says someone may be asked to use an inhaler and repeat the test after a short break, which helps check if it affects the result.
+"stays" is what it can't measure, by "out" from 0 to 1: air stays in the lungs even after the longest breath out (the residual volume). Other tests measure that.
+On results: they are set beside what is expected for a person's age, height and sex, and the care team reads them with everything else they know. Give no verdict on anyone's own numbers, even if they give them, and don't say what is usual for them. If asked about race: the American Thoracic Society recommended in 2023 that race-neutral average reference equations replace race and ethnicity-specific ones, and cautioned that the effects of the change are uncertain; which are used can differ from place to place, so ask the clinic.
+Not drawn, and say so if asked: how to get ready, which the clinic says; who shouldn't have the test just now; a peak flow meter, which is another device; the other lung function tests. For narrowed airways and what a reliever does, "airway_wall"; for how breathing works, "air_in_and_out"; for oxygen passing into the blood, "gas_exchange".
+Parts: in "test" "sp.noseClip", "sp.mouthpiece", "sp.spirometer", "sp.trace" (after 1), "sp.firstSecond" (from 2); in "amounts" "sp.trace", "sp.fev1", "sp.fvc" (from 1), "sp.ratio" (2); in "shapes" and "flow" "sp.usual", "sp.slow", "sp.less"; in "inhaler" "sp.before", "sp.after", "sp.reliever"; in "stays" "sp.staysIn", "sp.column", "sp.measured". It names what matters itself: put no label of your own on those.
 
 A BIOPSY SAMPLE
 Biopsy draws what happens to a biopsy sample, for someone who may be waiting to hear about their own. Say the idea first, calmly: a small piece of tissue is taken so that someone can look at its cells, and much of the work is getting it ready to be seen. "shows" is "way" (as it comes), "slice", "compare", "thin" or "wait".

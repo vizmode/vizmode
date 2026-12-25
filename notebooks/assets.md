@@ -6654,14 +6654,14 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | --- | ---: | ---: | ---: | ---: | ---: |
 | child (30) | 23 / 54 | 2 / 5 | 1 / 3 | 4 / 8 | 0 / 0 |
 | school (30) | 27 / 72 | 2 / 4 | 1 / 3 | 0 / 0 | 0 / 0 |
-| student (30) | 14 / 34 | 0 / 0 | 0 / 0 | 3 / 8 | 13 / 25 |
+| student (30) | 15 / 36 | 0 / 0 | 0 / 0 | 3 / 8 | 12 / 23 |
 | patient (30) | 25 / 70 | 0 / 0 | 0 / 0 | 1 / 3 | 4 / 11 |
 | outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
 | curious (30) | 21 / 54 | 0 / 0 | 1 / 2 | 1 / 3 | 7 / 15 |
-| all 180 | 130 / 335 | 4 / 9 | 5 / 13 | 17 / 38 | 24 / 51 |
+| all 180 | 131 / 337 | 4 / 9 | 5 / 13 | 17 / 38 | 23 / 49 |
 | held out, 60 | 18 / 44 | 2 / 5 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over seven times in ten in the open set (72%, 75%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 22 of 30) and on the pathways a student learns (14 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over seven times in ten in the open set (73%, 76%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 25 of 30) and on the pathways a student learns (15 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6727,6 +6727,7 @@ So a question nobody wrote for it is answered first three times in ten held out 
 - _Glaucoma._ `glaucoma` answers what glaucoma is doing to an eye, found first. It was drawn for it, and flatters the count too ("What glaucoma does to an eye", below).
 - _Rheumatoid arthritis._ `rheumatoid_arthritis` answers what happens in it, found first. It was drawn for it, and flatters the count too ("What happens in rheumatoid arthritis", below).
 - _A biopsy._ `biopsy` answers what happens to a sample, found first. It was drawn for it, and flatters the count too ("What happens to a biopsy sample", below).
+- _Spirometry._ `spirometry` answers how it tells obstructive from restrictive, found first. It was drawn for it, and flatters the count too ("What a spirometry test measures", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6769,7 +6770,7 @@ How often, 3, one question each:
 How often, 2, one question each:
 
 - _A drawing there is, lacking something:_ barn_owl + its fringed feathers; brown_bear + hibernation; cat + `purr`; emperor_penguin + blubber and a huddle; great_white_shark + its teeth replaced; horse + its gut, the cecum and colon; nephron + the salt gradient in the medulla; pea_aphid + `stage`; penny_bun + a second tree's root, the shared network; placenta_inside + the villi; skin_layers + goosebumps; tomato + minerals taken up.
-- _A drawing of its own:_ apoptosis's two pathways; complement; gastrulation; a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; a prion; RNA splicing; spirometry; the stress hormones (the HPA axis); ventilation and perfusion; a Western blot.
+- _A drawing of its own:_ apoptosis's two pathways; complement; gastrulation; a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; a prion; RNA splicing; the stress hormones (the HPA axis); ventilation and perfusion; a Western blot.
 
 How often, 1: common_green_darner + `stage`; endocytosis; a gene drive; gluconeogenesis; why the heart is on the left.
 
@@ -9877,3 +9878,58 @@ _Judged:_ the tissue, its glands' size and the number of cells between them; how
 **Measured cold**, with arthritis (above). The blind question was marked not drawn and is found first. The blind questions go from 129 to 130 found first of 180, by weight from 333 to 335 of 446, 72% and 75%, and those not drawn from 25 to 24, by weight from 53 to 51; a patient's go from 24 to 25 of 30. The answer key names the new drawing, so the gain flatters. The species' counts stay as they were, 754 found first, and so do anatomy's, 326. No held-out count moves.
 
 What finds what. "Cancer", "tumor", "tissue", "cell", "microscope", "skin", "wax", "colonoscopy", "hair", "gland", "blood sample" and "liver biopsy" find what they found. This is first for "biopsy", "pathologist", "pathology report", "histology", "sample", "slice" and "report", which found nothing; for "biopsy results", from the A1C test; "tissue sample" and "staining tissue", from a healing wound; "microscope slide", from IVF; "slide", from the red-eared slider; "how long do biopsy results take", from digestion; "how thin is a slice", from the air sacs; "skin biopsy", from the skin's layers; and "needle biopsy", from IVF. Parts first named "sample" and "microscope" put it first for "blood sample" and "microscope", so they are "piece" and "scope"; and parts called "the same, stained" and "one that looks different" put it first for "why don't brothers and sisters look the same", so they are worded otherwise. No part is called "glass", since "how is glass made" would find it.
+
+## 2026-12-25: What a spirometry test measures (#240)
+
+**Why.** "How does spirometry distinguish obstructive and restrictive disease?", asked by a student (2), wants flow-volume loops and volume-time curves for a usual blow, COPD and fibrosis. It found nothing, "what is spirometry" found nothing, and "what happens in a lung function test" found the heart. The drawing is made first for a person about to have the test.
+
+`Spirometry`: `shows` picks the picture.
+
+| `shows` | What is drawn | Moved by |
+| --- | --- | --- |
+| "test" | the person, the lungs and the machine's chart together | `course`: 0 seated, 1 breathed in, 2 one second into the blow, 3 all out |
+| "amounts" | FEV1, FVC and their ratio, read off the curve | `amount`: 0, 1, 2 |
+| "shapes" | three blows, liters against seconds | `blow`: 0 not begun, 1 after a second, 2 over |
+| "flow" | the same three, how fast against how much | `blow` |
+| "inhaler" | one blow before and after a reliever | `after`: 0 to 1 |
+| "stays" | the air that stays in the lungs | `out`: 0 to 1 |
+
+**One number.** How many liters are out moves the curve and the lung. The lung's outline goes between two shapes, point for point, so its area is a quadratic in how far it has gone, and is solved for exactly: the area is the air left in it. It is flat, so to lose two thirds of its area the muscle under it rises more than it does in a body, where the lungs shrink in depth too.
+
+**A blow** is given by what is out after one second, what is out in all, and how long it lasts. It is the sum of a part that leaves quickly and one that leaves late, shared so that both amounts are exact, and it starts from no flow. The flow chart is the slope of the same curve, worked out and not measured off it. Each blow is over by the standard's rule, no more than 0.025 liters in its last second.
+
+**The numbers are examples,** and the drawing says so: 3.2 of 4.0 liters (80%), 1.8 of 3.6 (50%) and 2.2 of 2.5 (88%), and 2.4 of 3.8 after the inhaler.
+
+**What a shape means is hedged, as its sources hedge it.** Slow air says "the airways may be narrow, as they can be in asthma or COPD". Less air in all says there can be many reasons, and that it takes other tests to know why: a low total lung capacity is what shows small lungs, and spirometry can't measure it. The heading says a shape doesn't say by itself what someone has. The guide adds that a usual result doesn't rule out asthma.
+
+**What stays** is drawn with no number, and as an example. One review read gives 500 milliliters as usual, and no other source read gives a figure to set beside it. The test can't tell.
+
+**Race.** The American Thoracic Society's statement of 2023 recommends race-neutral average reference equations in place of race and ethnicity-specific ones, and cautions that the effects of the change are uncertain. The guide says that, in its name, and only if asked. The drawing says nothing of it. Asthma + Lung UK's page still lists ethnicity among what results are set beside, so the guide says that which are used can differ from place to place.
+
+**What was read.**
+
+| Source | What it gives |
+| --- | --- |
+| NHS, Spirometry test (reviewed 2025) | how it is done, and why it may be repeated after an inhaler |
+| MedlinePlus, Pulmonary function tests; Lung Function Tests | slow and small lungs; what results are set beside; what a lung volume test measures |
+| Asthma + Lung UK, Spirometry | what an obstructive and a restrictive result can mean |
+| Graham and others 2019, the ATS and ERS standard | FEV1 and FVC, when a blow is over, both charts |
+| Bhakta and others 2023, an ATS statement | reference equations and race |
+| Ranu and others 2011 | that static lung volumes can't be measured by spirometry |
+| Myrberg and others 2022 | that small lungs are shown by total lung capacity |
+
+**A person.** `person` is true: a patient asks it of their own test.
+
+_Judged:_ how much air stays (1.7 liters) and how much is in the lungs at rest (2.9), how quickly each part of a blow leaves, how soon the air is at speed, and the machine drawn as a tube to a screen, where many are held in the hand. The head is the breath's and the cough's, on a larger chest. **Left out:** the breath in after the blow, which closes the flow chart into a loop; how to get ready; repeated blows; how a result is set beside what is expected.
+
+**Tested** (`scene/test/spirometry.test.ts`). All through the blow the lung's lost area, measured from what is drawn, is the curve's height to 0.004 liters, and the number written beside it is that to its rounding. FEV1, FVC and the ratio's bar are measured and are what is written. The two charts agree on how much is out, and the second is the slope of the first. What stays keeps its size and lies in the lung all along. No state calls anything normal or abnormal, and each with a number says it is an example. In every view all the way there is no issue, each label is on its part, and no words touch.
+
+**What it costs.** Every state is worked out from its numbers; nothing is looked for as it plays. A new state takes 0.5 to 1.4 ms to draw (median, by view), 4.4 at the slowest; with the checks a commit makes, 1.7 to 7.4 ms, and 24 at the slowest, over two runs on a busy computer.
+
+**The guide** is a page of its own, "spirometry". It gives no verdict on anyone's own numbers, even if they give them, and hands on to `airway_wall`, `air_in_and_out` and `gas_exchange`.
+
+**Filed** as `spirometry`, a measurement, by NCIT:C85397 and MeSH D013147, titled "What a spirometry test measures: how much air you can breathe out, and how fast".
+
+**Measured cold**, with the biopsy (above). The blind question was marked not drawn and is found first. The blind questions go from 130 to 131 found first of 180, by weight from 335 to 337 of 446, 73% and 76%, and those not drawn from 24 to 23, by weight from 51 to 49; a student's go from 14 to 15 of 30. The answer key names the new drawing and its flow chart, so the gain flatters. The species' counts stay as they were, 754 found first, and so do anatomy's, 326. No held-out count moves.
+
+What finds what. "Asthma", "COPD", "lungs", "breathing", "breath", "cough", "inhaler", "blood oxygen", "lung volume" and "how does an inhaler work" find what they found. This is first for "spirometry", "spirometer", "FEV1", "FVC", "mouthpiece", "obstructive" and "restrictive", which found nothing; for "lung function test", from the Frank-Starling mechanism; "pulmonary function test", from the lungs' vessels; "vital capacity", from the electric eel; "lung capacity", from the lungs; "how much air do lungs hold", from the airway's wall; "residual volume" and "flow-volume curve", from the Frank-Starling mechanism; and "breathe out", from decompression sickness. "Obstructive lung disease" and "restrictive lung disease" find the heartworm first, as they did, and this second. A title that said "blow out" put it first for "blow", before the lugworm and the whales, so it says "breathe out"; and the name "flow-volume loop" put it first for "loop", before the balance of blood sugar, so it is named "flow-volume curve". The cost is that "flow volume loop" still finds the Frank-Starling mechanism, which is no answer to it.

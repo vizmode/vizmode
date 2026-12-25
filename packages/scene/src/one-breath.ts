@@ -220,7 +220,7 @@ const CAP: readonly Vec[] = [
   [0.95, 1.68],
 ];
 const EAR: Vec = [-0.62, 0.28];
-const covered = (pose: Pose): Element => {
+export const covered = (pose: Pose): Element => {
   const h = head(pose);
   return group({ key: "hairWhole" }, [
     facets([through(CAP, 8, true).map(h)], HUE.hair, { key: "cap" }),

@@ -228,6 +228,7 @@ import { StomachAcid } from "./stomach-acid.ts";
 import { Glaucoma } from "./glaucoma.ts";
 import { RheumatoidArthritis } from "./rheumatoid-arthritis.ts";
 import { Biopsy } from "./biopsy.ts";
+import { Spirometry } from "./spirometry.ts";
 import { BabyTeeth } from "./baby-teeth.ts";
 import { Decompression } from "./decompression.ts";
 import { NitrogenCycle } from "./nitrogen-cycle.ts";
@@ -5242,6 +5243,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Glaucoma", Glaucoma],
   ["RheumatoidArthritis", RheumatoidArthritis],
   ["Biopsy", Biopsy],
+  ["Spirometry", Spirometry],
   ["Digestion", Digestion],
   ["Virus", Virus],
   ["Fungus", Fungus],
