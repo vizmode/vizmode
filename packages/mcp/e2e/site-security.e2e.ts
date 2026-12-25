@@ -66,6 +66,33 @@ const CHECKOUT = "https://checkout.stripe.com/c/pay/cs_test_fixture";
 const PER_MINUTE = 860;
 const HSTS = "max-age=31536000";
 
+/**
+ * How long one page may take. Most take a second or two; the longest
+ * wait allowed inside a visit, for an island to wake, is 20 seconds.
+ */
+const VISIT_MS = 90_000;
+
+/**
+ * What a visit gives, or an error saying where it had got to when its time
+ * ran out. A script run in a page has no limit of its own in Playwright,
+ * so one that never answers would hold the test to its whole five minutes,
+ * and say nothing of which page it was.
+ */
+async function inTime<T>(visit: Promise<T>, at: () => string): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error(`no answer in ${VISIT_MS / 1000} s: ${at()}`)),
+      VISIT_MS,
+    );
+  });
+  try {
+    return await Promise.race([visit, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const STRIPE_FIXTURES = {
   "POST https://api.stripe.com/v1/customers": JSON.stringify({
     id: "cus_fixture",
@@ -1040,9 +1067,12 @@ void suite(
               }
               errors.push(e.message);
             });
-            for (const path of paths) {
+            let step = "";
+            const visit = async (path: string): Promise<void> => {
               const where = `${name}, ${who}, ${path}`;
+              step = "loading";
               await page.goto(`${SITE}${path}`, { waitUntil: "load" });
+              step = "scrolling through";
               const shownAs = await page.evaluate(
                 () =>
                   `${document.visibilityState}, focus ${document.hasFocus()}`,
@@ -1064,6 +1094,7 @@ void suite(
               // nothing: its first element is scrolled to. Then the next,
               // until none waits; one that doesn't wake in 20 s ends it,
               // and fails below, saying where each was.
+              step = "waking its islands";
               const asleep = () => page.locator("astro-island[ssr]").count();
               const looked: string[] = [];
               for (let n = await asleep(); n > 0; n = await asleep()) {
@@ -1147,6 +1178,7 @@ void suite(
                 })}`,
               );
               // The header's account link, a server island, arrived.
+              step = "waiting for the account link and the player";
               if (!path.startsWith("/embed/")) {
                 await page
                   .locator("header")
@@ -1170,20 +1202,29 @@ void suite(
               // A violation is reported as an event queued as it
               // happens: once the page and its frames have settled,
               // every one so far has been heard.
+              step = "settling";
               await settled(page);
               const reported = await page.evaluate(
                 () => (globalThis as unknown as { __csp: string[] }).__csp,
               );
               assert.deepEqual(reported, [], `no violation: ${where}`);
               if (name === "chromium" && who === "owner" && AXED.has(path)) {
+                step = "axe";
                 assert.deepEqual(await audit(page), [], `axe: ${where}`);
               }
               // The page's players, awake now, load their stories: left
               // before then, WebKit reports each load it cancels as an
               // error of the page's ("… due to access control checks").
+              step = "loading its players";
               await page
                 .waitForLoadState("networkidle", { timeout: 15_000 })
                 .catch(() => undefined);
+            };
+            for (const path of paths) {
+              await inTime(
+                visit(path),
+                () => `${name}, ${who}, ${path}, ${step}`,
+              );
             }
             assert.deepEqual(consoled, [], `${name}, ${who}: the console`);
             assert.deepEqual(errors, [], `${name}, ${who}: page errors`);
