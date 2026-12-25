@@ -594,6 +594,12 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Osteoporosis"],
   },
   {
+    name: "rheumatoid-arthritis",
+    when: "what happens in rheumatoid arthritis, and in osteoarthritis beside it: a finger joint cut open, the immune system attacking its lining (the synovium), the swelling, the cartilage and bone worn, a healthy joint beside an affected one, and which joints it is felt in; also for arthritis alone",
+    sections: ["RHEUMATOID ARTHRITIS"],
+    components: ["RheumatoidArthritis"],
+  },
+  {
     name: "glaucoma",
     when: "what glaucoma is and does to an eye: where the eye's fluid is made and drains, why eye pressure rises, open-angle and angle-closure (acute) glaucoma side by side, the optic nerve losing fibers and its cup growing, and what sight is lost and how it looks to the person; with the signs of the sudden kind, an emergency",
     sections: ["GLAUCOMA"],
@@ -1830,6 +1836,7 @@ PITFALLS
       "FrankStarling",
       "StomachAcid",
       "Glaucoma",
+      "RheumatoidArthritis",
       "Immunotherapy",
       "Inheritance",
       "DrugReceptor",
@@ -2805,6 +2812,19 @@ The share written is the drawing's own: the bone drawn falls by just as much, an
 For someone who may just have been told, keep it calm. Say that treatments and exercise exist and aren't drawn here, and to ask whoever cares for them which suit them. Give no advice on food, drinks, medicines or exercise, and no scan numbers to aim for.
 Not drawn, and say so if asked: treatments, exercise and falls, the scan's numbers, the bone's hard outer shell, and the many places like the one drawn, all at work at once. How many struts there are and how fast they thin are judged; the curve's shape is from sources, not anyone's own bone. For the bones themselves, Anatomy's "skeleton", "hip", "spine" and "wrist" (figures/anatomy).
 Parts: "op.person", "op.closeUp", "op.struts", "op.marrow", "op.site"; as the count draws them "op.osteoclast" (1), "op.osteoblasts", "op.newBone" (2), "op.parted", "op.healthy" (4), "op.hip", "op.spine", "op.wrist" (5), "op.curve", "op.womenCurve", "op.menCurve" (6), "op.scan" (7).
+
+RHEUMATOID ARTHRITIS
+RheumatoidArthritis draws what happens in rheumatoid arthritis, for someone who may just have been told. Say the idea first, in plain words: the immune system, which should fight germs, attacks the lining of the joints by mistake. "shows" is "place" (as it comes), "joint", "body" or "kinds".
+  {"add": {"id": "ra", "use": "RheumatoidArthritis", "props": {"asset": "rheumatoid_arthritis", "shows": "joint", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 0, "to": 1, "over": "line"}
+"place" is a hand, one knuckle boxed, and that joint cut open with its parts named: bone, cartilage, the lining (the synovium), the fluid and the capsule. "attack", 0 to 1, brings immune cells into the lining.
+"joint" is a healthy joint beside one that changes, by "course", a line for each: 0 the same; 1 the lining inflamed and thickened; 2 more fluid, and swelling; 3 the lining grown over the cartilage from its edge; 4 cartilage worn, and bone worn beside it. The amounts beside them are measured from what is drawn and are an example: don't read them as anyone's own. In life the steps overlap, come and go, and don't all happen to everyone.
+"body" is where it is felt, by "felt": 0 the hands and wrists, 1 the feet too, 2 other joints. It is usually the same joints on both sides, though not always. It can affect more than joints: it can make a person tired, and can affect the eyes, the lungs or the heart.
+"kinds" sets it beside osteoarthritis, which people often mix up with it, by "wears", 0 to 1. In osteoarthritis the cartilage breaks down and bone grows at the edges, and it isn't an attack by the immune system, though its lining can be a little inflamed too. Morning stiffness in osteoarthritis usually wears off within 30 minutes; in rheumatoid arthritis it often lasts longer. For "arthritis" alone, start here: there are many kinds, and these are two of them.
+Say that why it starts isn't fully known, and that it is nobody's fault.
+Treatment isn't drawn. Say in words that medicines that calm the immune attack can slow or stop the damage, and that starting early matters. There is no cure yet, and many people have long spells with few signs of it. Keep it calm: no odds, no doses, and no advice beyond seeing a doctor about joints that stay swollen, painful or stiff.
+Not drawn, and say so if asked: other kinds, such as gout and psoriatic arthritis; tendons; blood tests; how long it takes. For the bones themselves, Anatomy's "hand" and "wrist"; for a knee swollen with fluid, "knee_effusion". Asked about arthritis in one place, such as the base of the thumb or the knee, say what it is with "kinds" and show the place with Anatomy's "wrist" or "knee_joint".
+Parts: in every view of a joint "ra.bone", "ra.cartilage", "ra.lining", "ra.fluid", "ra.capsule", "ra.immuneCells"; in "place" "ra.hand", "ra.whichJoint"; in "joint" "ra.healthy", "ra.changed", "ra.amounts"; in "body" "ra.person", "ra.rightHand", "ra.leftHand", "ra.handJoints", "ra.footJoints" (from 1), "ra.otherJoints" (2); in "kinds" "ra.rheumatoid", "ra.osteoarthritis". It names what matters itself: put no label of your own on those.
 
 GLAUCOMA
 Glaucoma draws what glaucoma does to an eye, for someone who may just have been told. Say the idea first, in plain words: the nerve that carries sight from the eye is slowly damaged, often because fluid drains too slowly and the pressure is too high for that nerve. "shows" is "place" (as it comes), "pressure", "angle", "nerve" or "sight".

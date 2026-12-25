@@ -1071,8 +1071,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "What happens in rheumatoid arthritis?",
     "The immune system attacking the joint lining, causing swelling and cartilage damage.",
     "rheumatoid_arthritis",
-    "",
-    "",
+    "lining immuneCells cartilage",
+    "course attack",
   ),
   q(
     "patient",

@@ -111,8 +111,8 @@ void suite("what people ask of the anatomy figures", () => {
   // in the notebook's table.
   void test("answers them as the notebook's table says", async () => {
     assert.deepEqual(await table(QUESTIONS), {
-      found: 327,
-      "other first": 20,
+      found: 326,
+      "other first": 21,
       "no part": 4,
       "not drawn": 4,
     });
@@ -134,7 +134,7 @@ void suite("what people ask of the anatomy figures", () => {
         found[x.condition] += 1;
       }
     }
-    assert.deepEqual(found, { drawn: 38, place: 84 });
+    assert.deepEqual(found, { drawn: 38, place: 83 });
   });
 
   // A title is read by its words, so what each is taken to be of is held
@@ -288,7 +288,13 @@ void suite("what people ask of the anatomy figures", () => {
     assert.equal(await first("why my tailbone hurts"), "tailbone");
     // Where a part lies is not what it is: the radius, on the thumb's
     // side, is no bone of the thumb, so its forearm is no figure of one.
-    assert.equal(await first("what arthritis in the thumb is"), "wrist_side");
+    // Before it comes only the drawing of what arthritis is.
+    assert.deepEqual(
+      (
+        await catalog.search("what arthritis in the thumb is", { limit: 2 })
+      ).map((e) => e.name),
+      ["rheumatoid_arthritis", "wrist_side"],
+    );
     // A word in capitals is a name, and what hasn't it is something else:
     // not the eye's tear system, which is one of the few that has "tear".
     for (const query of ["why the ACL tears", "ACL tear"]) {

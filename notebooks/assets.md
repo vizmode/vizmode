@@ -6655,13 +6655,13 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | child (30) | 23 / 54 | 2 / 5 | 1 / 3 | 4 / 8 | 0 / 0 |
 | school (30) | 27 / 72 | 2 / 4 | 1 / 3 | 0 / 0 | 0 / 0 |
 | student (30) | 14 / 34 | 0 / 0 | 0 / 0 | 3 / 8 | 13 / 25 |
-| patient (30) | 23 / 66 | 0 / 0 | 0 / 0 | 1 / 3 | 6 / 15 |
+| patient (30) | 24 / 68 | 0 / 0 | 0 / 0 | 1 / 3 | 5 / 13 |
 | outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
 | curious (30) | 21 / 54 | 0 / 0 | 1 / 2 | 1 / 3 | 7 / 15 |
-| all 180 | 128 / 331 | 4 / 9 | 5 / 13 | 17 / 38 | 26 / 55 |
+| all 180 | 129 / 333 | 4 / 9 | 5 / 13 | 17 / 38 | 25 / 53 |
 | held out, 60 | 18 / 44 | 2 / 5 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over seven times in ten in the open set (71%, 74%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 22 of 30) and on the pathways a student learns (14 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over seven times in ten in the open set (72%, 75%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 22 of 30) and on the pathways a student learns (14 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6725,6 +6725,7 @@ So a question nobody wrote for it is answered first three times in ten held out 
 - _The Frank-Starling mechanism._ `frank_starling` answers how it works, found first. It was drawn for it, and flatters the count too ("Why a fuller heart squeezes harder", below).
 - _The stomach's acid._ `stomach_acid` answers how the stomach secretes acid, found first. It was drawn for it, and flatters the count too ("How the stomach makes acid", below).
 - _Glaucoma._ `glaucoma` answers what glaucoma is doing to an eye, found first. It was drawn for it, and flatters the count too ("What glaucoma does to an eye", below).
+- _Rheumatoid arthritis._ `rheumatoid_arthritis` answers what happens in it, found first. It was drawn for it, and flatters the count too ("What happens in rheumatoid arthritis", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6767,7 +6768,7 @@ How often, 3, one question each:
 How often, 2, one question each:
 
 - _A drawing there is, lacking something:_ barn_owl + its fringed feathers; brown_bear + hibernation; cat + `purr`; emperor_penguin + blubber and a huddle; great_white_shark + its teeth replaced; horse + its gut, the cecum and colon; nephron + the salt gradient in the medulla; pea_aphid + `stage`; penny_bun + a second tree's root, the shared network; placenta_inside + the villi; skin_layers + goosebumps; tomato + minerals taken up.
-- _A drawing of its own:_ apoptosis's two pathways; a biopsy; complement; gastrulation; a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; a prion; rheumatoid arthritis; RNA splicing; spirometry; the stress hormones (the HPA axis); ventilation and perfusion; a Western blot.
+- _A drawing of its own:_ apoptosis's two pathways; a biopsy; complement; gastrulation; a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; a prion; RNA splicing; spirometry; the stress hormones (the HPA axis); ventilation and perfusion; a Western blot.
 
 How often, 1: common_green_darner + `stage`; endocytosis; a gene drive; gluconeogenesis; why the heart is on the left.
 
@@ -9760,3 +9761,66 @@ _Judged:_ the size of the pupil, how far the iris bows, 100 dots, a cup of 0.4 a
 **Measured cold**, with the stomach's acid (above). The blind question was marked not drawn and is found first. The blind questions go from 127 to 128 found first of 180, by weight from 329 to 331 of 446, 71% and 74%, and those not drawn from 27 to 26, by weight from 57 to 55; a patient's go from 22 to 23 of 30. The answer key names the new drawing, so the gain flatters. One other first answer of the open sets changes, the anatomy's "what glaucoma is", from `eye_inside` to this, now marked drawn: of the condition questions found, 38 find a drawing of the condition and 84 only its place. Every other set's counts are as they were, the held-out ones among them.
 
 What finds what. "Eye", "how does the eye work", "inside the eye", "optic nerve", "optic nerve damage", "pupil", "iris", "cornea", "cataract", "blind spot", "vision", "retina", "drainage angle", "eye doctor", "pressure" and "nerve damage" find what they found. This is first for "glaucoma" and each of its kinds, from `eye_inside`; "eye pressure", "high eye pressure", "intraocular pressure" and "ocular hypertension", from high blood pressure, which was wrong; "optic cup", from the nerves of the eye; and "cupping", which found nothing. A first title, "it slowly loses fibers", put it first for "nerve fibers", and a part's words, "which glaucoma damages", for "nerve damage"; both were reworded.
+
+## 2026-12-25: What happens in rheumatoid arthritis (#240)
+
+**Why.** "What happens in rheumatoid arthritis?", asked by a patient (2), wants the immune system attacking the joint's lining, the swelling and the cartilage damaged. It found nothing, and nor did "arthritis".
+
+`RheumatoidArthritis`: `shows` picks the picture.
+
+| `shows` | What is drawn | Moved by |
+| --- | --- | --- |
+| "place" | a hand, and one knuckle of it cut open, its parts named | `attack`: 0 to 1, immune cells coming into the lining |
+| "joint" | a healthy joint beside one that changes | `course`: 0 the same, 1 the lining inflamed, 2 more fluid and swelling, 3 the lining over the cartilage, 4 cartilage and bone worn |
+| "body" | where it is felt, on a person and both hands | `felt`: 0 the hands and wrists, 1 the feet, 2 other joints, and more than joints |
+| "kinds" | rheumatoid arthritis beside osteoarthritis | `wears`: 0 to 1 |
+
+**The idea first.** The immune system, which should fight germs, attacks the lining of the joints by mistake. Why it starts isn't fully known, and the drawing says so.
+
+**Our own hand.** It is the figure `hand`'s, loop for loop. That figure has no cartilage, lining or capsule, so the joint cut open is drawn here, after its second metacarpal and the finger bone below it: a round end in a shallow bed.
+
+**The amounts are the drawing.** The joint is one function of what has changed in it. The fluid's outline is made of the other parts' edges, so where one grows the other gives way. How much lining, fluid and cartilage there is is the area inside what is drawn, over the same area in the healthy joint beside it, and the bars and the words are those numbers: at the end 8.0 times the lining, 3.0 times the fluid and 0.5 of the cartilage. The drawing says they are an example. Cartilage in people's knuckles was 0.6 mm thick at the median, and 0.5 mm in people with rheumatoid arthritis whose disease was quiet or low (Ogura and others), so half of it gone is a joint much affected.
+
+**Where the bone is worn.** Between the cartilage's edge and the capsule the bone has no cartilage over it. In 22 people with rheumatoid arthritis all 26 worn places in a knuckle lay in that part or over it (Therkildsen and others), so the notch is drawn there and nowhere else.
+
+**Where it is felt.** The knuckles, the middle joints of the fingers, the wrists and the feet, then larger joints, the same ones on both sides. The joints by the fingertips aren't marked: they are generally spared (Towheed and Nakamura). "Usually" is said of both sides, since damage differed between them in 13% to 16% of joints (Zangger and others). It can affect the eyes, the lungs or the heart, and make a person tired.
+
+**Osteoarthritis beside it.** The same joint: its cartilage breaks down, mostly in the middle, and gets rough, bone grows at the edges, and there are no immune cells in it. Its lining can be a little inflamed too, which the guide says.
+
+**Calm.** No odds, no blame, and no treatment on the drawing. The guide has treatment in words: medicines that calm the immune attack can slow or stop the damage, and starting early matters.
+
+**What was read.**
+
+| Source | What it gives |
+| --- | --- |
+| NHS, Rheumatoid arthritis (reviewed 2023) | what it is, worse in the mornings, both sides, more than joints, and that early treatment matters |
+| MedlinePlus, Rheumatoid Arthritis, and its encyclopedia | the lining, the cause not known, the joints most often affected |
+| NHS and MedlinePlus, Osteoarthritis | cartilage breaking down and rough, bony growths, short stiffness |
+| Towheed and Nakamura 2026, CMAJ 198 | which joints, and which are spared |
+| Therkildsen and others 2026, RMD Open 12:e006371 | where bone is worn in people's knuckles |
+| Ogura and others 2021, Arthritis Care Res 73:173 | how thick a knuckle's cartilage is, with it and without |
+| Mousavi and others 2021, Auto Immun Highlights 12:3 | the lining thickens, covers the cartilage and wears it |
+| Alivernini and others 2022, Immunity 55:2255 (abstract) | inflammation mostly in the synovium |
+| Zangger and others 2005, Joint Bone Spine 72:241 (abstract) | how often the two sides differ |
+
+NIAMS's pages turn automated readers away, and weren't read.
+
+**A person.** `person` is true: a patient asks it of their own joints.
+
+_Judged:_ the joint's proportions, with lining, cartilage and fluid thicker than in life; how much of each there is; the lining's folds; how far it grows in; how deep the notch is; and the steps told one after another, when in life they overlap, come and go, and don't all happen to everyone. **Left out:** antibodies and the messages between cells, bone worn on the lower side, tendons, lumps under the skin, the neck, blood tests, how long it takes, other kinds such as gout, and treatment, which is in the guide.
+
+**Tested** (`scene/test/rheumatoid-arthritis.test.ts`). The hand's loops are the figure's, each joint marked lies between its two bones, none is by a fingertip, and every mark has its mirror. At 81 places in the course the areas of what is drawn are measured again: the words and the bars are those, the lining only thickens, cartilage only thins and not before the lining has grown over it, and there is more fluid than at first. No outline crosses itself, and every immune cell ends in the lining. The lining grows in from the cartilage's edge, and bone is lost only between that edge and the capsule. Osteoarthritis has no immune cells and gains bone at its edges. Of the two kinds, each line is written only once what it says is drawn: "a healthy joint" while no immune cell is there, "on their way in" from the first, and "attacks the lining" once every one is in it. In every view all the way there is no issue, each label is on its part, and no words touch.
+
+**What it costs.** Every state is worked out from its numbers; nothing is looked for as it plays. A new state takes 1.3 to 1.6 ms to draw (median, by view), 4.1 at the slowest; with the checks a commit makes, 10 to 12 ms, and 28 at the slowest, on a busy computer.
+
+**The guide** is a page of its own, "rheumatoid-arthritis". It hands on to `hand`, `wrist`, `knee_joint` and `knee_effusion`.
+
+**Filed** as `rheumatoid_arthritis`, a disease, by DOID:7148 and MeSH D001172, titled "What happens in rheumatoid arthritis, step by step, and how osteoarthritis differs".
+
+**Measured cold**, with glaucoma (above). The blind question was marked not drawn and is found first. The blind questions go from 128 to 129 found first of 180, by weight from 331 to 333 of 446, 72% and 75%, and those not drawn from 26 to 25, by weight from 55 to 53; a patient's go from 23 to 24 of 30. The answer key names the new drawing, so the gain flatters. Species 754/19/15/2/8 as before, and the counts of the held-out sets don't move.
+
+One other first answer of the open sets changes, and it is a loss by the key. "What arthritis in the thumb is" found `wrist_side`, which has the joint at the thumb's base, and now finds this, with `wrist_side` second. This says what arthritis is, in a knuckle, and not where the thumb has it. The key was left as it was, so the anatomy set goes from 327 to 326 found first, and those found only where a condition happens from 84 to 83. The guide says to show the place with "wrist" as well. 
+
+**The thumb's arthritis isn't among the conditions,** as the knee's is, since the table's rule doesn't admit its everyday name (`scripts/conditions.ts`). The NHS says osteoarthritis often affects the base of the thumb, where it joins the wrist, so the place has its page. The Human Phenotype Ontology has the term, HP:0006226, "Osteoarthritis of the first carpometacarpal joint", with no synonym; the Disease Ontology, Mondo and the NCI Thesaurus have none for people. A condition is met only by all the words of one of its names, so that label can't answer someone who says "thumb". "Thumb arthritis" would need a page of a public health library that says it is that term's other name. MedlinePlus only lists other groups' pages so titled, and the NHS's own site doesn't use the name. Leaflets of single NHS trusts do say it, and a trust's leaflet isn't a library's page. Tried and not kept: with that name filed at the trapezium, the first metacarpal and the wrist joint, `wrist_side` is first again for the question, and none of 14 others asked beside it, on arthritis, the hand, the wrist and the knee, changes its first three.
+
+What finds what. "Joint", "how does a joint work", "knee", "hand", "finger", "wrist", "cartilage", "synovial fluid", "joint capsule", "immune system", "inflammation", "swelling", "swollen joints", "osteoporosis" and "knee effusion" find what they found, and "autoimmune" still finds nothing. This is first for "arthritis", "osteoarthritis", "synovium", "synovitis" and "pannus", which found nothing; "worn cartilage", from the larynx; and "arthritis in my hands" and "hand arthritis", from the hand. "Psoriatic arthritis" and "juvenile arthritis" find it by the one word, and the guide says they aren't drawn. A first title, "an attack on the synovium", put it first for "how do immune cells attack", and was reworded.

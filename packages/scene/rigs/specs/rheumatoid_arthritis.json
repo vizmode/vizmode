@@ -1,0 +1,113 @@
+{
+  "name": "rheumatoid_arthritis",
+  "title": "What happens in rheumatoid arthritis, step by step, and how osteoarthritis differs",
+  "plan": "RheumatoidArthritis",
+  "build": {},
+  "person": true,
+  "notes": [
+    "The hand is the library's own figure, hand, from BodyParts3D. The joint shown closer is a knuckle, a metacarpal bone and the finger bone below it, drawn after that figure and cut from side to side",
+    "The amounts are an example. Each is the area of what is drawn, over the same area in the healthy joint, so the bars and the words can't differ from the picture. Lining, cartilage and fluid are drawn thicker than in life",
+    "The steps are told one after another. In life they overlap, come and go, and don't all happen to everyone",
+    "The upper bone is worn only where no cartilage covers it, inside the capsule: in people's knuckles that is where it was found. The lower bone can be worn there too, and that is left out",
+    "How the lining looks, how far it grows in, and how much of the cartilage is worn are judged",
+    "The immune cells stand for many kinds. Antibodies, and the messages between cells, are left out",
+    "In osteoarthritis the lining can be a little inflamed too. It is drawn a little thicker, with no immune cells, since an attack isn't what starts it",
+    "Left out: how long it takes, tendons and ligaments, the neck, lumps under the skin, blood tests, and treatment, which the guide has in words"
+  ],
+  "terms": {
+    "common": [
+      "rheumatoid arthritis",
+      "arthritis",
+      "osteoarthritis",
+      "inflammatory arthritis",
+      "RA",
+      "synovitis",
+      "pannus"
+    ],
+    "mesh": ["MESH:D001172"],
+    "doid": ["DOID:7148"]
+  },
+  "sources": [
+    "bodyparts3d",
+    "nhs_rheumatoid",
+    "medlineplus_rheumatoid",
+    "medlineplus_enc_rheumatoid",
+    "nhs_osteoarthritis",
+    "medlineplus_osteoarthritis",
+    "towheed_2026",
+    "therkildsen_2026",
+    "ogura_2021",
+    "mousavi_2021",
+    "alivernini_2022",
+    "zangger_2005"
+  ],
+  "cites": [
+    {
+      "source": "bodyparts3d",
+      "url": "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/",
+      "facts": "the bones of the hand, as the library's figure has them"
+    },
+    {
+      "source": "nhs_rheumatoid",
+      "url": "https://www.nhs.uk/conditions/rheumatoid-arthritis/",
+      "facts": "the immune system, which usually fights infection, attacks the cells that line the joints by mistake; swollen, stiff and painful, often worse in the morning; over time joints, cartilage and nearby bone can be damaged; mostly hands, feet and wrists, typically on both sides; tiredness, and the lungs, heart and eyes; early treatment can prevent it getting worse"
+    },
+    {
+      "source": "medlineplus_rheumatoid",
+      "url": "https://medlineplus.gov/rheumatoidarthritis.html",
+      "facts": "it affects the lining of the joints and damages the tissue on the ends of the bones; no one knows what causes it"
+    },
+    {
+      "source": "medlineplus_enc_rheumatoid",
+      "url": "https://medlineplus.gov/ency/article/000431.htm",
+      "facts": "most of the time the same joints on both sides; fingers, wrists, knees, feet, elbows, ankles, hips and shoulders"
+    },
+    {
+      "source": "nhs_osteoarthritis",
+      "url": "https://www.nhs.uk/conditions/osteoarthritis/",
+      "facts": "the cartilage on the ends of the bones breaks down; bony growths can develop; morning stiffness is absent or under 30 minutes"
+    },
+    {
+      "source": "medlineplus_osteoarthritis",
+      "url": "https://medlineplus.gov/osteoarthritis.html",
+      "facts": "the cartilage breaks down and becomes rough; bumps of extra bone may grow"
+    },
+    {
+      "source": "towheed_2026",
+      "url": "https://doi.org/10.1503/cmaj.260500",
+      "facts": "mostly the wrists, the knuckles, the middle joints of the fingers, the knees and the joints at the base of the toes; the joints by the fingertips are generally spared"
+    },
+    {
+      "source": "therkildsen_2026",
+      "url": "https://doi.org/10.1136/rmdopen-2025-006371",
+      "facts": "in 22 people with it, all 26 worn places in a knuckle lay in or over the bare area, between the cartilage's edge and the capsule"
+    },
+    {
+      "source": "ogura_2021",
+      "url": "https://doi.org/10.1002/acr.24101",
+      "facts": "in healthy knuckles cartilage was 0.6 mm thick (median), 0.3 to 1.2; in 103 people with it, 0.5 mm, 0 to 1.0"
+    },
+    {
+      "source": "mousavi_2021",
+      "url": "https://doi.org/10.1186/s13317-020-00145-x",
+      "facts": "the lining gains many cells and thickens; where cartilage meets bone it covers the cartilage and wears it, toward the bone"
+    },
+    {
+      "source": "alivernini_2022",
+      "url": "https://doi.org/10.1016/j.immuni.2022.11.009",
+      "facts": "inflammation is mostly in the synovium, leading to pain and damage; it is linked with other conditions too"
+    },
+    {
+      "source": "zangger_2005",
+      "url": "https://doi.org/10.1016/j.jbspin.2004.08.013",
+      "facts": "damage differed between the two sides in 13% to 16% of joints"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-25",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

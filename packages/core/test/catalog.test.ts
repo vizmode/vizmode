@@ -917,6 +917,21 @@ void suite("the catalog", () => {
       ["stroke volume", "atherosclerosis"],
       ["blood pressure", "high_blood_pressure"],
       ["why does taking more medicine make it work more", "antihistamine"],
+      // What arthritis is, of two kinds, is not what a joint is, nor a
+      // hand, nor the immune system at its usual work.
+      ["what happens in rheumatoid arthritis", "rheumatoid_arthritis"],
+      ["arthritis", "rheumatoid_arthritis"],
+      ["osteoarthritis", "rheumatoid_arthritis"],
+      ["joint", "shoulder_capsule"],
+      ["hand", "hand"],
+      ["finger", "hand"],
+      ["wrist", "wrist"],
+      ["cartilage", "larynx"],
+      ["synovial fluid", "knee_effusion"],
+      ["knee effusion", "knee_effusion"],
+      ["immune system", "immune_response"],
+      ["how do immune cells attack", "lymphocyte"],
+      ["inflammation", "fatty_liver"],
       // What glaucoma does is not what an eye is, nor its nerve, its
       // pupil, or what else can go wrong with it.
       ["what is glaucoma doing to my eye", "glaucoma"],
