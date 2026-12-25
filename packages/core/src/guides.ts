@@ -594,6 +594,12 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Osteoporosis"],
   },
   {
+    name: "liver",
+    when: "what fatty liver disease is, MASLD, once called NAFLD, and MASH, once NASH: liver cells in rows with blood between them; fat gathering in the cells, and in some inflammation, scar and cirrhosis over years; how many go on, what can go back and what mostly can't; no signs early, and found by a blood test or a scan done for something else",
+    sections: ["FATTY LIVER"],
+    components: ["FattyLiver"],
+  },
+  {
     name: "heart",
     when: "how a heart beats and how blood flows through it: both sides filling and squeezing together, the four chambers and four valves, oxygen-poor blood to the lungs and oxygen-rich blood to the body, one drop followed all the way, and why it goes lub-dub or thump thump; what blood pressure is and what its two numbers mean, what makes it high, and what years of high blood pressure (hypertension) do to the arteries, heart, brain, kidneys and eyes; how a pacemaker works, and what a slow or blocked heart signal is",
     sections: ["A HEARTBEAT", "BLOOD PRESSURE", "A PACEMAKER"],
@@ -1737,6 +1743,7 @@ PITFALLS
       "GlycatedHemoglobin",
       "Dialysis",
       "Osteoporosis",
+      "FattyLiver",
       "Tick",
       "Isopod",
       "HermitCrab",
@@ -2723,6 +2730,15 @@ The share written is the drawing's own: the bone drawn falls by just as much, an
 For someone who may just have been told, keep it calm. Say that treatments and exercise exist and aren't drawn here, and to ask whoever cares for them which suit them. Give no advice on food, drinks, medicines or exercise, and no scan numbers to aim for.
 Not drawn, and say so if asked: treatments, exercise and falls, the scan's numbers, the bone's hard outer shell, and the many places like the one drawn, all at work at once. How many struts there are and how fast they thin are judged; the curve's shape is from sources, not anyone's own bone. For the bones themselves, Anatomy's "skeleton", "hip", "spine" and "wrist" (figures/anatomy).
 Parts: "op.person", "op.closeUp", "op.struts", "op.marrow", "op.site"; as the count draws them "op.osteoclast" (1), "op.osteoblasts", "op.newBone" (2), "op.parted", "op.healthy" (4), "op.hip", "op.spine", "op.wrist" (5), "op.curve", "op.womenCurve", "op.menCurve" (6), "op.scan" (7).
+
+FATTY LIVER
+FattyLiver draws what fatty liver disease is, for a patient: a person standing at ease, the whole organ, and beside it one patch of its cells up close, in rows one cell thick, with blood running between the rows from a corner, where a vein, an artery and a bile duct come in, to a vein at the middle. "course", at rest on whole numbers: 0 healthy, 2% of the cells holding a little fat; 1 fat gathered as drops in 40% of the cells, the liver yellower, paler and a little larger; 2 inflamed, four cells swollen and hurt and white cells, which fight infection, gathered by them; 3 scar in strands between the rows, 8% of the patch; 4 cirrhosis, scar ringing rounded lumps of regrown cells, packed with no rows, 20% of the patch; the blood bends round the lumps, its arrow thinner and fewer blood cells passing, never through scar; the liver smaller, tan, with lumps of uneven size and a smooth, bumpy edge; 5 how many go on, as 100 people; 6 how it is usually found. Under the patch are the five stages, the one drawn lit, with arrows back from fat, inflammation and scar and none from cirrhosis.
+  {"add": {"id": "fl", "use": "FattyLiver", "props": {"asset": "fatty_liver", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 0, "to": 4, "over": "line"}
+The shares written are the drawing's own: the cells drawn that hold a drop, and the scar's area. Use the names people were told, and say both: MASLD, once called NAFLD, is fatty liver disease, and MASH, once NASH, the inflamed kind. Most people with fat in the liver never go further (no source gives a number). Of 100, 20 to 30 have the inflamed kind (about 20%, ACG; up to 30%, MedlinePlus), drawn as 20 dots and 10 rings for the "up to"; about 1 in 5 of those may come to cirrhosis if it goes on for years (ACG), drawn as 4 of the 20 and 2 of the 10. No source gives how many years: say "over years", never a number. Run the count back from 3 or below to show what can go back: fat and inflammation can go away, and scar can lessen. Don't run it back from 4: cirrhosis mostly can't be undone, though it can be kept from getting worse.
+For someone just told, keep it calm, and lay no blame. It has more than one cause: it is more common with type 2 diabetes, high blood pressure and high cholesterol and with age, genes play a part, alcohol and some medicines can put fat in the liver too, and it also happens with none of these. Give no advice on food, drink, weight or medicines, and no test numbers: those are for whoever cares for them.
+Not drawn, and say so if asked: treatments, the tests and their numbers, liver cancer, liver failure, and alcohol-related liver disease's own course. How many cells there are and how much scar is drawn are judged, and the 5% line is a share of the whole liver, where the patch counts its cells. For the liver itself, Anatomy's "liver", "liver_lobule" and "portal_triad" (figures/anatomy).
+Parts: "fl.person", "fl.stages"; to 4 "fl.organ", "fl.closeUp", "fl.cells", "fl.blood", "fl.triad", "fl.centralVein", "fl.fat"; as the count draws them "fl.swollen", "fl.whiteCells" (2), "fl.scar" (3), "fl.people" (5), "fl.bloodTest", "fl.scan" (6).
 
 GENES
 DNA's letters make a protein in two steps: a gene is read into RNA, and a ribosome reads the RNA. Dna draws the first and Ribosome the second, each from a "sequence" you can change; all else follows from its letters, so nothing can be drawn mispaired. "dna" and "ribosome" both have the start of the gene for one of hemoglobin's chains. For a twisted ladder that is no particular DNA, or one to cut, mark or turn by hand, use Helix (figures/3d).

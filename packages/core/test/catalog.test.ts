@@ -774,6 +774,21 @@ void suite("the catalog", () => {
       ["how does the kidney filter blood", "renal_corpuscle"],
       ["retina", "retina"],
       ["body", "arteries_veins"],
+      // Nor is fatty liver disease what the liver, its lobule or hepatitis is.
+      ["fatty liver disease", "fatty_liver"],
+      ["MASLD", "fatty_liver"],
+      ["NAFLD", "fatty_liver"],
+      ["MASH", "fatty_liver"],
+      ["NASH", "fatty_liver"],
+      ["cirrhosis", "fatty_liver"],
+      ["liver", "liver"],
+      ["what does the liver do", "liver"],
+      ["how does the liver work", "liver"],
+      ["how does fatty liver disease work", "fatty_liver"],
+      ["whole liver", "liver"],
+      ["liver lobule", "liver_lobule"],
+      ["liver cells", "liver_lobule"],
+      ["hepatitis", "liver_segments_back"],
       // Nor is osteoporosis what a bone, the skeleton or a bone's healing is.
       ["osteoporosis", "osteoporosis"],
       ["osteopenia", "osteoporosis"],
@@ -911,6 +926,7 @@ void suite("the catalog", () => {
     assert.deepEqual(
       (await find("disease")).map((c) => c.name),
       [
+        "fatty_liver",
         "sickle_cell",
         "heartworm",
         "rh_pregnancy",

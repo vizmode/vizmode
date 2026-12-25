@@ -1152,8 +1152,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "What is fatty liver disease?",
     "A healthy liver versus fat build-up, inflammation, scarring, and cirrhosis.",
     "fatty_liver",
-    "",
-    "",
+    "cells fat swollen scar organ",
+    "course",
   ),
 
   // ----- Gardeners, farmers, pet owners and hikers

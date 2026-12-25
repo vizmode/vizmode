@@ -164,6 +164,7 @@ import { HemoglobinOxygen } from "./hemoglobin-oxygen.ts";
 import { SickleCell } from "./sickle-cell.ts";
 import { Dialysis } from "./dialysis.ts";
 import { Osteoporosis } from "./osteoporosis.ts";
+import { FattyLiver } from "./fatty-liver.ts";
 import { BloodTypes } from "./blood-types.ts";
 import { Transfusion } from "./transfusion.ts";
 import { RhPregnancy } from "./rh-pregnancy.ts";
@@ -5211,6 +5212,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["SickleCell", SickleCell],
   ["Dialysis", Dialysis],
   ["Osteoporosis", Osteoporosis],
+  ["FattyLiver", FattyLiver],
   ["CellCycle", CellCycle],
   ["Placenta", Placenta],
   ["BeatingHeart", BeatingHeart],

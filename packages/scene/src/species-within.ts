@@ -768,6 +768,13 @@ export const SPECIES_WITHIN: Readonly<
     gillCover: ["head"],
     mouth: ["head"],
   },
+  fatty_liver: {
+    blood: ["closeUp"],
+    cells: ["closeUp"],
+    centralVein: ["closeUp"],
+    fat: ["closeUp"],
+    triad: ["closeUp"],
+  },
   fever: {
     artery: ["head"],
     brain: ["head"],

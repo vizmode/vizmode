@@ -907,6 +907,7 @@ const VIEWS: Readonly<
   SickleCell: ["section"],
   Dialysis: ["section"],
   Osteoporosis: ["section"],
+  FattyLiver: ["section"],
   CellCycle: ["section"],
   Placenta: ["section"],
   BeatingHeart: ["section"],

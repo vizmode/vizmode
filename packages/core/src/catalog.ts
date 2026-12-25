@@ -2615,10 +2615,17 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
     // query asks for a cut.
     const cut = q.view !== "section" && views.includes("section");
     score += views.includes(q.view) ? (cut ? 3 : 6) : -3;
-  } else if (q.inside === true && e.views.includes("section") && missed === 0) {
+  } else if (
+    q.inside === true &&
+    e.views.includes("section") &&
+    missed === 0 &&
+    (e.kind !== "disease" || conditions.drawn || nameShare(e, q) === 1)
+  ) {
     // A look inside is worth something only when it is inside what is
     // asked: a drawing of something else, or of no part asked, gains
-    // nothing for being cut open.
+    // nothing for being cut open. Nor does a disease's, unless it is the
+    // disease that is asked about: fatty liver's shows what goes wrong
+    // inside a liver, not how one works.
     score += 6;
   } else if (
     e.views.includes("front") &&

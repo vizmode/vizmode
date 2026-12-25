@@ -1,0 +1,112 @@
+{
+  "name": "fatty_liver",
+  "title": "What fatty liver disease is, MASLD: fat gathering in the liver, and in some inflammation, scar and cirrhosis over years",
+  "plan": "FattyLiver",
+  "build": {},
+  "person": true,
+  "notes": [
+    "A liver lobule is plates of liver cells, hepatocytes, with blood running between them in sinusoids from the portal triad at its corners, a branch of the portal vein, of the hepatic artery and a bile duct, to the central vein at its middle; the cells, the ways between them, the triad and the vein are lent by the library's figures liver_lobule and portal_triad (HRA, CC BY 4.0), and the whole liver's outline by its figure liver. The patch's rows are drawn one cell thick, and its size, its cells and its blood cells are judged",
+    "A liver is called fatty when more than 5% of it is fat (MedlinePlus 2026; Liver Canada); under the microscope steatosis is graded by the share of liver cells holding fat (EASL, EASD and EASO 2024). The patch is drawn with 2% of its cells holding fat when healthy and 40% from the first stage on, and the share written is the share of the cells drawn that hold a drop",
+    "The names: metabolic dysfunction-associated steatotic liver disease, MASLD, once non-alcoholic fatty liver disease, NAFLD; and metabolic dysfunction-associated steatohepatitis, MASH, once non-alcoholic steatohepatitis, NASH (NIDDK 2021; NHS 2025; Liver Canada). MASH is marked by liver cells swollen and hurt, ballooned, and inflammation in the lobule (EASL, EASD and EASO 2024); four of the patch's cells swell, and white cells, which fight infection, gather by three of them",
+    "The stages are fatty liver, inflammation, fibrosis or scarring, and cirrhosis, where the liver is badly scarred (NHS 2025; Liver UK 2024). Scar is drawn as strands along the ways between the rows, run out from the corner and the vein, at 8% of the patch at the third stage, and as rings round rounded lumps of regrown cells at 20% at the fourth (regenerative nodules surrounded by fibrous bands: AASLD 2020); both shares are judged, and the share written is the area inside the scar's own outlines. In cirrhosis the cells that are left pack into the lumps with no rows, and the blood's way bends round them, thinner, with fewer blood cells passing, as scar partly blocks the flow of blood through the liver (NIDDK on cirrhosis); a test holds that it never crosses scar. The whole organ goes smaller and tan, with lumps of uneven size and a bumpy edge, and with fat it is drawn yellower and paler; these colors are judged",
+    "Most people with fat in the liver have only that, and it does not usually cause problems; a small number go on (NHS 2025; NIDDK 2021). About 20% of people with MASLD have the inflamed kind, and about 20% of those may come to cirrhosis if the inflammation goes on for years (American College of Gastroenterology 2024); other sources give 25% (Liver Canada) and up to 30% (MedlinePlus 2026) for the first. No source read gives how many years, or a number for those who go no further. Drawn as 100 people: 20 dots and 10 rings for the 20 to 30 with the inflamed kind, 4 of the 20 and 2 of the 10 for about 1 in 5 of those, and the rest, 70, said only to be most",
+    "The early stages can be reversed (Liver Canada); early damage can return to normal once its cause is treated, and even after cirrhosis it can be kept from getting worse (Liver UK 2024); scar may regress (American College of Gastroenterology 2024; EASL, EASD and EASO 2024); cirrhosis can be permanent (American College of Gastroenterology 2024). So the count may run back to 0 from 3 or below, and from 4 it is said that it mostly can't be undone",
+    "It usually causes no symptoms and is usually found after blood tests or scans done for another reason (NHS 2025; MedlinePlus 2025; American College of Gastroenterology 2024). It is more common with type 2 diabetes, high blood pressure and high cholesterol, with age, and with some genes, and it also occurs with no known risk factor (NIDDK 2021; MedlinePlus 2025; MedlinePlus 2026); fat in the liver has other causes too, alcohol and some medicines among them (Liver UK 2024; Liver Canada). Left out: treatments, food, drink and weight, the tests' numbers, liver cancer, and alcohol-related liver disease's own course"
+  ],
+  "terms": {
+    "common": [
+      "fatty liver",
+      "fatty liver disease",
+      "MASLD",
+      "NAFLD",
+      "MASH",
+      "NASH",
+      "MetALD",
+      "steatotic liver disease",
+      "steatosis",
+      "hepatic steatosis",
+      "steatohepatitis",
+      "metabolic dysfunction-associated steatotic liver disease",
+      "non-alcoholic fatty liver disease",
+      "nonalcoholic fatty liver disease",
+      "liver fibrosis",
+      "liver scarring",
+      "cirrhosis"
+    ],
+    "mesh": ["MESH:D065626"],
+    "doid": ["DOID:0080208"]
+  },
+  "sources": [
+    "niddk_2021_nafld",
+    "nhs_2025_masld",
+    "medlineplus_2025_nafld",
+    "medlineplus_2026_masld",
+    "liver_canada_fatty_liver",
+    "acg_2024_masld",
+    "liveruk_2024_stages",
+    "easl_2024_masld",
+    "aasld_2020_stains",
+    "niddk_cirrhosis",
+    "hra",
+    "hra_ftu"
+  ],
+  "cites": [
+    {
+      "source": "niddk_2021_nafld",
+      "url": "https://www.niddk.nih.gov/health-information/liver-disease/nafld-nash/definition-facts",
+      "facts": "NAFLD is also called MASLD, and NASH MASH; about 24% of US adults have NAFLD; only a small number of people with NAFLD have NASH; NAFL typically does not progress to cause liver damage; NASH may lead to cirrhosis; NAFLD is more common with obesity and type 2 diabetes, and with age; genes may play a part"
+    },
+    {
+      "source": "nhs_2025_masld",
+      "url": "https://www.nhs.uk/conditions/non-alcoholic-fatty-liver-disease/",
+      "facts": "also known as MASLD; MASH was previously called NASH; four stages, fatty liver, MASH, fibrosis and cirrhosis; most people only have the first, which does not usually cause problems, and a small number progress; it does not usually cause symptoms; usually diagnosed after blood tests or scans done for another reason"
+    },
+    {
+      "source": "medlineplus_2025_nafld",
+      "url": "https://medlineplus.gov/ency/article/007657.htm",
+      "facts": "fat in the liver more than normal, not caused by heavy drinking; other names include steatotic liver disease and MASLD/MASH; many people with NAFLD do not go on to NASH; NASH can lead to cirrhosis; often no symptoms; often found by routine blood tests of the liver, and confirmed by ultrasound; it also occurs in people with no known risk factors"
+    },
+    {
+      "source": "medlineplus_2026_masld",
+      "url": "https://medlineplus.gov/genetics/condition/metabolic-dysfunction-associated-steatotic-liver-disease/",
+      "facts": "if more than 5 percent of the liver contains fat, the liver is considered fatty (steatotic); up to 30% of people with MASLD develop MASH; MASLD is slow to worsen, or may not worsen at all; genetic variants play a small role; about 25 percent of adults worldwide"
+    },
+    {
+      "source": "liver_canada_fatty_liver",
+      "url": "https://liver.ca/fatty-liver-disease/",
+      "facts": "more than 5% of the liver's weight fat; MASLD formerly NAFLD, MASH formerly NASH; 25% of those with MASLD develop MASH, which can progress to cirrhosis; the early stages can be reversed; often no symptoms early; causes include diabetes, high blood fats, genes, and drugs and chemicals"
+    },
+    {
+      "source": "acg_2024_masld",
+      "url": "https://gi.org/topics/steatotic-liver-disease-masld/",
+      "facts": "about 20% of people with MASLD have liver inflammation, MASH; about 20% of people with MASH may develop cirrhosis; scar tissue may regress; cirrhosis, severe scarring, can be permanent; many have no symptoms and liver tests can be normal; often found on imaging done for other reasons"
+    },
+    {
+      "source": "liveruk_2024_stages",
+      "url": "https://liveruk.org/about-the-liver-menu/stages-of-liver-disease/",
+      "facts": "the stages of liver disease, fatty liver, hepatitis, fibrosis and cirrhosis; most people with fatty liver, hepatitis or fibrosis can stop it getting worse, and early damage can return to normal once its cause is treated; even after cirrhosis it can be kept from getting worse; in adults the commonest causes are alcohol, being overweight, viral hepatitis and autoimmune conditions"
+    },
+    {
+      "source": "easl_2024_masld",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11519095/",
+      "facts": "MASLD is steatosis with at least one cardiometabolic risk factor; MASH is marked by hepatocellular ballooning and lobular inflammation; steatosis is graded by the share of hepatocytes holding fat; regression of fibrosis is associated with fewer liver-related outcomes"
+    },
+    {
+      "source": "aasld_2020_stains",
+      "url": "https://www.aasld.org/liver-fellow-network/core-series/pathology-pearls/liver-biopsy-interpretation-special-stains",
+      "facts": "stage 4 fibrosis is cirrhosis, regenerative nodules surrounded by fibrous bands"
+    },
+    {
+      "source": "niddk_cirrhosis",
+      "url": "https://www.niddk.nih.gov/health-information/liver-disease/cirrhosis/definition-facts",
+      "facts": "scar tissue replaces healthy liver tissue and partly blocks the flow of blood through the liver"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-24",
+      "how": "drawn at every count and between, whole and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

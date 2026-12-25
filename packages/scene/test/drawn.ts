@@ -70,6 +70,39 @@ export const inside = (m: Mark, p: Vec): boolean =>
         o.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < m.width / 2)),
   );
 
+/**
+ * Whether a mark's ink covers a point as it is drawn, by the nonzero rule
+ * a fill is painted with: a hole wound the other way round is not ink.
+ */
+export const covers = (m: Mark, p: Vec): boolean => {
+  const os = outlines(m);
+  if (
+    m.stroke !== null &&
+    os.some((o) =>
+      o.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < m.width / 2),
+    )
+  ) {
+    return true;
+  }
+  if (m.fill === null) {
+    return false;
+  }
+  let winding = 0;
+  for (const o of os) {
+    for (let i = 0; i < o.length; i++) {
+      const [a, b] = [o[i]!, o[(i + 1) % o.length]!];
+      const cross =
+        (b[0] - a[0]) * (p[1] - a[1]) - (p[0] - a[0]) * (b[1] - a[1]);
+      if (a[1] <= p[1] && b[1] > p[1] && cross > 0) {
+        winding += 1;
+      } else if (a[1] > p[1] && b[1] <= p[1] && cross < 0) {
+        winding -= 1;
+      }
+    }
+  }
+  return winding !== 0;
+};
+
 /** The words a drawing writes, by key. */
 export function words(
   els: readonly Element[],
@@ -117,7 +150,7 @@ export function labelsAstray(
         k > i &&
         !own.includes(m) &&
         m.opacity >= (f.marks[i]?.opacity ?? 0) &&
-        inside(m, at),
+        covers(m, at),
     );
     return i < 0
       ? [`${use} ${course} ${part} has no ink there`]

@@ -1425,11 +1425,10 @@ export const QUESTIONS: readonly Question[] = [
       "patient",
       "abdomen",
       "what cirrhosis of the liver is",
-      // The liver drawn by its segments is the whole liver too.
-      "liver liver_lobule liver_vessels portal_vein liver_segments liver_segments_back",
-      "right_lobe|hepatocytes|portal_vein|right_portal_vein|liver_segment_v",
+      "fatty_liver",
+      "scar organ",
     ),
-    condition: "place",
+    condition: "drawn",
   },
   q(
     "medical",
@@ -2271,16 +2270,15 @@ export const QUESTIONS: readonly Question[] = [
     condition: "drawn",
   },
   q("student", "belly", "what the liver does", "liver liver_lobule", ""),
-  // The liver drawn by its segments is the whole liver too.
   {
     ...q(
       "patient",
       "belly",
       "what a fatty liver is",
-      "liver liver_lobule liver_segments liver_segments_back",
-      "",
+      "fatty_liver",
+      "fat cells",
     ),
-    condition: "place",
+    condition: "drawn",
   },
   {
     ...q(

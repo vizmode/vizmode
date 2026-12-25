@@ -227,6 +227,7 @@ void suite("species", () => {
             "Dialysis",
             "Osteoporosis",
             "Pacemaker",
+            "FattyLiver",
           ].includes(s.body.plan) || ["sarcomere", "synapse"].includes(name),
           name,
         );
