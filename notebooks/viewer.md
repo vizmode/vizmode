@@ -1580,3 +1580,7 @@ Both are broken states. The muted clock (2026-12-12) already had the mechanism: 
 It wasn't tried on vizmode.ai itself, which sends the same file over HTTP/2.
 
 **The video's frame** keeps its own address (`?video`), since it loads while the page's player is in use.
+
+**Found on the way: the player and its chunks went out uncompressed.** `/viewer/*` carries `no-transform`, which keeps the analytics beacon out of the story document and also turns off the edge's compression.
+- **The chunks** no longer carry it. A chunk is no page, so nothing is injected into it. MathJax goes from 3.1 MB to 1.1, as vizmode-mcp's copy of the same file, served without it, already arrives. The fonts are a binary the edge doesn't compress.
+- **The player** still does, at 6.6 MB where Brotli would make it 1.9: #243.

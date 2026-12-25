@@ -259,8 +259,10 @@ export function headersFile(hashes: readonly string[] = []): string {
     // The player's chunks, which the page around a player fetches: kept
     // for good like the player, and readable from any origin, as public
     // files named by their digests are; their index changes with each
-    // deploy.
-    `/viewer/lib/*\n  access-control-allow-origin: *`,
+    // deploy. Without `no-transform`, which also keeps the edge from
+    // compressing a file: a chunk is no page, so nothing is injected
+    // into it, and MathJax goes out at a third of its size.
+    `/viewer/lib/*\n  access-control-allow-origin: *\n  ! cache-control\n  cache-control: ${PLAYER_CACHE}`,
     `/viewer/lib/chunks.json\n  ! cache-control\n  cache-control: no-cache`,
   ]
     .join("\n\n")

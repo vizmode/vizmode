@@ -123,10 +123,13 @@ void suite("the story sandbox", () => {
       ),
       "/viewer/*",
     );
-    // The player's chunks: kept for good by that rule, readable from any
-    // origin, and their index, which each deploy changes, never kept.
+    // The player's chunks: kept for good too, but not `no-transform`, so
+    // the edge compresses them; readable from any origin; and their
+    // index, which each deploy changes, never kept.
     assert.ok(
-      file.includes("/viewer/lib/*\n  access-control-allow-origin: *\n"),
+      file.includes(
+        `/viewer/lib/*\n  access-control-allow-origin: *\n  ! cache-control\n  cache-control: ${PLAYER_CACHE}\n`,
+      ),
       "/viewer/lib/*",
     );
     assert.ok(
