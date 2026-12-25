@@ -847,6 +847,21 @@ void suite("the catalog", () => {
       ["bowel cancer", "cancer"],
       ["coral polyp", "mountainous_star_coral"],
       ["loop", "blood_sugar_balance"],
+      // Radiation therapy is not a cancer, nor what else is done for one,
+      // nor DNA, an X-ray or a scan.
+      ["radiation therapy", "radiation_therapy"],
+      ["how does radiotherapy work", "radiation_therapy"],
+      ["does radiation therapy hurt", "radiation_therapy"],
+      ["cancer", "cancer"],
+      ["tumor", "cancer"],
+      ["radiation treatment", "radiation_therapy"],
+      ["how do cells repair DNA", "dna"],
+      ["X-ray", "mri_scanner"],
+      ["CT scan", "mri_scanner"],
+      ["why a CT scan gives a dose of radiation", "mri_scanner"],
+      ["chemotherapy", "chemotherapy"],
+      ["immunotherapy", "immunotherapy"],
+      ["adaptive radiation", "cambrian_explosion"],
       // Nor is sickle cell disease what hemoglobin, a mutation or malaria is.
       ["sickle cell disease", "sickle_cell"],
       ["sickle cell anemia", "sickle_cell"],
@@ -2862,6 +2877,11 @@ void suite("the catalog", () => {
       ["how is pneumonia treated with antibiotics", "antibiotic", "lungs"],
       ["chemotherapy for breast cancer", "chemotherapy", "breast"],
       ["chemotherapy for cancer", "chemotherapy", "cancer"],
+      [
+        "radiotherapy for prostate cancer",
+        "radiation_therapy",
+        "prostate_inside",
+      ],
       ["does the shingles vaccine cause hives", "vaccination", "allergy"],
       // One said to cause the other, or to have come before it.
       ["can antibiotics cause hives", "allergy"],

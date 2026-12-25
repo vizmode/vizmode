@@ -218,6 +218,7 @@ import { BeatingHeart } from "./beating-heart.ts";
 import { HighBloodPressure } from "./high-blood-pressure.ts";
 import { Pacemaker } from "./pacemaker.ts";
 import { Colonoscopy } from "./colonoscopy.ts";
+import { RadiationTherapy } from "./radiation-therapy.ts";
 import { BabyTeeth } from "./baby-teeth.ts";
 import { Decompression } from "./decompression.ts";
 import { NitrogenCycle } from "./nitrogen-cycle.ts";
@@ -5222,6 +5223,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["HighBloodPressure", HighBloodPressure],
   ["Pacemaker", Pacemaker],
   ["Colonoscopy", Colonoscopy],
+  ["RadiationTherapy", RadiationTherapy],
   ["Digestion", Digestion],
   ["Virus", Virus],
   ["Fungus", Fungus],

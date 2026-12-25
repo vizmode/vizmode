@@ -1,0 +1,126 @@
+{
+  "name": "radiation_therapy",
+  "title": "How radiation therapy works",
+  "plan": "RadiationTherapy",
+  "build": {},
+  "person": true,
+  "notes": [
+    "The dose map is worked out. The dose at a place is the sum of the beams given so far, each a strip 5 cm wide through a body 34 cm wide and 22 deep, weakening with depth as a 6 MV beam does in water (Al-Aseebee and others 2026; strongest at 1.7 cm, Ghemiș and others 2023). Between the depths measured it goes straight from one to the next. Each beam gives the tumor's middle an equal share",
+    "From seven sides the tumor's middle gets 100% and the place just under the skin at the top 22%. All from the top, for the same dose in the tumor, that place gets 156%",
+    "Seven beams evenly spaced around is a plan in use (Ranganathan and Maria Das 2016). Many machines give it in arcs as they turn, and shape each beam to the tumor, which isn't drawn",
+    "Simplified: the body is all water, with no lung, bone or organs; it is one slice, so beams don't spread or scatter; the beams are of one width",
+    "The DNA is drawn as four pieces of the 46, far too large, each broken once. The healthy cell's ends go back to their own; in the cancer cell two are joined to each other, top to top and foot to foot, and one stays broken (M'Kacher and others 2023). As it divides, the two joined tops are pulled apart with a bridge between them, and what has nothing to be pulled by is left behind (Durante and Formenti 2018). Which are and aren't was chosen",
+    "In the week, the share of the cancer cells drawn that can still divide falls by the linear-quadratic model at 2 Gy a day, with α 0.15 per Gy and α/β 10 Gy, within the ranges measured in people's tumors (van Leeuwen and others 2018): 70% are left by each treatment. It leaves out cells that divide between treatments, and isn't anybody's outlook",
+    "Judged: that one healthy cell of 48 is lost in the week and replaced, when each cancer cell dies, every color, and how long the machine moves between beams",
+    "Left out: radiation from inside the body (brachytherapy, and drugs that carry it), protons, planning and lining up, side effects, and how it is put together with surgery or medicines"
+  ],
+  "terms": {
+    "common": [
+      "radiation therapy",
+      "radiotherapy",
+      "external beam radiation therapy",
+      "external radiotherapy",
+      "radiation treatment",
+      "radiation oncology",
+      "fractionated radiotherapy"
+    ],
+    "go": ["GO:0010212"],
+    "ncit": ["NCIT:C15313", "NCIT:C15751"],
+    "mesh": ["MESH:D011878"]
+  },
+  "sources": [
+    "nci_2025_radiation_therapy",
+    "nci_2025_external_beam",
+    "cruk_2023_external_radiotherapy",
+    "nhs_2023_radiotherapy",
+    "medlineplus_2026_radiation_therapy",
+    "baskar_2012",
+    "baskar_2014",
+    "liu_2025_misrepair",
+    "durante_2018",
+    "mkacher_2023",
+    "van_leeuwen_2018",
+    "al_aseebee_2026",
+    "ghemis_2023",
+    "ranganathan_2016"
+  ],
+  "cites": [
+    {
+      "source": "nci_2025_radiation_therapy",
+      "url": "https://www.cancer.gov/about-cancer/treatment/types/radiation-therapy",
+      "facts": "damages cancer cells' DNA; cells whose DNA is damaged beyond repair stop dividing or die, and the body clears them; days or weeks of treatment before cancer cells start to die, and they go on dying for weeks or months after; a machine moves around the person and sends radiation from many directions; healthy cells nearby are affected too"
+    },
+    {
+      "source": "nci_2025_external_beam",
+      "url": "https://www.cancer.gov/about-cancer/treatment/types/radiation-therapy/external-beam",
+      "facts": "beams aimed at the tumor from many directions; most have it once a day, Monday to Friday, for a number of weeks, and schedules differ; in a series so that healthy cells recover and the radiation does more; it can't be felt, heard, seen or smelled; it doesn't make the person radioactive"
+    },
+    {
+      "source": "cruk_2023_external_radiotherapy",
+      "url": "https://www.cancerresearchuk.org/about-cancer/treatment/radiotherapy/external/what-is-external-radiotherapy",
+      "facts": "it destroys cancer cells by damaging the DNA in them; the dose is given in parts, called fractions, which lets healthy cells recover between treatments; it doesn't make the person radioactive"
+    },
+    {
+      "source": "nhs_2023_radiotherapy",
+      "url": "https://www.nhs.uk/tests-and-treatments/radiotherapy/",
+      "facts": "external radiotherapy doesn't make the person radioactive"
+    },
+    {
+      "source": "medlineplus_2026_radiation_therapy",
+      "url": "https://medlineplus.gov/ency/article/001918.htm",
+      "facts": "most harmful to cells that grow quickly, as cancer cells do; it stops them growing and dividing; it can damage healthy cells"
+    },
+    {
+      "source": "baskar_2012",
+      "url": "https://doi.org/10.7150/ijms.3635",
+      "facts": "normal cells mend faster than cancer cells, which are less able to; parts of 1.5 to 3 Gy a day over several weeks; cells don't die at once, but over hours, days or weeks and for months after; most die trying to divide (mitotic catastrophe)"
+    },
+    {
+      "source": "baskar_2014",
+      "url": "https://doi.org/10.3389/fmolb.2014.00024",
+      "facts": "DNA broken in both strands is the harm that matters most; cancer cells mend it more slowly than normal ones"
+    },
+    {
+      "source": "liu_2025_misrepair",
+      "url": "https://doi.org/10.1186/s13014-025-02711-x",
+      "facts": "most cancers mend DNA badly; ends joined wrongly make misshapen chromosomes, and a cell with them can die as it tries to divide"
+    },
+    {
+      "source": "durante_2018",
+      "url": "https://doi.org/10.3389/fonc.2018.00192",
+      "facts": "as an irradiated cell divides, a chromosome joined to another's piece makes a bridge between the two halves, and pieces with nothing to be pulled by are lost, which goes with cells dying"
+    },
+    {
+      "source": "mkacher_2023",
+      "url": "https://doi.org/10.3390/ijms24065699",
+      "facts": "two breaks, and the two pieces that each have a centromere joined to each other, make one chromosome with two, and leave pieces with none"
+    },
+    {
+      "source": "van_leeuwen_2018",
+      "url": "https://doi.org/10.1186/s13014-018-1040-z",
+      "facts": "the share of cells left able to divide after a dose D is exp(-αD - βD²); in people's tumors α is mostly 0.02 to 0.2 per Gy, and α/β about 10 Gy for many"
+    },
+    {
+      "source": "al_aseebee_2026",
+      "url": "https://doi.org/10.1002/acm2.70723",
+      "facts": "a 6 MV beam 5 by 5 cm in water, as a share of the most it gives: 45.9% at the surface, 85.5% at 5 cm, 80% at 6.12, 63.5% at 10, 50% at 13.95 and 35.0% at 20"
+    },
+    {
+      "source": "ghemis_2023",
+      "url": "https://doi.org/10.1186/s13014-023-02313-5",
+      "facts": "a 6 MV beam is strongest about 1.7 cm deep; at its edge a 5 by 5 cm beam falls from 80% to 20% in 6.4 mm"
+    },
+    {
+      "source": "ranganathan_2016",
+      "url": "https://doi.org/10.4103/0971-6203.181633",
+      "facts": "plans of seven beams evenly spaced around the person, set against ones of other numbers"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-25",
+      "how": "drawn in every view, through the beams, the cell's steps and the week, whole and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

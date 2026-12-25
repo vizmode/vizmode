@@ -647,14 +647,21 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "cancer",
-    when: "how a cancer starts, grows and spreads: changes adding up in one line of the body's own cells, why it mostly comes late in life, a benign tumor beside a cancer, the basement membrane broken, a vessel grown to a tumor, metastasis to the bone and why it is still the cancer it was; how a cell knows when to divide, the cell cycle, its checkpoints and growth signals, and what goes wrong in a cancer; how chemotherapy works and why hair, gut and blood suffer; how immunotherapy works, PD-1 and a checkpoint inhibitor",
+    when: "how a cancer starts, grows and spreads: changes adding up in one line of the body's own cells, why it mostly comes late in life, a benign tumor beside a cancer, the basement membrane broken, a vessel grown to a tumor, metastasis to the bone and why it is still the cancer it was; how a cell knows when to divide, the cell cycle, its checkpoints and growth signals, and what goes wrong in a cancer; how chemotherapy works and why hair, gut and blood suffer; how radiation therapy (radiotherapy) works, why the beams come from many sides, what it does to DNA and why it is given in many small parts; how immunotherapy works, PD-1 and a checkpoint inhibitor",
     sections: [
       "HOW A CANCER GROWS",
       "WHEN A CELL DIVIDES",
       "CHEMOTHERAPY",
+      "RADIATION THERAPY",
       "IMMUNOTHERAPY",
     ],
-    components: ["Cancer", "CellCycle", "Chemotherapy", "Immunotherapy"],
+    components: [
+      "Cancer",
+      "CellCycle",
+      "Chemotherapy",
+      "RadiationTherapy",
+      "Immunotherapy",
+    ],
   },
   {
     name: "viruses",
@@ -1773,6 +1780,7 @@ PITFALLS
       "Atherosclerosis",
       "Cancer",
       "Chemotherapy",
+      "RadiationTherapy",
       "Immunotherapy",
       "Inheritance",
       "DrugReceptor",
@@ -2957,6 +2965,19 @@ Chemotherapy draws one cell dividing, large, and five tissues: a tumor, a hair's
   {"animate": "t", "from": 1, "to": 2, "at": "dividing", "over": "line"}
 Say what it shows: the drug can't tell a cancer cell from a healthy one, only a cell that is dividing. So what it harms is where cells divide often: the root of a hair, the gut (a sore mouth, sickness), and the marrow (tired for want of red cells, infections for want of white). Those grow back, since the cells not dividing just then were spared; so were some of the tumor's, which is why it is given in rounds. The drug drawn is of one kind, as paclitaxel is. Others harm DNA as it is copied, and dividing cells the most. Not every one takes the hair, and some harm nerves or the heart in other ways.
 Parts: "ch.tumor", "ch.hairRoot", "ch.skin", "ch.gutLining", "ch.marrow", "ch.bone", "ch.muscle", "ch.tissue", "ch.nuclei"; while they are there "ch.dividingCell" and "ch.spindle" (all but 3), "ch.dividing" (0, 1 and 4), "ch.drug" (1 and 2), "ch.dyingCells" (2 and 3), "ch.hair" (all but 3).
+
+RADIATION THERAPY
+RadiationTherapy draws how radiation from a machine outside the body treats a cancer. "shows" is "many sides" (as it comes) or "one side", a person cut across with a map of the dose; "cell", what it does to the DNA of a healthy cell and a cancer cell; or "days", a week of treatments.
+  {"add": {"id": "rt", "use": "RadiationTherapy", "props": {"asset": "radiation_therapy", "given": {"$": "g"}}}}
+  {"animate": "g", "from": 0, "to": 7, "over": "line"}
+"given" is how many of one treatment's 7 parts have been given, 0 to 7: for each the machine goes around to its side, and then its beam is on. Every place's dose is the sum of the beams through it, worked out, on one scale. Start with "shows": "one side": all of it from the top gives the tumor 100% and the place just under the skin 156%, since a beam weakens as it goes in. Then "many sides": the tumor gets the same 100%, and that place 22%. That is the idea to teach: each beam gives a little on its way through, and only where they cross does it add up. More of the body gets a little, too.
+  {"add": {"id": "rc", "use": "RadiationTherapy", "props": {"asset": "radiation_therapy", "shows": "cell", "after": {"$": "a"}}}}
+  {"animate": "a", "from": 0, "to": 4, "over": "line"}
+"after", at rest on whole numbers: 0 the DNA whole; 1 broken, in both cells; 2 the healthy cell has mended it, and the cancer cell has joined two pieces to each other and left one broken; 3 the cancer cell tries to divide, and its DNA won't part evenly: the joined piece is pulled both ways; 4 it has died. Say that this takes days or weeks, and goes on after the last treatment: it doesn't burn the tumor away, and the tumor doesn't vanish on the day.
+"shows": "days" with "day", 0 to 7, is one week, a small treatment each weekday. Between them nearly all the healthy cells mend, and fewer and fewer cancer cells can still divide: 48 of those drawn, then 33, 23, 16, 11 and 8. That is why it is given in small parts. The count is a simple model's: say so if you give it, and never as anyone's own outlook. Schedules differ: many have several weeks, some a few treatments or one.
+Who is asking: often someone about to start. Keep it calm and plain. It isn't felt while it is given, and radiation from a machine outside doesn't make a person radioactive. Promise no cure, give no odds and no advice.
+Not drawn, so say so if they ask: radiation from inside the body (brachytherapy, or a drug that carries it), which has rules of its own; protons, which stop at a depth; and side effects, which their own team should go through with them. Simplified: the body is drawn as if it were all water, and real beams are shaped to the tumor and often given as the machine turns. For what a cancer is, Cancer; for a cell dividing, CellCycle.
+Parts: across the person, "rt.person", "rt.tumor", "rt.machine", "rt.track", "rt.table", "rt.scale", and once some is given "rt.dose" and "rt.sides", with "rt.beam" while one is on; in "cell" "rc.healthyCell", "rc.healthyDna", "rc.cancerCell" and "rc.cancerDna" (to 3), "rc.rays" (between 0 and 1), "rc.remains" (4); in "days" "rd.healthyTissue", "rd.tumorCells", "rd.week".
 
 IMMUNOTHERAPY
 Immunotherapy draws one kind of it, a checkpoint inhibitor, between two cells: a killer T cell, as KillerTCell draws it (figures/immunity), and a cancer cell, with Cancer's four marks. "free" goes through it, at rest on whole numbers: 0 the T cell has found it, its receptors fitting peptides changed as the cell's genes are; 1 PD-L1 on the cancer cell holds PD-1 on the T cell, its brake, and the T cell does nothing; 2 the drug, antibodies, covers the PD-1, and PD-L1 has nothing to hold; 3 the T cell lets its granules go, and granzymes are in by the pores; 4 the cancer cell in pieces, the T cell unharmed.

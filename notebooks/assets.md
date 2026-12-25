@@ -6655,13 +6655,13 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | child (30) | 23 / 54 | 2 / 5 | 1 / 3 | 4 / 8 | 0 / 0 |
 | school (30) | 27 / 72 | 2 / 4 | 1 / 3 | 0 / 0 | 0 / 0 |
 | student (30) | 10 / 25 | 0 / 0 | 0 / 0 | 3 / 8 | 17 / 34 |
-| patient (30) | 20 / 58 | 0 / 0 | 0 / 0 | 1 / 3 | 9 / 23 |
+| patient (30) | 21 / 61 | 0 / 0 | 0 / 0 | 1 / 3 | 8 / 20 |
 | outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
 | curious (30) | 20 / 51 | 0 / 0 | 1 / 2 | 1 / 3 | 8 / 18 |
-| all 180 | 120 / 311 | 4 / 9 | 5 / 13 | 17 / 38 | 34 / 75 |
+| all 180 | 121 / 314 | 4 / 9 | 5 / 13 | 17 / 38 | 33 / 72 |
 | held out, 60 | 17 / 41 | 3 / 8 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and over six times in ten in the open set (67%, 70%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 20 of 30) and on the pathways a student learns (10 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and over six times in ten in the open set (67%, 70%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 21 of 30) and on the pathways a student learns (10 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6715,6 +6715,8 @@ So a question nobody wrote for it is answered first a little over a quarter of t
 - _A pacemaker._ `pacemaker` answers how it works, found first. It was drawn for it, so it flatters the count too ("How a pacemaker works", below).
 - _Fatty liver._ `fatty_liver` answers what fatty liver disease is, found first. It was drawn for it, and flatters the count ("What fatty liver disease is", below).
 - _A colonoscopy._ `colonoscopy` answers what they look at during one, found first. It was drawn for it, so it flatters the count too ("What a colonoscopy looks at", below).
+- _IVF._ `ivf` answers what its steps are, found first. It was drawn for it, and flatters the count ("The steps of IVF", below).
+- _Radiation therapy._ `radiation_therapy` answers how it kills a tumor, found first. It was drawn for it, and flatters the count as well ("How radiation therapy works", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6752,7 +6754,7 @@ Wanted by one, most often first. How often, 5: the gut's microbes and the gut-br
 How often, 3, one question each:
 
 - _A drawing there is, lacking something:_ atherosclerosis + the liver, for how a statin works; bald_eagle + lift, the air over a wing; blood_clot + the clotting factors; cat_flea + `stage`; skin_layers + sunlight, tanning and burning; western_diamondback_rattlesnake + what venom does.
-- _A drawing of its own:_ adenosine's receptors, and the caffeine that blocks them; blood pressure kept by the kidney's hormones (renin to aldosterone); IVF; memory; the menstrual cycle; a migraine; a baby growing in the womb; a pregnancy ultrasound; a pulmonary embolism; radiation therapy; sepsis; sleep apnea; a virus crossing from animals to people; the thyroid's hormones.
+- _A drawing of its own:_ adenosine's receptors, and the caffeine that blocks them; blood pressure kept by the kidney's hormones (renin to aldosterone); memory; the menstrual cycle; a migraine; a baby growing in the womb; a pregnancy ultrasound; a pulmonary embolism; sepsis; sleep apnea; a virus crossing from animals to people; the thyroid's hormones.
 
 How often, 2, one question each:
 
@@ -9299,3 +9301,75 @@ _Judged:_ the shapes, which are schematic; the ways the eggs and the embryo take
 **Measured.** Cold, on all six sets, on 85d236de (with the colonoscopy). One first answer of the open questions changes: the blind IVF question, from Dolly's cloning to this. The blind open set goes to 120 found first of 180 (311 by weight of 446), from the colonoscopy's 119 (308), 67% and 70%; those not drawn from 35 to 34 (75 by weight); a patient's to 20 in 30. The held-out counts are unchanged, as are the anatomy's and the species' open counts. Below the first it comes second or third where a question shares a word with it: the womb's lining, the ovary in the cycle, a baby growing in the womb and its food, an ultrasound in pregnancy, the womb growing, the baby dropping, how big a baby is at 20 weeks, a subcutaneous injection, the anti-D injection, a PCR test, the steps of respiration and of photosynthesis, an egg before it hatches, a hen making an egg. Read beside them: "fertilization" finds the apple, "embryo" a baby in the womb, "ovary" the female reproductive organs from the side, "uterus" the uterus inside, "pregnancy" and "how is a baby made" a baby in the womb, "follicle" the menstrual cycle, as before; "wait" the cell cycle, "why do we get shots" vaccination and "straw" the strawberry. "IVF", "how does IVF work", "in vitro fertilization", "egg retrieval", "embryo transfer", "blastocyst", "ICSI", "frozen embryo", "test tube baby" and "dish", which found nothing, find this first.
 
 What it gave up to leave the others theirs. "in vitro fertilization" among its names took "fertilization", "what does the ovule become after fertilization" and the like, and "trigger shot" took "why do we get shots" from vaccination; its names say "in vitro" in their place, which "in vitro fertilization" still finds. "the wait for a test" in its title took "wait" from the cell cycle, and now says "a test about two weeks on".
+
+## 2026-12-25: How radiation therapy works (#240)
+
+**Why.** "How does radiation therapy kill a tumor?", asked by a patient and among the questions asked most (3), wants beams from different angles harming a cancer cell's DNA while sparing healthy tissue. It found the cancer drawing, which has no treatment in it, and then the Cambrian explosion, an "adaptive radiation". "Radiation therapy" by itself found only the second.
+
+`RadiationTherapy`: `shows` picks the picture, and each has one number.
+
+| `shows` | What is drawn | Moved by |
+| --- | --- | --- |
+| "many sides" | a person cut across, the machine going around them, and a map of the dose with its scale | `given`, 0 to 7: how many of one treatment's seven parts have been given |
+| "one side" | the same dose in the tumor, all of it from the top | `given` |
+| "cell" | the DNA in a healthy cell and in a cancer cell | `after`: 0 whole, 1 broken in both, 2 mended or badly mended, 3 the cancer cell tries to divide, 4 it has died |
+| "days" | 48 healthy cells and 48 cancer cells through a week | `day`, 0 to 7 |
+
+**The dose is worked out.** The body is an ellipse 34 cm wide and 22 deep, and the tumor's middle is 9.9 cm under the top. A beam is a strip 5 cm wide. How strong it is at a depth is a 6 MV beam's measured in water: 46% at the surface, the most at 1.7 cm, 85% at 5 cm, 63% at 10 and 35% at 20 (Al-Aseebee and others; the depth of the most and the edge's sharpness, Ghemiș and others). Between the depths measured it goes straight from one to the next. Each beam gives the tumor's middle a seventh, and a place's dose is the sum. The map's bands are where that sum passes 10, 40, 65, 90 and 120%, and the two numbers beside the scale read it at the tumor's middle and 1.7 cm under the skin at the top.
+
+| | from seven sides | all from the top |
+| --- | --- | --- |
+| the tumor's middle | 100% | 100% |
+| the least within 1.7 cm of it | 99.9% | 91% |
+| just under the skin, at the top | 22% | 156% |
+| the most in the slice | 101%, in the tumor | 156%, under the skin |
+| the most 5 cm or more from the tumor's middle | 42% | 156% |
+| of the slice, how much gets over 10% | 71% | 22% |
+| of the slice, how much gets over half | 7% | 18% |
+
+The sixth row is the price: more of the body gets a little. The guide says so. Seven evenly spaced beams is a plan in use (Ranganathan and Maria Das); many machines turn as they give it, and shape each beam to the tumor.
+
+The first steps of the scale were 10, 25, 50, 75 and 90%. Large flat parts of the map are at 22 to 31%, one beam or two, so the 25% line wandered over them in blots and slivers that said nothing. The steps now stand clear of what one beam gives and of what two do.
+
+**In a cell.** The radiation breaks the DNA in both cells alike. The healthy cell's ends go back to their own, and it is as it was. In the cancer cell two are joined to each other, top to top and foot to foot, one stays in two, and one is mended. As it tries to divide, the two joined tops are pulled to opposite sides with a bridge between them, and the joined feet and the broken piece's foot, with nothing to be pulled by, are left behind; then it dies. That is a dicentric and its acentric fragments (M'Kacher and others 2023; Durante and Formenti 2018), and neither word is in the drawing. That is what the sources say most of them do (Baskar and others 2012; Liu and others 2025): not burned away, but dead days or weeks later, trying to divide. Four colors of DNA are drawn so that a wrong join can be seen. The first drawing had each foot joined to the other's top, so the feet changed places and had to cross. These go apart in the order they stand in, and the nucleus fades before they start.
+
+**In small parts.** Both patches get each weekday's treatment and all 96 cells are broken by it. By the next morning all the healthy ones but one have mended. Of the cancer cells drawn, 48 can still divide at first, then 33, 23, 16, 11 and 8. That is the linear-quadratic model at 2 Gy, with α 0.15 per Gy and α/β 10 Gy, both within what van Leeuwen and others gather from people's tumors: 70% are left by each. Some are left at the week's end, and the words say that it often goes on for more weeks and that how many differs. Cells that can't divide are gray, and are still there: the first is gone after four days. The model leaves out the cancer cells that divide in between, and the count is nobody's outlook; the guide says not to give it as one.
+
+**What was read.**
+
+| Source | What it gives |
+| --- | --- |
+| National Cancer Institute 2025, "Radiation Therapy to Treat Cancer" | DNA damaged past mending; days or weeks before cells die, and weeks or months after; from many directions; healthy cells nearby affected too |
+| National Cancer Institute 2025, "External Beam Radiation Therapy for Cancer" | once a day, Monday to Friday, for most; a series, so that healthy cells recover; not felt, heard, seen or smelled; the person isn't radioactive |
+| Cancer Research UK 2023, "What is external radiotherapy?" | the dose in fractions, so that healthy cells recover between them; not radioactive |
+| National Health Service 2023, "Radiotherapy" | external radiotherapy doesn't make a person radioactive |
+| MedlinePlus 2026, "Radiation therapy" | the most harm to cells that grow fast; healthy ones can be harmed |
+| Baskar and others 2012, Int J Med Sci 9:193 | normal cells mend faster and better; 1.5 to 3 Gy a day over weeks; most die trying to divide |
+| Baskar and others 2014, Front Mol Biosci 1:24 | cancer cells mend breaks more slowly |
+| Liu and others 2025, Radiat Oncol 20:133 | ends joined wrongly, and what comes of it |
+| M'Kacher and others 2023, Int J Mol Sci 24:5699 | how two broken pieces are joined to each other, and what is left over |
+| Durante and Formenti 2018, Front Oncol 8:192 | the bridge as the cell divides, and the pieces lost |
+| van Leeuwen and others 2018, Radiat Oncol 13:96 | the model, and α and α/β in people |
+| Al-Aseebee and others 2026, J Appl Clin Med Phys 27:e70723 | a beam's strength by depth |
+| Ghemiș and others 2023, Radiat Oncol 18:126 | how deep it is strongest, and its edge |
+| Ranganathan and Maria Das 2016, J Med Phys 41:129 | seven beams evenly spaced |
+
+**What is to scale.** The body, the tumor (4 cm) and the beam (5 cm) are to one scale. The machine isn't: its head is drawn nearer and smaller than it is. The DNA is far too large, and four pieces of 46.
+
+**For someone about to start.** No glow, no hazard sign, no skin harmed. The person is a plain outline with no face, the dose is a quiet blue, and the words say that nothing is felt. No cure is promised, and no odds or advice given, in the drawing or the guide. The guide also says that radiation from a machine outside doesn't make a person radioactive, and that side effects are for their own team to go through.
+
+**A person.** `person` is true: a person cut across, and a person's cells.
+
+_Judged:_ the body's shape and where the tumor is; which breaks mend and which don't; that one healthy cell in 48 is lost in the week and its place filled; when each cancer cell goes; the colors; how long the machine moves between beams. **Left out:** radiation from inside the body, protons, side effects, planning and lining up, beams shaped to the tumor or given in arcs, scatter, and lungs, bones and organs, through which a beam goes otherwise than through water. The guide names the first three.
+
+**Tested** (`scene/test/radiation-therapy.test.ts`). The test adds the dose up for itself, from the measured numbers and by walking out of the body along each beam, and finds what the drawing says at places all over it after each beam. The most is in the tumor from many sides, and 1.7 cm under the skin from one. The map as drawn is then read at each centimeter of the slice: it is inside each band just where the sum is past that step. The numbers and the pointers' heights agree with it at every tenth of a beam. The dose never falls, and a beam is on only when the machine is at its side. The healthy cell's DNA goes back to its own ends, and mended is drawn exactly as it was whole, each piece one line; the cancer cell's doesn't. From broken to divided, at every hundredth, no piece comes within its own width of another it isn't joined to, and none touches the nucleus's edge while that is drawn. The week's counts are the model's, and never rise. In every view all the way there is no issue, each label is on its part, and no words touch.
+
+**What a new state costs.** The map's sums are made once for each whole number of beams, the first time that view is drawn, and a frame goes between two of them and finds where each step is passed. A new state took 1.2 ms at the median and 1.6 at the slowest from many sides, 1.1 and 1.3 from one, 0.4 and 0.7 in the cells, and 0.8 and 1.0 in the week, over 150 places in each on a busy computer. With the checks a beat gets when it is committed it took 3.6 and 5.2, 4.0 and 7.3, 2.5 and 3.1, and 6.0 and 6.9. The pacemaker beside it took 0.5 and 0.9, and 4.3 and 5.6 with the checks.
+
+**The guide** is a section of the page "cancer", between chemotherapy and immunotherapy.
+
+**Filed** as `radiation_therapy`, a medicine, as chemotherapy is, by its own names (NCIT:C15313 and C15751, MeSH D011878) and, as a medicine is, by what it does in a cell (GO:0010212, response to ionizing radiation), titled "How radiation therapy works". The rule that puts a treatment named with a condition first then holds for it with nothing added: "radiotherapy for prostate cancer" finds it and then the prostate. "Radiation treatment" is among its terms because without it those words found the inside of a tooth. It has a price: "cancer treatment" and "treatment for cancer" find this before the cancer drawing, which shows no treatment, and before chemotherapy; "how is cancer treated" and "how do you treat cancer" still find the cancer. One term was tried and left out: "radiation" took "adaptive radiation" and "evolutionary radiation" from the Cambrian explosion; without it "radiation" and "side effects of radiation" still find that first, which is wrong for a patient, and this isn't the place to mend it.
+
+**Measured cold**, with IVF (above). The blind question was not drawn and is found first. The blind questions go from 120 to 121 found first of 180, by weight from 311 to 314 of 446, 67% and 70%, and those not drawn from 34 to 33; a patient's go from 20 to 21 of 30. The answer key names the new drawing, so the gain flatters. No other first answer of the open sets changes. The species' counts are as they were, 754/19/15/2/8, the anatomy's too, 327/13/7/4/4, and so is every held-out count. Below the first, this comes second or third in four lists: a benign tumor and cancer, oncogenes, an electric eel's volts, and the dose from a CT scan.
+
+What finds what. "Cancer", "tumor", "how does cancer spread", "how is cancer treated", "how do cells repair DNA", "mutation", "X-ray", "CT scan", "chemotherapy" and "immunotherapy" find what they found. This is first for "radiation therapy" and "external beam radiation therapy", from the Cambrian explosion; for "radiation treatment", from a tooth; for "cancer treatment", from the cancer; for "radiotherapy", "oncology", "fractionation" and "linear accelerator", which found nothing; for "proton therapy", from acid reflux, though it draws no protons; and for "beam", from the MRI scanner.

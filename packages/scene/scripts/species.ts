@@ -915,6 +915,7 @@ const VIEWS: Readonly<
   HighBloodPressure: ["section"],
   Pacemaker: ["section"],
   Colonoscopy: ["section"],
+  RadiationTherapy: ["section"],
   // The trip shows the child's insides from the front, and its throat
   // from the side; the food up close (enzymes) is drawn as neither, and
   // the child beside it from the front.

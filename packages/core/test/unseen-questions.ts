@@ -1026,8 +1026,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "How does radiation therapy kill a tumor?",
     "Beams from different angles damaging cancer cell DNA while sparing healthy tissue.",
     "radiation_therapy",
-    "",
-    "",
+    "person dose tumor machine sides scale healthyDna cancerDna remains week",
+    "given after day",
   ),
   q(
     "patient",
