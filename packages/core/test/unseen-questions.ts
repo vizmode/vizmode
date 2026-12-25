@@ -817,8 +817,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "What is the pathophysiology of sepsis?",
     "Infection triggering cytokines, vasodilation, leaky vessels, hypotension and organ failure.",
     "sepsis",
-    "",
-    "",
+    "infection smallVessels vessel whiteCells fluid pressure clot kidneys",
+    "course",
   ),
   q(
     "student",

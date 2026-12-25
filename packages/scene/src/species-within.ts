@@ -1656,6 +1656,12 @@ export const SPECIES_WITHIN: Readonly<
     umbo: ["seedCone", "seedCones"],
     wing: ["seeds"],
   },
+  sepsis: {
+    germs: ["closeUp"],
+    usualWidth: ["closeUp"],
+    vessel: ["closeUp"],
+    whiteCells: ["closeUp"],
+  },
   seven_spot_ladybird: {
     pattern: ["elytra", "thorax"],
   },

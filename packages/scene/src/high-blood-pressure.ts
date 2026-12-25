@@ -701,12 +701,12 @@ const across = (size: Size, years: number): Element[] => {
 
 // ----- A person, and what is seen close up ------------------------------------------------------------
 
-const flip = ([x, y]: Vec): Vec => [-x, y];
-const mirrored = (half: readonly Vec[]): Vec[] => [
+export const flip = ([x, y]: Vec): Vec => [-x, y];
+export const mirrored = (half: readonly Vec[]): Vec[] => [
   ...half,
   ...half.toReversed().map(flip),
 ];
-const TORSO: readonly Vec[] = [
+export const TORSO: readonly Vec[] = [
   [0.24, 1.75],
   [0.27, 1.42],
   [0.46, 1.2],
@@ -721,7 +721,7 @@ const TORSO: readonly Vec[] = [
   [1.06, -2.2],
   [1.06, -2.6],
 ];
-const HEAD: readonly Vec[] = [
+export const HEAD: readonly Vec[] = [
   [0.0, 3.05],
   [0.3, 2.98],
   [0.52, 2.72],
@@ -738,9 +738,9 @@ const ARM: readonly Vec[] = [
   [1.62, -2.1],
   [1.6, -2.42],
 ];
-const armOf = (half: number): Vec[] =>
+export const armOf = (half: number): Vec[] =>
   ribbon(through(ARM, 6), (u) => half * (1.12 - 0.5 * u));
-const KIDNEY: readonly Vec[] = [
+export const KIDNEY: readonly Vec[] = [
   [0, 0.3],
   [0.16, 0.2],
   [0.19, -0.02],
@@ -750,7 +750,7 @@ const KIDNEY: readonly Vec[] = [
   [-0.03, -0.02],
   [-0.1, 0.18],
 ];
-const BRAIN_FRONT: readonly Vec[] = [
+export const BRAIN_FRONT: readonly Vec[] = [
   [0.02, 2.93],
   [0.24, 2.9],
   [0.41, 2.72],
@@ -759,7 +759,7 @@ const BRAIN_FRONT: readonly Vec[] = [
   [0.02, 2.5],
 ];
 /** Where each organ is on the person, for a line to end on. */
-const PLACES: Readonly<Record<Organ, Vec>> = {
+export const PLACES: Readonly<Record<Organ, Vec>> = {
   brain: [0.24, 2.72],
   eye: [0.2, 2.24],
   heart: [0.14, 0.3],

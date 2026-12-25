@@ -910,6 +910,7 @@ const VIEWS: Readonly<
   FattyLiver: ["section"],
   Ivf: ["section"],
   Migraine: ["section"],
+  Sepsis: ["section"],
   CellCycle: ["section"],
   Placenta: ["section"],
   BeatingHeart: ["section"],

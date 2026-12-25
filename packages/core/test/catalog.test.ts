@@ -819,6 +819,20 @@ void suite("the catalog", () => {
       // A nerve's signals are what a neuron carries along its axon.
       ["nerve signals", "neuron"],
       ["nerve impulse", "neuron"],
+      // Sepsis is not an infection, a fever, inflammation, a white cell,
+      // the blood pressure, a clot or the immune system.
+      ["sepsis", "sepsis"],
+      ["what is sepsis", "sepsis"],
+      ["septic shock", "sepsis"],
+      ["capillary leak", "sepsis"],
+      ["infection", "herd_immunity"],
+      ["fever", "fever"],
+      ["inflammation", "fatty_liver"],
+      ["white blood cells", "lymphocyte"],
+      ["blood pressure", "high_blood_pressure"],
+      ["blood clot", "blood_clot"],
+      ["immune system", "immune_response"],
+      ["blood vessels", "arteries"],
       // Nor is osteoporosis what a bone, the skeleton or a bone's healing is.
       ["osteoporosis", "osteoporosis"],
       ["osteopenia", "osteoporosis"],

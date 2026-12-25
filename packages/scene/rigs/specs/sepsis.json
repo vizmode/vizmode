@@ -1,0 +1,71 @@
+{
+  "name": "sepsis",
+  "title": "What sepsis is: the body's own response, meant for one place, spreading through the whole body, capillaries leaking everywhere, the pressure falling, small clots, and organs harmed",
+  "plan": "Sepsis",
+  "build": {},
+  "person": true,
+  "notes": [
+    "A person from the front, the blood vessels drawn as one tree from the heart: up the neck into the head, out along each arm to the hand, to the lungs, and down the body to the kidneys, the gut and the hips, with branches and twigs off them, all inside the body; the lungs, the heart, the kidneys and the brain at their places. The tree was laid out once and is written down. The person's outline is the library's own, from the drawing of high blood pressure. An infection in one place, here low in the right lung, chest infections being among the commonest (NHS); a few plain, generic germs, apart.",
+    "In one place the response helps: the small vessels there widen and let fluid and white cells out to the germs, and the rest of the body is as it was. In sepsis the response spreads through the blood, and vessels far from any germ widen too, white cells sticking to their walls; their walls open and fluid leaks into the tissue, which swells; small clots form and block some; and organs get too little blood (NIGMS; MedlinePlus; Raia and Zafrani, 2022). One small vessel is drawn up close, its usual width dashed on each side so its widening shows: by the infection, then far from it, in a kidney. Fluid leaking and the pressure falling are one step; each step names only what is new, and the last leaves the close-up quiet.",
+    "What is drawn is counted, simplified. Each vessel of the tree is drawn as wide as it is, 10% wider as it responds; a vessel's resistance goes as one over its width to the fourth (Klabunde, after Poiseuille), so the tree's resistance is taken as one over the mean of the widths to the fourth; a tenth of the blood's fluid leaks out when every vessel leaks; and the pressure is the heart's output times the resistance (Klabunde), the output taken to follow the fluid left in the vessels. So the pressure falls to 0.9 / 1.1^4, about 61% of usual, as the response spreads. In life the heart beats faster and makes up some of it, the vessels differ, and the numbers are judged.",
+    "The organs are named for signs a health service lists: confusion, breathing fast (NHS); a racing heart (CDC); less urine. Calm and plain: no odds, no blame, no kind of germ, nothing of how one spreads. Treatments are not drawn."
+  ],
+  "terms": {
+    "common": ["sepsis", "septic", "septic shock", "septicemia"],
+    "go": ["GO:0006954"],
+    "mesh": ["MESH:D018805"]
+  },
+  "sources": [
+    "nhs_2026_sepsis",
+    "nigms_2025_sepsis",
+    "medlineplus_2024_sepsis",
+    "cdc_2026_sepsis",
+    "raia_zafrani_2022",
+    "klabunde_resistance",
+    "klabunde_map"
+  ],
+  "cites": [
+    {
+      "source": "nhs_2026_sepsis",
+      "url": "https://www.nhs.uk/conditions/sepsis/",
+      "facts": "sepsis is a serious reaction to an infection that can be life-threatening; any infection can lead to it, bacterial ones most often, among them chest infections (pneumonia), urinary tract infections, abdominal infections and skin infections; call 999 or go to A&E for an adult or child aged 5 or over who is breathing very fast, is confused, has slurred speech or is not making sense, has blue, pale or blotchy skin, has a very high or very low temperature, feels hot or cold to the touch or is shivery, or has a rash that does not fade when you press it"
+    },
+    {
+      "source": "nigms_2025_sepsis",
+      "url": "https://www.nigms.nih.gov/education/fact-sheets/Pages/sepsis",
+      "facts": "an overwhelming or impaired whole-body immune response; unchecked, immune mediators trigger widespread inflammation, blood clots and leaky blood vessels; blood flow is impaired, depriving organs of nutrients and oxygen; in the worst cases blood pressure drops and the heart weakens, toward septic shock; lungs, kidneys and liver can fail"
+    },
+    {
+      "source": "medlineplus_2024_sepsis",
+      "url": "https://medlineplus.gov/ency/article/000666.htm",
+      "facts": "a severe, inflammatory response to bacteria or other germs; the symptoms are not caused by the germs themselves but by chemicals the body releases; the blood pressure drops, resulting in shock; the kidneys, liver, lungs and central nervous system may stop working properly because of poor blood flow"
+    },
+    {
+      "source": "cdc_2026_sepsis",
+      "url": "https://www.cdc.gov/sepsis/about/index.html",
+      "facts": "the body's extreme response to an infection, a life-threatening medical emergency; an infection triggers a chain reaction throughout the body; most often starting in the gut, lungs, skin or urinary tract; signs include confusion, shortness of breath, and a racing heart or weak pulse"
+    },
+    {
+      "source": "raia_zafrani_2022",
+      "url": "https://www.frontiersin.org/articles/10.3389/fmed.2022.907992",
+      "facts": "sepsis is organ dysfunction from a dysregulated host response to infection; in a local infection the activated lining of the vessels recruits white cells and helps contain it; in sepsis intense and diffuse widening of the small vessels; damage to the lining's glycocalyx makes vessels leak, with fluid into the tissue and swelling; generalized clotting and platelet-rich microthrombi; microthrombi found in the kidney, liver, brain and gut"
+    },
+    {
+      "source": "klabunde_resistance",
+      "url": "https://cvphysiology.com/hemodynamics/h003",
+      "facts": "resistance to flow is inversely proportional to the radius to the fourth power; flow equals pressure over resistance"
+    },
+    {
+      "source": "klabunde_map",
+      "url": "https://cvphysiology.com/blood-pressure/bp006",
+      "facts": "mean arterial pressure is cardiac output times systemic vascular resistance, plus central venous pressure, which is usually near zero"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-25",
+      "how": "drawn at every count and between, whole and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

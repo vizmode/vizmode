@@ -618,6 +618,12 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Colonoscopy"],
   },
   {
+    name: "sepsis",
+    when: "what sepsis is and how it differs from an infection: the body's response, meant for one place, spreading through the whole body; small vessels widening and leaking, white cells, fluid into the tissue, small clots, the blood pressure falling, and organs short of blood",
+    sections: ["SEPSIS"],
+    components: ["Sepsis"],
+  },
+  {
     name: "migraine",
     when: "what happens in the brain during a migraine: its stages over hours or days, first signs, an aura, the headache and after; the aura's slow wave across the back of the brain, the visual cortex, and the zigzag lines and blind patch it makes in sight; the trigeminal nerve, the brain's covering and its vessels, CGRP and the pain's signals; what is agreed and what is still debated",
     sections: ["MIGRAINE"],
@@ -1778,6 +1784,7 @@ PITFALLS
       "Colonoscopy",
       "Ivf",
       "Migraine",
+      "Sepsis",
       "Tick",
       "Isopod",
       "HermitCrab",
@@ -2836,6 +2843,14 @@ Of the pain, say what is agreed and what is still debated. Agreed: it involves t
 Nothing in it flickers, flashes or shimmers, since a flickering picture could set off a migraine in whoever watches: every part comes and goes once and slowly, and what moves stays close in brightness to what is under it. Keep it so: don't add a flashing or blinking shape, a fast animation or a striped pattern beside it.
 Whoever asks may have migraines. Keep it calm and plain: no agony, no advice, and no list of triggers, which reads as blame. Not drawn, and say so if asked: treatments and medicines, other headaches, and auras of touch or speech. A sudden, very severe headache, a first aura, an aura lasting over an hour, or weakness, trouble speaking or losing sight is for a doctor at once, or emergency services (NHS).
 Parts: "mg.head", "mg.brain", "mg.covering", "mg.vessels", "mg.visualCortex", "mg.hypothalamus", "mg.thalamus", "mg.brainstem", "mg.trigeminal", "mg.timeline"; from 0.1 "mg.now"; but for 5 "mg.sight", "mg.look"; as the count draws them "mg.wave", "mg.edge" and "mg.minutes" (2 to 4), "mg.closeUp", "mg.cgrp" and "mg.signals" (5).
+
+SEPSIS
+Sepsis draws what makes sepsis different from an infection: a person, the blood vessels one tree from the heart, and the lungs, the heart, the kidneys and the brain at their places. Beside it is one small vessel up close, its usual width dashed on each side, and under it the fluid in the blood vessels and the blood pressure, each a share of usual. "course", at rest on whole numbers: 0 an infection in one place, here a lung, a few plain generic germs; 1 there the response helps: the small vessels widen and let fluid and white cells out to the germs, the rest of the body as it was; 2 in sepsis the response spreads through the blood, and vessels far from any germ widen too, here one in a kidney, white cells sticking to its wall; 3 fluid leaks out through their opened walls, the tissue swells, and the blood pressure falls; 4 small clots block some small vessels; 5 the brain, the lungs, the heart and the kidneys get too little blood, named for signs a health service lists, the close-up left quiet. Each step names only what is new.
+  {"add": {"id": "sp", "use": "Sepsis", "props": {"asset": "sepsis", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 1, "to": 3, "over": "line"}
+What is drawn is counted, and say it is simplified: each vessel is drawn as wide as it is; a vessel's resistance goes as one over its width to the fourth, so the tree's resistance is taken as one over the mean of the widths to the fourth; and the pressure is the heart's output times that resistance, the output taken to follow the fluid left in the vessels. Every vessel 10% wider and a tenth of the fluid gone bring the pressure to about 61% of usual; a response in one place barely moves it. In life the heart beats faster and makes up some of it.
+Sepsis is an emergency. Keep it calm and plain: no odds, no blame, no kind of germ and nothing of how one spreads or is grown. If asked what to look for, give the signs only as a named health service lists them; the NHS, for an adult or a child of 5 or over: breathing very fast; confused, slurred speech or not making sense; blue, pale or blotchy skin; a very high or very low temperature, feeling hot or cold to the touch, or shivery; a rash that does not fade when pressed. Say that anyone who may have sepsis needs help at once: call the emergency number, 911 in the US or 999 in the UK, or go to an emergency department. Not drawn, and say so if asked: treatments, and how a particular germ causes it.
+Parts: "sp.person", "sp.lungs", "sp.heart", "sp.kidneys", "sp.brain", "sp.smallVessels", "sp.infection", "sp.closeUp", "sp.vessel", "sp.usualWidth", "sp.whiteCells", "sp.fluidShare", "sp.pressure"; "sp.germs" (0 and 1); "sp.fluid" (3 to 5); "sp.clot" (4 and 5).
 
 GENES
 DNA's letters make a protein in two steps: a gene is read into RNA, and a ribosome reads the RNA. Dna draws the first and Ribosome the second, each from a "sequence" you can change; all else follows from its letters, so nothing can be drawn mispaired. "dna" and "ribosome" both have the start of the gene for one of hemoglobin's chains. For a twisted ladder that is no particular DNA, or one to cut, mark or turn by hand, use Helix (figures/3d).
