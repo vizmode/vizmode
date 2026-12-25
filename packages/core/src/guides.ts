@@ -600,6 +600,12 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["FattyLiver"],
   },
   {
+    name: "colonoscopy",
+    when: "what happens in a colonoscopy and what they look at: a thin, bendy tube with a light and a camera led round the large intestine (the colon) to where the small one joins, what the camera sees in each part, and the slow look at the lining on the way out; what a bowel or colon polyp is, why it is taken off, and how, with a wire loop; why the bowel has to be empty",
+    sections: ["A COLONOSCOPY"],
+    components: ["Colonoscopy"],
+  },
+  {
     name: "heart",
     when: "how a heart beats and how blood flows through it: both sides filling and squeezing together, the four chambers and four valves, oxygen-poor blood to the lungs and oxygen-rich blood to the body, one drop followed all the way, and why it goes lub-dub or thump thump; what blood pressure is and what its two numbers mean, what makes it high, and what years of high blood pressure (hypertension) do to the arteries, heart, brain, kidneys and eyes; how a pacemaker works, and what a slow or blocked heart signal is",
     sections: ["A HEARTBEAT", "BLOOD PRESSURE", "A PACEMAKER"],
@@ -1744,6 +1750,7 @@ PITFALLS
       "Dialysis",
       "Osteoporosis",
       "FattyLiver",
+      "Colonoscopy",
       "Tick",
       "Isopod",
       "HermitCrab",
@@ -2739,6 +2746,22 @@ The shares written are the drawing's own: the cells drawn that hold a drop, and 
 For someone just told, keep it calm, and lay no blame. It has more than one cause: it is more common with type 2 diabetes, high blood pressure and high cholesterol and with age, genes play a part, alcohol and some medicines can put fat in the liver too, and it also happens with none of these. Give no advice on food, drink, weight or medicines, and no test numbers: those are for whoever cares for them.
 Not drawn, and say so if asked: treatments, the tests and their numbers, liver cancer, liver failure, and alcohol-related liver disease's own course. How many cells there are and how much scar is drawn are judged, and the 5% line is a share of the whole liver, where the patch counts its cells. For the liver itself, Anatomy's "liver", "liver_lobule" and "portal_triad" (figures/anatomy).
 Parts: "fl.person", "fl.stages"; to 4 "fl.organ", "fl.closeUp", "fl.cells", "fl.blood", "fl.triad", "fl.centralVein", "fl.fat"; as the count draws them "fl.swollen", "fl.whiteCells" (2), "fl.scar" (3), "fl.people" (5), "fl.bloodTest", "fl.scan" (6).
+
+A COLONOSCOPY
+Colonoscopy draws what a colonoscopy looks at: a map of the large intestine in a plain outline of a person, the tube in it, and beside it what the camera sees from where the tube's tip is. "shows" is "looking" (as it comes), "polyp", one taken off, close to, or "not empty". "course" is the tip's place, at rest on whole numbers: 0 the rectum, 1 the sigmoid colon, 2 the descending colon, 3 the transverse colon, 4 the ascending colon, 5 the cecum, where the small intestine joins, as far as it goes; then the same places on the way out, 6 the ascending colon to 10 the rectum. Each part is named as the tip reaches it.
+  {"add": {"id": "co", "use": "Colonoscopy", "props": {"asset": "colonoscopy", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 0, "to": 5, "over": "line"}
+  {"animate": "c", "from": 5, "to": 8, "over": "line"}
+Give the way out more lines than the way in: that is when the lining is looked at most closely, slowly, with a little gas to open its folds, and what has been looked at is outlined on the map. The camera looks on toward the far end all the time, so on the way out things draw away from it. The view is drawn from the tip's own place, so it can't show anywhere else: a healthy lining, pink, with its folds; three-sided in the transverse colon; at 5 the closed end, and the soft lips where the small intestine comes in, on the left since the camera looks down.
+At 8 a polyp comes into view, and only from there: on the way in a fold hides it. Then show it close to, in the same place on the page:
+  {"add": {"id": "po", "use": "Colonoscopy", "props": {"asset": "colonoscopy", "shows": "polyp", "loop": {"$": "l"}}}}
+  {"animate": "l", "from": 0, "to": 4, "over": "line"}
+"loop": 0 the polyp on the lining, from the side and as the camera sees it; 1 a wire loop out of the tube, open; 2 round the polyp; 3 drawn tight, the polyp off; 4 the polyp gone up the tube, to a lab. Back on the map after that, give "loop": 4, and the polyp is gone, with a pale mark where it was.
+Say what a polyp is plainly: a small growth on the lining, common and usually harmless; a few can turn into cancer over many years, so they are taken off when they are found, which isn't felt. Having one taken off doesn't mean cancer was found.
+"shows": "not empty" is the same map and view with what is left in the bowel hiding the lining. It is why the bowel has to be empty, in one line.
+Who is asking: often someone about to have one, nervous or embarrassed. Keep it calm and matter-of-fact. Give no advice on preparing, food, medicines, sedation or whether to have one: whoever is doing it says how. If asked how long, the NHS says 30 to 45 minutes. If asked about risks, say they are for whoever is doing it to go through.
+Simplified: the polyp, the tube and the bowel's width are to scale, and its length isn't; the person is drawn upright, and most lie on their left side. Not drawn: water and washing, samples of the lining, flat or large polyps, which are taken off in other ways, and anything else they may find. For the bowel itself, Anatomy's "intestines"; for food's way through it, Digestion.
+Parts: "co.person", "co.bowel", "co.smallIntestine", "co.foldsAcross", "co.tube", "co.tip", "co.light", "co.view"; on the way out "co.lookedAt", and from 8 "co.polypPlace"; near 8 "co.polyp", near 5 "co.joins"; "co.cloudy" in "not empty"; in "polyp" "po.polyp", "po.loop" (1 to 3), "po.afterwards" (from 3), "po.jar" (4), "po.tube", "po.tip", "po.bowel", "po.view".
 
 GENES
 DNA's letters make a protein in two steps: a gene is read into RNA, and a ribosome reads the RNA. Dna draws the first and Ribosome the second, each from a "sequence" you can change; all else follows from its letters, so nothing can be drawn mispaired. "dna" and "ribosome" both have the start of the gene for one of hemoglobin's chains. For a twisted ladder that is no particular DNA, or one to cut, mark or turn by hand, use Helix (figures/3d).

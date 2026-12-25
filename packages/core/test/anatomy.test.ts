@@ -156,6 +156,7 @@ void suite("what people ask of the anatomy figures", () => {
         "myocardial infarction",
       ],
       fatty_liver: ["cirrhosis", "fatty liver"],
+      colonoscopy: ["colonoscopy"],
       herniated_disk: ["herniated disk"],
       hiccup: ["hiccup", "hiccups"],
       insulin_uptake: ["type 1 diabetes"],

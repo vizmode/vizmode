@@ -524,7 +524,14 @@ void suite("the catalog", () => {
     assert.deepEqual(await names("spaceship"), []);
     assert.deepEqual(await names("the of a"), []);
     // A pacemaker has both in it, and is no answer to either.
-    for (const asked of ["battery", "how does a battery work", "circuit"]) {
+    // Nor a colonoscopy to a camera.
+    for (const asked of [
+      "battery",
+      "how does a battery work",
+      "circuit",
+      "camera",
+      "how does a camera work",
+    ]) {
       assert.deepEqual(await names(asked), [], asked);
     }
     // An operator in a query is a word, never FTS5 syntax.
@@ -814,6 +821,21 @@ void suite("the catalog", () => {
       ["heart chambers", "heart_chambers"],
       ["upper chambers of the heart", "beating_heart"],
       ["wait", "cell_cycle"],
+      // A colonoscopy is not the bowel it goes round, nor its cancer.
+      ["colonoscopy", "colonoscopy"],
+      ["what happens during a colonoscopy", "colonoscopy"],
+      ["colon", "intestines"],
+      ["large intestine", "intestines"],
+      ["intestines", "intestines"],
+      ["small intestine", "intestines"],
+      ["how does poop move through the intestines", "digestion"],
+      ["digestive system", "digestive_system"],
+      ["appendix", "digestive"],
+      ["rectum", "digestive"],
+      ["colon cancer", "intestines"],
+      ["bowel cancer", "cancer"],
+      ["coral polyp", "mountainous_star_coral"],
+      ["loop", "blood_sugar_balance"],
       // Nor is sickle cell disease what hemoglobin, a mutation or malaria is.
       ["sickle cell disease", "sickle_cell"],
       ["sickle cell anemia", "sickle_cell"],

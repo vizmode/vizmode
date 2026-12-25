@@ -422,6 +422,9 @@ export const SPECIES_WITHIN: Readonly<
     gillCover: ["head"],
     mouth: ["head"],
   },
+  colonoscopy: {
+    polyp: ["view"],
+  },
   common_brittle_star: {
     armPlates: ["body"],
     armSpines: ["body"],

@@ -972,8 +972,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "What do they look at during a colonoscopy?",
     "A camera passing through the colon, polyps and how they are removed.",
     "colonoscopy",
-    "",
-    "",
+    "tube tip view polyp loop lookedAt",
+    "course loop",
   ),
   q(
     "patient",

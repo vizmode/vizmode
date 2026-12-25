@@ -1461,8 +1461,8 @@ export const QUESTIONS: readonly Question[] = [
     "patient",
     "abdomen",
     "what a colonoscopy looks at",
-    "intestines digestive_system",
-    "rectum transverse_colon ascending_colon",
+    "colonoscopy intestines digestive_system",
+    "rectum|view transverse_colon|lookedAt ascending_colon|foldsAcross",
   ),
   {
     ...q(

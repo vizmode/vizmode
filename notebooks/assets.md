@@ -6655,13 +6655,13 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | child (30) | 23 / 54 | 2 / 5 | 1 / 3 | 4 / 8 | 0 / 0 |
 | school (30) | 27 / 72 | 2 / 4 | 1 / 3 | 0 / 0 | 0 / 0 |
 | student (30) | 10 / 25 | 0 / 0 | 0 / 0 | 3 / 8 | 17 / 34 |
-| patient (30) | 18 / 52 | 0 / 0 | 0 / 0 | 1 / 3 | 11 / 29 |
+| patient (30) | 19 / 55 | 0 / 0 | 0 / 0 | 1 / 3 | 10 / 26 |
 | outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
 | curious (30) | 20 / 51 | 0 / 0 | 1 / 2 | 1 / 3 | 8 / 18 |
-| all 180 | 118 / 305 | 4 / 9 | 5 / 13 | 17 / 38 | 36 / 81 |
+| all 180 | 119 / 308 | 4 / 9 | 5 / 13 | 17 / 38 | 35 / 78 |
 | held out, 60 | 17 / 41 | 3 / 8 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and over six times in ten in the open set (66%, 68%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 18 of 30) and on the pathways a student learns (10 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and over six times in ten in the open set (66%, 69%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 19 of 30) and on the pathways a student learns (10 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6713,6 +6713,8 @@ So a question nobody wrote for it is answered first a little over a quarter of t
 - _Dialysis._ `dialysis` answers how it cleans the blood, found first. It was drawn for it, so it flatters the count too ("How dialysis cleans the blood", below).
 - _High blood pressure._ `high_blood_pressure` answers what it does to the body, found first. It was drawn for it, so it flatters the count too ("What high blood pressure does", below).
 - _A pacemaker._ `pacemaker` answers how it works, found first. It was drawn for it, so it flatters the count too ("How a pacemaker works", below).
+- _Fatty liver._ `fatty_liver` answers what fatty liver disease is, found first. It was drawn for it, and flatters the count ("What fatty liver disease is", below).
+- _A colonoscopy._ `colonoscopy` answers what they look at during one, found first. It was drawn for it, so it flatters the count too ("What a colonoscopy looks at", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6750,7 +6752,7 @@ Wanted by one, most often first. How often, 5: the gut's microbes and the gut-br
 How often, 3, one question each:
 
 - _A drawing there is, lacking something:_ atherosclerosis + the liver, for how a statin works; bald_eagle + lift, the air over a wing; blood_clot + the clotting factors; cat_flea + `stage`; skin_layers + sunlight, tanning and burning; western_diamondback_rattlesnake + what venom does.
-- _A drawing of its own:_ adenosine's receptors, and the caffeine that blocks them; blood pressure kept by the kidney's hormones (renin to aldosterone); a colonoscopy; fatty liver; IVF; memory; the menstrual cycle; a migraine; a baby growing in the womb; a pregnancy ultrasound; a pulmonary embolism; radiation therapy; sepsis; sleep apnea; a virus crossing from animals to people; the thyroid's hormones.
+- _A drawing of its own:_ adenosine's receptors, and the caffeine that blocks them; blood pressure kept by the kidney's hormones (renin to aldosterone); IVF; memory; the menstrual cycle; a migraine; a baby growing in the womb; a pregnancy ultrasound; a pulmonary embolism; radiation therapy; sepsis; sleep apnea; a virus crossing from animals to people; the thyroid's hormones.
 
 How often, 2, one question each:
 
@@ -9184,3 +9186,61 @@ What took three of the liver's questions, and what gives them back. Saying "live
 `BeatingHeart` said "rooms", and `Pacemaker`, on the same page of the guide, says "chambers", as a doctor does. Now both do: the beating heart's part names, its notes, "the upper chambers squeeze" where it is written, what it says of an absent part and of a count out of range, its section of the guide, and a note and a source's facts in `high_blood_pressure`. "Top" became "upper", to go with "lower". Each was read where it stands. No key changed, and nothing drawn but those words. Both assets are new versions, and the ones they replace are kept.
 
 **What finds what.** "Upper chambers of the heart", "lower chambers of the heart" and "what are the upper chambers of the heart called" find the beating heart first, from `heart_chambers`. "Room", "rooms" and "top room" no longer find a heart. "Upper chambers" alone finds the pacemaker and then the beating heart, which score alike there: a drawing named for what it does, as "beating" is, comes after its equal when the question asks of nothing it does. "Heart chambers" and "chambers of the heart" find `heart_chambers`, as before.
+
+## 2026-12-24: What a colonoscopy looks at (#240)
+
+**Why.** "What do they look at during a colonoscopy?", asked by a patient and among the questions asked most (3), wants a camera passing through the colon, polyps and how they are removed. It found the intestines, which have none of that.
+
+`Colonoscopy`: `shows` picks the picture, `course` (0 to 10) is the way in and out, and `loop` (0 to 4) is what is done about the polyp.
+
+| `shows` | What is drawn | Moved by |
+| --- | --- | --- |
+| "looking" | the bowel in a plain outline of a person, the tube in it, and beside it what the camera sees | `course`: 0 rectum, 1 sigmoid, 2 descending, 3 transverse, 4 ascending, 5 cecum, then back to 10 |
+| "polyp" | the polyp close to, from the side and as the camera sees it | `loop`: 0 on the lining, 1 the loop out, 2 round it, 3 off, 4 gone up the tube, to a lab |
+| "not empty" | the same map and view, with what is left hiding the lining | `course` |
+
+**One number, and one place.** The map isn't a picture beside another. `course` gives how far the tip has gone along the bowel's middle line. The map draws the tube as far as that. The view is worked out from there: the camera stands on that line and is steered to the middle just ahead, as a tip is, and each fold on ahead is drawn at the size its distance gives, seen through the one before it. They are the folds the map has. So where the bowel bends on the map the view bends the same way, and it can't be of anywhere else. The test doesn't take that from the code: it reads how far off a round of the wall is from its size in the view, and finds the tip at that distance from it on the map.
+
+**The way out.** NIDDK says the tube is slowly taken out and the lining looked at again; MedlinePlus that a more careful look is taken then; Haghbin and others that most of the lining is inspected on the way out, at least 6 minutes of it by the US guideline of 2006. So that is where the looking is marked, from the far end back to the tip. The gas is used on the way in as well (NIDDK, MedlinePlus). Here the folds open at the far end, which is where the difference it makes can be seen, and the note says so.
+
+**The polyp behind a fold.** Haghbin and others say that looking behind the folds finds more. The polyp stands just behind one. On the way in the fold hides it all the way past; with the folds opened it comes into view over the edge. No rule says when it is drawn: it is hidden or not by what is in front of it, and a test goes through the whole way in to hold it. When it is off, both pictures lose it and a pale mark stays.
+
+**Taking it off.** Cancer Research UK says a wire loop is put down the tube, and the NHS that it cuts or burns the polyp off, without pain. Lee gives the way for a small one: the loop goes round it and a little of the lining about it, is closed until it is cut off, without lifting it, and the polyp is drawn up the tube by suction. So the loop is drawn tight and the polyp comes away; it isn't pulled up.
+
+**What was read.**
+
+| Source | What it gives |
+| --- | --- |
+| National Institute of Diabetes and Digestive and Kidney Diseases 2023, "Colonoscopy" | the way in and round, air, the second look on the way out, polyps sent to a lab, stool in the way of seeing |
+| The same 2017, "Colon Polyps" | what one is; 15 to 40 percent of adults have them; most aren't cancer |
+| National Health Service 2026, "Colonoscopy" | thin and flexible, gas or water, all of the large bowel, 30 to 45 minutes, polyps not felt |
+| National Health Service 2023, "Bowel polyps" | usually harmless; a small number of cases become cancer, over many years; the wire loop |
+| MedlinePlus 2025, "Colonoscopy" | lying on the left side; the more careful look as it is pulled back |
+| Cancer Research UK 2025, "Colonoscopy" | the light and camera at one end; it bends round the curves; the loop put down it |
+| Song and others 2025, Sci Data 12:1382 | what each part looks like: a closed cecum, a three-sided transverse colon, half-moon folds in the rectum |
+| Haghbin, Zakirkhodjaev and Aziz 2023, Transl Gastroenterol Hepatol 8:19 | most of the inspection on the way out, and behind folds |
+| Lee 2016, Clin Endosc 49:355 | sizes, and how a small polyp is taken off and collected |
+| Alqarni and others 2024, Diagnostics 14:2190 | lengths: 148.3 cm in all |
+| Du, Cao and Dogramadzi 2025, Front Robot AI 12:1580692 | widths, 26 to 45 mm, **from Quirini and others 2008, which wasn't read** |
+
+**What is to scale.** The bowel's width in each part, the tube beside it and, close to, the polyp and the tube. The lengths aren't: seen flat from the front, the rectum is 7 cm long and not 17, the sigmoid 34 and not 41, and the transverse colon 32 and not 47. The descending colon is right and the ascending colon and cecum are 22 and not 23.
+
+**For someone about to have one.** The person is an outline from the ribs to the hips, with no face and nothing else drawn. Nothing is said to be cut or burned, no blood is drawn, and the polyp is a dusty rose. Cancer is written once, with how seldom and how slowly. The guide gives no advice on preparing, food, medicines, sedation or whether to have one, and says that having a polyp taken off doesn't mean cancer was found.
+
+**A person.** `person` is true: a person's outline is in the map, and it is a person's bowel in the rest.
+
+_Judged:_ where the folds are and how far each stands in; how far and how wide the camera sees; the bowel's course; where the polyp is; the colors; how fast it goes, which is for the beat to say. **Left out:** the fine blood vessels seen through a healthy lining, water and washing, sedation, samples, flat and large polyps, other findings, and the risks.
+
+**Tested** (`scene/test/colonoscopy.test.ts`). At 1,001 places the whole tip is inside the bowel's lining, and at 101 so is the tube as drawn; the tip never jumps or turns back. The view against the map, as above. Each part is named as it is reached. What has been looked at only grows. The polyp isn't seen on the way in. The loop, the polyp and its mark come and go in both close pictures at the same count, and the loop is outside the polyp in both at 2. Widths are measured as drawn. In every view all the way there is no issue, all is in bounds, each label is on its part's own ink, and no words touch.
+
+**What a new state costs.** Nothing is searched for as it plays: the bowel's line, its folds and its walls are worked out once, when the component is first used, and a frame only reads them. A new state of the map and the view took 2.9 ms to make at the median and 8.2 at the slowest, over 150 places in each view on a busy computer; close to, 0.5 and 0.7. With the checks a beat gets when it is committed, which don't run as it plays, it took 18 ms and 41. The pacemaker beside it took 0.5 and 1.0, and 5 and 13 with the checks: the view is 23 shapes at the median and 53 at the most, each cut to the one before it.
+
+**The guide** is a page of its own, "colonoscopy".
+
+**Filed** as `colonoscopy`, imaging, as the MRI scanner is, by its own names (NCIT:C16450, MeSH D003113), titled "What a colonoscopy looks at". Its first part names had "camera", "bowel", "wire" and "lab" in them, and "bowel polyp" among its terms, and it came first for "bowel", "camera", "empty", "lab" and "irritable bowel", which found nothing or something nearer. Those words are in the drawing and the guide, and not in the names.
+
+**Measured cold**, with fatty liver and the heart's chambers (both above). The blind question was not drawn and is found first. The blind questions go from 118 to 119 found first of 180, by weight from 305 to 308 of 446, 66% and 69%, and those not drawn from 36 to 35; a patient's go from 18 to 19 of 30. The answer key names the new drawing, so the gain flatters.
+
+One other first answer of the open sets changes. The anatomy set asks "what a colonoscopy looks at", which is this drawing's title word for word, by chance; it found the intestines, and finds this and then the intestines. The key takes this as well as those now, as it took the beating heart, so the anatomy's counts are as they were, 327/13/7/4/4. The species' are too, 754/19/15/2/8, and so is every held-out count. Below the first, this comes third or fourth in four lists that share a word with it: what a chromosome looks like, why brothers and sisters don't look the same, polyp and medusa stages, and the loop of Henle.
+
+What finds what. "Colon", "large intestine", "intestines", "small intestine", "digestive system", "appendix", "rectum" and "colon cancer" find what they found, and "bowel" and "camera" still find nothing. This is first for "colonoscopy", from the intestines; for "colonoscope", which found nothing; and for "polyp", "polyps", "what is a polyp", "bowel polyp" and "how is a polyp removed", which found the corals. "Coral polyp" still finds a coral, and so does "hydra polyp" the hydra. "Colon polyps" still finds the intestines first, by the conditions they are named for.
