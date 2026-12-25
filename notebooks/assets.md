@@ -6712,11 +6712,13 @@ So a question nobody wrote for it is answered first three times in ten held out 
 - _The sickle cell mutation._ `sickle_cell` answers how it changes hemoglobin, found first. It was drawn for it, so it flatters the count too ("How one letter bends a red cell", below).
 - _Dialysis._ `dialysis` answers how it cleans the blood, found first. It was drawn for it, so it flatters the count too ("How dialysis cleans the blood", below).
 - _High blood pressure._ `high_blood_pressure` answers what it does to the body, found first. It was drawn for it, so it flatters the count too ("What high blood pressure does", below).
+- _Osteoporosis._ `osteoporosis` answers what it is, found first. It was drawn for it, so it flatters the count too ("What osteoporosis is", below).
 - _A pacemaker._ `pacemaker` answers how it works, found first. It was drawn for it, so it flatters the count too ("How a pacemaker works", below).
 - _Fatty liver._ `fatty_liver` answers what fatty liver disease is, found first. It was drawn for it, and flatters the count ("What fatty liver disease is", below).
 - _A colonoscopy._ `colonoscopy` answers what they look at during one, found first. It was drawn for it, so it flatters the count too ("What a colonoscopy looks at", below).
 - _IVF._ `ivf` answers what its steps are, found first. It was drawn for it, and flatters the count ("The steps of IVF", below).
 - _Radiation therapy._ `radiation_therapy` answers how it kills a tumor, found first. It was drawn for it, and flatters the count as well ("How radiation therapy works", below).
+- _Migraine._ `migraine` answers what happens in the brain during one, found first. It was drawn for it, and flatters the count as well ("What happens in the brain during a migraine", below).
 - _Memory._ `memory` answers how the brain forms and stores memories, found first. It was drawn for it, and flatters the count as well ("How the brain stores a memory", below).
 - _The neuromuscular junction._ `neuromuscular_junction` answers how it transmits signals, found first. It was drawn for it, and flatters the count too ("How the neuromuscular junction works", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
