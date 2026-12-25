@@ -1,0 +1,81 @@
+{
+  "name": "biopsy",
+  "title": "What happens to a biopsy sample, from the pot it is put in to the pathologist's report",
+  "plan": "Biopsy",
+  "build": {},
+  "person": true,
+  "notes": [
+    "There is one tissue, made up here: round glands in the tissue that holds them, as in the lining of the bowel. It is made in micrometers and seen at two magnifications, and it is no one's sample",
+    "A slice is drawn 4 micrometers thick and a hair 80 across, to one scale. Slices of 2 or 3 are common too, and hairs differ",
+    "Before staining, the cells are drawn a little darker than they would look, so it can be seen that they are there",
+    "The tissue that looks different has more small round cells between its glands, and uneven glands. It stands for no one disease",
+    "The specks on the slices on glass stand for cells, which are far too small to be seen there",
+    "The steps between are left out: cutting the sample up, taking out its water, floating the slices on warm water, taking the wax out again, and the glass laid on top",
+    "Left out: how a sample is taken, frozen sections made during an operation, and samples of loose cells, which are spread and not sliced"
+  ],
+  "terms": {
+    "common": [
+      "biopsy",
+      "biopsy results",
+      "pathologist",
+      "pathology report",
+      "histology",
+      "histopathology"
+    ],
+    "mesh": ["MESH:D001706"],
+    "ncit": ["NCIT:C15189"]
+  },
+  "sources": [
+    "nhs_biopsy",
+    "nci_pathology_reports",
+    "rcpath_biopsy",
+    "medlineplus_enc_biopsy",
+    "healthdirect_biopsy",
+    "libard_2019",
+    "leerunyakul_2020"
+  ],
+  "cites": [
+    {
+      "source": "nhs_biopsy",
+      "url": "https://www.nhs.uk/tests-and-treatments/biopsy/",
+      "facts": "a small sample of tissue or cells is taken for testing; results can take a few weeks or more; waiting times vary between hospitals and can depend on why it was needed; sometimes another biopsy or other tests are needed"
+    },
+    {
+      "source": "nci_pathology_reports",
+      "url": "https://www.cancer.gov/about-cancer/diagnosis-staging/diagnosis/pathology-reports-fact-sheet",
+      "facts": "fixed, usually in formalin; water replaced with paraffin wax; sliced, put on slides and stained; hematoxylin colors the nucleus deep blue-purple, and eosin the cytoplasm and connective tissue pink-red; preparing fixed sections normally takes several days; the report typically goes to the doctor within 10 days"
+    },
+    {
+      "source": "rcpath_biopsy",
+      "url": "https://www.rcpath.org/discover-pathology/news/fact-sheets/what-is-a-biopsy.html",
+      "facts": "used for many conditions, among them ulcers, inflammation and infections; very thin slices are cut and stained to show the parts of cells; pathologists often have good news; ruling something out may take several tests"
+    },
+    {
+      "source": "medlineplus_enc_biopsy",
+      "url": "https://medlineplus.gov/ency/article/003416.htm",
+      "facts": "an unusual result means tissue or cells of an unusual structure, shape, size or condition, which may mean a disease"
+    },
+    {
+      "source": "healthdirect_biopsy",
+      "url": "https://www.healthdirect.gov.au/procedures/diagnostic-tests-and-scans/biopsy",
+      "facts": "results are usually ready within a few days"
+    },
+    {
+      "source": "libard_2019",
+      "url": "https://doi.org/10.1007/s00418-018-1742-1",
+      "facts": "around 3 to 4 micrometers in surgical samples"
+    },
+    {
+      "source": "leerunyakul_2020",
+      "url": "https://doi.org/10.1155/2020/2476890",
+      "facts": "in 239 healthy adults, mean hair diameters of 80.1 to 81.1 micrometers at four places on the head"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-25",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

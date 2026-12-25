@@ -594,6 +594,12 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Osteoporosis"],
   },
   {
+    name: "biopsy",
+    when: "what happens to a biopsy sample: put in a preservative, set in wax, sliced thinner than a hair, laid on glass, stained, and read under a microscope by a pathologist who writes a report; what a slice looks like before and after staining, usual tissue beside tissue that looks different, how long results may take and why some take longer",
+    sections: ["A BIOPSY SAMPLE"],
+    components: ["Biopsy"],
+  },
+  {
     name: "rheumatoid-arthritis",
     when: "what happens in rheumatoid arthritis, and in osteoarthritis beside it: a finger joint cut open, the immune system attacking its lining (the synovium), the swelling, the cartilage and bone worn, a healthy joint beside an affected one, and which joints it is felt in; also for arthritis alone",
     sections: ["RHEUMATOID ARTHRITIS"],
@@ -1837,6 +1843,7 @@ PITFALLS
       "StomachAcid",
       "Glaucoma",
       "RheumatoidArthritis",
+      "Biopsy",
       "Immunotherapy",
       "Inheritance",
       "DrugReceptor",
@@ -2812,6 +2819,19 @@ The share written is the drawing's own: the bone drawn falls by just as much, an
 For someone who may just have been told, keep it calm. Say that treatments and exercise exist and aren't drawn here, and to ask whoever cares for them which suit them. Give no advice on food, drinks, medicines or exercise, and no scan numbers to aim for.
 Not drawn, and say so if asked: treatments, exercise and falls, the scan's numbers, the bone's hard outer shell, and the many places like the one drawn, all at work at once. How many struts there are and how fast they thin are judged; the curve's shape is from sources, not anyone's own bone. For the bones themselves, Anatomy's "skeleton", "hip", "spine" and "wrist" (figures/anatomy).
 Parts: "op.person", "op.closeUp", "op.struts", "op.marrow", "op.site"; as the count draws them "op.osteoclast" (1), "op.osteoblasts", "op.newBone" (2), "op.parted", "op.healthy" (4), "op.hip", "op.spine", "op.wrist" (5), "op.curve", "op.womenCurve", "op.menCurve" (6), "op.scan" (7).
+
+A BIOPSY SAMPLE
+Biopsy draws what happens to a biopsy sample, for someone who may be waiting to hear about their own. Say the idea first, calmly: a small piece of tissue is taken so that someone can look at its cells, and much of the work is getting it ready to be seen. "shows" is "way" (as it comes), "slice", "compare", "thin" or "wait".
+  {"add": {"id": "bx", "use": "Biopsy", "props": {"asset": "biopsy", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"way" is its way by "step", a line for each: 0 taken and put in a preservative; 1 set in wax, so it is firm enough to cut; 2 sliced very thin; 3 laid on glass; 4 stained; 5 read under a microscope by a pathologist, a doctor who writes a report for the person's own doctor. Getting it ready normally takes several days.
+"slice" is one slice at two magnifications, by "stain" from 0 to 1: nearly colorless before, and after it the nucleus of each cell blue-purple and the rest pink. The closer view is the same place, 4 times closer.
+"compare" is usual tissue beside tissue that looks different, by "closer" from 0 to 1. It is made up, and stands for no one disease. Say that tissue can look different for many reasons, and that a picture like this can't tell anyone their own result.
+"thin" is a slice beside a hair, to one scale, by "stack" from 1 to 20 slices: about 4 thousandths of a millimeter each, so 20 are as thick as this hair.
+"wait" is why some take longer, by "more" from 0 to 1: after the first look some need more slices, other stains or other tests. Say that a longer wait doesn't mean bad news. Say how long only as a health service does, and name it: the NHS says results can take a few weeks or more, and that it varies between hospitals and with why the biopsy was needed; in the United States the National Cancer Institute says the report typically goes to the doctor within 10 days.
+Keep it calm. Many biopsies find nothing serious, and they are done for many reasons besides cancer, such as inflammation, ulcers and infections. Give no odds, and say nothing about any one person's result, even if they describe it or send a picture of it: the care team can say when to expect it and what it means.
+Not drawn, and say so if asked: how a sample is taken, which depends on where it is from; a frozen section, made in minutes during an operation; samples of loose cells, such as a smear. For what a cancer is, "cancer"; for a polyp taken off, "colonoscopy"; for the skin's layers, "skin_layers".
+Parts: in "way" "bx.piece", "bx.preservative", "bx.waxBlock" (from 1), "bx.blade" and "bx.slices" (2), "bx.unstained" (3), "bx.stained" (4), "bx.scope" and "bx.report" (5); in "slice" "bx.slide", "bx.seen", "bx.closer", "bx.nuclei"; in "compare" "bx.usual", "bx.different"; in "thin" "bx.hair", "bx.slices"; in "wait" "bx.moreTests", "bx.report". It names what matters itself: put no label of your own on those.
 
 RHEUMATOID ARTHRITIS
 RheumatoidArthritis draws what happens in rheumatoid arthritis, for someone who may just have been told. Say the idea first, in plain words: the immune system, which should fight germs, attacks the lining of the joints by mistake. "shows" is "place" (as it comes), "joint", "body" or "kinds".

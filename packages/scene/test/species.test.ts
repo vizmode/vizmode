@@ -138,8 +138,13 @@ void suite("species", () => {
         // Thesaurus names: herd immunity, antibiotic resistance. So does a
         // trait, which people inherit and differ in: a blood type.
         // An imaging test is a procedure, which it names too: MRI, CT. So
-        // is what a laboratory measures in blood: A1C.
-        if (["crowd", "trait", "imaging", "measurement"].includes(s.kind)) {
+        // is what a laboratory measures in blood: A1C. And so is what is
+        // done to a person, or to what is taken from one: a biopsy.
+        if (
+          ["crowd", "trait", "imaging", "measurement", "procedure"].includes(
+            s.kind,
+          )
+        ) {
           assert.match(terms["ncit"]?.[0] ?? "", /^NCIT:C\d+$/, name);
           continue;
         }

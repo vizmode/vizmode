@@ -6655,10 +6655,10 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | child (30) | 23 / 54 | 2 / 5 | 1 / 3 | 4 / 8 | 0 / 0 |
 | school (30) | 27 / 72 | 2 / 4 | 1 / 3 | 0 / 0 | 0 / 0 |
 | student (30) | 14 / 34 | 0 / 0 | 0 / 0 | 3 / 8 | 13 / 25 |
-| patient (30) | 24 / 68 | 0 / 0 | 0 / 0 | 1 / 3 | 5 / 13 |
+| patient (30) | 25 / 70 | 0 / 0 | 0 / 0 | 1 / 3 | 4 / 11 |
 | outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
 | curious (30) | 21 / 54 | 0 / 0 | 1 / 2 | 1 / 3 | 7 / 15 |
-| all 180 | 129 / 333 | 4 / 9 | 5 / 13 | 17 / 38 | 25 / 53 |
+| all 180 | 130 / 335 | 4 / 9 | 5 / 13 | 17 / 38 | 24 / 51 |
 | held out, 60 | 18 / 44 | 2 / 5 | 2 / 4 | 9 / 24 | 29 / 76 |
 
 So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over seven times in ten in the open set (72%, 75%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 22 of 30) and on the pathways a student learns (14 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
@@ -6726,6 +6726,7 @@ So a question nobody wrote for it is answered first three times in ten held out 
 - _The stomach's acid._ `stomach_acid` answers how the stomach secretes acid, found first. It was drawn for it, and flatters the count too ("How the stomach makes acid", below).
 - _Glaucoma._ `glaucoma` answers what glaucoma is doing to an eye, found first. It was drawn for it, and flatters the count too ("What glaucoma does to an eye", below).
 - _Rheumatoid arthritis._ `rheumatoid_arthritis` answers what happens in it, found first. It was drawn for it, and flatters the count too ("What happens in rheumatoid arthritis", below).
+- _A biopsy._ `biopsy` answers what happens to a sample, found first. It was drawn for it, and flatters the count too ("What happens to a biopsy sample", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6768,7 +6769,7 @@ How often, 3, one question each:
 How often, 2, one question each:
 
 - _A drawing there is, lacking something:_ barn_owl + its fringed feathers; brown_bear + hibernation; cat + `purr`; emperor_penguin + blubber and a huddle; great_white_shark + its teeth replaced; horse + its gut, the cecum and colon; nephron + the salt gradient in the medulla; pea_aphid + `stage`; penny_bun + a second tree's root, the shared network; placenta_inside + the villi; skin_layers + goosebumps; tomato + minerals taken up.
-- _A drawing of its own:_ apoptosis's two pathways; a biopsy; complement; gastrulation; a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; a prion; RNA splicing; spirometry; the stress hormones (the HPA axis); ventilation and perfusion; a Western blot.
+- _A drawing of its own:_ apoptosis's two pathways; complement; gastrulation; a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; a prion; RNA splicing; spirometry; the stress hormones (the HPA axis); ventilation and perfusion; a Western blot.
 
 How often, 1: common_green_darner + `stage`; endocytosis; a gene drive; gluconeogenesis; why the heart is on the left.
 
@@ -9824,3 +9825,55 @@ One other first answer of the open sets changes, and it is a loss by the key. "W
 **The thumb's arthritis isn't among the conditions,** as the knee's is, since the table's rule doesn't admit its everyday name (`scripts/conditions.ts`). The NHS says osteoarthritis often affects the base of the thumb, where it joins the wrist, so the place has its page. The Human Phenotype Ontology has the term, HP:0006226, "Osteoarthritis of the first carpometacarpal joint", with no synonym; the Disease Ontology, Mondo and the NCI Thesaurus have none for people. A condition is met only by all the words of one of its names, so that label can't answer someone who says "thumb". "Thumb arthritis" would need a page of a public health library that says it is that term's other name. MedlinePlus only lists other groups' pages so titled, and the NHS's own site doesn't use the name. Leaflets of single NHS trusts do say it, and a trust's leaflet isn't a library's page. Tried and not kept: with that name filed at the trapezium, the first metacarpal and the wrist joint, `wrist_side` is first again for the question, and none of 14 others asked beside it, on arthritis, the hand, the wrist and the knee, changes its first three.
 
 What finds what. "Joint", "how does a joint work", "knee", "hand", "finger", "wrist", "cartilage", "synovial fluid", "joint capsule", "immune system", "inflammation", "swelling", "swollen joints", "osteoporosis" and "knee effusion" find what they found, and "autoimmune" still finds nothing. This is first for "arthritis", "osteoarthritis", "synovium", "synovitis" and "pannus", which found nothing; "worn cartilage", from the larynx; and "arthritis in my hands" and "hand arthritis", from the hand. "Psoriatic arthritis" and "juvenile arthritis" find it by the one word, and the guide says they aren't drawn. A first title, "an attack on the synovium", put it first for "how do immune cells attack", and was reworded.
+
+## 2026-12-25: What happens to a biopsy sample (#240)
+
+**Why.** "What happens to a biopsy sample?", asked by a patient (2), wants a tissue sample taken, sliced, stained and read under a microscope. It found nothing.
+
+`Biopsy`: `shows` picks the picture.
+
+| `shows` | What is drawn | Moved by |
+| --- | --- | --- |
+| "way" | the sample's way, in six steps | `step`: 0 taken and in a preservative, 1 set in wax, 2 sliced, 3 on glass, 4 stained, 5 read |
+| "slice" | one slice on glass, and at two magnifications | `stain`: 0 before staining to 1 |
+| "compare" | usual tissue beside tissue that looks different | `closer`: 0 a wide field to 1 a close one |
+| "thin" | a slice beside a hair, to one scale | `stack`: 1 to 20 slices |
+| "wait" | why some take longer | `more`: 0 to 1, more tests |
+
+**The idea first, calmly.** A small piece of tissue is taken so its cells can be looked at, and much of the work is getting it ready to be seen, which normally takes several days (the National Cancer Institute). The brief had "most of the time"; no source read says most, so the drawing says "much of the work".
+
+**One tissue.** It is made here, in micrometers: round glands in the tissue that holds them, as in the bowel's lining. Every field of view is a circle of it. The closer field is the same place at 4 times the size, and staining changes the colors of the same shapes. It is no one's sample.
+
+**Tissue that looks different.** Its glands are uneven and there are more small round cells between them, which stands for no one disease. The drawing says that tissue can look different for many reasons, and that a picture like this can't tell anyone their own result. No disease is named on it.
+
+**How thin.** A slice is 4 micrometers, from around 3 to 4 in surgical samples (Libard and others); 2 to 3 is common too. The hair is 80 across, the mean of 239 healthy adults in Thailand at four places on the head (Leerunyakul and Suchonwanit). So 20 slices are as thick as the hair, and the drawing says that hairs differ.
+
+**How long.** Only as a health service puts it. The NHS says results can take a few weeks or more, and that it varies between hospitals and with why the biopsy was needed. The guide has the National Cancer Institute's figure too, a report typically within 10 days. That a longer wait doesn't mean bad news is said because the reasons these give for a wait, the hospital, the question asked and more tests, are not the result. No page read says it in those words.
+
+**What was read.**
+
+| Source | What it gives |
+| --- | --- |
+| NHS, Biopsy (reviewed 2025) | what it is, how long results take, and that more tests may be needed |
+| National Cancer Institute, Pathology Reports | fixing, wax, slices, glass, the two dyes and what each colors, several days, the report |
+| The Royal College of Pathologists, What is a biopsy? | the many things it is for, and that the news is often good |
+| MedlinePlus encyclopedia, Biopsy | what an unusual result means |
+| Healthdirect Australia, Biopsy | results usually within a few days |
+| Libard and others 2019, Histochem Cell Biol 151:91 | how thick a slice is |
+| Leerunyakul and Suchonwanit 2020, Biomed Res Int 2020:2476890 | how wide a hair is |
+
+**A person.** `person` is true: a patient asks it of their own sample.
+
+_Judged:_ the tissue, its glands' size and the number of cells between them; how much paler it is before staining, which is drawn a little darker than it would look; how different the other tissue is; and the specks on the slices on glass, which stand for cells too small to be seen there. **Left out:** how a sample is taken, frozen sections, samples of loose cells, and the steps between, such as taking out the water and the glass laid on top.
+
+**Tested** (`scene/test/biopsy.test.ts`). From 1 slice to 20 the pile's height and the hair's width are measured from what is drawn and are what is said, to one scale. Each nucleus in the closer field is one in the wide field, 4 times as far from the middle, and the ring on the wide field is as wide as what the closer one shows. Staining changes no shape. The tissue that looks different has more cells between its glands and more uneven ones, as many glands as the usual, and no small cell in a gland. Each step comes in its turn, and the slices on glass have the sample's outline. No disease is named and no odds given. In every view all the way there is no issue, each label is on its part, and no words touch.
+
+**What it costs.** Every state is worked out from its numbers; nothing is looked for as it plays. A new state takes 0.2 to 2.9 ms to draw (median, by view), 11 at the slowest. With the checks a commit makes, most views take 1 to 5 ms; the two with fields of cells take more, since each cell is checked. In four runs on a busy computer the slice took 27 to 69 ms (median) and 204 at the slowest, and the two tissues 15 to 27 and 148.
+
+**The guide** is a page of its own, "biopsy". It says that many biopsies find nothing serious and that they are done for many reasons, tells the AI to say nothing about any one person's result, even from a picture of it, and hands on to `cancer`, `colonoscopy` and `skin_layers`.
+
+**Filed** as `biopsy`, by NCIT:C15189 and MeSH D001706, and of a new kind, a "procedure": what is done to a person, or to what is taken from one. A process is filed by its Gene Ontology term, and no gene does this; it takes no picture of a body, as a scan does, and measures nothing, as the A1C test does. It is titled "What happens to a biopsy sample, from the pot it is put in to the pathologist's report".
+
+**Measured cold**, with arthritis (above). The blind question was marked not drawn and is found first. The blind questions go from 129 to 130 found first of 180, by weight from 333 to 335 of 446, 72% and 75%, and those not drawn from 25 to 24, by weight from 53 to 51; a patient's go from 24 to 25 of 30. The answer key names the new drawing, so the gain flatters. The species' counts stay as they were, 754 found first, and so do anatomy's, 326. No held-out count moves.
+
+What finds what. "Cancer", "tumor", "tissue", "cell", "microscope", "skin", "wax", "colonoscopy", "hair", "gland", "blood sample" and "liver biopsy" find what they found. This is first for "biopsy", "pathologist", "pathology report", "histology", "sample", "slice" and "report", which found nothing; for "biopsy results", from the A1C test; "tissue sample" and "staining tissue", from a healing wound; "microscope slide", from IVF; "slide", from the red-eared slider; "how long do biopsy results take", from digestion; "how thin is a slice", from the air sacs; "skin biopsy", from the skin's layers; and "needle biopsy", from IVF. Parts first named "sample" and "microscope" put it first for "blood sample" and "microscope", so they are "piece" and "scope"; and parts called "the same, stained" and "one that looks different" put it first for "why don't brothers and sisters look the same", so they are worded otherwise. No part is called "glass", since "how is glass made" would find it.

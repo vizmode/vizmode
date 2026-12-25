@@ -981,8 +981,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "What happens to a biopsy sample?",
     "A tissue sample taken, sliced, stained and read under a microscope.",
     "biopsy",
-    "",
-    "",
+    "piece slices stained scope",
+    "step stain",
   ),
   q(
     "patient",

@@ -917,6 +917,19 @@ void suite("the catalog", () => {
       ["stroke volume", "atherosclerosis"],
       ["blood pressure", "high_blood_pressure"],
       ["why does taking more medicine make it work more", "antihistamine"],
+      // What is done to a sample is not what it is a sample of, nor what
+      // it may be looked at for.
+      ["what happens to a biopsy sample", "biopsy"],
+      ["what does a pathologist do", "biopsy"],
+      ["why do biopsy results take so long", "biopsy"],
+      ["cancer", "cancer"],
+      ["tumor", "cancer"],
+      ["tissue", "wound_healing"],
+      ["skin", "skin_layers"],
+      ["wax", "western_honey_bee"],
+      ["microscope", "ivf"],
+      ["blood sample", "blood_types"],
+      ["colonoscopy", "colonoscopy"],
       // What arthritis is, of two kinds, is not what a joint is, nor a
       // hand, nor the immune system at its usual work.
       ["what happens in rheumatoid arthritis", "rheumatoid_arthritis"],

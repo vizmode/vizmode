@@ -925,6 +925,7 @@ const VIEWS: Readonly<
   StomachAcid: ["front", "chart"],
   Glaucoma: ["section", "chart"],
   RheumatoidArthritis: ["section", "chart"],
+  Biopsy: ["section"],
   // The trip shows the child's insides from the front, and its throat
   // from the side; the food up close (enzymes) is drawn as neither, and
   // the child beside it from the front.
