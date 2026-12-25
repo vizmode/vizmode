@@ -6654,14 +6654,14 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | --- | ---: | ---: | ---: | ---: | ---: |
 | child (30) | 23 / 54 | 2 / 5 | 1 / 3 | 4 / 8 | 0 / 0 |
 | school (30) | 27 / 72 | 2 / 4 | 1 / 3 | 0 / 0 | 0 / 0 |
-| student (30) | 10 / 25 | 0 / 0 | 0 / 0 | 3 / 8 | 17 / 34 |
+| student (30) | 11 / 27 | 0 / 0 | 0 / 0 | 3 / 8 | 16 / 32 |
 | patient (30) | 22 / 64 | 0 / 0 | 0 / 0 | 1 / 3 | 7 / 17 |
 | outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
 | curious (30) | 21 / 54 | 0 / 0 | 1 / 2 | 1 / 3 | 7 / 15 |
-| all 180 | 123 / 320 | 4 / 9 | 5 / 13 | 17 / 38 | 31 / 66 |
+| all 180 | 124 / 322 | 4 / 9 | 5 / 13 | 17 / 38 | 30 / 64 |
 | held out, 60 | 18 / 44 | 2 / 5 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over six times in ten in the open set (68%, 72%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 22 of 30) and on the pathways a student learns (10 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over six times in ten in the open set (69%, 72%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 22 of 30) and on the pathways a student learns (11 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6718,6 +6718,7 @@ So a question nobody wrote for it is answered first three times in ten held out 
 - _IVF._ `ivf` answers what its steps are, found first. It was drawn for it, and flatters the count ("The steps of IVF", below).
 - _Radiation therapy._ `radiation_therapy` answers how it kills a tumor, found first. It was drawn for it, and flatters the count as well ("How radiation therapy works", below).
 - _Memory._ `memory` answers how the brain forms and stores memories, found first. It was drawn for it, and flatters the count as well ("How the brain stores a memory", below).
+- _The neuromuscular junction._ `neuromuscular_junction` answers how it transmits signals, found first. It was drawn for it, and flatters the count too ("How the neuromuscular junction works", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6760,7 +6761,7 @@ How often, 3, one question each:
 How often, 2, one question each:
 
 - _A drawing there is, lacking something:_ barn_owl + its fringed feathers; brown_bear + hibernation; cat + `purr`; emperor_penguin + blubber and a huddle; great_white_shark + its teeth replaced; horse + its gut, the cecum and colon; nephron + the salt gradient in the medulla; pea_aphid + `stage`; penny_bun + a second tree's root, the shared network; placenta_inside + the villi; skin_layers + goosebumps; tomato + minerals taken up.
-- _A drawing of its own:_ apoptosis's two pathways; a biopsy; complement; the Frank-Starling curve; gastrulation; glaucoma; a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; the neuromuscular junction; a prion; rheumatoid arthritis; RNA splicing; spirometry; the stomach's acid; the stress hormones (the HPA axis); ventilation and perfusion; a Western blot.
+- _A drawing of its own:_ apoptosis's two pathways; a biopsy; complement; the Frank-Starling curve; gastrulation; glaucoma; a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; a prion; rheumatoid arthritis; RNA splicing; spirometry; the stomach's acid; the stress hormones (the HPA axis); ventilation and perfusion; a Western blot.
 
 How often, 1: common_green_darner + `stage`; endocytosis; a gene drive; gluconeogenesis; why the heart is on the left.
 
@@ -9479,3 +9480,56 @@ _Judged:_ the three places, how many cells are drawn and which have a share, eve
 **Measured cold**, with the migraine (above). The blind question was marked not drawn and is found first. The blind questions go from 122 to 123 found first of 180, by weight from 317 to 320 of 446, 68% and 72%, and those not drawn from 32 to 31, by weight from 69 to 66; a curious adult's go from 20 to 21 of 30. The answer key names the new drawing, so the gain flatters. "Forming memories" is among its terms because without it the question still found the brain's deep parts first and this third: worked on, as the others were. No other first answer of the open sets changes. The species' counts are as they were, 754/19/15/2/8, the anatomy's too, 327/13/7/4/4, and so is every held-out count.
 
 What finds what. "Brain", "hippocampus", "neuron", "synapse", "neurotransmitter", "sleep", "why do we sleep", "immune memory" and "memory T cells" find what they found; "Alzheimer's disease" still finds the brain's deep parts, and "dementia" and "Alzheimer's" nothing. This is first for "memory", "short-term memory", "working memory", "memory loss" and "why am I losing my memory", from a vaccine; for "memories" and "where are memories stored", from the brain's deep parts; for "does sleep help memory", from the immune response; for "synaptic plasticity", from the synapse; for "long-term memory" and "long-term potentiation", from the elbow; and for "recall" and "engram", which found nothing. It draws no working memory and says nothing of losing it, but it is nearer than a vaccine. "How the brain makes memories", of the anatomy's questions, still finds the brain's deep parts, its marked answer. For "hippocampus" this is third, so the seahorses, whose genus that is, go from third to fourth.
+
+## 2026-12-25: How the neuromuscular junction works (#240)
+
+**Why.** "How does the neuromuscular junction transmit signals?", asked by a student (2), wants a nerve's end letting go of acetylcholine and a muscle's receptors setting off its contraction. It found `synapse`, which is between two nerve cells, and whose guide said that a motor neuron's on a muscle is built otherwise and wasn't drawn.
+
+`NeuromuscularJunction`: `shows` "signal" follows one signal by `course`, and "margin" says what makes the junction unlike a synapse.
+
+| `course` | What has happened |
+| --- | --- |
+| 0 | at rest, the parts named |
+| 1 | the signal reaches the nerve's end, and calcium comes in |
+| 2 | vesicles let go of acetylcholine into the gap |
+| 3 | two molecules open each receptor, sodium comes in, and the fiber's own signal starts in the folds |
+| 4 | that signal runs both ways along the fiber and down its tubules |
+| 5 | an enzyme breaks the acetylcholine down, and the receptors close |
+| 6 | calcium is let out inside the fiber, and it pulls |
+
+**One signal, and then it is over.** The question is how a signal gets across, and half of the answer is how it stops: one signal gives one twitch because the acetylcholine is broken down almost as soon as it has done its work. So breaking it down has a step of its own. The steps are drawn one after another and overlap in life; the asset's notes say so, and that the calcium inside comes out as the fiber's signal passes.
+
+**A relative of the synapse.** It has `synapse`'s colors, part for part. What is its own is drawn: a wide end, many vesicles letting go at once, a membrane in folds with the receptors at their tops, and the fiber's signal starting in their depths, where its sodium channels are.
+
+**The margin is counted.** Six vesicles let go of eight molecules each, two open a receptor, and 24 receptors are drawn. The column beside the junction fills one mark for each that is open, and its line stands at the 12 the fiber needs. The fiber's signal starts where the count passes that line, found from the receptors and not set. Twice what is needed is about what people's junctions have at an easy pace; rodents have about four times. The numbers themselves are an example, and the drawing says so. "margin" sets the same 24 beside a nerve cell: 130 nerve ends with one lit. That number is from a computer model of one kind of human brain cell (134, give or take 28, for an even chance of firing), and the drawing says that too.
+
+**Handed on.** The pull is two arrows and a word. How calcium makes filaments slide is `sarcomere`'s and `muscle_fiber`'s, and the guide sends there next. `muscle_fiber`'s guide now sends here for the step before.
+
+**What was read.**
+
+| Source | What it gives |
+| --- | --- |
+| Slater 2017, Int J Mol Sci 18:2183 | vesicles 50 nanometers across, a gap of 50 to 100, the folds and what is where in them; 20 to 30 vesicles a signal in people, about twice what is needed |
+| Kouyoumdjian and Estephan 2023, Arq Neuropsiquiatr 81:1040 | the steps in order; about 10,000 molecules a vesicle; two to a receptor; the enzyme, and the choline taken back |
+| Eyal and others 2018, Front Cell Neurosci 12:181 | how many synapses at once make a human nerve cell fire, in a model |
+| Bolaños and Calderón 2022, Front Physiol 13:989796 | the fiber's signal down its tubules, and the calcium it lets out |
+| MedlinePlus, "Myasthenia gravis" | for the guide: antibodies that block acetylcholine at the muscle; weakness that grows with use and eases with rest |
+| Ruff and Lennon 2008, J Neuroimmunol 201-202:13 (abstract) | for the guide: the margin is smaller in myasthenia gravis |
+
+**What goes wrong here** is in the guide only, and only myasthenia gravis: what it changes, that it isn't drawn, and to name no cause for anyone's weakness and give no advice. Nothing that stops the junction from outside is named.
+
+**A person.** `person` is true: the margin is people's.
+
+_Judged:_ six folds and their depth, four receptors to a vesicle, where each molecule goes, the enzymes' places, and how the gap and the molecules are enlarged. **Left out:** the channels calcium comes in by, the cell that covers the nerve's end, the potassium that goes out, and how the acetylcholine is made again.
+
+**Tested** (`scene/test/neuromuscular.test.ts`). The steps come in order. Each open receptor has two molecules on it, and they come from the vesicles that let go. The column has as many marks lit as receptors are drawn open, all the way, and its line is at what the fiber needs. The fiber's signal starts only once that many are open. The receptors close as the acetylcholine is broken down. What is in the nerve's end, the gap and the fiber stays there. In both views, all the way, there is no issue, each label is on its part, no words touch, and no line to a part crosses a word.
+
+**What a new state costs.** 1.3 ms at the median and 2.7 at the slowest as the signal goes, and 0.6 and 1.0 beside a nerve cell, over 150 places in each on a busy computer. With the checks a beat gets when it is committed it took 9.8 and 12.3, and 2.6 and 3.0.
+
+**The guide** is a page of its own, "neuromuscular", before memory's.
+
+**Filed** as `neuromuscular_junction`, a process, by GO:0031594 (neuromuscular junction), GO:0007274 (neuromuscular synaptic transmission) and MeSH D009469, titled "How a nerve moves a muscle: the neuromuscular junction". Without the first half of the title "how does a nerve move a muscle" found the skin's layers, for the muscle that raises a hair. The part where the fiber's signal goes down is named in plain words, so that "T tubules" stays `muscle_fiber`'s.
+
+**Measured cold**, with memory (above). The blind question was marked not drawn and is found first. The blind questions go from 123 to 124 found first of 180, by weight from 320 to 322 of 446, 69% and 72%, and those not drawn from 31 to 30, by weight from 66 to 64; a student's go from 10 to 11 of 30. The answer key names the new drawing, so the gain flatters. No other first answer of the open sets changes. The species' counts are as they were, 754/19/15/2/8, the anatomy's too, 327/13/7/4/4, and so is every held-out count.
+
+What finds what. "Synapse", "neurotransmitter", "muscle contraction", "sarcomere", "muscle", "muscle fiber", "neuron", "motor neuron", "nerve", "nerve signals", "action potential", "reflex", "calcium" and "T tubules" find what they found. This is first for "neuromuscular junction", from the synapse; "motor end plate" and "motor nerve", from the reflex arc; "neuromuscular transmission", from herd immunity; "nerve-muscle junction", from the eye's muscles; "acetylcholine receptor", from the antihistamine; "safety factor", from the cell cycle; "how does a nerve move a muscle", from the skin's layers; and "acetylcholine" and "acetylcholinesterase", which found nothing. "How do nerves tell muscles to move" still finds the eye's muscles, and "myasthenia gravis" nothing, since it isn't drawn.

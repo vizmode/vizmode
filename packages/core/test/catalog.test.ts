@@ -890,6 +890,22 @@ void suite("the catalog", () => {
       ["Alzheimer's disease", "brain_deep_top"],
       ["immune memory", "vaccination"],
       ["memory T cells", "immune_response"],
+      // Where a nerve meets a muscle is not a synapse between two nerve
+      // cells, nor what a muscle, its fiber, a nerve or a reflex is.
+      ["neuromuscular junction", "neuromuscular_junction"],
+      ["how does a nerve move a muscle", "neuromuscular_junction"],
+      ["motor end plate", "neuromuscular_junction"],
+      ["acetylcholine", "neuromuscular_junction"],
+      ["how does a synapse work", "synapse"],
+      ["muscle contraction", "muscle_fiber"],
+      ["how do muscles contract", "muscle_fiber"],
+      ["sarcomere", "sarcomere"],
+      ["muscle", "muscles"],
+      ["muscle fiber", "muscle_fiber"],
+      ["motor neuron", "neuron"],
+      ["action potential", "neuron"],
+      ["reflex", "reflex_arc"],
+      ["T tubules", "muscle_fiber"],
       // Nor is sickle cell disease what hemoglobin, a mutation or malaria is.
       ["sickle cell disease", "sickle_cell"],
       ["sickle cell anemia", "sickle_cell"],

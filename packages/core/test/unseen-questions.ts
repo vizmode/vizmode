@@ -754,8 +754,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "How does the neuromuscular junction transmit signals?",
     "Nerve terminal releasing acetylcholine and muscle receptors triggering contraction.",
     "neuromuscular_junction",
-    "",
-    "",
+    "nerveEnd vesicles acetylcholine receptors calcium fiberSignal",
+    "course",
   ),
   q(
     "student",

@@ -5315,6 +5315,41 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "CC BY 4.0; facts only, nothing of it is copied",
     note: "how two broken chromosomes are joined wrongly",
   },
+  slater_2017: {
+    id: "slater_2017",
+    title:
+      "The Structure of Human Neuromuscular Junctions: Some Unanswered Molecular Questions",
+    by: "Slater CR (2017). Int J Mol Sci 18:2183",
+    url: "https://doi.org/10.3390/ijms18102183",
+    license: "CC BY 4.0; facts only, nothing of it is copied",
+    note: "the folds, what is let go and how much more it is than the fiber needs, in people",
+  },
+  kouyoumdjian_2023: {
+    id: "kouyoumdjian_2023",
+    title:
+      "Electrophysiological evaluation of the neuromuscular junction: a brief review",
+    by: "Kouyoumdjian JA, Estephan EP (2023). Arq Neuropsiquiatr 81:1040-1052",
+    url: "https://doi.org/10.1055/s-0043-1777749",
+    license: "CC BY 4.0; facts only, nothing of it is copied",
+    note: "the steps from the nerve's signal to the fiber's, and what ends it",
+  },
+  eyal_2018: {
+    id: "eyal_2018",
+    title: "Human Cortical Pyramidal Neurons: From Spines to Spikes via Models",
+    by: "Eyal G, Verhoog MB, Testa-Silva G and others (2018). Front Cell Neurosci 12:181",
+    url: "https://doi.org/10.3389/fncel.2018.00181",
+    license: "CC BY 4.0; facts only, nothing of it is copied",
+    note: "how many synapses at once make a human nerve cell fire, in a model",
+  },
+  bolanos_2022: {
+    id: "bolanos_2022",
+    title:
+      "Excitation-contraction coupling in mammalian skeletal muscle: Blending old and last-decade research",
+    by: "Bolaños P, Calderón JC (2022). Front Physiol 13:989796",
+    url: "https://doi.org/10.3389/fphys.2022.989796",
+    license: "CC BY 4.0; facts only, nothing of it is copied",
+    note: "from the fiber's own signal to the calcium let out inside it",
+  },
   squire_2015_consolidation: {
     id: "squire_2015_consolidation",
     title: "Memory consolidation",
