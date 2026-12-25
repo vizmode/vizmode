@@ -6,7 +6,7 @@
   "person": true,
   "notes": [
     "Blood pressure is the push of the blood on the walls of the arteries, most at each beat and least between beats: the two numbers (NHLBI 2024). The chart draws two groups' averages, 128 over 79 mm Hg and 167 over 96 (Rodrigues and others 2016), and the picture names no number, since none of them is one to aim for",
-    "Once it is established, high pressure comes mostly from small arteries being narrower, and for 90 to 95% of people there is no single cause (Wikipedia). Whether they narrow first or because of the pressure isn't settled (Heagerty and others 2010), so the drawing moves the two together",
+    "For most people there is no single cause (Zhang and others 2025). Once it is established the small arteries are narrower, and they and the arterioles make up 45 to 50% of the resistance to the blood (Rizzoni and others 2023). Whether they narrow first or because of the pressure isn't settled (Heagerty and others 2010), so the drawing moves the two together",
     "A small artery cut across is drawn to what was measured: 306 micrometers wide inside and then 244, 80% as wide, its muscle layer 5.33% and then 7.42% of that width (Schiffrin and Deng 1999, abstract). It gains hardly any tissue: the same cells, as large, sit closer together, and the artery is narrower inside and outside (Korsgaard and others 1993, abstract; Heagerty and others 2010). The change is found all over the body, so the small arteries of the brain and the kidney are drawn 80% as wide too, and those of the eye as they were measured, 74 micrometers against 83.5 (Zabochnicki and others 2026)",
     "A larger artery changes in another way. The one at the wrist is drawn 2.53 and then 2.50 mm wide inside, its wall 0.28 and then 0.40 mm thick (Laurent and others 1994, abstract). The largest arteries, which stiffen, are not cut across here",
     "The left side of the heart is drawn with 0.80 and then 1.39 g of muscle for each mL of blood it holds, its room no larger. That was so in 24 of 88 patients of one hospital's clinic, and 41 had a left side as usual (Rodrigues and others 2016)",
@@ -43,6 +43,8 @@
     "hughson_2014",
     "zabochnicki_2026",
     "buus_2013",
+    "rizzoni_2023",
+    "zhang_2025",
     "wikipedia"
   ],
   "cites": [
@@ -112,9 +114,14 @@
       "facts": "abstract: in 134 people treated for 9 to 12 months, the muscle layer went from 8.4% of the way through to 7.5%"
     },
     {
-      "source": "wikipedia",
-      "url": "https://en.wikipedia.org/wiki/Hypertension",
-      "facts": "in most people with established high blood pressure a higher resistance to blood flow accounts for it while the heart pumps as much as usual, and that resistance comes mainly from the narrowing of small arteries; 90 to 95% of cases have no single cause"
+      "source": "rizzoni_2023",
+      "url": "https://doi.org/10.3390/jcm12154892",
+      "facts": "blood pressure is mainly influenced by the resistance of the vessels, 45 to 50% of it in small arteries and arterioles; established high pressure leads to small arteries that stay tightened, narrower inside, with a wall thicker for their width"
+    },
+    {
+      "source": "zhang_2025",
+      "url": "https://doi.org/10.3390/biom15010143",
+      "facts": "primary high blood pressure is considered to have no identifiable cause, and is what most people with high pressure have"
     },
     {
       "source": "wikipedia",

@@ -5232,6 +5232,23 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts only, nothing of it is copied",
     note: "how many filters a kidney has, and how many are scarred",
   },
+  rizzoni_2023: {
+    id: "rizzoni_2023",
+    title:
+      "Microcirculation in Hypertension: A Therapeutic Target to Prevent Cardiovascular Disease?",
+    by: "Rizzoni and others (2023), Journal of Clinical Medicine 12:4892",
+    url: "https://doi.org/10.3390/jcm12154892",
+    license: "facts only, nothing of it is copied",
+    note: "that small arteries are narrower once high pressure is established, and their share of the resistance",
+  },
+  zhang_2025: {
+    id: "zhang_2025",
+    title: "Sex-Specific Differences in the Pathophysiology of Hypertension",
+    by: "Zhang and others (2025), Biomolecules 15:143",
+    url: "https://doi.org/10.3390/biom15010143",
+    license: "facts only, nothing of it is copied",
+    note: "that most people's high blood pressure has no identifiable cause",
+  },
   zabochnicki_2026: {
     id: "zabochnicki_2026",
     title:

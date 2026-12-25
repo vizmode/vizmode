@@ -8994,7 +8994,9 @@ _Judged:_ how many pieces there are and how fast they go, the room between the h
 | Hughson and others 2014, Nephrol Dial Transplant | filters in a kidney, and the share scarred |
 | Zabochnicki and others 2026, J Clin Med 15:3376 | small arteries of the eye |
 | Buus and others 2013, J Hypertens, **abstract only** | treatment turns some of the change back |
-| Wikipedia, "Hypertension" and "Hypertensive retinopathy" | resistance from narrow small arteries; 90 to 95% have no single cause; veins pressed on where arteries cross |
+| Rizzoni and others 2023, J Clin Med 12:4892 | small arteries narrower once high pressure is established, and 45 to 50% of the resistance in them and the arterioles |
+| Zhang and others 2025, Biomolecules 15:143 | for most people, no identifiable cause |
+| Wikipedia, "Hypertensive retinopathy" | veins pressed on where arteries cross |
 
 The CDC's pages refuse an automated reader, so none is cited.
 
