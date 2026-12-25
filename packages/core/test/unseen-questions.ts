@@ -1044,8 +1044,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "How does a pacemaker work?",
     "A device with wires sensing heart rhythm and sending a pulse when it is too slow.",
     "pacemaker",
-    "",
-    "",
+    "case wire tip wait pulses",
+    "beats",
   ),
   q(
     "patient",

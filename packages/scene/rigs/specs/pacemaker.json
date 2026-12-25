@@ -1,0 +1,97 @@
+{
+  "name": "pacemaker",
+  "title": "How a pacemaker works",
+  "plan": "Pacemaker",
+  "build": {},
+  "person": true,
+  "notes": [
+    "A pacemaker with one wire, its tip in the right ventricle, which listens there and sends its pulse there. Such a one is meant mostly for people in constant atrial fibrillation (Johnson and others 2022); many others have two wires, and it works by the same rule",
+    "It waits a set time from the last beat, the heart's or its own. A beat within the wait starts the wait again and nothing is sent; a wait that runs out sends one pulse. That is what a lowest rate means: one of 50 a minute, a rate such a pacemaker may be set to, is a wait of 1.2 seconds (MedlinePlus 2024; Johnson and others 2022). The count here is this heart's usual time between beats, and the wait is 1.2 of it",
+    "The case is 5 by 4 cm (British Heart Foundation) beside a collarbone of 14.6 cm (Ribas and others 2023, abstract) in the view of the body, and only there is it to scale. Close to the heart it is drawn nearer and smaller than it is",
+    "The heart is cut through its four chambers, with the valves left out and the two great arteries behind. The line of its beats is simplified from an ECG: a low rise as the signal crosses the upper chambers, a tall one for the lower chambers. After a pulse the rise is wider, since the signal goes from muscle cell to muscle cell, and that is slower (Whinnett and others 2025)",
+    "Judged: when the heart's own beats come and stay away, how fast the signal and the pulse go, both far slower than in life, the shape of the rises, the shape of the case and what is in it, the body, and how far the chambers squeeze",
+    "Left out: the pacemaker's sensing of movement, by which many go faster when the person does (Świerżyńska and others 2023); pacemakers without wires, and those that pace both sides of the heart; and the defibrillator, which gives a larger shock and is another device"
+  ],
+  "terms": {
+    "common": [
+      "pacemaker",
+      "cardiac pacemaker",
+      "artificial pacemaker",
+      "demand pacing"
+    ],
+    "go": ["GO:0002027"],
+    "ncit": ["NCIT:C94198"],
+    "mesh": ["MESH:D010138"]
+  },
+  "sources": [
+    "nhlbi_2022_pacemakers",
+    "nhlbi_2025_heartbeat",
+    "nhlbi_2022_conduction",
+    "medlineplus_2024_pacemaker",
+    "nhs_2026_pacemaker",
+    "bhf_pacemakers",
+    "johnson_2022",
+    "swierzynska_2023",
+    "whinnett_2025",
+    "ribas_2023"
+  ],
+  "cites": [
+    {
+      "source": "nhlbi_2022_pacemakers",
+      "url": "https://www.nhlbi.nih.gov/health/pacemakers",
+      "facts": "a generator, wires (leads) through the veins, and electrodes that sense the heartbeat and deliver low-energy electrical pulses when it is slower than normal; one or two leads go to the right side of the heart; some have no wires, are the size of a large pill capsule and sit in the right ventricle; some pace both sides of the heart (biventricular)"
+    },
+    {
+      "source": "nhlbi_2025_heartbeat",
+      "url": "https://www.nhlbi.nih.gov/health/heart/heart-beats",
+      "facts": "the signal begins in the sinoatrial node in the right atrium, travels through the atria, which squeeze, slows slightly at the atrioventricular node between the atria and the ventricles, then goes along the walls of the ventricles, which squeeze"
+    },
+    {
+      "source": "nhlbi_2022_conduction",
+      "url": "https://www.nhlbi.nih.gov/health/conduction-disorders",
+      "facts": "the signal may not be made properly, may not travel properly through the heart, or both; sinus node disease can cause a slow rate; in atrioventricular block signals are held up between the atria and the ventricles, and in complete block none reach the ventricles"
+    },
+    {
+      "source": "medlineplus_2024_pacemaker",
+      "url": "https://medlineplus.gov/ency/article/007369.htm",
+      "facts": "the generator holds a battery and the circuit's settings, may weigh as little as 1 ounce (28 g), and is put under the skin below the collarbone, most often on the left; the leads go through a vein into the heart; it senses when the heartbeat is above a set rate and stops sending signals, and starts again when the heart slows too much; a battery lasts 6 to 15 years; a defibrillator gives a larger shock and is another device"
+    },
+    {
+      "source": "nhs_2026_pacemaker",
+      "url": "https://www.nhs.uk/tests-and-treatments/pacemaker-implantation/",
+      "facts": "it is placed near the collarbone, under the skin and above the muscle, its wires in a vein and guided to the heart; some have no wires"
+    },
+    {
+      "source": "bhf_pacemakers",
+      "url": "https://www.bhf.org.uk/informationsupport/treatments/pacemakers",
+      "facts": "usually about 5 by 4 cm, 20 to 50 g; one, two or three leads; most work only when needed and others send pulses all the time; it does not give the heart an electrical shock"
+    },
+    {
+      "source": "johnson_2022",
+      "url": "https://doi.org/10.1007/s00399-022-00864-w",
+      "facts": "a single-chamber pacemaker, meant for people whose upper chambers are always in atrial fibrillation, is set to pace the ventricle, held back by the heart's own beats (VVI), at 50 to 60 a minute, and the heart's rate is not let fall below the rate set; one with two leads is usually set to 60"
+    },
+    {
+      "source": "swierzynska_2023",
+      "url": "https://doi.org/10.3390/s23031427",
+      "facts": "a generator with one, two or three leads; the most common sensor for its rate is an accelerometer in the generator, which senses the body's movement and raises the pacing rate up to a set limit, then lets it come back"
+    },
+    {
+      "source": "whinnett_2025",
+      "url": "https://doi.org/10.1093/eurheartj/ehaf440",
+      "facts": "pacing the right ventricle relies on slow activation from muscle cell to muscle cell, not on the heart's own fast paths, and the left ventricle's wall squeezes later"
+    },
+    {
+      "source": "ribas_2023",
+      "url": "https://doi.org/10.1055/s-0043-1772241",
+      "facts": "abstract: CT of 211 adults: the left collarbone 145.7 mm long on average, the right 143.6"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-24",
+      "how": "drawn in every view and through the beats, whole and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

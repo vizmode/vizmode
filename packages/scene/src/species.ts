@@ -145,6 +145,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Placenta: "process",
   BeatingHeart: "process",
   HighBloodPressure: "disease",
+  Pacemaker: "medicine",
   Digestion: "process",
 };
 
@@ -189,7 +190,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -1014,6 +1015,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Placenta: [],
   BeatingHeart: [],
   HighBloodPressure: [],
+  Pacemaker: [],
   Digestion: ["enzymes"],
   Virus: [
     "form",
@@ -4770,6 +4772,29 @@ export const PLAN_PARTS: Readonly<
     ["secondGate", "the second checkpoint, for the copied DNA"],
     ["thirdGate", "the third checkpoint, for the chromosomes lined up"],
   ],
+  Pacemaker: [
+    ["case", "the pacemaker, sealed in its case"],
+    ["wire", "the wire, through a vein to the heart"],
+    ["tip", "the wire's tip, in the right ventricle, which listens and sends"],
+    ["wait", "how long is left before it sends a pulse"],
+    ["pulses", "the pulses it sends, each when no beat came"],
+    ["trace", "the heart's beats, along a line"],
+    // Its battery and its circuit are keyed in it, and named in the guide.
+    // They are no parts here: someone who asks for a battery or a circuit
+    // asks for no pacemaker.
+    ["closeUp", "the pacemaker up close, and what is inside it"],
+    ["wireOut", "where the wire comes out of it"],
+    ["person", "the person, with the pacemaker under the skin"],
+    ["collarbone", "the collarbone, just above it"],
+    ["vein", "the vein the wire goes through"],
+    ["heart", "the heart, as large beside the pacemaker as in life"],
+    ["sinusNode", "where the heart's own signal starts"],
+    ["junction", "where the signal slows on its way down"],
+    ["route", "the way the signal goes"],
+    ["upperChambers", "the upper chambers of the heart (atria)"],
+    ["lowerChambers", "the lower chambers of the heart (ventricles)"],
+    ["arteries", "the two great arteries, behind the chambers"],
+  ],
   HighBloodPressure: [
     ["push", "the push of the blood on an artery's wall"],
     ["trace", "the pressure over three beats, on a chart"],
@@ -5950,6 +5975,17 @@ export const PLAN_SHOWS: Readonly<
     { stuck: true },
   ],
   Placenta: [1, 2, 3, 4].map((course) => ({ course })),
+  Pacemaker: [
+    ...["own signal", "slow", "held up"].map((shows) => ({
+      shows,
+      beats: 4.4,
+    })),
+    { shows: "device" },
+    { beats: 2.45 },
+    { beats: 3.7 },
+    { beats: 3.95 },
+    { beats: 7.5 },
+  ],
   HighBloodPressure: [
     { years: 1 },
     ...["small artery", "larger artery", "heart", "brain", "kidney", "eye"].map(

@@ -523,6 +523,10 @@ void suite("the catalog", () => {
   void test("finds nothing for what it has nothing of", async () => {
     assert.deepEqual(await names("spaceship"), []);
     assert.deepEqual(await names("the of a"), []);
+    // A pacemaker has both in it, and is no answer to either.
+    for (const asked of ["battery", "how does a battery work", "circuit"]) {
+      assert.deepEqual(await names(asked), [], asked);
+    }
     // An operator in a query is a word, never FTS5 syntax.
     const quoted = await names('heart" OR "*', 3);
     assert.equal(quoted[0], "heart");
@@ -780,6 +784,19 @@ void suite("the catalog", () => {
       ["skeleton", "skeleton"],
       ["how do bones heal", "ear_inside"],
       ["what are bones made of", "ear_inside"],
+      // A pacemaker is not the heart's own wiring, a beat or an ECG.
+      ["pacemaker", "pacemaker"],
+      ["artificial pacemaker", "pacemaker"],
+      ["what does a pacemaker do", "pacemaker"],
+      ["sinus node", "heart_conduction"],
+      ["AV node", "heart_conduction"],
+      ["heart conduction", "heart_conduction"],
+      ["natural pacemaker", "heart_conduction"],
+      ["the heart's natural pacemaker", "heart_conduction"],
+      ["arrhythmia", "heart_conduction"],
+      ["heart block", "heart_conduction"],
+      ["how does the heart beat", "beating_heart"],
+      ["wait", "cell_cycle"],
       // Nor is sickle cell disease what hemoglobin, a mutation or malaria is.
       ["sickle cell disease", "sickle_cell"],
       ["sickle cell anemia", "sickle_cell"],

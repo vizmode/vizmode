@@ -595,9 +595,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "heart",
-    when: "how a heart beats and how blood flows through it: both sides filling and squeezing together, the four chambers and four valves, oxygen-poor blood to the lungs and oxygen-rich blood to the body, one drop followed all the way, and why it goes lub-dub or thump thump; what blood pressure is and what its two numbers mean, what makes it high, and what years of high blood pressure (hypertension) do to the arteries, heart, brain, kidneys and eyes",
-    sections: ["A HEARTBEAT", "BLOOD PRESSURE"],
-    components: ["BeatingHeart", "HighBloodPressure"],
+    when: "how a heart beats and how blood flows through it: both sides filling and squeezing together, the four chambers and four valves, oxygen-poor blood to the lungs and oxygen-rich blood to the body, one drop followed all the way, and why it goes lub-dub or thump thump; what blood pressure is and what its two numbers mean, what makes it high, and what years of high blood pressure (hypertension) do to the arteries, heart, brain, kidneys and eyes; how a pacemaker works, and what a slow or blocked heart signal is",
+    sections: ["A HEARTBEAT", "BLOOD PRESSURE", "A PACEMAKER"],
+    components: ["BeatingHeart", "HighBloodPressure", "Pacemaker"],
   },
   {
     name: "immunity",
@@ -1730,6 +1730,7 @@ PITFALLS
       "Placenta",
       "BeatingHeart",
       "HighBloodPressure",
+      "Pacemaker",
       "OneBreath",
       "Digestion",
       "BloodSugarBalance",
@@ -2365,6 +2366,20 @@ What makes it high: for most people there is no one cause. Small arteries that a
 Who is asking: often someone who has just been told. Speak of what can happen, not what will: in one clinic's patients nearly half had a heart as usual, and a few filters in 100 are scarred, not the half that is drawn. Give no number to aim for and no advice. If asked where high begins, say whose line it is: 130 over 80 in the U.S. (NHLBI), 140 over 90 measured at a clinic in the U.K. (NHS). Say that changes in habit and medicines help, and can turn some of the change in small arteries back, that they aren't drawn, and that what to do is for them and whoever cares for them.
 Simplified: the measurements compare people with and without high pressure, not one person over years, and what lies between is judged. The large artery gives far more to a beat than it does in life.
 Parts: "p.push", "p.trace", "p.topNumber", "p.bottomNumber", "p.largeArtery", "p.smallArteries"; cut across "p.muscle", "p.wayThrough", "p.asItWas"; "p.heart", "p.brain", "p.eye", "p.kidney", "p.cuff" on the person; close up "p.leftSide", "p.rightSide"; "p.deepArteries", "p.shortOfBlood"; "p.filter", "p.otherFilter"; "p.eyeArteries", "p.veins".
+
+A PACEMAKER
+Pacemaker draws how a pacemaker keeps a heart from beating too slowly. "shows" picks the picture and "beats", 0 to 7.5, is the one clock: a count is the usual time between this heart's beats, about a second. Animate it evenly, so that a longer wait looks longer.
+  {"add": {"id": "pm", "use": "Pacemaker", "props": {"asset": "pacemaker", "beats": {"$": "b"}}}}
+  {"animate": "b", "from": 0, "to": 3.2, "at": "listens", "over": "line"}
+  {"animate": "b", "from": 3.2, "to": 5.4, "at": "sends", "over": "line"}
+"shows": "own signal", the heart's own signal starting at the top, crossing to the lower chambers, a beat after each; "slow", it comes too slowly, with a long gap from 2.4 to 4.5; "held up", it starts on time but at 3.4 and 4.4 goes no further than between the chambers, so no beat follows; "device", a person's chest with the pacemaker at its true size under the skin, its wire in a vein, and the case enlarged; "pacemaker" (as it comes), listening and sending. A good order is that one.
+In "pacemaker" the wait is drawn twice, as a ring on the case and as a slope under the line of beats: it runs down and starts again at each beat. The heart's own beats at 0.4, 1.4 and 2.4 come in time, so nothing is sent. Then none comes: the wait runs out at 3.6 and at 4.8, and each time it sends a pulse and the heart beats. From 5.8 the heart's own beats are back, and it goes quiet. Gold is the heart's own signal, and blue-green is the pacemaker's: say that it listens first, which people miss.
+Where the heart's own signal starts, the sinus node, is often called its natural pacemaker. If that is what was asked, show "own signal" or Anatomy's "heart_conduction", not the device.
+Many also sense movement and go faster when the person does; say it in a line, since it isn't drawn.
+It is a pacemaker with one wire, to the right lower chamber (the right ventricle). Many have two, the other to the right upper chamber (the right atrium), and they listen in both. Not drawn, and other devices: a pacemaker with no wires, a small capsule inside the heart; one that paces both sides at once (CRT); and a defibrillator (ICD), which gives a larger shock to stop a dangerous rhythm. A pacemaker gives no shock.
+Who is asking: often someone about to have one, or their family. Keep it calm and plain. Give no advice on phones, magnets, travel, exercise or the battery beyond asking whoever looks after it, and don't say what theirs is set to.
+Simplified: the pulse and the signal go far slower than in life, the valves are left out, and the line is simpler than an ECG. Only "device" is to scale. For the heart's own wiring as it lies, use Anatomy's "heart_conduction"; for how a beat moves blood, BeatingHeart.
+Parts: "pm.sinusNode", "pm.junction" (the AV node), "pm.route", "pm.upperChambers", "pm.lowerChambers", "pm.arteries", "pm.vein", "pm.trace"; with the pacemaker "pm.case", "pm.wire", "pm.tip", "pm.wait", and from 3.6 "pm.pulses"; in "device" "pm.person", "pm.collarbone", "pm.heart", "pm.closeUp" and in it "pm.battery", "pm.circuit" and "pm.wireOut".
 
 CLOTTING
 Clot draws how a cut in a small blood vessel stops bleeding, the vessel cut along its length. "clot" goes through it, at rest on whole numbers: 0 a whole vessel, its platelets smooth and loose, 1 its wall opened and blood leaking out, 2 platelets stuck in the gap, spiky, as a plug, 3 fibrin threads netting the plug and red cells, the bleeding stopped, 4 the wall healed, 5 the clot dissolved.

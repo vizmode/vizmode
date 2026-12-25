@@ -6655,13 +6655,13 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | child (30) | 23 / 54 | 2 / 5 | 1 / 3 | 4 / 8 | 0 / 0 |
 | school (30) | 27 / 72 | 2 / 4 | 1 / 3 | 0 / 0 | 0 / 0 |
 | student (30) | 10 / 25 | 0 / 0 | 0 / 0 | 3 / 8 | 17 / 34 |
-| patient (30) | 16 / 46 | 0 / 0 | 0 / 0 | 1 / 3 | 13 / 35 |
+| patient (30) | 17 / 49 | 0 / 0 | 0 / 0 | 1 / 3 | 12 / 32 |
 | outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
 | curious (30) | 20 / 51 | 0 / 0 | 1 / 2 | 1 / 3 | 8 / 18 |
-| all 180 | 116 / 299 | 4 / 9 | 5 / 13 | 17 / 38 | 38 / 87 |
+| all 180 | 117 / 302 | 4 / 9 | 5 / 13 | 17 / 38 | 37 / 84 |
 | held out, 60 | 17 / 41 | 3 / 8 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and over six times in ten in the open set (64%, 67%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 15 of 30) and on the pathways a student learns (10 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first a little over a quarter of the time held out (28%, 27% asked by weight), and over six times in ten in the open set (65%, 68%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 17 of 30) and on the pathways a student learns (10 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6712,6 +6712,7 @@ So a question nobody wrote for it is answered first a little over a quarter of t
 - _The sickle cell mutation._ `sickle_cell` answers how it changes hemoglobin, found first. It was drawn for it, so it flatters the count too ("How one letter bends a red cell", below).
 - _Dialysis._ `dialysis` answers how it cleans the blood, found first. It was drawn for it, so it flatters the count too ("How dialysis cleans the blood", below).
 - _High blood pressure._ `high_blood_pressure` answers what it does to the body, found first. It was drawn for it, so it flatters the count too ("What high blood pressure does", below).
+- _A pacemaker._ `pacemaker` answers how it works, found first. It was drawn for it, so it flatters the count too ("How a pacemaker works", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6749,7 +6750,7 @@ Wanted by one, most often first. How often, 5: the gut's microbes and the gut-br
 How often, 3, one question each:
 
 - _A drawing there is, lacking something:_ atherosclerosis + the liver, for how a statin works; bald_eagle + lift, the air over a wing; blood_clot + the clotting factors; cat_flea + `stage`; skin_layers + sunlight, tanning and burning; western_diamondback_rattlesnake + what venom does.
-- _A drawing of its own:_ adenosine's receptors, and the caffeine that blocks them; blood pressure kept by the kidney's hormones (renin to aldosterone); a colonoscopy; fatty liver; IVF; memory; the menstrual cycle; a migraine; a pacemaker; a baby growing in the womb; a pregnancy ultrasound; a pulmonary embolism; radiation therapy; sepsis; sleep apnea; a virus crossing from animals to people; the thyroid's hormones.
+- _A drawing of its own:_ adenosine's receptors, and the caffeine that blocks them; blood pressure kept by the kidney's hormones (renin to aldosterone); a colonoscopy; fatty liver; IVF; memory; the menstrual cycle; a migraine; a baby growing in the womb; a pregnancy ultrasound; a pulmonary embolism; radiation therapy; sepsis; sleep apnea; a virus crossing from animals to people; the thyroid's hormones.
 
 How often, 2, one question each:
 
@@ -9068,3 +9069,60 @@ _Judged:_ how many struts there are, how thick, how much they bow and flare, how
 **The guide.** A page of its own, "bones", with what each count draws, the example, that the share written is the drawing's own, that the two curves are each a share of their own most, which aren't equal in life, how to say it plainly, and, for someone who may just have been told, that treatments and exercise exist and aren't drawn, and to ask whoever cares for them which suit them; no advice on food, drinks, medicines or exercise, and no scan numbers to aim for. What isn't drawn: treatments, exercise and falls, the scan's numbers, the bone's hard outer shell, and the many places at work at once. For the bones themselves, Anatomy's `skeleton`, `hip`, `spine` and `wrist`.
 
 **Measured.** Cold, on all six sets, on 28185bec (with dialysis and high blood pressure). One first answer of the 1,333 open questions changes: the blind osteoporosis question, which found nothing. The blind open set goes to 116 found first of 180 (299 by weight), from 115 (296), 64% and 67%; those not drawn from 39 to 38; a patient's to 16 in 30. The held-out counts are unchanged, as are the species' and the anatomy's open counts. Below the first it comes second or third where a question shares a word with it: old tattoos and old bread, the MRI and CT scans, "remodeling", two healthy parents, a disease with no symptoms for years, the curves of the spine, and why we age. Read beside them: "bone" and "skeleton" still find the skeleton, "how do bones heal" and "what are bones made of" the inner ear, as before (nothing is drawn of a bone's healing or what it is made of), and "arthritis", "osteoarthritis", "menopause" and "what is a fracture" still nothing; "hip fracture", "thigh bone" and "femur" the thigh, "what is the hip" and "what a broken hip is" the hip, and "inside of a bone" a tooth. "osteoporosis", "osteopenia", "bone density", "bone loss", "spongy bone" and "DXA scan" find this first; "brittle bones" and "broken bone" have it second, after the inner ear. Its title first said that more is taken away than built back, which put it first for "why does taking more medicine make it work more", where the antihistamine is; and the broken struts were keyed "broken", which put it first for "what a broken hip is", where the hip is. The title now says bone is lost faster than it is built back, the part is "parted", and "fragility fracture" is no longer among its terms: it draws no broken bone, only struts inside one. Its parts now name the top of the thigh bone, and none of the questions about the thigh or the hip finds it first.
+
+## 2026-12-24: How a pacemaker works (#240)
+
+**Why.** "How does a pacemaker work?", asked by a patient and among the questions asked most (3), wants a device with wires that senses the heart's rhythm and sends a pulse when it is too slow. It found the heart's own wiring, `heart_conduction`, which is close and has no device in it.
+
+`Pacemaker`: `shows` picks the picture and `beats` (0 to 7.5) is its one clock, counted in the usual time between this heart's beats, about a second.
+
+| `shows` | What is drawn | Through `beats` |
+| --- | --- | --- |
+| "own signal" | the heart cut through its four chambers, the way its signal goes, and a line of its beats | seven signals, a beat after each |
+| "slow" | the same | after three beats the next signal comes at more than twice the usual time |
+| "held up" | the same | every signal starts on time; two stop between the upper and lower chambers, and no beat follows |
+| "device" | a person with the pacemaker under the skin, to scale, and the case enlarged | the heart beats |
+| "pacemaker" | the heart, the wire in it, the case, the line of beats and the wait under it | three beats of its own, two pulses, two beats of its own |
+
+**It listens first.** That is what people miss, and it is the rule the drawing runs on. The beats aren't written down beside the pulses: only the heart's own are, and `beatsOf` works out the rest. From each beat, its own or the heart's, the device waits; a beat within the wait starts it again, and a wait that runs out sends one pulse. The line, the ring on the case, the slope under the line, the pulse in the wire and the squeeze all read that one list. So the wait is seen cut short by a beat three times before it first runs out.
+
+**One wire.** Its tip is in the right ventricle, and it listens and sends there. It is the simplest that shows the rule. Many people have two wires, and Johnson and others say one alone is meant mostly for people whose upper chambers are always in atrial fibrillation, which this heart's aren't: the notes and the guide say that many have two. Pacemakers with no wires, those that pace both sides, and defibrillators are named in the guide as other devices, and none is drawn.
+
+**The wait.** MedlinePlus says a pacemaker stops sending while the heart beats faster than a set rate and starts again when it slows. Johnson and others give the rate: 50 to 60 a minute for one with one wire, and it isn't let fall below that. A lowest rate is the same thing as a longest wait, 1.2 seconds at 50 a minute, and that is worked out here, not quoted. The wait is drawn as 1.2 of the heart's usual time between beats, which is that rate if the usual one is 60.
+
+**What was read.**
+
+| Source | What it gives |
+| --- | --- |
+| National Heart, Lung, and Blood Institute 2022, "Pacemakers" | generator, leads, electrodes that sense; a pulse when the beat is slower than normal; one or two leads to the right side |
+| National Heart, Lung, and Blood Institute 2025, "How the Heart Beats" | the signal's way, and that it slows between the chambers |
+| National Heart, Lung, and Blood Institute 2022, "Conduction Disorders" | a signal not made properly, or held up |
+| MedlinePlus 2024 | below the collarbone, most often on the left; it stops sending above a set rate |
+| National Health Service 2026 | under the skin, above the muscle |
+| British Heart Foundation, read 2026 | about 5 by 4 cm, 20 to 50 g; no shock |
+| Johnson, Israel and Schmitt 2022, Herzschr Elektrophys 33:247, in German | the rate it is set to |
+| Świerżyńska and others 2023, Sensors 23:1427 | sensing movement, and going faster with it |
+| Whinnett and others 2025, Eur Heart J 46:3407 | a pulse in the right ventricle spreads from muscle cell to muscle cell, more slowly |
+| Ribas and others 2023, Rev Bras Ortop 58:e617, **abstract only** | a left collarbone, 145.7 mm on average |
+
+**To scale beside the body.** The case is 5 cm by 4 beside a collarbone of 14.6 cm, and a test measures both as drawn. The chest is framed from the base of the neck down, which leaves the case large enough to see; with a head it was a third smaller, and a head without a face unsettled. Its two sizes are said alike, "about 5 cm (2 inches)" and "about 4 cm (1.5 inches)". Next to the heart, in "pacemaker", it is drawn nearer and smaller than it is, so the guide says only "device" is to scale.
+
+**Drawings we have, and weren't used.** `heart_conduction` is still, and `beating_heart` is flattened so that all four valves show, with its ways out where the dividing wall would carry the signal. So the heart here is cut through its four chambers: the wall between them is there for the signal to go down, and the wire comes from the vein into the right side and down. The valves are left out, and the great arteries stand behind.
+
+**For someone about to have one.** Gold is the heart's own signal and blue-green the pacemaker's; a pulse is a dot going down the wire. There is no bolt, no red and no word of shock. The guide gives no advice on phones or magnets beyond asking whoever looks after it, and says not to tell anyone what theirs is set to. That many go faster when the person moves is a line in the guide, and isn't drawn.
+
+**A person.** `person` is true: a person's chest is in "device", and the heart in the rest is a person's.
+
+_Judged:_ when the heart's own beats come and stay away; how fast the signal and the pulse go, far slower than in life; the line, much simpler than an ECG; the case's shape and what is in it; the body; how far the chambers squeeze.
+
+**Tested** (`scene/test/pacemaker.test.ts`). For 203 hearts whose own beats come as they like, over 40 counts each: no pulse is sent when a beat comes within the wait, one always is when none does, exactly at its end, and none of the heart's own beats is lost. What is drawn is that rule's list. The lower chambers squeeze after every beat, whoever began it, and at no other time; a pulse is on the wire only just after a wait has run out, and until it reaches the end of it the line stays flat and the chambers still. Held-up signals start one count apart and go no further than between the chambers, "held up here" is written from when the first of them stops there, and "signals, but no beat" once it has brought none. In every view through its beats there is no issue, all is in bounds, each label is on its part's own ink, and no words touch others or the line.
+
+**The guide** is a third section of the heart's page, which is now 11,767 characters.
+
+**Filed** as `pacemaker`, medicine, by what it acts on as the other medicines are, the regulation of heart rate (GO:0002027), and by its own names (NCIT:C94198, MeSH D010138), titled "How a pacemaker works". Its parts first had "(sinus node)", "(AV node)" and "how much of the wait is left" in their names, and it came first for "sinus node" and "AV node", which are the heart's own wiring, and for "wait". They are said in plain words now, and those find what they found. Its battery and its circuit were parts too, and it came first for "battery", "how does a battery work" and "circuit", which found nothing: no wording of theirs settled it, since a part is found by its key as well. The one part listed is "the pacemaker up close, and what is inside it", which is what is drawn; the two are still named in the drawing, keyed, and given in the guide. "Pacemaker lead" is no term of it, and no pulse comes "in time", since "lead", "lead poisoning" and "time" found it first.
+
+**Measured cold**, on osteoporosis (above) with the heart's natural pacemaker so named (`anatomy.md`). The blind question was not drawn and is found first. The blind questions go from 116 to 117 found first of 180, by weight from 299 to 302 of 446, 65% and 68%, and those not drawn from 38 to 37; a patient's go from 16 to 17 of 30. The answer key names the new drawing, so the gain flatters. No other first answer of the open sets changes; species 754/19/15/2/8 and anatomy 327/13/7/4/4 are as they were. Below the first, this is now second for how the neuromuscular junction transmits signals, and in no other list of theirs. Every held-out count is as it was.
+
+What finds what. This is first for "pacemaker", "cardiac pacemaker" and "do I need a pacemaker", from the heart's wiring, and for "wire", which found nothing, and "how does electricity flow in a wire", which found the electric eel. The wire is the part that matters most after the case, so it stays a part, by its name. "Sinus node", "AV node", "heart conduction", "heart block", "arrhythmia", "how does the heart beat", "what makes the heart beat", "heartbeat" and "heart" find what they found, and "ECG" and "defibrillator" still find nothing.
+
+"The heart's natural pacemaker" finds the wiring first, whose sinus node has that name. "The heart's pacemaker", which may mean either, finds this and then the wiring, and the guide says which to show.
