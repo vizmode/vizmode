@@ -588,6 +588,12 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Dialysis"],
   },
   {
+    name: "bones",
+    when: "what osteoporosis is: bone alive, old bone taken away and new built back all life; when more is taken than built, the spongy bone inside thinning, its struts thinner and some broken; why a thin bone breaks from a small fall, at the hip, the spine and the wrist; bone with age, at its most around 30 and falling faster after menopause; no sign until a bone breaks, and the bone density scan, DXA",
+    sections: ["OSTEOPOROSIS"],
+    components: ["Osteoporosis"],
+  },
+  {
     name: "heart",
     when: "how a heart beats and how blood flows through it: both sides filling and squeezing together, the four chambers and four valves, oxygen-poor blood to the lungs and oxygen-rich blood to the body, one drop followed all the way, and why it goes lub-dub or thump thump; what blood pressure is and what its two numbers mean, what makes it high, and what years of high blood pressure (hypertension) do to the arteries, heart, brain, kidneys and eyes",
     sections: ["A HEARTBEAT", "BLOOD PRESSURE"],
@@ -1729,6 +1735,7 @@ PITFALLS
       "BloodSugarBalance",
       "GlycatedHemoglobin",
       "Dialysis",
+      "Osteoporosis",
       "Tick",
       "Isopod",
       "HermitCrab",
@@ -2692,6 +2699,15 @@ Every piece up close is followed: one that goes through a hole is the one that c
 For someone facing it, keep it calm and plain. Say what it isn't: it does part of the kidneys' work, not all of it, and it doesn't heal them. A session is usually about four hours, three times a week, at a center, and only about a small teacup of blood is outside the body at once. Give no advice on drinks, food, medicines or numbers: that is for their care team.
 Not drawn, and say so if asked: peritoneal dialysis, which uses the lining of the belly as its filter; dialysis at home or overnight, on other schedules; the fistula under the skin that the needles go into; the medicines; and a transplant. The filter is many thin hollow fibers, drawn as one wall; how many pieces there are and how fast they go are judged. For how healthy kidneys filter, Anatomy's "nephron" and "renal_corpuscle".
 Parts: "dy.patient", "dy.kidneys", "dy.chair", "dy.armrest", "dy.bloodSide", "dy.cells", "dy.proteins", "dy.waste"; as the count draws them "dy.machine", "dy.pump", "dy.filter", "dy.needleOut", "dy.needleBack", "dy.bloodOut", "dy.bloodBack", "dy.fluidLines" (from 2), "dy.wall", "dy.fluidSide" (from 3), "dy.week" (7).
+
+OSTEOPOROSIS
+Osteoporosis draws what osteoporosis is, for a patient: a person standing at ease, and beside them the inside of the top of the thigh bone, at the hip, up close, a sponge of struts of bone with soft marrow between, and one strut closer still. There, a cell that takes old bone away (purple) digs a pit, and cells that build new bone (green) fill it back, an arrow going round. "course", at rest on whole numbers: 0 the sponge, healthy; 1 old bone taken away, the cell in its pit; 2 built back as much, the strut level again; 3 taken away again and built back less, a dent left; 4 the same patch years on, every strut thinner and some parted, the share of bone left written under it and the healthy patch beside it; 5 the hip, the spine and the wrist ringed on the body; 6 bone with age, women's and men's, each drawn as a share of its own most, though in life the two aren't equal; 7 where a bone density scan, DXA, measures.
+  {"add": {"id": "op", "use": "Osteoporosis", "props": {"asset": "osteoporosis", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 0, "to": 7, "over": "line"}
+The share written is the drawing's own: the bone drawn falls by just as much, and a strut that breaks doesn't grow back. Say what it is in plain words: bone is alive, and when more is taken away than built back, year on year, the inside gets thinner, so a small fall or bump can break it. There is usually no sign until a bone breaks; the scan measures how dense bone is.
+For someone who may just have been told, keep it calm. Say that treatments and exercise exist and aren't drawn here, and to ask whoever cares for them which suit them. Give no advice on food, drinks, medicines or exercise, and no scan numbers to aim for.
+Not drawn, and say so if asked: treatments, exercise and falls, the scan's numbers, the bone's hard outer shell, and the many places like the one drawn, all at work at once. How many struts there are and how fast they thin are judged; the curve's shape is from sources, not anyone's own bone. For the bones themselves, Anatomy's "skeleton", "hip", "spine" and "wrist" (figures/anatomy).
+Parts: "op.person", "op.closeUp", "op.struts", "op.marrow", "op.site"; as the count draws them "op.osteoclast" (1), "op.osteoblasts", "op.newBone" (2), "op.parted", "op.healthy" (4), "op.hip", "op.spine", "op.wrist" (5), "op.curve", "op.womenCurve", "op.menCurve" (6), "op.scan" (7).
 
 GENES
 DNA's letters make a protein in two steps: a gene is read into RNA, and a ribosome reads the RNA. Dna draws the first and Ribosome the second, each from a "sequence" you can change; all else follows from its letters, so nothing can be drawn mispaired. "dna" and "ribosome" both have the start of the gene for one of hemoglobin's chains. For a twisted ladder that is no particular DNA, or one to cut, mark or turn by hand, use Helix (figures/3d).

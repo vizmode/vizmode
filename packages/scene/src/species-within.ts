@@ -1358,6 +1358,10 @@ export const SPECIES_WITHIN: Readonly<
     flank: ["pattern"],
     saddle: ["pattern"],
   },
+  osteoporosis: {
+    marrow: ["closeUp"],
+    struts: ["closeUp"],
+  },
   oxygen_dissociation_curve: {
     bridges: ["hemoglobin"],
     chains: ["hemoglobin"],

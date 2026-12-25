@@ -163,6 +163,7 @@ import { GlycatedHemoglobin } from "./glycated-hemoglobin.ts";
 import { HemoglobinOxygen } from "./hemoglobin-oxygen.ts";
 import { SickleCell } from "./sickle-cell.ts";
 import { Dialysis } from "./dialysis.ts";
+import { Osteoporosis } from "./osteoporosis.ts";
 import { BloodTypes } from "./blood-types.ts";
 import { Transfusion } from "./transfusion.ts";
 import { RhPregnancy } from "./rh-pregnancy.ts";
@@ -5208,6 +5209,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["HemoglobinOxygen", HemoglobinOxygen],
   ["SickleCell", SickleCell],
   ["Dialysis", Dialysis],
+  ["Osteoporosis", Osteoporosis],
   ["CellCycle", CellCycle],
   ["Placenta", Placenta],
   ["BeatingHeart", BeatingHeart],

@@ -906,6 +906,7 @@ const VIEWS: Readonly<
   HemoglobinOxygen: ["section"],
   SickleCell: ["section"],
   Dialysis: ["section"],
+  Osteoporosis: ["section"],
   CellCycle: ["section"],
   Placenta: ["section"],
   BeatingHeart: ["section"],

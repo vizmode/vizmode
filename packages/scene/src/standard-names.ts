@@ -180,6 +180,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "HemoglobinOxygen",
   "SickleCell",
   "Dialysis",
+  "Osteoporosis",
   "CellCycle",
   "Placenta",
   "BeatingHeart",

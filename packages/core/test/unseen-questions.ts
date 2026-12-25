@@ -1080,8 +1080,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "What is osteoporosis?",
     "Healthy bone versus thin porous bone and a fracture risk.",
     "osteoporosis",
-    "",
-    "",
+    "struts healthy parted hip",
+    "course",
   ),
   q(
     "patient",

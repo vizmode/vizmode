@@ -770,6 +770,16 @@ void suite("the catalog", () => {
       ["how does the kidney filter blood", "renal_corpuscle"],
       ["retina", "retina"],
       ["body", "arteries_veins"],
+      // Nor is osteoporosis what a bone, the skeleton or a bone's healing is.
+      ["osteoporosis", "osteoporosis"],
+      ["osteopenia", "osteoporosis"],
+      ["bone density", "osteoporosis"],
+      ["bone loss", "osteoporosis"],
+      ["DXA scan", "osteoporosis"],
+      ["bone", "skeleton"],
+      ["skeleton", "skeleton"],
+      ["how do bones heal", "ear_inside"],
+      ["what are bones made of", "ear_inside"],
       // Nor is sickle cell disease what hemoglobin, a mutation or malaria is.
       ["sickle cell disease", "sickle_cell"],
       ["sickle cell anemia", "sickle_cell"],

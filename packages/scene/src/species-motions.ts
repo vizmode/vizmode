@@ -752,6 +752,7 @@ export const MOTION_WORDS: Readonly<
     ["course", "exhale exhales exhaled exhaling"],
   ],
   Dialysis: [["course", "clean cleans cleaned cleaning"]],
+  Osteoporosis: [["course", "thin thins thinning thinner"]],
   BloodSugarBalance: [
     ["course", "insulin meal eat eating"],
     ["course", "glucagon fasting"],
@@ -1086,6 +1087,7 @@ export const SPECIES_MOTIONS: Readonly<
   olive_baboon: ["Primate", 0, 1, 2, 3],
   orange_footed_sea_cucumber: ["Echinoderm", 0, 2, 3],
   orca: ["Cetacean", 0, 1, 2],
+  osteoporosis: ["Osteoporosis", 0],
   pacific_sea_nettle: ["Cnidarian", 0, 3],
   paramecium: ["Cell", 4, 6, 7],
   pcr: ["Pcr", 0],

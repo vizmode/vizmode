@@ -1,0 +1,95 @@
+{
+  "name": "osteoporosis",
+  "title": "What osteoporosis is: the struts inside a bone thinner and some no longer joined, as bone is lost faster than it is built back",
+  "plan": "Osteoporosis",
+  "build": {},
+  "person": true,
+  "notes": [
+    "Bone is living tissue: all through life old bone is broken down by cells called osteoclasts and rebuilt by bone-building cells called osteoblasts, the whole adult skeleton over seven to ten years (Royal Osteoporosis Society 2026; MedlinePlus 2025). Bone is lost when more old bone is taken away than new bone is made (MedlinePlus 2025). The taking away and building back is drawn at one place on one strut, as a pit dug by one cell and filled by a row of others; their sizes and the pit's are judged",
+    "Inside, healthy bone is a honeycomb, and in osteoporosis its holes and spaces are much larger (Bone Health & Osteoporosis Foundation 2026); as bone is lost, the struts that make up the structure inside become thinner, and sometimes break down (Royal Osteoporosis Society 2026). The struts are drawn as a sponge in a patch of the top of the thigh bone, at the hip, with one strut closer still; the patch thinned the whole way is drawn with a third less bone, and the share written is the area drawn. How much bone a person loses is not drawn to a number",
+    "A thin bone can break from a minor fall or bump, and often that is the first sign; breaks are most common in the hip, the spine and the wrist (NHS 2026; Royal Osteoporosis Society 2022; Bone Health & Osteoporosis Foundation 2026; MedlinePlus 2025)",
+    "Bone density rises slowly until the late 20s, and until about 35 as much is laid down as is removed; after that more is removed (Royal Osteoporosis Society 2026). Bone is lost more rapidly in the decade after menopause, as estrogen falls, then steadily into old age (Royal Osteoporosis Society 2021); women lose up to 10% of their bone density in the first 5 years after it (Better Health Channel 2024). Menopause is usually between 45 and 55 (NHS); it is drawn at 50. Men lose bone too, as testosterone falls with age (MedlinePlus 2025), and up to one in four men over 50 break a bone from osteoporosis (Bone Health & Osteoporosis Foundation 2026). Each curve is drawn against its own most, and the two are not the same in life; how fast bone is lost each year, but for the five years after menopause, is judged",
+    "There are no symptoms early on (MedlinePlus 2025; NHS 2026). A bone density scan, DXA or DEXA, a low-dose X-ray, measures the bone, usually in the lower spine and the hip (MedlinePlus 2025; Better Health Channel 2024). No result is drawn as a number. Left out: the medicines and other treatments, exercise and food, and how a broken bone heals"
+  ],
+  "terms": {
+    "common": [
+      "osteoporosis",
+      "osteopenia",
+      "brittle bones",
+      "thin bones",
+      "weak bones",
+      "bone loss",
+      "bone density",
+      "low bone density",
+      "bone mineral density",
+      "bone remodeling",
+      "osteoclast",
+      "osteoblast",
+      "spongy bone",
+      "trabecular bone",
+      "DXA scan",
+      "DEXA scan"
+    ],
+    "mesh": ["MESH:D010024"],
+    "doid": ["DOID:11476"]
+  },
+  "sources": [
+    "ros_2026_age",
+    "ros_2022_osteoporosis",
+    "ros_2021_menopause",
+    "bhof_2026_osteoporosis",
+    "medlineplus_2025_osteoporosis",
+    "nhs_2026_osteoporosis",
+    "nhs_menopause",
+    "betterhealth_2024_menopause"
+  ],
+  "cites": [
+    {
+      "source": "ros_2026_age",
+      "url": "https://theros.org.uk/information-and-support/osteoporosis/causes/age-and-bone-strength/",
+      "facts": "older, worn-out bone is broken down by osteoclasts and rebuilt by osteoblasts all the time, in adults over seven to ten years; bone density rises slowly until the late 20s; until about 35 as much bone is laid down as removed, then more is removed; the outer shell thins, and the struts inside become thinner, and sometimes break down"
+    },
+    {
+      "source": "ros_2022_osteoporosis",
+      "url": "https://theros.org.uk/information-and-support/about-osteoporosis-and-osteopenia/what-is-osteoporosis/",
+      "facts": "osteoporosis is a condition where bones become weaker and break easily, even after a minor bump or fall; breaks are most common in the wrists, hips and spine; the broken bones cause the pain, not osteoporosis itself"
+    },
+    {
+      "source": "ros_2021_menopause",
+      "url": "https://theros.org.uk/blog/whats-the-menopause-got-to-do-with-bone-health/",
+      "facts": "at menopause estrogen, which keeps bone density stable, falls; changes can happen more rapidly in the decade after periods stop, then a steady reduction into old age"
+    },
+    {
+      "source": "bhof_2026_osteoporosis",
+      "url": "https://www.bonehealthandosteoporosis.org/patients/what-is-osteoporosis/",
+      "facts": "bone is living, growing tissue; healthy bone looks like a honeycomb under a microscope, and in osteoporosis its holes and spaces are much larger; breaks are most likely in the hip, spine or wrist; breaking a bone is often the first sign; up to one in four men over 50 will break a bone due to osteoporosis"
+    },
+    {
+      "source": "medlineplus_2025_osteoporosis",
+      "url": "https://medlineplus.gov/ency/article/000360.htm",
+      "facts": "through life the body both reabsorbs old bone and creates new bone; bone is lost when more old bone is reabsorbed than new bone created; a fall in estrogen at menopause, and in testosterone in men with age; there are no symptoms early on; fractures of the hip, wrist or vertebrae; a DEXA scan, a low-radiation X-ray, measures bone density, usually of the spine and hip"
+    },
+    {
+      "source": "nhs_2026_osteoporosis",
+      "url": "https://www.nhs.uk/conditions/osteoporosis/",
+      "facts": "osteoporosis makes bones weak; you can have it without symptoms, and often the first is breaking a bone after a minor fall or injury; it is most common in older adults and women after menopause, but anyone can have it; a bone density (DEXA) scan checks how strong bones are; medicines can slow bone loss or build bone"
+    },
+    {
+      "source": "nhs_menopause",
+      "url": "https://www.nhs.uk/conditions/menopause/",
+      "facts": "menopause usually affects women between 45 and 55"
+    },
+    {
+      "source": "betterhealth_2024_menopause",
+      "url": "https://www.betterhealth.vic.gov.au/health/conditionsandtreatments/menopause-and-osteoporosis",
+      "facts": "on average, women lose up to 10% of their bone density in the first 5 years after menopause; a DXA scan measures bone density, usually around the lower spine and the upper hip"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-24",
+      "how": "drawn at every count and between, whole and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

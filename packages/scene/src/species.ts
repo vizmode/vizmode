@@ -140,6 +140,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   HemoglobinOxygen: "process",
   SickleCell: "disease",
   Dialysis: "process",
+  Osteoporosis: "disease",
   CellCycle: "process",
   Placenta: "process",
   BeatingHeart: "process",
@@ -188,7 +189,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -1008,6 +1009,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   HemoglobinOxygen: [],
   SickleCell: [],
   Dialysis: [],
+  Osteoporosis: [],
   CellCycle: [],
   Placenta: [],
   BeatingHeart: [],
@@ -4675,6 +4677,31 @@ export const PLAN_PARTS: Readonly<
     ["waste", "waste"],
     ["week", "a usual week of dialysis at a center"],
   ],
+  Osteoporosis: [
+    ["person", "a person standing"],
+    [
+      "closeUp",
+      "the inside of the top of the thigh bone, at the hip, up close",
+    ],
+    ["struts", "the struts of bone, spongy bone"],
+    ["marrow", "the marrow between the struts"],
+    [
+      "site",
+      "one place on a strut, closer still, where bone is taken away and built back",
+    ],
+    ["osteoclast", "a cell that takes old bone away"],
+    ["osteoblasts", "cells that build new bone"],
+    ["newBone", "new bone, built back"],
+    ["parted", "struts thinned through, no longer joined"],
+    ["healthy", "the same patch, healthy"],
+    ["hip", "the hip, at the top of the thigh bone, one of the usual places"],
+    ["spine", "the spine"],
+    ["wrist", "the wrist"],
+    ["curve", "bone with age"],
+    ["womenCurve", "a woman's bone with age"],
+    ["menCurve", "a man's bone with age"],
+    ["scan", "where a bone density scan, DXA, measures"],
+  ],
   OneBreath: [
     ["outsideAir", "the air outside, before the nose and mouth"],
     ["lungAir", "the air in the lungs, as dots that are counted"],
@@ -5917,6 +5944,7 @@ export const PLAN_SHOWS: Readonly<
     { course: 3, shift: 1 },
   ],
   Dialysis: [1, 2, 3, 4, 5, 6, 7].map((course) => ({ course })),
+  Osteoporosis: [1, 2, 3, 4, 5, 6, 7].map((course) => ({ course })),
   CellCycle: [
     ...[1, 2, 3, 4, 5].map((course) => ({ course })),
     { stuck: true },
