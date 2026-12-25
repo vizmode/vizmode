@@ -183,6 +183,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "Osteoporosis",
   "FattyLiver",
   "Ivf",
+  "Migraine",
   "CellCycle",
   "Placenta",
   "BeatingHeart",

@@ -143,6 +143,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Osteoporosis: "disease",
   FattyLiver: "disease",
   Ivf: "process",
+  Migraine: "process",
   CellCycle: "process",
   Placenta: "process",
   BeatingHeart: "process",
@@ -194,7 +195,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -1017,6 +1018,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Osteoporosis: [],
   FattyLiver: [],
   Ivf: [],
+  Migraine: [],
   CellCycle: [],
   Placenta: [],
   BeatingHeart: [],
@@ -4144,6 +4146,30 @@ export const PLAN_PARTS: Readonly<
     ["daysAxis", "the days of the cycle"],
     ["today", "the day drawn"],
   ],
+  Migraine: [
+    ["head", "a head cut down the middle, seen from the left"],
+    ["brain", "the brain's right hemisphere, seen from the middle"],
+    ["covering", "the brain's covering, the dura, under the skull"],
+    ["vessels", "a vessel of the covering"],
+    ["visualCortex", "the visual cortex, at the back, where sight is made"],
+    ["hypothalamus", "the hypothalamus, deep in the brain"],
+    ["thalamus", "the thalamus, which passes signals on to the cortex"],
+    ["brainstem", "the brainstem, where the nerve's signals come in"],
+    ["trigeminal", "the trigeminal nerve, of the face and head"],
+    ["sight", "what the person sees, the center where the eyes look"],
+    ["look", "where the eyes look"],
+    ["wave", "the aura's slow wave, and the quiet behind it"],
+    ["edge", "the aura's zigzag edge in sight, and the patch behind it"],
+    ["minutes", "the aura's minutes"],
+    ["closeUp", "the covering up close: a vessel and nerve endings"],
+    ["cgrp", "CGRP, a messenger the endings let out"],
+    [
+      "signals",
+      "the way of the pain, from the covering to the brainstem and up",
+    ],
+    ["timeline", "the stages on one line of time"],
+    ["now", "the hour drawn"],
+  ],
   Pregnancy: [
     ["mother", "the mother's body, cut down the middle"],
     ["spine", "her spine"],
@@ -6052,6 +6078,7 @@ export const PLAN_SHOWS: Readonly<
   Osteoporosis: [1, 2, 3, 4, 5, 6, 7].map((course) => ({ course })),
   FattyLiver: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   Ivf: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
+  Migraine: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   CellCycle: [
     ...[1, 2, 3, 4, 5].map((course) => ({ course })),
     { stuck: true },

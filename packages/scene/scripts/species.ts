@@ -909,6 +909,7 @@ const VIEWS: Readonly<
   Osteoporosis: ["section"],
   FattyLiver: ["section"],
   Ivf: ["section"],
+  Migraine: ["section"],
   CellCycle: ["section"],
   Placenta: ["section"],
   BeatingHeart: ["section"],

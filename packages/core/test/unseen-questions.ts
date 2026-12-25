@@ -1107,8 +1107,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "What happens in the brain during a migraine?",
     "Wave of nerve activity, blood vessel changes and pain pathways.",
     "migraine",
-    "",
-    "",
+    "wave visualCortex vessels trigeminal signals timeline",
+    "course",
   ),
   q(
     "patient",

@@ -1242,6 +1242,11 @@ export const SPECIES_WITHIN: Readonly<
     fang: ["chelicera"],
     pattern: ["cephalothorax"],
   },
+  migraine: {
+    hypothalamus: ["brain"],
+    look: ["sight"],
+    thalamus: ["brain"],
+  },
   moon_jelly: {
     ringCanal: ["canals"],
   },

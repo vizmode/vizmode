@@ -12,7 +12,11 @@
       "nerve cell",
       "motor neuron",
       "motoneuron",
-      "brain cell"
+      "brain cell",
+      "nerve signal",
+      "nerve signals",
+      "nerve impulse",
+      "nerve impulses"
     ],
     "cl": ["CL:0000540", "CL:0000100"]
   },

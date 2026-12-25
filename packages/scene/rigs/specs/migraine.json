@@ -1,0 +1,112 @@
+{
+  "name": "migraine",
+  "title": "A migraine, stage by stage on one line of time: first signs, an aura's slow wave and the zigzag edge it makes in sight, the trigeminal nerve and its signals in the headache, and after",
+  "plan": "Migraine",
+  "build": {},
+  "person": true,
+  "notes": [
+    "The head is cut down the middle and seen from the left, its brain lent by the library's figure brain_inside (BodyParts3D, CC BY 4.0): the right hemisphere, seen from the middle. The skin, the skull and the covering around it are judged",
+    "The stages, after the NHS, the Migraine Trust and the American Migraine Foundation: first signs hours, or up to 2 days, before; an aura of 5 to 60 minutes in up to a third of people; the headache, 4 hours to 3 days; and after, hours or days. Not everyone has every stage, and they can overlap. One attack is drawn as an example: first signs from 12 hours before, an aura of 25 minutes ending 10 minutes before the headache (often 10 to 15, MedlinePlus), a headache of 12 hours and a day after",
+    "The aura's wave crosses the visual cortex at about 3 mm a minute (Dahlem and Hadjikhani, 2009; 2 to 5 mm a minute, O'Hare and others, 2021), quiet behind it, and the edge in sight is where the wave is, by how the visual cortex maps sight: θ degrees out is seen 17.3 ln(1 + θ/0.75) mm from where the center is (Dahlem and Hadjikhani, after Horton and Hoyt), so the edge starts near where the eyes look and grows faster as it goes. The cortex's 83 mm along its middle are drawn along the calcarine groove; where the wave starts, 10 mm from the center's place, and the 8 minutes it leaves quiet behind it, are judged. The right hemisphere's wave changes what is seen on the left",
+    "In the headache the trigeminal nerve, which also reaches the brain's covering and its vessels, sends signals to its nucleus in the brainstem, then to the thalamus and the cortex (Puledda and others, 2023); its endings let out CGRP (the Migraine Trust; Shibata, 2022). That widening vessels cause the pain is the old account: their changes are now seen as neither needed nor enough (Mason and Russo, 2018), and no widening of the arteries was found in attacks (Shibata, 2022), so the vessel is drawn its width throughout. What starts an attack, and whether the aura's wave sets off the pain, are still argued. The hypothalamus is drawn busy in the first signs (the Migraine Trust; Puledda and others, 2023). The nerve's way is drawn where it lies beyond the cut, as through the head; where each part runs is judged",
+    "Nothing flickers, flashes or shimmers, as a flickering picture could set off a migraine in whoever watches: every part comes and goes once and slowly, no color changes, the zigzag's teeth keep their places as it grows, and what moves differs in brightness from what is under it by less than a tenth of the most, under what WCAG 2.2 counts as a flash. What the person sees is a still scene, a hill, a house where the patch comes and a tree where it doesn't, in middle tones close in brightness; the wave a full gold, the quiet a clear blue and the edge a full orange, each at the brightness of what is under it, so they read by hue. The colors are judged and kept low in brightness contrast; nothing is in an alarm color. No treatment, other headache, or trigger is drawn"
+  ],
+  "terms": {
+    "common": [
+      "migraine",
+      "migraines",
+      "migraine attack",
+      "migraine aura",
+      "migraine with aura",
+      "aura",
+      "visual aura",
+      "scintillating scotoma",
+      "cortical spreading depression",
+      "spreading depolarization",
+      "prodrome",
+      "postdrome",
+      "trigeminovascular",
+      "CGRP"
+    ],
+    "go": ["GO:0019233"],
+    "mesh": ["MESH:D008881"]
+  },
+  "sources": [
+    "bodyparts3d",
+    "nhs_2026_migraine",
+    "medlineplus_2025_migraine",
+    "amf_2018_timeline",
+    "migraine_trust_stages",
+    "migraine_trust_2026_brain",
+    "dahlem_2009",
+    "ohare_2021",
+    "mason_russo_2018",
+    "shibata_2022",
+    "puledda_2023",
+    "wcag_22_flash"
+  ],
+  "cites": [
+    {
+      "source": "nhs_2026_migraine",
+      "url": "https://www.nhs.uk/conditions/migraine/symptoms/",
+      "facts": "early symptoms hours or up to 2 days before the head pain: feeling very tired and yawning a lot, changes in mood, a stiff neck; an aura, such as zigzag lines or flashing lights, should not last longer than 1 hour; an attack usually lasts 4 hours to 3 days; call 999 for a headache that came on suddenly and is extremely painful, or problems speaking, losing vision, or weakness on one side"
+    },
+    {
+      "source": "medlineplus_2025_migraine",
+      "url": "https://medlineplus.gov/ency/article/000709.htm",
+      "facts": "migraine is caused by abnormal brain activity, beginning in the brain and involving nerve pathways and chemicals, with changes that affect blood flow; an aura often 10 to 15 minutes before the headache; headaches last 4 to 72 hours; call 911 for the worst headache of your life, or one that starts suddenly"
+    },
+    {
+      "source": "amf_2018_timeline",
+      "url": "https://americanmigrainefoundation.org/resource-library/timeline-migraine-attack/",
+      "facts": "the prodrome, hours to days, in most people but not every attack; the aura in up to a third, building over at least 5 minutes and lasting up to 60; the headache, hours to 3 days; the postdrome in about 80%; not everyone has every phase"
+    },
+    {
+      "source": "migraine_trust_stages",
+      "url": "https://migrainetrust.org/understand-migraine/stages-of-a-migraine-attack/",
+      "facts": "the stages can overlap and not everyone has every stage; the prodrome hours or sometimes days before; the aura 5 to 60 minutes, in up to a third of people; an attack 4 hours to 3 days untreated; the postdrome hours or days"
+    },
+    {
+      "source": "migraine_trust_2026_brain",
+      "url": "https://migrainetrust.org/news/what-actually-happens-in-the-brain-during-a-migraine-attack/",
+      "facts": "the hypothalamus is active in the premonitory phase; cortical spreading depression travels a few millimetres a minute and interrupts normal activity; the trigeminal nerve, activated, sends pain signals, and CGRP is involved; what sets the cascade off is unclear"
+    },
+    {
+      "source": "dahlem_2009",
+      "url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0005007",
+      "facts": "the wave moves at about 3 mm a minute across the visual cortex; the aura starts near the center of sight in one half of it and grows toward the edge as an arc, a zigzag front with a blind patch behind; often not longer than 20 minutes, about 60 mm; the map from sight to the cortex is A ln(θ/E2 + 1), A = 17.3 mm and E2 = 0.75 degrees; about two thirds of the visual cortex lies in the calcarine groove"
+    },
+    {
+      "source": "ohare_2021",
+      "url": "https://www.mdpi.com/2411-5150/5/2/30",
+      "facts": "the wave at 2 to 5 mm a minute; the zigzag from the wave's front and the blind patch from the quiet behind it; an aura 5 minutes to an hour"
+    },
+    {
+      "source": "mason_russo_2018",
+      "url": "https://www.frontiersin.org/articles/10.3389/fncel.2018.00233/full",
+      "facts": "the vascular theory of migraine; changes in the vessels are viewed as neither sufficient nor necessary for the pain; the covering, the dura, is heavily supplied by pain fibers of the trigeminal nerve; CGRP is a messenger on those fibers; a primary role for the vessels is still argued"
+    },
+    {
+      "source": "shibata_2022",
+      "url": "https://www.mdpi.com/1422-0067/23/21/13002",
+      "facts": "imaging found no widening of the arteries in migraine, so widening is not the cause; the spreading wave causes the aura, and most attacks have none; CGRP is involved, as medicines against it help; the trigeminal nerve's nucleus lies in the brainstem"
+    },
+    {
+      "source": "puledda_2023",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10267278/",
+      "facts": "the trigeminovascular system: fibers from the trigeminal ganglion reach the covering and its arteries and meet in the brainstem's trigeminocervical complex, letting out CGRP; the thalamus passes on what comes from the covering; the cortex is more and more implicated; imaging places the hypothalamus in an attack's start"
+    },
+    {
+      "source": "wcag_22_flash",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html",
+      "facts": "a general flash is a pair of opposing changes in relative luminance of 10% or more of the maximum, where the darker is below 0.80; a red flash any pair involving a saturated red; no more than three flashes in any one second"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-25",
+      "how": "drawn at every count and between, whole and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

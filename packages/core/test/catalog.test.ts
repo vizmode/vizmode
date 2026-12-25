@@ -807,6 +807,18 @@ void suite("the catalog", () => {
       ["pregnancy", "baby_in_womb"],
       ["how is a baby made", "baby_in_womb"],
       ["why do we get shots", "vaccination"],
+      // A migraine is not the brain, sight, the visual cortex or a stroke.
+      ["migraine", "migraine"],
+      ["migraine aura", "migraine"],
+      ["trigeminal nerve", "migraine"],
+      ["brain", "brain_base"],
+      ["vision", "retina"],
+      ["visual cortex", "brain_areas"],
+      ["stroke", "atherosclerosis"],
+      ["hypothalamus", "brain_inside"],
+      // A nerve's signals are what a neuron carries along its axon.
+      ["nerve signals", "neuron"],
+      ["nerve impulse", "neuron"],
       // Nor is osteoporosis what a bone, the skeleton or a bone's healing is.
       ["osteoporosis", "osteoporosis"],
       ["osteopenia", "osteoporosis"],

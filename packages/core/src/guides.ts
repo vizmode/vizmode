@@ -606,6 +606,12 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Colonoscopy"],
   },
   {
+    name: "migraine",
+    when: "what happens in the brain during a migraine: its stages over hours or days, first signs, an aura, the headache and after; the aura's slow wave across the back of the brain, the visual cortex, and the zigzag lines and blind patch it makes in sight; the trigeminal nerve, the brain's covering and its vessels, CGRP and the pain's signals; what is agreed and what is still debated",
+    sections: ["MIGRAINE"],
+    components: ["Migraine"],
+  },
+  {
     name: "heart",
     when: "how a heart beats and how blood flows through it: both sides filling and squeezing together, the four chambers and four valves, oxygen-poor blood to the lungs and oxygen-rich blood to the body, one drop followed all the way, and why it goes lub-dub or thump thump; what blood pressure is and what its two numbers mean, what makes it high, and what years of high blood pressure (hypertension) do to the arteries, heart, brain, kidneys and eyes; how a pacemaker works, and what a slow or blocked heart signal is",
     sections: ["A HEARTBEAT", "BLOOD PRESSURE", "A PACEMAKER"],
@@ -1759,6 +1765,7 @@ PITFALLS
       "FattyLiver",
       "Colonoscopy",
       "Ivf",
+      "Migraine",
       "Tick",
       "Isopod",
       "HermitCrab",
@@ -2781,6 +2788,16 @@ Say what a polyp is plainly: a small growth on the lining, common and usually ha
 Who is asking: often someone about to have one, nervous or embarrassed. Keep it calm and matter-of-fact. Give no advice on preparing, food, medicines, sedation or whether to have one: whoever is doing it says how. If asked how long, the NHS says 30 to 45 minutes. If asked about risks, say they are for whoever is doing it to go through.
 Simplified: the polyp, the tube and the bowel's width are to scale, and its length isn't; the person is drawn upright, and most lie on their left side. Not drawn: water and washing, samples of the lining, flat or large polyps, which are taken off in other ways, and anything else they may find. For the bowel itself, Anatomy's "intestines"; for food's way through it, Digestion.
 Parts: "co.person", "co.bowel", "co.smallIntestine", "co.foldsAcross", "co.tube", "co.tip", "co.light", "co.view"; on the way out "co.lookedAt", and from 8 "co.polypPlace"; near 8 "co.polyp", near 5 "co.joins"; "co.cloudy" in "not empty"; in "polyp" "po.polyp", "po.loop" (1 to 3), "po.afterwards" (from 3), "po.jar" (4), "po.tube", "po.tip", "po.bowel", "po.view".
+
+MIGRAINE
+Migraine draws what happens in the brain during a migraine: on the left a head cut down the middle, seen from the left, the brain's right hemisphere inside it; on the right what the person sees, a still scene of a hill, a house and a tree, and in the headache the brain's covering up close; under both, the stages on one line of time, and under what the person sees the aura's own minutes. "course", at rest on whole numbers: 0 a migraine as a whole; 1 the first signs, hours or up to 2 days before, the hypothalamus busy; 2 an aura beginning, a slow wave at the back of the brain, where sight is made; 3 the wave spreading, about 3 mm a minute, quiet behind it, and at minute 18 in sight a zigzag edge 30 degrees out, grown from near where the eyes look, a patch behind it hiding part of the house; 4 the edge reaching the edge of sight at minute 24, and the aura ending at 25 with the whole scene back; 5 the headache, the trigeminal nerve's endings by a vessel of the covering letting out CGRP and sending signals to the brainstem, the thalamus and the cortex; 6 after.
+  {"add": {"id": "mg", "use": "Migraine", "props": {"asset": "migraine", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 2, "to": 4, "over": "line"}
+The wave is the heart of it: one number, the aura's minutes, sets where the wave is on the visual cortex, and where the wave is sets where the edge is in sight. Farther out, each millimeter of the cortex holds more of sight, so the edge starts small near the center and grows faster as it goes. The right hemisphere's wave changes what is seen on the left. Say that the stages differ: not everyone has every one, they can overlap, and most attacks come with no aura; up to 1 in 3 people with migraine have auras.
+Of the pain, say what is agreed and what is still debated. Agreed: it involves the trigeminal nerve, whose endings reach the covering and its vessels, and CGRP, a messenger they let out (medicines that block it help many). Still debated: what starts an attack, and whether the aura's wave sets off the pain. That widening vessels cause it is the old account: their changes are now seen as neither needed nor enough, and the vessel is drawn its width throughout.
+Nothing in it flickers, flashes or shimmers, since a flickering picture could set off a migraine in whoever watches: every part comes and goes once and slowly, and what moves stays close in brightness to what is under it. Keep it so: don't add a flashing or blinking shape, a fast animation or a striped pattern beside it.
+Whoever asks may have migraines. Keep it calm and plain: no agony, no advice, and no list of triggers, which reads as blame. Not drawn, and say so if asked: treatments and medicines, other headaches, and auras of touch or speech. A sudden, very severe headache, a first aura, an aura lasting over an hour, or weakness, trouble speaking or losing sight is for a doctor at once, or emergency services (NHS).
+Parts: "mg.head", "mg.brain", "mg.covering", "mg.vessels", "mg.visualCortex", "mg.hypothalamus", "mg.thalamus", "mg.brainstem", "mg.trigeminal", "mg.timeline"; from 0.1 "mg.now"; but for 5 "mg.sight", "mg.look"; as the count draws them "mg.wave", "mg.edge" and "mg.minutes" (2 to 4), "mg.closeUp", "mg.cgrp" and "mg.signals" (5).
 
 GENES
 DNA's letters make a protein in two steps: a gene is read into RNA, and a ribosome reads the RNA. Dna draws the first and Ribosome the second, each from a "sequence" you can change; all else follows from its letters, so nothing can be drawn mispaired. "dna" and "ribosome" both have the start of the gene for one of hemoglobin's chains. For a twisted ladder that is no particular DNA, or one to cut, mark or turn by hand, use Helix (figures/3d).
