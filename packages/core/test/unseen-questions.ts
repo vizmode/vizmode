@@ -1098,8 +1098,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "What is glaucoma doing to my eye?",
     "Fluid pressure building in the eye and damaging the optic nerve.",
     "glaucoma",
-    "",
-    "",
+    "opticNerve drain gauge",
+    "drain lost",
   ),
   q(
     "patient",

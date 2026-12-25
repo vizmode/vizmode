@@ -917,6 +917,21 @@ void suite("the catalog", () => {
       ["stroke volume", "atherosclerosis"],
       ["blood pressure", "high_blood_pressure"],
       ["why does taking more medicine make it work more", "antihistamine"],
+      // What glaucoma does is not what an eye is, nor its nerve, its
+      // pupil, or what else can go wrong with it.
+      ["what is glaucoma doing to my eye", "glaucoma"],
+      ["glaucoma", "glaucoma"],
+      ["eye pressure", "glaucoma"],
+      ["eye", "eye_inside"],
+      ["how does the eye work", "eye_inside"],
+      ["optic nerve", "eye_nerves"],
+      ["pupil", "eye_pupil"],
+      ["iris", "eye_pupil"],
+      ["cornea", "eye_angle"],
+      ["cataract", "eye_front_inside"],
+      ["vision", "retina"],
+      ["nerve damage", "nervous_system"],
+      ["pressure", "high_blood_pressure"],
       // How the stomach makes its acid is not what a stomach is, nor how
       // food is digested, nor what goes wrong with it.
       ["how does the stomach secrete acid", "stomach_acid"],

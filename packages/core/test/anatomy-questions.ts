@@ -772,14 +772,8 @@ export const QUESTIONS: readonly Question[] = [
     condition: "place",
   },
   {
-    ...q(
-      "patient",
-      "eye",
-      "what glaucoma is",
-      "eye_angle eye_front_inside eye_inside",
-      "trabecular_meshwork|optic_nerve",
-    ),
-    condition: "place",
+    ...q("patient", "eye", "what glaucoma is", "glaucoma", "opticNerve drain"),
+    condition: "drawn",
   },
   {
     ...q("patient", "eye", "what macular degeneration is", "retina", "macula"),

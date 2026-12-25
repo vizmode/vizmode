@@ -6655,10 +6655,10 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | child (30) | 23 / 54 | 2 / 5 | 1 / 3 | 4 / 8 | 0 / 0 |
 | school (30) | 27 / 72 | 2 / 4 | 1 / 3 | 0 / 0 | 0 / 0 |
 | student (30) | 14 / 34 | 0 / 0 | 0 / 0 | 3 / 8 | 13 / 25 |
-| patient (30) | 22 / 64 | 0 / 0 | 0 / 0 | 1 / 3 | 7 / 17 |
+| patient (30) | 23 / 66 | 0 / 0 | 0 / 0 | 1 / 3 | 6 / 15 |
 | outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
 | curious (30) | 21 / 54 | 0 / 0 | 1 / 2 | 1 / 3 | 7 / 15 |
-| all 180 | 127 / 329 | 4 / 9 | 5 / 13 | 17 / 38 | 27 / 57 |
+| all 180 | 128 / 331 | 4 / 9 | 5 / 13 | 17 / 38 | 26 / 55 |
 | held out, 60 | 18 / 44 | 2 / 5 | 2 / 4 | 9 / 24 | 29 / 76 |
 
 So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over seven times in ten in the open set (71%, 74%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 22 of 30) and on the pathways a student learns (14 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
@@ -6724,6 +6724,7 @@ So a question nobody wrote for it is answered first three times in ten held out 
 - _Sepsis._ `sepsis` answers a student's question on how sepsis comes about, found first. It was drawn for it, and flatters the count ("What sepsis is", below).
 - _The Frank-Starling mechanism._ `frank_starling` answers how it works, found first. It was drawn for it, and flatters the count too ("Why a fuller heart squeezes harder", below).
 - _The stomach's acid._ `stomach_acid` answers how the stomach secretes acid, found first. It was drawn for it, and flatters the count too ("How the stomach makes acid", below).
+- _Glaucoma._ `glaucoma` answers what glaucoma is doing to an eye, found first. It was drawn for it, and flatters the count too ("What glaucoma does to an eye", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6766,7 +6767,7 @@ How often, 3, one question each:
 How often, 2, one question each:
 
 - _A drawing there is, lacking something:_ barn_owl + its fringed feathers; brown_bear + hibernation; cat + `purr`; emperor_penguin + blubber and a huddle; great_white_shark + its teeth replaced; horse + its gut, the cecum and colon; nephron + the salt gradient in the medulla; pea_aphid + `stage`; penny_bun + a second tree's root, the shared network; placenta_inside + the villi; skin_layers + goosebumps; tomato + minerals taken up.
-- _A drawing of its own:_ apoptosis's two pathways; a biopsy; complement; gastrulation; glaucoma; a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; a prion; rheumatoid arthritis; RNA splicing; spirometry; the stress hormones (the HPA axis); ventilation and perfusion; a Western blot.
+- _A drawing of its own:_ apoptosis's two pathways; a biopsy; complement; gastrulation; a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; a prion; rheumatoid arthritis; RNA splicing; spirometry; the stress hormones (the HPA axis); ventilation and perfusion; a Western blot.
 
 How often, 1: common_green_darner + `stage`; endocytosis; a gene drive; gluconeogenesis; why the heart is on the left.
 
@@ -6960,7 +6961,7 @@ _Judged:_ each organ's outline and size, the number of lamellae, the tissues' co
 Every `place` question is a drawing wanted, 93 of them (as the tags stand since "The drawing of a condition before its place" and "Everyday names of conditions", below):
 - _Heart and vessels:_ mitral valve prolapse, aortic stenosis, a leaky heart valve, atrial fibrillation, a hole in the heart, an aortic aneurysm, a blood clot in the leg and deep vein thrombosis, varicose veins.
 - _Lungs, throat and neck:_ pneumonia, a pulmonary embolism, a collapsed lung, sleep apnea and snoring, laryngitis, a goiter, a thyroid nodule.
-- _Head:_ TMJ, a deviated septum, a nosebleed, an ear infection, a cataract, glaucoma, macular degeneration, a detached retina, nearsightedness, pink eye, a brain aneurysm, Alzheimer's disease, Parkinson's disease, hydrocephalus, a concussion.
+- _Head:_ TMJ, a deviated septum, a nosebleed, an ear infection, a cataract, macular degeneration, a detached retina, nearsightedness, pink eye, a brain aneurysm, Alzheimer's disease, Parkinson's disease, hydrocephalus, a concussion.
 - _Spine and nerves:_ a spinal cord injury, sciatica, spinal stenosis, intercostal neuralgia, shingles, scoliosis, whiplash, lower back pain.
 - _Shoulder, arm and hand:_ a rotator cuff tear, a dislocated shoulder, a frozen shoulder, a shoulder that clicks, a broken collarbone, a torn biceps, a fractured elbow, tennis elbow, golfer's elbow, a broken wrist, trigger finger, arthritis in the thumb.
 - _Belly:_ a broken rib, a hernia, a hiatal hernia, appendicitis, gallstones, a stomach ulcer, cirrhosis, a fatty liver, pancreatitis, Crohn's disease, diverticulitis, irritable bowel syndrome, hemorrhoids, a kidney stone, a bladder infection and a UTI.
@@ -9697,3 +9698,65 @@ _Judged:_ the numbers of pumps, the curve through the mucus, how thick the mucus
 **Measured cold**, with the Frank-Starling mechanism (above). The blind question was marked not drawn and is found first. The blind questions go from 126 to 127 found first of 180, by weight from 327 to 329 of 446, 71% and 74%, and those not drawn from 28 to 27, by weight from 59 to 57; a student's go from 13 to 14 of 30. The answer key names the new drawing, so the gain flatters. No other first answer of the open sets changes. The species' counts are as they were, 754/19/15/2/8, the anatomy's too, 327/13/7/4/4, and so is every held-out count.
 
 What finds what. "Stomach", "acid reflux", "digestion", "ulcer", "stomach ulcer", "peptic ulcer", "digestive enzymes", "pH", "vagus nerve", "histamine", "how does the stomach work", "what does the stomach do", "why stomach acid comes up into my throat" and "proton pump inhibitor" find what they found. This is first for "stomach acid" and "how does the stomach make acid", from the digestive enzymes; "why doesn't the stomach digest itself", from the stomach; "proton pump", from acid reflux; "gastric acid", "hydrochloric acid" and "acid", from DNA; "parietal cell", from the kidney's corpuscle; "hydrogen ion", level with cellular respiration; and "gastrin", "somatostatin" and "bicarbonate", which found nothing.
+
+## 2026-12-25: What glaucoma does to an eye (#240)
+
+**Why.** "What is glaucoma doing to my eye?", asked by a patient (2), wants the drain, the pressure and the optic nerve. It found the eye cut in half, which shows where glaucoma happens and nothing of what it does.
+
+`Glaucoma`: `shows` picks the picture.
+
+| `shows` | What is drawn | Moved by |
+| --- | --- | --- |
+| "place" | the whole eye, and the way its fluid goes | `follow`: 0 the eye and its nerve, 1 made behind the iris, 2 through the pupil, 3 out in the angle |
+| "pressure" | what is made, what leaves and the pressure | `drain`: 0 as usual, 1 the drain lets half as much through, 2 the pressure rising, 3 as much leaves again, at a higher pressure |
+| "angle" | the open kind and the closed kind, side by side | `closes`: 0 to 1, the iris coming forward onto the drain |
+| "nerve" | the head of the nerve, from the front and cut through | `lost`: 0 to 0.8, the share of its fibers lost |
+| "sight" | what is there, beside what one eye may notice | `gaps`: 0, 1 a part missing off to the side, 2 more |
+
+**The idea first.** The nerve that carries sight from the eye is slowly damaged, often because fluid drains too slowly and the pressure is too high for that nerve. "For that nerve" is what makes sense of the two facts the drawing states beside the pressure: some people have glaucoma at a usual pressure, and many with a high one never have it.
+
+**Our own eye.** It is the figure `eye_inside`'s, loop for loop, and the angle is `eye_angle`'s. The eye's figure has no opening in its iris where the cut goes through the pupil, so one is opened here. The figure's iris lies on its lens, with no room drawn between them, so the drops behind the iris lie over the edges of both.
+
+**The pressure is worked out.** 12 drops are made in the time shown. What leaves is how easily the drain lets fluid through, times how far the pressure is over the 8 mmHg behind the drain. As usual, 12 leave at 16 mmHg. When the drain lets half as much through, 6 leave; the pressure rises, 9 leave at 20, and 12 again at 24, where it stays. Goel and others give 2.4 microliters a minute, 3 to 4 mmHg for each microliter a minute, and 8 to 10 mmHg behind it, which comes to about the same: 8 + 2.4 x 3.3 = 16. Each number is written, and the drawing says they are an example.
+
+**The closed kind.** Its iris is the open one's, bowed forward until it lies on the drain. Drops held behind it stay there. How far it bows is judged.
+
+**The cup and the fibers.** 100 dots stand for all of the nerve's fibers, evenly spread over the rim. The rim is the fibers (Jonas and others), so the cup grows by the room the lost ones leave: at half lost it is 0.8 of the width. That the rim and the fibers fall by as much was measured in monkeys (Fortune and others), so the drawing doesn't state it; the guide says that in life the loss is mostly uneven.
+
+**What the person sees.** Not a black tunnel. Asked to choose among pictures, none of 50 people chose a black tunnel or black patches; 54% chose blurred parts, 16% missing parts, and 26% hadn't known of any loss (Crabb and others). In another study 4 of 88 eyes were described as having black parts (Fujitani and others), so the words are "it seldom looks black". Two panels: what is there, with a dashed line round where an eye test finds sight lost or weak, and what one eye may notice, where a child is missing and a tree by them is blurred. It is a right eye, and it loses the side toward the nose first (NEI).
+
+**Calm.** No odds, no blame and no treatment on the drawing. The guide has treatment in words: lowering the pressure slows it, and sight already lost doesn't come back. The sudden kind's signs are in the guide as the NHS lists them, with the words to get emergency help first, before any drawing.
+
+**What was read.**
+
+| Source | What it gives |
+| --- | --- |
+| NHS, Glaucoma (reviewed 2025) | what it is, mostly no symptoms, the sudden kind's signs and what to do, what treatment is for |
+| National Eye Institute, Glaucoma; Types of Glaucoma; Glaucoma and Eye Pressure | side vision first, closest to the nose; the open and closed kinds; above 21 is high for most people, and how much a nerve can handle differs |
+| MedlinePlus, Glaucoma | high pressure without it, and it without high pressure |
+| Goel and others 2010, Open Ophthalmol J 4:52 | the fluid's way, how much is made, the drain's resistance and the pressure behind it |
+| Crabb and others 2013, Ophthalmology 120:1120 (abstract) | what people say it looks like |
+| Gagrani and others 2022, Br J Ophthalmol 106:218 (abstract) | blur, never dim or black |
+| Fujitani and others 2017, PLoS One 12:e0184230 | missing or white, and blurry or gray, far more often than black |
+| Hoste 2003, Bull Soc Belge Ophtalmol 287:65 (abstract) | the brain probably fills in what is lost |
+| Higginbotham and others 2004, Arch Ophthalmol 122:813 (abstract) | most people with a high pressure and no treatment didn't come to glaucoma in the six and a half years watched |
+| Collaborative Normal-Tension Glaucoma Study 1998, Am J Ophthalmol 126:487 (abstract) | lowering the pressure slows it at a usual pressure too |
+| Weinreb and others 2014, JAMA 311:1901 (abstract) | nerve cells lost, the nerve's head changed, and causes besides pressure |
+| Jonas and others 1992, Invest Ophthalmol Vis Sci 33:2012 (abstract) | the rim is the nerve's fibers |
+| Fortune and others 2016, Invest Ophthalmol Vis Sci 57:OCT404 (abstract) | in monkeys, rim and fibers fell by as much |
+
+**A person.** `person` is true: a patient asks it of their own eye.
+
+_Judged:_ the size of the pupil, how far the iris bows, 100 dots, a cup of 0.4 at first, that fibers go evenly from the cup outward, which things in the scene are lost, and the order of the steps. **Left out:** the other way fluid leaves, through the eye's wall; the nerve's blood flow and other causes; how long it takes; the other eye, which can cover for the first; the kind a baby is born with; and treatment, which is in the guide.
+
+**Tested** (`scene/test/glaucoma.test.ts`). The eye's and the angle's loops are the figures'. The fluid starts behind the iris, crosses it once, in the pupil, goes through no cornea, and ends where iris and cornea meet. At 61 places the gauge, the drops counted and the words are what the sum gives, and the pressure rises only while less leaves than is made. Shut, the iris covers the way in to the drain and no drop is by the drain; open, neither. At 81 shares lost, the rim's area over the dots counted stays as at first, within 1% of the whole, every dot is in the rim, and the words are the dots counted and the cup measured. What is said to be missing isn't drawn, the middle is always seen, and nothing in what is noticed is near black. In every view all the way there is no issue, each label is on its part, and no words touch.
+
+**What it costs.** Every state is worked out from its numbers; nothing is looked for as it plays. A new state takes 0.3 to 1.2 ms to draw (median, by view), 2.7 at the slowest, while the iris is part way forward; with the checks a commit makes, 3 to 15 ms and 19 at the slowest.
+
+**The guide** is a page of its own, "glaucoma". It hands on to `eye_inside`, `eye_angle` and `retina`.
+
+**Filed** as `glaucoma`, a disease, by DOID:1686 and MeSH D005901, titled "What glaucoma does to an eye: fluid drains too slowly, the pressure is too high for the nerve of sight, and sight is slowly lost".
+
+**Measured cold**, with the stomach's acid (above). The blind question was marked not drawn and is found first. The blind questions go from 127 to 128 found first of 180, by weight from 329 to 331 of 446, 71% and 74%, and those not drawn from 27 to 26, by weight from 57 to 55; a patient's go from 22 to 23 of 30. The answer key names the new drawing, so the gain flatters. One other first answer of the open sets changes, the anatomy's "what glaucoma is", from `eye_inside` to this, now marked drawn: of the condition questions found, 38 find a drawing of the condition and 84 only its place. Every other set's counts are as they were, the held-out ones among them.
+
+What finds what. "Eye", "how does the eye work", "inside the eye", "optic nerve", "optic nerve damage", "pupil", "iris", "cornea", "cataract", "blind spot", "vision", "retina", "drainage angle", "eye doctor", "pressure" and "nerve damage" find what they found. This is first for "glaucoma" and each of its kinds, from `eye_inside`; "eye pressure", "high eye pressure", "intraocular pressure" and "ocular hypertension", from high blood pressure, which was wrong; "optic cup", from the nerves of the eye; and "cupping", which found nothing. A first title, "it slowly loses fibers", put it first for "nerve fibers", and a part's words, "which glaucoma damages", for "nerve damage"; both were reworded.

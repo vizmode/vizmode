@@ -594,6 +594,12 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Osteoporosis"],
   },
   {
+    name: "glaucoma",
+    when: "what glaucoma is and does to an eye: where the eye's fluid is made and drains, why eye pressure rises, open-angle and angle-closure (acute) glaucoma side by side, the optic nerve losing fibers and its cup growing, and what sight is lost and how it looks to the person; with the signs of the sudden kind, an emergency",
+    sections: ["GLAUCOMA"],
+    components: ["Glaucoma"],
+  },
+  {
     name: "stomach-acid",
     when: "how the stomach makes (secretes) acid: from the stomach to a gland to one parietal cell, its proton pumps, and the hydrogen, potassium, chloride and bicarbonate that cross it; what turns acid up and down (the vagus nerve, gastrin, histamine, somatostatin); why the stomach doesn't digest itself, with the pH through its mucus; and which step an acid-lowering medicine acts on",
     sections: ["STOMACH ACID"],
@@ -1823,6 +1829,7 @@ PITFALLS
       "NeuromuscularJunction",
       "FrankStarling",
       "StomachAcid",
+      "Glaucoma",
       "Immunotherapy",
       "Inheritance",
       "DrugReceptor",
@@ -2798,6 +2805,21 @@ The share written is the drawing's own: the bone drawn falls by just as much, an
 For someone who may just have been told, keep it calm. Say that treatments and exercise exist and aren't drawn here, and to ask whoever cares for them which suit them. Give no advice on food, drinks, medicines or exercise, and no scan numbers to aim for.
 Not drawn, and say so if asked: treatments, exercise and falls, the scan's numbers, the bone's hard outer shell, and the many places like the one drawn, all at work at once. How many struts there are and how fast they thin are judged; the curve's shape is from sources, not anyone's own bone. For the bones themselves, Anatomy's "skeleton", "hip", "spine" and "wrist" (figures/anatomy).
 Parts: "op.person", "op.closeUp", "op.struts", "op.marrow", "op.site"; as the count draws them "op.osteoclast" (1), "op.osteoblasts", "op.newBone" (2), "op.parted", "op.healthy" (4), "op.hip", "op.spine", "op.wrist" (5), "op.curve", "op.womenCurve", "op.menCurve" (6), "op.scan" (7).
+
+GLAUCOMA
+Glaucoma draws what glaucoma does to an eye, for someone who may just have been told. Say the idea first, in plain words: the nerve that carries sight from the eye is slowly damaged, often because fluid drains too slowly and the pressure is too high for that nerve. "shows" is "place" (as it comes), "pressure", "angle", "nerve" or "sight".
+  {"add": {"id": "gl", "use": "Glaucoma", "props": {"asset": "glaucoma", "shows": "pressure", "drain": {"$": "d"}}}}
+  {"animate": "d", "from": 0, "to": 1, "over": "line"}
+"place" is the whole eye and the way its fluid goes, by "follow": 0 the eye and its nerve, 1 fluid made behind the iris, 2 through the pupil, 3 out by the drain, in the angle.
+"pressure" is why it rises, by "drain", a line for each: 0 as much leaves as is made; 1 the drain lets half as much through; 2 the fluid that stays raises the pressure, and that pushes more out; 3 as much leaves again, at a higher pressure. The pressure is worked out from the two. The numbers are an example: don't read them as anyone's own, or as numbers to aim for.
+"angle" is two kinds side by side: the open one, the most common, slow and mostly not felt, and the closed one, where the iris shuts the way ("closes", 0 to 1).
+"nerve" is the head of the nerve, from the front and cut through, by "lost", 0 to 0.8: as fibers are lost the cup in its middle grows. An eye doctor looks for this. It is drawn even all around; in life it is mostly not.
+"sight" is what is there beside what one eye may notice, by "gaps": 0, 1 a part missing off to the side, 2 more. Don't call it a black tunnel. Asked, people mostly describe blurred or missing parts, and few say black; many hadn't noticed, probably because the brain fills in the gaps.
+Say that some people have glaucoma at a usual pressure, and many with a high pressure never have it.
+The sudden, closed kind is an emergency. The NHS lists its signs as intense eye pain, a red eye, tenderness around the eyes, seeing rainbow-colored circles around bright lights, blurred vision, feeling sick or being sick, and a headache. If someone has these now, say first, before any drawing, to get emergency help at once and not to drive themselves.
+Treatment isn't drawn. Say in words that eye drops, laser treatment and surgery lower the pressure, and that this slows glaucoma; sight already lost doesn't come back. Keep it calm: no odds, no blame, and no advice beyond having the eyes checked and asking whoever cares for them.
+For the eye itself, Anatomy's "eye_inside", and "eye_angle" for the drain with its parts named; for the back of the eye, "retina".
+Parts: in "place" and "pressure" "gl.opticNerve", "gl.iris", "gl.lens", "gl.cornea", "gl.retina", "gl.drain"; in "place" "gl.fluid"; in "pressure" "gl.gauge", "gl.made", "gl.leaves"; in "angle" "gl.openAngle", "gl.closedAngle"; in "nerve" "gl.nerveHead", "gl.cup", "gl.fibers", "gl.nerveCut"; in "sight" "gl.there", "gl.seen", "gl.gaps". It names what matters itself: put no label of your own on those.
 
 STOMACH ACID
 StomachAcid draws how the stomach makes acid, and why it doesn't digest itself. Say the idea first: cells in the stomach's wall pump the acid out, and the stomach is built to keep it off itself. "shows" is "place" (as it comes), "cell", "control" or "lining".
