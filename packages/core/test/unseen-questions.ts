@@ -619,8 +619,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "How does the Frank-Starling mechanism work?",
     "Stretched ventricle muscle fibers producing a stronger contraction, shown on a curve and the heart.",
     "frank_starling",
-    "",
-    "",
+    "leftVentricle curve point thickFilaments calcium",
+    "fill squeeze",
   ),
   q(
     "student",

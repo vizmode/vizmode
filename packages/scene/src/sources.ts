@@ -5371,6 +5371,68 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "CC BY 4.0; facts only, nothing of it is copied",
     note: "how two broken chromosomes are joined wrongly",
   },
+  kosta_2021: {
+    id: "kosta_2021",
+    title:
+      "Frank-Starling mechanism, fluid responsiveness, and length-dependent activation: Unravelling the multiscale behaviors with an in silico analysis",
+    by: "Kosta S, Dauby PC (2021). PLoS Comput Biol 17:e1009469",
+    url: "https://doi.org/10.1371/journal.pcbi.1009469",
+    license: "CC BY 4.0; facts only, nothing of it is copied",
+    note: "a fuller ventricle sends out more in the same beat, and not without the muscle's own answer to stretch",
+  },
+  jacob_1992: {
+    id: "jacob_1992",
+    title:
+      "Functional significance of the Frank-Starling mechanism under physiological and pathophysiological conditions",
+    by: "Jacob R, Dierberger B, Kissling G (1992). Eur Heart J 13 Suppl E:7-14",
+    url: "https://doi.org/10.1093/eurheartj/13.suppl_e.7",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "its main use, matching the left side's output to the right's; and a weaker heart's flatter curve",
+  },
+  kobirumaki_2014: {
+    id: "kobirumaki_2014",
+    title: "Cardiac thin filament regulation and the Frank-Starling mechanism",
+    by: "Kobirumaki-Shimozawa F, Inoue T, Shintani SA and others (2014). J Physiol Sci 64:221-232",
+    url: "https://doi.org/10.1007/s12576-014-0314-y",
+    license: "CC BY 4.0; facts only, nothing of it is copied",
+    note: "the heart's sarcomeres: their filaments' lengths, how far they stretch, and how little more overlap that gives",
+  },
+  zhang_2017: {
+    id: "zhang_2017",
+    title:
+      "Distinct contributions of the thin and thick filaments to length-dependent activation in heart muscle",
+    by: "Zhang X, Kampourakis T, Yan Z and others (2017). eLife 6:e24081",
+    url: "https://doi.org/10.7554/eLife.24081",
+    license: "CC BY 4.0; facts only, nothing of it is copied",
+    note: "stretched heart muscle: more force with the same calcium, and why not yet known",
+  },
+  petersen_2017: {
+    id: "petersen_2017",
+    title:
+      "Reference ranges for cardiac structure and function using cardiovascular magnetic resonance (CMR) in Caucasians from the UK Biobank population cohort",
+    by: "Petersen SE, Aung N, Sanghvi MM and others (2017). J Cardiovasc Magn Reson 19:18",
+    url: "https://doi.org/10.1186/s12968-017-0327-9",
+    license: "CC BY 4.0; facts only, nothing of it is copied",
+    note: "how much healthy people's ventricles hold, send out and weigh",
+  },
+  glower_1985: {
+    id: "glower_1985",
+    title:
+      "Linearity of the Frank-Starling relationship in the intact heart: the concept of preload recruitable stroke work",
+    by: "Glower DD, Spratt JA, Snow ND and others (1985). Circulation 71:994-1009",
+    url: "https://doi.org/10.1161/01.cir.71.5.994",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "nearly straight against how full the ventricle is; it levels off against pressure",
+  },
+  claessen_2014: {
+    id: "claessen_2014",
+    title:
+      "Interaction between respiration and right versus left ventricular volumes at rest and during exercise: a real-time cardiac magnetic resonance study",
+    by: "Claessen G, Claus P, Delcroix M and others (2014). Am J Physiol Heart Circ Physiol 306:H816-H824",
+    url: "https://doi.org/10.1152/ajpheart.00752.2013",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "the right side sends more as a person breathes in",
+  },
   slater_2017: {
     id: "slater_2017",
     title:

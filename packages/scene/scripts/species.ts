@@ -920,6 +920,7 @@ const VIEWS: Readonly<
   RadiationTherapy: ["section"],
   Memory: ["side", "section"],
   NeuromuscularJunction: ["section"],
+  FrankStarling: ["section", "chart"],
   // The trip shows the child's insides from the front, and its throat
   // from the side; the food up close (enzymes) is drawn as neither, and
   // the child beside it from the front.

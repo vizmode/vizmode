@@ -154,6 +154,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   RadiationTherapy: "medicine",
   Memory: "process",
   NeuromuscularJunction: "process",
+  FrankStarling: "process",
   Digestion: "process",
 };
 
@@ -198,7 +199,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -1032,6 +1033,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   RadiationTherapy: [],
   Memory: [],
   NeuromuscularJunction: [],
+  FrankStarling: [],
   Digestion: ["enzymes"],
   Virus: [
     "form",
@@ -4902,6 +4904,18 @@ export const PLAN_PARTS: Readonly<
     ["remains", "what is left, in pieces"],
     ["week", "the days, and which it is given on (fractionation)"],
   ],
+  FrankStarling: [
+    ["leftVentricle", "the left ventricle, filled so much and then squeezed"],
+    ["filled", "where its walls were when it was full"],
+    ["curve", "what it sends out, against how full it was"],
+    ["point", "where on the curve it is now"],
+    ["amounts", "three fillings: what each sends out, and what is left"],
+    ["thickFilaments", "the thick filaments, whose heads pull"],
+    ["thinFilaments", "the thin filaments they pull on"],
+    ["calcium", "the calcium that lets them, as much each time"],
+    ["rightSends", "what the right half sends to the lungs"],
+    ["leftSends", "what the left half sends out, coming to match it"],
+  ],
   NeuromuscularJunction: [
     ["nerveEnd", "the end of a motor nerve cell, over the fiber"],
     ["vesicles", "what holds the acetylcholine until the signal comes"],
@@ -6150,6 +6164,13 @@ export const PLAN_SHOWS: Readonly<
     { shows: "one side" },
     ...[0, 1, 2, 3, 4].map((after) => ({ shows: "cell", after })),
     ...[0, 1, 3, 5, 7].map((day) => ({ shows: "days", day })),
+  ],
+  FrankStarling: [
+    ...[0, 1, 2].map((fill) => ({ fill })),
+    { squeeze: 0 },
+    { shows: "fills" },
+    { shows: "fiber" },
+    { shows: "sides" },
   ],
   NeuromuscularJunction: [
     ...[0, 1, 2, 3, 4, 5, 6].map((course) => ({ course })),

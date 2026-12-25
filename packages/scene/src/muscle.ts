@@ -144,7 +144,11 @@ export function pullAt(contract: number): Pull {
  * each begins and ends. The filaments only move: what changes length is
  * the room between them.
  */
-export function lattice(long: number): {
+export function lattice(
+  long: number,
+  thick = THICK,
+  thin = THIN,
+): {
   readonly thick: readonly [number, number];
   readonly thin: readonly (readonly [number, number])[];
   readonly aBand: readonly [number, number];
@@ -153,16 +157,16 @@ export function lattice(long: number): {
   readonly iBand: number;
 } {
   const z0 = long / 2;
-  const clear = Math.max(0, z0 - THIN);
+  const clear = Math.max(0, z0 - thin);
   return {
-    thick: [-THICK / 2, THICK / 2],
+    thick: [-thick / 2, thick / 2],
     thin: [
-      [-z0, THIN - z0],
-      [z0 - THIN, z0],
+      [-z0, thin - z0],
+      [z0 - thin, z0],
     ],
-    aBand: [-THICK / 2, THICK / 2],
+    aBand: [-thick / 2, thick / 2],
     hZone: [-clear, clear],
-    iBand: z0 - THICK / 2,
+    iBand: z0 - thick / 2,
   };
 }
 
@@ -194,10 +198,47 @@ const box = (x0: number, x1: number, high: number): Vec[] => [
   [x0, high],
 ];
 
-function sarcomere(b: MuscleBuild): Drawing {
-  const c = b.colors;
+/** One sarcomere's filaments, side by side, as many as it is given rows for. */
+export interface Filaments {
+  readonly colors: Colors;
+  /** Its length, and its filaments', in micrometers. */
+  readonly long: number;
+  readonly thick: number;
+  readonly thin: number;
+  readonly thickRows: readonly number[];
+  readonly thinRows: readonly number[];
+  /** Half its height, drawn. */
+  readonly high: number;
+  readonly calcium: number;
+  /** How far head `k` has hold, counted along each row in turn. */
+  readonly held: (k: number) => number;
+  /** Where in `contract` its heads are, as they bind and let go; without it they hold still. */
+  readonly count?: number;
+  /** The color of a head that has hold, where they are told apart. */
+  readonly holding?: string;
+}
+/** The heads along one thick filament. */
+export const HEADS = 28;
+
+const sarcomere = (b: MuscleBuild): Drawing => {
   const p = pullAt(b.contract);
-  const L = lattice(p.long);
+  return filaments({
+    colors: b.colors,
+    long: p.long,
+    thick: THICK,
+    thin: THIN,
+    thickRows: THICK_ROWS,
+    thinRows: THIN_ROWS,
+    high: HIGH,
+    calcium: p.calcium,
+    held: () => p.held,
+    count: p.c,
+  });
+};
+
+export function filaments(p: Filaments): Drawing {
+  const c = p.colors;
+  const L = lattice(p.long, p.thick, p.thin);
   const zx = (p.long / 2) * U;
   const end = zx + MORE;
   const [a0, a1] = [L.aBand[0] * U, L.aBand[1] * U];
@@ -209,9 +250,9 @@ function sarcomere(b: MuscleBuild): Drawing {
   const troponin: [number, number, number][] = [];
   const sites: Vec[] = [];
   const open = p.calcium;
-  for (const y of THIN_ROWS) {
+  for (const y of p.thinRows) {
     for (const side of [-1, 1] as const) {
-      const long = THIN * U;
+      const long = p.thin * U;
       const bead = 0.0258;
       for (let i = 0; i * bead < long - 0.01; i++) {
         beads.push([
@@ -234,7 +275,8 @@ function sarcomere(b: MuscleBuild): Drawing {
         [side * (zx - long / 2), y + off],
         [side * (zx - long + 0.012), y + off],
       ]);
-      for (let k = 0; k < 6; k++) {
+      // None by the free end, where two thin filaments can meet.
+      for (let k = 0; 0.11 + (k + 0.45) * 0.125 < long; k++) {
         const x = side * (zx - 0.11 - k * 0.125);
         troponin.push([x, y + off + 0.004, 0.0135]);
         sites.push([x, y + off + 0.028]);
@@ -245,27 +287,31 @@ function sarcomere(b: MuscleBuild): Drawing {
   // ----- Thick filaments, and their heads.
   const necks: Vec[][] = [];
   const heads: Vec[][] = [];
+  const holding: Vec[][] = [];
   const first = BARE * U + 0.03;
   const reach = 0.18 - MYOSIN - ACTIN;
-  const last = (THICK / 2) * U - 0.02;
-  const n = 7;
-  THICK_ROWS.forEach((y, row) => {
+  const last = (p.thick / 2) * U - 0.02;
+  const n = HEADS / 4;
+  let k = 0;
+  p.thickRows.forEach((y, row) => {
     for (const way of [-1, 1] as const) {
       for (const up of [-1, 1] as const) {
         for (let i = 0; i < n; i++) {
           const x = lerp(first, last, (i + (up > 0 ? 0 : 0.5)) / (n - 0.5));
           // Each head binds, swings the thin filament inward, lets go
           // and binds on, all of them at their own moments.
+          const at = p.count ?? 1;
           const own =
             hashed(i + 10 * row, up + 2 * way + 5) *
-            ramp(p.c, 1, 1.12) *
-            (1 - ramp(p.c, 1.88, 2));
-          const turn = 3 * ramp(p.c, 1.02, 2) + own;
+            ramp(at, 1, 1.12) *
+            (1 - ramp(at, 1.88, 2));
+          const turn = 3 * ramp(at, 1.02, 2) + own;
+          const held = p.held(k++);
           const t = turn >= 3 ? 0.5 : turn - Math.floor(turn);
           const on = t <= 0.5 ? 1 : 1 - libm.sin((t - 0.5) * TAU) * 0.55;
           const swing = t <= 0.5 ? lerp(1, -1, t * 2) : lerp(-1, 1, t * 2 - 1);
-          const out = lerp(0.036, (reach - 0.014) * on, p.held);
-          const lean = lerp(0.052, 0.03 * swing, p.held);
+          const out = lerp(0.036, (reach - 0.014) * on, held);
+          const lean = lerp(0.052, 0.03 * swing, held);
           const root: Vec = [way * x, y + up * MYOSIN * 0.7];
           const head: Vec = [root[0] + way * lean, y + up * (MYOSIN + out)];
           necks.push([
@@ -273,8 +319,8 @@ function sarcomere(b: MuscleBuild): Drawing {
             [root[0] + way * lean * 0.4, y + up * (MYOSIN + out * 0.45)],
             head,
           ]);
-          const tilt = way * lerp(0.9, 0.55 * swing, p.held);
-          heads.push(
+          const tilt = way * lerp(0.9, 0.55 * swing, held);
+          (p.holding !== undefined && held > 0.5 ? holding : heads).push(
             Array.from({ length: 10 }, (_, k): Vec => {
               const q = (k / 10) * TAU;
               const [ex, ey] = [0.0125 * libm.cos(q), 0.021 * libm.sin(q)];
@@ -286,7 +332,7 @@ function sarcomere(b: MuscleBuild): Drawing {
       }
     }
   });
-  const rods = THICK_ROWS.map((y) =>
+  const rods = p.thickRows.map((y) =>
     ribbon(
       [
         [a0 + 0.02, y],
@@ -298,7 +344,7 @@ function sarcomere(b: MuscleBuild): Drawing {
       (u) => (u === 0 || u === 1 ? 0.018 : MYOSIN),
     ),
   );
-  const grain = THICK_ROWS.flatMap((y) =>
+  const grain = p.thickRows.flatMap((y) =>
     [-0.4, 0.4].map((k): Vec[] => [
       [a0 + 0.05, y + k * MYOSIN],
       [0, y + k * MYOSIN],
@@ -307,7 +353,7 @@ function sarcomere(b: MuscleBuild): Drawing {
   );
 
   // ----- Titin, a spring from each end of a thick filament to the Z disc.
-  const springs = THICK_ROWS.flatMap((y) =>
+  const springs = p.thickRows.flatMap((y) =>
     ([-1, 1] as const).flatMap((side) => {
       const coil = (x0: number, x1: number, turns: number): Vec[] =>
         Array.from({ length: turns * 2 + 1 }, (_, i): Vec => [
@@ -322,7 +368,7 @@ function sarcomere(b: MuscleBuild): Drawing {
   const ions = sites.map((s, i): readonly [number, number, number] => {
     const from: Vec = [
       s[0] + (hashed(i, 2) - 0.5) * 0.16,
-      (s[1] > 0 ? 1 : -1) * (HIGH - 0.03),
+      (s[1] > 0 ? 1 : -1) * (p.high - 0.03),
     ];
     const q = mid(from, s, p.calcium);
     return [q[0], q[1], 0.0125];
@@ -330,7 +376,7 @@ function sarcomere(b: MuscleBuild): Drawing {
   const zig = (x: number): Vec[] =>
     Array.from({ length: 15 }, (_, i): Vec => [
       x + (i % 2 === 0 ? -0.016 : 0.016),
-      lerp(-HIGH + 0.02, HIGH - 0.02, i / 14),
+      lerp(-p.high + 0.02, p.high - 0.02, i / 14),
     ]);
   const cross = ([x0, y0]: Vec, [x1, y1]: Vec): Vec[] => [
     [x0, y0],
@@ -340,21 +386,21 @@ function sarcomere(b: MuscleBuild): Drawing {
   return {
     els: [
       ...part("iBand", [
-        facets([box(-end, end, HIGH)], c.iBand),
+        facets([box(-end, end, p.high)], c.iBand),
         strokes(
-          [-1, 1].map((s) => cross([-end, s * HIGH], [end, s * HIGH])),
+          [-1, 1].map((s) => cross([-end, s * p.high], [end, s * p.high])),
           darker(c.iBand, 0.1),
           0.012,
         ),
       ]),
       ...part("aBand", [
-        facets([box(a0, a1, HIGH)], mix(c.aBand, "#ffffff", 0.52)),
+        facets([box(a0, a1, p.high)], mix(c.aBand, "#ffffff", 0.52)),
       ]),
       ...part(
         "hZone",
         h1 - h0 < 0.02
           ? []
-          : [facets([box(h0, h1, HIGH)], mix(c.hZone, "#ffffff", 0.62))],
+          : [facets([box(h0, h1, p.high)], mix(c.hZone, "#ffffff", 0.62))],
       ),
       ...part("titin", [strokes(springs, c.titin, 0.013)]),
       ...part("zDiscs", [strokes([zig(-zx), zig(zx)], c.zDiscs, 0.034)]),
@@ -367,6 +413,9 @@ function sarcomere(b: MuscleBuild): Drawing {
         ...part("myosinHeads", [
           strokes(necks, darker(c.thickFilaments, 0.03), 0.011),
           soft(heads, lighter(c.thickFilaments, 0.1)),
+          ...(p.holding === undefined || holding.length === 0
+            ? []
+            : [soft(holding, p.holding, { key: "holding" })]),
         ]),
         ...part("myosin", [
           soft(rods, c.thickFilaments, { key: "rods" }),
@@ -377,7 +426,7 @@ function sarcomere(b: MuscleBuild): Drawing {
       ...part("mLine", [
         strokes(
           [-0.018, 0, 0.018].map((x) =>
-            cross([x, -HIGH + 0.04], [x, HIGH - 0.04]),
+            cross([x, -p.high + 0.04], [x, p.high - 0.04]),
           ),
           c.mLine,
           0.009,
@@ -393,7 +442,7 @@ function sarcomere(b: MuscleBuild): Drawing {
       mLine: [0, 0],
       zDisc: [zx, 0],
       zDiscLeft: [-zx, 0],
-      tip: [L.thin[1]![0] * U, THIN_ROWS[2]!],
+      tip: [L.thin[1]![0] * U, p.thinRows.find((y) => y > 0)!],
     },
   };
 }

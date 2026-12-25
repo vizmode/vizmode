@@ -6654,14 +6654,14 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | --- | ---: | ---: | ---: | ---: | ---: |
 | child (30) | 23 / 54 | 2 / 5 | 1 / 3 | 4 / 8 | 0 / 0 |
 | school (30) | 27 / 72 | 2 / 4 | 1 / 3 | 0 / 0 | 0 / 0 |
-| student (30) | 12 / 30 | 0 / 0 | 0 / 0 | 3 / 8 | 15 / 29 |
+| student (30) | 13 / 32 | 0 / 0 | 0 / 0 | 3 / 8 | 14 / 27 |
 | patient (30) | 22 / 64 | 0 / 0 | 0 / 0 | 1 / 3 | 7 / 17 |
 | outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
 | curious (30) | 21 / 54 | 0 / 0 | 1 / 2 | 1 / 3 | 7 / 15 |
-| all 180 | 125 / 325 | 4 / 9 | 5 / 13 | 17 / 38 | 29 / 61 |
+| all 180 | 126 / 327 | 4 / 9 | 5 / 13 | 17 / 38 | 28 / 59 |
 | held out, 60 | 18 / 44 | 2 / 5 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over six times in ten in the open set (69%, 73%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 22 of 30) and on the pathways a student learns (12 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over six times in ten in the open set (70%, 73%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 22 of 30) and on the pathways a student learns (13 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6722,6 +6722,7 @@ So a question nobody wrote for it is answered first three times in ten held out 
 - _Memory._ `memory` answers how the brain forms and stores memories, found first. It was drawn for it, and flatters the count as well ("How the brain stores a memory", below).
 - _The neuromuscular junction._ `neuromuscular_junction` answers how it transmits signals, found first. It was drawn for it, and flatters the count too ("How the neuromuscular junction works", below).
 - _Sepsis._ `sepsis` answers a student's question on how sepsis comes about, found first. It was drawn for it, and flatters the count ("What sepsis is", below).
+- _The Frank-Starling mechanism._ `frank_starling` answers how it works, found first. It was drawn for it, and flatters the count too ("Why a fuller heart squeezes harder", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6764,7 +6765,7 @@ How often, 3, one question each:
 How often, 2, one question each:
 
 - _A drawing there is, lacking something:_ barn_owl + its fringed feathers; brown_bear + hibernation; cat + `purr`; emperor_penguin + blubber and a huddle; great_white_shark + its teeth replaced; horse + its gut, the cecum and colon; nephron + the salt gradient in the medulla; pea_aphid + `stage`; penny_bun + a second tree's root, the shared network; placenta_inside + the villi; skin_layers + goosebumps; tomato + minerals taken up.
-- _A drawing of its own:_ apoptosis's two pathways; a biopsy; complement; the Frank-Starling curve; gastrulation; glaucoma; a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; a prion; rheumatoid arthritis; RNA splicing; spirometry; the stomach's acid; the stress hormones (the HPA axis); ventilation and perfusion; a Western blot.
+- _A drawing of its own:_ apoptosis's two pathways; a biopsy; complement; gastrulation; glaucoma; a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; a prion; rheumatoid arthritis; RNA splicing; spirometry; the stomach's acid; the stress hormones (the HPA axis); ventilation and perfusion; a Western blot.
 
 How often, 1: common_green_darner + `stage`; endocytosis; a gene drive; gluconeogenesis; why the heart is on the left.
 
@@ -9582,3 +9583,60 @@ _Judged:_ where the infection is and the kidney's vessel up close; the tree's tr
 **The guide.** A page of its own, "sepsis", with a section "SEPSIS": what each count draws and an example; that the pressure is counted and simplified, and how; that sepsis is an emergency; calm and plain, no odds, no blame, no kind of germ, nothing of how one spreads or is grown; if asked, the warning signs only as the NHS lists them, and to call the emergency number, 911 in the US or 999 in the UK, or go to an emergency department at once. What isn't drawn: treatments, and how a particular germ causes it.
 
 **Measured.** Cold, on all six sets, with the neuromuscular junction (above). One first answer of the open questions changes: the blind sepsis question, from nothing to this. The blind open set goes to 125 found first of 180 (325 by weight of 446), from the neuromuscular junction's 124 (322), 69% and 73%; those not drawn from 30 to 29 (61 by weight); a student's to 12 in 30. The anatomy's and the species' open counts are unchanged, and so are the held-out counts. The first title said "an infection", "small vessels" and "blood pressure", and with them sepsis came first for "infection", "white blood cell" and "blood vessels", and for the anatomy's "which vessels come out of the heart"; "germs" in its place made it first for "germs", before the microbes. The title now says "the body's own response", the infection being in its parts, and "capillaries leaking", where the leak is, and none of those moves. Read beside them: "infection" finds herd immunity, "fever" the fever, "inflammation" fatty liver, "white blood cells" the lymphocyte, "blood pressure" and "low blood pressure" high blood pressure, "blood clot" the clot, "immune system" and "immune response" the immune response, "blood vessels" the arteries, as before. "Sepsis", "what is sepsis", "septic shock" and "capillary leak" find this first, and so does "shock", which found the electric eel: its name, "septic shock", is the medical sense of the word, and the drawing's pressure falling is what that shock is, so it is judged no worse. Below the first it comes second or third where a question shares a word with it: the coagulation cascade, what high blood pressure does, how cancer spreads, the heart on the left, why the flu changes, how the body remembers germs, turgor pressure, and what heterozygous means.
+
+## 2026-12-25: Why a fuller heart squeezes harder (#240)
+
+**Why.** "How does the Frank-Starling mechanism work?", asked by a student (2), wants stretched muscle in a ventricle pulling harder, on a curve and in the heart. It found nothing.
+
+`FrankStarling`: `shows` picks the picture.
+
+| `shows` | What is drawn | Moved by |
+| --- | --- | --- |
+| "curve" | the heart, and beside it what it sends out against how full it was | `fill`: 0 less than usual, 1 as usual, 2 more; `squeeze`: 0 filled, 1 squeezed |
+| "fills" | the same heart at three fillings, and what each sends out | `squeeze` |
+| "fiber" | why: one sarcomere at each filling | `squeeze`: 0 its parts named, 1 the calcium in and the heads pulling |
+| "sides" | what it is for: the right side sends more, and the left comes to match it | `beats`, 0 to 7 |
+
+**The idea before the name.** When more comes in, more goes out, beat by beat, with nothing telling it to. The drawing's words say that, and the name is only in the title and the guide.
+
+**One number leads.** How full the left ventricle is, and what its squeeze sends out of that, are two functions, and every view is drawn from them. An example has to have numbers: 90, 120 and 150 mL in, 50, 70 and 85 out. Healthy women's left ventricles held 124 mL and men's 166, and sent out about 6 parts in 10 (Petersen and others 2017).
+
+**The heart is `beating_heart`'s,** posed and not copied. That drawing had one squeeze; this one asks for a volume. An outline's volume is taken as its area squared over its length, as from a scan of one plane, and the squeeze that gives the volume is found from it. The heart's own full ventricle is the usual filling. Its own squeeze leaves 54 mL by that measure, near the 50 the numbers want, so the shape hardly had to be stretched. The marks of blood are left out, since there are as many each beat whatever is sent.
+
+**The curve against volume, not pressure.** The one most books show has the pressure that fills the ventricle along its foot, and levels off, because a full ventricle stiffens. Against how full it is the relation is nearly straight (Glower and others 1985, in dogs), and that is what can be seen in a drawing of a heart. The curve bends a little; how much is judged.
+
+**Up close.** The sarcomere is `sarcomere`'s, drawn by the same function with one thick filament and two thin ones, at the lengths the heart's have. Its own length comes from the ventricle: as the way round the middle of the wall, with 85 g of muscle, so 1.96, 2.10 and 2.22 micrometers. The calcium is the same each time and more heads pull, one for each 5 mL sent out, which is a way to count. It is held at that length; in life it shortens as it pulls.
+
+**What is settled and what is debated.** Settled: stretched, the muscle answers the same calcium with a stronger pull. Often it is told as a better overlap of the filaments, and that is a small part: between 2.0 and 2.2 micrometers the overlap hardly changes and the force rises markedly (Kobirumaki-Shimozawa and others 2014). Debated: what the stretch changes, the spacing, titin, the heads or the thin filaments. The drawing says both, in a line each.
+
+**The two sides.** From the second beat the right side sends 80 mL for 70. The left begins each beat with what it kept and what the right sent the beat before, so it holds 120, 120, 130, 134, 137, 138 and 138, and sends 70, 70, 76, 78, 79, 79 and 80. Nothing sets those: they come out of the curve. Matching the two sides is what the mechanism is mainly for (Jacob and others 1992). In life blood takes several beats through the lungs, and the right side has a curve of its own.
+
+**What was read.**
+
+| Source | What it gives |
+| --- | --- |
+| Kosta and Dauby 2021, PLoS Comput Biol 17:e1009469 | the idea, beat by beat; in a model, 10% more in sent 9% more out, and none more without the muscle's own answer to stretch |
+| Jacob, Dierberger and Kissling 1992, Eur Heart J 13 Suppl E:7 (abstract) | what it is mainly for; the flatter curve of a weaker heart |
+| Kobirumaki-Shimozawa and others 2014, J Physiol Sci 64:221 | the filaments' lengths, how far the heart's sarcomeres stretch, and how little the overlap changes |
+| Zhang and others 2017, eLife 6:e24081 | more force from 1.9 to 2.3 micrometers, and the mechanism not known |
+| Petersen and others 2017, J Cardiovasc Magn Reson 19:18 | what healthy ventricles hold, send out and weigh |
+| Glower and others 1985, Circulation 71:994 (abstract) | nearly straight against volume, level against pressure |
+| Claessen and others 2014, Am J Physiol Heart Circ Physiol 306:H816 (abstract) | the right side sending more as a person breathes in |
+
+**A failing heart** isn't drawn. A second, flatter curve would have made the first view about illness, and the question isn't. The guide says in a sentence what changes, that it isn't drawn, and to give no odds and no advice.
+
+**A person.** `person` is true: it is a person's heart.
+
+_Judged:_ the three fillings and what they send out, the curve's bend, the usual sarcomere's 2.1 micrometers, one head for 5 mL, how much more the right side sends, and that it comes round in one beat. **Left out:** what nerves, hormones and the arteries' pressure do to the curve, the pressure that fills the heart, and the atria.
+
+**Tested** (`scene/test/frank-starling.test.ts`). The ventricle's volume is measured from the outline drawn, at nine fillings and eleven places in the squeeze: it is what the numbers say, and the point on the chart is at that volume and at what has left it, within 1.5 mL. Squeezed, the point is on the curve. The full ventricle is `beating_heart`'s own, point for point. In "fills" each heart, its bar and its words agree. Up close, the calcium is as much each time, each ion on a thin filament and none over another, the filaments keep their lengths, and the heads that hold are counted. Beat by beat no blood is made or lost, and the bars and the heart drawn say the same. In every view all the way there is no issue, each label is on its part, no words touch, and no line to a part crosses a word. `muscle.ts` and `beating-heart.ts` were opened up for this, and what they drew before they draw exactly as before, at 644 places.
+
+**Costs.** Nothing is found as it plays. Drawing a new state takes 1.6 ms (median) in "curve" and "sides", 2.1 in "fiber" and 3.7 in "fills", which has three hearts; the slowest is 4.3. With the checks a commit makes it takes 6.7 to 18.4, and 21 at the slowest.
+
+**The guide** is a page of its own, "starling", before the neuromuscular junction's.
+
+**Filed** as `frank_starling`, a process, by GO:0002026 (regulation of the force of heart contraction) and MeSH D013318 (stroke volume), titled "The Frank-Starling mechanism: why a fuller heart squeezes harder". A first title, "the more the heart fills, the more it sends out", was found for "why does taking more medicine make it work more" and was dropped.
+
+**Measured cold**, with sepsis (above). The blind question was marked not drawn and is found first. The blind questions go from 125 to 126 found first of 180, by weight from 325 to 327 of 446, 70% and 73%, and those not drawn from 29 to 28, by weight from 61 to 59; a student's go from 12 to 13 of 30. The answer key names the new drawing, so the gain flatters. No other first answer of the open sets changes. The species' counts are as they were, 754/19/15/2/8, the anatomy's too, 327/13/7/4/4, and so is every held-out count.
+
+What finds what. "Heart", "beating heart", "heartbeat", "how does the heart beat", "blood pressure", "sarcomere", "muscle contraction", "heart failure", "stroke" and "stroke volume" find what they found. This is first for "preload", "Frank-Starling" and "Starling's law of the heart"; for "Starling curve", from hemoglobin's oxygen curve; "end-diastolic volume", from the nerve roots; "length-dependent activation", from bird migration; and "why does the heart pump harder when it fills more", from the heart. "Starling" by itself, which found nothing, finds this, and no starling is drawn.

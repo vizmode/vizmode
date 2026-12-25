@@ -865,8 +865,12 @@ interface Drawing {
   readonly anchors: Readonly<Record<string, Vec>>;
 }
 
-function drawing(b: HeartBuild): Drawing {
-  const o = poseAt(b.course);
+function drawing(
+  b: HeartBuild,
+  o: Pose = poseAt(b.course),
+  /** Marks of blood are drawn: as many each beat, whatever it sends out. */
+  marked = true,
+): Drawing {
   const { t, squeezed: s } = o;
   const poor = { wall: HUE.poorWall, in: HUE.poor, cell: HUE.poorCell };
   const rich = { wall: HUE.richWall, in: HUE.rich, cell: HUE.richCell };
@@ -980,6 +984,7 @@ function drawing(b: HeartBuild): Drawing {
       ...STAYS[side].map((p): Blood => ({ at: inLower(p, side, s), there: 1 })),
     ].filter(
       (c) =>
+        marked &&
         c.by === by &&
         c.there > 0.3 &&
         !(b.drop && drop.there > 0.3 && dist(c.at, drop.at) < 0.33),
@@ -1139,6 +1144,23 @@ function buildOf(p: Props): HeartBuild {
 export const heartBuild = (given: Record<string, unknown>): HeartBuild =>
   buildOf(props.parse(given));
 export const drawHeart = (b: HeartBuild): Element[] => drawing(b).els;
+/** What is said, heard and pushed as it beats: not the heart. */
+const BESIDE: ReadonlySet<string> = new Set([
+  ...TOLD.map((w) => w.key),
+  "saying",
+  "lubSound",
+  "dubSound",
+  "push",
+  "squeeze",
+]);
+/** The heart by itself in any pose, with no words and no marks of blood (frank-starling.ts). */
+export const heartPosed = (o: Pose): Element[] =>
+  drawing({ course: 0, drop: false }, o, false).els.filter(
+    (e) => !BESIDE.has(e.key ?? ""),
+  );
+/** The inside of a lower chamber, squeezed so far: 0 is full, and under 0 fuller. */
+export const lowerAt = (side: Side, squeezed: number): Vec[] =>
+  LOWER[side].map((p) => inLower(p, side, squeezed));
 const anchorsOf = (b: HeartBuild): Record<string, Vec> =>
   Object.fromEntries(
     Object.entries(drawing(b).anchors).map(([k, p]) => [

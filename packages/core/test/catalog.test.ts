@@ -904,6 +904,19 @@ void suite("the catalog", () => {
       ["Alzheimer's disease", "brain_deep_top"],
       ["immune memory", "vaccination"],
       ["memory T cells", "immune_response"],
+      // Why a fuller heart squeezes harder is not what a heart, its beat or
+      // its muscle is, nor a stroke.
+      ["Frank-Starling mechanism", "frank_starling"],
+      ["preload", "frank_starling"],
+      ["why does the heart pump harder when it fills more", "frank_starling"],
+      ["heart", "heart"],
+      ["beating heart", "beating_heart"],
+      ["how does the heart beat", "beating_heart"],
+      ["heart failure", "heart_chambers"],
+      ["stroke", "atherosclerosis"],
+      ["stroke volume", "atherosclerosis"],
+      ["blood pressure", "high_blood_pressure"],
+      ["why does taking more medicine make it work more", "antihistamine"],
       // Where a nerve meets a muscle is not a synapse between two nerve
       // cells, nor what a muscle, its fiber, a nerve or a reflex is.
       ["neuromuscular junction", "neuromuscular_junction"],

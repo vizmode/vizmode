@@ -1,0 +1,86 @@
+{
+  "name": "frank_starling",
+  "title": "The Frank-Starling mechanism: why a fuller heart squeezes harder",
+  "plan": "FrankStarling",
+  "build": {},
+  "person": true,
+  "notes": [
+    "The more a ventricle fills, the harder it squeezes, so when more comes in, more goes out, within the same beat. The muscle does this itself; no nerve or hormone has to tell it. They act on the heart too, and move the whole curve",
+    "The numbers are an example: filled with 90, 120 or 150 mL, the left ventricle sends out 50, 70 or 85. Healthy adults' left ventricles held 124 mL when full in women and 166 in men, on average, and sent out about 6 parts in 10 (Petersen and others 2017)",
+    "The heart is beating_heart's, and is squeezed until its left ventricle holds the amount the numbers say, worked out from its outline as from a scan of one plane: its area squared, over its length. The right side is drawn filled and squeezed alike",
+    "The curve is against how full the ventricle is, and is nearly straight (Glower and others 1985, in dogs). The curve often shown is against the pressure that fills it, and levels off far sooner, since a full ventricle stiffens",
+    "Why, the settled part: stretched, heart muscle pulls harder with the same calcium. A little of that is a better overlap of its filaments, and most is that it has become more sensitive to calcium (Kobirumaki-Shimozawa and others 2014). Still debated: what the stretch changes to do that, whether the filaments' spacing, the spring that holds the thick ones (titin), their heads or the thin ones",
+    "Up close, one thick filament and two thin ones of one unit are drawn, at the length the filling gives it: it goes as the way round the middle of the ventricle's wall. It is held at that length while its heads take hold; in life it shortens as they pull. One head pulls for each 5 mL sent out, which is a way to count and not a measurement",
+    "The two sides: the right sends 80 mL for 70 from the second beat on, and the left has it a beat later. Each beat the left begins with what it kept and what came. In life blood takes several beats through the lungs, the right side follows a curve of its own, and breathing in is enough to change what it sends (Claessen and others 2014)",
+    "Left out: heart failure's lower, flatter curve; what nerves, hormones and the pressure in the arteries do to it; and the atria"
+  ],
+  "terms": {
+    "common": [
+      "Frank-Starling mechanism",
+      "Frank-Starling law",
+      "Frank-Starling curve",
+      "Starling's law of the heart",
+      "Starling curve",
+      "ventricular function curve",
+      "length-dependent activation",
+      "stroke volume",
+      "preload",
+      "end-diastolic volume"
+    ],
+    "go": ["GO:0002026"],
+    "mesh": ["MESH:D013318"]
+  },
+  "sources": [
+    "kosta_2021",
+    "jacob_1992",
+    "kobirumaki_2014",
+    "zhang_2017",
+    "petersen_2017",
+    "glower_1985",
+    "claessen_2014"
+  ],
+  "cites": [
+    {
+      "source": "kosta_2021",
+      "url": "https://doi.org/10.1371/journal.pcbi.1009469",
+      "facts": "the heart fits what it sends out to what comes in, beat by beat; in a model of the heart, 10% more filling sent out 9% more in the same beat, and no more once the muscle's own answer to stretch was taken away; how that works is still debated"
+    },
+    {
+      "source": "jacob_1992",
+      "url": "https://doi.org/10.1093/eurheartj/13.suppl_e.7",
+      "facts": "its use lies mainly in fitting the left ventricle's output to the right's; with less strength, the relation of what is sent out to how full it was is flatter"
+    },
+    {
+      "source": "kobirumaki_2014",
+      "url": "https://doi.org/10.1007/s12576-014-0314-y",
+      "facts": "thick filaments of about 1.6 micrometers and thin ones of about 1.0; sarcomeres between about 1.8 and 2.4; from 2.0 to 2.2 the force rises markedly and the overlap hardly changes; Starling's experiments, beat by beat"
+    },
+    {
+      "source": "zhang_2017",
+      "url": "https://doi.org/10.7554/eLife.24081",
+      "facts": "from 1.9 to 2.3 micrometers, about 40% more force at the most, and more at the same calcium; the detailed mechanism not known"
+    },
+    {
+      "source": "petersen_2017",
+      "url": "https://doi.org/10.1186/s12968-017-0327-9",
+      "facts": "in healthy people the left ventricle held 124 ± 21 mL in women and 166 ± 32 in men, sent out 61% and 58%, and weighed 85 ± 24 g"
+    },
+    {
+      "source": "glower_1985",
+      "url": "https://doi.org/10.1161/01.cir.71.5.994",
+      "facts": "in dogs, a beat's work goes in a straight line with how full the ventricle was; against the pressure filling it, it levels off"
+    },
+    {
+      "source": "claessen_2014",
+      "url": "https://doi.org/10.1152/ajpheart.00752.2013",
+      "facts": "in healthy people, the right ventricle sent out 21 ± 10% more as they breathed in"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-25",
+      "how": "drawn in each view, filled and squeezed and between, and beat by beat, whole and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

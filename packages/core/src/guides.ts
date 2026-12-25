@@ -594,6 +594,12 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Osteoporosis"],
   },
   {
+    name: "starling",
+    when: "how the Frank-Starling mechanism works: the more the heart fills, the harder it squeezes and the more it sends out, with nothing telling it to; the Starling curve, stroke volume against how full the ventricle was (preload); why, in stretched heart muscle, and what of that is debated; and how the heart's right and left sides stay matched",
+    sections: ["THE FRANK-STARLING MECHANISM"],
+    components: ["FrankStarling"],
+  },
+  {
     name: "neuromuscular",
     when: "how the neuromuscular junction works, where a nerve's end meets a muscle fiber: calcium in, acetylcholine let go, its receptors opening, the fiber's own signal, and acetylcholinesterase ending it; why one signal is always enough, unlike a synapse between two nerve cells; what myasthenia gravis changes, in words",
     sections: ["NEUROMUSCULAR JUNCTION"],
@@ -1809,6 +1815,7 @@ PITFALLS
       "RadiationTherapy",
       "Memory",
       "NeuromuscularJunction",
+      "FrankStarling",
       "Immunotherapy",
       "Inheritance",
       "DrugReceptor",
@@ -2401,7 +2408,7 @@ Why it goes thump thump, or lub-dub: two sounds a beat, each from two valves shu
 How blood flows through it: "drop": true marks one drop with a gold ring, to follow by the ring when its color changes. From 0 to 4 it comes from the body to the right side and out toward the lungs; at 5, in a later beat, it is back from the lungs, red, and by 10 it has gone out to the body. Between them it has gone through the lungs, which aren't drawn: about 8 beats from the right ventricle to the left in adults at rest, so say "some beats later", never "the next beat".
 Say what people miss. The two sides don't take turns: both fill together and both squeeze together, each with its own blood, and the drop's path takes in more than one beat. Most of the filling comes before the upper chambers squeeze, which add only the last 20 to 30%. The left and right are the person's own, as the picture says, so they are swapped for the viewer: say it once.
 Red is blood with oxygen, and blue is blood that has given much of it up. That is only the drawing's color: spent blood is dark red and never blue, and veins look blue because of how light passes through skin.
-Simplified: the heart is flattened so that all four valves show, which no one cut of a real heart does. For its true shape use Anatomy's "heart_chambers" or "heart_left_side", which beat too ("heartbeat"), and "heart_valves" for the four from above. Four veins come from the lungs, and two are drawn. In life the filling takes most of a resting beat, and the counts are equal only to tell it by. The heart's wiring is "heart_conduction", and its own arteries are "coronary_arteries".
+Simplified: the heart is flattened so that all four valves show, which no one cut of a real heart does. For why a fuller heart squeezes harder, FrankStarling (figures/starling). For its true shape use Anatomy's "heart_chambers" or "heart_left_side", which beat too ("heartbeat"), and "heart_valves" for the four from above. Four veins come from the lungs, and two are drawn. In life the filling takes most of a resting beat, and the counts are equal only to tell it by. The heart's wiring is "heart_conduction", and its own arteries are "coronary_arteries".
 If the person has chest pain, don't explain it with this. Sudden chest pain that doesn't go away, that spreads to an arm, the neck, jaw, stomach or back, or that comes with sweating, feeling sick, light-headedness or shortness of breath can be a heart attack: call the emergency number at once.
 Parts: "h.rightAtrium", "h.rightVentricle", "h.leftAtrium", "h.leftVentricle", "h.muscle", "h.tricuspidValve", "h.mitralValve", "h.pulmonaryValve", "h.aorticValve", "h.cords", "h.pillars", "h.superiorVenaCava", "h.inferiorVenaCava", "h.pulmonaryArtery", "h.pulmonaryVeins", "h.aorta", "h.poorBlood", "h.richBlood"; as the count draws them "h.lubSound" (2), "h.dubSound" (4), "h.push" (2 and 4), "h.squeeze" (3), and with "drop" "h.drop".
 
@@ -2784,6 +2791,17 @@ The share written is the drawing's own: the bone drawn falls by just as much, an
 For someone who may just have been told, keep it calm. Say that treatments and exercise exist and aren't drawn here, and to ask whoever cares for them which suit them. Give no advice on food, drinks, medicines or exercise, and no scan numbers to aim for.
 Not drawn, and say so if asked: treatments, exercise and falls, the scan's numbers, the bone's hard outer shell, and the many places like the one drawn, all at work at once. How many struts there are and how fast they thin are judged; the curve's shape is from sources, not anyone's own bone. For the bones themselves, Anatomy's "skeleton", "hip", "spine" and "wrist" (figures/anatomy).
 Parts: "op.person", "op.closeUp", "op.struts", "op.marrow", "op.site"; as the count draws them "op.osteoclast" (1), "op.osteoblasts", "op.newBone" (2), "op.parted", "op.healthy" (4), "op.hip", "op.spine", "op.wrist" (5), "op.curve", "op.womenCurve", "op.menCurve" (6), "op.scan" (7).
+
+THE FRANK-STARLING MECHANISM
+FrankStarling draws why a heart that fills more sends out more: stretched, its muscle pulls harder, so when more comes in, more goes out, beat by beat, with nothing telling it to. Say that first, in those words, and the name after. "shows" is "curve" (as it comes), "fills", "fiber" or "sides".
+  {"add": {"id": "fs", "use": "FrankStarling", "props": {"asset": "frank_starling", "fill": {"$": "f"}, "squeeze": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"curve": BeatingHeart's heart, and beside it what the left ventricle sends out against how full it was. "fill" is how full: 0 less than usual, 1 as usual, 2 more. "squeeze" goes from 0, filled, to 1, squeezed, and the point rises to the curve as blood goes out; a dashed line stays where the full walls were. Squeeze it once as usual, then with "squeeze" at 1 move "fill" and the point goes along the curve. "fills" is the same heart at three fillings side by side, with "squeeze": the best one to begin with for someone new to it.
+"fiber" is why, in one unit of the muscle (a sarcomere) at each filling, with "squeeze": at 0 its parts are named, and by 1 the calcium is in and the heads pull. Say what is settled: stretched, it pulls harder with the same calcium, because it has become more sensitive to it; a better overlap of the filaments is a small part. Say what is debated: what the stretch changes in the filaments to do that. For how a unit shortens, MuscleFiber with "sarcomere" (figures/cells); it is drawn there at a skeletal muscle's lengths.
+"sides" is what it is for, with "beats" from 0 to 7. The right side sends to the lungs and the left to the body, and over time each must send as much as the other. From the second beat the right sends a little more; the left fills more, sends more, and by the seventh they match. Run "beats" on a line, or one at a time.
+The numbers are an example, and the drawing says so: 90, 120 and 150 mL in, 50, 70 and 85 out. A head pulls for each 5 mL, which is a way to count and not a measurement. Don't give them as anyone's own. Nerves, hormones and the arteries' pressure act on the heart too, and move the whole curve; that isn't drawn.
+If they ask about a weak heart: in heart failure the curve is lower and flatter, so the same filling sends out less. It isn't drawn, so say that. Give no odds and no advice; that is for their doctor.
+Parts: "fs.leftVentricle", "fs.filled", "fs.curve", "fs.point", "fs.axes"; in "fills" "fs.leftVentricle", "fs.filled", "fs.amounts"; in "fiber" "fs.thickFilaments", "fs.thinFilaments", "fs.zDiscs", "fs.calcium"; in "sides" "fs.rightSends", "fs.leftSends". It names what matters itself: put no label of your own on those.
 
 NEUROMUSCULAR JUNCTION
 NeuromuscularJunction draws how a nerve moves a muscle: a motor nerve cell's end over a muscle fiber, cut through, and beside it a count of the receptors open. "shows" is "signal" (as it comes) or "margin".
