@@ -57,6 +57,7 @@ import { storyPath } from "../story-paths.ts";
 import type { UpNextStory } from "../up-next.ts";
 import { upNextForPlayer } from "../up-next-player.ts";
 import { announceName } from "../named.ts";
+import { loadInTurn } from "../load-in-turn.ts";
 import { LIGHT_MEDIA, lightPoster } from "../poster.ts";
 import { keepPrefs } from "../prefs.ts";
 import { STORY_ALLOW, STORY_SANDBOX } from "../security.ts";
@@ -197,6 +198,8 @@ export default function StoryPlayer({
   } | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
+  /** Says this player has loaded, so the page's next may (load-in-turn.ts). */
+  const arrived = useRef<() => void>(() => undefined);
   /**
    * A press on Play before the player could take one, held until it
    * asks (relay.ts's `pressed`): whether one came, and the player's ask
@@ -345,8 +348,14 @@ export default function StoryPlayer({
     // says it is stale rather than asking again (packages/viewer).
     const reloaded =
       live === undefined ? null : sessionStorage.getItem(RELOADED);
-    el.src = `${player}${reloaded === null ? "" : `&reloaded=${encodeURIComponent(reloaded)}`}`;
+    // One player of the page at a time: they are all the same file,
+    // which the first brings and the rest read from the browser's cache.
+    const settle = loadInTurn(player.replace(/#.*$/s, ""), () => {
+      el.src = `${player}${reloaded === null ? "" : `&reloaded=${encodeURIComponent(reloaded)}`}`;
+    });
+    arrived.current = settle;
     return () => {
+      settle();
       stopRelay();
       stopPrefs?.();
       fill.set(false);
@@ -461,6 +470,7 @@ export default function StoryPlayer({
           onLoad={(e) => {
             if (e.currentTarget.getAttribute("src") !== null) {
               setLoaded(true);
+              arrived.current();
             }
           }}
         />

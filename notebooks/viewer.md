@@ -1558,3 +1558,25 @@ Both are broken states. The muted clock (2026-12-12) already had the mechanism: 
 **Not changed:** a story with nothing to sound still waits for the first click where the browser holds sound. It needn't, but its notes, Tones and later voices would, and starting by itself is a separate decision.
 
 **Tests:** audio.test.ts's "when a press starts no sound" has a context that never runs, one that refuses, one that runs late, one within the wait, and one with no press here. export.e2e.ts plays a story in a browser whose context never resumes until told to.
+
+## 2026-12-25: Players that share a page load one after another
+
+**Found from a browser test that stalled.** On GitHub "every page and island works under the site's CSP" twice ran out of time in Chromium, on the home page, waiting for the page to settle. The frame it waited on was in view, and its document was still "loading" more than 15 seconds later, once for more than a minute: a player half read, for good. A person would see "Loading the story…" until they reloaded.
+
+**The cause** is the race of #147. The home page's three players are one file, told apart only by the fragment. Started together, two join a load still being written to Chrome's cache, and Chrome can leave one that did so waiting. In a stalled load the server had sent the player once, whole; one frame finished, and the other two stopped at 3.1 and 4.2 MB of 6.6.
+
+**Why now.** #147 was closed when the player was split by weight (#144, above): the race had been reproduced from about 6.8 MB up, and the core was 3.2 MB. Its drawings have since made it 6.6 MB, and here it stalls below that figure. So the size was never the fix, only room.
+
+**The fix** (`site/src/load-in-turn.ts`): players that share an address load one at a time, each starting when the one before it has loaded or has left the page. It is state, with no timer and no size in it. Waiting costs a later player nothing, since it needs the same bytes.
+
+**Measured on GitHub's Macs,** home page visits in Chromium with a player stalled past 12 seconds:
+
+| | visits | stalled |
+| --- | --- | --- |
+| before, kept by the browser | 72 | 8 |
+| before, `no-store` | 24 | 0 |
+| after, kept by the browser | 72 | 0 |
+
+It wasn't tried on vizmode.ai itself, which sends the same file over HTTP/2.
+
+**The video's frame** keeps its own address (`?video`), since it loads while the page's player is in use.
