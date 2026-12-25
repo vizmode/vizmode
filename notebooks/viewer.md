@@ -1583,4 +1583,15 @@ It wasn't tried on vizmode.ai itself, which sends the same file over HTTP/2.
 
 **Found on the way: the player and its chunks went out uncompressed.** `/viewer/*` carries `no-transform`, which keeps the analytics beacon out of the story document and also turns off the edge's compression.
 - **The chunks** no longer carry it. A chunk is no page, so nothing is injected into it. MathJax goes from 3.1 MB to 1.1, as vizmode-mcp's copy of the same file, served without it, already arrives. The fonts are a binary the edge doesn't compress.
-- **The player** still does, at 6.6 MB where Brotli would make it 1.9: #243.
+- **The player** still does, at 6.6 MB where Brotli would make it 1.9: #243, next.
+
+## 2026-12-25: The player is sent compressed (#243)
+
+**What changed.** The build keeps a Brotli copy beside the player (1.90 MB of 6.61, 3.5 times smaller), and the site's Worker sends it to a browser that takes Brotli (`site/src/player-serve.ts`), the whole file to any other. It keeps `no-transform`, so the analytics beacon stays out: the edge passes on a file that arrives compressed and doesn't compress one that doesn't.
+
+**What it costs.** The player was a static file and now runs the Worker, once for each build in a browser that keeps it. It isn't counted against an address's page limit, as it wasn't before.
+
+**Three things to know:**
+- The edge rewrites `accept-encoding` to its own before the Worker sees it, and gives the browser's in `cf.clientAcceptEncoding`. Both are read.
+- The player is answered before the middleware copies a response, or it would be compressed twice.
+- Miniflare, asked as Chrome asks, turns Brotli into gzip on the way out, so a local run can't show what production sends. In the browser tests the proxies ask for no Brotli and get the whole file. Every deploy checks the live player instead: compressed, sandboxed, kept for good, with no beacon.

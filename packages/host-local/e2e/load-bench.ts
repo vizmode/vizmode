@@ -102,7 +102,7 @@ async function playerFiles(): Promise<{
     }
   };
   await walk(path.join(publicDir, "viewer"));
-  const frames = [...files.keys()].filter((f) => f.endsWith("/frame.html"));
+  const frames = [...files.keys()].filter((f) => f.endsWith("/player.html"));
   if (frames.length !== 1) {
     throw new Error(
       `expected one player under site/public/viewer, found ${frames.length}: build the site first`,

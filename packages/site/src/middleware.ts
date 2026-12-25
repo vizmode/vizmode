@@ -1,6 +1,6 @@
 /**
- * Before any page renders: the viewer's API is answered here
- * (viewer.ts); a public page is answered from the edge where it is kept
+ * Before any page renders: the story player is answered here
+ * (player-serve.ts), and the viewer's API (viewer.ts); a public page is answered from the edge where it is kept
  * there (edge-cache.ts), and kept if it asks to be; and every page the
  * Worker renders leaves with the site's headers (security.ts), from
  * the edge or not. Prerendered pages get the same headers from
@@ -20,6 +20,7 @@ import {
   withoutEdgeInjection,
 } from "./security.ts";
 import { limited } from "./limits.ts";
+import { isPlayer, servePlayer } from "./player-serve.ts";
 import { isViewerApi } from "./routes.ts";
 import { serveViewerApi } from "./viewer.ts";
 
@@ -42,6 +43,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const secure = toHttps(env.VIZMODE_ORIGIN, context.url);
   if (secure !== undefined) {
     return secure;
+  }
+  if (isPlayer(context.request, context.url.pathname)) {
+    return servePlayer(env.ASSETS, context.request, context.url);
   }
   const flood = await limited(
     env.PAGE_LIMIT,

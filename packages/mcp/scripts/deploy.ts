@@ -1156,7 +1156,15 @@ if (site !== undefined) {
     console.log("  the site's player: NOT BUILT");
     process.exitCode = 1;
   } else {
-    const r = await fetch(`${site}${player.path}`).catch(() => undefined);
+    // As a browser asks: it arrives compressed, which the Worker does
+    // (site/src/player-serve.ts), and with nothing injected at the edge.
+    const r = await fetch(`${site}${player.path}`, {
+      headers: { "accept-encoding": "gzip, deflate, br" },
+    }).catch(() => undefined);
+    const encoding = r?.headers.get("content-encoding") ?? null;
+    const plain = !((await r?.text().catch(() => "")) ?? "").includes(
+      "static.cloudflareinsights.com",
+    );
     const csp = r?.headers.get("content-security-policy") ?? "";
     const cache = r?.headers.get("cache-control") ?? "";
     const sealed =
@@ -1166,9 +1174,9 @@ if (site !== undefined) {
       !csp.includes(",");
     const kept = /\bimmutable\b/.test(cache) && /max-age=31536000/.test(cache);
     console.log(
-      `  ${site}${player.path}: ${sealed ? `sandboxed at ${r.url}` : `NOT SANDBOXED at ${r?.url ?? "nowhere"} (${r?.status ?? "unreachable"}): ${csp}`}; ${kept ? "kept for good" : `NOT KEPT: cache-control ${cache}`}`,
+      `  ${site}${player.path}: ${sealed ? `sandboxed at ${r.url}` : `NOT SANDBOXED at ${r?.url ?? "nowhere"} (${r?.status ?? "unreachable"}): ${csp}`}; ${kept ? "kept for good" : `NOT KEPT: cache-control ${cache}`}; ${encoding === null ? "NOT COMPRESSED" : `compressed (${encoding})`}; ${plain ? "no beacon" : "CARRIES THE ANALYTICS BEACON"}`,
     );
-    if (!sealed || !kept) {
+    if (!sealed || !kept || encoding === null || !plain) {
       process.exitCode = 1;
     }
     // Every page that plays a story frames this build's player. The

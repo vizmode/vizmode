@@ -145,7 +145,9 @@ void suite("the story sandbox", () => {
     const built = playerBuild();
     if (built !== null) {
       assert.match(built.path, /^\/viewer\/[0-9a-f]{16}\/frame$/);
-      assert.equal(`/${built.file}`, `${built.path}.html`);
+      const beside = built.path.replace(/frame$/, "");
+      assert.equal(`/${built.file}`, `${beside}player.html`);
+      assert.equal(`/${built.brotli}`, `${beside}player.br`);
       // The rule that keeps it for good covers it, and covers nothing
       // the site's own pages are served at.
       assert.ok(built.path.startsWith("/viewer/"));

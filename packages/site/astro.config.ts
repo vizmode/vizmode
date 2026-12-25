@@ -114,7 +114,7 @@ function storyDocumentsSandboxed(): Plugin {
       server.middlewares.use((req, res, next) => {
         const [url = "", query] = (req.url ?? "").split("?");
         if (url === player?.path) {
-          // Static assets serve frame.html at its address without .html.
+          // The file itself, which the Worker sends (src/player-serve.ts).
           req.url = `/${player.file}${query === undefined ? "" : `?${query}`}`;
           res.setHeader("content-security-policy", STORY_CSP);
         }

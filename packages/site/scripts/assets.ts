@@ -19,6 +19,8 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import { brotliCompress, constants } from "node:zlib";
 import type { SessionRecord } from "@vizmode/core";
 import { contentKeys, storyContent } from "@vizmode/core/story";
 import subsetFont from "subset-font";
@@ -195,6 +197,17 @@ await fs.rm(path.join(pub, "viewer"), { recursive: true, force: true });
 await fs.rm(path.join(pub, "fonts"), { recursive: true, force: true });
 await fs.mkdir(path.dirname(path.join(pub, player.file)), { recursive: true });
 await fs.copyFile(PLAYER_FILE, path.join(pub, player.file));
+// And a Brotli copy, which the Worker sends (src/player-serve.ts).
+const whole = await fs.readFile(PLAYER_FILE);
+await fs.writeFile(
+  path.join(pub, player.brotli),
+  await promisify(brotliCompress)(whole, {
+    params: {
+      [constants.BROTLI_PARAM_SIZE_HINT]: whole.byteLength,
+      [constants.BROTLI_PARAM_LGWIN]: constants.BROTLI_MAX_WINDOW_BITS,
+    },
+  }),
+);
 await placeChunks(pub, dirs.kept);
 
 // The home page's conversation (src/conversation.ts): its story's

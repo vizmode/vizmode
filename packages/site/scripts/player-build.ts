@@ -12,6 +12,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { PLAYER_BROTLI, PLAYER_WHOLE } from "../src/player-serve.ts";
 
 /**
  * The site's player, as `pnpm --filter @vizmode/viewer build` makes it:
@@ -48,8 +49,10 @@ export function chunkBuild(
 }
 
 export interface PlayerBuild {
-  /** Under public/ and the built client: `viewer/<digest>/frame.html`. */
+  /** Under public/ and the built client: `viewer/<digest>/player.html`. */
   readonly file: string;
+  /** Its Brotli copy beside it, which the Worker sends (player-serve.ts). */
+  readonly brotli: string;
   /** Where the site serves it: `/viewer/<digest>/frame`. */
   readonly path: string;
 }
@@ -64,7 +67,8 @@ export function playerBuild(file = PLAYER_FILE): PlayerBuild | null {
   }
   const digest = createHash("sha256").update(bytes).digest("hex").slice(0, 16);
   return {
-    file: `viewer/${digest}/frame.html`,
+    file: `viewer/${digest}/${PLAYER_WHOLE}`,
+    brotli: `viewer/${digest}/${PLAYER_BROTLI}`,
     path: `/viewer/${digest}/frame`,
   };
 }
