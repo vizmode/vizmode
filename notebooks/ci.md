@@ -1419,3 +1419,11 @@ WebKit let the story sound from the press on the page, and the player was right 
 - `species.test.ts` took 412 s, more than a share should, and no split of files makes a share shorter than its slowest file. Its two slowest tests are now files of their own. The versions kept, 135 s, are `species-kept.test.ts`. The parts each species lists, about 207 s, are shared out by species to `species-parts-1.test.ts` to `-3`. The tests' bodies are as they were, and `species.test.ts` holds that every species is in one share and that each share has its file. Those five files' seconds are shared out from the tests' own until a run measures them.
 - The drawings run in four shares, 709 s each by the table, and the unit tests in six, 818 s each. A runner has four cores, and a share's files run side by side, so a share ends in about a third of that.
 - The slowest file is now `plant.test.ts`, at 231 s.
+
+## 2026-12-25: the held slider's playhead, two positions painted late
+
+Run 51749167315 failed once in host-local's #219 test, on WebKit: "the playhead moved while held", with two positions after the press, 5.2523 s and 5.2577 s, 116 ms apart on the page, and none in the rest of the second and a half. The commit is a drawing and touches no player.
+
+**Not the story going on.** The story's clock moved 5 ms while the page's moved 116. Taking hold stops the clock at that moment, between two frames, and the next frame draws it there. The test's `look` runs before the player in each frame, so it reads every position a frame late: in the first frame after the press, the one the story last ran at, and in the second, the one it was held at. It took the time of the press from the page without waiting for a frame. When frames come promptly, both are read before that. Here the page drew nothing between the press and the reading of the clock, so both came after.
+
+**The test now lets the page draw three frames before it takes that time.** What it asks is as it was: one position at most in the second and a half after, where a story going on would show dozens.

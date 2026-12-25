@@ -2588,12 +2588,21 @@ export default component({
         await page.mouse.move(box.x + box.width * 0.7, box.y + box.height / 2, {
           steps: 4,
         });
-        const took = await page.evaluate(() => performance.now());
+        // Taken once the page has drawn since the press, however late it
+        // draws. `look` reads each frame before the player draws it, so
+        // the first frame after the press still shows the position the
+        // story last ran at, and the next the one it was held at.
+        const took = await page.evaluate(async () => {
+          for (let i = 0; i < 3; i++) {
+            await new Promise((r) => requestAnimationFrame(r));
+          }
+          return performance.now();
+        });
         const before = await sources();
         // Held for a second and a half: time is the point here.
         await page.waitForTimeout(1500);
-        // Held, the playhead takes one position: the one it was held at,
-        // which a loaded browser may paint a frame or two late. A second
+        // Held, the playhead takes one position at most: the one it was
+        // held at, should its words be painted later still. A second
         // position would be the story going on.
         const during = (await heads()).filter((h) => h.at > took);
         assert.ok(
