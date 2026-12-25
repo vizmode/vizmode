@@ -1,13 +1,13 @@
 /**
  * BeatingHeart: how a heart beats, and how blood goes through it
  * (notebooks/assets.md, "A heart beating"). One heart, flattened so that
- * its four rooms and all four valves show at once, which no one cut of a
+ * its four chambers and all four valves show at once, which no one cut of a
  * real heart does.
  *
- * `course` counts two beats, five counts each: the lower rooms filling; the
- * top rooms squeezed, topping them up; "lub", every valve shut; the lower
- * rooms squeezed, blood going out on both sides; "dub", every valve shut
- * again; and filling. Blood moves on both sides alike. With `drop` one drop
+ * `course` counts two beats, five counts each: the lower chambers filling;
+ * the upper ones squeezed, topping them up; "lub", every valve shut; the
+ * lower ones squeezed, blood going out on both sides; "dub", every valve
+ * shut again; and filling. Blood moves on both sides alike. With `drop` one drop
  * is marked: the first beat takes it through the right side and out to the
  * lungs, and a later one through the left side and out to the body.
  */
@@ -39,15 +39,15 @@ import { drawnKeys } from "./unseen.ts";
 
 /** The places `course` rests at. */
 export const HEART_STEPS = [
-  "both lower rooms filling, the valves into them open",
-  "the top rooms squeezed, topping the lower ones up",
-  '"lub": blood pushes the valves between the rooms shut, and all four are shut',
-  "the lower rooms squeezed: blood goes out on both sides, to the lungs and to the body",
+  "both lower chambers filling, the valves into them open",
+  "the upper chambers squeezed, topping the lower ones up",
+  '"lub": blood pushes the valves between the chambers shut, and all four are shut',
+  "the lower chambers squeezed: blood goes out on both sides, to the lungs and to the body",
   '"dub": blood pushes the two valves out of the heart shut, and all four are shut',
   "filling again; the marked drop, back red from the lungs, comes to the left side",
-  "the top rooms squeezed again",
+  "the upper chambers squeezed again",
   '"lub" again',
-  "the lower rooms squeezed again: the drop goes out to the body",
+  "the lower chambers squeezed again: the drop goes out to the body",
   '"dub" again',
   "filling again",
 ] as const;
@@ -84,7 +84,7 @@ const HUE = {
 
 const inBeat = (t: number): number => t - BEAT * Math.floor(t / BEAT);
 
-/** How far the valves between the rooms are open. */
+/** How far the valves between the chambers are open. */
 export function inletsAt(course: number): number {
   const t = inBeat(course);
   return 1 - eased(t, 1.15, 1.75) + eased(t, 4.35, 4.6);
@@ -94,9 +94,9 @@ export function outletsAt(course: number): number {
   const t = inBeat(course);
   return eased(t, 2.25, 2.5) - eased(t, 3.4, 3.8);
 }
-/** The share of a beat's filling that comes before the top rooms squeeze. */
+/** The share of a beat's filling that comes before the upper chambers squeeze. */
 export const POURED = 0.75;
-/** How full the lower rooms are, from 0, emptied as far as they are, to 1. */
+/** How full the lower chambers are, from 0, emptied as far as they are, to 1. */
 export function filledAt(course: number): number {
   const t = inBeat(course);
   const poured = POURED * clamp((t - 4.5) / 1.05);
@@ -105,7 +105,7 @@ export function filledAt(course: number): number {
     : (POURED * clamp((t + 0.5) / 1.05) + (1 - POURED) * eased(t, 0.6, 1)) *
         (1 - eased(t, 2.5, 3.1));
 }
-/** How full the top rooms are: they fill while the lower ones squeeze. */
+/** How full the upper chambers are: they fill while the lower ones squeeze. */
 export function atriaAt(course: number): number {
   const t = inBeat(course);
   return t < 1
@@ -115,7 +115,7 @@ export function atriaAt(course: number): number {
 
 // ----- The heart, full ------------------------------------------------------------------------------
 
-/** The rooms' sides: the person's right, on the picture's left, and their left. */
+/** The chambers' sides: the person's right, on the picture's left, and their left. */
 type Side = "right" | "left";
 const SIDES = ["right", "left"] as const;
 const TIP = -3.65;
@@ -164,7 +164,7 @@ const OUTER: readonly Vec[] = [
   [-1.35, 0.3],
   [-2.3, 0.18],
 ];
-/** The lower rooms: each outline runs along its walls and round the two muscles that stand up from them. */
+/** The lower chambers: each outline runs along its walls and round the two muscles that stand up from them. */
 const LOWER: Readonly<Record<Side, readonly Vec[]>> = {
   right: [
     [-3.05, -0.05],
@@ -360,12 +360,12 @@ const ARTERY: Readonly<Record<Side, Vessel>> = {
 
 /** How far the valves' plane goes down at the squeeze, at the right wall and at the left one. */
 const DOWN = [0.97, 0.62] as const;
-/** How much narrower each lower room is squeezed than full, and about what line. */
+/** How much narrower each lower chamber is squeezed than full, and about what line. */
 const NARROW = {
   right: { by: 0.34, about: -0.55, ring: -1.3, way: -1 },
   left: { by: 0.33, about: 1.35, ring: 1.15, way: 1 },
 } as const;
-/** How much narrower an upper room is squeezed. */
+/** How much narrower an upper chamber is squeezed. */
 const UPPER_IN = 0.2;
 
 /** Down with the valves' plane: the tip holds still, and so do the vessels' far ends. */
@@ -388,7 +388,7 @@ function narrowed([x, y]: Vec, by: number, side: Side): number {
     (x - about) * (1 - by * drawnIn(y) * (far ? lerp(1, 0.75, high) : 1 - high))
   );
 }
-/** A point of a lower room, as the room is now. */
+/** A point of a lower chamber, as it is now. */
 const inLower = (p: Vec, side: Side, s: number): Vec =>
   lowered([narrowed(p, NARROW[side].by * s, side), p[1]], s);
 /** A point of the muscle's outside. */
@@ -402,7 +402,7 @@ function onOuter(p: Vec, s: number): Vec {
     s,
   );
 }
-/** A point of an upper room: its floor goes with the valves, and it squeezes about its middle. */
+/** A point of an upper chamber: its floor goes with the valves, and it squeezes about its middle. */
 function inUpper(p: Vec, side: Side, s: number, full: number): Vec {
   const c = MIDDLE[side];
   const k = UPPER_IN * (1 - full) * eased(p[1], 0.1, 0.9);
@@ -510,7 +510,7 @@ export function leavesOf(
     // From the middle toward this hinge is `s`.
     const at = (x: number, y: number): Vec => [m[0] + s * x, m[1] + y];
     return which === "inlet"
-      ? // Shut they meet a little below the ring; open they hang into the room.
+      ? // Shut they meet a little below the ring; open they hang into the chamber.
         curve(
           h,
           mid(at(w * 0.55, -0.02), at(w * 1.02, -0.4), open),
@@ -528,7 +528,7 @@ export function leavesOf(
 
 // ----- The blood ----------------------------------------------------------------------------------
 
-/** One of the marks of blood that a beat takes on, and its place in each room it comes to. */
+/** One of the marks of blood that a beat takes on, and its place in each chamber it comes to. */
 interface Lane {
   readonly vein: 0 | 1;
   /** Along its vein, and across it, as it waits. */
@@ -539,10 +539,10 @@ interface Lane {
   /** Along its artery once it is out. */
   readonly out: number;
   readonly outAcross: number;
-  /** Which it takes: before the top rooms squeeze, or by their squeeze. */
+  /** Which it takes: before the upper chambers squeeze, or by their squeeze. */
   readonly late: boolean;
 }
-/** Eight a beat on each side; the last two wait for the top rooms' squeeze. */
+/** Eight a beat on each side; the last two wait for the upper chambers' squeeze. */
 const lanes = (upper: readonly Vec[], lower: readonly Vec[]): Lane[] =>
   upper.map((u, i) => ({
     vein: (i % 2) as 0 | 1,
@@ -613,7 +613,7 @@ const STAYS: Readonly<Record<Side, readonly Vec[]>> = {
     [1.55, -1.68],
   ],
 };
-/** Clear of those muscles, on the way out of each lower room. */
+/** Clear of those muscles, on the way out of each lower chamber. */
 const CLEAR: Readonly<Record<Side, Vec>> = {
   right: [-1.35, -0.8],
   left: [1.3, -0.8],
@@ -626,7 +626,7 @@ export interface Blood {
   readonly by?: Vessel;
   readonly there: number;
 }
-/** Between two rooms, by the middle of the valve. */
+/** Between two chambers, by the middle of the valve. */
 function through(a: Vec, gate: Vec, b: Vec, u: number): Vec {
   return u < 0.5 ? mid(a, gate, u * 2) : mid(gate, b, u * 2 - 1);
 }
@@ -646,7 +646,7 @@ export const CROSSES = {
   ],
 } as const;
 
-/** Where in its life a mark is: a beat a room, from the count it comes into its vein. */
+/** Where in its life a mark is: a beat a chamber, from the count it comes into its vein. */
 function bloodAt(
   side: Side,
   i: number,
@@ -806,8 +806,8 @@ export function dropAt(
 // ----- What holds the valves --------------------------------------------------------------------------
 
 /**
- * Two muscles in each lower room, fingers standing up from its wall: where
- * each begins and ends along the room's outline, and its tip.
+ * Two muscles in each lower chamber, fingers standing up from its wall: where
+ * each begins and ends along the chamber's outline, and its tip.
  */
 const PILLARS: Readonly<
   Record<
@@ -834,7 +834,7 @@ const PILLARS: Readonly<
 /** What is happening from one count of a beat to another, and why. */
 export const SAID = [
   { from: 0, to: 0.6, big: "filling", why: "both sides at once" },
-  { from: 0.6, to: 1.5, big: "top-up", why: "the top rooms squeeze" },
+  { from: 0.6, to: 1.5, big: "top-up", why: "the upper chambers squeeze" },
   { from: 1.62, to: 2.35, big: "lub", why: "blood pushes two valves shut" },
   { from: 2.45, to: 3.45, big: "squeeze", why: "out of both sides at once" },
   { from: 3.62, to: 4.4, big: "dub", why: "blood pushes the other two shut" },
@@ -875,7 +875,7 @@ function drawing(b: HeartBuild): Drawing {
   const tube = (key: Vessel, within: readonly Element[] = []): Element[] => {
     const v = VESSELS[key];
     const line = wayOf(key, o);
-    // An artery's inside goes a little into its room, so no edge shows
+    // An artery's inside goes a little into its chamber, so no edge shows
     // across the blood where the valve is open.
     const inner =
       key === ARTERY[v.side] ? [add(line[0]!, [0, -0.12]), ...line] : line;
@@ -1114,7 +1114,7 @@ function drawing(b: HeartBuild): Drawing {
 const props = z.object({
   /** A process by name (species.ts): its build, under the props given here. */
   asset: z.string().optional(),
-  /** 0 filling, 1 the top rooms squeezed, 2 "lub", 3 the lower rooms squeezed, 4 "dub", 5 filling: 5 to 10 are the next beat. */
+  /** 0 filling, 1 the upper chambers squeezed, 2 "lub", 3 the lower chambers squeezed, 4 "dub", 5 filling: 5 to 10 are the next beat. */
   course: z.number().default(0),
   /** One drop marked, to follow: through the right side to 5, and the left to 10. */
   drop: z.boolean().default(false),
@@ -1125,7 +1125,7 @@ type Props = z.infer<typeof props>;
 function buildOf(p: Props): HeartBuild {
   if (p.course < 0 || p.course > LAST) {
     throw new RenderError(
-      `"course" counts two beats of a heart, from 0, its lower rooms filling, to ${LAST}, filling again, and not ${p.course}`,
+      `"course" counts two beats of a heart, from 0, its lower chambers filling, to ${LAST}, filling again, and not ${p.course}`,
       "course",
     );
   }
@@ -1153,7 +1153,7 @@ function absentOf(b: HeartBuild): Record<string, string> {
     lubSound: `the first sound is heard at "course" 2, and again at 7`,
     dubSound: `the second sound is heard at "course" 4, and again at 9`,
     push: `the blood pushes the valves shut at "course" 2 and 4`,
-    squeeze: `the lower rooms squeeze at "course" 3, and again at 8`,
+    squeeze: `the lower chambers squeeze at "course" 3, and again at 8`,
   };
   return Object.fromEntries(Object.entries(why).filter(([k]) => !here.has(k)));
 }

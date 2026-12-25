@@ -811,6 +811,8 @@ void suite("the catalog", () => {
       ["arrhythmia", "heart_conduction"],
       ["heart block", "heart_conduction"],
       ["how does the heart beat", "beating_heart"],
+      ["heart chambers", "heart_chambers"],
+      ["upper chambers of the heart", "beating_heart"],
       ["wait", "cell_cycle"],
       // Nor is sickle cell disease what hemoglobin, a mutation or malaria is.
       ["sickle cell disease", "sickle_cell"],
