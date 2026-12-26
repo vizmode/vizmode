@@ -1,0 +1,109 @@
+{
+  "name": "gastrulation",
+  "title": "Gastrulation: a flat sheet of cells becomes three layers",
+  "plan": "Gastrulation",
+  "build": {},
+  "person": true,
+  "notes": [
+    "One state gives both views: every cell has a place across, along and through the disc, and the cut shows those of the three rows it goes through",
+    "No cell is made or lost as it plays. Real cells divide all the while, and each one drawn stands for many",
+    "The disc is the human one, flat, with a streak about half as long. How its cells move is taken from chick and mouse embryos",
+    "The first lower layer is moved aside whole. In chicks and mice some of its cells stay among the new ones",
+    "Each layer's color is the one textbooks give it. The cells have no such colors",
+    "In front of the streak the cells that went in are drawn few and spread, and how fast each moves is judged",
+    "The later body is made simple: its parts are not to scale, and most are left out"
+  ],
+  "terms": {
+    "common": [
+      "gastrulation",
+      "gastrula",
+      "germ layers",
+      "primitive streak",
+      "ectoderm",
+      "mesoderm",
+      "endoderm",
+      "epiblast",
+      "hypoblast",
+      "trilaminar"
+    ],
+    "mesh": ["MESH:D054262", "MESH:D005855"],
+    "go": ["GO:0007369"]
+  },
+  "sources": [
+    "tyser_2021",
+    "tyser_srinivas_2022",
+    "serrano_najera_2020",
+    "kiecker_2016",
+    "lawson_1991",
+    "lawson_schoenwolf_2003",
+    "nowotschin_2020",
+    "simpson_2024",
+    "mclin_2009",
+    "ghimire_2021",
+    "nhs_pregnancy_week_4"
+  ],
+  "cites": [
+    {
+      "source": "tyser_2021",
+      "url": "https://doi.org/10.1038/s41586-021-04158-y",
+      "facts": "in humans, gastrulation occurs in the third week after fertilization; knowledge of it in people is limited"
+    },
+    {
+      "source": "tyser_srinivas_2022",
+      "url": "https://doi.org/10.1016/j.semcdb.2022.05.004",
+      "facts": "the human embryo is a disc; the streak starts at the tail end and grows to about half its length, with the node at its front; understanding of it comes mostly from animals such as the mouse"
+    },
+    {
+      "source": "serrano_najera_2020",
+      "url": "https://doi.org/10.1016/j.mod.2020.103624",
+      "facts": "in the chick, cells of the top layer flow to the midline and go in one at a time through the streak, then move out to the sides as endoderm and mesoderm; cells divide meanwhile; mouse embryos are cup-shaped; in frogs and fish sheets of cells turn in together"
+    },
+    {
+      "source": "kiecker_2016",
+      "url": "https://doi.org/10.1007/s00018-015-2092-y",
+      "facts": "ectoderm makes the nervous system and the epidermis; mesoderm the axial skeleton, cartilage, connective tissue, trunk muscles, kidneys and blood; endoderm the gut and the airways' linings and many glands; in birds the lower layer makes none of the body"
+    },
+    {
+      "source": "lawson_1991",
+      "url": "https://doi.org/10.1242/dev.113.3.891",
+      "facts": "in the mouse, ectoderm comes of cells in front of the streak that stay; descendants of one cell are not always in one layer"
+    },
+    {
+      "source": "lawson_schoenwolf_2003",
+      "url": "https://doi.org/10.1242/dev.00579",
+      "facts": "in the chick, cells of the top layer go through the streak into the endoderm, and mix at its edge with the displaced first lower layer"
+    },
+    {
+      "source": "nowotschin_2020",
+      "url": "https://doi.org/10.1016/bs.ctdb.2019.11.012",
+      "facts": "in the mouse, cells of the first lower layer stay among the new endoderm, whose tube makes the lung, liver and pancreas"
+    },
+    {
+      "source": "simpson_2024",
+      "url": "https://doi.org/10.1038/s41467-024-49407-6",
+      "facts": "in the pig, early cells of the disc make endoderm directly, without coming loose as the mesoderm's do"
+    },
+    {
+      "source": "mclin_2009",
+      "url": "https://doi.org/10.1053/j.gastro.2009.03.001",
+      "facts": "the gut's lining comes of endoderm, and its smooth muscle of mesoderm"
+    },
+    {
+      "source": "ghimire_2021",
+      "url": "https://doi.org/10.1016/j.ydbio.2021.01.006",
+      "facts": "what is known of it in people rests mostly on collections made more than half a century ago, and is often extended from mice"
+    },
+    {
+      "source": "nhs_pregnancy_week_4",
+      "url": "https://www.nhs.uk/best-start-in-life/pregnancy/week-by-week-guide-to-pregnancy/1st-trimester/week-4/",
+      "facts": "pregnancy is dated from the first day of the last period"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-25",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

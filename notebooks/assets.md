@@ -6654,14 +6654,14 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | --- | ---: | ---: | ---: | ---: | ---: |
 | child (30) | 23 / 54 | 2 / 5 | 1 / 3 | 4 / 8 | 0 / 0 |
 | school (30) | 27 / 72 | 2 / 4 | 1 / 3 | 0 / 0 | 0 / 0 |
-| student (30) | 16 / 38 | 0 / 0 | 0 / 0 | 3 / 8 | 11 / 21 |
+| student (30) | 17 / 40 | 0 / 0 | 0 / 0 | 3 / 8 | 10 / 19 |
 | patient (30) | 25 / 70 | 0 / 0 | 0 / 0 | 1 / 3 | 4 / 11 |
 | outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
 | curious (30) | 21 / 54 | 0 / 0 | 1 / 2 | 1 / 3 | 7 / 15 |
-| all 180 | 132 / 339 | 4 / 9 | 5 / 13 | 17 / 38 | 22 / 47 |
+| all 180 | 133 / 341 | 4 / 9 | 5 / 13 | 17 / 38 | 21 / 45 |
 | held out, 60 | 18 / 44 | 2 / 5 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over seven times in ten in the open set (73%, 76%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 25 of 30) and on the pathways a student learns (16 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over seven times in ten in the open set (74%, 76%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 25 of 30) and on the pathways a student learns (17 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6729,6 +6729,7 @@ So a question nobody wrote for it is answered first three times in ten held out 
 - _A biopsy._ `biopsy` answers what happens to a sample, found first. It was drawn for it, and flatters the count too ("What happens to a biopsy sample", below).
 - _Spirometry._ `spirometry` answers how it tells obstructive from restrictive, found first. It was drawn for it, and flatters the count too ("What a spirometry test measures", below).
 - _Ventilation and perfusion._ `ventilation_perfusion` answers what mismatch is, found first. It was drawn for it, and flatters the count too ("Ventilation–perfusion mismatch", below).
+- _Gastrulation._ `gastrulation` answers what happens during it, found first. It was drawn for it, and flatters the count too ("Gastrulation", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6771,7 +6772,7 @@ How often, 3, one question each:
 How often, 2, one question each:
 
 - _A drawing there is, lacking something:_ barn_owl + its fringed feathers; brown_bear + hibernation; cat + `purr`; emperor_penguin + blubber and a huddle; great_white_shark + its teeth replaced; horse + its gut, the cecum and colon; nephron + the salt gradient in the medulla; pea_aphid + `stage`; penny_bun + a second tree's root, the shared network; placenta_inside + the villi; skin_layers + goosebumps; tomato + minerals taken up.
-- _A drawing of its own:_ apoptosis's two pathways; complement; gastrulation; a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; a prion; RNA splicing; the stress hormones (the HPA axis); a Western blot.
+- _A drawing of its own:_ apoptosis's two pathways; complement; a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; a prion; RNA splicing; the stress hormones (the HPA axis); a Western blot.
 
 How often, 1: common_green_darner + `stage`; endocytosis; a gene drive; gluconeogenesis; why the heart is on the left.
 
@@ -9994,3 +9995,64 @@ _Judged:_ the upright lung's bars, of which only the way they change is from a s
 **Measured cold**, with the spirometry test (above). The blind question was marked not drawn and is found first. The blind questions go from 131 to 132 found first of 180, by weight from 337 to 339 of 446, 73% and 76%, and those not drawn from 23 to 22, by weight from 49 to 47; a student's go from 15 to 16 of 30. The answer key names the new drawing, so the gain flatters. The species' counts stay as they were, 754 found first, and so do anatomy's, 326. No held-out count moves.
 
 What finds what. "Lungs", "breathing", "gas exchange", "alveoli", "blood oxygen", "asthma", "COPD", "pulse oximeter", "oxygen saturation" and all of spirometry's find what they found. This is first for "shunt" and "perfusion", which found nothing; for "V/Q" and "V/Q mismatch", from the liver's segments; "ventilation perfusion", from the open chest; "dead space", from a moth orchid; "alveolar dead space", from the alveolus; "pulmonary shunt", from the lungs' vessels; "lung perfusion" and "lung shunt", from the lungs; and "mismatch", from a blood transfusion. The cost is "ventilation" alone, and "mechanical ventilation", which found the open chest and now find this first and that second: the word is in its name.
+
+## 2026-12-25: Gastrulation (#240)
+
+**Why.** "What happens during gastrulation?", asked by a student (2), wants an embryo forming three germ layers and the organs each becomes. It found nothing, and so did "mesoderm"; "primitive streak" found an artery's fatty streak. The library has an embryo to day 5 (`Ivf`) and a baby from week 8 (`Pregnancy`), and nothing between.
+
+`Gastrulation`: `shows` picks the picture.
+
+| `shows` | What is drawn | Moved by |
+| --- | --- | --- |
+| "disc" | the human disc from above, and cut across | `step`: 0 two layers, 1 the streak grown, 2 the first cells in, 3 later ones in, 4 three layers |
+| "body" | what each layer goes on to make, on a later body cut across | `layer`: 0 all three, 1 to 3 one lit |
+
+**One state, two views.** `cellsAt(step)` gives every cell its place across, along and through the disc. The view from above draws all of them, and the cut draws those of the three rows its line goes through. Cells of those rows never leave them, so the cut is of the same cells all the way. The three numbered cells are on the line itself, which a test holds, as it holds that none covers another from above. The rows go in threes whose cells take turns across, so a cut through three shows its columns evenly.
+
+**How the cells go in.** A side of the top layer is a row of cells that always fills it. As the one next to the streak narrows and drops through, the rest move up and widen. The first fifth or so of a row's cells make the endoderm, the next third the mesoderm, and those left are the ectoderm. The first in spread farthest. The endoderm pushes the first lower layer out past the disc's edge, toward the yolk sac's wall. The cells in front of the cut also spread toward the head.
+
+**Three to follow.** Cells 1, 2 and 3 end in the endoderm, the mesoderm and the ectoderm. Each has its number in both views and in the key, and a rim in the color of the layer it is in.
+
+**What is known, and from what.**
+
+| What is drawn | Known from |
+| --- | --- |
+| the flat disc, the streak at its tail end and half its length, three layers, the third week after fertilization | human embryos, few of them, most in old collections |
+| cells flowing to the streak, going in one by one and moving out to the sides | chick embryos; the mouse's is a cup |
+| the endoderm's cells first | the chick and the mouse; the pig, whose disc is like the human one |
+| the first lower layer moved aside | the chick, where some of its cells mix with the new ones; in the mouse many stay |
+
+The drawing says the third week, and that how the cells move is known mostly from chick and mouse embryos. The guide says the rest, and that a cell's layer isn't quite fixed at the start: in mice one cell's descendants can be in more than one.
+
+**What each layer makes** is a short list from Kiecker and others 2016, with the gut's muscle from McLin and others 2009 and the liver, pancreas and lung from Nowotschin and Hadjantonakis 2020. The review puts the "urinary system" with the endoderm and the kidneys with the mesoderm; only the kidneys are drawn.
+
+**Another animal** is left out. A frog's opening beside the disc would need its own cut, its own cells and its own words, and would halve the size of both. The guide says how frogs, fish and mice differ.
+
+**What was read.**
+
+| Source | What it gives |
+| --- | --- |
+| Tyser and others 2021 (abstract); Tyser and Srinivas 2022 | the human disc, its streak and its week, and how little is known from people |
+| Serrano Nájera and Weijer 2020 | how the chick's cells move, and how other animals differ |
+| Kiecker and others 2016 | what each layer makes |
+| Lawson and others 1991; Lawson and Schoenwolf 2003 (abstracts) | labeled cells followed, in mice and chicks |
+| Nowotschin and Hadjantonakis 2020; Simpson and others 2024 (abstracts) | the endoderm in the mouse and the pig |
+| McLin and others 2009 (abstract) | the gut's lining and its muscle |
+| Ghimire and others 2021 (abstract) | where knowledge of people comes from |
+| NHS, Week 4 | how a pregnancy is dated |
+
+**A person.** `person` is true: it is a human embryo, as `ivf` and `baby_in_womb` are.
+
+_Judged:_ how many cells go into each layer, how fast each moves, how thick the layers are, how far the lower layer goes, and the simple later body. In front of the streak few cells are drawn inside, where in life they fill it. **Left out:** cells dividing, which the drawing says; signals; the node and the notochord; the streak shrinking back; the folding into a body.
+
+**Tested** (`scene/test/gastrulation.test.ts`). In 800 steps the same cells are there each time, and none moves farther than about its own width in one. The cut's cells are those of its rows at every step, and each is drawn where the state puts it, in both views. The top layer has no gap however many have gone. Every cell that leaves does so next to the middle, where the streak has already come, and never comes back up. All of the cut's endoderm goes in before its mesoderm. At the end the three layers lie one over another, each right across, with the first lower layer outside. No words touch, and none but a number lies on a cell.
+
+**What it costs.** All 528 cells are placed at each step. A new state takes 1.8 ms to draw for the disc and 0.8 for the body (median), 4.9 at the slowest; with the checks a commit makes, 15.9 and 3.6 ms, and 29.5 at the slowest, on a busy computer.
+
+**The guide** is a page of its own, "gastrulation". It uses plain and neutral words, leaves questions about someone's own pregnancy to their care team, and takes no position on ethics or law.
+
+**Filed** as `gastrulation`, a process, by GO:0007369 and MeSH D054262 and D005855.
+
+**Measured cold**, with ventilation and perfusion (above). The blind question was marked not drawn and is found first. The blind questions go from 132 to 133 found first of 180, by weight from 339 to 341 of 446, 74% and 76%, and those not drawn from 22 to 21, by weight from 47 to 45; a student's go from 16 to 17 of 30. The answer key names the new drawing, so the gain flatters. The species' counts stay as they were, 754 found first, and so do anatomy's, 326. No held-out count moves.
+
+What finds what. "Embryo", "human embryo", "pregnancy", "placenta", "egg", "stem cell", "cell division", "IVF", "skin", "layers" and "disc" find what they found. This is first for "gastrulation", "mesoderm", "epiblast" and "hypoblast", which found nothing; for "germ layers", from the skin's layers; "ectoderm" and "endoderm", from the beadlet anemone; "primitive streak", from atherosclerosis; "trilaminar disc", from a vertebra; and "human gastrulation", from HIV. The cost is "streak" alone, which found the fatty streak in an artery and now finds that second; "fatty streak" still finds it first. A part named "disc" put this first for that word, before the vertebra, so it is named "fromAbove".

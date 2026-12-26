@@ -594,6 +594,12 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Osteoporosis"],
   },
   {
+    name: "gastrulation",
+    when: "gastrulation: how a flat embryo of two layers of cells becomes three, the ectoderm, mesoderm and endoderm (the germ layers), as cells move in through the primitive streak, from above and cut across; and what each layer goes on to make",
+    sections: ["GASTRULATION"],
+    components: ["Gastrulation"],
+  },
+  {
     name: "ventilation",
     when: "ventilation-perfusion (V/Q) mismatch: parts of the lung with air but too little blood, or blood but too little air, from a shunt to alveolar dead space; why well-aired parts can't make up for poorly aired ones; why extra oxygen helps low V/Q more than a shunt; the lung's arteries narrowing where oxygen is low; the top and bottom of an upright lung",
     sections: ["VENTILATION AND PERFUSION"],
@@ -1858,6 +1864,7 @@ PITFALLS
       "Biopsy",
       "Spirometry",
       "VentilationPerfusion",
+      "Gastrulation",
       "Immunotherapy",
       "Inheritance",
       "DrugReceptor",
@@ -2833,6 +2840,18 @@ The share written is the drawing's own: the bone drawn falls by just as much, an
 For someone who may just have been told, keep it calm. Say that treatments and exercise exist and aren't drawn here, and to ask whoever cares for them which suit them. Give no advice on food, drinks, medicines or exercise, and no scan numbers to aim for.
 Not drawn, and say so if asked: treatments, exercise and falls, the scan's numbers, the bone's hard outer shell, and the many places like the one drawn, all at work at once. How many struts there are and how fast they thin are judged; the curve's shape is from sources, not anyone's own bone. For the bones themselves, Anatomy's "skeleton", "hip", "spine" and "wrist" (figures/anatomy).
 Parts: "op.person", "op.closeUp", "op.struts", "op.marrow", "op.site"; as the count draws them "op.osteoclast" (1), "op.osteoblasts", "op.newBone" (2), "op.parted", "op.healthy" (4), "op.hip", "op.spine", "op.wrist" (5), "op.curve", "op.womenCurve", "op.menCurve" (6), "op.scan" (7).
+
+GASTRULATION
+Gastrulation draws how a flat embryo gets its three layers. Say the idea first: a sheet of cells becomes a body with layers because cells move inward, and which layer a cell ends up in goes a long way toward what it can become. "shows" is "disc" (as it comes) or "body".
+  {"add": {"id": "ga", "use": "Gastrulation", "props": {"asset": "gastrulation", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"disc" is the human embryo from above, as if you could see through it, and the same cells cut across along the dashed line, by "step", a line for each: 0 two flat layers; 1 a groove, the primitive streak, grown forward from the tail end; 2 cells of the top layer moving to the streak and in, the first of them making the endoderm; 3 later ones spreading out in between, the mesoderm; 4 those that stayed on top, the ectoderm, and three layers. Three numbered cells can be followed from start to finish, in both views: 1 goes in first, 2 later, 3 stays.
+"body" is what each layer goes on to make, on a later body cut across, by "layer": 0 all three, 1 the ectoderm lit, 2 the mesoderm, 3 the endoderm. Two things surprise people: the brain and the skin's outer layer come from the same layer, and the gut's lining comes from a different layer than its muscle. The lists are short and have exceptions: the gut's own nerves come from the ectoderm.
+What is known, and from what: in people it happens in the third week after fertilization, about the fifth week of a pregnancy as clinics count, from the first day of the last period. The flat disc, the streak and the layers have been seen in human embryos, few of them and most in old collections. How the cells move, and in what order, comes mostly from following labeled cells in chick and mouse embryos. In those animals some cells of the first lower layer stay among the new endoderm; here it is all moved aside. In pigs, whose disc is like ours, the endoderm's first cells don't come loose as the mesoderm's do. A cell's layer isn't quite fixed at the start: in mice, one cell's descendants can be in more than one layer.
+Not drawn, and say so if asked: cells dividing, which they do all the while; the signals that tell cells where to go; the node at the streak's front and the rod (notochord) it lays down; the streak shrinking back afterward; how the flat disc folds into a body; and other animals. In frogs and fish, sheets of cells turn in together at an opening, where in birds and mammals they go in one by one; a mouse's embryo is a cup and not a disc.
+Use plain, neutral words. If someone asks about their own pregnancy, that is for their care team: this picture can't tell them anything about it. Take no position on questions of ethics or law about embryos; if asked, say that people and countries differ, and go back to what the picture shows.
+For the days before this, "ivf" draws an embryo to day 5; for the weeks after, "baby_in_womb" begins at week 8.
+Parts: in "disc" "ga.fromAbove", "ga.cut", "ga.cutLine", "ga.streak" (from 0.4), "ga.topLayer", "ga.lowerLayer", "ga.firstIn", "ga.laterIn", "ga.staysOn", and "ga.ectoderm", "ga.mesoderm", "ga.endoderm", the cells that make each, wherever they are by then; in "body" the three layers again, and "ga.skin", "ga.cord", "ga.muscle", "ga.backbone", "ga.kidneys", "ga.gutMuscle", "ga.gutLining". It names what matters itself: put no label of your own on those.
 
 VENTILATION AND PERFUSION
 VentilationPerfusion draws why blood can leave the lungs short of oxygen when air and blood don't go to the same places. Say the idea first: blood picks up oxygen only where air and blood meet, so every part of the lung needs both, air (ventilation, V) and blood (perfusion, Q). Mismatch is when some parts get air without enough blood, or blood without enough air. "shows" is "range" (as it comes), "mix", "oxygen" or "upright".

@@ -933,6 +933,15 @@ export const SPECIES_WITHIN: Readonly<
     stigma: ["flower", "fruit", "pistil"],
     veins: ["blade", "leaves"],
   },
+  gastrulation: {
+    cutLine: ["fromAbove"],
+    ectoderm: ["cut"],
+    endoderm: ["cut", "fromAbove"],
+    lowerLayer: ["cut", "fromAbove"],
+    mesoderm: ["cut", "fromAbove"],
+    streak: ["fromAbove"],
+    topLayer: ["fromAbove"],
+  },
   germ_cell: {
     centrioles: ["centrosome"],
     chromatin: ["nucleus"],

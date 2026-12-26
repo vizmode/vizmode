@@ -917,6 +917,18 @@ void suite("the catalog", () => {
       ["stroke volume", "atherosclerosis"],
       ["blood pressure", "high_blood_pressure"],
       ["why does taking more medicine make it work more", "antihistamine"],
+      // An embryo's layers are not the skin's, nor a pregnancy, nor a stem cell.
+      ["what is gastrulation", "gastrulation"],
+      ["germ layers", "gastrulation"],
+      ["primitive streak", "gastrulation"],
+      ["ectoderm", "gastrulation"],
+      ["mesoderm", "gastrulation"],
+      ["endoderm", "gastrulation"],
+      ["embryo", "baby_in_womb"],
+      ["pregnancy", "baby_in_womb"],
+      ["skin layers", "skin_layers"],
+      ["layers", "skin_layers"],
+      ["disc", "thoracic_vertebra"],
       // Air and blood that don't meet is not the lungs, nor how oxygen crosses.
       ["V/Q", "ventilation_perfusion"],
       ["V/Q mismatch", "ventilation_perfusion"],

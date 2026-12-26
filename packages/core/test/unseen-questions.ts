@@ -844,8 +844,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "What happens during gastrulation?",
     "An embryo forming three germ layers and the organs each becomes.",
     "gastrulation",
-    "",
-    "",
+    "streak ectoderm mesoderm endoderm",
+    "shows=body step",
   ),
   q(
     "student",

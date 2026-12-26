@@ -5951,6 +5951,101 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts only, nothing of it is copied",
     note: "a blood vessel in the lungs blocked by a clot, and when it needs help at once",
   },
+  tyser_2021: {
+    id: "tyser_2021",
+    title:
+      "Single-cell transcriptomic characterization of a gastrulating human embryo",
+    by: "Tyser RCV and others (2021). Nature 600:285-289",
+    url: "https://doi.org/10.1038/s41586-021-04158-y",
+    license: "facts only, nothing of it is copied",
+    note: "that it happens in people in the third week after fertilization, and how little of it has been seen in them; read as its abstract",
+  },
+  tyser_srinivas_2022: {
+    id: "tyser_srinivas_2022",
+    title:
+      "Recent advances in understanding cell types during human gastrulation",
+    by: "Tyser RCV, Srinivas S (2022). Semin Cell Dev Biol 131:35-43",
+    url: "https://doi.org/10.1016/j.semcdb.2022.05.004",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "the human disc, its streak at the tail end and about half as long, the node at its front, and that most of what is known comes from animals",
+  },
+  serrano_najera_2020: {
+    id: "serrano_najera_2020",
+    title: "Cellular processes driving gastrulation in the avian embryo",
+    by: "Serrano Nájera G, Weijer CJ (2020). Mech Dev 163:103624",
+    url: "https://doi.org/10.1016/j.mod.2020.103624",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "in the chick: cells of the top layer flowing to the middle, going in one by one at the streak and moving out to the sides, while they divide; how frogs, fish and mice differ",
+  },
+  kiecker_2016: {
+    id: "kiecker_2016",
+    title: "Molecular specification of germ layers in vertebrate embryos",
+    by: "Kiecker C, Bates T, Bell E (2016). Cell Mol Life Sci 73:923-947",
+    url: "https://doi.org/10.1007/s00018-015-2092-y",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "what each layer goes on to make, and that in birds the body comes from the top layer and none of it from the lower one",
+  },
+  lawson_1991: {
+    id: "lawson_1991",
+    title:
+      "Clonal analysis of epiblast fate during germ layer formation in the mouse embryo",
+    by: "Lawson KA, Meneses JJ, Pedersen RA (1991). Development 113:891-911",
+    url: "https://doi.org/10.1242/dev.113.3.891",
+    license: "facts only, nothing of it is copied",
+    note: "labeled cells of mouse embryos followed: what stays makes ectoderm, and one cell's descendants can be in more than one layer; read as its abstract",
+  },
+  lawson_schoenwolf_2003: {
+    id: "lawson_schoenwolf_2003",
+    title:
+      "Epiblast and primitive-streak origins of the endoderm in the gastrulating chick embryo",
+    by: "Lawson A, Schoenwolf GC (2003). Development 130:3491-3501",
+    url: "https://doi.org/10.1242/dev.00579",
+    license: "facts only, nothing of it is copied",
+    note: "labeled cells of chick embryos followed through the streak into the endoderm, among the displaced cells of the first lower layer; read as its abstract",
+  },
+  nowotschin_2020: {
+    id: "nowotschin_2020",
+    title:
+      "Guts and gastrulation: emergence and convergence of endoderm in the mouse embryo",
+    by: "Nowotschin S, Hadjantonakis AK (2020). Curr Top Dev Biol 136:429-454",
+    url: "https://doi.org/10.1016/bs.ctdb.2019.11.012",
+    license: "facts only, nothing of it is copied",
+    note: "in the mouse, cells of the first lower layer stay among the new endoderm; lung, liver and pancreas come of it; read as its abstract",
+  },
+  simpson_2024: {
+    id: "simpson_2024",
+    title:
+      "A single-cell atlas of pig gastrulation as a resource for comparative embryology",
+    by: "Simpson L and others (2024). Nat Commun 15:5210",
+    url: "https://doi.org/10.1038/s41467-024-49407-6",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "in the pig, whose disc is like the human one, early cells make endoderm in a way unlike the mesoderm's; read as its abstract",
+  },
+  mclin_2009: {
+    id: "mclin_2009",
+    title:
+      "The role of the visceral mesoderm in the development of the gastrointestinal tract",
+    by: "McLin VA, Henning SJ, Jamrich M (2009). Gastroenterology 136:2074-2091",
+    url: "https://doi.org/10.1053/j.gastro.2009.03.001",
+    license: "facts only, nothing of it is copied",
+    note: "the gut's lining from the endoderm and its muscle from the mesoderm; read as its abstract",
+  },
+  ghimire_2021: {
+    id: "ghimire_2021",
+    title: "Human gastrulation: The embryo and its models",
+    by: "Ghimire S and others (2021). Dev Biol 474:100-108",
+    url: "https://doi.org/10.1016/j.ydbio.2021.01.006",
+    license: "facts only, nothing of it is copied",
+    note: "that what is known in people comes mostly from old collections, and is often carried over from mice; read as its abstract",
+  },
+  nhs_pregnancy_week_4: {
+    id: "nhs_pregnancy_week_4",
+    title: "Week 4: your pregnancy week by week",
+    by: "NHS Best Start in Life",
+    url: "https://www.nhs.uk/best-start-in-life/pregnancy/week-by-week-guide-to-pregnancy/1st-trimester/week-4/",
+    license: "facts only, nothing of it is copied",
+    note: "that a pregnancy is dated from the first day of the last period",
+  },
   slater_2017: {
     id: "slater_2017",
     title:
