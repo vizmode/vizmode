@@ -929,6 +929,7 @@ const VIEWS: Readonly<
   Spirometry: ["side", "chart"],
   VentilationPerfusion: ["section", "chart"],
   Gastrulation: ["top", "section"],
+  Complement: ["section", "top"],
   // The trip shows the child's insides from the front, and its throat
   // from the side; the food up close (enzymes) is drawn as neither, and
   // the child beside it from the front.

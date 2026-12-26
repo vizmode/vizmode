@@ -682,8 +682,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "How does the complement system work?",
     "Classical, lectin and alternative pathways forming C3 convertase and the membrane attack complex.",
     "complement",
-    "",
-    "",
+    "classicalWay lectinWay alternativeWay cutters c3b pore",
+    "shows=results step way=classical",
   ),
   q(
     "student",

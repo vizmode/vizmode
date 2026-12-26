@@ -594,6 +594,12 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Osteoporosis"],
   },
   {
+    name: "complement",
+    when: "the complement system: the classical, lectin and alternative pathways and the enzyme they share (the C3 convertase), why it grows so fast, what C3b, C3a, C5a and the membrane attack complex do (opsonization, inflammation, a pore), and why it spares our own cells",
+    sections: ["COMPLEMENT"],
+    components: ["Complement"],
+  },
+  {
     name: "gastrulation",
     when: "gastrulation: how a flat embryo of two layers of cells becomes three, the ectoderm, mesoderm and endoderm (the germ layers), as cells move in through the primitive streak, from above and cut across; and what each layer goes on to make",
     sections: ["GASTRULATION"],
@@ -1865,6 +1871,7 @@ PITFALLS
       "Spirometry",
       "VentilationPerfusion",
       "Gastrulation",
+      "Complement",
       "Immunotherapy",
       "Inheritance",
       "DrugReceptor",
@@ -2840,6 +2847,20 @@ The share written is the drawing's own: the bone drawn falls by just as much, an
 For someone who may just have been told, keep it calm. Say that treatments and exercise exist and aren't drawn here, and to ask whoever cares for them which suit them. Give no advice on food, drinks, medicines or exercise, and no scan numbers to aim for.
 Not drawn, and say so if asked: treatments, exercise and falls, the scan's numbers, the bone's hard outer shell, and the many places like the one drawn, all at work at once. How many struts there are and how fast they thin are judged; the curve's shape is from sources, not anyone's own bone. For the bones themselves, Anatomy's "skeleton", "hip", "spine" and "wrist" (figures/anatomy).
 Parts: "op.person", "op.closeUp", "op.struts", "op.marrow", "op.site"; as the count draws them "op.osteoclast" (1), "op.osteoblasts", "op.newBone" (2), "op.parted", "op.healthy" (4), "op.hip", "op.spine", "op.wrist" (5), "op.curve", "op.womenCurve", "op.menCurve" (6), "op.scan" (7).
+
+COMPLEMENT
+Complement draws how the complement system works. Say the idea first: these are proteins already in the blood, inactive until something sets them off, and then they mark a microbe, call in white blood cells and can make holes in it. "shows" is "ways" (as it comes), "growth", "results" or "own", each by "step" from 0 to 3, a line for each.
+  {"add": {"id": "co", "use": "Complement", "props": {"asset": "complement", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"ways" is three ways in and one middle: 0 what starts each, antibodies on the surface (classical), sugars on it (lectin), and C3 in the blood that is always turning active a little by itself (alternative); 1 the enzyme each builds on the surface; 2 a C3 held; 3 the C3 cut in two. "way" lights one: "classical", "lectin" or "alternative". The purple bunches are what finds the surface: C1 on the antibodies, and mannose-binding lectin, or one like it, on the sugars. If they remember one thing, make it the middle: all three ways lead to an enzyme that cuts C3.
+"growth" is why it is so fast, seen on the microbe's surface face on, by rounds: 1 enzyme, 3, 9, 27. In this example every enzyme cuts two C3 a round, and every C3b that lands makes another enzyme. Say that the counts are an example. In the body one enzyme cuts many, most C3b miss the surface, and an enzyme comes apart within minutes.
+"results" is what comes of it, with the same pieces: 0 all whole; 1 eight C3 cut, the C3b on the microbe and the C3a let go; 2 the enzyme, with a C3b beside it, cuts C5 too; 3 the three results. "result" lights one: "coating" (opsonization), "calling" or "pore". Coating does most of the work. The pore (the membrane attack complex) is C5b, C6, C7, C8 and a ring of up to 18 C9, of which the side seen is drawn. Say what it works on as the sources do: some bacteria with a thin wall and an outer membrane (Gram-negative), the ones that cause meningococcal disease above all; those with a thick wall (Gram-positive) keep it out.
+"own" is why it doesn't attack our own cells, which many people miss: 0 a C3b lands on a microbe and on our cell alike; 1 each becomes an enzyme; 2 the microbe's goes on cutting, and on our cell CD55 takes the enzyme apart; 3 factor I, with CD46's help, cuts the C3b on our cell so that it can't start again. CD59 stops the pore from being finished.
+Names. Each protein cut in two leaves a small part, a, and a large part, b: C3a and C3b, C5a and C5b. C2 was named the other way round, so many books call the enzyme of the classical and lectin ways C4b2a. In 2019 a group of researchers proposed naming it like the rest, C4b2b, which is what is drawn; both names are still in use, C4b2a the more often. It is the same enzyme: if a course or a book says C4b2a, set "called": "C4b2a", and say why the two differ. Either way the other name is under it in small print. "C3 convertase" is the name for the enzyme in either form, C4b2b or C3bBb.
+When it is missing or too active, briefly, and as the sources say it: MedlinePlus says that, rarely, people inherit a lack of one of these proteins, and are prone to certain infections or autoimmune disorders. Sarma and Ward (2011) link a lack of the later proteins with infections by Neisseria, and a lack of CD55 and CD59 on blood cells with red blood cells being broken open. Say no more than that about anyone: don't read a person's own result or symptoms, and don't advise on medicines; that is for their care team.
+Not drawn, and say so if asked: factor H and properdin, which slow and steady the alternative way's enzyme; C1's own parts; that factor B is whole in the blood and is cut only once it is on C3b; that C3b is trimmed (iC3b) before most white blood cells hold it well; and how it clears away our own dying cells. Keep to how the body does this: don't go into how microbes get around it.
+For the antibodies themselves "antibody" and "immune_response"; for cells that kill infected cells "killer_t_cell"; for a response gone wrong through the whole body "sepsis".
+Parts: "co.microbe", "co.cutters" (the enzymes' cutting parts), "co.c4b", "co.c3b" and "co.c3a" (the large and small parts of every C3, cut or whole); in "ways" "co.classicalWay", "co.lectinWay", "co.alternativeWay"; in "results" "co.c5b", "co.c5a", "co.pore", "co.eater", "co.vessel", "co.called"; in "own" "co.ownCell", "co.cd55", "co.cd46", "co.cd59", "co.factorI". It names what matters itself: put no label of your own on those.
 
 GASTRULATION
 Gastrulation draws how a flat embryo gets its three layers. Say the idea first: a sheet of cells becomes a body with layers because cells move inward, and which layer a cell ends up in goes a long way toward what it can become. "shows" is "disc" (as it comes) or "body".

@@ -6654,14 +6654,14 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | --- | ---: | ---: | ---: | ---: | ---: |
 | child (30) | 23 / 54 | 2 / 5 | 1 / 3 | 4 / 8 | 0 / 0 |
 | school (30) | 27 / 72 | 2 / 4 | 1 / 3 | 0 / 0 | 0 / 0 |
-| student (30) | 17 / 40 | 0 / 0 | 0 / 0 | 3 / 8 | 10 / 19 |
+| student (30) | 18 / 42 | 0 / 0 | 0 / 0 | 3 / 8 | 9 / 17 |
 | patient (30) | 25 / 70 | 0 / 0 | 0 / 0 | 1 / 3 | 4 / 11 |
 | outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
 | curious (30) | 21 / 54 | 0 / 0 | 1 / 2 | 1 / 3 | 7 / 15 |
-| all 180 | 133 / 341 | 4 / 9 | 5 / 13 | 17 / 38 | 21 / 45 |
+| all 180 | 134 / 343 | 4 / 9 | 5 / 13 | 17 / 38 | 20 / 43 |
 | held out, 60 | 18 / 44 | 2 / 5 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over seven times in ten in the open set (74%, 76%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 25 of 30) and on the pathways a student learns (17 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over seven times in ten in the open set (74%, 77%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 25 of 30) and on the pathways a student learns (18 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6730,6 +6730,7 @@ So a question nobody wrote for it is answered first three times in ten held out 
 - _Spirometry._ `spirometry` answers how it tells obstructive from restrictive, found first. It was drawn for it, and flatters the count too ("What a spirometry test measures", below).
 - _Ventilation and perfusion._ `ventilation_perfusion` answers what mismatch is, found first. It was drawn for it, and flatters the count too ("Ventilation–perfusion mismatch", below).
 - _Gastrulation._ `gastrulation` answers what happens during it, found first. It was drawn for it, and flatters the count too ("Gastrulation", below).
+- _The complement system._ `complement` answers how it works, found first. It was drawn for it, and flatters the count too ("Complement", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6772,7 +6773,7 @@ How often, 3, one question each:
 How often, 2, one question each:
 
 - _A drawing there is, lacking something:_ barn_owl + its fringed feathers; brown_bear + hibernation; cat + `purr`; emperor_penguin + blubber and a huddle; great_white_shark + its teeth replaced; horse + its gut, the cecum and colon; nephron + the salt gradient in the medulla; pea_aphid + `stage`; penny_bun + a second tree's root, the shared network; placenta_inside + the villi; skin_layers + goosebumps; tomato + minerals taken up.
-- _A drawing of its own:_ apoptosis's two pathways; complement; a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; a prion; RNA splicing; the stress hormones (the HPA axis); a Western blot.
+- _A drawing of its own:_ apoptosis's two pathways; a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; a prion; RNA splicing; the stress hormones (the HPA axis); a Western blot.
 
 How often, 1: common_green_darner + `stage`; endocytosis; a gene drive; gluconeogenesis; why the heart is on the left.
 
@@ -10056,3 +10057,58 @@ _Judged:_ how many cells go into each layer, how fast each moves, how thick the 
 **Measured cold**, with ventilation and perfusion (above). The blind question was marked not drawn and is found first. The blind questions go from 132 to 133 found first of 180, by weight from 339 to 341 of 446, 74% and 76%, and those not drawn from 22 to 21, by weight from 47 to 45; a student's go from 16 to 17 of 30. The answer key names the new drawing, so the gain flatters. The species' counts stay as they were, 754 found first, and so do anatomy's, 326. No held-out count moves.
 
 What finds what. "Embryo", "human embryo", "pregnancy", "placenta", "egg", "stem cell", "cell division", "IVF", "skin", "layers" and "disc" find what they found. This is first for "gastrulation", "mesoderm", "epiblast" and "hypoblast", which found nothing; for "germ layers", from the skin's layers; "ectoderm" and "endoderm", from the beadlet anemone; "primitive streak", from atherosclerosis; "trilaminar disc", from a vertebra; and "human gastrulation", from HIV. The cost is "streak" alone, which found the fatty streak in an artery and now finds that second; "fatty streak" still finds it first. A part named "disc" put this first for that word, before the vertebra, so it is named "fromAbove".
+
+## 2026-12-25: Complement (#240)
+
+**Why.** "How does the complement system work?", asked by a student (2), wants the classical, lectin and alternative pathways forming the C3 convertase and the membrane attack complex. It found nothing. The library has antibodies, killer T cells, vaccination, allergy, fever and sepsis, and nothing on this.
+
+`Complement`: `shows` picks the picture, and `step` takes each from 0 to 3.
+
+| `shows` | What is drawn | `step` |
+| --- | --- | --- |
+| "ways" | three ways in, on a microbe's surface, and the enzyme they lead to in the middle | 0 what starts each, 1 the enzyme built, 2 a C3 held, 3 it cut |
+| "growth" | the surface face on, and the blood beside it | rounds: 1, 3, 9 and 27 enzymes |
+| "results" | one microbe, a white blood cell and a small vessel | 0 all whole, 1 C3 cut, 2 C5 cut, 3 what each part does |
+| "own" | a microbe and one of our own cells, side by side | 0 a C3b on each, 1 an enzyme on each, 2 ours broken up, 3 its C3b cut |
+
+`way` lights one way in, `result` one result, and `called` gives the enzyme its other name.
+
+**One piece, two parts.** A C3 or a C5 is a large round part with a small one fitted in its edge. Cutting it moves them apart, and that is all it does. C3b and C3a are never drawn otherwise, so there are always as many of one as of the other, and each can be followed back to a whole C3 that was there at step 0. The small part is a and the large one b, in the picture as in the names.
+
+**The middle.** The two forms of the enzyme stand to either side of one C3 with their mouths to it, C4b2b on the left, where two of the ways come in, and C3bBb on the right.
+
+**The growth is an example, and says so.** Every enzyme cuts two C3 a round, and every C3b lands and makes one more. Merle and others 2015 give how it is in the body: about a tenth of C3b attach, within some 60 nm, and C3bBb falls apart with a half-life of about 90 seconds. So the drawing says that most C3b miss, and that an enzyme lasts only minutes. The first enzyme is C4b2b, so that every C3b in the picture comes from a C3 in the picture.
+
+**The pore and its hedge.** "It can kill some bacteria with a thin wall. A thick wall keeps it out." Merle and others say that some Gram-negative bacteria are relatively sensitive, _Neisseria_ above all, and that Gram-positive ones have a very thick wall it can't get through. Laarman and others 2010 say the same of the thick wall. The guide adds that coating does most of the work, which is Merle's too.
+
+**The name.** Fragments are named a for the small part and b for the large, but C2's were named the other way round, so the enzyme of the first two ways has long been C4b2a. Bohlson and others 2019 propose C4b2b, and say that the proposal is theirs and not a committee's. It is not yet the more usual name: a search of Europe PMC on 2026-12-25 for each name with "convertase" gave 23 papers of 2025 with C4b2b and 60 with C4b2a, against 4 and 32 of 2015. C4b2b is what is drawn, because it follows the rule the picture teaches. The other name stands under it in small print, "(C4b2a in many books)", so that a student with such a book finds it without asking; `called` turns the two round, and the guide says why they differ.
+
+**What was read.**
+
+| Source | What it gives |
+| --- | --- |
+| Merle and others 2015, parts I and II | the three ways, the loop, the C5 enzyme, the guards on our cells, coating, and what the pore works on |
+| Bohlson and others 2019 | the names |
+| Sarma and Ward 2011 | C3a and C5a on vessels and white blood cells; what is linked with a lack of each protein |
+| Parsons and others 2019 | the pore's parts in order, 18 C9, 11 nm |
+| Heesterbeek and others 2019 | that the pore kills only when built where the enzyme stands |
+| Laarman and others 2010 | the thick wall |
+| MedlinePlus, "Complement" | what it is, and what an inherited lack makes people prone to |
+
+**Not a person.** `person` is unset, as for `antibody`, `immune_response` and `killer_t_cell`: it is proteins and cells, and no body or organ.
+
+_Judged:_ all sizes, how many of each protein are drawn, how fast each step goes, and where the parts float. Factor B is drawn by its cutting part from the start, though it is whole in the blood and is cut only on C3b. White blood cells are drawn holding C3b, though most hold it well only once it is trimmed to iC3b. The guide says both. **Left out:** factor H, properdin, factor D and the lectin pathway's own enzymes; that it clears away our own dying cells; and how microbes get around it, by the brief.
+
+**Tested** (`scene/test/complement.test.ts`). In 2,400 steps of each view the same C3 and C5 are there each time. Their parts are fitted together until they are cut, never mended, and never jump. As many large and small parts are drawn as there are pieces, each where the state puts it. The two forms of the enzyme face the same C3 from either side, and each way's arrow ends at its own. In each round every enzyme cuts two, and the counts in the words are the counts drawn. No C3b goes through the microbe on its way, C5 isn't cut before a C3b is beside the enzyme, and the white blood cell ends with seven C3b in its arms. On our own cell the enzyme is gone by step 2 and the C3 near it stay whole. The white blood cell's outline is one line at every step, with no kink and no turn inward but behind each arm and in the cup between them, and it keeps clear of the words under it. No words touch.
+
+**The white blood cell** that takes the microbe in is one outline and not shapes laid together. How far a place is outside the body and outside the arms, an arc round the microbe, are blended into one distance, and the outline is walked where that is 0.
+
+**What it costs.** A new state takes 0.6 to 1.0 ms to draw (median), 2.4 at the slowest; with the checks a commit makes, 2.7 to 6.0 ms, and 13.5 at the slowest.
+
+**The guide** is a page of its own, "complement". On what goes wrong it keeps to what MedlinePlus and Sarma and Ward say, reads no one's results, and gives no advice on medicines.
+
+**Filed** as `complement`, a process, by GO:0006956 and MeSH D003165 and D003167.
+
+**Measured cold**, with gastrulation (above). The blind question was marked not drawn and is found first. The blind questions go from 133 to 134 found first of 180, by weight from 341 to 343 of 446, 74% and 77%, and those not drawn from 21 to 20, by weight from 45 to 43; a student's go from 17 to 18 of 30. The answer key names the new drawing, so the gain flatters. The species' counts stay as they were, 754 found first, and so do anatomy's, 326. No held-out count moves.
+
+What finds what. "Immune system", "antibody", "white blood cell", "inflammation", "allergy", "sepsis", "fever", "base pairing", "complementary base pairing" and "complementary DNA" find what they found. This is first for "complement system", "complement cascade", "opsonization", "MAC" and "lectin", which found nothing, and for "membrane attack complex" and "alternative pathway", from cellular respiration and the visual pathway. The cost is "C3" alone, which found the neck's third vertebra and now finds that second; "C3 vertebra" still finds it first. "Pathway" alone goes from the visual pathway, "enzyme cascade" from lactase, and "signaling cascade" from the neuron. Part names with "white blood cell", "our own cells" and "cutting" in them put this first for those, and were changed.

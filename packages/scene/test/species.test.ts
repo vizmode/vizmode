@@ -240,6 +240,7 @@ void suite("species", () => {
             "NeuromuscularJunction",
             "VentilationPerfusion",
             "Gastrulation",
+            "Complement",
             "Sepsis",
             "FrankStarling",
             "StomachAcid",

@@ -6046,6 +6046,74 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts only, nothing of it is copied",
     note: "that a pregnancy is dated from the first day of the last period",
   },
+  merle_2015_one: {
+    id: "merle_2015_one",
+    title:
+      "Complement System Part I: Molecular Mechanisms of Activation and Regulation",
+    by: "Merle NS, Church SE, Fremeaux-Bacchi V, Roumenina LT (2015). Front Immunol 6:262",
+    url: "https://doi.org/10.3389/fimmu.2015.00262",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "the three pathways and their enzymes, the slow turning of C3 in the blood, the amplification loop, how few C3b attach, the C5 enzyme, and the regulators on our own cells",
+  },
+  merle_2015_two: {
+    id: "merle_2015_two",
+    title: "Complement System Part II: Role in Immunity",
+    by: "Merle NS, Noe R, Halbwachs-Mecarelli L, Fremeaux-Bacchi V, Roumenina LT (2015). Front Immunol 6:257",
+    url: "https://doi.org/10.3389/fimmu.2015.00257",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "that coating is the main way it clears microbes, which bacteria the pore works against and which it can't get through, and what C3a and C5a call",
+  },
+  bohlson_2019: {
+    id: "bohlson_2019",
+    title: "Complement Nomenclature-Deconvoluted",
+    by: "Bohlson SS, Garred P, Kemper C, Tenner AJ (2019). Front Immunol 10:1308",
+    url: "https://doi.org/10.3389/fimmu.2019.01308",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "the names: a small part a, a large part b, and its authors' proposal to call the enzyme C4b2b, where many books have C4b2a",
+  },
+  sarma_ward_2011: {
+    id: "sarma_ward_2011",
+    title: "The complement system",
+    by: "Sarma JV, Ward PA (2011). Cell Tissue Res 343:227-235",
+    url: "https://doi.org/10.1007/s00441-010-1034-0",
+    license: "facts only, nothing of it is copied",
+    note: "C3a and C5a widening vessels and drawing white blood cells; CD55 and CD59; what is linked with missing or overactive complement",
+  },
+  parsons_2019: {
+    id: "parsons_2019",
+    title:
+      "Single-molecule kinetics of pore assembly by the membrane attack complex",
+    by: "Parsons ES, Stanley GJ, Pyne ALB, Hodel AW and others (2019). Nat Commun 10:2066",
+    url: "https://doi.org/10.1038/s41467-019-10058-7",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "the pore's parts in order, C5b, C6, C7, C8 and 18 of C9, and its width of 11 nm",
+  },
+  heesterbeek_2019: {
+    id: "heesterbeek_2019",
+    title:
+      "Bacterial killing by complement requires membrane attack complex formation via surface-bound C5 convertases",
+    by: "Heesterbeek DAC, Bardoel BW, Parsons ES and others (2019). EMBO J 38:e99852",
+    url: "https://doi.org/10.15252/embj.201899852",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "that the pore kills Gram-negative bacteria only when it is built where the enzyme stands on them",
+  },
+  laarman_2010: {
+    id: "laarman_2010",
+    title:
+      "Complement inhibition by gram-positive pathogens: molecular mechanisms and therapeutic implications",
+    by: "Laarman A, Milder F, van Strijp J, Rooijakkers S (2010). J Mol Med 88:115-120",
+    url: "https://doi.org/10.1007/s00109-009-0572-y",
+    license: "CC BY-NC; facts only, nothing of it is copied",
+    note: "that a thick cell wall protects a bacterium from the pore",
+  },
+  medlineplus_complement: {
+    id: "medlineplus_complement",
+    title: "Complement",
+    by: "MedlinePlus Medical Encyclopedia, US National Library of Medicine",
+    url: "https://medlineplus.gov/ency/article/003456.htm",
+    license: "facts only, nothing of it is copied",
+    note: "what the complement system is, in plain words, and what an inherited lack of one of its proteins makes people prone to",
+  },
   slater_2017: {
     id: "slater_2017",
     title:

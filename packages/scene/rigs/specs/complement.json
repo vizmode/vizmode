@@ -1,0 +1,100 @@
+{
+  "name": "complement",
+  "title": "The complement system: three ways in, one enzyme that cuts C3, and what comes of it",
+  "plan": "Complement",
+  "build": {},
+  "notes": [
+    "Each C3 and C5 is one large part and one small part, fitted together until it is cut. No C3b, C3a, C5b or C5a is drawn that isn't part of one of them",
+    "The colors are this drawing's own, but for the antibodies, the microbe's edge, the white blood cells and the vessel, which are as in the library's other drawings",
+    "Sizes are not to scale: a protein is thousands of times smaller than a white blood cell",
+    "Growth is an example: every enzyme cuts two C3 a round and every C3b lands. In the body an enzyme cuts many, most C3b miss, and enzymes come apart within minutes",
+    "Factor B is drawn in the blood by its cutting part. It is whole there, and is cut only on C3b",
+    "C3b holds white blood cells on after it is trimmed to iC3b, which is not drawn apart",
+    "The pore shows nine of its ring's eighteen C9, as from the side",
+    "Left out: C1's own parts, properdin, factor H, C4b's binding protein, factor D, the lectin pathway's enzymes and the pathways' signals to other cells"
+  ],
+  "terms": {
+    "common": [
+      "complement system",
+      "complement cascade",
+      "complement proteins",
+      "C3",
+      "C3b",
+      "C3a",
+      "C3 convertase",
+      "C4b2b",
+      "C4b2a",
+      "C3bBb",
+      "C5a",
+      "classical pathway",
+      "lectin pathway",
+      "alternative pathway",
+      "membrane attack complex",
+      "MAC",
+      "opsonization",
+      "opsonin",
+      "anaphylatoxin"
+    ],
+    "mesh": ["MESH:D003165", "MESH:D003167"],
+    "go": ["GO:0006956"]
+  },
+  "sources": [
+    "merle_2015_one",
+    "merle_2015_two",
+    "bohlson_2019",
+    "sarma_ward_2011",
+    "parsons_2019",
+    "heesterbeek_2019",
+    "laarman_2010",
+    "medlineplus_complement"
+  ],
+  "cites": [
+    {
+      "source": "merle_2015_one",
+      "url": "https://doi.org/10.3389/fimmu.2015.00262",
+      "facts": "the classical, lectin and alternative pathways lead to C3 convertases, C4b2a and C3bBb, which cut C3 into C3a and C3b; C3 slowly turns active in the blood by itself; C3b from any pathway makes more C3bBb; about 10% of C3b attaches, within about 60 nm; C3b beside a C3 convertase makes the enzyme that cuts C5; CD55 speeds the enzymes' falling apart, factor I cuts C3b with CD46's help, and CD59 stops the pore"
+    },
+    {
+      "source": "merle_2015_two",
+      "url": "https://doi.org/10.3389/fimmu.2015.00257",
+      "facts": "the main role in clearing pathogens is indirect, coating them so that white blood cells take them in; Gram-positive bacteria have a very thick wall the pore can't get through; some Gram-negative bacteria, Neisseria above all, are relatively sensitive to it"
+    },
+    {
+      "source": "bohlson_2019",
+      "url": "https://doi.org/10.3389/fimmu.2019.01308",
+      "facts": "fragments are named a for the small one and b for the large; C2's were the other way round, and the authors propose C4b2b for the classical and lectin pathways' C3 convertase"
+    },
+    {
+      "source": "sarma_ward_2011",
+      "url": "https://doi.org/10.1007/s00441-010-1034-0",
+      "facts": "C3a and C5a draw white blood cells and widen vessels; lack of C3 or of C5 to C9 is linked with infections by Neisseria, lack of C1q with lupus, and lack of CD55 and CD59 with red blood cells being opened"
+    },
+    {
+      "source": "parsons_2019",
+      "url": "https://doi.org/10.1038/s41467-019-10058-7",
+      "facts": "the pore forms in order from C5b, C6, C7, C8 and 18 of C9, and is 11 nm wide"
+    },
+    {
+      "source": "heesterbeek_2019",
+      "url": "https://doi.org/10.15252/embj.201899852",
+      "facts": "to kill Gram-negative bacteria the pore has to be assembled on them by the enzyme that cuts C5"
+    },
+    {
+      "source": "laarman_2010",
+      "url": "https://doi.org/10.1007/s00109-009-0572-y",
+      "facts": "Gram-positive bacteria are naturally protected from being opened by their thick cell wall"
+    },
+    {
+      "source": "medlineplus_complement",
+      "url": "https://medlineplus.gov/ency/article/003456.htm",
+      "facts": "proteins in the blood plasma or on some cells that work with the immune system; rarely, people inherit a lack of one, and are prone to certain infections or autoimmune disorders"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-25",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}
