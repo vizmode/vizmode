@@ -1,0 +1,112 @@
+{
+  "name": "ventilation_perfusion",
+  "title": "Ventilation-perfusion mismatch: air without enough blood, or blood without enough air",
+  "plan": "VentilationPerfusion",
+  "build": {},
+  "person": true,
+  "notes": [
+    "How full of oxygen the blood leaves is worked out, for each part, as the pressure at which the oxygen its air loses is the oxygen its blood gains, on the library's hemoglobin curve. The numbers are an example: sea level, 15 grams of hemoglobin in 100 milliliters, and blood that comes 75% full",
+    "Each part is drawn as one air sac with one airway and one small vessel. A real part is a great many",
+    "Blood low in oxygen is drawn blue to tell it apart; it is a dark red",
+    "Each dot of oxygen stands for 10 mmHg of pressure in the air sacs. A sac that gets no air is drawn the usual size, with oxygen as low as in the blood that comes; many collapse, or are full of fluid",
+    "What carbon dioxide does isn't drawn, nor is its small effect on the oxygen in the air sacs, or on the curve",
+    "The upright lung is five levels, with bars that are an example"
+  ],
+  "terms": {
+    "common": [
+      "ventilation-perfusion mismatch",
+      "V/Q mismatch",
+      "V/Q",
+      "VQ mismatch",
+      "pulmonary shunt",
+      "shunt",
+      "alveolar dead space",
+      "dead space"
+    ],
+    "mesh": ["MESH:D014692"],
+    "go": ["GO:0007585"]
+  },
+  "sources": [
+    "severinghaus_1979",
+    "sarkar_2017",
+    "petersson_2014",
+    "gierhardt_2021",
+    "ariyaratnam_2013",
+    "glenny_2008",
+    "wagner_1974",
+    "holland_1968",
+    "medlineplus_enc_vq_scan",
+    "medlineplus_enc_ards",
+    "nhs_shortness_of_breath",
+    "nhs_pulmonary_embolism"
+  ],
+  "cites": [
+    {
+      "source": "sarkar_2017",
+      "url": "https://doi.org/10.4103/0970-2113.197116",
+      "facts": "mismatch is the commonest cause of low oxygen in the blood; a normal ratio is about 0.8; air and blood are both greater at the base of an upright lung, and the ratio higher at its top; low V/Q is corrected easily by extra oxygen and shunt answers poorly; 1.34 milliliters of oxygen to a gram of hemoglobin, 0.0031 dissolved for each mmHg"
+    },
+    {
+      "source": "petersson_2014",
+      "url": "https://doi.org/10.1183/09031936.00037014",
+      "facts": "the ratio of ventilation to perfusion sets the gases in each unit; shunt responds poorly to extra oxygen; units with a high ratio act as alveolar dead space"
+    },
+    {
+      "source": "gierhardt_2021",
+      "url": "https://doi.org/10.1183/16000617.0059-2021",
+      "facts": "with extra oxygen, low oxygen from low V/Q improves and that from shunt improves minimally; small arteries narrow where oxygen is low"
+    },
+    {
+      "source": "ariyaratnam_2013",
+      "url": "https://doi.org/10.1155/2013/623684",
+      "facts": "far from a universal agreement about the process in humans; in 12 normal subjects the share of blood to the lung short of oxygen fell from 55% to 33%, while an earlier study of 6 patients found no change"
+    },
+    {
+      "source": "glenny_2008",
+      "url": "https://doi.org/10.1152/advan.90147.2008",
+      "facts": "the relationship is taught from a single unit up to the whole lung"
+    },
+    {
+      "source": "wagner_1974",
+      "url": "https://doi.org/10.1172/jci107750",
+      "facts": "in young people nearly all of the air and blood go to parts with ratios from 0.3 to 2.1, and the spread is wider in older people"
+    },
+    {
+      "source": "holland_1968",
+      "url": "https://doi.org/10.1172/jci105717",
+      "facts": "in five of six men aged 65 to 75, a quiet breath did not go mostly to the bottom of the lung"
+    },
+    {
+      "source": "severinghaus_1979",
+      "url": "https://doi.org/10.1152/jappl.1979.46.3.599",
+      "facts": "the hemoglobin curve, half full at 26.86 mmHg"
+    },
+    {
+      "source": "medlineplus_enc_vq_scan",
+      "url": "https://medlineplus.gov/ency/article/003828.htm",
+      "facts": "two scans measure breathing (ventilation) and circulation (perfusion) in all areas of the lungs"
+    },
+    {
+      "source": "medlineplus_enc_ards",
+      "url": "https://medlineplus.gov/ency/article/000103.htm",
+      "facts": "fluid in the air sacs prevents enough oxygen from passing into the blood, which can stay low even with oxygen from a breathing machine"
+    },
+    {
+      "source": "nhs_shortness_of_breath",
+      "url": "https://www.nhs.uk/symptoms/shortness-of-breath/",
+      "facts": "call 999 or go to A&E immediately for severe difficulty breathing, or lips or skin turning very pale, blue or grey"
+    },
+    {
+      "source": "nhs_pulmonary_embolism",
+      "url": "https://www.nhs.uk/conditions/pulmonary-embolism/",
+      "facts": "call 999 or go to A&E for difficulty breathing that comes on suddenly"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-25",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

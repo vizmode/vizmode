@@ -917,6 +917,18 @@ void suite("the catalog", () => {
       ["stroke volume", "atherosclerosis"],
       ["blood pressure", "high_blood_pressure"],
       ["why does taking more medicine make it work more", "antihistamine"],
+      // Air and blood that don't meet is not the lungs, nor how oxygen crosses.
+      ["V/Q", "ventilation_perfusion"],
+      ["V/Q mismatch", "ventilation_perfusion"],
+      ["ventilation perfusion", "ventilation_perfusion"],
+      ["shunt", "ventilation_perfusion"],
+      ["alveolar dead space", "ventilation_perfusion"],
+      ["gas exchange", "gas_exchange"],
+      ["alveoli", "gas_exchange"],
+      ["how does oxygen get into the blood", "pulmonary_alveolus"],
+      ["pulse oximeter", "arm_arteries"],
+      ["oxygen saturation", "oxygen_dissociation_curve"],
+      ["ratio", "inheritance"],
       // What a test of the lungs measures is not the lungs, nor breathing,
       // nor what can go wrong with them.
       ["what is spirometry", "spirometry"],

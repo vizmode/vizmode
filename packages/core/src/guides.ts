@@ -594,6 +594,12 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Osteoporosis"],
   },
   {
+    name: "ventilation",
+    when: "ventilation-perfusion (V/Q) mismatch: parts of the lung with air but too little blood, or blood but too little air, from a shunt to alveolar dead space; why well-aired parts can't make up for poorly aired ones; why extra oxygen helps low V/Q more than a shunt; the lung's arteries narrowing where oxygen is low; the top and bottom of an upright lung",
+    sections: ["VENTILATION AND PERFUSION"],
+    components: ["VentilationPerfusion"],
+  },
+  {
     name: "spirometry",
     when: "what a spirometry test, a lung function test, measures: a deep breath in and one long hard blow, the lungs emptying as the machine draws its curve; the air out in the first second (FEV1) and in all (FVC), and their ratio; a usual blow beside one that comes out slowly (obstructive) and one with less air (restrictive), flow-volume curves too; the test again after an inhaler; the air it can't measure",
     sections: ["A SPIROMETRY TEST"],
@@ -1851,6 +1857,7 @@ PITFALLS
       "RheumatoidArthritis",
       "Biopsy",
       "Spirometry",
+      "VentilationPerfusion",
       "Immunotherapy",
       "Inheritance",
       "DrugReceptor",
@@ -2826,6 +2833,20 @@ The share written is the drawing's own: the bone drawn falls by just as much, an
 For someone who may just have been told, keep it calm. Say that treatments and exercise exist and aren't drawn here, and to ask whoever cares for them which suit them. Give no advice on food, drinks, medicines or exercise, and no scan numbers to aim for.
 Not drawn, and say so if asked: treatments, exercise and falls, the scan's numbers, the bone's hard outer shell, and the many places like the one drawn, all at work at once. How many struts there are and how fast they thin are judged; the curve's shape is from sources, not anyone's own bone. For the bones themselves, Anatomy's "skeleton", "hip", "spine" and "wrist" (figures/anatomy).
 Parts: "op.person", "op.closeUp", "op.struts", "op.marrow", "op.site"; as the count draws them "op.osteoclast" (1), "op.osteoblasts", "op.newBone" (2), "op.parted", "op.healthy" (4), "op.hip", "op.spine", "op.wrist" (5), "op.curve", "op.womenCurve", "op.menCurve" (6), "op.scan" (7).
+
+VENTILATION AND PERFUSION
+VentilationPerfusion draws why blood can leave the lungs short of oxygen when air and blood don't go to the same places. Say the idea first: blood picks up oxygen only where air and blood meet, so every part of the lung needs both, air (ventilation, V) and blood (perfusion, Q). Mismatch is when some parts get air without enough blood, or blood without enough air. "shows" is "range" (as it comes), "mix", "oxygen" or "upright".
+  {"add": {"id": "vq", "use": "VentilationPerfusion", "props": {"asset": "ventilation_perfusion", "spread": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"range" is five parts side by side, all matched at "spread" 0, and at 1 spread from blood that meets no air (a shunt) to air that meets no blood (alveolar dead space). Most mismatch lies between the two ends. The bar under each is how full of oxygen its blood leaves.
+"mix" is the point most often missed: two parts whose blood joins. "air" is the poorly aired part's share of its usual air, 0 to 1, and what it doesn't get goes to the other. The other can't make up for it, because its blood is nearly full already: the points stand on the same curve as "oxygen_dissociation_curve". "narrows" from 0 to 1 is the lung's own answer: small arteries narrow where oxygen is low, which sends blood to better-aired parts. Hedge how much: a 2013 review says there is far from a universal agreement about the process in humans. The amount drawn is from one study of 12 people; another, of 6, found no change.
+"oxygen" is more oxygen in what is breathed, the percent, 21 (air) to 60. It helps a part that still gets a little air much more than a shunt. A shunt isn't quite untouched in the whole body: blood from other parts carries a little more dissolved oxygen.
+"upright" is the lung of someone standing or sitting: air and blood are both greater toward the bottom, blood more so, so the ratio is higher at the top. This is normal, and so is some spread everywhere, wider with age. In a small study of men aged 65 to 75, quiet breaths didn't go mostly to the bottom.
+The numbers are worked out for an example, and the picture says so. Blood low in oxygen is drawn blue; it is a dark red.
+Causes, if asked, as a 2017 review (Sarkar and others) gives them: mismatch in asthma, COPD, bronchiectasis, cystic fibrosis and interstitial lung diseases; shunt in pneumonia, fluid in the lungs, ARDS and a collapsed part; high V/Q in a pulmonary embolism, a clot in a lung's artery. Many illnesses do more than one of these, so don't work back from a picture to a cause.
+Give no verdict on anyone's own oxygen reading, and no advice on using oxygen: that is for their care team. If someone is short of breath, the NHS says to call 999 or go to A&E immediately (elsewhere, the emergency number) for severe difficulty breathing, gasping, choking or not being able to get words out, or if lips or skin are turning very pale, blue or grey, which on brown or black skin may be easier to see on the palms of the hands; and for difficulty breathing that comes on suddenly.
+Not drawn, and say so if asked: carbon dioxide; a shunt through the heart; the windpipe's own dead space, air that never reaches the air sacs; the V/Q scan, two scans that MedlinePlus says measure breathing and circulation in all areas of the lungs. For oxygen crossing the wall, "gas_exchange"; for how breathing works, "air_in_and_out"; for narrowed airways, "airway_wall"; for the curve and what shifts it, "oxygen_dissociation_curve".
+Parts: in "range" "vq.shunt", "vq.littleAir", "vq.matched", "vq.littleBlood", "vq.deadSpace"; in "mix" "vq.wellAired", "vq.poorlyAired", "vq.joined", "vq.chart", "vq.wellAiredPoint", and with "air" under 1 "vq.poorlyAiredPoint", "vq.togetherPoint"; in "oxygen" "vq.partlyAired", "vq.notAired"; in "upright" "vq.uprightLungs", "vq.airBars", "vq.bloodBars", "vq.vqBars". It names what matters itself: put no label of your own on those.
 
 A SPIROMETRY TEST
 Spirometry draws what a spirometry test measures, for someone who may be about to have one. Say the idea first: you breathe in as far as you can, then blow out as hard and as long as you can, and a machine measures how much air comes out and how fast. "shows" is "test" (as it comes), "amounts", "shapes", "flow", "inhaler" or "stays".

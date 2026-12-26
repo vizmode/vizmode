@@ -238,6 +238,7 @@ void suite("species", () => {
             "Migraine",
             "Memory",
             "NeuromuscularJunction",
+            "VentilationPerfusion",
             "Sepsis",
             "FrankStarling",
             "StomachAcid",

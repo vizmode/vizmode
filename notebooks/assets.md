@@ -6654,14 +6654,14 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | --- | ---: | ---: | ---: | ---: | ---: |
 | child (30) | 23 / 54 | 2 / 5 | 1 / 3 | 4 / 8 | 0 / 0 |
 | school (30) | 27 / 72 | 2 / 4 | 1 / 3 | 0 / 0 | 0 / 0 |
-| student (30) | 15 / 36 | 0 / 0 | 0 / 0 | 3 / 8 | 12 / 23 |
+| student (30) | 16 / 38 | 0 / 0 | 0 / 0 | 3 / 8 | 11 / 21 |
 | patient (30) | 25 / 70 | 0 / 0 | 0 / 0 | 1 / 3 | 4 / 11 |
 | outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
 | curious (30) | 21 / 54 | 0 / 0 | 1 / 2 | 1 / 3 | 7 / 15 |
-| all 180 | 131 / 337 | 4 / 9 | 5 / 13 | 17 / 38 | 23 / 49 |
+| all 180 | 132 / 339 | 4 / 9 | 5 / 13 | 17 / 38 | 22 / 47 |
 | held out, 60 | 18 / 44 | 2 / 5 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over seven times in ten in the open set (73%, 76%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 25 of 30) and on the pathways a student learns (15 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over seven times in ten in the open set (73%, 76%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 25 of 30) and on the pathways a student learns (16 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6728,6 +6728,7 @@ So a question nobody wrote for it is answered first three times in ten held out 
 - _Rheumatoid arthritis._ `rheumatoid_arthritis` answers what happens in it, found first. It was drawn for it, and flatters the count too ("What happens in rheumatoid arthritis", below).
 - _A biopsy._ `biopsy` answers what happens to a sample, found first. It was drawn for it, and flatters the count too ("What happens to a biopsy sample", below).
 - _Spirometry._ `spirometry` answers how it tells obstructive from restrictive, found first. It was drawn for it, and flatters the count too ("What a spirometry test measures", below).
+- _Ventilation and perfusion._ `ventilation_perfusion` answers what mismatch is, found first. It was drawn for it, and flatters the count too ("Ventilation–perfusion mismatch", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6770,7 +6771,7 @@ How often, 3, one question each:
 How often, 2, one question each:
 
 - _A drawing there is, lacking something:_ barn_owl + its fringed feathers; brown_bear + hibernation; cat + `purr`; emperor_penguin + blubber and a huddle; great_white_shark + its teeth replaced; horse + its gut, the cecum and colon; nephron + the salt gradient in the medulla; pea_aphid + `stage`; penny_bun + a second tree's root, the shared network; placenta_inside + the villi; skin_layers + goosebumps; tomato + minerals taken up.
-- _A drawing of its own:_ apoptosis's two pathways; complement; gastrulation; a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; a prion; RNA splicing; the stress hormones (the HPA axis); ventilation and perfusion; a Western blot.
+- _A drawing of its own:_ apoptosis's two pathways; complement; gastrulation; a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; a prion; RNA splicing; the stress hormones (the HPA axis); a Western blot.
 
 How often, 1: common_green_darner + `stage`; endocytosis; a gene drive; gluconeogenesis; why the heart is on the left.
 
@@ -9933,3 +9934,63 @@ _Judged:_ how much air stays (1.7 liters) and how much is in the lungs at rest (
 **Measured cold**, with the biopsy (above). The blind question was marked not drawn and is found first. The blind questions go from 130 to 131 found first of 180, by weight from 335 to 337 of 446, 73% and 76%, and those not drawn from 24 to 23, by weight from 51 to 49; a student's go from 14 to 15 of 30. The answer key names the new drawing and its flow chart, so the gain flatters. The species' counts stay as they were, 754 found first, and so do anatomy's, 326. No held-out count moves.
 
 What finds what. "Asthma", "COPD", "lungs", "breathing", "breath", "cough", "inhaler", "blood oxygen", "lung volume" and "how does an inhaler work" find what they found. This is first for "spirometry", "spirometer", "FEV1", "FVC", "mouthpiece", "obstructive" and "restrictive", which found nothing; for "lung function test", from the Frank-Starling mechanism; "pulmonary function test", from the lungs' vessels; "vital capacity", from the electric eel; "lung capacity", from the lungs; "how much air do lungs hold", from the airway's wall; "residual volume" and "flow-volume curve", from the Frank-Starling mechanism; and "breathe out", from decompression sickness. "Obstructive lung disease" and "restrictive lung disease" find the heartworm first, as they did, and this second. A title that said "blow out" put it first for "blow", before the lugworm and the whales, so it says "breathe out"; and the name "flow-volume loop" put it first for "loop", before the balance of blood sugar, so it is named "flow-volume curve". The cost is that "flow volume loop" still finds the Frank-Starling mechanism, which is no answer to it.
+
+## 2026-12-25: Ventilation–perfusion mismatch (#240)
+
+**Why.** "What is ventilation perfusion mismatch?", asked by a student (2), wants air sacs and capillaries with air but no blood and the other way about, a shunt and dead space. It found the open chest. `gas_exchange` is the wall of one sac close up, `pulmonary_alveolus` is its tissue and `air_in_and_out` is one breath. None shows blood reaching several parts, so none can show a mismatch.
+
+`VentilationPerfusion`: `shows` picks the picture.
+
+| `shows` | What is drawn | Moved by |
+| --- | --- | --- |
+| "range" | five parts, from a shunt to alveolar dead space | `spread`: 0 all matched, 1 spread out |
+| "mix" | a well-aired and a poorly aired part whose blood joins, beside the hemoglobin curve | `air`: the poor one's share of its usual air; `narrows`: its small arteries wide or narrowed |
+| "oxygen" | a part with a little air and a shunt, breathing more oxygen | `oxygen`: 21 to 60 percent |
+| "upright" | air, blood and their ratio at five levels of a lung | nothing |
+
+**One answer.** Only how much air and blood a part gets is set. The oxygen pressure in its sacs is where the oxygen its air loses is the oxygen its blood gains, with blood's oxygen read off the curve `HemoglobinOxygen` draws. The bars, the dots, the blood's color, the points on the chart and the words all come from that pressure. The mix is by oxygen held, not by pressure.
+
+**The example** is sea level, 15 grams of hemoglobin in 100 milliliters, a usual ratio of 0.8, and blood that comes 75% full. The drawing says it is an example.
+
+| Part | V/Q | Its blood leaves |
+| --- | --- | --- |
+| shunt | 0 | 75% full |
+| low | 0.2 | 86% |
+| matched | 0.8 | 97% |
+| high | 3.2 | 98% |
+| 1.75 of its usual air, joined with 0.25 | 1.4 and 0.2 | 98% and 86%, together 92% |
+| the same with 40% of the blood sent away | 1 and 0.33 | 97% and 91%, together 95% |
+| low, breathing 40% oxygen | 0.2 | 96% |
+| shunt, breathing 40% oxygen | 0 | 75% |
+
+**What is hedged.** That small arteries narrow where oxygen is low has been measured in people, but Ariyaratnam and others say there is "far from a universal agreement about the process in humans", so the drawing says how much is debated. The amount drawn, 55 parts in 100 falling to 33, is from one study of 12 people that they cite; another, of 6, found no change. The upright lung is said to be normal, as is some spread everywhere, by the guide. That air goes mostly to the bottom was not so of quiet breaths in five of six men of 65 to 75, which the guide says too.
+
+**What was read.**
+
+| Source | What it gives |
+| --- | --- |
+| Sarkar and others 2017 | mismatch, shunt and dead space; what oxygen does for each; the upright lung; what blood holds; causes |
+| Petersson and Glenny 2014 (abstract) | the ratio sets each part's gases; a shunt answers poorly to oxygen |
+| Gierhardt and others 2021 | low V/Q improves with oxygen and a shunt hardly |
+| Ariyaratnam and others 2013 | arteries narrowing in people, and what isn't agreed |
+| Glenny 2008 (abstract) | teaching it from one unit up |
+| Wagner and others 1974 (abstract) | how much spread is usual |
+| Holland and others 1968 (abstract) | older people's quiet breaths |
+| MedlinePlus, V/Q scan and ARDS | the two words; fluid in the air sacs |
+| NHS, Shortness of breath and Pulmonary embolism | when to get help at once |
+
+**A person.** `person` is true: it is a person's lung, as `air_in_and_out` is.
+
+_Judged:_ the upright lung's bars, of which only the way they change is from a source; one sac, one airway and one vessel for a part that is a great many; a sac with no air drawn the usual size, where many collapse or fill. **Left out:** carbon dioxide, and its small effect on the oxygen; the spread of ratios as a curve; the airways' own dead space; the scan.
+
+**Tested** (`scene/test/ventilation-perfusion.test.ts`). The oxygen lost by the air is that gained by the blood, to a millionth of a milliliter. Each bar, measured as drawn, is as full as its words say. The arrow's width is the air and the vessel's the blood, and the dots are the pressure over ten. However the air is shared, the well-aired part's blood gains less than 1.5 points and the mix falls. A shunt's blood is the same at every oxygen. Up the lung the ratio rises, and its bar is the air's over the blood's. In every state there is no issue, each label is on its part, no words touch, and none lies on a vessel.
+
+**What it costs.** A new state takes 0.6 to 1.2 ms to draw (median, by view), 3.0 at the slowest; with the checks a commit makes, 5.0 to 10.3 ms, and 11.2 at the slowest, on a busy computer.
+
+**The guide** is a page of its own, "ventilation". It names causes as the review of 2017 gives them, warns against working back from a picture to a cause, gives no verdict on anyone's oxygen reading, and puts when to call for help in the NHS's words.
+
+**Filed** as `ventilation_perfusion`, a process, by GO:0007585 (as gas exchange is) and MeSH D014692.
+
+**Measured cold**, with the spirometry test (above). The blind question was marked not drawn and is found first. The blind questions go from 131 to 132 found first of 180, by weight from 337 to 339 of 446, 73% and 76%, and those not drawn from 23 to 22, by weight from 49 to 47; a student's go from 15 to 16 of 30. The answer key names the new drawing, so the gain flatters. The species' counts stay as they were, 754 found first, and so do anatomy's, 326. No held-out count moves.
+
+What finds what. "Lungs", "breathing", "gas exchange", "alveoli", "blood oxygen", "asthma", "COPD", "pulse oximeter", "oxygen saturation" and all of spirometry's find what they found. This is first for "shunt" and "perfusion", which found nothing; for "V/Q" and "V/Q mismatch", from the liver's segments; "ventilation perfusion", from the open chest; "dead space", from a moth orchid; "alveolar dead space", from the alveolus; "pulmonary shunt", from the lungs' vessels; "lung perfusion" and "lung shunt", from the lungs; and "mismatch", from a blood transfusion. The cost is "ventilation" alone, and "mechanical ventilation", which found the open chest and now find this first and that second: the word is in its name.

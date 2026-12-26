@@ -655,8 +655,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "What is ventilation perfusion mismatch?",
     "Alveoli and capillaries showing ventilation without perfusion and vice versa, with shunt and dead space.",
     "ventilation_perfusion",
-    "",
-    "",
+    "shunt deadSpace matched littleAir littleBlood",
+    "shows=range spread",
   ),
   q(
     "student",
