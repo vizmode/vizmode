@@ -594,6 +594,12 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Osteoporosis"],
   },
   {
+    name: "western_blot",
+    when: "how a Western blot (immunoblot) works: SDS-PAGE, the move to a membrane, blocking, the two antibodies and the band; comparing lanes with a loading control; what a band can't tell; and how it differs from Southern and Northern blots and ELISA",
+    sections: ["WESTERN BLOT"],
+    components: ["WesternBlot"],
+  },
+  {
     name: "complement",
     when: "the complement system: the classical, lectin and alternative pathways and the enzyme they share (the C3 convertase), why it grows so fast, what C3b, C3a, C5a and the membrane attack complex do (opsonization, inflammation, a pore), and why it spares our own cells",
     sections: ["COMPLEMENT"],
@@ -1872,6 +1878,7 @@ PITFALLS
       "VentilationPerfusion",
       "Gastrulation",
       "Complement",
+      "WesternBlot",
       "Immunotherapy",
       "Inheritance",
       "DrugReceptor",
@@ -2847,6 +2854,20 @@ The share written is the drawing's own: the bone drawn falls by just as much, an
 For someone who may just have been told, keep it calm. Say that treatments and exercise exist and aren't drawn here, and to ask whoever cares for them which suit them. Give no advice on food, drinks, medicines or exercise, and no scan numbers to aim for.
 Not drawn, and say so if asked: treatments, exercise and falls, the scan's numbers, the bone's hard outer shell, and the many places like the one drawn, all at work at once. How many struts there are and how fast they thin are judged; the curve's shape is from sources, not anyone's own bone. For the bones themselves, Anatomy's "skeleton", "hip", "spine" and "wrist" (figures/anatomy).
 Parts: "op.person", "op.closeUp", "op.struts", "op.marrow", "op.site"; as the count draws them "op.osteoclast" (1), "op.osteoblasts", "op.newBone" (2), "op.parted", "op.healthy" (4), "op.hip", "op.spine", "op.wrist" (5), "op.curve", "op.womenCurve", "op.menCurve" (6), "op.scan" (7).
+
+WESTERN BLOT
+WesternBlot draws how a Western blot (an immunoblot) works. Say the idea first: it finds one protein among the thousands in a sample, and says roughly how big it is and how much of it there is next to another sample. "shows" is "steps" (as it comes), "lanes" or "limits", each by "step". Give "step" a clock and take it a line at a time.
+  {"add": {"id": "wb", "use": "WesternBlot", "props": {"asset": "western_blot", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"steps" follows one sample from 0 to 7: 0 folded proteins in a tube; 1 opened out and coated by a detergent (SDS), so that all carry minus charge, in proportion to their size; 2 run through the gel, the small ones farther; 3 moved straight across to a membrane, each to the same height; 4 the bare membrane blocked with another protein, so that no antibody sticks to it; 5 the first (primary) antibody, on the one protein; 6 the second (secondary), on the first, with an enzyme; 7 the enzyme's light, one band, read against the ladder. The same five proteins are there all the way, at the same heights, and the one looked for is green.
+How far a protein runs is one rule, for the sample and the ladder: even ratios of size are even distances, so 100 to 50 kDa is as far as 50 to 25. The protein drawn is 28 kDa. The sizes are examples.
+"lanes" is what a blot is mostly for: comparing. Four samples, A to D, by "step": 0 the bands alone, 1 the loading control shown too, 2 each band divided by its control. "load" is "equal" (as it comes) or "unequal", with the same four samples. Loaded unequally, B, C and D look alike and are not: C got half as much sample and D twice as much. The control (here actin) is a protein expected to be the same in every sample, so an uneven one says the loading was uneven. It rules out the loading as the reason for a difference. It doesn't rule out that the control itself differs, which it does in some tissues and diseases, or that the bands were too strong to compare; for both, many labs now measure all the protein in the lane.
+"limits" is what a band can't tell: 0 two blots of the same cells, by two antibodies, that look the same; 1 the check, cells made without the protein, where one blot's band is gone and the other's stays; 2 what each antibody held. A band shows that the antibody held something of about that size, not that it was the right protein. How much is relative, not a count, and a size is about right: some proteins run as if they were bigger or smaller.
+Beside its relatives, a line each. A Southern blot finds DNA and a Northern blot RNA, each with a piece of DNA that pairs with it and not with an antibody. An ELISA uses antibodies too, and is the more usual way to measure how much, but it doesn't sort by size, so it can't show what size the thing held was. The Southern blot is named for Edwin Southern, who made it. "Western blotting" is in the title of Burnette's paper of 1981; don't say more about why it is called that.
+It is the idea, and no lab protocol: give no recipes, amounts, times or voltages. It is sometimes used to help diagnose a disease. Don't read a person's own result; that is for their care team.
+Not drawn: the washes between the steps, the short second gel at the top that lines the sample up, and other ways of seeing the band, by a dye that glows or an enzyme that leaves a color.
+For DNA copied before it is run on a gel "pcr"; for what an antibody is "antibody".
+Parts: in "steps" "wb.tube", "wb.slab" (the gel) and "wb.sheet" (the membrane), "wb.target", "wb.others", "wb.cover", "wb.first", "wb.second", "wb.glow", "wb.reading"; in "steps" and "lanes" "wb.face", "wb.sizes", "wb.result"; in "lanes" "wb.control", "wb.chart"; in "limits" "wb.right", "wb.wrong", "wb.rightHeld", "wb.wrongHeld". It names what matters itself: put no label of your own on those.
 
 COMPLEMENT
 Complement draws how the complement system works. Say the idea first: these are proteins already in the blood, inactive until something sets them off, and then they mark a microbe, call in white blood cells and can make holes in it. "shows" is "ways" (as it comes), "growth", "results" or "own", each by "step" from 0 to 3, a line for each.

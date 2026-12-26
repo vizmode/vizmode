@@ -1,0 +1,120 @@
+{
+  "name": "western_blot",
+  "title": "How a Western blot works, from the gel to the band, and what its lanes can tell",
+  "plan": "WesternBlot",
+  "build": {},
+  "notes": [
+    "How far everything runs comes from its size by one rule: even ratios of size are even distances. The sample, the ladder and every view use it, so the size read off is the size drawn",
+    "The sizes are examples: a protein of 28 kilodaltons looked for, among others of 84, 56, 42 and 14, with a ladder of 100, 70, 50, 35, 25 and 15. Actin, the loading control, is about 42",
+    "The gel and the membrane are drawn from the side, far thicker than they are, so that what sticks to the membrane can be seen. The same lane is drawn face on beside them",
+    "The ladder is drawn dyed, so that it shows all the way. The sample's own lane shows nothing until the light",
+    "Each wave of an opened chain stands for 14 kilodaltons, and has one minus drawn over it",
+    "The second antibody carries an enzyme that makes light. Others carry a dye that glows, or an enzyme that leaves a color",
+    "The four samples have 1, 2, 4 and 1 of the protein. Loaded unevenly, C got half as much and D twice as much. A band's area is its amount, which real bands keep to only while there isn't too much",
+    "The colors are this drawing's own, but for the first antibody, which is as in the library's other drawings",
+    "Left out: how it is done in a lab, the amounts and the times; the washes between steps; and the second gel that lines the sample up at the top"
+  ],
+  "terms": {
+    "common": [
+      "Western blotting",
+      "immunoblot",
+      "immunoblotting",
+      "SDS-PAGE",
+      "SDS polyacrylamide gel electrophoresis",
+      "gel electrophoresis",
+      "loading control",
+      "molecular weight marker"
+    ],
+    "ncit": ["NCIT:C16357"],
+    "mesh": ["MESH:D015153"]
+  },
+  "sources": [
+    "mahmood_yang_2012",
+    "towbin_1979",
+    "chevalier_2010",
+    "taylor_posch_2014",
+    "butler_2019",
+    "eaton_2013",
+    "ayoubi_2023",
+    "rath_2009",
+    "heidebrecht_2009",
+    "nhgri_western_blot",
+    "nhgri_southern_blot",
+    "nhgri_northern_blot",
+    "uniprot_actin"
+  ],
+  "cites": [
+    {
+      "source": "mahmood_yang_2012",
+      "url": "https://doi.org/10.4103/1947-2714.100998",
+      "facts": "three parts: separation by size, transfer to a solid support, and marking the target with a primary and a secondary antibody; smaller proteins travel through the gel more easily and so faster; the membrane goes between the gel and the positive electrode; blocking keeps antibodies from sticking to the bare membrane; the label's signal is where the target protein is"
+    },
+    {
+      "source": "towbin_1979",
+      "url": "https://doi.org/10.1073/pnas.76.9.4350",
+      "facts": "from SDS gels the original band pattern is obtained on the sheet; the rest of it is blocked with excess protein, then a specific antibody is bound, and then a second antibody directed against the first, which may carry peroxidase"
+    },
+    {
+      "source": "chevalier_2010",
+      "url": "https://doi.org/10.1186/1477-5956-8-23",
+      "facts": "SDS, an anionic detergent, unfolds proteins and gives them a negative charge, and the amount bound is proportional to their mass; the logarithm of the molecular weight and the distance run are in a linear relationship; sizes are read against a marker"
+    },
+    {
+      "source": "taylor_posch_2014",
+      "url": "https://doi.org/10.1155/2014/361590",
+      "facts": "a good loading control is in every sample and at a steady level; overloading saturates the membrane, so that bands look even when the loading isn't"
+    },
+    {
+      "source": "butler_2019",
+      "url": "https://doi.org/10.1155/2019/5214821",
+      "facts": "the target's density is divided by the loading control's from the same lane; densities often stop being in proportion to the protein, and then the ratio misleads"
+    },
+    {
+      "source": "eaton_2013",
+      "url": "https://doi.org/10.1371/journal.pone.0072457",
+      "facts": "actin and tubulin differ between samples in some tissues and diseases, and total protein is a steadier control"
+    },
+    {
+      "source": "ayoubi_2023",
+      "url": "https://doi.org/10.7554/eLife.91645",
+      "facts": "of 614 antibodies more than half failed in one or more uses; the check is the same cells with the gene knocked out, run side by side, and a band that stays is another protein"
+    },
+    {
+      "source": "rath_2009",
+      "url": "https://doi.org/10.1073/pnas.0813167106",
+      "facts": "membrane proteins often run at a place that doesn't match their mass, since they bind more or less SDS"
+    },
+    {
+      "source": "heidebrecht_2009",
+      "url": "https://doi.org/10.1016/j.jim.2009.03.018",
+      "facts": "ELISA is the most common way to measure a protein's amount; a Western blot sorts by size as well, so only what is bound at the right size is counted"
+    },
+    {
+      "source": "nhgri_western_blot",
+      "url": "https://www.genome.gov/genetics-glossary/Western-Blot",
+      "facts": "a laboratory technique to detect a specific protein in a blood or tissue sample: a gel, a membrane and an antibody; sometimes used to diagnose disease"
+    },
+    {
+      "source": "nhgri_southern_blot",
+      "url": "https://www.genome.gov/genetics-glossary/Southern-Blot",
+      "facts": "for DNA, found with a DNA probe; named for its creator, Edwin Southern"
+    },
+    {
+      "source": "nhgri_northern_blot",
+      "url": "https://www.genome.gov/genetics-glossary/Northern-Blot",
+      "facts": "for RNA, found with a DNA probe"
+    },
+    {
+      "source": "uniprot_actin",
+      "url": "https://www.uniprot.org/uniprotkb/P60709/entry",
+      "facts": "375 amino acids, 41,737 daltons"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-25",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

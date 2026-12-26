@@ -6654,14 +6654,14 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | --- | ---: | ---: | ---: | ---: | ---: |
 | child (30) | 23 / 54 | 2 / 5 | 1 / 3 | 4 / 8 | 0 / 0 |
 | school (30) | 27 / 72 | 2 / 4 | 1 / 3 | 0 / 0 | 0 / 0 |
-| student (30) | 18 / 42 | 0 / 0 | 0 / 0 | 3 / 8 | 9 / 17 |
+| student (30) | 19 / 44 | 0 / 0 | 0 / 0 | 3 / 8 | 8 / 15 |
 | patient (30) | 25 / 70 | 0 / 0 | 0 / 0 | 1 / 3 | 4 / 11 |
 | outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
 | curious (30) | 21 / 54 | 0 / 0 | 1 / 2 | 1 / 3 | 7 / 15 |
-| all 180 | 134 / 343 | 4 / 9 | 5 / 13 | 17 / 38 | 20 / 43 |
+| all 180 | 135 / 345 | 4 / 9 | 5 / 13 | 17 / 38 | 19 / 41 |
 | held out, 60 | 18 / 44 | 2 / 5 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over seven times in ten in the open set (74%, 77%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 25 of 30) and on the pathways a student learns (18 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over seven times in ten in the open set (75%, 77%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 25 of 30) and on the pathways a student learns (19 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6731,6 +6731,7 @@ So a question nobody wrote for it is answered first three times in ten held out 
 - _Ventilation and perfusion._ `ventilation_perfusion` answers what mismatch is, found first. It was drawn for it, and flatters the count too ("Ventilation–perfusion mismatch", below).
 - _Gastrulation._ `gastrulation` answers what happens during it, found first. It was drawn for it, and flatters the count too ("Gastrulation", below).
 - _The complement system._ `complement` answers how it works, found first. It was drawn for it, and flatters the count too ("Complement", below).
+- _The Western blot._ `western_blot` answers how one works, found first. It was drawn for it, and flatters the count too ("Western blot", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6773,7 +6774,7 @@ How often, 3, one question each:
 How often, 2, one question each:
 
 - _A drawing there is, lacking something:_ barn_owl + its fringed feathers; brown_bear + hibernation; cat + `purr`; emperor_penguin + blubber and a huddle; great_white_shark + its teeth replaced; horse + its gut, the cecum and colon; nephron + the salt gradient in the medulla; pea_aphid + `stage`; penny_bun + a second tree's root, the shared network; placenta_inside + the villi; skin_layers + goosebumps; tomato + minerals taken up.
-- _A drawing of its own:_ apoptosis's two pathways; a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; a prion; RNA splicing; the stress hormones (the HPA axis); a Western blot.
+- _A drawing of its own:_ apoptosis's two pathways; a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; a prion; RNA splicing; the stress hormones (the HPA axis).
 
 How often, 1: common_green_darner + `stage`; endocytosis; a gene drive; gluconeogenesis; why the heart is on the left.
 
@@ -10112,3 +10113,60 @@ _Judged:_ all sizes, how many of each protein are drawn, how fast each step goes
 **Measured cold**, with gastrulation (above). The blind question was marked not drawn and is found first. The blind questions go from 133 to 134 found first of 180, by weight from 341 to 343 of 446, 74% and 77%, and those not drawn from 21 to 20, by weight from 45 to 43; a student's go from 17 to 18 of 30. The answer key names the new drawing, so the gain flatters. The species' counts stay as they were, 754 found first, and so do anatomy's, 326. No held-out count moves.
 
 What finds what. "Immune system", "antibody", "white blood cell", "inflammation", "allergy", "sepsis", "fever", "base pairing", "complementary base pairing" and "complementary DNA" find what they found. This is first for "complement system", "complement cascade", "opsonization", "MAC" and "lectin", which found nothing, and for "membrane attack complex" and "alternative pathway", from cellular respiration and the visual pathway. The cost is "C3" alone, which found the neck's third vertebra and now finds that second; "C3 vertebra" still finds it first. "Pathway" alone goes from the visual pathway, "enzyme cascade" from lactase, and "signaling cascade" from the neuron. Part names with "white blood cell", "our own cells" and "cutting" in them put this first for those, and were changed.
+
+## 2026-12-25: Western blot (#240)
+
+"How does a Western blot work?", a student's question, found a rose, by the start of "blotch", and "western blot" a rattlesnake, a gorilla and a honey bee. The idea is that it finds one protein among thousands, and says roughly how big it is and how much of it there is.
+
+`WesternBlot`: `shows` picks the picture, and `step` takes each from 0 to its last.
+
+| `shows` | What is drawn | `step` |
+| --- | --- | --- |
+| "steps" | one sample, cut through from the side, with the same gel or membrane face on beside it | 0 folded in a tube, 1 coated, 2 run through the gel, 3 on the membrane, 4 the bare parts blocked, 5 the first antibody, 6 the second, 7 the band |
+| "lanes" | four samples on one blot, and a chart of what each reading says; `load` is "equal" or "unequal" | 0 the bands alone, 1 the loading control, 2 divided by it |
+| "limits" | two blots, by two antibodies | 0 a band on each, 1 cells without the protein run beside, 2 what each antibody held |
+
+**One rule for how far.** `runOf(kDa)` is the only thing that says how far anything runs: even ratios of size are even distances, as Chevalier 2010 gives it, the logarithm of the size against the distance. The sample, the ladder, the loading control and every view use it, and `yOf` turns it into a height. So a protein is at one height in the gel, on the membrane and in the picture, without anything keeping them together. The sizes are examples: 28 kDa looked for, among 84, 56, 42 and 14, with a ladder of 100, 70, 50, 35, 25 and 15. The number written beside the band is the rule read back.
+
+**From the side.** Seen face on, a membrane shows neither why it has to be blocked nor how an antibody holds on. So the main picture is the lane cut through and seen from the side, and everything happens where it does in life: the proteins run down inside the gel, the membrane is laid on its face, they cross to it, the gel is taken off, and what comes next lands on the face they crossed to. The strip beside it is the same lane face on, as in a paper. Its ladder shows, and its sample says that it can't be seen yet, until the light.
+
+**All coated alike.** Folded, each protein has a few charges of its own, plus and minus. Opened out, each has one minus for every 14 kDa, which is every wave of its chain, so the drawing says what Chevalier says: the coat is in proportion to the mass. That is why size alone sorts them.
+
+**When the plain reading is wrong.** The four samples have 1, 2, 4 and 1 of the protein, in both states of `load`. Loaded evenly, the bands say so. Loaded unevenly, C with half as much and D with twice as much, the bands are 1, 2, 2 and 2: C's difference is hidden and D's is made up. Divided by the control they are 1, 2, 4 and 1 again. A band's area is its amount, in both rows.
+
+**What the control rules out, and what it doesn't.** It rules out the loading. It doesn't rule out that the control differs too, which Eaton and others 2013 found of actin and tubulin, or that there was too much for a band to grow, which Taylor and Posch 2014 and Butler and others 2019 warn of. The picture says both in its small print, since either would mislead a learner who divides without looking.
+
+**What a band can't tell.** The two blots are the same drawing at step 0, and a test holds that. The check, cells without the protein, is what Ayoubi and others 2023 call for, who found that more than half of 614 antibodies failed in at least one use. The wrong antibody is drawn as holding another protein of the same size, since that is the case a size can't settle.
+
+**What was read.**
+
+| Source | What it gives |
+| --- | --- |
+| Mahmood and Yang 2012 | the steps in order, and what each is for |
+| Towbin, Staehelin and Gordon 1979 (abstract) | the same pattern on the sheet as in the gel, blocking with other protein, and the two antibodies |
+| Chevalier 2010 | the coat in proportion to the mass, and the logarithm |
+| Taylor and Posch 2014; Butler and others 2019 | what a loading control has to be, dividing by it, and when that fails |
+| Eaton and others 2013 | that a usual control can differ between samples |
+| Ayoubi and others 2023 | antibodies that hold another protein, and the check for it |
+| Rath and others 2009 (abstract) | proteins that run as if they were another size |
+| Heidebrecht and others 2009 (abstract) | how it differs from ELISA |
+| NHGRI's glossary | the Western, Southern and Northern blots, and whom the Southern is named for |
+| UniProt P60709 | actin's size, 41.7 kDa |
+
+**The name.** Burnette's paper of 1981 has "Western blotting" in its title. No source that could be opened says why, so the guide says only that, and that the Southern blot is named for Edwin Southern, which the glossary says.
+
+**Not a person.** `person` is unset, as for `pcr` and `antibody`: it is a tube, a gel and proteins, and no body or organ.
+
+_Judged:_ all the sizes on the page, but for how far things run; the gel and membrane, drawn far thicker than they are; the wave a chain is drawn as; that the ladder is dyed; where the antibodies come from; and the amounts in the four samples. The coat is drawn leaving with the gel. **Left out:** recipes, amounts and times, by the brief; the washes; the short second gel at the top; and other ways of seeing the band.
+
+**Tested** (`scene/test/western-blot.test.ts`). The rule is even for even ratios, reads back every size, and the smaller always gets farther. The size read between the two ladder bands on either side of the band, as they are drawn, is 28 to within 0.2. Each protein's ink is at its own height in the gel, on the membrane and through every step after, the band is level with its protein, and in 7,000 steps none jumps, is lost or folds again. As many minuses are drawn as its size says, no bead of the block lies on a protein, and nowhere is left bare. The first antibody touches the one protein only, the second starts at the end of the first, and the sample's lane is empty until the light. The bands' areas are the amounts, and the words' numbers the chart's. No words touch, and no recipe is written.
+
+**What it costs.** A new state takes 0.6 to 0.9 ms to draw (median), 1.4 at the slowest; with the checks a commit makes, 3.1 to 3.7 ms, and 4.7 at the slowest.
+
+**The guide** is a page of its own, "western_blot". It gives a line each to the Southern and Northern blots and ELISA, and keeps to the idea: no lab protocol.
+
+**Filed** as `western_blot`, a procedure, by NCIT:C16357 and MeSH D015153.
+
+**Measured cold**, with complement (above). The blind question was marked not drawn and is found first. The blind questions go from 134 to 135 found first of 180, by weight from 343 to 345 of 446, 75% and 77%, and those not drawn from 20 to 19, by weight from 43 to 41; a student's go from 18 to 19 of 30, and a patient's stay at 25. The answer key names the new drawing, so the gain flatters. The species' counts stay as they were, 754 found first, and so do anatomy's, 326. No held-out count moves.
+
+What finds what. "Western", "western gorilla", "western honey bee", "protein", "protein folding", "antibody", "membrane", "band", "ladder", "size", "sample", "ELISA" and "PCR" find what they found. This is first for "Western blot", "immunoblot", "SDS-PAGE" and "electrophoresis", which found animals or nothing; for "loading control", from the cell cycle; for "gel electrophoresis" and "gel", from aloe vera; for "blot", from a rose; for "northern blot" and "southern blot", from a giraffe and a spider, since it is the nearest there is and its guide says how they differ; and for "primary antibody" and "secondary antibody", from `antibody`, since those are a blot's words. The title doesn't say "protein", and the terms leave out "protein ladder" and "housekeeping protein", because with them it was first for "protein", "ladder" and "protein folding"; so "protein ladder" and "housekeeping protein" still find the cell membrane. "Western" is in one term only for the same reason.

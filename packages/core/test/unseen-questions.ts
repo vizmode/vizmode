@@ -628,8 +628,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "How does a Western blot work?",
     "Proteins separated by gel, transferred to a membrane, and detected with antibodies.",
     "western_blot",
-    "",
-    "",
+    "slab sheet target first second result control",
+    "step shows=lanes load=unequal",
   ),
   q(
     "student",

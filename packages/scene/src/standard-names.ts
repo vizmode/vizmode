@@ -203,6 +203,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "VentilationPerfusion",
   "Gastrulation",
   "Complement",
+  "WesternBlot",
   "Digestion",
   "Virus",
   "Fungus",
