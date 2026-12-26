@@ -1,0 +1,188 @@
+{
+  "name": "endocytosis",
+  "title": "How receptor-mediated endocytosis works",
+  "plan": "Endocytosis",
+  "build": {},
+  "notes": [
+    "The membranes are one field, so a pit, a vesicle and an endosome are the same membrane, and the side of it that faced outside is the inside of each. The counts are taken from where each thing is drawn",
+    "A few of everything stand for very many: a coated vesicle carries many receptors, a coat has dozens of pieces, and an LDL about 1,600 molecules of cholesterol, drawn as 4",
+    "Cut through, so a ball is a circle and the coat a line of pieces. The membrane is drawn several times too thick, and the endosome and lysosome too small beside the vesicle",
+    "The coat is drawn flat first and then bent, which is one of two ideas. \"coat\" shows both",
+    "The proteins that join clathrin to the receptors, and the many others that help, are left out. The guide names the first",
+    "The vesicle joins an endosome that is there already; in cells, vesicles also join one another to make one",
+    "How much LDL is in the blood is given in times the usual amount, and 4 dots stand for the usual",
+    "Each transferrin receptor is a pair and can hold two transferrins; one is drawn"
+  ],
+  "terms": {
+    "common": [
+      "receptor-mediated endocytosis",
+      "endocytosis",
+      "clathrin-mediated endocytosis",
+      "clathrin",
+      "clathrin-coated pit",
+      "clathrin-coated vesicle",
+      "coated vesicle",
+      "triskelion",
+      "dynamin",
+      "early endosome",
+      "endosome",
+      "LDL receptor pathway",
+      "receptor recycling",
+      "transferrin",
+      "pinocytosis",
+      "macropinocytosis",
+      "familial hypercholesterolemia"
+    ],
+    "go": ["GO:0006898", "GO:0072583"],
+    "mesh": ["MESH:D004705"]
+  },
+  "sources": [
+    "goldstein_brown_2009",
+    "anderson_1977_vesicle",
+    "anderson_1977_mutation",
+    "basu_1981",
+    "brown_goldstein_1974",
+    "rudenko_2002",
+    "chen_schmid_2020",
+    "mettlen_2018",
+    "avinoam_2015",
+    "bucher_2018",
+    "scott_2018",
+    "willy_2021",
+    "boinet_2026",
+    "schlossman_1984",
+    "van_der_bliek_1991",
+    "dautry_varsat_1983",
+    "mayle_2012",
+    "huotari_helenius_2011",
+    "uribe_querol_2020",
+    "wang_2010",
+    "jarauta_2020",
+    "yamashiro_maxfield_1987",
+    "ohkuma_poole_1978"
+  ],
+  "cites": [
+    {
+      "source": "goldstein_brown_2009",
+      "url": "https://doi.org/10.1161/atvbaha.108.179564",
+      "facts": "cells of people with two faulty copies don't bind LDL; about half the receptors and twice the LDL with one faulty copy, 6 to 10 times the LDL with two; an LDL holds about 1,600 molecules of cholesterol; one round trip every 10 minutes or so in a receptor that lasts about 20 hours; the protein of LDL cut to amino acids within about another hour"
+    },
+    {
+      "source": "anderson_1977_vesicle",
+      "url": "https://doi.org/10.1016/0092-8674(77)90022-8",
+      "facts": "60 to 70% of the LDL bound at 4 °C was over coated segments that were no more than 2% of the surface; warmed, nearly all in coated vesicles within 10 minutes; the first without their coats at 2 minutes, and joined to lysosomes at 6"
+    },
+    {
+      "source": "anderson_1977_mutation",
+      "url": "https://doi.org/10.1038/270695a0",
+      "facts": "receptors that bind LDL but are scattered at random, outside the pits, don't carry it in"
+    },
+    {
+      "source": "basu_1981",
+      "url": "https://doi.org/10.1016/0092-8674(81)90340-8",
+      "facts": "about 100 LDL for each receptor in 20 hours; about half the surface receptors go around without LDL"
+    },
+    {
+      "source": "brown_goldstein_1974",
+      "url": "https://doi.org/10.1073/pnas.71.3.788",
+      "facts": "radioactive LDL bound by normal human skin cells and not by those of people with two faulty copies"
+    },
+    {
+      "source": "rudenko_2002",
+      "url": "https://doi.org/10.1126/science.1078124",
+      "facts": "crystals at pH 5.3: the part that holds LDL folds back over the receptor's own stem; LDL let go below pH 6"
+    },
+    {
+      "source": "chen_schmid_2020",
+      "url": "https://doi.org/10.1083/jcb.202005126",
+      "facts": "constant curvature and constant area; no consensus; about half of the coats curved from the very beginning and the others after a delay; the two aren't likely to exclude each other"
+    },
+    {
+      "source": "mettlen_2018",
+      "url": "https://doi.org/10.1146/annurev-biochem-062917-012644",
+      "facts": "initiation, growth, and parting by dynamin; rings of six only give a flat sheet, and a closed coat needs at least 12 rings of five"
+    },
+    {
+      "source": "avinoam_2015",
+      "url": "https://doi.org/10.1126/science.aaa9555",
+      "facts": "the coat's curve increased while its area stayed nearly the same"
+    },
+    {
+      "source": "bucher_2018",
+      "url": "https://doi.org/10.1038/s41467-018-03533-0",
+      "facts": "flat until about 70% of the final clathrin, in monkey kidney cells"
+    },
+    {
+      "source": "scott_2018",
+      "url": "https://doi.org/10.1038/s41467-018-02818-8",
+      "facts": "bending with or after the coat's growth, in living cells"
+    },
+    {
+      "source": "willy_2021",
+      "url": "https://doi.org/10.1016/j.devcel.2021.10.019",
+      "facts": "the coat's footprint only grows, in cultured cells and in tissues of developing animals, as if curved early"
+    },
+    {
+      "source": "boinet_2026",
+      "url": "https://doi.org/10.1111/tra.70052",
+      "facts": "coats taken apart by Hsc70 and auxilin with ATP, in cells right after the vesicle parts; clathrin changes places in the coat all along; how far it drives the bending is unclear"
+    },
+    {
+      "source": "schlossman_1984",
+      "url": "https://doi.org/10.1083/jcb.99.2.723",
+      "facts": "an ATP-using protein of calf brain frees clathrin from coats as whole three-legged pieces"
+    },
+    {
+      "source": "van_der_bliek_1991",
+      "url": "https://doi.org/10.1038/351411a0",
+      "facts": "the shibire flies, paralyzed by warmth as endocytosis stops, have a fault in the gene for dynamin"
+    },
+    {
+      "source": "dautry_varsat_1983",
+      "url": "https://doi.org/10.1073/pnas.80.8.2258",
+      "facts": "at pH 5.4 iron-free transferrin holds its receptor as well as iron-loaded transferrin does at pH 7; at pH 7 it comes off quickly"
+    },
+    {
+      "source": "mayle_2012",
+      "url": "https://doi.org/10.1016/j.bbagen.2011.09.009",
+      "facts": "two irons on each transferrin; in by clathrin, iron let go in the early endosome, and transferrin back to the surface; measured in cells of a human liver tumor and others"
+    },
+    {
+      "source": "huotari_helenius_2011",
+      "url": "https://doi.org/10.1038/emboj.2011.286",
+      "facts": "early endosomes mature into late ones, apart from them, and these feed lysosomes one way"
+    },
+    {
+      "source": "uribe_querol_2020",
+      "url": "https://doi.org/10.3389/fimmu.2020.01066",
+      "facts": "particles larger than 0.5 micrometers"
+    },
+    {
+      "source": "wang_2010",
+      "url": "https://doi.org/10.1371/journal.pone.0013763",
+      "facts": "macropinosomes larger than 0.2 micrometers"
+    },
+    {
+      "source": "jarauta_2020",
+      "url": "https://doi.org/10.3389/fgene.2020.554931",
+      "facts": "LDLR, APOB, PCSK9 or APOE; familial hypercholesterolemia is a small part of severe high LDL"
+    },
+    {
+      "source": "yamashiro_maxfield_1987",
+      "url": "https://doi.org/10.1083/jcb.105.6.2713",
+      "facts": "hamster cells: endosomes at pH 6.3 after 3 minutes, and 6.0 or below by 10"
+    },
+    {
+      "source": "ohkuma_poole_1978",
+      "url": "https://doi.org/10.1073/pnas.75.7.3327",
+      "facts": "macrophages: pH 4.7 to 4.8 in lysosomes"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-26",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

@@ -6654,14 +6654,14 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | --- | ---: | ---: | ---: | ---: | ---: |
 | child (30) | 23 / 54 | 2 / 5 | 1 / 3 | 4 / 8 | 0 / 0 |
 | school (30) | 27 / 72 | 2 / 4 | 1 / 3 | 0 / 0 | 0 / 0 |
-| student (30) | 22 / 49 | 0 / 0 | 0 / 0 | 2 / 6 | 6 / 12 |
+| student (30) | 23 / 50 | 0 / 0 | 0 / 0 | 2 / 6 | 5 / 11 |
 | patient (30) | 25 / 70 | 0 / 0 | 0 / 0 | 1 / 3 | 4 / 11 |
 | outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
 | curious (30) | 21 / 54 | 0 / 0 | 1 / 2 | 1 / 3 | 7 / 15 |
-| all 180 | 138 / 350 | 4 / 9 | 5 / 13 | 16 / 36 | 17 / 38 |
+| all 180 | 139 / 351 | 4 / 9 | 5 / 13 | 16 / 36 | 16 / 37 |
 | held out, 60 | 18 / 44 | 2 / 5 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over seven times in ten in the open set (77%, 78%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 25 of 30) and on the pathways a student learns (22 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over seven times in ten in the open set (77%, 79%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 25 of 30) and on the pathways a student learns (23 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6735,6 +6735,7 @@ So a question nobody wrote for it is answered first three times in ten held out 
 - _Apoptosis._ `apoptosis_pathways` answers how its two pathways differ, found first. It was drawn for it, and flatters the count too ("Apoptosis", below).
 - _The loop of Henle._ `loop_of_henle` answers how it concentrates urine, found first, where `nephron` was found without the gradient. It was drawn for it, and flatters the count too ("The loop of Henle", below).
 - _Gluconeogenesis._ `gluconeogenesis` answers how it differs from glycolysis, found first, where nothing was found. It was drawn for it, and flatters the count too ("Gluconeogenesis and glycolysis", below).
+- _Endocytosis._ `endocytosis` answers how receptor-mediated endocytosis works, found first, from the antihistamine. It was drawn for it, and flatters the count too ("Receptor-mediated endocytosis", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6779,7 +6780,7 @@ How often, 2, one question each:
 - _A drawing there is, lacking something:_ barn_owl + its fringed feathers; brown_bear + hibernation; cat + `purr`; emperor_penguin + blubber and a huddle; great_white_shark + its teeth replaced; horse + its gut, the cecum and colon; pea_aphid + `stage`; penny_bun + a second tree's root, the shared network; placenta_inside + the villi; skin_layers + goosebumps; tomato + minerals taken up.
 - _A drawing of its own:_ a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; a prion; RNA splicing; the stress hormones (the HPA axis).
 
-How often, 1: common_green_darner + `stage`; endocytosis; a gene drive; why the heart is on the left.
+How often, 1: common_green_darner + `stage`; a gene drive; why the heart is on the left.
 
 **What the list says.** Most of it is not a species. Three things recur: a process inside the body over time, which `Atherosclerosis`, `Clot` and `InsulinUptake` show can be drawn as one count from health to harm and treatment; a cycle or a population over many years, which no component draws yet but `AntibioticResistance` and `HerdImmunity` come nearest; and an animal's act that its plan doesn't do, a purr, a huddle, a hibernation. The first heads what a patient and a student ask and is asked most.
 
@@ -10367,3 +10368,65 @@ _Judged:_ how much of the signal there is at each step, and how hard each enzyme
 What finds what. "Glucose", "blood sugar", "diabetes", "insulin", "glucagon", "ATP", "how is ATP made", "respiration", "pyruvate", "NADH", "mitochondria", "citric acid cycle", "energy", "liver", "lactic acid", "enzymes" and "how is sugar made" find what they found. This is first for "glycolysis", "gluconeogenesis", "GTP", "glycerol", "oxaloacetate" and the enzymes by name, most of which found nothing; for "Cori cycle", "futile cycle" and "substrate cycle", from the carbon cycle; for "how does the liver make glucose" and "liver glucose", from `blood_sugar_balance`, which leaves that out; for "making new glucose", from `cellular_respiration`, which does the reverse; for "glucose from fat", from a breast; and for "lactate" and "how is lactate made", from `muscle_repair`, which still has "lactic acid".
 
 It has no name that ends in "glucose", "ATP", "blood sugar", "respiration", "liver" or "energy", since a name that ends in the word asked for counts as that thing. "Bypass reactions" was tried and dropped: it put this before `lactase` for "is an enzyme used up in a reaction".
+
+## 2026-12-26: Receptor-mediated endocytosis (#240)
+
+"How does receptor-mediated endocytosis work?", a student's question, found the antihistamine. "Endocytosis" and "clathrin" found nothing.
+
+**A new drawing, since none near it takes anything in by receptors.** `amoeba` and `neutrophil` eat something their own size. `synapse` lets go of what its vesicles hold. `insulin_uptake` moves carriers out to the membrane and back, and glucose goes through them. `atherosclerosis` has LDL in an artery's wall, and `cell_membrane` leaves endocytosis out by its own notes. LDL has `atherosclerosis`'s gold.
+
+`Endocytosis`: `shows` picks the picture.
+
+| `shows` | What is drawn | Goes by |
+| --- | --- | --- |
+| "trip" | a receptor's round trip with LDL, counted at the side | `step`: 0 before, 1 bound, 2 gathered over a coat, 3 a pit, 4 pinched off, 5 coat off, 6 in the endosome, 7 let go in acid, 8 receptors back, 9 LDL in the lysosome, 10 taken apart, and the receptors in use again |
+| "trip" with `cargo` "iron" | the same trip with iron on transferrin, which goes back out with its receptor | `step`, 0 to 10 |
+| "coat" | two ideas of how the coat comes to be curved, side by side | `step`: 0 to 2 early to nearly closed, 3 what was seen |
+| "ways" | eating, drinking and receptors, and what each takes in | `step`, 0 to 2 |
+| "receptors" | four people's cells: both copies of the receptor's gene work, one, neither, and receptors that hold LDL and don't gather | `step`, 0 to 3 |
+
+**One membrane.** Every membrane is one field over the picture (`membrane-field.ts`): below 0 is outside the cell or in one of its rooms, above 0 is the cell's own fluid. A pit, a vesicle, an endosome and the surface are circles and a line in that field, joined where they come near, so pinching off and joining are the same thing run two ways, and nothing is swapped for something else on the way. The two faces of the membrane are the field's lines on either side of 0, blue for the side that faced outside. So the sides can't come out wrong, and the test checks it on what is drawn: at 162 steps, the blue face, each receptor's cup and all the LDL are never in the cell's fluid, and the brown face, each receptor's tail, the coat and the dynamin always are.
+
+**Counted from the picture.** The numbers at the side aren't written by step. They are worked out from where each receptor, particle and coat piece is, so they turn when the neck closes and not when the words say so. There are 6 receptors, 5 LDL and 9 coat pieces from start to end.
+
+**What people miss** is that the receptor is used again. So the trip ends with LDL on two of the receptors that have been around already, and one of the four that go in goes empty: about half of the receptors at the surface go round without LDL (Basu and others 1981, people's cells).
+
+**Two ideas of the coat.** The review the drawing leans on finds no agreement (Chen and Schmid 2020). Curved from the start and growing, or grown flat and then bent, are the same patch of membrane with either its curve held or its length, and both end as one pit. "coat" gives four studies by year, two for each side or for both, and "trip", which has to draw one of them, says at that step that it is debated.
+
+**Fewer receptors.** Half the receptors and twice the LDL, none and 6 to 10 times, are Goldstein and Brown's figures (2009). The fourth cell is one patient's, whose receptors held LDL and lay scattered outside the pits. It is why pits are known to matter. The amounts are in times the usual, and nothing says what anyone's number means.
+
+**What was read, and in what it was seen.**
+
+| Source | What it gives | Seen in |
+| --- | --- | --- |
+| Goldstein and Brown 2009; Brown and Goldstein 1974 (abstract) | the receptor, its trip of about 10 minutes, and LDL in the blood with fewer | people, and skin cells grown from them |
+| Anderson and others 1977, two papers (abstracts) | 60 to 70% of held LDL over at most 2% of the surface; the coat off by 2 minutes and lysosomes by 6; the patient whose receptors scatter | people's skin cells |
+| Basu and others 1981 (abstract) | about 100 LDL for each receptor in 20 hours | people's skin cells |
+| Rudenko and others 2002 (abstract) | the receptor folded over at pH 5.3 | crystals |
+| Yamashiro and Maxfield 1987; Ohkuma and Poole 1978 (abstracts) | how acidic an endosome and a lysosome are | hamster cells; macrophages |
+| Chen and Schmid 2020; Mettlen and others 2018; Boinet and others 2026 | the coat, rings of six and of five, dynamin, and what is open | reviews |
+| Avinoam 2015, Bucher 2018, Scott 2018, Willy 2021 and others (abstracts) | flat first, or curved from the start | cells in a dish, monkey kidney cells, living cells, growing animals |
+| Schlossman and others 1984 (abstract) | the coat taken off | the test tube, with protein from calf brain |
+| van der Bliek and Meyerowitz 1991 (abstract) | dynamin | fruit flies |
+| Dautry-Varsat and others 1983 (abstract); Mayle and others 2012 | transferrin's way | cells of a human liver tumor |
+| Uribe-Querol and Rosales 2020; Wang and others 2010; Huotari and Helenius 2011 (abstracts); Jarauta and others 2020 | the other ways in, late endosomes, and the genes | reviews |
+
+The 2009 review says "several hundred trips" in the receptor's 20 hours at one each 10 minutes, which is 120. The drawing says about 100 LDL in 20 hours, which is what was measured.
+
+**Not a person.** `person` is unset, as for `cell_cycle`: it is a piece of a cell.
+
+_Judged:_ how many of each thing are drawn; one other particle going in with the fluid; the endosome there already, where in cells vesicles also make one by joining; the colors of acid; the shapes of the arms in "ways". **Left out:** the proteins that join receptors to clathrin, but for the guide; actin; the carrier that lets iron through and the one that lets cholesterol out; how cholesterol taken in turns the cell's own making of it down; viruses, toxins, drug delivery, food and medicines.
+
+**Tested** (`scene/test/endocytosis.test.ts`). The sides, and that nothing is lost, as above. What is written against what is drawn, just before and after each count turns. Nothing jumps from one hundredth of a step to the next, and a flat membrane is level. The two ideas of the coat, one with its curve held and the other with its length. The closed coat's 60 corners, each with three neighbors, and its 12 rings of five. What each way in takes, and that nothing vanishes meanwhile. The three vesicles' sizes, to the one scale that is said. Each person's receptors and LDL. No two labels touch, or stand so close that they read as one. None advises.
+
+**What it costs.** A new state takes 1.2 to 4.5 ms to draw (median), 9.2 at the slowest; with the checks a commit makes, 9.6 to 22.6 ms, and 69.5 at the slowest. This was with the computer busy: `Gluconeogenesis` took 52.9 ms at its slowest with checks at the same time. "ways" is the slowest, since its arms are fields too.
+
+**The guide** is a section of the "membranes" page, since the page of insects has no room for one more page's name.
+
+**Filed** as `endocytosis`, a process, by GO:0006898 and GO:0072583 and MeSH D004705.
+
+**Measured cold.** The blind question was marked not drawn and is found first. The blind questions go from 138 to 139 found first of 180, by weight from 350 to 351 of 446, 77% and 79%, and those not drawn from 17 to 16, by weight from 38 to 37; a student's go from 22 to 23 of 30. The answer key names the new drawing, so the gain flatters. The species' counts stay as they were, 754 found first, and anatomy's at 326. No held-out count moves.
+
+What finds what. "Cholesterol", "high cholesterol", "LDL", "how does cholesterol get into cells", "phagocytosis", "how do cells eat", "exocytosis", "synaptic vesicle", "lysosome", "iron", "receptor", "insulin receptor", "cell membrane" and "active transport" find what they found. This is first for "endocytosis", "clathrin", "dynamin", "transferrin", "pinocytosis" and "familial hypercholesterolemia", which found nothing; for "vesicle", from the prostate, whose seminal vesicle it is; for "endosome", from the adenovirus; for "LDL receptor", from `atherosclerosis`, which has none; for "receptor recycling", from the antihistamine; for "transport vesicle", from `cell_membrane`, which draws none; and for "how do cells drink", from the apple. "How do things get into a cell" still finds the animal cell, and "how does a cell take in large molecules" the killer T cell, which is a poor answer this doesn't mend.
+
+The part that eats was first called "phagocytosis" in the list of parts, which took that word from the amoeba. It is "eating" there now.

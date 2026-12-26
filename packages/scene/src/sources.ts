@@ -6224,6 +6224,206 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "CC BY 4.0; facts only, nothing of it is copied",
     note: "that a person's actin is 375 amino acids and 41.7 kilodaltons",
   },
+  goldstein_brown_2009: {
+    id: "goldstein_brown_2009",
+    title: "The LDL receptor",
+    by: "Goldstein JL, Brown MS (2009). Arterioscler Thromb Vasc Biol 29:431-438",
+    url: "https://doi.org/10.1161/atvbaha.108.179564",
+    license: "facts only, nothing of it is copied",
+    note: "how the LDL receptor was found by comparing skin cells from people with and without familial hypercholesterolemia, its round trip, and how much more LDL is in the blood with half the receptors or none",
+  },
+  anderson_1977_vesicle: {
+    id: "anderson_1977_vesicle",
+    title:
+      "Role of the coated endocytic vesicle in the uptake of receptor-bound low density lipoprotein in human fibroblasts",
+    by: "Anderson RG, Brown MS, Goldstein JL (1977). Cell 10:351-364",
+    url: "https://doi.org/10.1016/0092-8674(77)90022-8",
+    license: "facts only, nothing of it is copied",
+    note: "in human cells, how much of the LDL held at the surface is over coated patches, how little of the surface those are, and how soon the coat is off and the LDL in lysosomes",
+  },
+  anderson_1977_mutation: {
+    id: "anderson_1977_mutation",
+    title:
+      "A mutation that impairs the ability of lipoprotein receptors to localise in coated pits on the cell surface of human fibroblasts",
+    by: "Anderson RG, Goldstein JL, Brown MS (1977). Nature 270:695-699",
+    url: "https://doi.org/10.1038/270695a0",
+    license: "facts only, nothing of it is copied",
+    note: "that one patient's receptors held LDL and were scattered rather than gathered in pits, so it stayed out",
+  },
+  basu_1981: {
+    id: "basu_1981",
+    title:
+      "Monensin interrupts the recycling of low density lipoprotein receptors in human fibroblasts",
+    by: "Basu SK, Goldstein JL, Anderson RG, Brown MS (1981). Cell 24:493-502",
+    url: "https://doi.org/10.1016/0092-8674(81)90340-8",
+    license: "facts only, nothing of it is copied",
+    note: "in human cells, that each receptor brings in about 100 LDL in 20 hours, and that about half the receptors go around without LDL",
+  },
+  brown_goldstein_1974: {
+    id: "brown_goldstein_1974",
+    title:
+      "Familial hypercholesterolemia: defective binding of lipoproteins to cultured fibroblasts associated with impaired regulation of 3-hydroxy-3-methylglutaryl coenzyme A reductase activity",
+    by: "Brown MS, Goldstein JL (1974). Proc Natl Acad Sci USA 71:788-792",
+    url: "https://doi.org/10.1073/pnas.71.3.788",
+    license: "facts only, nothing of it is copied",
+    note: "that human cells bind LDL made radioactive, and cells from people with two faulty copies of the gene don't",
+  },
+  rudenko_2002: {
+    id: "rudenko_2002",
+    title: "Structure of the LDL receptor extracellular domain at endosomal pH",
+    by: "Rudenko G, Henry L, Henderson K and others (2002). Science 298:2353-2358",
+    url: "https://doi.org/10.1126/science.1078124",
+    license: "facts only, nothing of it is copied",
+    note: "that at pH 5.3 the receptor is folded back over itself where it holds LDL",
+  },
+  chen_schmid_2020: {
+    id: "chen_schmid_2020",
+    title: "Evolving models for assembling and shaping clathrin-coated pits",
+    by: "Chen Z, Schmid SL (2020). J Cell Biol 219:e202005126",
+    url: "https://doi.org/10.1083/jcb.202005126",
+    license: "CC BY-NC-SA; facts only, nothing of it is copied",
+    note: "the two ideas of how a coat comes to be curved, that neither has won, and that about half of the coats watched curved at the very beginning",
+  },
+  mettlen_2018: {
+    id: "mettlen_2018",
+    title: "Regulation of Clathrin-Mediated Endocytosis",
+    by: "Mettlen M, Chen PH, Srinivasan S and others (2018). Annu Rev Biochem 87:871-896",
+    url: "https://doi.org/10.1146/annurev-biochem-062917-012644",
+    license: "facts only, nothing of it is copied",
+    note: "the steps from a first patch to a vesicle, that rings of six lie flat and 12 rings of five close a coat, and that dynamin parts the neck",
+  },
+  avinoam_2015: {
+    id: "avinoam_2015",
+    title:
+      "Endocytic sites mature by continuous bending and remodeling of the clathrin coat",
+    by: "Avinoam O, Schorb M, Beese CJ and others (2015). Science 348:1369-1372",
+    url: "https://doi.org/10.1126/science.aaa9555",
+    license: "facts only, nothing of it is copied",
+    note: "that coats at every stage of bending covered nearly the same area",
+  },
+  bucher_2018: {
+    id: "bucher_2018",
+    title:
+      "Clathrin-adaptor ratio and membrane tension regulate the flat-to-curved transition of the clathrin coat during endocytosis",
+    by: "Bucher D, Frey F, Sochacki KA and others (2018). Nat Commun 9:1109",
+    url: "https://doi.org/10.1038/s41467-018-03533-0",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "in monkey kidney cells, that coats grow flat and bend from about 70% of their clathrin",
+  },
+  scott_2018: {
+    id: "scott_2018",
+    title:
+      "Membrane bending occurs at all stages of clathrin-coat assembly and defines endocytic dynamics",
+    by: "Scott BL, Sochacki KA, Low-Nam ST and others (2018). Nat Commun 9:419",
+    url: "https://doi.org/10.1038/s41467-018-02818-8",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "in living cells, that the membrane bends while the coat grows or after it has",
+  },
+  willy_2021: {
+    id: "willy_2021",
+    title:
+      "De novo endocytic clathrin coats develop curvature at early stages of their formation",
+    by: "Willy NM, Ferguson JP, Akatay A and others (2021). Dev Cell 56:3146-3159",
+    url: "https://doi.org/10.1016/j.devcel.2021.10.019",
+    license: "facts only, nothing of it is copied",
+    note: "in cultured cells and in tissues of growing animals, that coats curve early",
+  },
+  boinet_2026: {
+    id: "boinet_2026",
+    title: "Complexity of Clathrin Coat Dynamics in Endocytosis",
+    by: "Boinet AL, Roux A, Kaksonen M (2026). Traffic 27:e70052",
+    url: "https://doi.org/10.1111/tra.70052",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "how coats are taken apart in cells and in the test tube, and that how far clathrin itself bends the membrane is open",
+  },
+  schlossman_1984: {
+    id: "schlossman_1984",
+    title:
+      "An enzyme that removes clathrin coats: purification of an uncoating ATPase",
+    by: "Schlossman DM, Schmid SL, Braell WA, Rothman JE (1984). J Cell Biol 99:723-733",
+    url: "https://doi.org/10.1083/jcb.99.2.723",
+    license: "CC BY-NC-SA; facts only, nothing of it is copied",
+    note: "that a protein from calf brain takes coats apart in the test tube with ATP, into whole three-legged pieces",
+  },
+  van_der_bliek_1991: {
+    id: "van_der_bliek_1991",
+    title:
+      "Dynamin-like protein encoded by the Drosophila shibire gene associated with vesicular traffic",
+    by: "van der Bliek AM, Meyerowitz EM (1991). Nature 351:411-414",
+    url: "https://doi.org/10.1038/351411a0",
+    license: "facts only, nothing of it is copied",
+    note: "that the fruit flies whose endocytosis stops when they are warmed have a fault in dynamin",
+  },
+  dautry_varsat_1983: {
+    id: "dautry_varsat_1983",
+    title:
+      "pH and the recycling of transferrin during receptor-mediated endocytosis",
+    by: "Dautry-Varsat A, Ciechanover A, Lodish HF (1983). Proc Natl Acad Sci USA 80:2258-2262",
+    url: "https://doi.org/10.1073/pnas.80.8.2258",
+    license: "facts only, nothing of it is copied",
+    note: "that transferrin loses its iron in acid and stays on its receptor, and lets go once it is back outside",
+  },
+  mayle_2012: {
+    id: "mayle_2012",
+    title: "The intracellular trafficking pathway of transferrin",
+    by: "Mayle KM, Le AM, Kamei DT (2012). Biochim Biophys Acta 1820:264-281",
+    url: "https://doi.org/10.1016/j.bbagen.2011.09.009",
+    license: "facts only, nothing of it is copied",
+    note: "transferrin's way in and back out, two irons on each, and the cells it was measured in",
+  },
+  yamashiro_maxfield_1987: {
+    id: "yamashiro_maxfield_1987",
+    title:
+      "Kinetics of endosome acidification in mutant and wild-type Chinese hamster ovary cells",
+    by: "Yamashiro DJ, Maxfield FR (1987). J Cell Biol 105:2713-2721",
+    url: "https://doi.org/10.1083/jcb.105.6.2713",
+    license: "CC BY-NC-SA; facts only, nothing of it is copied",
+    note: "in hamster cells, how acidic an endosome is a few minutes after it forms",
+  },
+  ohkuma_poole_1978: {
+    id: "ohkuma_poole_1978",
+    title:
+      "Fluorescence probe measurement of the intralysosomal pH in living cells and the perturbation of pH by various agents",
+    by: "Ohkuma S, Poole B (1978). Proc Natl Acad Sci USA 75:3327-3331",
+    url: "https://doi.org/10.1073/pnas.75.7.3327",
+    license: "facts only, nothing of it is copied",
+    note: "in living macrophages, how acidic a lysosome is",
+  },
+  huotari_helenius_2011: {
+    id: "huotari_helenius_2011",
+    title: "Endosome maturation",
+    by: "Huotari J, Helenius A (2011). EMBO J 30:3481-3500",
+    url: "https://doi.org/10.1038/emboj.2011.286",
+    license: "facts only, nothing of it is copied",
+    note: "that an early endosome matures into a late one, which feeds lysosomes",
+  },
+  uribe_querol_2020: {
+    id: "uribe_querol_2020",
+    title:
+      "Phagocytosis: Our Current Understanding of a Universal Biological Process",
+    by: "Uribe-Querol E, Rosales C (2020). Front Immunol 11:1066",
+    url: "https://doi.org/10.3389/fimmu.2020.01066",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "that phagocytosis takes in particles larger than 0.5 micrometers, microbes and dead cells among them, by receptors",
+  },
+  wang_2010: {
+    id: "wang_2010",
+    title:
+      "The SNX-PX-BAR family in macropinocytosis: the regulation of macropinosome formation by SNX-PX-BAR proteins",
+    by: "Wang JT, Kerr MC, Karunaratne S and others (2010). PLoS One 5:e13763",
+    url: "https://doi.org/10.1371/journal.pone.0013763",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "how macropinocytosis folds the membrane over a gulp of fluid, and its size",
+  },
+  jarauta_2020: {
+    id: "jarauta_2020",
+    title:
+      "Genetics of Hypercholesterolemia: Comparison Between Familial Hypercholesterolemia and Hypercholesterolemia Nonrelated to LDL Receptor",
+    by: "Jarauta E, Bea-Sanz AM, Marco-Benedi V, Lamiquiz-Moneo I (2020). Front Genet 11:554931",
+    url: "https://doi.org/10.3389/fgene.2020.554931",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "that familial hypercholesterolemia can come from more than one gene, and that most high LDL is not from it",
+  },
   judge_dodd_2020: {
     id: "judge_dodd_2020",
     title: "Metabolism",

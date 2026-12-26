@@ -700,8 +700,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "How does receptor-mediated endocytosis work?",
     "Ligand binding, clathrin coated pit, vesicle, endosome sorting and receptor recycling.",
     "endocytosis",
-    "",
-    "",
+    "receptors ldl coat dynamin vesicle endosome lysosome carrier",
+    "step cargo=iron shows=trip",
   ),
   q(
     "student",

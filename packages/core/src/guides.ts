@@ -489,9 +489,10 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "membranes",
-    when: "a cell's membrane up close, its two layers of lipids and the proteins in them, and what crosses: oxygen by diffusion, water by osmosis, ions through a channel, glucose on a carrier, and the sodium-potassium pump spending ATP; how oxygen gets from the air into the blood in a lung's alveolus, carbon dioxide out, and why blood turns red; why hemoglobin's oxygen dissociation curve is S-shaped, and what shifts it; how the sickle cell mutation changes hemoglobin, and bends the red cell; an enzyme and its substrate, the fit, the cut, and what heat and an inhibitor do",
+    when: "a cell's membrane up close, its two layers of lipids and the proteins in them, and what crosses: oxygen by diffusion, water by osmosis, ions through a channel, glucose on a carrier, and the sodium-potassium pump spending ATP; receptor-mediated endocytosis, how a cell takes in LDL or iron by a clathrin-coated pit and sorts it in an endosome; how oxygen gets from the air into the blood in a lung's alveolus, carbon dioxide out, and why blood turns red; why hemoglobin's oxygen dissociation curve is S-shaped, and what shifts it; how the sickle cell mutation changes hemoglobin, and bends the red cell; an enzyme and its substrate, the fit, the cut, and what heat and an inhibitor do",
     sections: [
       "MEMBRANES",
+      "RECEPTOR-MEDIATED ENDOCYTOSIS",
       "GAS EXCHANGE",
       "HEMOGLOBIN",
       "SICKLE CELL",
@@ -499,6 +500,7 @@ const FIGURE_PARTS: readonly Part[] = [
     ],
     components: [
       "Membrane",
+      "Endocytosis",
       "GasExchange",
       "HemoglobinOxygen",
       "SickleCell",
@@ -1899,6 +1901,7 @@ PITFALLS
       "ApoptosisPathways",
       "LoopOfHenle",
       "Gluconeogenesis",
+      "Endocytosis",
       "Immunotherapy",
       "Inheritance",
       "DrugReceptor",
@@ -2585,6 +2588,20 @@ Each way across is a count of its own, at rest on whole numbers, and what it mov
 The first three spend nothing; only the pump spends ATP. Say which way each goes and why: what decides it is where there is more. Show one at a time; two counts at once are two stories.
 Scale: the membrane is 5 nanometers thick and the proteins are near their size beside it. Water, oxygen and the ions are drawn larger than they are, and far too few: a channel passes tens of millions of ions a second, a carrier a thousand to a million. Sodium is about 10 times as concentrated outside a cell as in it, and potassium more than 20 times as concentrated inside; the ions drawn show which side has more, not by how much.
 Parts: "m.heads", "m.tails", "m.cholesterol", "m.glycolipids", "m.glycoprotein", "m.sugars", "m.channel", "m.gate", "m.carrier", "m.pump", "m.betaSubunit", "m.aquaporin", "m.symporter", "m.peripheralProtein", "m.extracellularFluid", "m.cytoplasm"; while each is shown crossing "m.oxygen", "m.water", "m.solute", "m.sodium", "m.potassium", "m.glucose"; as the pump turns "m.atp", "m.adp", "m.phosphate"; with "drift" "m.markedLipids". Anchors: "outside", "inside", "middle".
+
+RECEPTOR-MEDIATED ENDOCYTOSIS
+Endocytosis draws how a cell takes in one kind of particle, thinly spread outside, without swallowing everything around it. The answer in one line: receptors that fit it gather in a pit, the pit comes off inside with what they hold, and in acid they let go and are used again. "shows" is "trip" (as it comes), "coat", "ways" or "receptors".
+  {"add": {"id": "en", "use": "Endocytosis", "props": {"asset": "endocytosis", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"trip" follows LDL, the particle that carries cholesterol in the blood, by "step" 0 to 10, a step or two to a line: 0 before; 1 LDL bound; 2 receptors, full or empty, gathered over a clathrin coat; 3 the patch bent into a pit; 4 pinched off by dynamin; 5 the coat off; 6 joined to an early endosome; 7 the endosome acidic, and LDL let go; 8 the receptors back at the surface; 9 the LDL in a lysosome; 10 taken apart, its cholesterol the cell's, and the same receptors holding the next LDL. Counts beside it keep 6 receptors, 5 LDL and 9 coat pieces, wherever each is.
+Say what people miss: the receptor isn't used up. In people's skin cells it goes around in about 10 minutes, and brings in about 100 LDL in 20 hours. And the inside of a vesicle is still the outside, in a way: the blue face of the membrane is the side that faced out, and it never touches the cell's own fluid.
+"cargo": "iron" takes the same trip with iron on transferrin, which goes another way: in the acid the iron comes off but the transferrin holds on, and goes back out with the receptor, to let go outside. Use the two together to show that getting in is one thing and being sorted is another.
+"coat" is how the coat comes to be curved, which is still debated: "step" 0 to 2 set the two ideas side by side, curved from the start or flat first and bent later, and 3 gives what was seen. "trip" draws flat first; say that it is one idea. Never say that clathrin alone bends the membrane: other proteins help.
+"ways" sets it beside eating (phagocytosis) and drinking (macropinocytosis), "step" 0 to 2, and counts what each takes in: drinking takes the fluid as it comes, 1 LDL and 12 others here; receptors take 3 LDL and 1 other. The numbers are the drawing's. Phagocytosis uses receptors too, all over one big thing.
+"receptors" is what showed how this works, familial hypercholesterolemia, "step" 0 to 3, a person's cell each: both copies of the receptor's gene work; one does, with half the receptors and about twice the LDL in the blood; neither does, 6 to 10 times; and one patient's, whose receptors held LDL and never gathered in pits, so it stayed out. Keep to what happens at the cell: no verdict on anyone's cholesterol, nothing on food or medicines. For what LDL does in an artery, "atherosclerosis".
+Where it was seen: LDL's trip in skin cells grown from people; transferrin's in cells of a human liver tumor; dynamin first in fruit flies; the coat taken off, in the test tube; the receptor's fold in acid, in crystals of the human one. The proteins that join receptors to clathrin (adaptors, AP2 the best known) aren't drawn.
+For the membrane's own structure, "cell_membrane"; for a cell eating, "amoeba" or "neutrophil"; for vesicles letting go, "synapse".
+Parts: in "trip" "en.membrane", "en.outside", "en.cytosol", "en.receptors", "en.ldl", "en.cholesterol" (with iron "en.transferrin", "en.iron"), "en.coat", "en.dynamin", "en.lysosome", "en.counts", and while they are there "en.vesicle" (4 to 5.4), "en.endosome", "en.carrier" (7.4 to 7.7); in "coat" "en.sheet", "en.cage", "en.evidence"; in "ways" "en.eat", "en.drink", "en.receptor", "en.sizes"; in "receptors" "en.two", "en.one", "en.none", "en.stray". It names what matters itself: put no label of your own on those.
 
 GAS EXCHANGE
 GasExchange draws breathing where it happens: the wall between the air in one alveolus, above, and the blood in a capillary, below, cut through. Red cells go by in single file from left to right, oxygen (yellow) goes in to them, carbon dioxide (green) comes out of the blood round them, and they turn from blue to red as they fill. "exchange" follows one red cell, ringed, at rest on whole numbers: 0 it comes to the air, 1 halfway, 2 past it, red and full.

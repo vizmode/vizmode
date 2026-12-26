@@ -167,6 +167,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   ApoptosisPathways: "process",
   LoopOfHenle: "process",
   Gluconeogenesis: "process",
+  Endocytosis: "process",
   Digestion: "process",
 };
 
@@ -211,7 +212,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "Endocytosis" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -1058,6 +1059,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   ApoptosisPathways: [],
   LoopOfHenle: [],
   Gluconeogenesis: [],
+  Endocytosis: [],
   Digestion: ["enzymes"],
   Virus: [
     "form",
@@ -4928,6 +4930,40 @@ export const PLAN_PARTS: Readonly<
     ["remains", "what is left, in pieces"],
     ["week", "the days, and which it is given on (fractionation)"],
   ],
+  Endocytosis: [
+    [
+      "membrane",
+      "every membrane, its two sides in two colors: the side that faced outside stays blue all the way",
+    ],
+    ["outside", "the fluid outside the cell"],
+    ["cytosol", "the cell's own fluid"],
+    ["receptors", "the receptors, each on whichever membrane it has got to"],
+    ["ldl", "the LDL particles, whole and then in pieces"],
+    ["cholesterol", "the cholesterol in the LDL, and once it is let out"],
+    ["transferrin", "the protein that carries iron in the blood"],
+    ["iron", "the iron, on transferrin and let go"],
+    [
+      "coat",
+      "the three-legged pieces of clathrin, loose or joined into a coat",
+    ],
+    ["dynamin", "the protein that pinches the neck"],
+    ["vesicle", "the pit once it has come off, until it joins the endosome"],
+    ["endosome", "where cargo and receptor part, in acid"],
+    ["carrier", "the small vesicle that takes the receptors back"],
+    ["lysosome", "where LDL is taken apart"],
+    ["counts", "how many receptors, particles and pieces are where"],
+    ["sheet", "rings of six, which lie flat"],
+    ["cage", "a closed coat, with its rings of five"],
+    ["evidence", "what was seen of how coats come to be curved"],
+    ["eat", "eating: the cell reaches around one big particle"],
+    ["drink", "drinking: a gulp of the fluid, as it comes"],
+    ["receptor", "what fits a receptor"],
+    ["sizes", "how big each way's vesicle is, to one scale"],
+    ["two", "a person's cell with both copies of the receptor's gene working"],
+    ["one", "with one copy working"],
+    ["none", "with neither"],
+    ["stray", "with receptors that hold LDL and don't gather"],
+  ],
   Gluconeogenesis: [
     ["places", "each molecule's own strip"],
     ["molecules", "the ten steps' molecules, by their carbons and phosphates"],
@@ -6421,6 +6457,15 @@ export const PLAN_SHOWS: Readonly<
     { shows: "one side" },
     ...[0, 1, 2, 3, 4].map((after) => ({ shows: "cell", after })),
     ...[0, 1, 3, 5, 7].map((day) => ({ shows: "days", day })),
+  ],
+  Endocytosis: [
+    ...[0, 1, 2, 3, 3.6, 4, 5, 5.6, 6, 7, 7.6, 8, 9, 10].map((step) => ({
+      step,
+    })),
+    ...[1, 7, 7.6, 8, 9, 10].map((step) => ({ cargo: "iron", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "coat", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "ways", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "receptors", step })),
   ],
   Gluconeogenesis: [
     ...[0, 1, 2, 3, 4].map((step) => ({ step })),
