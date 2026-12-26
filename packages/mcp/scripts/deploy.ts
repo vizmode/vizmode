@@ -1158,23 +1158,36 @@ if (site !== undefined) {
   } else {
     // As a browser asks: it arrives compressed, which the Worker does
     // (site/src/player-serve.ts), and with nothing injected at the edge.
-    const r = await fetch(`${site}${player.path}`, {
-      headers: { "accept-encoding": "gzip, deflate, br" },
-    }).catch(() => undefined);
+    // For a moment after the deploy the edge may still run the last
+    // Worker, which sends this address to its own build's player, so
+    // this asks again every 3 seconds, for up to 2 minutes, until the
+    // player at this address answers.
+    const ask = (): Promise<Response | undefined> =>
+      fetch(`${site}${player.path}`, {
+        headers: { "accept-encoding": "gzip, deflate, br" },
+      }).catch(() => undefined);
+    const own = (a: Response | undefined): boolean =>
+      a?.ok === true && new URL(a.url).pathname === player.path;
+    let r = await ask();
+    for (let tries = 1; tries < 40 && !own(r); tries += 1) {
+      await r?.body?.cancel();
+      await new Promise((resolve) => setTimeout(resolve, 3_000));
+      r = await ask();
+    }
     const encoding = r?.headers.get("content-encoding") ?? null;
-    const plain = !((await r?.text().catch(() => "")) ?? "").includes(
-      "static.cloudflareinsights.com",
-    );
+    const body = (await r?.text().catch(() => "")) ?? "";
+    const plain =
+      body !== "" && !body.includes("static.cloudflareinsights.com");
     const csp = r?.headers.get("content-security-policy") ?? "";
     const cache = r?.headers.get("cache-control") ?? "";
     const sealed =
-      r?.ok === true &&
+      own(r) &&
       csp.startsWith("sandbox allow-scripts;") &&
       csp.includes("connect-src 'none'") &&
       !csp.includes(",");
     const kept = /\bimmutable\b/.test(cache) && /max-age=31536000/.test(cache);
     console.log(
-      `  ${site}${player.path}: ${sealed ? `sandboxed at ${r.url}` : `NOT SANDBOXED at ${r?.url ?? "nowhere"} (${r?.status ?? "unreachable"}): ${csp}`}; ${kept ? "kept for good" : `NOT KEPT: cache-control ${cache}`}; ${encoding === null ? "NOT COMPRESSED" : `compressed (${encoding})`}; ${plain ? "no beacon" : "CARRIES THE ANALYTICS BEACON"}`,
+      `  ${site}${player.path}: ${sealed ? "this build's, sandboxed" : `NOT THIS BUILD'S, SANDBOXED: at ${r?.url ?? "nowhere"} (${r?.status ?? "unreachable"}): ${csp}`}; ${kept ? "kept for good" : `NOT KEPT: cache-control ${cache}`}; ${encoding === null ? "NOT COMPRESSED" : `compressed (${encoding})`}; ${plain ? "no beacon" : body === "" ? "EMPTY" : "CARRIES THE ANALYTICS BEACON"}`,
     );
     if (!sealed || !kept || encoding === null || !plain) {
       process.exitCode = 1;

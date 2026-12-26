@@ -1595,3 +1595,5 @@ It wasn't tried on vizmode.ai itself, which sends the same file over HTTP/2.
 - The edge rewrites `accept-encoding` to its own before the Worker sees it, and gives the browser's in `cf.clientAcceptEncoding`. Both are read.
 - The player is answered before the middleware copies a response, or it would be compressed twice.
 - Miniflare, asked as Chrome asks, turns Brotli into gzip on the way out, so a local run can't show what production sends. In the browser tests the proxies ask for no Brotli and get the whole file. Every deploy checks the live player instead: compressed, sandboxed, kept for good, with no beacon.
+
+**The check's first run failed, and the player was fine.** For a moment after a deploy the edge still runs the last Worker, which doesn't know the new address and sends it to its own build's player. The check followed, and judged that one. It now asks until this build's player answers, for up to 2 minutes, and fails if it never does. Before, it could as easily have passed on the last build's.
