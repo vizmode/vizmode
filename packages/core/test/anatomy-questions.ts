@@ -2335,8 +2335,8 @@ export const QUESTIONS: readonly Question[] = [
     "student",
     "belly",
     "what the loop of Henle does",
-    "nephron",
-    "descending_thin_limb thick_ascending_limb",
+    "loop_of_henle nephron",
+    "descendingLimb|descending_thin_limb thickLimb|thick_ascending_limb",
   ),
   q(
     "medical",

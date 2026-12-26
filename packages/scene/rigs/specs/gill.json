@@ -8,7 +8,7 @@
     "Water and blood are drawn in equal parcels of ten oxygens, the blood arriving with none, so that they can be counted: a model that shows the principle, not a fish's figures"
   ],
   "terms": {
-    "common": ["gill", "gills", "fish gill"],
+    "common": ["gill", "gills", "fish gill", "countercurrent flow"],
     "uberon": ["UBERON:0002535"]
   },
   "sources": [

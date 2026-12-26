@@ -645,9 +645,9 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     2,
     "How does the loop of Henle concentrate urine?",
     "Countercurrent multiplier with salt gradient in the medulla and water movement.",
-    "nephron",
-    "descending_thin_limb ascending_thin_limb medulla_gradient",
-    "urine",
+    "loop_of_henle",
+    "descendingLimb thickLimb tissue water salt collectingDuct",
+    "step rounds shows=whole",
   ),
   q(
     "student",

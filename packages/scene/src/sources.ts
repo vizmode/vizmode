@@ -6224,6 +6224,100 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "CC BY 4.0; facts only, nothing of it is copied",
     note: "that a person's actin is 375 amino acids and 41.7 kilodaltons",
   },
+  kriz_2026: {
+    id: "kriz_2026",
+    title:
+      "Active salt transport and countercurrent exchange as the basis of urine concentration: a proposal grounded on the microanatomy of the renal medulla",
+    by: "Kriz W, Kaissling B, Le Hir M (2026). Pflugers Arch 478",
+    url: "https://doi.org/10.1007/s00424-026-03152-5",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "the outer medulla's 600 and the inner one's 1,200 in people, 3,000 in rats, how many human loops are short, what each tube's wall lets through, and the case against the multiplier",
+  },
+  sands_layton_2009: {
+    id: "sands_layton_2009",
+    title: "The physiology of urinary concentration: an update",
+    by: "Sands JM, Layton HE (2009). Semin Nephrol 29:178-195",
+    url: "https://doi.org/10.1016/j.semnephrol.2009.03.008",
+    license: "facts only, nothing of it is copied",
+    note: "that in the outer medulla a small difference across the thick limb is multiplied along it, and that what does it in the inner medulla isn't identified",
+  },
+  dantzler_2014: {
+    id: "dantzler_2014",
+    title:
+      "Urine-concentrating mechanism in the inner medulla: function of the thin limbs of the loops of Henle",
+    by: "Dantzler WH, Layton AT, Layton HE, Pannabecker TL (2014). Clin J Am Soc Nephrol 9:1781-1789",
+    url: "https://doi.org/10.2215/cjn.08750812",
+    license: "facts only, nothing of it is copied",
+    note: "that the thin ascending limb has no pump, and that how the inner medulla's gradient arises is unsolved",
+  },
+  layton_2011: {
+    id: "layton_2011",
+    title:
+      "Countercurrent multiplication may not explain the axial osmolality gradient in the outer medulla of the rat kidney",
+    by: "Layton AT, Layton HE (2011). Am J Physiol Renal Physiol 301:F1047-F1056",
+    url: "https://doi.org/10.1152/ajprenal.00620.2010",
+    license: "facts only, nothing of it is copied",
+    note: "that some researchers doubt the multiplier even in the outer medulla, from work on rats",
+  },
+  rocha_kokko_1973: {
+    id: "rocha_kokko_1973",
+    title:
+      "Sodium chloride and water transport in the medullary thick ascending limb of Henle. Evidence for active chloride transport",
+    by: "Rocha AS, Kokko JP (1973). J Clin Invest 52:612-623",
+    url: "https://doi.org/10.1172/jci107223",
+    license: "facts only, nothing of it is copied",
+    note: "in rabbits, that the thick limb pumps salt out and lets no water through",
+  },
+  kokko_1970: {
+    id: "kokko_1970",
+    title:
+      "Sodium chloride and water transport in the descending limb of Henle",
+    by: "Kokko JP (1970). J Clin Invest 49:1838-1846",
+    url: "https://doi.org/10.1172/jci106401",
+    license: "facts only, nothing of it is copied",
+    note: "in rabbits, that the descending limb lets water out easily and lets little salt in",
+  },
+  nielsen_1995: {
+    id: "nielsen_1995",
+    title:
+      "Redistribution of aquaporin-2 water channels induced by vasopressin in rat kidney inner medullary collecting duct",
+    by: "Marples D, Knepper MA, Christensen EI, Nielsen S (1995). Am J Physiol 269:C655-C664",
+    url: "https://doi.org/10.1152/ajpcell.1995.269.3.c655",
+    license: "facts only, nothing of it is copied",
+    note: "in rats, that vasopressin moves water channels into the collecting duct's wall",
+  },
+  pallone_2003: {
+    id: "pallone_2003",
+    title: "Countercurrent exchange in the renal medulla",
+    by: "Pallone TL, Turner MR, Edwards A, Jamison RL (2003). Am J Physiol Regul Integr Comp Physiol 284:R1153-R1175",
+    url: "https://doi.org/10.1152/ajpregu.00657.2002",
+    license: "facts only, nothing of it is copied",
+    note: "that the vessels of the medulla trap the salt and urea there, by trading both and water across their walls",
+  },
+  maril_2006: {
+    id: "maril_2006",
+    title: "Sodium MRI of the human kidney at 3 Tesla",
+    by: "Maril N, Rosen Y, Reynolds GH and others (2006). Magn Reson Med 56:1229-1234",
+    url: "https://doi.org/10.1002/mrm.21031",
+    license: "facts only, nothing of it is copied",
+    note: "the salt gradient seen in living people's kidneys, rising from the cortex inward",
+  },
+  medlineplus_urine_osmolality: {
+    id: "medlineplus_urine_osmolality",
+    title: "Urine concentration test",
+    by: "MedlinePlus Medical Encyclopedia",
+    url: "https://medlineplus.gov/ency/article/003609.htm",
+    license: "public domain; facts only, nothing of it is copied",
+    note: "how concentrated a person's urine can be",
+  },
+  medlineplus_blood_osmolality: {
+    id: "medlineplus_blood_osmolality",
+    title: "Osmolality blood test",
+    by: "MedlinePlus Medical Encyclopedia",
+    url: "https://medlineplus.gov/ency/article/003463.htm",
+    license: "public domain; facts only, nothing of it is copied",
+    note: "how concentrated blood is, and that ADH makes the kidneys take water back",
+  },
   galluzzi_2018: {
     id: "galluzzi_2018",
     title:

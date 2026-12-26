@@ -6654,14 +6654,14 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | --- | ---: | ---: | ---: | ---: | ---: |
 | child (30) | 23 / 54 | 2 / 5 | 1 / 3 | 4 / 8 | 0 / 0 |
 | school (30) | 27 / 72 | 2 / 4 | 1 / 3 | 0 / 0 | 0 / 0 |
-| student (30) | 20 / 46 | 0 / 0 | 0 / 0 | 3 / 8 | 7 / 13 |
+| student (30) | 21 / 48 | 0 / 0 | 0 / 0 | 2 / 6 | 7 / 13 |
 | patient (30) | 25 / 70 | 0 / 0 | 0 / 0 | 1 / 3 | 4 / 11 |
 | outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
 | curious (30) | 21 / 54 | 0 / 0 | 1 / 2 | 1 / 3 | 7 / 15 |
-| all 180 | 136 / 347 | 4 / 9 | 5 / 13 | 17 / 38 | 18 / 39 |
+| all 180 | 137 / 349 | 4 / 9 | 5 / 13 | 16 / 36 | 18 / 39 |
 | held out, 60 | 18 / 44 | 2 / 5 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over seven times in ten in the open set (76%, 78%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 25 of 30) and on the pathways a student learns (20 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over seven times in ten in the open set (76%, 78%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 25 of 30) and on the pathways a student learns (21 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6733,6 +6733,7 @@ So a question nobody wrote for it is answered first three times in ten held out 
 - _The complement system._ `complement` answers how it works, found first. It was drawn for it, and flatters the count too ("Complement", below).
 - _The Western blot._ `western_blot` answers how one works, found first. It was drawn for it, and flatters the count too ("Western blot", below).
 - _Apoptosis._ `apoptosis_pathways` answers how its two pathways differ, found first. It was drawn for it, and flatters the count too ("Apoptosis", below).
+- _The loop of Henle._ `loop_of_henle` answers how it concentrates urine, found first, where `nephron` was found without the gradient. It was drawn for it, and flatters the count too ("The loop of Henle", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6774,7 +6775,7 @@ How often, 3, one question each:
 
 How often, 2, one question each:
 
-- _A drawing there is, lacking something:_ barn_owl + its fringed feathers; brown_bear + hibernation; cat + `purr`; emperor_penguin + blubber and a huddle; great_white_shark + its teeth replaced; horse + its gut, the cecum and colon; nephron + the salt gradient in the medulla; pea_aphid + `stage`; penny_bun + a second tree's root, the shared network; placenta_inside + the villi; skin_layers + goosebumps; tomato + minerals taken up.
+- _A drawing there is, lacking something:_ barn_owl + its fringed feathers; brown_bear + hibernation; cat + `purr`; emperor_penguin + blubber and a huddle; great_white_shark + its teeth replaced; horse + its gut, the cecum and colon; pea_aphid + `stage`; penny_bun + a second tree's root, the shared network; placenta_inside + the villi; skin_layers + goosebumps; tomato + minerals taken up.
 - _A drawing of its own:_ a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; a prion; RNA splicing; the stress hormones (the HPA axis).
 
 How often, 1: common_green_darner + `stage`; endocytosis; a gene drive; gluconeogenesis; why the heart is on the left.
@@ -10231,3 +10232,70 @@ _Judged:_ every size; the numbers in the balance; one caspase-9 on the wheel, wh
 **Measured cold**, with the Western blot (above). The blind question was marked not drawn and is found first. The blind questions go from 135 to 136 found first of 180, by weight from 345 to 347 of 446, 76% and 78%, and those not drawn from 19 to 18, by weight from 41 to 39; a student's go from 19 to 20 of 30, and a patient's stay at 25. The answer key names the new drawing, so the gain flatters. The species' counts stay as they were, 754 found first, with two of their questions, "what is apoptosis" and "programmed cell death", now marked for this drawing as well as the killer T cell: without that they would have gone to 752. Anatomy's stay at 326. No held-out count moves.
 
 What finds what. "Cell death by a killer T cell", "how do T cells kill", "how do cells die", "mitochondria", "cell cycle", "cancer", "chemotherapy", "inflammation", "alternative pathway", "classical pathway" and "clotting cascade" find what they found first. In the twelve that "mitochondria" finds, this is the last, for the one it draws, where the germ cell was. This is first for "apoptosis", "programmed cell death", "cell death" and "death receptor", from the killer T cell; for "cytochrome c", from cellular respiration; for "intrinsic pathway" and "extrinsic pathway", from complement; for "fingers before birth", from the hand; and for "caspase", "apoptosome", "necrosis" and "ligand", which found nothing. Clotting has an intrinsic and an extrinsic pathway too. So this names its own in full, "intrinsic pathway of apoptosis", and `blood_clot` is named for the clotting pathway as well as for clotting: "intrinsic clotting pathway" and the like find the clot, as they did. Its guide says that those two pathways aren't drawn.
+
+## 2026-12-26: The loop of Henle (#240)
+
+"How does the loop of Henle concentrate urine?", a student's question, found `nephron`, which shows where the loop is and counts a day's water through it, and not how the loop works. The puzzle is that urine can be four times as concentrated as blood, and no cell pumps water.
+
+**A new drawing, not a view of `nephron`.** `nephron` is a traced illustration of two whole nephrons, and its one motion is a day's water. What answers this question is what lies between the tubes, how concentrated it is at each depth, and the vessel beside them, and `nephron` has none of those: no tissue, no vessel and no number at a depth. Its loops are too narrow to hold them. `kidney_inside` is a kidney cut open, and shows where the medulla is. So this is a drawing of its own, with its tubes in `nephron`'s colors, and the guide sends a reader from each to the others.
+
+`LoopOfHenle`: `shows` picks the picture.
+
+| `shows` | What is drawn | Goes by |
+| --- | --- | --- |
+| "whole" | the loop, the collecting duct and a vessel in the tissue, darker the more concentrated | `step`: 0 the puzzle, 1 salt pumped out, 2 water drawn out, 3 the gradient, 4 water leaves the duct, 5 the blood takes it |
+| "rounds" | the outer medulla in five levels, a number in each, and a chart of the top and the bottom | `rounds`, 0 to 24 |
+| "duct" | the collecting duct with ADH and without, in the same tissue | `step`, 0 to 3 |
+| "vessels" | blood that goes down and back up, beside blood that goes straight through | `step`, 0 to 2 |
+
+**The rounds are worked out, not typed in.** Each parcel of fluid and each level of tissue holds so much water and so much dissolved in it. In a round the fluid moves on one place. Then salt goes from the thick limb to the tissue, and water from the descending limb to it, until at each level the thick limb is 200 below the tissue and the descending limb is even with it. What the tissue gains, the blood takes off. The 200 is given, and is an example, as are five levels and equal sizes. The rest comes of it:
+
+| After round | Top | Bottom | What leaves the loop |
+| --- | --- | --- | --- |
+| 0 | 300 | 300 | 300 |
+| 1 | 367 | 367 | 167 |
+| 2 | 344 | 429 | 144 |
+| 5 | 329 | 515 | 129 |
+| 24 | 312 | 631 | 112 |
+
+The first round makes 200 from side to side and nothing from top to bottom. The second is where it starts, because the fluid that comes round the bend was already concentrated on the way down. The bottom settles near the 600 that Kriz and others 2026 give for the outer medulla. That is luck as much as anything, since other choices would settle elsewhere, and the notes say it wasn't set. The fluid that leaves is weaker than blood, so the loop by itself makes no concentrated urine.
+
+**The duct decides.** Twenty-four dots of water and eight squares of what is dissolved come down each duct. With ADH, 8, then 4, then 2 dots are left: 300, 600 and 1,200, as in the tissue beside it. Without it all 24 are left, 100. The dots that leave are in the blood.
+
+**The blood.** At each of six levels it comes halfway to the tissue. Down and back up, it picks up 813, gives back 641 and carries off 172; straight through, it would carry off 726. The numbers are a model's, and the picture says so, and that the water that crosses isn't counted there.
+
+**What isn't known is said where it is drawn.** The thin ascending limb has no pump, and beside it stands "How the tissue here gets so concentrated is still unsolved." Dantzler and others 2014 call it an unsolved mystery. So the rounds stop at the outer medulla's foot. Even there Layton and Layton 2011 doubt that multiplication explains a rat's gradient, and Kriz and others propose a mechanism without it, so the rounds say "some doubt this is the whole story". They say too that a kidney does it all at once.
+
+**Whose numbers.** The 1,200 is the most a person's urine reaches, and a rat's is about 3,000; both are on the drawing. What the limbs' walls let through was measured in tubes from rabbits, and that ADH brings water channels to the duct's wall in rats. That is in the guide, and so is that the gradient has been seen in living people by sodium MRI. Most human loops are short, and the drawing says that the one drawn is not.
+
+**What was read.**
+
+| Source | What it gives |
+| --- | --- |
+| Kriz, Kaissling and Le Hir 2026 | 600 and 1,200 in people, 3,000 in rats, 85 short loops to 15 long, what each wall lets through, and the case against the multiplier |
+| Sands and Layton 2009 (abstract) | the multiplier in the outer medulla, and that in the inner one it isn't identified |
+| Dantzler and others 2014 (abstract) | no pump in the thin limb, and no agreed mechanism |
+| Layton and Layton 2011 (abstract) | the doubt, in rats |
+| Rocha and Kokko 1973; Kokko 1970 (abstracts) | the thick and the descending limb, in rabbits |
+| Marples and others 1995 (abstract) | ADH and the water channels, in rats |
+| Pallone and others 2003 (abstract) | the vessels trap salt and urea |
+| Maril and others 2006 (abstract) | the gradient seen in people |
+| MedlinePlus | urine from 50 to 1,200, blood from 275 to 295, and what ADH does |
+
+**Not a person.** `person` is unset, as for `cell_cycle`: it is tubes and tissue, not a body.
+
+_Judged:_ the 200, the five levels, the sizes and the halfway in the vessels; that the fluid in the duct matches the tissue around at every depth; everything's size and place; and the outer medulla's first tint, which is what one round leaves. **Left out:** urea's part, beyond one arrow and the words that it isn't counted; the parts of a rat's descending limb that let little water out; the little water that leaves a duct without ADH; hormones that act on blood pressure; and medicines.
+
+**Tested** (`scene/test/loop-of-henle.test.ts`). At no point of any round is water or salt made or lost, counting what came in, what left and what the blood took, and level by level what one place loses the next one gains. Every number written is the model's, and the words over the rounds say what is under them at each whole round and between. All 24 dots are drawn at every step, on one side of the wall or the other, and the count and the strength written are of those. What the blood gains is what the tissue gives. Nothing is said before it is drawn, no words touch, and none advises.
+
+**What it costs.** A new state takes 0.7 to 0.9 ms to draw (median), 2.9 at the slowest; with the checks a commit makes, 4.7 to 5.5 ms, and 14.8 at the slowest. This was with the computer busy: apoptosis took 10.5 ms with checks at the same time.
+
+**The guide** is a page of its own, "urine_concentration". It gives no verdict on anyone's kidneys, and no advice on what to drink or on salt.
+
+**Filed** as `loop_of_henle`, a process, by GO:0003097 and MeSH D007671 and D008138.
+
+**Measured cold.** The blind question was marked as found without the part or the motion and is found first. The blind questions go from 136 to 137 found first of 180, by weight from 347 to 349 of 446, 76% and 78%, and those found without what they need from 17 to 16, by weight from 38 to 36; a student's go from 20 to 21 of 30. The answer key names the new drawing, so the gain flatters. The species' counts stay as they were, 754 found first, and anatomy's at 326, with one of its questions, "what the loop of Henle does", now marked for this drawing as well as `nephron`: without that it would be 325. Of anatomy's held-out questions one that was found first is now found after another, 24 from 25. No other held-out count moves.
+
+What finds what. "Urine", "how is urine made", "how we make urine", "why is urine yellow", "kidney", "kidneys", "nephron", "collecting duct", the limbs by name, "osmotic gradient", "gradient", "loop" and "how do gills work" find what they found. This is first for "loop of Henle", "Henle" and "how does the kidney save water", from `nephron`; for "how do kidneys concentrate urine", "concentrated urine" and "medullary gradient", from `kidney_inside`; for "countercurrent multiplier", from the gill; for "vasa recta" and "antidiuretic hormone", from things that had nothing to do with them; for "urea" and "urea recycling", by a tie, from the placenta and the nitrogen cycle; for "salt", from a plant cell; and for "ADH" and "vasopressin", which found nothing.
+
+Two things keep it to its own subject. No name of it ends in "urine" or "gradient", since a name that ends in the word asked for counts as that thing: named "concentrated urine", it was found first for "urine" and "how is urine made", before the kidney. And `gill` is now named for its countercurrent flow, which it draws, so "countercurrent" by itself still finds it.

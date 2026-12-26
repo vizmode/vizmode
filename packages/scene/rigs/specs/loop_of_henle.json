@@ -1,0 +1,111 @@
+{
+  "name": "loop_of_henle",
+  "title": "How urine is concentrated: the loop of Henle",
+  "plan": "LoopOfHenle",
+  "build": {},
+  "notes": [
+    "In the rounds every parcel of fluid and every level of tissue holds so much water and so much dissolved in it, and a round only moves some from one place to another, to the blood in the end. Every number shown is one divided by the other",
+    "The rounds are a way to see it, not how a kidney starts: in life the fluid flows and the pump works all the time",
+    "One number is given, the 200 from side to side, as an example. The five levels, the parcels' equal sizes and the tissue's are choices too; what comes of them, about 630 at the bottom, wasn't set",
+    "The rounds are the outer medulla's only, where the pump is. The numbers of the inner medulla are as measured, and how they arise isn't drawn, since it isn't known",
+    "With ADH the fluid in the duct is as concentrated as the tissue around, at every depth; without it no water is drawn leaving, where in life a little does",
+    "Urea leaves the duct near its end and is part of what makes the inner medulla concentrated. It is drawn as one arrow, and counted nowhere",
+    "The blood in the vessels goes halfway to the tissue at each of six levels, an example. The water that crosses their walls isn't counted there",
+    "The loop, the duct and the vessel are drawn apart, once each and not to scale. In a kidney they lie packed among many others",
+    "The tubes' colors are those of the figure of the nephron"
+  ],
+  "terms": {
+    "common": [
+      "loop of Henle",
+      "urine concentration",
+      "countercurrent multiplier",
+      "countercurrent multiplication",
+      "medullary gradient in the kidney",
+      "corticomedullary gradient in the kidney",
+      "vasa recta",
+      "dilute urine without ADH",
+      "ADH",
+      "antidiuretic hormone",
+      "vasopressin"
+    ],
+    "go": ["GO:0003097"],
+    "mesh": ["MESH:D007671", "MESH:D008138"]
+  },
+  "sources": [
+    "kriz_2026",
+    "sands_layton_2009",
+    "dantzler_2014",
+    "layton_2011",
+    "rocha_kokko_1973",
+    "kokko_1970",
+    "nielsen_1995",
+    "pallone_2003",
+    "maril_2006",
+    "medlineplus_urine_osmolality",
+    "medlineplus_blood_osmolality"
+  ],
+  "cites": [
+    {
+      "source": "kriz_2026",
+      "url": "https://doi.org/10.1007/s00424-026-03152-5",
+      "facts": "urine is concentrated to about 600 mosmol/L in the outer medulla and in the inner one up to 1,200 in people and 3,000 in rats; the ratio of short to long loops in people is 85 to 15; thick limbs pump salt out and are nearly closed to water; the thin ascending limb is closed to water and open to salt; ADH brings water channels to the duct's wall; urea leaves by the last part of the duct; the authors propose a mechanism without multiplication"
+    },
+    {
+      "source": "sands_layton_2009",
+      "url": "https://doi.org/10.1016/j.semnephrol.2009.03.008",
+      "facts": "in the outer medulla, countercurrent multiplication of a comparatively small difference, from active salt reabsorption by the thick limbs; in the inner medulla the single effect has not been definitively identified"
+    },
+    {
+      "source": "dantzler_2014",
+      "url": "https://doi.org/10.2215/cjn.08750812",
+      "facts": "there are no thick limbs in the inner medulla, and the thin ascending limbs lack active transport; the mechanism there remains an unsolved mystery"
+    },
+    {
+      "source": "layton_2011",
+      "url": "https://doi.org/10.1152/ajprenal.00620.2010",
+      "facts": "countercurrent multiplication may be an incomplete, or perhaps even erroneous, explanation of the outer medulla's gradient; a rising ratio of salt to water taken up is proposed"
+    },
+    {
+      "source": "rocha_kokko_1973",
+      "url": "https://doi.org/10.1172/jci107223",
+      "facts": "rabbit thick limbs, perfused: no water moved with a bath about 235 mosmol/L more concentrated outside, and the fluid came out weaker than it went in"
+    },
+    {
+      "source": "kokko_1970",
+      "url": "https://doi.org/10.1172/jci106401",
+      "facts": "rabbit descending limbs, perfused: high permeability to water and low to sodium; fluid is concentrated mostly by losing water"
+    },
+    {
+      "source": "nielsen_1995",
+      "url": "https://doi.org/10.1152/ajpcell.1995.269.3.c655",
+      "facts": "in rats, vasopressin raised the share of aquaporin-2 in the outer membrane of the duct's cells, and drinking much water lowered it"
+    },
+    {
+      "source": "pallone_2003",
+      "url": "https://doi.org/10.1152/ajpregu.00657.2002",
+      "facts": "the microcirculation of the medulla traps salt and urea; descending vessels come to equilibrium both by losing water and by diffusion"
+    },
+    {
+      "source": "maril_2006",
+      "url": "https://doi.org/10.1002/mrm.21031",
+      "facts": "in volunteers the sodium signal rose steadily from the cortex into each part of the medulla"
+    },
+    {
+      "source": "medlineplus_urine_osmolality",
+      "url": "https://medlineplus.gov/ency/article/003609.htm",
+      "facts": "a random sample: 50 to 1,200 mOsm/kg"
+    },
+    {
+      "source": "medlineplus_blood_osmolality",
+      "url": "https://medlineplus.gov/ency/article/003463.htm",
+      "facts": "blood: 275 to 295 mOsm/kg; antidiuretic hormone makes the kidneys reabsorb water, which makes the urine more concentrated"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-26",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}
