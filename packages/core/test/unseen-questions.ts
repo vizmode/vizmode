@@ -736,8 +736,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "How does gluconeogenesis differ from glycolysis?",
     "Pathways in the liver with the bypass reactions marked.",
     "gluconeogenesis",
-    "",
-    "",
+    "glycolysis gluconeogenesis sharedSteps molecules energy mitochondrion signal",
+    "step shows=paths way=both",
   ),
   q(
     "student",

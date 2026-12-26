@@ -206,6 +206,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "WesternBlot",
   "ApoptosisPathways",
   "LoopOfHenle",
+  "Gluconeogenesis",
   "Digestion",
   "Virus",
   "Fungus",

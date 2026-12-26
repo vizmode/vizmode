@@ -166,6 +166,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   WesternBlot: "procedure",
   ApoptosisPathways: "process",
   LoopOfHenle: "process",
+  Gluconeogenesis: "process",
   Digestion: "process",
 };
 
@@ -210,7 +211,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -1056,6 +1057,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   WesternBlot: [],
   ApoptosisPathways: [],
   LoopOfHenle: [],
+  Gluconeogenesis: [],
   Digestion: ["enzymes"],
   Virus: [
     "form",
@@ -4926,6 +4928,31 @@ export const PLAN_PARTS: Readonly<
     ["remains", "what is left, in pieces"],
     ["week", "the days, and which it is given on (fractionation)"],
   ],
+  Gluconeogenesis: [
+    ["places", "each molecule's own strip"],
+    ["molecules", "the ten steps' molecules, by their carbons and phosphates"],
+    [
+      "sharedSteps",
+      "the seven steps that both ways take, with the same enzymes",
+    ],
+    ["glycolysis", "the way down, and the steps only it has"],
+    ["gluconeogenesis", "the way up, and its detours"],
+    ["mitochondrion", "where the way up begins"],
+    ["energy", "how much energy each step down lets out"],
+    [
+      "signal",
+      "fructose 2,6-bisphosphate, which turns one up and the other down",
+    ],
+    ["roundTrip", "what going down and back up costs"],
+    ["muscle", "a muscle, which splits glucose"],
+    ["liver", "the liver, which builds it back"],
+    ["blood", "the blood between them"],
+    ["sixCarbons", "six carbons on their way round"],
+    ["lactate", "lactate, which comes in at the start"],
+    ["aminoAcids", "amino acids, and where they come in"],
+    ["glycerol", "glycerol, which comes in halfway"],
+    ["fattyAcids", "fatty acids, which bring no net glucose"],
+  ],
   LoopOfHenle: [
     ["tissue", "what is between the tubes, darker the more concentrated"],
     ["descendingLimb", "the descending limb, which lets water out"],
@@ -6394,6 +6421,14 @@ export const PLAN_SHOWS: Readonly<
     { shows: "one side" },
     ...[0, 1, 2, 3, 4].map((after) => ({ shows: "cell", after })),
     ...[0, 1, 3, 5, 7].map((day) => ({ shows: "days", day })),
+  ],
+  Gluconeogenesis: [
+    ...[0, 1, 2, 3, 4].map((step) => ({ step })),
+    ...[0, 1, 3, 6, 7, 10].map((step) => ({ way: "glycolysis", step })),
+    ...[0, 1, 2, 5, 9, 11].map((step) => ({ way: "gluconeogenesis", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "switch", step })),
+    ...[0, 1, 2, 3, 4].map((step) => ({ shows: "cori", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "from", step })),
   ],
   LoopOfHenle: [
     ...[0, 1, 2, 3, 4, 5].map((step) => ({ step })),

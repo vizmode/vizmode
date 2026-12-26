@@ -6224,6 +6224,144 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "CC BY 4.0; facts only, nothing of it is copied",
     note: "that a person's actin is 375 amino acids and 41.7 kilodaltons",
   },
+  judge_dodd_2020: {
+    id: "judge_dodd_2020",
+    title: "Metabolism",
+    by: "Judge A, Dodd MS (2020). Essays Biochem 64:607-647",
+    url: "https://doi.org/10.1042/ebc20190041",
+    license: "CC BY-NC-ND; facts only, nothing of it is copied",
+    note: "how much energy each step of glycolysis lets out in a cell, what each step spends and makes, and the enzymes that gluconeogenesis has of its own",
+  },
+  gruning_2026: {
+    id: "gruning_2026",
+    title:
+      "The return of metabolism: biochemistry and physiology of glycolysis",
+    by: "Grüning NM and others (2026). Biol Rev 101:751-803",
+    url: "https://doi.org/10.1111/brv.70104",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "that seven of glycolysis's ten steps run either way, that three are far from balance and are gone around, and that fructose 2,6-bisphosphate keeps the two from running at once",
+  },
+  zhang_yang_2018: {
+    id: "zhang_yang_2018",
+    title: "Unraveling the Regulation of Hepatic Gluconeogenesis",
+    by: "Zhang X, Yang S, Chen J, Su Z (2018). Front Endocrinol 9:802",
+    url: "https://doi.org/10.3389/fendo.2018.00802",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "the four enzymes, what new glucose is made from, where each source comes in, and the way through the mitochondrion",
+  },
+  yu_2021_pepck: {
+    id: "yu_2021_pepck",
+    title:
+      "Phosphoenolpyruvate carboxykinase in cell metabolism: Roles and mechanisms beyond gluconeogenesis",
+    by: "Yu S, Meng S, Xiang M, Ma H (2021). Mol Metab 53:101257",
+    url: "https://doi.org/10.1016/j.molmet.2021.101257",
+    license: "CC BY-NC-ND; facts only, nothing of it is copied",
+    note: "that PEPCK spends GTP and takes carbon dioxide off, and in which organs it is",
+  },
+  sharma_tiwari_2021: {
+    id: "sharma_tiwari_2021",
+    title:
+      "Renal gluconeogenesis in insulin resistance: a culprit for hyperglycemia in diabetes",
+    by: "Sharma R, Tiwari S (2021). World J Diabetes 12:556-568",
+    url: "https://doi.org/10.4239/wjd.v12.i5.556",
+    license: "CC BY-NC; facts only, nothing of it is copied",
+    note: "that the kidney makes glucose too, and about how much of what enters the blood after a night",
+  },
+  kaleta_2011: {
+    id: "kaleta_2011",
+    title: "In silico evidence for gluconeogenesis from fatty acids in humans",
+    by: "Kaleta C, de Figueiredo LF, Werner S and others (2011). PLoS Comput Biol 7:e1002116",
+    url: "https://doi.org/10.1371/journal.pcbi.1002116",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "why two carbons in and two off leave no net glucose, and the ways round by acetone that a calculation finds",
+  },
+  reichard_1979: {
+    id: "reichard_1979",
+    title: "Plasma acetone metabolism in the fasting human",
+    by: "Reichard GA, Haff AC, Skutches CL and others (1979). J Clin Invest 63:619-626",
+    url: "https://doi.org/10.1172/jci109344",
+    license: "facts only, nothing of it is copied",
+    note: "in people without food for 21 days, how much glucose acetone could account for at most",
+  },
+  landau_1996: {
+    id: "landau_1996",
+    title:
+      "Contributions of gluconeogenesis to glucose production in the fasted state",
+    by: "Landau BR, Wahren J, Chandramouli V and others (1996). J Clin Invest 98:378-385",
+    url: "https://doi.org/10.1172/jci118803",
+    license: "facts only, nothing of it is copied",
+    note: "in people, how much of the glucose let out is new after 14, 22 and 42 hours",
+  },
+  katz_tayek_1998: {
+    id: "katz_tayek_1998",
+    title:
+      "Gluconeogenesis and the Cori cycle in 12-, 20-, and 40-h-fasted humans",
+    by: "Katz J, Tayek JA (1998). Am J Physiol 275:E537-E542",
+    url: "https://doi.org/10.1152/ajpendo.1998.275.3.e537",
+    license: "facts only, nothing of it is copied",
+    note: "in six people, how much glucose had been round the Cori cycle 12 hours after a meal",
+  },
+  tayek_katz_1999: {
+    id: "tayek_katz_1999",
+    title:
+      "Recycling of glucose and determination of the Cori cycle and gluconeogenesis",
+    by: "Katz J, Tayek JA (1999). Am J Physiol 277:E401-E407",
+    url: "https://doi.org/10.1152/ajpendo.1999.277.3.e401",
+    license: "facts only, nothing of it is copied",
+    note: "that how to measure the Cori cycle is debated",
+  },
+  brooks_2022: {
+    id: "brooks_2022",
+    title: "Tracing the lactate shuttle to the mitochondrial reticulum",
+    by: "Brooks GA, Curl CC, Leija RG and others (2022). Exp Mol Med 54:1332-1347",
+    url: "https://doi.org/10.1038/s12276-022-00802-3",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "in people, how much lactate is burned rather than made into glucose, at rest and in exercise",
+  },
+  shulman_1985: {
+    id: "shulman_1985",
+    title:
+      "Substrate cycling between gluconeogenesis and glycolysis in euthyroid, hypothyroid, and hyperthyroid man",
+    by: "Shulman GI, Ladenson PW, Wolfe MH and others (1985). J Clin Invest 76:757-764",
+    url: "https://doi.org/10.1172/jci112032",
+    license: "facts only, nothing of it is copied",
+    note: "that in healthy people a little of both ways runs at once",
+  },
+  lopez_1991: {
+    id: "lopez_1991",
+    title:
+      "Glucose: a more powerful modulator of fructose 2,6-bisphosphate levels than insulin in human hepatocytes",
+    by: "López MP, Gómez-Lechón MJ, Castell JV (1991). Biochim Biophys Acta 1094:200-206",
+    url: "https://doi.org/10.1016/0167-4889(91)90009-m",
+    license: "facts only, nothing of it is copied",
+    note: "in human liver cells, that glucagon lowers fructose 2,6-bisphosphate and glucose raises it",
+  },
+  pilkis_1990: {
+    id: "pilkis_1990",
+    title:
+      "Fructose-2,6-bisphosphate in control of hepatic gluconeogenesis. From metabolites to molecular genetics",
+    by: "Pilkis SJ, el-Maghrabi MR, Claus TH (1990). Diabetes Care 13:582-599",
+    url: "https://doi.org/10.2337/diacare.13.6.582",
+    license: "facts only, nothing of it is copied",
+    note: "that the signal turns phosphofructokinase-1 up and fructose 1,6-bisphosphatase down",
+  },
+  baba_1995: {
+    id: "baba_1995",
+    title: "Glycerol gluconeogenesis in fasting humans",
+    by: "Baba H, Zhang XJ, Wolfe RR (1995). Nutrition 11:149-153",
+    url: "https://pubmed.ncbi.nlm.nih.gov/7647479/",
+    license: "facts only, nothing of it is copied",
+    note: "in people, how much glucose is made from glycerol",
+  },
+  perriello_1997: {
+    id: "perriello_1997",
+    title:
+      "Regulation of gluconeogenesis by glutamine in normal postabsorptive humans",
+    by: "Perriello G, Nurjhan N, Stumvoll M and others (1997). Am J Physiol 272:E437-E445",
+    url: "https://doi.org/10.1152/ajpendo.1997.272.3.e437",
+    license: "facts only, nothing of it is copied",
+    note: "in people, that glucose is made from the amino acids glutamine and alanine",
+  },
   kriz_2026: {
     id: "kriz_2026",
     title:

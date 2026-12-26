@@ -1,0 +1,153 @@
+{
+  "name": "gluconeogenesis",
+  "title": "How gluconeogenesis differs from glycolysis",
+  "plan": "Gluconeogenesis",
+  "build": {},
+  "notes": [
+    "Both ways are one table of steps, each with what it takes and gives. The beads, the dots of ATP, GTP and NADH, the sums and the words are all worked out from it, and carbon, phosphate and electrons balance after every step",
+    "The counts are net figures for one glucose. NADH isn't turned into ATP, water and hydrogen ions aren't drawn, and moving things in and out of the mitochondrion isn't counted",
+    "The molecules are drawn by their carbons and phosphates only, in a row and not to scale",
+    "The energy is what one review's table gives for conditions in a cell, per mole of each step. Other cells and tables differ by a few kilojoules",
+    "PEPCK is drawn as oxaloacetate leaves the mitochondrion. In people some of it works inside, too",
+    "How much of the signal there is, and how hard each enzyme works for it, are examples",
+    "The liver and the muscle are drawn as plain boxes, and one glucose goes around where in life they are many",
+    "Amino acids come in at more places than the two drawn, by way of the citric acid cycle"
+  ],
+  "terms": {
+    "common": [
+      "glycolysis",
+      "gluconeogenesis",
+      "gluconeogenesis and glycolysis",
+      "making new glucose in the liver from lactate",
+      "Cori cycle",
+      "substrate cycling",
+      "futile cycling",
+      "hexokinase",
+      "glucokinase",
+      "phosphofructokinase",
+      "pyruvate kinase",
+      "pyruvate carboxylase",
+      "PEPCK",
+      "fructose 1,6-bisphosphatase",
+      "glucose 6-phosphatase",
+      "oxaloacetate",
+      "glycerol",
+      "GTP"
+    ],
+    "go": ["GO:0006094", "GO:0006096"],
+    "mesh": ["MESH:D005943", "MESH:D006019"]
+  },
+  "sources": [
+    "judge_dodd_2020",
+    "gruning_2026",
+    "zhang_yang_2018",
+    "yu_2021_pepck",
+    "sharma_tiwari_2021",
+    "kaleta_2011",
+    "reichard_1979",
+    "landau_1996",
+    "katz_tayek_1998",
+    "tayek_katz_1999",
+    "brooks_2022",
+    "shulman_1985",
+    "lopez_1991",
+    "pilkis_1990",
+    "baba_1995",
+    "perriello_1997",
+    "dimitriadis_2021"
+  ],
+  "cites": [
+    {
+      "source": "judge_dodd_2020",
+      "url": "https://doi.org/10.1042/ebc20190041",
+      "facts": "energy let out per step in a cell: hexokinase 33.5 kJ/mol, phosphofructokinase 22.2, pyruvate kinase 16.7, the others between 3.3 let out and 2.5 taken in; two ATP invested and four made, a net gain of two; pyruvate carboxylase spends an ATP and PEPCK a GTP; oxaloacetate goes out of the mitochondrion as malate; both phosphatases release phosphate, and no ATP"
+    },
+    {
+      "source": "gruning_2026",
+      "url": "https://doi.org/10.1111/brv.70104",
+      "facts": "seven of the ten steps are reversible; hexokinase, phosphofructokinase and pyruvate kinase work far from equilibrium; four enzymes circumvent them"
+    },
+    {
+      "source": "zhang_yang_2018",
+      "url": "https://doi.org/10.3389/fendo.2018.00802",
+      "facts": "pyruvate carboxylase, PEPCK, fructose 1,6-bisphosphatase and glucose 6-phosphatase; lactate, amino acids and glycerol, which comes in as dihydroxyacetone phosphate"
+    },
+    {
+      "source": "yu_2021_pepck",
+      "url": "https://doi.org/10.1016/j.molmet.2021.101257",
+      "facts": "oxaloacetate and GTP give phosphoenolpyruvate, GDP and carbon dioxide; most in liver, kidney and gut"
+    },
+    {
+      "source": "sharma_tiwari_2021",
+      "url": "https://doi.org/10.4239/wjd.v12.i5.556",
+      "facts": "after an overnight fast about 75% of the glucose entering the blood is released by the liver and 25% by the kidney; the kidney's outer part makes it"
+    },
+    {
+      "source": "kaleta_2011",
+      "url": "https://doi.org/10.1371/journal.pcbi.1002116",
+      "facts": "even-chain fatty acids bring two carbons to the citric acid cycle and two leave as CO2; animals lack the glyoxylate shunt; other routes are possible on paper, held back by their cost"
+    },
+    {
+      "source": "reichard_1979",
+      "url": "https://doi.org/10.1172/jci109344",
+      "facts": "if glucose is made from acetone, it could be 11% of the glucose made after 21 days without food"
+    },
+    {
+      "source": "landau_1996",
+      "url": "https://doi.org/10.1172/jci118803",
+      "facts": "new glucose was 47% of what was let out after 14 hours, 67% after 22 and 93% after 42"
+    },
+    {
+      "source": "katz_tayek_1998",
+      "url": "https://doi.org/10.1152/ajpendo.1998.275.3.e537",
+      "facts": "six people: 18% of glucose molecules recycled at 12 hours, 35% at 20 hours"
+    },
+    {
+      "source": "tayek_katz_1999",
+      "url": "https://doi.org/10.1152/ajpendo.1999.277.3.e401",
+      "facts": "others' values for recycling differ markedly from the authors', who defend theirs"
+    },
+    {
+      "source": "brooks_2022",
+      "url": "https://doi.org/10.1038/s12276-022-00802-3",
+      "facts": "burning takes about 50% of lactate in resting men, and 75 to 80% in continuous hard exercise"
+    },
+    {
+      "source": "shulman_1985",
+      "url": "https://doi.org/10.1172/jci112032",
+      "facts": "in normal people glucose cycled between glucose and glucose 6-phosphate, and between fructose 6-phosphate and fructose 1,6-bisphosphate"
+    },
+    {
+      "source": "lopez_1991",
+      "url": "https://doi.org/10.1016/0167-4889(91)90009-m",
+      "facts": "human liver cells: glucagon lowered fructose 2,6-bisphosphate, glucose raised it, and insulin by itself showed no direct effect"
+    },
+    {
+      "source": "pilkis_1990",
+      "url": "https://doi.org/10.2337/diacare.13.6.582",
+      "facts": "fructose 2,6-bisphosphate activates phosphofructokinase-1 and inhibits fructose 1,6-bisphosphatase"
+    },
+    {
+      "source": "baba_1995",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/7647479/",
+      "facts": "healthy volunteers: glycerol gave 4.5% of glucose production after a night, and 21.6% after 62 to 86 hours"
+    },
+    {
+      "source": "perriello_1997",
+      "url": "https://doi.org/10.1152/ajpendo.1997.272.3.e437",
+      "facts": "glucose was made from glutamine and from alanine in 16 volunteers"
+    },
+    {
+      "source": "dimitriadis_2021",
+      "url": "https://doi.org/10.3390/nu13010159",
+      "facts": "muscle has no glucose 6-phosphatase, so it can't let glucose out"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-26",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

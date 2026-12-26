@@ -243,6 +243,7 @@ void suite("species", () => {
             "Complement",
             "ApoptosisPathways",
             "LoopOfHenle",
+            "Gluconeogenesis",
             "Sepsis",
             "FrankStarling",
             "StomachAcid",

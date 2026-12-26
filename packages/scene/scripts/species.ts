@@ -933,6 +933,7 @@ const VIEWS: Readonly<
   WesternBlot: ["section", "chart"],
   ApoptosisPathways: ["section", "chart"],
   LoopOfHenle: ["section", "chart"],
+  Gluconeogenesis: ["section", "chart"],
   // The trip shows the child's insides from the front, and its throat
   // from the side; the food up close (enzymes) is drawn as neither, and
   // the child beside it from the front.

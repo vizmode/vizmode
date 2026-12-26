@@ -6654,14 +6654,14 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | --- | ---: | ---: | ---: | ---: | ---: |
 | child (30) | 23 / 54 | 2 / 5 | 1 / 3 | 4 / 8 | 0 / 0 |
 | school (30) | 27 / 72 | 2 / 4 | 1 / 3 | 0 / 0 | 0 / 0 |
-| student (30) | 21 / 48 | 0 / 0 | 0 / 0 | 2 / 6 | 7 / 13 |
+| student (30) | 22 / 49 | 0 / 0 | 0 / 0 | 2 / 6 | 6 / 12 |
 | patient (30) | 25 / 70 | 0 / 0 | 0 / 0 | 1 / 3 | 4 / 11 |
 | outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
 | curious (30) | 21 / 54 | 0 / 0 | 1 / 2 | 1 / 3 | 7 / 15 |
-| all 180 | 137 / 349 | 4 / 9 | 5 / 13 | 16 / 36 | 18 / 39 |
+| all 180 | 138 / 350 | 4 / 9 | 5 / 13 | 16 / 36 | 17 / 38 |
 | held out, 60 | 18 / 44 | 2 / 5 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over seven times in ten in the open set (76%, 78%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 25 of 30) and on the pathways a student learns (21 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over seven times in ten in the open set (77%, 78%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 25 of 30) and on the pathways a student learns (22 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6734,6 +6734,7 @@ So a question nobody wrote for it is answered first three times in ten held out 
 - _The Western blot._ `western_blot` answers how one works, found first. It was drawn for it, and flatters the count too ("Western blot", below).
 - _Apoptosis._ `apoptosis_pathways` answers how its two pathways differ, found first. It was drawn for it, and flatters the count too ("Apoptosis", below).
 - _The loop of Henle._ `loop_of_henle` answers how it concentrates urine, found first, where `nephron` was found without the gradient. It was drawn for it, and flatters the count too ("The loop of Henle", below).
+- _Gluconeogenesis._ `gluconeogenesis` answers how it differs from glycolysis, found first, where nothing was found. It was drawn for it, and flatters the count too ("Gluconeogenesis and glycolysis", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6778,7 +6779,7 @@ How often, 2, one question each:
 - _A drawing there is, lacking something:_ barn_owl + its fringed feathers; brown_bear + hibernation; cat + `purr`; emperor_penguin + blubber and a huddle; great_white_shark + its teeth replaced; horse + its gut, the cecum and colon; pea_aphid + `stage`; penny_bun + a second tree's root, the shared network; placenta_inside + the villi; skin_layers + goosebumps; tomato + minerals taken up.
 - _A drawing of its own:_ a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; a prion; RNA splicing; the stress hormones (the HPA axis).
 
-How often, 1: common_green_darner + `stage`; endocytosis; a gene drive; gluconeogenesis; why the heart is on the left.
+How often, 1: common_green_darner + `stage`; endocytosis; a gene drive; why the heart is on the left.
 
 **What the list says.** Most of it is not a species. Three things recur: a process inside the body over time, which `Atherosclerosis`, `Clot` and `InsulinUptake` show can be drawn as one count from health to harm and treatment; a cycle or a population over many years, which no component draws yet but `AntibioticResistance` and `HerdImmunity` come nearest; and an animal's act that its plan doesn't do, a purr, a huddle, a hibernation. The first heads what a patient and a student ask and is asked most.
 
@@ -10299,3 +10300,70 @@ _Judged:_ the 200, the five levels, the sizes and the halfway in the vessels; th
 What finds what. "Urine", "how is urine made", "how we make urine", "why is urine yellow", "kidney", "kidneys", "nephron", "collecting duct", the limbs by name, "osmotic gradient", "gradient", "loop" and "how do gills work" find what they found. This is first for "loop of Henle", "Henle" and "how does the kidney save water", from `nephron`; for "how do kidneys concentrate urine", "concentrated urine" and "medullary gradient", from `kidney_inside`; for "countercurrent multiplier", from the gill; for "vasa recta" and "antidiuretic hormone", from things that had nothing to do with them; for "urea" and "urea recycling", by a tie, from the placenta and the nitrogen cycle; for "salt", from a plant cell; and for "ADH" and "vasopressin", which found nothing.
 
 Two things keep it to its own subject. No name of it ends in "urine" or "gradient", since a name that ends in the word asked for counts as that thing: named "concentrated urine", it was found first for "urine" and "how is urine made", before the kidney. And `gill` is now named for its countercurrent flow, which it draws, so "countercurrent" by itself still finds it.
+
+## 2026-12-26: Gluconeogenesis and glycolysis (#240)
+
+"How does gluconeogenesis differ from glycolysis?", a student's question, found nothing, and neither did "glycolysis" or "gluconeogenesis".
+
+**A new drawing, since none of the ones near it has the steps.** `cellular_respiration` shows glucose going in and pyruvate coming out, as one stage of three. `blood_sugar_balance` shows the liver letting sugar out, and its notes say it leaves out the new sugar that the liver makes. `insulin_uptake`, `fatty_liver` and `lactase` each touch one end of it. Both ways have to be seen side by side for the question to have an answer, so this is a drawing of its own. Carbon, ATP and NADH have `cellular_respiration`'s colors, phosphate `atp`'s, and the liver, the muscle and the blood `blood_sugar_balance`'s.
+
+`Gluconeogenesis`: `shows` picks the picture.
+
+| `shows` | What is drawn | Goes by |
+| --- | --- | --- |
+| "paths" | one ladder from glucose to pyruvate, glycolysis down its left side and gluconeogenesis up its right | `step`: 0 glycolysis, 1 the energy each step lets out, 2 the seven shared steps, 3 the four enzymes around the other three, 4 the cost |
+| "paths" with `way` | one of the two, a reaction at a time, its molecule drawn large and its counts so far | `step`, 0 to 10 or 0 to 11 |
+| "switch" | the second bypass close up, and the signal that turns one enzyme up and the other down | `step`: 0 both at once, 1 after a meal, 2 between meals |
+| "cori" | six carbons round between a muscle and the liver | `step`, 0 to 4 |
+| "from" | lactate, amino acids, glycerol and fatty acids, and where each comes in | `step`, 0 to 3 |
+
+**The difference is where the lines are.** On the seven shared steps both lines run inside one band, since the enzymes are the same. At the other three they leave it, on opposite sides, each past its own enzyme's name. Why those three is one step before it: bars of the energy each step lets out, 34, 22 and 17 kJ, beside seven that are about 3 at most, some of them taking energy in.
+
+**One table.** Each step says which molecule it leads to and what it takes and gives. The beads, the coins, the sums and the words all come of it. The test has each molecule's chemical formula written apart from the table, and holds after every step of both ways that carbon balances (6, then 8 with the CO2 that pyruvate carboxylase adds, then 6), that phosphate does, on the molecules, loose, and in ATP and GTP, and that electrons do, which is what the NADH is. A shared step run back undoes exactly what it did.
+
+| | Spends | Makes | In all |
+| --- | --- | --- | --- |
+| Glycolysis | 2 ATP | 4 ATP, 2 NADH | 2 gained |
+| Gluconeogenesis | 4 ATP, 2 GTP, 2 NADH | glucose | 6 spent |
+| Down and back up | | | 4 gone |
+
+They are textbook sums, and the drawing says so when it gives them: NADH isn't turned into ATP, and moving things between parts of the cell isn't counted.
+
+**Fat, at the strength the sources give it.** "People can't make glucose from fat" is too strong twice over. A fat's glycerol is used: 4.5% of the glucose made after a night, and 21.6% after three days without food (Baba and others 1995, people). Of its fatty acids the drawing says that most give no net glucose, since two carbons go into the citric acid cycle and two come off. The note under it gives what is open: a way by acetone, which Reichard and others 1979 put at 11% at most in people after 21 days without food, and which Kaleta and others 2011 find possible by calculation. Whether it matters isn't settled, and the drawing says that.
+
+**"Never both" isn't true either.** Shulman and others 1985 found both cycles running in healthy people. So neither line in "switch" ever goes away, and the note says why.
+
+**What was read.**
+
+| Source | What it gives |
+| --- | --- |
+| Judge and Dodd 2020 | the energy of each step in a cell; what each spends and makes |
+| Grüning and others 2026 | seven steps that run either way, and three far from balance |
+| Zhang and others 2018; Yu and others 2021 | the four enzymes, the mitochondrion, the sources, and GTP |
+| Sharma and Tiwari 2021 | the kidney's part, about a quarter after a night |
+| Kaleta and others 2011; Reichard and others 1979 (abstract) | fatty acids and acetone |
+| Landau and others 1996 (abstract) | new glucose in people: 47% after 14 hours, 67% after 22, 93% after 42 |
+| Katz and Tayek 1998 and 1999 (abstracts) | the Cori cycle in six people, 18% at 12 hours, and the dispute on how to measure it |
+| Brooks and others 2022 | half of lactate or more is burned, in people |
+| Shulman and others 1985; López and others 1991; Pilkis and others 1990 (abstracts) | both ways at once in people; the signal in human liver cells; what it does to each enzyme |
+| Baba and others 1995; Perriello and others 1997 (abstracts) | glycerol, glutamine and alanine, in people |
+
+López and others found that insulin by itself did nothing to the signal in human liver cells, where glucose raised it. So the drawing says sugar raises it, and not insulin, which is what a textbook says from animals.
+
+**Not a person.** `person` is unset, as for `cell_cycle`: it is molecules, and two organs as plain boxes.
+
+_Judged:_ how much of the signal there is at each step, and how hard each enzyme works for it; that molecules are drawn as rows of carbons and phosphates; that PEPCK works as oxaloacetate leaves the mitochondrion, where in people some works inside; amino acids at two places, of the several where they come in. **Left out:** water and hydrogen ions; malate, which carries oxaloacetate's carbons out; the signals at the other two bypasses, beyond saying that there are some; glycogen, but for the guide; what a cell does with the glucose; diets, going without food, and medicines.
+
+**Tested** (`scene/test/gluconeogenesis.test.ts`). The balances above, at every step. Each phosphate is on the carbon that its molecule's name says. Every bead and coin drawn is one that is counted, and every number written, just before a step's halfway point, at it and at whole steps. One way by itself is drawn in full just as far as it has come. The words on the signal follow it at the exact counts where they turn. The six carbons stay six all the way around, and turn from glucose to lactate only inside an organ. Fatty acids reach no step. No two labels touch, or stand so close side by side that they read as one. None advises.
+
+**What it costs.** A new state takes 0.6 to 1.3 ms to draw (median), 3.6 at the slowest; with the checks a commit makes, 4.9 to 9.9 ms, and 32.7 at the slowest. This was with the computer busy: the loop of Henle took 30.5 ms at its slowest with checks at the same time.
+
+**The guide** is a section of the page "blood-sugar", after insulin and glucagon. A page of its own would have added its name to every page of the figures, and put the insects' over the 25,000 characters an answer may have. It gives no advice on eating or on going without food, no verdict on anyone's blood sugar, and nothing on medicines.
+
+**Filed** as `gluconeogenesis`, a process, by GO:0006094 and GO:0006096 and MeSH D005943 and D006019.
+
+**Measured cold.** The blind question was marked not drawn and is found first. The blind questions go from 137 to 138 found first of 180, by weight from 349 to 350 of 446, 77% and 78%, and those not drawn from 18 to 17, by weight from 39 to 38; a student's go from 21 to 22 of 30. The answer key names the new drawing, so the gain flatters. The species' counts stay as they were, 754 found first, and anatomy's at 326. No held-out count moves.
+
+What finds what. "Glucose", "blood sugar", "diabetes", "insulin", "glucagon", "ATP", "how is ATP made", "respiration", "pyruvate", "NADH", "mitochondria", "citric acid cycle", "energy", "liver", "lactic acid", "enzymes" and "how is sugar made" find what they found. This is first for "glycolysis", "gluconeogenesis", "GTP", "glycerol", "oxaloacetate" and the enzymes by name, most of which found nothing; for "Cori cycle", "futile cycle" and "substrate cycle", from the carbon cycle; for "how does the liver make glucose" and "liver glucose", from `blood_sugar_balance`, which leaves that out; for "making new glucose", from `cellular_respiration`, which does the reverse; for "glucose from fat", from a breast; and for "lactate" and "how is lactate made", from `muscle_repair`, which still has "lactic acid".
+
+It has no name that ends in "glucose", "ATP", "blood sugar", "respiration", "liver" or "energy", since a name that ends in the word asked for counts as that thing. "Bypass reactions" was tried and dropped: it put this before `lactase` for "is an enzyme used up in a reaction".

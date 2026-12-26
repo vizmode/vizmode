@@ -577,9 +577,14 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "blood-sugar",
-    when: "how blood sugar is controlled: the level after a meal and between meals and its usual range, insulin and glucagon from the pancreas, the liver storing sugar and letting it out, negative feedback and homeostasis, and what a very low level looks like; what an A1C or HbA1c number means, sugar on hemoglobin over about three months, and the scale it is read on; how insulin lets sugar into a cell, its receptor and carriers, and what goes wrong in type 1 and type 2 diabetes",
-    sections: ["BLOOD SUGAR", "A1C", "INSULIN"],
-    components: ["BloodSugarBalance", "GlycatedHemoglobin", "InsulinUptake"],
+    when: "how blood sugar is controlled: the level after a meal and between meals and its usual range, insulin and glucagon from the pancreas, the liver storing sugar and letting it out, negative feedback and homeostasis, and what a very low level looks like; what an A1C or HbA1c number means, sugar on hemoglobin over about three months, and the scale it is read on; how insulin lets sugar into a cell, its receptor and carriers, and what goes wrong in type 1 and type 2 diabetes; and glycolysis and gluconeogenesis, how glucose is split into pyruvate and built again, step by step, what each costs in ATP, and the Cori cycle",
+    sections: ["BLOOD SUGAR", "A1C", "INSULIN", "GLUCONEOGENESIS"],
+    components: [
+      "BloodSugarBalance",
+      "GlycatedHemoglobin",
+      "InsulinUptake",
+      "Gluconeogenesis",
+    ],
   },
   {
     name: "kidneys",
@@ -1893,6 +1898,7 @@ PITFALLS
       "WesternBlot",
       "ApoptosisPathways",
       "LoopOfHenle",
+      "Gluconeogenesis",
       "Immunotherapy",
       "Inheritance",
       "DrugReceptor",
@@ -2868,6 +2874,21 @@ The share written is the drawing's own: the bone drawn falls by just as much, an
 For someone who may just have been told, keep it calm. Say that treatments and exercise exist and aren't drawn here, and to ask whoever cares for them which suit them. Give no advice on food, drinks, medicines or exercise, and no scan numbers to aim for.
 Not drawn, and say so if asked: treatments, exercise and falls, the scan's numbers, the bone's hard outer shell, and the many places like the one drawn, all at work at once. How many struts there are and how fast they thin are judged; the curve's shape is from sources, not anyone's own bone. For the bones themselves, Anatomy's "skeleton", "hip", "spine" and "wrist" (figures/anatomy).
 Parts: "op.person", "op.closeUp", "op.struts", "op.marrow", "op.site"; as the count draws them "op.osteoclast" (1), "op.osteoblasts", "op.newBone" (2), "op.parted", "op.healthy" (4), "op.hip", "op.spine", "op.wrist" (5), "op.curve", "op.womenCurve", "op.menCurve" (6), "op.scan" (7).
+
+GLUCONEOGENESIS
+Gluconeogenesis draws glycolysis and gluconeogenesis together: how a cell splits glucose, how the liver builds it again, and why the second isn't the first run backward. The answer in one line: seven of the ten steps are the same reactions with the same enzymes, run the other way; three let out too much energy to be run back, so gluconeogenesis goes around them with four enzymes of its own. "shows" is "paths" (as it comes), "switch", "cori" or "from".
+  {"add": {"id": "gg", "use": "Gluconeogenesis", "props": {"asset": "gluconeogenesis", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"paths" compares the two, by "step" 0 to 4: 0 glycolysis, glucose at the top and pyruvate at the bottom; 1 how much energy each step lets out, 34, 22 and 17 kJ for three and about 3 at most for the rest; 2 the way up, on the seven shared steps; 3 the four enzymes around the other three; 4 the cost, 2 gained against 6 spent.
+With "way": "glycolysis" (steps 0 to 10) or "way": "gluconeogenesis" (0 to 11) it takes one way a reaction at a time, with the molecule drawn large and what has been spent and made so far. Use it for someone learning the steps, a few to a line; not to answer how the two differ. Fix "way" for a beat, and animate the step.
+The counts are net, for one glucose: down spends 2 ATP and makes 4, so gains 2, and makes 2 NADH; up spends 4 ATP and 2 GTP, a GTP being worth an ATP, and uses 2 NADH. Say that these are textbook sums: what the NADH could yield, and what it takes to move things in and out of the mitochondrion, isn't in them. Up, the first step adds a CO2 to each pyruvate and the second takes it off, so carbons go 6, 8, 6.
+"switch" is why one is kept down while the other is up, by "step" 0 to 2: 0 both at once, which makes nothing and burns 4 for each round; 1 after a meal, much fructose 2,6-bisphosphate in the liver cell, which turns glycolysis on and holds the other back; 2 between meals and overnight, little of it, and the reverse. It is one signal of several, and the amounts are an example. In human liver cells glucagon lowered it and glucose raised it. "Never both" isn't true: in healthy people a little of both runs at once.
+"cori" is the Cori cycle, by "step" 0 to 4: 0 a muscle takes glucose up; 1 it is two lactate, and the muscle has 2 ATP; 2 the lactate goes by the blood to the liver; 3 the liver has built it into glucose, for 6; 4 it is in the blood again. The round costs the body 4. What people miss: a muscle can't send glucose back itself, since it lacks glucose 6-phosphatase. Don't say that all lactate goes around: in people about half is burned at rest, and more in hard exercise.
+"from" is what new glucose is made from, by "step" 0 to 3: lactate, amino acids, glycerol, and fatty acids, which bring none. On fat, say it as the sources do: the glycerol of a fat is used, and most fatty acids give no net glucose, since their two carbons come off again as CO2. A way around by acetone has been proposed from people who went 21 days without food, 11% of their glucose at most, and a calculation finds it possible; whether it matters isn't settled. Fatty acids do supply energy for the work.
+Where: glycolysis in nearly every cell; gluconeogenesis mostly in the liver, and in the kidney, which lets out about a quarter of the glucose after a night. When, in people: new glucose was about half of what was let out after 14 hours, two thirds after 22 and nearly all after 42; the rest is from glycogen.
+Keep to how the body does this: no advice on eating or on going without food, no verdict on anyone's blood sugar, and nothing on medicines.
+For what becomes of pyruvate with oxygen, "cellular_respiration"; for insulin and glucagon over a day, "blood_sugar_balance"; for ATP itself, "atp"; for how one enzyme works, "lactase".
+Parts: in "paths" "gg.places", "gg.molecules", "gg.glycolysis", and once there "gg.energy", "gg.sharedSteps", "gg.gluconeogenesis", "gg.mitochondrion"; in "switch" "gg.glycolysis", "gg.gluconeogenesis", "gg.signal", "gg.roundTrip"; in "cori" "gg.muscle", "gg.liver", "gg.blood", "gg.sixCarbons"; in "from" "gg.lactate", "gg.aminoAcids", "gg.glycerol", "gg.fattyAcids", "gg.gluconeogenesis". It names what matters itself: put no label of your own on those.
 
 LOOP OF HENLE
 LoopOfHenle draws how the kidney makes urine more concentrated than blood. Say the puzzle first: urine can be about four times as concentrated as blood, and no cell pumps water. The answer in one line: the loop makes the tissue around it salty, deeper more so, and the collecting duct then goes back down through that tissue, where water leaves it by itself. "shows" is "whole" (as it comes), "rounds", "duct" or "vessels".
