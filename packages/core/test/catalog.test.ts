@@ -917,6 +917,28 @@ void suite("the catalog", () => {
       ["stroke volume", "atherosclerosis"],
       ["blood pressure", "high_blood_pressure"],
       ["why does taking more medicine make it work more", "antihistamine"],
+      // Apoptosis is not every pathway, nor what a mitochondrion or a T cell is for.
+      ["apoptosis", "apoptosis_pathways"],
+      ["programmed cell death", "apoptosis_pathways"],
+      ["caspase", "apoptosis_pathways"],
+      ["cytochrome c", "apoptosis_pathways"],
+      ["death receptor", "apoptosis_pathways"],
+      ["intrinsic pathway", "apoptosis_pathways"],
+      ["extrinsic pathway", "apoptosis_pathways"],
+      // Clotting's two have the same names.
+      ["intrinsic clotting pathway", "blood_clot"],
+      ["extrinsic clotting pathway", "blood_clot"],
+      ["intrinsic pathway of coagulation", "blood_clot"],
+      ["extrinsic coagulation pathway", "blood_clot"],
+      ["alternative pathway", "complement"],
+      ["classical pathway", "complement"],
+      ["how do T cells kill", "killer_t_cell"],
+      ["mitochondria", "cellular_respiration"],
+      ["cell cycle", "cell_cycle"],
+      ["cancer", "cancer"],
+      ["chemotherapy", "chemotherapy"],
+      ["how does DNA fit inside the nucleus", "chromatin"],
+      ["visual pathway", "visual_pathway"],
       // The Western blot is no western animal, nor every protein, antibody or membrane.
       ["western blot", "western_blot"],
       ["Western blotting", "western_blot"],
@@ -2201,10 +2223,13 @@ void suite("the catalog", () => {
     );
     // What draws one mitochondrion, then the cells that have them, as
     // many as an answer holds. Twelve are drawn with them, the killer T
-    // cell's among them, so one is left out.
-    const [one, ...having] = await first("mitochondria", 12);
+    // cell's among them, so two are left out: last comes the drawing of
+    // how one is opened, which is no cell.
+    const [one, ...rest] = await first("mitochondria", 12);
     assert.equal(one, "cellular_respiration");
-    assert.equal(having.length, 11);
+    assert.equal(rest.length, 11);
+    assert.equal(rest.at(-1), "apoptosis_pathways");
+    const having = rest.slice(0, -1);
     const drawnWith = cells.filter(
       (c) =>
         // Neither a bacterium nor a red blood cell has any, and in a
@@ -2312,7 +2337,7 @@ void suite("the catalog", () => {
       ["plasma cells", "immune_response"],
       ["killer T cell", "killer_t_cell"],
       ["cytotoxic T cells", "killer_t_cell"],
-      ["apoptosis", "killer_t_cell"],
+      ["cell death by a killer T cell", "killer_t_cell"],
       ["granzymes", "killer_t_cell"],
       ["malaria", "plasmodium_falciparum"],
       ["merozoites", "plasmodium_falciparum"],

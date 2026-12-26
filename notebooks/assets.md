@@ -6654,14 +6654,14 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | --- | ---: | ---: | ---: | ---: | ---: |
 | child (30) | 23 / 54 | 2 / 5 | 1 / 3 | 4 / 8 | 0 / 0 |
 | school (30) | 27 / 72 | 2 / 4 | 1 / 3 | 0 / 0 | 0 / 0 |
-| student (30) | 19 / 44 | 0 / 0 | 0 / 0 | 3 / 8 | 8 / 15 |
+| student (30) | 20 / 46 | 0 / 0 | 0 / 0 | 3 / 8 | 7 / 13 |
 | patient (30) | 25 / 70 | 0 / 0 | 0 / 0 | 1 / 3 | 4 / 11 |
 | outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
 | curious (30) | 21 / 54 | 0 / 0 | 1 / 2 | 1 / 3 | 7 / 15 |
-| all 180 | 135 / 345 | 4 / 9 | 5 / 13 | 17 / 38 | 19 / 41 |
+| all 180 | 136 / 347 | 4 / 9 | 5 / 13 | 17 / 38 | 18 / 39 |
 | held out, 60 | 18 / 44 | 2 / 5 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over seven times in ten in the open set (75%, 77%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 25 of 30) and on the pathways a student learns (19 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over seven times in ten in the open set (76%, 78%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 25 of 30) and on the pathways a student learns (20 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6732,6 +6732,7 @@ So a question nobody wrote for it is answered first three times in ten held out 
 - _Gastrulation._ `gastrulation` answers what happens during it, found first. It was drawn for it, and flatters the count too ("Gastrulation", below).
 - _The complement system._ `complement` answers how it works, found first. It was drawn for it, and flatters the count too ("Complement", below).
 - _The Western blot._ `western_blot` answers how one works, found first. It was drawn for it, and flatters the count too ("Western blot", below).
+- _Apoptosis._ `apoptosis_pathways` answers how its two pathways differ, found first. It was drawn for it, and flatters the count too ("Apoptosis", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6774,7 +6775,7 @@ How often, 3, one question each:
 How often, 2, one question each:
 
 - _A drawing there is, lacking something:_ barn_owl + its fringed feathers; brown_bear + hibernation; cat + `purr`; emperor_penguin + blubber and a huddle; great_white_shark + its teeth replaced; horse + its gut, the cecum and colon; nephron + the salt gradient in the medulla; pea_aphid + `stage`; penny_bun + a second tree's root, the shared network; placenta_inside + the villi; skin_layers + goosebumps; tomato + minerals taken up.
-- _A drawing of its own:_ apoptosis's two pathways; a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; a prion; RNA splicing; the stress hormones (the HPA axis).
+- _A drawing of its own:_ a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; a prion; RNA splicing; the stress hormones (the HPA axis).
 
 How often, 1: common_green_darner + `stage`; endocytosis; a gene drive; gluconeogenesis; why the heart is on the left.
 
@@ -10170,3 +10171,63 @@ _Judged:_ all the sizes on the page, but for how far things run; the gel and mem
 **Measured cold**, with complement (above). The blind question was marked not drawn and is found first. The blind questions go from 134 to 135 found first of 180, by weight from 343 to 345 of 446, 75% and 77%, and those not drawn from 20 to 19, by weight from 43 to 41; a student's go from 18 to 19 of 30, and a patient's stay at 25. The answer key names the new drawing, so the gain flatters. The species' counts stay as they were, 754 found first, and so do anatomy's, 326. No held-out count moves.
 
 What finds what. "Western", "western gorilla", "western honey bee", "protein", "protein folding", "antibody", "membrane", "band", "ladder", "size", "sample", "ELISA" and "PCR" find what they found. This is first for "Western blot", "immunoblot", "SDS-PAGE" and "electrophoresis", which found animals or nothing; for "loading control", from the cell cycle; for "gel electrophoresis" and "gel", from aloe vera; for "blot", from a rose; for "northern blot" and "southern blot", from a giraffe and a spider, since it is the nearest there is and its guide says how they differ; and for "primary antibody" and "secondary antibody", from `antibody`, since those are a blot's words. The title doesn't say "protein", and the terms leave out "protein ladder" and "housekeeping protein", because with them it was first for "protein", "ladder" and "protein folding"; so "protein ladder" and "housekeeping protein" still find the cell membrane. "Western" is in one term only for the same reason.
+
+## 2026-12-25: Apoptosis (#240)
+
+"How do the intrinsic and extrinsic apoptosis pathways differ?", a student's question, found muscles of the back and the shoulder, by "intrinsic" and "extrinsic", and "apoptosis" the killer T cell. The idea is that a cell can take itself apart in an orderly way, that the signal can come from outside or from inside, and that both lead to the same enzymes.
+
+`ApoptosisPathways`: `shows` picks the picture.
+
+| `shows` | What is drawn | Goes by |
+| --- | --- | --- |
+| "ways" | one cell, the outside signal on its left, the inside one on its right, and between them the caspases that do the cutting; `way` is "both", "outside" or "inside" | `step`: 0 at rest, 1 the signals, 2 caspase-8 on and a mitochondrion open, 3 the wheel, 4 where they meet, 5 the cutting |
+| "link" | a lymphocyte and a liver cell, given the same signal from outside | `step`, 0 to 3 |
+| "balance" | the outer membrane close up, and a scale | `openers`, 0 to 12 |
+| "cell" | a cell in apoptosis beside one in necrosis | `step`, 0 to 4 |
+| "body" | the webs between a hand's fingers before birth, and a neutrophil | `step`, 0 to 2 |
+
+**Where they meet is the middle.** The two ways are drawn in one cell and end at the same four caspases, which are the only things in the picture of that color. With one way chosen, the other stays as it was at rest, dimmed, and the four are switched on all the same. So the answer to the question is what a viewer sees by playing the two in turn: the start differs, and the end doesn't.
+
+**Every cytochrome c is one of twelve.** They are kept between the two membranes, as cytochrome c is, and go round to a pore, out by it, and to the wheel, or are left loose. `leakAt` says where each is in "ways" and "link", and `cytoAt` in "balance". The wheel has seven places, and it isn't whole until seven of them are in it.
+
+**The balance is one number.** `openers` is how many are switched on, against six that hold. Each holder holds one, free ones gather three to a pore, and from there the scale, the pores, the count and the words follow. Once there is a pore all the cytochrome c goes, whatever the number: Goldstein and others 2000 saw it all leave single cells within about five minutes, whatever the kind or strength of the signal. The three to a pore and the six are examples, and the picture says so. It also says that how these proteins act on each other is debated, which is Dadsena and others' word for it.
+
+**The link, and which cells need it.** Galluzzi and others 2018 name them: in thymocytes and mature lymphocytes caspase-8 is enough; in hepatocytes, the pancreas's beta cells and most cancer cells it isn't, because XIAP holds caspase-3 and -7 back, and BID has to be cut. Scaffidi and others 1998 found much caspase-8 switched on in the first kind and little in the second. Two things are easily got wrong, and the picture says both. The mitochondria open in the first kind as well, and aren't needed. And this was shown in mice (Jost and others 2009) and in cells grown in a lab. "Ways" with the outside signal alone leaves the mitochondrion closed, to show the way by itself, and says that in life it opens too.
+
+**Beside a cell that bursts.** The two are the same cell at step 0. One shrinks and the other swells; one buds and the other tears; one is in pieces, each in its own membrane, and the other's contents are around it. That is why one is usually quiet. Usually: the same review says that apoptosis isn't always silent, and Elliott and Ravichandran 2010 that pieces nobody eats go on to burst. The picture says that, and that there are other orderly ways to die, some of which burst the cell, that aren't drawn.
+
+**From people, mice, chicks and a worm.** Bečić and others 2016 saw dying cells between the parting digits of human embryos, with macrophages round them, so the hand is a person's. How those cells are set off is known mostly from mice and chicks (Montero and others 2020), and the picture says so. The wheel is the human one, seven arms (Yu and others 2005); a worm's and a fly's have eight. That cells need certain genes in order to die was found in a worm, which the guide says.
+
+**What was read.**
+
+| Source | What it gives |
+| --- | --- |
+| Galluzzi and others 2018 | both ways, where they meet, which cells need the link, and that there are other regulated ways to die |
+| Dadsena, Jenner and García-Sáez 2021 | what holds the outer membrane closed and what opens it |
+| Goldstein and others 2000 (abstract) | that all the cytochrome c goes, in about five minutes |
+| Yu and others 2005 (abstract); D'Amelio and others 2008 | the wheel, and that caspase-9 works from it |
+| Scaffidi and others 1998 (abstract); Jost and others 2009 (abstract) | the two kinds of cell, and XIAP |
+| Elliott and Ravichandran 2010; Mustafa and others 2024 | what each cell looks like, what is eaten, and what inflames |
+| Bečić and others 2016 (abstract); Montero and others 2020 | the webs |
+| McCracken and Allen 2014 | neutrophils: less than a day in the blood, and where they are eaten |
+| Ellis and Horvitz 1986; Yuan and others 1993 (abstracts) | the worm's genes |
+| Elmore 2007 (abstract) | "either too little or too much" |
+| NHGRI's glossary | what it is, in plain words |
+
+**Matched.** The cell's colors and its budding are `KillerTCell`'s, and so is the cell that brings the signal, since killer T cells are among those that carry it. The signal and its receptor are the cell cycle's, cytochrome c and the mitochondrion respiration's, the white blood cells fever's, and the vessel sepsis's.
+
+**Not a person.** `person` is unset, as for `cell_cycle` and `killer_t_cell`: it is cells, and the one hand is an embryo's, drawn for what is between its fingers.
+
+_Judged:_ every size; the numbers in the balance; one caspase-9 on the wheel, where there are several; where each thing waits; the hand, drawn with its fingers formed and simply; and that the neutrophil starts to bud while it is still in the blood. **Left out:** the adapter FADD; p53 and what else goes from damaged DNA to the mitochondrion; dependence receptors; and what the caspases cut, one by one.
+
+**Tested** (`scene/test/apoptosis-pathways.test.ts`). Twelve cytochrome c are drawn in every state that has a mitochondrion, and in 9,000 steps of each way and 24,000 of the balance none jumps. None is outside before a pore is open, each crosses the membrane once, outward, at an open pore, and by the way from outside alone none leaves. The count written is the count drawn outside, the scale tips by the same number and carries what the words say. The cutters are never on before a starter is, nor the cell cut before they are, and all three ways end in the same state. The liver cell's are on only once XIAP is off and the wheel is whole. Nothing of the first cell is ever outside a membrane, the pieces are apart at step 3 and inside their eaters at step 4, and nothing leaks from the second before it tears. No words touch, and none advises.
+
+**What it costs.** A new state takes 0.5 to 0.8 ms to draw (median), 2.8 at the slowest; with the checks a commit makes, 3.3 to 9.6 ms, and 22.6 at the slowest. This was with the computer busy: the Western blot took 3.8 ms with checks at the same time, for 3.1 to 3.7 before.
+
+**The guide** is a page of its own, "apoptosis". It gives no verdict on a condition and no advice on medicines, and says that the clotting of blood has pathways of the same names.
+
+**Filed** as `apoptosis_pathways`, a process, by GO:0006915 and MeSH D017209.
+
+**Measured cold**, with the Western blot (above). The blind question was marked not drawn and is found first. The blind questions go from 135 to 136 found first of 180, by weight from 345 to 347 of 446, 76% and 78%, and those not drawn from 19 to 18, by weight from 41 to 39; a student's go from 19 to 20 of 30, and a patient's stay at 25. The answer key names the new drawing, so the gain flatters. The species' counts stay as they were, 754 found first, with two of their questions, "what is apoptosis" and "programmed cell death", now marked for this drawing as well as the killer T cell: without that they would have gone to 752. Anatomy's stay at 326. No held-out count moves.
+
+What finds what. "Cell death by a killer T cell", "how do T cells kill", "how do cells die", "mitochondria", "cell cycle", "cancer", "chemotherapy", "inflammation", "alternative pathway", "classical pathway" and "clotting cascade" find what they found first. In the twelve that "mitochondria" finds, this is the last, for the one it draws, where the germ cell was. This is first for "apoptosis", "programmed cell death", "cell death" and "death receptor", from the killer T cell; for "cytochrome c", from cellular respiration; for "intrinsic pathway" and "extrinsic pathway", from complement; for "fingers before birth", from the hand; and for "caspase", "apoptosome", "necrosis" and "ligand", which found nothing. Clotting has an intrinsic and an extrinsic pathway too. So this names its own in full, "intrinsic pathway of apoptosis", and `blood_clot` is named for the clotting pathway as well as for clotting: "intrinsic clotting pathway" and the like find the clot, as they did. Its guide says that those two pathways aren't drawn.

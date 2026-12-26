@@ -150,6 +150,9 @@ export const SPECIES_WITHIN: Readonly<
     ribosomes: ["bacterium"],
     wall: ["bacterium"],
   },
+  apoptosis_pathways: {
+    holders: ["mitochondrion"],
+  },
   apple: {
     anther: ["flowers", "kingBloom", "stamens"],
     calyx: ["flowers", "fruit", "kingBloom"],

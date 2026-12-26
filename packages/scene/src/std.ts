@@ -232,6 +232,7 @@ import { Spirometry } from "./spirometry.ts";
 import { Gastrulation } from "./gastrulation.ts";
 import { Complement } from "./complement.ts";
 import { WesternBlot } from "./western-blot.ts";
+import { ApoptosisPathways } from "./apoptosis-pathways.ts";
 import { VentilationPerfusion } from "./ventilation-perfusion.ts";
 import { BabyTeeth } from "./baby-teeth.ts";
 import { Decompression } from "./decompression.ts";
@@ -5252,6 +5253,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Gastrulation", Gastrulation],
   ["Complement", Complement],
   ["WesternBlot", WesternBlot],
+  ["ApoptosisPathways", ApoptosisPathways],
   ["Digestion", Digestion],
   ["Virus", Virus],
   ["Fungus", Fungus],

@@ -826,8 +826,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "How do the intrinsic and extrinsic apoptosis pathways differ?",
     "Death receptors versus mitochondria cytochrome c, both converging on caspases.",
     "apoptosis_pathways",
-    "",
-    "",
+    "receptors caspase8 mitochondrion cytochromeC wheel cutters",
+    "step shows=ways way=both",
   ),
   q(
     "student",

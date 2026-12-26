@@ -241,6 +241,7 @@ void suite("species", () => {
             "VentilationPerfusion",
             "Gastrulation",
             "Complement",
+            "ApoptosisPathways",
             "Sepsis",
             "FrankStarling",
             "StomachAcid",

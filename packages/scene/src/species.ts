@@ -164,6 +164,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Gastrulation: "process",
   Complement: "process",
   WesternBlot: "procedure",
+  ApoptosisPathways: "process",
   Digestion: "process",
 };
 
@@ -208,7 +209,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -1052,6 +1053,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Gastrulation: [],
   Complement: [],
   WesternBlot: [],
+  ApoptosisPathways: [],
   Digestion: ["enzymes"],
   Virus: [
     "form",
@@ -4922,6 +4924,39 @@ export const PLAN_PARTS: Readonly<
     ["remains", "what is left, in pieces"],
     ["week", "the days, and which it is given on (fractionation)"],
   ],
+  ApoptosisPathways: [
+    ["sender", "another one, with the signal on it"],
+    ["receptors", "the death receptors, and what fits them"],
+    ["caspase8", "caspase-8, the extrinsic starter"],
+    ["nucleus", "what a signal of harm comes from"],
+    ["mitochondrion", "where cytochrome c is kept"],
+    ["openers", "what opens it, such as BAX and BAK"],
+    ["holders", "what holds it closed, such as BCL-2"],
+    ["cytochromeC", "cytochrome c"],
+    ["wheel", "the apoptosome, a wheel of seven"],
+    ["caspase9", "caspase-9, the intrinsic starter"],
+    ["cutters", "caspase-3 and -7, which do the cutting"],
+    ["proteins", "what they cut"],
+    ["firstSwitch", "the first starter switches them on"],
+    ["secondSwitch", "the second starter switches them on"],
+    ["direct", "one that needs no link"],
+    ["linked", "one that needs the link"],
+    ["bid", "BID, the link"],
+    ["held", "XIAP, which holds the cutters back"],
+    ["smac", "SMAC, which takes XIAP off"],
+    ["membrane", "the outer membrane, close up"],
+    ["scale", "holders weighed against openers"],
+    ["apoptosis", "one that takes itself apart"],
+    ["necrosis", "one that bursts"],
+    ["spill", "what leaks from it"],
+    ["eaters", "those that eat the pieces"],
+    ["whiteCells", "those the leak brings"],
+    ["hand", "the fingers before birth, and what is between them"],
+    ["webCells", "those dying between the fingers"],
+    ["vessel", "where a neutrophil spends its day"],
+    ["whiteCell", "a neutrophil, its work done"],
+    ["eater", "what eats it"],
+  ],
   WesternBlot: [
     ["tube", "the tube it starts in"],
     ["slab", "the gel, from the side"],
@@ -6335,6 +6370,15 @@ export const PLAN_SHOWS: Readonly<
     { shows: "one side" },
     ...[0, 1, 2, 3, 4].map((after) => ({ shows: "cell", after })),
     ...[0, 1, 3, 5, 7].map((day) => ({ shows: "days", day })),
+  ],
+  ApoptosisPathways: [
+    ...["both", "outside", "inside"].flatMap((way) =>
+      [0, 1, 2, 3, 4, 5].map((step) => ({ way, step })),
+    ),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "link", step })),
+    ...[0, 4, 6, 9, 9.5, 12].map((openers) => ({ shows: "balance", openers })),
+    ...[0, 1, 2, 3, 4].map((step) => ({ shows: "cell", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "body", step })),
   ],
   WesternBlot: [
     ...[0, 1, 2, 3, 4, 5, 6, 7].map((step) => ({ step })),

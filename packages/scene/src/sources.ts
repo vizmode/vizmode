@@ -6224,6 +6224,146 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "CC BY 4.0; facts only, nothing of it is copied",
     note: "that a person's actin is 375 amino acids and 41.7 kilodaltons",
   },
+  galluzzi_2018: {
+    id: "galluzzi_2018",
+    title:
+      "Molecular mechanisms of cell death: recommendations of the Nomenclature Committee on Cell Death 2018",
+    by: "Galluzzi L, Vitale I, Aaronson SA and others (2018). Cell Death Differ 25:486-541",
+    url: "https://doi.org/10.1038/s41418-017-0012-4",
+    license: "CC BY-NC-SA; facts only, nothing of it is copied",
+    note: "both ways of starting, where they meet, which cells need the link between them, and that there are other regulated ways to die",
+  },
+  elmore_2007: {
+    id: "elmore_2007",
+    title: "Apoptosis: a review of programmed cell death",
+    by: "Elmore S (2007). Toxicol Pathol 35:495-516",
+    url: "https://doi.org/10.1080/01926230701320337",
+    license: "facts only, nothing of it is copied",
+    note: "that either too little or too much of it is a factor in many human conditions",
+  },
+  dadsena_2021: {
+    id: "dadsena_2021",
+    title:
+      "Mitochondrial outer membrane permeabilization at the single molecule level",
+    by: "Dadsena S, Jenner A, García-Sáez AJ (2021). Cell Mol Life Sci 78:3777-3790",
+    url: "https://doi.org/10.1007/s00018-021-03771-4",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "which proteins hold the outer membrane closed and which open it, and that how they act on each other is debated",
+  },
+  goldstein_2000: {
+    id: "goldstein_2000",
+    title:
+      "The coordinate release of cytochrome c during apoptosis is rapid, complete and kinetically invariant",
+    by: "Goldstein JC, Waterhouse NJ, Juin P, Evan GI, Green DR (2000). Nat Cell Biol 2:156-162",
+    url: "https://doi.org/10.1038/35004029",
+    license: "facts only, nothing of it is copied",
+    note: "that once cytochrome c starts to leave, all of it goes, in about five minutes",
+  },
+  yu_2005: {
+    id: "yu_2005",
+    title:
+      "A structure of the human apoptosome at 12.8 A resolution provides insights into this cell death platform",
+    by: "Yu X, Acehan D, Ménétret JF, Booth CR, Ludtke SJ, Riedl SJ, Shi Y, Wang X, Akey CW (2005). Structure 13:1725-1735",
+    url: "https://doi.org/10.1016/j.str.2005.09.006",
+    license: "facts only, nothing of it is copied",
+    note: "the human wheel: seven arms round a hub, each with one cytochrome c at its end",
+  },
+  damelio_2008: {
+    id: "damelio_2008",
+    title:
+      "The apoptosome: emerging insights and new potential targets for drug design",
+    by: "D'Amelio M, Tino E, Cecconi F (2008). Pharm Res 25:740-751",
+    url: "https://doi.org/10.1007/s11095-007-9396-z",
+    license: "CC BY-NC; facts only, nothing of it is copied",
+    note: "that caspase-9 stays on the wheel and switches on caspase-3 and caspase-7 from there",
+  },
+  scaffidi_1998: {
+    id: "scaffidi_1998",
+    title: "Two CD95 (APO-1/Fas) signaling pathways",
+    by: "Scaffidi C, Fulda S, Srinivasan A and others (1998). EMBO J 17:1675-1687",
+    url: "https://doi.org/10.1093/emboj/17.6.1675",
+    license: "facts only, nothing of it is copied",
+    note: "much caspase-8 switched on in one kind of cell and little in the other, and mitochondria that open in both but are needed in only one",
+  },
+  jost_2009: {
+    id: "jost_2009",
+    title:
+      "XIAP discriminates between type I and type II FAS-induced apoptosis",
+    by: "Jost PJ, Grabow S, Gray D and others (2009). Nature 460:1035-1039",
+    url: "https://doi.org/10.1038/nature08229",
+    license: "facts only, nothing of it is copied",
+    note: "in mice, that XIAP is why liver cells need BID and lymphocytes don't",
+  },
+  elliott_ravichandran_2010: {
+    id: "elliott_ravichandran_2010",
+    title: "Clearance of apoptotic cells: implications in health and disease",
+    by: "Elliott MR, Ravichandran KS (2010). J Cell Biol 189:1059-1070",
+    url: "https://doi.org/10.1083/jcb.201004096",
+    license: "CC BY-NC-SA; facts only, nothing of it is copied",
+    note: "that the dying cell's membrane stays whole and other cells eat it, why that is quiet, and why a burst cell inflames",
+  },
+  mustafa_2024: {
+    id: "mustafa_2024",
+    title:
+      "Apoptosis: A Comprehensive Overview of Signaling Pathways, Morphological Changes, and Physiological Significance and Therapeutic Implications",
+    by: "Mustafa M, Ahmad R, Tantry IQ and others (2024). Cells 13:1838",
+    url: "https://doi.org/10.3390/cells13221838",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "what a cell looks like in apoptosis and in necrosis",
+  },
+  becic_2016: {
+    id: "becic_2016",
+    title:
+      "Spatiotemporal distribution of proliferation, proapoptotic and antiapoptotic factors in the early human limb development",
+    by: "Bečić T, Bilan K, Mardešić S, Vukojević K and others (2016). Acta Histochem 118:527-536",
+    url: "https://doi.org/10.1016/j.acthis.2016.05.008",
+    license: "facts only, nothing of it is copied",
+    note: "in human embryos, cells dying between the fingers as they part, with macrophages round them",
+  },
+  montero_2020: {
+    id: "montero_2020",
+    title:
+      "Confluence of Cellular Degradation Pathways During Interdigital Tissue Remodeling in Embryonic Tetrapods",
+    by: "Montero JA, Lorda-Diez CI, Hurle JM (2020). Front Cell Dev Biol 8:593761",
+    url: "https://doi.org/10.3389/fcell.2020.593761",
+    license: "CC BY; facts only, nothing of it is copied",
+    note: "that how the webs go is known mostly from mouse and chick embryos, and that they stay in animals with webbed feet",
+  },
+  mccracken_allen_2014: {
+    id: "mccracken_allen_2014",
+    title:
+      "Regulation of human neutrophil apoptosis and lifespan in health and disease",
+    by: "McCracken JM, Allen LA (2014). J Cell Death 7:15-23",
+    url: "https://doi.org/10.4137/jcd.s11038",
+    license: "facts only, nothing of it is copied",
+    note: "that neutrophils last less than a day in the blood, die by apoptosis, and are eaten in the liver, spleen and bone marrow",
+  },
+  ellis_horvitz_1986: {
+    id: "ellis_horvitz_1986",
+    title:
+      "Genetic control of programmed cell death in the nematode C. elegans",
+    by: "Ellis HM, Horvitz HR (1986). Cell 44:817-829",
+    url: "https://doi.org/10.1016/0092-8674(86)90004-8",
+    license: "facts only, nothing of it is copied",
+    note: "genes that cells need in order to die, found in a worm",
+  },
+  yuan_1993: {
+    id: "yuan_1993",
+    title:
+      "The C. elegans cell death gene ced-3 encodes a protein similar to mammalian interleukin-1 beta-converting enzyme",
+    by: "Yuan J, Shaham S, Ledoux S, Ellis HM, Horvitz HR (1993). Cell 75:641-652",
+    url: "https://doi.org/10.1016/0092-8674(93)90485-9",
+    license: "facts only, nothing of it is copied",
+    note: "that one of the worm's genes is for a caspase like those of mammals",
+  },
+  nhgri_apoptosis: {
+    id: "nhgri_apoptosis",
+    title: "Apoptosis",
+    by: "National Human Genome Research Institute, Talking Glossary",
+    url: "https://www.genome.gov/genetics-glossary/apoptosis",
+    license: "facts only, nothing of it is copied",
+    note: "what it is in plain words, and where the body uses it",
+  },
   slater_2017: {
     id: "slater_2017",
     title:

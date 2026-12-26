@@ -594,6 +594,12 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Osteoporosis"],
   },
   {
+    name: "apoptosis",
+    when: "how a cell takes itself apart (apoptosis, programmed cell death): the extrinsic and intrinsic pathways, caspases, cytochrome c and the apoptosome, the balance of BCL-2 and BAX, apoptosis beside necrosis, and where the body uses it",
+    sections: ["APOPTOSIS"],
+    components: ["ApoptosisPathways"],
+  },
+  {
     name: "western_blot",
     when: "how a Western blot (immunoblot) works: SDS-PAGE, the move to a membrane, blocking, the two antibodies and the band; comparing lanes with a loading control; what a band can't tell; and how it differs from Southern and Northern blots and ELISA",
     sections: ["WESTERN BLOT"],
@@ -1879,6 +1885,7 @@ PITFALLS
       "Gastrulation",
       "Complement",
       "WesternBlot",
+      "ApoptosisPathways",
       "Immunotherapy",
       "Inheritance",
       "DrugReceptor",
@@ -2508,7 +2515,7 @@ Clot draws how a cut in a small blood vessel stops bleeding, the vessel cut alon
   {"animate": "c", "from": 0, "to": 1, "at": "opens", "over": "line"}
 Take it a step a line. Say what starts each: the wall's lining keeps platelets off, and the collagen under it, bared, is what they stick to. Then say what people get wrong. A platelet is not a whole cell but a piece pinched off a large one in the marrow, with no nucleus. A scab is not just dried blood: it is this clot, dried, its threads and platelets as much as its cells. And a clot is not left there for good: an enzyme, plasmin, cuts the threads up.
 "hemophilia": true makes no threads. The plug forms as it always does and then gives way, so the blood goes on leaking however far "clot" goes. So people with it don't bleed faster than others but for longer, and the bleeding to fear is inside, in joints. Giving the missing factor mends it. "wall": "unbroken" is the same clot in the wrong place: the lining is hurt but nothing is cut, and the clot fills the vessel and stops the blood (a thrombosis). For one in a deep vein of the leg, set it beside the figure "leg_veins": the clot shows what, the figure where. Compare two with two nodes on one param, rather than by changing either prop on one.
-Scale: the vessel, red cells and platelets are to one scale; the threads are drawn too thick, and there are more platelets to a red cell than in blood. A cut you can see opens thousands of such vessels, and larger ones. Left out, so say them if they matter: the vessel tightening, the dozen factors that act in turn to make the threads, and the white cells that clean up. The plug takes seconds to minutes to form, the healing days.
+Scale: the vessel, red cells and platelets are to one scale; the threads are drawn too thick, and there are more platelets to a red cell than in blood. A cut you can see opens thousands of such vessels, and larger ones. Left out, so say them if they matter: the vessel tightening, the dozen factors that act in turn to make the threads, by what are called the extrinsic and intrinsic pathways, and the white cells that clean up. The plug takes seconds to minutes to form, the healing days.
 Parts: "cut.redCells", "cut.platelets", "cut.plasma", "cut.lining", "cut.collagen", "cut.tissue", "cut.scaleBar"; while they are there "cut.wound", "cut.leak", "cut.plug", "cut.fibrin", "cut.trappedCells". Anchors "blood", "gap".
 
 THE BENDS
@@ -2854,6 +2861,22 @@ The share written is the drawing's own: the bone drawn falls by just as much, an
 For someone who may just have been told, keep it calm. Say that treatments and exercise exist and aren't drawn here, and to ask whoever cares for them which suit them. Give no advice on food, drinks, medicines or exercise, and no scan numbers to aim for.
 Not drawn, and say so if asked: treatments, exercise and falls, the scan's numbers, the bone's hard outer shell, and the many places like the one drawn, all at work at once. How many struts there are and how fast they thin are judged; the curve's shape is from sources, not anyone's own bone. For the bones themselves, Anatomy's "skeleton", "hip", "spine" and "wrist" (figures/anatomy).
 Parts: "op.person", "op.closeUp", "op.struts", "op.marrow", "op.site"; as the count draws them "op.osteoclast" (1), "op.osteoblasts", "op.newBone" (2), "op.parted", "op.healthy" (4), "op.hip", "op.spine", "op.wrist" (5), "op.curve", "op.womenCurve", "op.menCurve" (6), "op.scan" (7).
+
+APOPTOSIS
+ApoptosisPathways draws how a cell takes itself apart (apoptosis, or programmed cell death). Say the idea first: a cell can do this in an orderly way, the signal can come from outside or from inside, and both lead to the same enzymes, which cut the cell up from within. "shows" is "ways" (as it comes), "link", "balance", "cell" or "body". Give "step" a clock and take it a line at a time.
+  {"add": {"id": "ap", "use": "ApoptosisPathways", "props": {"asset": "apoptosis_pathways", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"ways" goes from 0 to 5: 0 at rest; 1 the signals, a ligand on another cell meeting death receptors, and damage to this one's DNA; 2 caspase-8 switched on, and a mitochondrion open; 3 the wheel (the apoptosome) with caspase-9 on it; 4 where the ways meet, at caspase-3 and -7; 5 those cutting. "way" is "both" (as it comes), "outside" (the extrinsic pathway) or "inside" (the intrinsic). By itself, "outside" leaves the mitochondrion closed, to show the way alone; in life it opens too, and "link" says why. To say how they differ, play one, then the other, then both: the start differs, and the end is the same. What has opened, and each cytochrome c, stays where it went.
+"link" is what many people miss, by "step" 0 to 3: two kinds of cell given the same outside signal. In a lymphocyte much caspase-8 is switched on, and it is enough (type I). In a liver cell little is, and XIAP holds caspase-3 and -7 back, so caspase-8 cuts BID, BID opens the mitochondrion, and SMAC takes XIAP off (type II). It is from mice and from cells grown in a lab: say so. Most cells of cancers behave as the second kind. Don't say that every cell uses the link, or that the first kind's mitochondria stay closed. They open too, and aren't needed.
+"balance" goes by one number, "openers", 0 to 12, against 6 that hold the membrane closed. Up to 6 each is held. From 9 a pore is open, and by 10 all the cytochrome c is out. The scale, the pores, the count and the words all follow it. "step" isn't used here.
+  {"add": {"id": "bal", "use": "ApoptosisPathways", "props": {"asset": "apoptosis_pathways", "shows": "balance", "openers": {"$": "n"}}}}
+BCL-2 is one that holds; BAX and BAK are ones that open. The numbers are examples, and just how these proteins act on each other is debated.
+"cell" is what the cell does, by "step" 0 to 4, beside one that bursts (necrosis): 1 shrinks, against swells; 2 buds, against tears; 3 in wrapped pieces, against spilled; 4 eaten, against inflamed. The wrapping is why it is usually quiet. Usually, not always: pieces not eaten can burst later, and some dying cells do alarm the immune system. There are other orderly ways for a cell to die that aren't drawn (necroptosis and pyroptosis are two, and in both the cell bursts), so don't say that apoptosis is the only one or that necrosis is never regulated.
+"body" is where the body uses it, by "step" 0 to 2: the webs between a hand's fingers before birth, and a neutrophil when its work is done. Dying cells have been seen between the fingers of human embryos; how they are set off is known mostly from mice and chicks. Genes that cells need in order to die were found in a small worm, C. elegans, and one of them is for a caspase.
+"Either too little or too much" of it is a factor in many human conditions, in the words of a 2007 review by Elmore, among them autoimmune disorders and many types of cancer. Keep it at that. Give no verdict on anyone's own condition, no advice on medicines, and don't say that a treatment works by it.
+Not drawn: the adapter FADD, the messengers from damaged DNA (p53 and what it calls on), other death receptors, and what is cut one by one.
+For a killer T cell killing with its granules "killer_t_cell"; for what cytochrome c does in a living cell "cellular_respiration"; for the checks before a cell divides "cell_cycle". The clotting of blood has an extrinsic and an intrinsic pathway too, and they are nothing to do with these: for a clot "blood_clot".
+Parts: in "ways" "ap.sender", "ap.receptors", "ap.nucleus", "ap.proteins", "ap.firstSwitch", "ap.secondSwitch"; in "ways" and "link" "ap.caspase8", "ap.mitochondrion", "ap.wheel", "ap.caspase9", "ap.cutters"; there and in "balance" "ap.openers", "ap.cytochromeC"; in "link" "ap.direct", "ap.linked", "ap.bid", "ap.held", "ap.smac"; in "balance" "ap.membrane", "ap.holders", "ap.scale"; in "cell" "ap.apoptosis", "ap.necrosis", "ap.spill", "ap.eaters", "ap.whiteCells"; in "body" "ap.hand", "ap.webCells", "ap.vessel", "ap.whiteCell", "ap.eater". It names what matters itself: put no label of your own on those.
 
 WESTERN BLOT
 WesternBlot draws how a Western blot (an immunoblot) works. Say the idea first: it finds one protein among the thousands in a sample, and says roughly how big it is and how much of it there is next to another sample. "shows" is "steps" (as it comes), "lanes" or "limits", each by "step". Give "step" a clock and take it a line at a time.
