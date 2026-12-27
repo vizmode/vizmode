@@ -590,9 +590,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "kidneys",
-    when: "how dialysis cleans the blood when the kidneys fail: the blood out of the arm through needles, a pump and a filter, the dialyzer, and back; inside the filter, blood and a cleaning fluid running opposite ways on either side of a thin wall with tiny holes, waste and extra salt passing through, blood cells and proteins too big to, and extra water drawn off by pressure; how long and how often, and what dialysis can't do",
-    sections: ["DIALYSIS"],
-    components: ["Dialysis"],
+    when: "how dialysis cleans the blood when the kidneys fail: the blood out of the arm through needles, a pump and a filter, the dialyzer, and back; inside the filter, blood and a cleaning fluid running opposite ways on either side of a thin wall with tiny holes, waste and extra salt passing through, blood cells and proteins too big to, and extra water drawn off by pressure; how long and how often, and what dialysis can't do; how kidney stones form and pass: crystals on a papilla, down the ureter and out, where stones catch, which pass by width, why one that blocks the ureter hurts and a quiet one often doesn't, and what drinking more did in two trials",
+    sections: ["DIALYSIS", "KIDNEY STONE"],
+    components: ["Dialysis", "KidneyStone"],
   },
   {
     name: "bones",
@@ -1858,6 +1858,7 @@ PITFALLS
       "BloodSugarBalance",
       "GlycatedHemoglobin",
       "Dialysis",
+      "KidneyStone",
       "Osteoporosis",
       "FattyLiver",
       "Colonoscopy",
@@ -2906,6 +2907,20 @@ Where: glycolysis in nearly every cell; gluconeogenesis mostly in the liver, and
 Keep to how the body does this: no advice on eating or on going without food, no verdict on anyone's blood sugar, and nothing on medicines.
 For what becomes of pyruvate with oxygen, "cellular_respiration"; for insulin and glucagon over a day, "blood_sugar_balance"; for ATP itself, "atp"; for how one enzyme works, "lactase".
 Parts: in "paths" "gg.places", "gg.molecules", "gg.glycolysis", and once there "gg.energy", "gg.sharedSteps", "gg.gluconeogenesis", "gg.mitochondrion"; in "switch" "gg.glycolysis", "gg.gluconeogenesis", "gg.signal", "gg.roundTrip"; in "cori" "gg.muscle", "gg.liver", "gg.blood", "gg.sixCarbons"; in "from" "gg.lactate", "gg.aminoAcids", "gg.glycerol", "gg.fattyAcids", "gg.gluconeogenesis". It names what matters itself: put no label of your own on those.
+
+KIDNEY STONE
+KidneyStone draws how a kidney stone forms, moves and hurts, for someone who has had one or knows someone who has. The answer in one line: urine holds more calcium and oxalate than stays dissolved, crystals settle and grow on the kidney's inside, and a stone that comes loose hurts when it blocks the ureter, since urine backs up behind it. "shows" is "passes" (as it comes), "forms", "places", "sizes", "pain" or "water".
+  {"add": {"id": "ks", "use": "KidneyStone", "props": {"asset": "kidney_stone", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 1, "to": 2, "over": "line"}
+"passes" follows one stone, with a close-up of what is around it, by "step" 0 to 6: 0 growing on a papilla; 1 loose in the kidney; 2 stuck high in the ureter, where it is unless told; 3 moving on; 4 at the way into the bladder; 5 in the bladder; 6 out. The kidney and ureter widen behind the stone at 2 and 4, and the pressure and what is felt go with them.
+Say what people miss: the pain goes with the blockage and the pressure, and a stone that lies in the kidney often causes none. Of 395 people whose stones were found by chance on scans, 81 had symptoms over a ten-year span. Don't say that it hurts because it is sharp: sources put it down to the pressure, and to the ureter cramping around the stone. "pain" sets a quiet stone beside one that blocks, "step" 0 and 1, and 2 gives what was measured, which is little: 15 people, and pieces of ureter in the laboratory.
+"forms" is by "step" 0 to 5: 0 calcium and oxalate dissolved; 1 more of them than would stay so, which is common in people with no stones too; 2 a patch of calcium phosphate under the papilla's lining, Randall's plaque; 3 crystals settling on it; 4 grown, held to the papilla; 5 loose. Counts beside it keep every pair, in the ducts, the cup, the stone or carried off. Say that this is one way: other stones start on plugs in the ducts or free in the urine, known largely from animals and cells in dishes, and what starts plaque is debated. Most stones are mainly calcium oxalate; those of uric acid, struvite and cystine form in other ways and aren't drawn.
+"places" is where stones catch, "step" 0 the three narrow places that are taught, 1 where 94 people's stones were: 32 high up, 1 where the ureter crosses the leg's vessels, 57 where it enters the bladder. Two places, then, and not three.
+"sizes" is 392 people's stones by width, "step" 0 all of them, 1 which passed by themselves in 20 weeks: 98% up to 3.4 mm, 81% to 4.4, 65% to 5.4, 33% to 6.4 and 9% beyond.
+"water" is by "step" 0 to 3: a day's salt in 1 liter of urine; the same in 2, half as crowded; a trial of 1996, where 12 of 99 people asked to drink much more had another stone, and 27 of 100 not asked to; and one of 2026, 1,658 people, where help with drinking more made no difference (19% and 20%), perhaps since they passed only a little more. Give both or neither.
+Keep to what happens and what was found in others. Give no advice on food, drink, medicines, waiting or treatment, and no odds for anyone's own stone. Shock waves and a scope passed up the ureter are ways to treat one: name them at most. Someone with symptoms, above all fever, chills, vomiting or blood in the urine, should be told to see a clinician now, before any drawing.
+For the kidney's parts, "kidney_inside"; both kidneys, ureters and bladder, "kidneys"; how urine is made, "nephron"; how it is concentrated, "loop_of_henle".
+Parts: in "passes" "ks.kidney", "ks.ureter", "ks.bladder", "ks.stone", "ks.closeUp", "ks.pressure", "ks.felt"; in "forms" "ks.papilla", "ks.cup", "ks.dissolved", "ks.counts", and once there "ks.plaque", "ks.stone"; in "places" "ks.ureter", "ks.vessels", "ks.bladder", "ks.taught", "ks.found"; in "sizes" "ks.w2" to "ks.w7", "ks.shares"; in "pain" "ks.quiet", "ks.people", "ks.blocked", "ks.evidence"; in "water" "ks.less", "ks.more", "ks.first", "ks.second". It names what matters itself: put no label of your own on those.
 
 LOOP OF HENLE
 LoopOfHenle draws how the kidney makes urine more concentrated than blood. Say the puzzle first: urine can be about four times as concentrated as blood, and no cell pumps water. The answer in one line: the loop makes the tissue around it salty, deeper more so, and the collecting duct then goes back down through that tissue, where water leaves it by itself. "shows" is "whole" (as it comes), "rounds", "duct" or "vessels".

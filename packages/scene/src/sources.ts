@@ -6224,6 +6224,171 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "CC BY 4.0; facts only, nothing of it is copied",
     note: "that a person's actin is 375 amino acids and 41.7 kilodaltons",
   },
+  jendeberg_2017: {
+    id: "jendeberg_2017",
+    title:
+      "Size matters: The width and location of a ureteral stone accurately predict the chance of spontaneous passage",
+    by: "Jendeberg J, Geijer H, Alshamari M, Cierzniak B, Lidén M (2017). Eur Radiol 27:4775-4785",
+    url: "https://doi.org/10.1007/s00330-017-4852-6",
+    license: "facts only, nothing of it is copied",
+    note: "of 392 people with a stone in the ureter, how many passed it by themselves in 20 weeks, by the stone's width and by where it was",
+  },
+  miller_kane_1999: {
+    id: "miller_kane_1999",
+    title:
+      "Time to stone passage for observed ureteral calculi: a guide for patient education",
+    by: "Miller OF, Kane CJ (1999). J Urol 162:688-690",
+    url: "https://doi.org/10.1097/00005392-199909010-00014",
+    license: "facts only, nothing of it is copied",
+    note: "how many days stones took to pass, by size, in people who were followed until they did",
+  },
+  eisner_2009: {
+    id: "eisner_2009",
+    title: "Ureteral stone location at emergency room presentation with colic",
+    by: "Eisner BH, Reese A, Sheth S, Stoller ML (2009). J Urol 182:165-168",
+    url: "https://doi.org/10.1016/j.juro.2009.02.131",
+    license: "facts only, nothing of it is copied",
+    note: "where in the ureter 94 people's stones were when they came in with the pain",
+  },
+  ordon_2013: {
+    id: "ordon_2013",
+    title:
+      "Stones lodge at three sites of anatomic narrowing in the ureter: clinical fact or fiction?",
+    by: "Ordon M, Schuler TD, Ghiculete D, Pace KT, Honey RJ (2013). J Endourol 27:270-276",
+    url: "https://doi.org/10.1089/end.2012.0201",
+    license: "facts only, nothing of it is copied",
+    note: "that the stones of 622 people were found in two peaks along the ureter, and not three",
+  },
+  kamo_2021: {
+    id: "kamo_2021",
+    title:
+      "There are no three physiological narrowings in the upper urinary tract: a new concept of the retroperitoneal anatomy around the ureter",
+    by: "Kamo M, Nozaki T, Horiuchi S, Muraishi N, Yamamura J, Akita K (2021). Jpn J Radiol 39:407-413",
+    url: "https://doi.org/10.1007/s11604-020-01080-7",
+    license: "facts only, nothing of it is copied",
+    note: "where the teaching of three narrow places comes from, and why scans don't bear it out",
+  },
+  khan_2016: {
+    id: "khan_2016",
+    title: "Kidney stones",
+    by: "Khan SR, Pearle MS, Robertson WG, and others (2016). Nat Rev Dis Primers 2:16008",
+    url: "https://doi.org/10.1038/nrdp.2016.8",
+    license: "facts only, nothing of it is copied",
+    note: "how stones form: urine that holds more than stays dissolved, plaque on the papilla, plugs in the ducts, and what is still debated",
+  },
+  evan_2003: {
+    id: "evan_2003",
+    title:
+      "Randall's plaque of patients with nephrolithiasis begins in basement membranes of thin loops of Henle",
+    by: "Evan AP, Lingeman JE, Coe FL, and others (2003). J Clin Invest 111:607-616",
+    url: "https://doi.org/10.1172/jci17038",
+    license: "facts only, nothing of it is copied",
+    note: "what plaque is and where it lies in the papilla, from pieces taken during people's surgery",
+  },
+  miller_2009_plaque: {
+    id: "miller_2009_plaque",
+    title:
+      "A formal test of the hypothesis that idiopathic calcium oxalate stones grow on Randall's plaque",
+    by: "Miller NL, Gillen DL, Williams JC, and others (2009). BJU Int 103:966-971",
+    url: "https://doi.org/10.1111/j.1464-410x.2008.08193.x",
+    license: "facts only, nothing of it is copied",
+    note: "how many stones in people's kidneys were held to plaque",
+  },
+  lieske_2014: {
+    id: "lieske_2014",
+    title: "Stone composition as a function of age and sex",
+    by: "Lieske JC, Rule AD, Krambeck AE, and others (2014). Clin J Am Soc Nephrol 9:2141-2146",
+    url: "https://doi.org/10.2215/cjn.05660614",
+    license: "facts only, nothing of it is copied",
+    note: "what the stones of 43,545 people were made of",
+  },
+  pedersen_2012: {
+    id: "pedersen_2012",
+    title:
+      "Distension of the renal pelvis in kidney stone patients: sensory and biomechanical responses",
+    by: "Pedersen KV, Liao D, Osther SS, and others (2012). Urol Res 40:305-316",
+    url: "https://doi.org/10.1007/s00240-011-0425-3",
+    license: "facts only, nothing of it is copied",
+    note: "that more pressure in the kidney's inside went with more pain in 15 people, and how few had been measured",
+  },
+  calvert_2008: {
+    id: "calvert_2008",
+    title:
+      "ATP release from the human ureter on distension and P2X(3) receptor expression on suburothelial sensory nerves",
+    by: "Calvert RC, Thompson CS, Burnstock G (2008). Purinergic Signal 4:377-381",
+    url: "https://doi.org/10.1007/s11302-008-9123-1",
+    license: "facts only, nothing of it is copied",
+    note: "that pieces of people's ureters let out ATP when stretched",
+  },
+  davenport_waine_2010: {
+    id: "davenport_waine_2010",
+    title: "The role of non-steroidal anti-inflammatory drugs in renal colic",
+    by: "Davenport K, Waine E (2010). Pharmaceuticals 3:1304-1310",
+    url: "https://doi.org/10.3390/ph3051304",
+    license: "facts only, nothing of it is copied",
+    note: "what happens in a ureter with a stone in it: it squeezes harder, and its muscle cramps around the stone",
+  },
+  boyce_2010: {
+    id: "boyce_2010",
+    title:
+      "Prevalence of urolithiasis in asymptomatic adults: objective determination using low dose noncontrast computerized tomography",
+    by: "Boyce CJ, Pickhardt PJ, Lawrence EM, Kim DH, Bruce RJ (2010). J Urol 183:1017-1021",
+    url: "https://doi.org/10.1016/j.juro.2009.11.047",
+    license: "facts only, nothing of it is copied",
+    note: "how many people without symptoms had stones on a scan, and how many of those had any later",
+  },
+  bhojani_2024: {
+    id: "bhojani_2024",
+    title:
+      "Prospective Multicenter Evaluation of Pain Before and After Removal of Nonobstructing Renal Calculi: A CoRE Initiative",
+    by: "Bhojani N, Wollin DA, El Tayeb MM, and others (2024). J Urol 211:436-444",
+    url: "https://doi.org/10.1097/ju.0000000000003799",
+    license: "facts only, nothing of it is copied",
+    note: "that people in pain with stones that blocked nothing had less of it once they were out",
+  },
+  borghi_1996: {
+    id: "borghi_1996",
+    title:
+      "Urinary volume, water and recurrences in idiopathic calcium nephrolithiasis: a 5-year randomized prospective study",
+    by: "Borghi L, Meschi T, Amato F, Briganti A, Novarini A, Giannini A (1996). J Urol 155:839-843",
+    url: "https://doi.org/10.1016/s0022-5347(01)66321-3",
+    license: "facts only, nothing of it is copied",
+    note: "the trial of drinking more after a first stone",
+  },
+  collingridge_2024: {
+    id: "collingridge_2024",
+    title:
+      "Seminal papers in urology: urinary volume, water and recurrences in idiopathic calcium nephrolithiasis: a 5-year randomized prospective study",
+    by: "Collingridge A, O'Callaghan M (2024). BMC Urol 24:30",
+    url: "https://doi.org/10.1186/s12894-024-01416-9",
+    license: "facts only, nothing of it is copied",
+    note: "a close reading of the 1996 trial, with its numbers and its limits",
+  },
+  bao_2020: {
+    id: "bao_2020",
+    title: "Water for preventing urinary stones",
+    by: "Bao Y, Tu X, Wei Q (2020). Cochrane Database Syst Rev 2:CD004292",
+    url: "https://doi.org/10.1002/14651858.cd004292.pub4",
+    license: "facts only, nothing of it is copied",
+    note: "how sure the 1996 trial makes it that more water prevents stones",
+  },
+  desai_2026: {
+    id: "desai_2026",
+    title:
+      "Prevention of urinary stones with hydration: a randomised clinical trial of an adherence intervention",
+    by: "Desai AC, Maalouf NM, Harper JD, and others (2026). Lancet 407:1171-1181",
+    url: "https://doi.org/10.1016/s0140-6736(25)02637-6",
+    license: "facts only, nothing of it is copied",
+    note: "the largest trial of help with drinking more after a stone",
+  },
+  medlineplus_kidney_stones: {
+    id: "medlineplus_kidney_stones",
+    title: "Kidney stones",
+    by: "MedlinePlus Medical Encyclopedia, US National Library of Medicine",
+    url: "https://medlineplus.gov/ency/article/000458.htm",
+    license: "facts only, nothing of it is copied",
+    note: "for patients: no symptoms may come until a stone moves into the ureter and blocks it, and the pain starts and stops",
+  },
   goldstein_brown_2009: {
     id: "goldstein_brown_2009",
     title: "The LDL receptor",

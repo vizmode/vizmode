@@ -1008,8 +1008,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "How do kidney stones form and pass?",
     "Crystals forming in the kidney, moving down the ureter and out.",
     "kidney_stone",
-    "",
-    "",
+    "stone papilla ureter bladder closeUp",
+    "step shows=passes shows=forms",
   ),
   q(
     "patient",

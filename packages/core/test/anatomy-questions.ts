@@ -1512,10 +1512,10 @@ export const QUESTIONS: readonly Question[] = [
       "patient",
       "abdomen",
       "what a kidney stone is",
-      "kidney_inside kidneys",
-      "renal_pelvis|ureters",
+      "kidney_stone",
+      "stone papilla|ureter",
     ),
-    condition: "place",
+    condition: "drawn",
   },
   q(
     "medical",

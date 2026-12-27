@@ -1131,6 +1131,9 @@ export const SPECIES_WITHIN: Readonly<
   japanese_sea_cucumber: {
     sole: ["body"],
   },
+  kidney_stone: {
+    stone: ["closeUp"],
+  },
   king_cobra: {
     belly: ["body", "hood", "tail"],
     pattern: ["body", "hood", "tail"],

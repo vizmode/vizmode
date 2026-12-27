@@ -6655,13 +6655,13 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | child (30) | 23 / 54 | 2 / 5 | 1 / 3 | 4 / 8 | 0 / 0 |
 | school (30) | 27 / 72 | 2 / 4 | 1 / 3 | 0 / 0 | 0 / 0 |
 | student (30) | 23 / 50 | 0 / 0 | 0 / 0 | 2 / 6 | 5 / 11 |
-| patient (30) | 25 / 70 | 0 / 0 | 0 / 0 | 1 / 3 | 4 / 11 |
+| patient (30) | 26 / 72 | 0 / 0 | 0 / 0 | 1 / 3 | 3 / 9 |
 | outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
 | curious (30) | 21 / 54 | 0 / 0 | 1 / 2 | 1 / 3 | 7 / 15 |
-| all 180 | 139 / 351 | 4 / 9 | 5 / 13 | 16 / 36 | 16 / 37 |
+| all 180 | 140 / 353 | 4 / 9 | 5 / 13 | 16 / 36 | 15 / 35 |
 | held out, 60 | 18 / 44 | 2 / 5 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over seven times in ten in the open set (77%, 79%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 25 of 30) and on the pathways a student learns (23 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over seven times in ten in the open set (78%, 79%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 25 of 30) and on the pathways a student learns (23 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6736,6 +6736,7 @@ So a question nobody wrote for it is answered first three times in ten held out 
 - _The loop of Henle._ `loop_of_henle` answers how it concentrates urine, found first, where `nephron` was found without the gradient. It was drawn for it, and flatters the count too ("The loop of Henle", below).
 - _Gluconeogenesis._ `gluconeogenesis` answers how it differs from glycolysis, found first, where nothing was found. It was drawn for it, and flatters the count too ("Gluconeogenesis and glycolysis", below).
 - _Endocytosis._ `endocytosis` answers how receptor-mediated endocytosis works, found first, from the antihistamine. It was drawn for it, and flatters the count too ("Receptor-mediated endocytosis", below).
+- _Kidney stones._ `kidney_stone` answers how they form and pass, found first, from the kidney's inside, which has no stone. It was drawn for it, and flatters the count too ("Kidney stones", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6778,7 +6779,7 @@ How often, 3, one question each:
 How often, 2, one question each:
 
 - _A drawing there is, lacking something:_ barn_owl + its fringed feathers; brown_bear + hibernation; cat + `purr`; emperor_penguin + blubber and a huddle; great_white_shark + its teeth replaced; horse + its gut, the cecum and colon; pea_aphid + `stage`; penny_bun + a second tree's root, the shared network; placenta_inside + the villi; skin_layers + goosebumps; tomato + minerals taken up.
-- _A drawing of its own:_ a gram-positive wall beside the gram-negative; a kidney stone; the lac operon; a prion; RNA splicing; the stress hormones (the HPA axis).
+- _A drawing of its own:_ a gram-positive wall beside the gram-negative; the lac operon; a prion; RNA splicing; the stress hormones (the HPA axis).
 
 How often, 1: common_green_darner + `stage`; a gene drive; why the heart is on the left.
 
@@ -10430,3 +10431,67 @@ _Judged:_ how many of each thing are drawn; one other particle going in with the
 What finds what. "Cholesterol", "high cholesterol", "LDL", "how does cholesterol get into cells", "phagocytosis", "how do cells eat", "exocytosis", "synaptic vesicle", "lysosome", "iron", "receptor", "insulin receptor", "cell membrane" and "active transport" find what they found. This is first for "endocytosis", "clathrin", "dynamin", "transferrin", "pinocytosis" and "familial hypercholesterolemia", which found nothing; for "vesicle", from the prostate, whose seminal vesicle it is; for "endosome", from the adenovirus; for "LDL receptor", from `atherosclerosis`, which has none; for "receptor recycling", from the antihistamine; for "transport vesicle", from `cell_membrane`, which draws none; and for "how do cells drink", from the apple. "How do things get into a cell" still finds the animal cell, and "how does a cell take in large molecules" the killer T cell, which is a poor answer this doesn't mend.
 
 The part that eats was first called "phagocytosis" in the list of parts, which took that word from the amoeba. It is "eating" there now.
+
+## 2026-12-26: Kidney stones (#240)
+
+"How do kidney stones form and pass?", a patient's question, found `kidney_inside`: the parts, and no stone. "Nephrolithiasis" found nothing, and "renal colic" the belly's arteries.
+
+**A new drawing, since the kidney's others hold still.** `kidney_inside`, `kidneys` and `urinary_tract_side` are pictures of parts, `nephron` and `loop_of_henle` make urine, and `dialysis` stands in for a kidney. None has a way out that something moves down and can block. So this draws its own, plain and flat, with the kidney's red-brown near `dialysis`'s.
+
+`KidneyStone`: `shows` picks the picture.
+
+| `shows` | What is drawn | Goes by |
+| --- | --- | --- |
+| "passes" | one stone from the kidney out, a close-up that follows it, the pressure behind it and what is felt | `step`: 0 on the papilla, 1 loose, 2 stuck high in the ureter, 3 moving on, 4 at the bladder's way in, 5 in the bladder, 6 out; 2 unless given |
+| "forms" | a papilla's tip in its cup, with pairs of calcium and oxalate, counted | `step`: 0 dissolved, 1 more than stays dissolved, 2 plaque, 3 a start, 4 grown, 5 loose |
+| "places" | a ureter, the three places taught as narrow, and 94 people's stones | `step`: 0 what is taught, 1 what was found |
+| "sizes" | 392 people's stones by width, a dot each | `step`: 0 all, 1 which passed by themselves in 20 weeks |
+| "pain" | a stone that lets urine by beside one that doesn't | `step`: 0 quiet, 1 blocked, 2 what was measured |
+| "water" | a day's salt in 1 liter and in 2, and two trials | `step`: 0 and 1 the jars, 2 and 3 a trial each |
+
+**It opens on the blocked ureter**, and not at the end, since that is what people miss: the pain goes with the blockage. Of 395 people whose stones were found by chance on scans, 81 had symptoms over a ten-year span (Boyce and others 2010).
+
+**One number for what is held back.** `held` is 0 until the stone sticks and 1 when urine has backed up. The ureter, the kidney's pelvis and its cups widen by it, only above the stone; the bar shows it; and what is felt turns at its half. The bar has no units, since the pressures measured in people are few.
+
+**Counted from the picture.** In "forms" there are 60 pairs in all: 26 end in the stone, 21 are carried off, and the rest are dissolved. Each has one place at any step, and the table counts the places.
+
+**Three narrow places, or two.** The three are in every textbook. Scans of 94 people who came in with the pain had 10 stones where the ureter leaves the kidney, 22 in the stretch below that, 1 where it crosses the leg's vessels, 4 below them and 57 where it enters the bladder (Eisner and others 2009). X-rays of 622 people had two peaks (Ordon and others 2013). A review traces the three to a textbook that gave no source (Kamo and others 2021). So "places" shows what is taught and then what was found. The numbers are where a stone was on the day of the scan, and the drawing says so.
+
+**Why it hurts, with its hedges.** The brief had it that it isn't mainly the scratching. No source read says so in those words. They give raised pressure as the main cause, and the ureter's cramping around the stone, so the drawing says that, and leaves scratching to the guide. The evidence in people is thin: 15, whose pain rose with the pressure in the kidney's pelvis (Pedersen and others 2012). And some stones that block nothing may hurt: 43 people had less pain once theirs were out, with nobody left untreated to compare (Bhojani and others 2024).
+
+**Water: two trials that differ.** The trial everyone cites had 199 people after a first stone, and 12 of 99 asked to drink much more had another in five years, against 27 of 100 (Borghi and others 1996); a review rates that as of low certainty (Bao and others 2020). In 2026 a trial of 1,658 found no difference, 154 of 826 against 165 of 832 (Desai and others). Both its groups were advised to drink more, and those given help passed only about a quarter of a liter a day more than the others at six months, which its authors say may explain it. Showing the first alone would have been out of date.
+
+**What was read, and in whom.**
+
+| Source | What it gives | Seen in |
+| --- | --- | --- |
+| Jendeberg and others 2017 | which passed, by width | 392 people at one Swedish hospital |
+| Miller and Kane 1999 (abstract) | how many days it took | 75 people |
+| Eisner 2009, Ordon 2013 (abstracts); Kamo 2021 | where stones are, and the three places | 94 and 622 people; a review |
+| Khan and others 2016 | how stones form, and what is open | a review: people, animals and cells in dishes |
+| Evan and others 2003; Miller and others 2009 | plaque, and 81 of 115 stones held to it | people in surgery |
+| Lieske and others 2014 (abstract) | 67% mostly calcium oxalate | 43,545 people's stones at one US laboratory |
+| Pedersen 2012, Bhojani 2024, Boyce 2010 (abstracts) | pressure and pain; quiet stones | people |
+| Calvert and others 2008 (abstract) | ATP let out on stretching | pieces of people's ureters |
+| Davenport and Waine 2010 | what the ureter does around a stone | a review |
+| Borghi 1996 (abstract), Collingridge and O'Callaghan 2024, Bao 2020 (abstract), Desai 2026 | water | 199 and 1,658 people |
+
+**It advises nothing.** Nothing drawn says what to drink, eat or take, or whether to wait. The guide keeps to that too, names shock waves and a scope and no more, and says that someone with symptoms should be told to see a clinician first.
+
+**A person.** `person` is set, as for `dialysis` and `glaucoma`: it is a part of a person's body, for someone who has had one.
+
+_Judged:_ the shapes; how much wider the ureter gets; how many pairs there are, and when each comes; the patch, drawn as one piece; which cup the stone starts in; the bar. **Left out:** stones of uric acid, struvite and cystine, which form in other ways; citrate and the rest that hold crystals back; why some people's urine holds more; blood in the urine; infection; treatments; food and medicines.
+
+**Tested** (`scene/test/kidney-stone.test.ts`). Every pair is somewhere at every hundredth of a step, dissolved ones in urine and settled ones inside the stone, and the table says what is drawn. No two lie on one another at a whole step. The ureter is wider above the stone and nowhere else, and only while it sticks. The bar, the arrows and what is felt go with it, to either side of where they turn. The 94, 392 and 395 dots, the shares worked out from them, and each trial's bars. Nothing jumps. No two labels touch, or stand so close that they read as one. None advises.
+
+**What it costs.** A new state takes 0.6 to 1.7 ms to draw (median), 30.8 at the slowest; with the checks a commit makes, 3.1 to 10.2 ms, and 102 at the slowest. This was with the computer very busy: `Endocytosis` took 27.6 and 116 ms at its slowest at the same time.
+
+**The guide** is a section of the page "kidneys", after dialysis.
+
+**Filed** as `kidney_stone`, a disease, as `fatty_liver` is, by DOID:585 and MeSH D007669.
+
+**Measured cold.** The blind question was marked not drawn and is found first. The blind questions go from 139 to 140 found first of 180, by weight from 351 to 353 of 446, 78% and 79%, and those not drawn from 16 to 15, by weight from 37 to 35; a patient's go from 25 to 26 of 30. The answer key names the new drawing, so the gain flatters. The species' counts stay as they were, 754 found first, and anatomy's at 326, where "what a kidney stone is" now asks for this drawing. No held-out count moves.
+
+What finds what. "Kidney", "kidneys", "kidney pain", "ureter", "inside the kidney", "urine", "how is urine made", "renal papilla", "renal pelvis", "kidney failure", "kidney infection", "bladder", "bladder stone", "hydronephrosis", "nephron", "loop of Henle", "concentrated urine", "dialysis", "gallstones", "calcium" and "crystals" find what they found. This is first for "kidney stone" and all that asks after one, from `kidney_inside`; for "renal colic", from the belly's arteries; for "nephrolithiasis" and "urolithiasis", which found nothing; for "ureteral stone", "stone" and "stones", from the sea otter, which carries one; for "urinary stone", from the kidneys; for "Randall's plaque", from `atherosclerosis`, whose plaque is another; and for "calcium oxalate" and "oxalate", from the duckweed, whose crystals are of it.
+
+The list of parts first said "urine", "bladder" and "calcium" of the pieces around the stone, which took "how does urine get to the bladder" from `urinary_tract_side` and "calcium" from the synapse. It says them no more.

@@ -167,6 +167,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   ApoptosisPathways: "process",
   LoopOfHenle: "process",
   Gluconeogenesis: "process",
+  KidneyStone: "disease",
   Endocytosis: "process",
   Digestion: "process",
 };
@@ -212,7 +213,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "Endocytosis" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "KidneyStone", "Endocytosis" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -1059,6 +1060,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   ApoptosisPathways: [],
   LoopOfHenle: [],
   Gluconeogenesis: [],
+  KidneyStone: [],
   Endocytosis: [],
   Digestion: ["enzymes"],
   Virus: [
@@ -4930,6 +4932,38 @@ export const PLAN_PARTS: Readonly<
     ["remains", "what is left, in pieces"],
     ["week", "the days, and which it is given on (fractionation)"],
   ],
+  KidneyStone: [
+    ["kidney", "a kidney cut open"],
+    ["ureter", "the tube down from it, wider behind a stone that sticks"],
+    ["bladder", "where it lets go"],
+    ["stone", "the stone, wherever it has got to"],
+    ["closeUp", "the inside around the stone, near to"],
+    ["pressure", "how hard what is held back pushes, usual to raised"],
+    ["felt", "what is often felt"],
+    ["papilla", "the tip that drips into a cup"],
+    ["cup", "what catches the drips"],
+    ["plaque", "a white patch under the tip's lining"],
+    ["dissolved", "pairs of dots, not yet solid"],
+    ["counts", "how many pairs are where"],
+    ["vessels", "the two great vessels it crosses"],
+    ["taught", "rings on the three places taught as narrow"],
+    ["found", "94 people's stones, each a dot where it was"],
+    ["w2", "stones up to 2.4 mm wide, and which passed"],
+    ["w3", "those of 2.5 to 3.4 mm"],
+    ["w4", "those of 3.5 to 4.4 mm"],
+    ["w5", "those of 4.5 to 5.4 mm"],
+    ["w6", "those of 5.5 to 6.4 mm"],
+    ["w7", "those of 6.5 mm or more"],
+    ["shares", "how many in 100 passed, by width"],
+    ["quiet", "one that lets the flow by"],
+    ["people", "395 people whose stones were found by chance"],
+    ["blocked", "one that holds it back, and the push on the walls"],
+    ["evidence", "what was measured, and what is open"],
+    ["less", "the salt in 1 liter"],
+    ["more", "the same salt in 2 liters"],
+    ["first", "the trial of 1996"],
+    ["second", "the trial of 2026"],
+  ],
   Endocytosis: [
     [
       "membrane",
@@ -6457,6 +6491,18 @@ export const PLAN_SHOWS: Readonly<
     { shows: "one side" },
     ...[0, 1, 2, 3, 4].map((after) => ({ shows: "cell", after })),
     ...[0, 1, 3, 5, 7].map((day) => ({ shows: "days", day })),
+  ],
+  KidneyStone: [
+    ...[0, 1, 1.4, 2, 2.5, 3, 4, 4.5, 5, 6].map((step) => ({ step })),
+    ...[0, 1, 2, 2.6, 3, 3.5, 4, 4.5, 5].map((step) => ({
+      shows: "forms",
+      step,
+    })),
+    ...["places", "sizes"].flatMap((shows) =>
+      [0, 1].map((step) => ({ shows, step })),
+    ),
+    ...[0, 1, 2].map((step) => ({ shows: "pain", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "water", step })),
   ],
   Endocytosis: [
     ...[0, 1, 2, 3, 3.6, 4, 5, 5.6, 6, 7, 7.6, 8, 9, 10].map((step) => ({

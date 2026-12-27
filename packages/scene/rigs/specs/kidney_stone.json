@@ -1,0 +1,167 @@
+{
+  "name": "kidney_stone",
+  "title": "How kidney stones form and pass",
+  "plan": "KidneyStone",
+  "build": {},
+  "person": true,
+  "notes": [
+    "The kidney is the person's right one, cut open and seen from the front, its ureter and bladder drawn in one flat picture. The stone is drawn several times too large for it, and the ureter too wide",
+    "The pressure is a bar from usual to raised, with no numbers, and it goes by the same amount as the kidney and ureter widen behind the stone",
+    "In \"forms\" a pair of dots stands for very many of calcium and oxalate, and the counts are taken from where each pair is. A stone takes weeks to years. One start is drawn, on plaque; others are named",
+    "The plaque is drawn as one patch and without the lining giving way over it, which isn't well seen",
+    "What becomes of stones is what happened to the people in each study, named with its year. None of it says what one person's stone will do",
+    "\"places\" shows where stones were on the day of the scan, and that is not every place where one stopped",
+    "In \"water\" the same salt is put in one and in two liters. How crowded it is isn't all that decides whether crystals form",
+    "Stones of uric acid, struvite and cystine form in other ways and aren't drawn. Treatments are left out: shock waves and a scope are named in the guide"
+  ],
+  "terms": {
+    "common": [
+      "kidney stone",
+      "kidney stones",
+      "renal stone",
+      "renal stones",
+      "renal calculus",
+      "renal calculi",
+      "nephrolithiasis",
+      "urolithiasis",
+      "ureteral stone",
+      "ureteral stones",
+      "ureteric stone",
+      "urinary stone",
+      "urinary stones",
+      "renal colic",
+      "ureteral colic",
+      "calcium oxalate",
+      "calcium oxalate stone",
+      "Randall's plaque",
+      "passing a kidney stone"
+    ],
+    "mesh": ["MESH:D007669"],
+    "doid": ["DOID:585"]
+  },
+  "sources": [
+    "jendeberg_2017",
+    "miller_kane_1999",
+    "eisner_2009",
+    "ordon_2013",
+    "kamo_2021",
+    "khan_2016",
+    "evan_2003",
+    "miller_2009_plaque",
+    "lieske_2014",
+    "pedersen_2012",
+    "calvert_2008",
+    "davenport_waine_2010",
+    "boyce_2010",
+    "bhojani_2024",
+    "borghi_1996",
+    "collingridge_2024",
+    "bao_2020",
+    "desai_2026",
+    "medlineplus_kidney_stones"
+  ],
+  "cites": [
+    {
+      "source": "jendeberg_2017",
+      "url": "https://doi.org/10.1007/s00330-017-4852-6",
+      "facts": "392 people with one stone in the ureter, at one Swedish hospital from 2012 to 2014; passed by themselves within 20 weeks, by width: up to 2.4 mm 82 of 84, 2.5 to 3.4 119 of 121, 3.5 to 4.4 67 of 83, 4.5 to 5.4 31 of 48, 5.5 to 6.4 11 of 33, 6.5 or more 2 of 23; 312 of 392 in all; 73 of the other 80 were treated; 55% of upper stones and 91% of lower ones"
+    },
+    {
+      "source": "miller_kane_1999",
+      "url": "https://doi.org/10.1097/00005392-199909010-00014",
+      "facts": "75 people: on average 8.2 days for stones of 2 mm or less, 12.2 for 2 to 4 mm and 22.1 for 4 mm or more"
+    },
+    {
+      "source": "eisner_2009",
+      "url": "https://doi.org/10.1016/j.juro.2009.02.131",
+      "facts": "94 people: 10.6% where the ureter leaves the kidney's pelvis, 23.4% between there and the iliac vessels, 1.1% where it crosses them, 4.3% between them and the bladder's wall, 60.6% where it enters the bladder"
+    },
+    {
+      "source": "ordon_2013",
+      "url": "https://doi.org/10.1089/end.2012.0201",
+      "facts": "X-rays of 622 people sent for treatment: stones peaked in the upper ureter and near the bladder, with none at the iliac vessels"
+    },
+    {
+      "source": "kamo_2021",
+      "url": "https://doi.org/10.1007/s11604-020-01080-7",
+      "facts": "the three narrowings are widely taught and go back to a textbook that gave no source; stones on scans are found mostly in two places"
+    },
+    {
+      "source": "khan_2016",
+      "url": "https://doi.org/10.1038/nrdp.2016.8",
+      "facts": "about 80% of stones are of calcium oxalate and phosphate; urine is often oversaturated with calcium oxalate, enough for a crystal to grow and not for one to start from nothing; stones form on plaque, on plugs in the ducts or free in the urine, and much on the last two is from animals and cells grown in dishes; what starts plaque isn't settled; many stones cause no symptoms for a long time"
+    },
+    {
+      "source": "evan_2003",
+      "url": "https://doi.org/10.1172/jci17038",
+      "facts": "in people having stones removed, plaque was of calcium phosphate, began around the thin limbs of the loops of Henle and reached to just under the papilla's lining"
+    },
+    {
+      "source": "miller_2009_plaque",
+      "url": "https://doi.org/10.1111/j.1464-410x.2008.08193.x",
+      "facts": "9 people, 115 stones: 90 were attached, 81 of them to plaque"
+    },
+    {
+      "source": "lieske_2014",
+      "url": "https://doi.org/10.2215/cjn.05660614",
+      "facts": "one stone each from 43,545 people, at one US laboratory in 2010: 67% mostly calcium oxalate"
+    },
+    {
+      "source": "pedersen_2012",
+      "url": "https://doi.org/10.1007/s00240-011-0425-3",
+      "facts": "15 people before surgery for a stone: what they felt rose with the pressure in the renal pelvis; raised pressure is taken to be the main cause of the pain, on little evidence from people"
+    },
+    {
+      "source": "calvert_2008",
+      "url": "https://doi.org/10.1007/s11302-008-9123-1",
+      "facts": "pieces of human ureter in the laboratory let out ATP as pressure stretched them, and nerves under the lining have receptors for it"
+    },
+    {
+      "source": "davenport_waine_2010",
+      "url": "https://doi.org/10.3390/ph3051304",
+      "facts": "the ureter squeezes more to move a stone; where it sticks, the muscle around it goes into spasm and the wall swells"
+    },
+    {
+      "source": "boyce_2010",
+      "url": "https://doi.org/10.1016/j.juro.2009.11.047",
+      "facts": "5,047 adults without symptoms: 395 had stones, and 81 of those had a symptomatic episode over a 10-year span"
+    },
+    {
+      "source": "bhojani_2024",
+      "url": "https://doi.org/10.1097/ju.0000000000003799",
+      "facts": "43 people with pain and stones that blocked nothing had less pain after the stones were removed; no group was left untreated to compare"
+    },
+    {
+      "source": "borghi_1996",
+      "url": "https://doi.org/10.1016/s0022-5347(01)66321-3",
+      "facts": "199 people after a first calcium stone, 5 years: another stone in 12 of 99 asked to drink enough to pass 2 liters a day, and in 27 of 100 not asked to"
+    },
+    {
+      "source": "collingridge_2024",
+      "url": "https://doi.org/10.1186/s12894-024-01416-9",
+      "facts": "men with stones passed 1.06 liters a day at the start; 101 people without stones had urine oversaturated with calcium oxalate, 5.87 times on average"
+    },
+    {
+      "source": "bao_2020",
+      "url": "https://doi.org/10.1002/14651858.cd004292.pub4",
+      "facts": "one trial found; its evidence rated as of low certainty"
+    },
+    {
+      "source": "desai_2026",
+      "url": "https://doi.org/10.1016/s0140-6736(25)02637-6",
+      "facts": "1,658 people who had had a stone, median 738 days: a stone passed or treated in 154 of 826 helped to drink more and 165 of 832 only advised to, no difference; at 6 months urine was up by 0.6 liter a day against 0.36; both groups were advised to drink more, and so small a difference may explain it"
+    },
+    {
+      "source": "medlineplus_kidney_stones",
+      "url": "https://medlineplus.gov/ency/article/000458.htm",
+      "facts": "there may be no symptoms until a stone moves into the ureter, blocks the flow of urine and causes pain, which starts and stops; what to call a provider for"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-26",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}
