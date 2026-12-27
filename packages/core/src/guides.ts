@@ -788,9 +788,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "photosynthesis",
-    when: "how a leaf makes sugar from water, carbon dioxide and light, in a cut leaf and in one chloroplast, atom by atom; and cell respiration, how a mitochondrion burns sugar with oxygen to make ATP, with the electron transport chain and ATP synthase; what ATP is, how splitting it gives a cell energy and moves a motor protein, and how much of it a person makes in a day",
-    sections: ["PHOTOSYNTHESIS", "RESPIRATION", "ATP"],
-    components: ["Photosynthesis", "Respiration", "Atp"],
+    when: "how a leaf makes sugar from water, carbon dioxide and light, in a cut leaf and in one chloroplast, atom by atom; and cell respiration, how a mitochondrion burns sugar with oxygen to make ATP, with the electron transport chain and ATP synthase; what ATP is, how splitting it gives a cell energy and moves a motor protein, and how much of it a person makes in a day; how fermentation gives a cell its NAD+ back, to ethanol and carbon dioxide or to lactic acid, why dough rises, how sauerkraut and yogurt turn sour, lactate in a working muscle, and anaerobic respiration beside it",
+    sections: ["PHOTOSYNTHESIS", "RESPIRATION", "ATP", "FERMENTATION"],
+    components: ["Photosynthesis", "Respiration", "Atp", "Fermentation"],
   },
   {
     name: "fungi",
@@ -1858,6 +1858,7 @@ PITFALLS
       "BloodSugarBalance",
       "GlycatedHemoglobin",
       "Dialysis",
+      "Fermentation",
       "GutBrain",
       "KidneyStone",
       "Osteoporosis",
@@ -3446,6 +3447,19 @@ It is no use to a cell unless a protein ties the fall to some work. Here one ATP
   {"add": {"id": "day", "use": "Atp", "props": {"asset": "atp", "view": "day", "day": {"$": "d"}}}}
 Simplified: drawn flat, with the charges most ATP has near pH 7, no magnesium, and none of the protein that holds it; the water comes in between where in life it comes from the other side; the hump's height, the kinesin's stalk and its vesicle aren't to scale. The water's oxygen is blue, and every atom at 0 is there at 2.
 Parts: "atp.adenine", "atp.ribose", "atp.phosphates", "atp.lastPhosphate", "atp.water", "atp.charges", "atp.energy", "atp.smallAtp", "atp.recharging", "atp.kinesin", "atp.microtubule", "atp.vesicle"; in the day "maker", "madeInADay", "atOnce", "seesaw".
+
+FERMENTATION
+Fermentation draws how a cell goes on getting ATP from sugar without sending electrons down a chain, and where people meet it. The answer in one line: glycolysis fills its carriers with electrons, and fermentation empties them into pyruvate or what comes of it, so that glycolysis can go on. "shows" is "loop" (as it comes), "kinds", "beside", "dough", "jar", "muscle" or "oxygen".
+  {"add": {"id": "fm", "use": "Fermentation", "props": {"asset": "fermentation", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 2, "to": 3, "over": "line"}
+"loop" is what it is for, "step" 0 to 4: glucose and empty NAD+; one glucose split, for 2 ATP and two full carriers; all carriers full, and glycolysis stopped; pyruvate takes the electrons and NAD+ is back; the next glucose goes. For "how does fermentation work" start here and stop at 2 a moment: why it stops is the point. The step itself makes no ATP. In people who lack the enzyme for lactate in their muscles, glycolysis is much slowed in hard work.
+"kinds" puts two side by side with every carbon a bead, "step" 0 to 3: glucose; two pyruvates; yeast takes a carbon off each as carbon dioxide; the electrons handed on, to ethanol or to lactate. 6 = 2 x 2 + 2 x 1, and 6 = 2 x 3. Lactate is lactic acid less a hydrogen ion, the form most of it has in a cell. These are the two best known of more than 50 end products.
+"beside" is its ATP beside respiration's, "step" 0 fermentation, 1 respiration with oxygen, 2 anaerobic respiration: 2, against about 30 in our cells, of at most about 33, and about 18 in baker's yeast. Say "about": older books give 36 or 38. Fermentation isn't anaerobic respiration, though the words are often mixed: that one has an electron transport chain, which ends in nitrate, sulfate or the like, and gives less than oxygen does, by how much depending on what takes the electrons.
+"dough", "step" 0 mixed, 1 gas, 2 risen, 3 baked: carbon dioxide goes into air bubbles that mixing left; baking sets them, ends the yeast and drives alcohol off, though not all of it. "jar", "step" 0 to 2, is cabbage turning into sauerkraut: lactic acid bacteria go from few to most, and their acid, with the salt and the lack of air, keeps most others from growing. It doesn't make food safe at once: say so if someone asks about making it. Give no recipe, nothing on how to make alcohol, and no claim that a fermented food is good for anyone.
+"muscle", "step" 0 to 2: lactate made with oxygen there too; used by the heart, by other muscles and by the liver, so it isn't waste; and two runs, of which the one that raised lactic acid left nobody sore. For soreness itself use "muscle_repair".
+"oxygen", "step" 0 to 2: yeast with a little sugar respires it all; with plenty it ferments too, with oxygen there; later it burns the ethanol. Why is debated.
+The ten steps of glycolysis, and lactate's way round by the liver: "gluconeogenesis". The chain itself: "cellular_respiration". A yeast cell: "budding_yeast".
+Parts: in "loop" "fm.cell", "fm.carriers", "fm.split", "fm.handOver", "fm.atpMade"; in "kinds" "fm.toEthanol", "fm.toLactate"; in "beside" "fm.noChain", "fm.withOxygen", "fm.otherTaker"; in "dough" "fm.loaf", "fm.inDough", "fm.bubbles", "fm.yeasts", "fm.drivenOff"; in "jar" "fm.jar", "fm.makers", "fm.others", "fm.sourness"; in "muscle" "fm.workingMuscle", "fm.bloodstream", "fm.lactates", "fm.twoRuns"; in "oxygen" "fm.littleSugar", "fm.plentySugar". It names what matters itself: put no label of your own on those.
 
 FUNGI
 Fungus draws a fungus as its threads (hyphae), their mass (the mycelium) in what it feeds on, cut open, and the fruiting body they put up to make spores. What most people call the fungus is that body alone, so show the mycelium first: it is the living thing, and a mushroom is to it as an apple is to a tree. "form" is mushroom, bracket, puffball, mold or lichen. "grow" takes each through the same stages, 0 a spore and 1 its threads in a lens, 2 the mycelium spread, 3 a young fruiting body, 4 ripe:

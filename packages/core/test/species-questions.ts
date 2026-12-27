@@ -1758,9 +1758,8 @@ export const QUESTIONS: readonly Question[] = [
     "school",
     "fungi",
     "how yeast makes bread rise",
-    "budding_yeast",
-    "bud",
-    "divide",
+    "fermentation",
+    "yeasts bubbles",
   ),
   q(
     "school",

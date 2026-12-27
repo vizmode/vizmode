@@ -10565,3 +10565,59 @@ _Judged:_ the person's shape and how thick the nerves are; the gut's course, sim
 What finds what. "Vagus nerve", "vagus", "what does the vagus nerve do", "nervous system", "digestion", "digestive system", "peristalsis", "stomach", "stomach acid", "intestines", "brain", "neuron", "spinal cord", "gut bacteria" and "gut microbiome" find what they found. The last two find the digestive system still, and wait for a drawing of their own. This is first for the question, "gut-brain axis" and "gut serotonin", from the digestive system; for "enteric nervous system", from the nervous system, which has no such nerves; for "second brain", from an alligator; for "serotonin", "hunger", "fullness", "satiety", "ghrelin" and "CCK", which found nothing; for "why do I feel full", from the placenta, and "why do I feel hungry", from the skin; for "gut hormones", from the villus, and "hormones", from the loop of Henle; for "vagus nerve signals", from the nerve, which shows none; and for the two nets by name, from the nerves of the arm.
 
 One part was first called "stress", which took that word, asked alone, for a task that twelve people did. It is `hardTask` now. The asset's title and one part said "talk", which took "how do cells talk to each other" from the cells, so neither does.
+
+## 2026-12-26: Fermentation (#240)
+
+"How does fermentation work?" found nothing. "How does yeast make bread rise" found `budding_yeast`, a cell with no process in it; "lactic acid" found `muscle_repair`, and "anaerobic respiration" the kind with oxygen.
+
+**A new drawing, on two that were there.** `gluconeogenesis` has the ten steps of glycolysis and lactate's way round by the liver, and `cellular_respiration` the chain that ends in oxygen. Neither says what becomes of pyruvate and NADH without it. This takes its count of glycolysis from the first, `WHOLE.glycolysis`, so the two can't disagree, and its colors for ATP, NADH and electrons from the second. It draws neither's steps again, and the guide points to both.
+
+`Fermentation`: `shows` picks the picture.
+
+| `shows` | What is drawn | Goes by |
+| --- | --- | --- |
+| "loop" | a cell with four carriers of electrons and three glucoses | `step`: 0 before, 1 a glucose split, 2 stopped, 3 the carriers emptied, 4 on again |
+| "kinds" | the two best-known kinds side by side, each carbon a bead | `step`: 0 glucose, 1 pyruvate, 2 carbon dioxide off, 3 the end, with the sums |
+| "beside" | ATP from a glucose, and where the electrons go | `step`: 0 fermentation, 1 respiration with oxygen, 2 anaerobic respiration |
+| "dough" | dough in a loaf pan, and the inside of it enlarged | `step`: 0 mixed, 1 gas, 2 risen, 3 baked |
+| "jar" | a jar of cabbage, and a drop of it enlarged | `step`: 0 packed, 1 souring, 2 sour |
+| "muscle" | a working muscle fiber, the blood, and what uses lactate | `step`: 0 made, 1 used, 2 two runs compared |
+| "oxygen" | yeast with a little sugar and with plenty, oxygen beside both | `step`: 0 a little, 1 plenty, 2 the sugar gone |
+
+**What it is for comes first.** The common picture is a list of products. The question is why a cell bothers, since the step makes no ATP. So the first view lets glycolysis run until no NAD+ is left, stops it with a glucose still waiting, and only then lets pyruvate take the electrons. That it does stop was seen both in bacteria and in people. E. coli without its ways to lactate and to ethanol doesn't grow on glucose without oxygen (Jian and others 2016). In people who lack the muscle's enzyme for lactate, glycolysis is much slowed at the step that needs NAD+ (Kanno and others 1988). Four carriers stand for all that a cell has.
+
+**The sums.** C6H12O6 = 2 C2H6O + 2 CO2, and C6H12O6 = 2 C3H6O3. The beads count carbon. Hydrogen and oxygen balance as well, with the four hydrogens that the carriers hold between glycolysis and the end. Lactate is written as lactic acid there, one hydrogen ion more, and the guide says so.
+
+**How much ATP.** Two, from glycolysis. With oxygen: at most 33.45 by a count of 2017 (Mookerjee and others), so the drawing says "about 30" for our cells and "about 33" for the most. The drawing of respiration, in whole numbers, counts 32 and says that a cell gets about 30, so the two agree on what a cell gets. Baker's yeast gets about 18 (Pfeiffer and Morley 2014). For anaerobic respiration no source used gives one number: in E. coli most energy is kept with oxygen and least with fumarate (Unden and Bongaerts 1997). So its bar is dashes, and says "no one number".
+
+**What people get wrong, and how sure the drawing is.**
+
+- _Lactic acid and sore muscles._ Forty-five minutes on the level raised lactic acid and left nobody sore; the same downhill never raised it, and left people sore for days (Schwane and others 1983). The drawing shows the two runs. What does cause it isn't settled (Cheung and others 2003), and the drawing says that.
+- _Waste._ Lactate is made with oxygen there too, and is used again (Brooks 2018). In heavy exercise the hearts of 13 men took up enough to cover about three quarters to all of what a heart burns (Kaijser and Berglund 1992).
+- _Only when oxygen runs out._ In six trained people lactate went by how hard the muscle worked and not by the oxygen in its cells, though on thinner air there was more of it (Richardson and others 1998). The drawing says "still debated".
+- _The same as anaerobic respiration._ That has an electron transport chain, which ends in nitrate, say. Definitions do vary (Hackmann 2024).
+- _Yeast ferments only without oxygen._ Fed slowly, with oxygen, it makes no ethanol; fed faster, it does (Postma and others 1989). It burns the ethanol afterward. Why it does so is debated, and the drawing gives one idea as an idea.
+
+**Dough and the jar.** The gas goes into bubbles that mixing has left, and makes no new ones (Elmehdi and others 2003). Baking drives off alcohol, which is what a bakery's ovens mostly give off (EPA 1992), and not all of it: 0.1 to 0.3 g in 100 g of most breads and rolls, more than 1.2 g in two packed kinds (Gorgus and others 2016). In cabbage the acid works along with the salt and the lack of air (Zabat and others 2018), so the drawing names all three. It also says that harmful bacteria, added as a test, lasted for most of two to four weeks (Niksic and others 2005), since "the acid kills germs" would be a dangerous half-truth for someone with a jar.
+
+**What was read.** In full: Hackmann 2024, Pfeiffer and Morley 2014, Gorgus 2016, Zabat 2018, and the introduction of the EPA's document. The passages used: Guevara 2026 on yogurt, Vandenbosch 2026 on yeast in the oven. The rest as abstracts, but De Deken 1966, which has none and is cited only for the name's sake: that yeasts differ in this.
+
+**It gives no recipe**, nothing on making alcohol, and no claim that a fermented food does anyone good. The guide keeps to that.
+
+**No person.** `person` isn't set: a heart, a liver and a muscle fiber stand beside a vessel in one view of seven, as in `gluconeogenesis`, and no body is drawn.
+
+_Judged:_ how many carriers and glucoses stand for a cell's; the numbers of bubbles, microbes and dots, which the jar says is a sketch; how far the dough rises; the shoe. **Left out:** the other end products, over 50 of them; what the yeast's enzymes are called; vinegar, which takes oxygen; cheese; the bacteria of the gut.
+
+**Tested** (`scene/test/fermentation.test.ts`). Every atom of a glucose is in the table at each step, and the beads drawn are its carbons. The loop keeps its four carriers and 18 carbons at every moment, and never splits a glucose with none empty. What is counted is what is drawn, and no two molecules meet on their way. Bars are as long as their numbers. Bubbles never touch each other or a yeast, and no dot lies in one. A color is explained while it is there, and only then. No two labels touch.
+
+Drawing it between its steps found what the whole steps hid: the halves of a glucose ran through each other, beads slid over words, and "bread" stood under pale dough.
+
+**What it costs.** Drawn as played, a new state takes 0.6 to 2.3 ms in the middle of 150, by view, and 11 at the slowest. With the checks a commit makes, 3 to 7 in five of the views, 18 for the dough and 21 for the jar, whose cabbage and microbes are the most outlines, and 73 at the slowest. This was with the computer very busy.
+
+**The guide** is a fourth section of the page "photosynthesis", after respiration and ATP.
+
+**Filed** as `fermentation`, a process, by GO:0006113, with GO:0019660, the fermentation of pyruvate, GO:0009061, anaerobic respiration, and MeSH D005285.
+
+**What finds what.** "Lactic acid" goes to this drawing: it is asked by itself, and this draws it being made, by bacteria and by a muscle, and where it goes. `muscle_repair` has one line of it on a chart, and keeps every question about soreness, "does lactic acid make your muscles sore" and "lactate soreness" among them. "Anaerobic respiration" goes to this one too: it draws the chain with its other ending, and says that it isn't fermentation, which is the mistake behind most such questions. `cellular_respiration` draws the kind with oxygen alone. "Cellular respiration", "aerobic respiration", "electron transport chain", "pyruvate", "NADH", "glycolysis", "Cori cycle", "yeast", "budding yeast", "baker's yeast", "muscle soreness", "stomach acid" and "carbon dioxide" find what they found. Others that change: "lactate", from `gluconeogenesis`; "how does yeast make bread rise", from `budding_yeast`; "why does bread rise", from a mold; "fermented food", from `photosynthesis`; "sour", from `chemotherapy`; and "Crabtree effect", from an antihistamine. "Bread" by itself still finds the mold. "NAD+", "ethanol", "dough", "sourdough", "sauerkraut" and "yogurt" found nothing.
+
+**Measured cold.** No blind question asks for this one, so nothing is gained there: every count is what it was, 754 of the species' questions found first, 141 of 180 blind ones and 326 of anatomy's, and no question held out changes its class. "How yeast makes bread rise" was answered in the key by `budding_yeast`, a cell and its bud. The key now asks for this drawing, with its yeast and its bubbles. At first the drawing also took "why does bread go moldy", "what is the fuzzy stuff on old bread" and "how we keep our balance", by the words "bread" and "keeps" in its parts and names; those were reworded, and the three find what they found.

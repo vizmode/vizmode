@@ -1,0 +1,193 @@
+{
+  "name": "fermentation",
+  "title": "How fermentation works",
+  "plan": "Fermentation",
+  "build": {},
+  "notes": [
+    "In \"loop\" four carriers stand for all the NAD+ and NADH a cell has, and three glucoses for its supply. The counts are kept by the same table as the drawing of glycolysis",
+    "Only carbons are drawn as beads. The hydrogen and oxygen are in the formulas, which balance too: with lactate written as lactic acid, one hydrogen ion more",
+    "About 30 ATP a glucose is what a cell of ours is thought to get with oxygen, and about 33 the most a 2017 count allows. The drawing of respiration counts 32 in whole numbers. The dashes for anaerobic respiration stand for a range, and end at no measured number",
+    "The bubbles, microbes and dots of acid and alcohol are sketches of more and less, and were not counted",
+    "Muscle cells make lactate by the same step as some bacteria. Some authors keep the word fermentation for microbes",
+    "Tells nothing of how to make alcohol, and makes no claim of health for any food"
+  ],
+  "terms": {
+    "common": [
+      "fermentation",
+      "lactic acid fermentation",
+      "alcoholic fermentation",
+      "ethanol fermentation",
+      "anaerobic fermentation",
+      "anaerobic respiration",
+      "lactic acid",
+      "lactate",
+      "ethanol",
+      "NAD+",
+      "lactic acid bacteria",
+      "dough",
+      "bread rising",
+      "fermented",
+      "sourdough",
+      "sauerkraut",
+      "yogurt",
+      "Crabtree effect"
+    ],
+    "go": ["GO:0006113", "GO:0019660", "GO:0009061"],
+    "mesh": ["MESH:D005285"]
+  },
+  "sources": [
+    "hackmann_2024",
+    "pronk_1996",
+    "jian_2016",
+    "kanno_1988",
+    "mookerjee_2017",
+    "pfeiffer_morley_2014",
+    "postma_1989",
+    "de_deken_1966",
+    "di_bartolomeo_2020",
+    "unden_bongaerts_1997",
+    "struyf_2017",
+    "elmehdi_2003",
+    "epa_1992_bakery",
+    "vandenbosch_2026",
+    "gorgus_2016",
+    "zabat_2018_sauerkraut",
+    "plengvidhya_2007",
+    "niksic_2005",
+    "guevara_2026",
+    "brooks_2018",
+    "richardson_1998",
+    "kaijser_berglund_1992",
+    "schwane_1983",
+    "cheung_2003"
+  ],
+  "cites": [
+    {
+      "source": "hackmann_2024",
+      "url": "https://doi.org/10.1093/femsre/fuae016",
+      "facts": "in fermentation organic compounds both give the electrons and take them; definitions vary, and one in wide use leaves out chains that end in oxygen or nitrate; over a quarter of bacteria and archaea ferment, and they make more than 50 end products"
+    },
+    {
+      "source": "pronk_1996",
+      "url": "https://doi.org/10.1002/(SICI)1097-0061(199612)12:16<1607::AID-YEA70>3.0.CO;2-4",
+      "facts": "in baker's yeast pyruvate decarboxylase takes carbon dioxide off pyruvate, which leaves acetaldehyde, and alcohol dehydrogenase makes that into ethanol"
+    },
+    {
+      "source": "jian_2016",
+      "url": "https://doi.org/10.1186/s40643-016-0125-5",
+      "facts": "E. coli without the enzymes lactate dehydrogenase and pyruvate formate lyase can't grow on glucose without oxygen; both its ways to make lactate and ethanol are blocked, and it can't renew enough NAD+"
+    },
+    {
+      "source": "kanno_1988",
+      "url": "https://doi.org/10.1016/0009-8981(88)90359-2",
+      "facts": "people of three families without the M subunit of lactate dehydrogenase: after work with the blood held back lactate didn't rise and pyruvate did, and glycolysis was much slowed at the step that needs NAD+"
+    },
+    {
+      "source": "mookerjee_2017",
+      "url": "https://doi.org/10.1074/jbc.M116.774471",
+      "facts": "complete oxidation of a glucose yields up to 33.45 ATP"
+    },
+    {
+      "source": "pfeiffer_morley_2014",
+      "url": "https://doi.org/10.3389/fmolb.2014.00017",
+      "facts": "in baker's yeast fermentation gives 2 ATP a glucose and respiration about 18; given enough glucose it ferments with oxygen there, and it uses the ethanol later; why is debated, and a faster supply of ATP is one explanation"
+    },
+    {
+      "source": "postma_1989",
+      "url": "https://doi.org/10.1128/aem.55.2.468-477.1989",
+      "facts": "yeast fed glucose slowly, with oxygen, respired all of it; fed faster, it made ethanol with the oxygen still there"
+    },
+    {
+      "source": "de_deken_1966",
+      "url": "https://doi.org/10.1099/00221287-44-2-149",
+      "facts": "kinds of yeast compared for whether glucose has them ferment with oxygen there"
+    },
+    {
+      "source": "di_bartolomeo_2020",
+      "url": "https://doi.org/10.1073/pnas.1918216117",
+      "facts": "baker's yeast ferments glucose to ethanol, and respires the ethanol once the glucose is used up"
+    },
+    {
+      "source": "unden_bongaerts_1997",
+      "url": "https://doi.org/10.1016/S0005-2728(97)00034-0",
+      "facts": "E. coli can respire with oxygen, nitrate, fumarate and others; the energy kept is most with oxygen and least with fumarate"
+    },
+    {
+      "source": "struyf_2017",
+      "url": "https://doi.org/10.1111/1541-4337.12282",
+      "facts": "yeast ferments the sugars in dough and makes the carbon dioxide that raises it"
+    },
+    {
+      "source": "elmehdi_2003",
+      "url": "https://doi.org/10.1205/096030803322437983",
+      "facts": "carbon dioxide spreads through the dough into small gas cells that mixing has made already"
+    },
+    {
+      "source": "epa_1992_bakery",
+      "url": "https://www3.epa.gov/airquality/ctg_act/199212_voc_epa453_r-92-017_bakery_ovens.pdf",
+      "facts": "yeast makes as much ethanol as carbon dioxide; little of it leaves the dough before the oven, and it is the main vapor that a bakery's ovens give off"
+    },
+    {
+      "source": "vandenbosch_2026",
+      "url": "https://doi.org/10.1016/j.crfs.2026.101573",
+      "facts": "the more of a yeast's cells are still alive some minutes into baking, the more a loaf rises in the oven"
+    },
+    {
+      "source": "gorgus_2016",
+      "url": "https://doi.org/10.1093/jat/bkw046",
+      "facts": "ethanol in bread and rolls from the German market: 0.03 to 0.29 g in 100 g in most, and more than 1.2 g in two packed kinds of roll, burger rolls and sweet milk rolls"
+    },
+    {
+      "source": "zabat_2018_sauerkraut",
+      "url": "https://doi.org/10.3390/foods7050077",
+      "facts": "lactic acid bacteria are few on the cabbage and in the place, and take over within days; acid keeps unwanted microbes from growing, and with it the lack of air and the salt leave few kinds; the batch was done when its pH was below 3.6"
+    },
+    {
+      "source": "plengvidhya_2007",
+      "url": "https://doi.org/10.1128/AEM.01342-07",
+      "facts": "sauerkraut is made by a succession of lactic acid bacteria, more kinds than had been thought"
+    },
+    {
+      "source": "niksic_2005",
+      "url": "https://doi.org/10.4315/0362-028X-68.7.1367",
+      "facts": "harmful bacteria added to cabbage lasted for most of the 15 or 28 days and couldn't be counted at the end; acid-tolerant ones were still found after that, in whole heads at 35 days"
+    },
+    {
+      "source": "guevara_2026",
+      "url": "https://doi.org/10.1002/fsn3.72650",
+      "facts": "as milk turns acid its casein proteins stop pushing each other away and join into a network, which is yogurt's gel"
+    },
+    {
+      "source": "brooks_2018",
+      "url": "https://doi.org/10.1016/j.cmet.2018.03.008",
+      "facts": "lactate is made all the time, with plenty of oxygen too; it is a source of energy, is made into glucose, and carries signals"
+    },
+    {
+      "source": "richardson_1998",
+      "url": "https://doi.org/10.1152/jappl.1998.85.2.627",
+      "facts": "six trained people: how much lactate left the muscle went by how hard it worked and not by how much oxygen its cells had, though on thinner air it was more; the question is called controversial"
+    },
+    {
+      "source": "kaijser_berglund_1992",
+      "url": "https://doi.org/10.1111/j.1748-1716.1992.tb09265.x",
+      "facts": "13 healthy men: the heart takes up lactate in line with how much is in the blood; in heavy exercise it could cover about three quarters to all of what the heart burns"
+    },
+    {
+      "source": "schwane_1983",
+      "url": "https://doi.org/10.1080/00913847.1983.11708485",
+      "facts": "45 minutes of running on the level raised lactic acid in the blood and left no soreness; running downhill never raised it, and left people sore over the next 72 hours"
+    },
+    {
+      "source": "cheung_2003",
+      "url": "https://doi.org/10.2165/00007256-200333020-00005",
+      "facts": "up to six explanations have been put forward, and more than one is likely to be needed"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-26",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

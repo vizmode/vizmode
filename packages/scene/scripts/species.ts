@@ -934,6 +934,7 @@ const VIEWS: Readonly<
   ApoptosisPathways: ["section", "chart"],
   LoopOfHenle: ["section", "chart"],
   Gluconeogenesis: ["section", "chart"],
+  Fermentation: ["section", "chart"],
   GutBrain: ["section", "chart"],
   KidneyStone: ["section", "chart"],
   Endocytosis: ["section", "chart"],
