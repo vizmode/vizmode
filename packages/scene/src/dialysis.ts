@@ -968,7 +968,7 @@ const week = (c: number): Element[] =>
         { key: "sessions" },
       ),
       ...DAYS.map((d, i) =>
-        word(`day${i}`, d, [x0 + i * step + wide / 2, low - 0.27], 0.22),
+        word(`day${i}`, d, [x0 + i * step + wide / 2, low - 0.27], 0.24),
       ),
       word(
         "weekSaid",
@@ -1111,7 +1111,7 @@ const written = (c: number): Element[] => {
             "pressureSaid",
             "lower pressure",
             [X1 + 0.18, -1.3],
-            0.22,
+            0.24,
             "left",
           ),
         ]
@@ -1146,12 +1146,12 @@ const written = (c: number): Element[] => {
             "filterSaid",
             "filter",
             [FILTER.x0 + 0.24, FILTER.y - 0.42],
-            0.22,
+            0.24,
             "center",
             HUE.machineInk,
           ),
-          word("outSaid", "blood out", OUT_SAID, 0.22),
-          word("inArmSaid", "blood back", BACK_SAID, 0.22),
+          word("outSaid", "blood out", OUT_SAID, 0.24),
+          word("inArmSaid", "blood back", BACK_SAID, 0.24),
         ]
       : []),
     word(

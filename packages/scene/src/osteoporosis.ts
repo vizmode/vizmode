@@ -1036,10 +1036,16 @@ const curve = (c: number): Element[] =>
         { key: "axes" },
       ),
       ...[0, 30, 50, 80].map((a) =>
-        word(`age${a}`, `${a}`, [onCurve(a, 0)[0], CURVE.y0 - 0.25], 0.2),
+        word(`age${a}`, `${a}`, [onCurve(a, 0)[0], CURVE.y0 - 0.25], 0.24),
       ),
-      word("ageSaid", "age", [CURVE.x1 + 0.12, CURVE.y0 - 0.25], 0.2, "left"),
-      word("boneAxis", "bone", [CURVE.x0 - 0.1, CURVE.y1 + 0.15], 0.2, "right"),
+      word("ageSaid", "age", [CURVE.x1 + 0.12, CURVE.y0 - 0.25], 0.24, "left"),
+      word(
+        "boneAxis",
+        "bone",
+        [CURVE.x0 - 0.1, CURVE.y1 + 0.15],
+        0.24,
+        "right",
+      ),
       lines([line("men")], 0.04, {
         key: "menCurve",
         stroke: HUE.men,
@@ -1049,14 +1055,14 @@ const curve = (c: number): Element[] =>
       word(
         "womenSaid",
         "women",
-        [onCurve(82, 0)[0], onCurve(82, boneByAge(82, "women"))[1] - 0.25],
-        0.2,
+        [onCurve(84, 0)[0], onCurve(82, boneByAge(82, "women"))[1] - 0.38],
+        0.24,
       ),
       word(
         "menSaid",
         "men",
         [onCurve(76, 0)[0], onCurve(76, boneByAge(76, "men"))[1] + 0.2],
-        0.2,
+        0.24,
       ),
       lines(
         [
@@ -1071,14 +1077,14 @@ const curve = (c: number): Element[] =>
       word(
         "menopauseSaid",
         "menopause",
-        [onCurve(50, 0)[0], onCurve(50, boneByAge(50, "women") - 0.3)[1]],
-        0.2,
+        [onCurve(47, 0)[0], onCurve(50, boneByAge(50, "women") - 0.3)[1]],
+        0.24,
       ),
       word(
         "mostSaid",
         "most, around 30",
         [onCurve(30, 0)[0], onCurve(30, 1.12)[1]],
-        0.2,
+        0.24,
       ),
     ];
   });
@@ -1175,7 +1181,7 @@ const written = (c: number): Element[] => {
             "insetSaid",
             "the same patch, healthy",
             [(INSET.x0 + INSET_X1) / 2, INSET_Y1 + 0.3],
-            0.22,
+            0.24,
           ),
         ]
       : []),
@@ -1228,7 +1234,7 @@ const key = (c: number): Element[] => {
         "keyTakerSaid",
         "takes bone away",
         [NEAR.x0 + 0.36, KEY_Y],
-        0.2,
+        0.24,
         "left",
       ),
     ]),
@@ -1242,7 +1248,7 @@ const key = (c: number): Element[] => {
         "keyBuilderSaid",
         "builds bone",
         [NEAR.x0 + 0.36, KEY_Y],
-        0.2,
+        0.24,
         "left",
       ),
     ]),

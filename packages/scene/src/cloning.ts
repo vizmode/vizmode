@@ -222,7 +222,7 @@ function words(
   at: Vec,
   opacity = 1,
   align: "center" | "left" = "center",
-  size = 0.22,
+  size = 0.25,
 ): Element {
   return group(
     { key, opacity },
@@ -705,7 +705,7 @@ const COUNT_WORDS: readonly (readonly [number, string])[] = [
   [7, "1 lamb: Dolly"],
 ];
 const COUNT_X = -1.75;
-const COUNT_Y = -2.64;
+const COUNT_Y = -2.6;
 
 function countEl(c: number): Element {
   const shown = smooth((c - 3.5) / 0.5);
@@ -727,8 +727,8 @@ function countEl(c: number): Element {
     ([from, w], i) =>
       text(w, {
         key: `words${i}`,
-        at: [COUNT_X, COUNT_Y - i * 0.28],
-        size: 0.22,
+        at: [COUNT_X, COUNT_Y - i * 0.32],
+        size: 0.25,
         fill: INK,
         align: "left",
         valign: "middle",
@@ -739,7 +739,7 @@ function countEl(c: number): Element {
     text("each dot, one egg joined to an udder cell", {
       key: "title",
       at: [GRID_AT[0] - 0.05, GRID_AT[1] + 0.3],
-      size: 0.22,
+      size: 0.25,
       fill: INK,
       align: "left",
       valign: "middle",
@@ -909,8 +909,8 @@ function laidOut(b: CloningBuild): Element[] {
       arrowEl("womb", INTO[0], INTO[1], at(5)),
       words(
         "wombWords",
-        ["into the womb", "of a third ewe"],
-        [INTO[0][0] - 1.2, 1.5],
+        ["into a third ewe's womb"],
+        [INTO[0][0] - 1.6, 1.47],
         at(5),
       ),
     );
@@ -948,8 +948,8 @@ function laidOut(b: CloningBuild): Element[] {
       "one experiment, in sheep, in 1996; the cells are drawn far larger than the sheep",
       {
         key: "drawn",
-        at: [0, -3.92],
-        size: 0.22,
+        at: [0, -3.9],
+        size: 0.25,
         fill: INK,
         align: "center",
         valign: "middle",

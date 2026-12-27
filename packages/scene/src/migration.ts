@@ -233,7 +233,7 @@ function caption(at: Vec, words: string, fill = INK): Element {
   return text(words, {
     key: "caption",
     at: [at[0], at[1] + PANEL_H / 2 - 0.24],
-    size: 0.24,
+    size: 0.25,
     fill,
     align: "center",
     valign: "middle",
@@ -346,7 +346,7 @@ function whenPanel(b: MigrationBuild, lat: number): Element {
     text(`${hours.toFixed(1)} h of light`, {
       key: "hours",
       at: [at[0], c[1] - r - 0.22],
-      size: 0.22,
+      size: 0.25,
       fill: INK,
       align: "center",
       valign: "middle",
@@ -440,7 +440,7 @@ function northWord(
   return text("N", {
     key: "north",
     at,
-    size: 0.22,
+    size: 0.25,
     fill,
     ...(fill === INK ? {} : { trueColor: true }),
     align,
@@ -544,7 +544,7 @@ function sunPanel(b: MigrationBuild, lat: number, heading: number): Element {
       text(clockTime(b.hour), {
         key: "time",
         at: [clockAt[0] - cr - 0.12, clockAt[1]],
-        size: 0.22,
+        size: 0.25,
         fill: INK,
         align: "right",
         valign: "middle",
@@ -681,7 +681,7 @@ function starPanel(b: MigrationBuild, lat: number, heading: number): Element {
     text("by night: the stars", {
       key: "caption",
       at: [at[0], at[1] + PANEL_H / 2 - 0.24],
-      size: 0.24,
+      size: 0.25,
       fill: "#dfe4f0",
       trueColor: true,
       align: "center",
@@ -829,7 +829,7 @@ function fieldPanel(lat: number, heading: number): Element {
         text("how birds sense it:", {
           key: "how",
           at: [at[0], at[1] - PANEL_H / 2 + 0.5],
-          size: 0.22,
+          size: 0.25,
           fill: INK,
           align: "center",
           valign: "middle",
@@ -837,7 +837,7 @@ function fieldPanel(lat: number, heading: number): Element {
         text("unknown", {
           key: "answer",
           at: [at[0], at[1] - PANEL_H / 2 + 0.25],
-          size: 0.22,
+          size: 0.25,
           fill: INK,
           align: "center",
           valign: "middle",
@@ -845,8 +845,8 @@ function fieldPanel(lat: number, heading: number): Element {
       ]),
       text(`dip ${Math.round(I)}°`, {
         key: "dipWord",
-        at: [z[0] + 0.45, z[1] + 0.22],
-        size: 0.22,
+        at: [z[0] + 0.45, z[1] + 0.26],
+        size: 0.25,
         fill: INK,
         align: "left",
         valign: "middle",
@@ -1007,7 +1007,7 @@ function laidOut(b: MigrationBuild): Element[] {
     text("breeds", {
       key: "breedsWord",
       at: [onMap(FLYWAY[0]!)[0] + 0.75, onMap(FLYWAY[0]!)[1] + 0.05],
-      size: 0.24,
+      size: 0.25,
       fill: INK,
       align: "left",
       valign: "middle",
@@ -1018,7 +1018,7 @@ function laidOut(b: MigrationBuild): Element[] {
         onMap(FLYWAY[FLYWAY.length - 1]!)[0] + 0.65,
         onMap(FLYWAY[FLYWAY.length - 1]!)[1],
       ],
-      size: 0.24,
+      size: 0.25,
       fill: INK,
       align: "left",
       valign: "middle",

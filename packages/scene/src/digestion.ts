@@ -1040,14 +1040,14 @@ const throatEl = (c: number): Element[] => {
       ),
     ]),
     strokes([[...ring, ring[0]!]], RIM, 0.05, { key: "rim" }),
-    word("airSaid", "air", inLens(h([-0.24, -2.2])), 0.22, "center", HUE.ink),
+    word("airSaid", "air", inLens(h([-0.24, -2.2])), 0.24, "center", HUE.ink),
     strokes([[FOOD_SAID, inLens(h([-0.72, -2.3]))]], LEADER, 0.025, {
       key: "foodLeader",
     }),
     word("foodSaid", "food", add(FOOD_SAID, [-0.08, -0.09]), 0.24, "right"),
     ...shown("flapSaid", down, () => [
       strokes(
-        [[inLens(h([0.24, -1.84])), inLens(h([-0.1, -1.42]))]],
+        [[inLens(h([0.42, -1.65])), inLens(h([0.03, -1.44]))]],
         HUE.ink,
         0.02,
         {
@@ -1057,8 +1057,8 @@ const throatEl = (c: number): Element[] => {
       word(
         "flapName",
         "flap",
-        inLens(h([0.3, -1.95])),
-        0.22,
+        inLens(h([0.62, -1.72])),
+        0.24,
         "center",
         HUE.ink,
       ),
@@ -1204,12 +1204,12 @@ const wallLens = (
         "insideSaid",
         "inside the gut",
         inRound(0, 1.05),
-        0.22,
+        0.24,
         "center",
         inkOn(inside),
       ),
-      word("wallSaid", "wall", inRound(-0.9, -0.12), 0.22, "center", HUE.ink),
-      word("bloodSaid", "blood", inRound(0, -1.22), 0.22, "center", HUE.ink),
+      word("wallSaid", "wall", inRound(-0.9, -0.12), 0.24, "center", HUE.ink),
+      word("bloodSaid", "blood", inRound(0, -1.22), 0.24, "center", HUE.ink),
       strokes([[said, NAMED_AT]], LEADER, 0.025, {
         key: "whatLeader",
       }),

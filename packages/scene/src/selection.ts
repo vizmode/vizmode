@@ -291,7 +291,7 @@ function axis(key: string, base: number, titled: number, opacity = 1): Element {
       text(String(mm), {
         key: `mm${mm}`,
         at: [xOf(mm), base - 0.27],
-        size: 0.22,
+        size: 0.25,
         fill: INK,
         align: "center",
         valign: "middle",
@@ -303,7 +303,7 @@ function axis(key: string, base: number, titled: number, opacity = 1): Element {
       text("beak depth, mm", {
         key: "title",
         at: [xOf((LOW + HIGH) / 2), base - 0.62],
-        size: 0.24,
+        size: 0.25,
         fill: INK,
         align: "center",
         valign: "middle",
@@ -346,7 +346,7 @@ function meanMark(
     text(words, {
       key: "depth",
       at: [x + (side === "right" ? 0.08 : -0.08), base + 2.45],
-      size: 0.22,
+      size: 0.25,
       fill: INK,
       align: side === "right" ? "left" : "right",
       valign: "middle",
@@ -490,10 +490,10 @@ function seedBed(course: number): Element {
 /** The year and its rain, at a count. */
 function yearOf(course: number): { year: string; rain: string } {
   if (course < 0.5) {
-    return { year: "1976", rain: "rain: two months, as most years" };
+    return { year: "1976", rain: "two months of rain, as usual" };
   }
   if (course < 1.5) {
-    return { year: "1977: the drought", rain: "24 mm of rain all wet season" };
+    return { year: "1977: the drought", rain: "wet season: 24 mm of rain" };
   }
   if (course < 2.5) {
     // No source found gives 1978's rain or seeds, so only its year.
@@ -642,7 +642,7 @@ function head(key: string, mm: number, at: Vec, words: string): Element {
     text(words, {
       key: "words",
       at: [at[0] + (long + 1.6) * k, at[1] - 0.2],
-      size: 0.22,
+      size: 0.25,
       fill: INK,
       align: "left",
       valign: "middle",
@@ -690,7 +690,7 @@ function island(course: number): Element {
           text(rain, {
             key: "rain",
             at: [cx, top - 1.15],
-            size: 0.22,
+            size: 0.25,
             fill: rainy ? RAIN : INK,
             align: "center",
             valign: "middle",
@@ -710,7 +710,7 @@ function seedKey(course: number): Element {
     text("small, soft seeds", {
       key: "smallWord",
       at: [cx - 1.2, KEY_Y[0]],
-      size: 0.22,
+      size: 0.25,
       fill: INK,
       align: "left",
       valign: "middle",
@@ -719,15 +719,15 @@ function seedKey(course: number): Element {
     text("large, hard seeds", {
       key: "largeWord",
       at: [cx - 1.2, KEY_Y[1]],
-      size: 0.22,
+      size: 0.25,
       fill: INK,
       align: "left",
       valign: "middle",
     }),
-    text("a deep beak cracks them", {
+    text("deep beaks crack them", {
       key: "cracks",
       at: [cx - 1.2, KEY_Y[1] - 0.32],
-      size: 0.22,
+      size: 0.25,
       fill: INK,
       align: "left",
       valign: "middle",
@@ -751,7 +751,7 @@ function laidOut(b: SelectionBuild): Element[] {
       {
         key: "parentsWord",
         at: [X0 - 0.35, TOP_BASE + 2.95],
-        size: 0.24,
+        size: 0.25,
         fill: INK,
         align: "left",
         valign: "middle",
@@ -778,15 +778,20 @@ function laidOut(b: SelectionBuild): Element[] {
         "right",
         drought,
       ),
-      text(`about ${Math.round(DIED * 100)}% died; no beak changed`, {
-        key: "diedWord",
-        at: [xOf(HIGH) + 0.1, TOP_BASE + 1.75],
-        size: 0.22,
-        fill: INK,
-        align: "right",
-        valign: "middle",
-        opacity: drought,
-      }),
+      group(
+        { key: "diedWord", opacity: drought },
+        [`about ${Math.round(DIED * 100)}% died;`, "no beak changed"].map(
+          (said, i) =>
+            text(said, {
+              key: `line${i}`,
+              at: [xOf(HIGH) + 0.1, TOP_BASE + 1.85 - 0.33 * i],
+              size: 0.25,
+              fill: INK,
+              align: "right",
+              valign: "middle",
+            }),
+        ),
+      ),
     );
   }
   if (c > 1) {
@@ -795,7 +800,7 @@ function laidOut(b: SelectionBuild): Element[] {
       text("their young, 1978: beak depth is inherited", {
         key: "youngWord",
         at: [X0 - 0.35, LOW_BASE + 2.95],
-        size: 0.24,
+        size: 0.25,
         fill: INK,
         align: "left",
         valign: "middle",

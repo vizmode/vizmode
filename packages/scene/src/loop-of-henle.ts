@@ -109,7 +109,7 @@ const small = (
   says: readonly string[],
   at: Vec,
   align: "left" | "center" | "right" = "left",
-  size = 0.24,
+  size = 0.25,
   fill: string = HUE.said,
 ): Element[] =>
   says.map((s, i) =>
@@ -339,7 +339,7 @@ function whole(b: LoopBuild): Element[] {
     ...on("innerSaid", ["inner", "medulla"], [4.48, -0.6], "right", 0.24),
     // How concentrated the tissue is, down the side.
     ...part("numbers", [
-      word("n300", said(BLOOD), [scaleX, DEEP.cortex - 0.09], 0.24, "right"),
+      word("n300", said(BLOOD), [scaleX, DEEP.cortex - 0.09], 0.27, "right"),
       ...(built > 0.01
         ? [
             group({ key: "deeper", opacity: built }, [
@@ -347,10 +347,10 @@ function whole(b: LoopBuild): Element[] {
                 "n600",
                 said(OUTER),
                 [scaleX, DEEP.outer - 0.09],
-                0.24,
+                0.27,
                 "right",
               ),
-              word("n1200", said(INNER), [scaleX, DEEP.tip], 0.24, "right"),
+              word("n1200", said(INNER), [scaleX, DEEP.tip], 0.27, "right"),
             ]),
           ]
         : []),
@@ -563,7 +563,7 @@ function whole(b: LoopBuild): Element[] {
       "urine",
       `urine: up to ${said(INNER)}`,
       [DUCT_X + 0.3, -2.84],
-      0.24,
+      0.27,
       "left",
     ),
     ...small(
@@ -823,7 +823,7 @@ function rounds(b: LoopBuild): Element[] {
   const parcels = [...down, ...[...up].reverse()];
   const rowBox = (i: number, [x0, x1]: readonly [number, number]): Vec[] =>
     box(x0, rowAt(i) - ROW.high / 2, x1, rowAt(i) + ROW.high / 2);
-  const shows = (h: Held, key: string, at: Vec, size = 0.24): Element =>
+  const shows = (h: Held, key: string, at: Vec, size = 0.29): Element =>
     word(key, said(strength(h)), [at[0], at[1] - 0.1], size, "center", INK);
   const low = FOOT - 0.5;
   const wall = (x: number, stroke: string, wide: number, key: string) =>
@@ -1023,7 +1023,7 @@ function rounds(b: LoopBuild): Element[] {
         "chartSaid",
         "The tissue at its ends (mOsm/kg)",
         [CHART.x0 - 0.62, 1.95],
-        0.24,
+        0.27,
         "left",
       ),
       ...(done >= 2
@@ -1036,14 +1036,14 @@ function rounds(b: LoopBuild): Element[] {
                   `${end}Said`,
                   `${end}: ${said(c)}`,
                   [x + 0.2, y - 0.08],
-                  0.24,
+                  0.25,
                   "left",
                 )
               : word(
                   `${end}Said`,
                   `${end}: ${said(c)}`,
                   [6.95, y + 0.2],
-                  0.24,
+                  0.25,
                   "right",
                 );
           })
@@ -1201,9 +1201,9 @@ function ductPanel(p: (typeof PANELS)[number], step: number): Element[] {
         ),
       ),
     ]),
-    ...on("t300", ["300"], [x + 0.2, 1.98], "left", 0.24),
-    ...on("t600", ["600"], [x + 0.2, -0.2], "left", 0.24),
-    ...on("t1200", ["1,200"], [x + 0.2, -2.32], "left", 0.24),
+    ...on("t300", ["300"], [x + 0.2, 1.98], "left", 0.25),
+    ...on("t600", ["600"], [x + 0.2, -0.2], "left", 0.25),
+    ...on("t1200", ["1,200"], [x + 0.2, -2.32], "left", 0.25),
     ...part("vessel", [
       facets([box(xb - 0.42, DEEP.tip, xb + 0.42, DEEP.top - 0.1)], "#e2bdb9", {
         key: "blood",
@@ -1292,7 +1292,7 @@ function ductPanel(p: (typeof PANELS)[number], step: number): Element[] {
       "count",
       `${left} left, ${WATER - left} in the blood: ${said(ductStrength(left))} mOsm/kg`,
       [x + WIDE / 2, -2.86],
-      0.24,
+      0.29,
       "center",
     ),
   ];
@@ -1454,7 +1454,7 @@ function vesselPanel(r: (typeof RUNS)[number], step: number): Element[] {
         `t${i}`,
         said(outsideAt(i)),
         [x + 0.2, VESSEL_ROW(i) - 0.09],
-        0.24,
+        0.25,
         "left",
         INK,
       ),
@@ -1491,7 +1491,7 @@ function vesselPanel(r: (typeof RUNS)[number], step: number): Element[] {
       lines(walls, 0.1, { key: "wall", stroke: HUE.down, cap: "butt" }),
       ...Array.from({ length: n }, (_, i) => {
         const [[cx, cy], c] = cell(i);
-        return word(`n${i}`, said(c), [cx, cy - 0.1], 0.24, "center", INK);
+        return word(`n${i}`, said(c), [cx, cy - 0.1], 0.28, "center", INK);
       }),
     ]),
     // Salt going in, or back out, at each level passed.
@@ -1538,7 +1538,7 @@ function vesselPanel(r: (typeof RUNS)[number], step: number): Element[] {
           ? `at the bottom: ${said(run.after[PASSES - 1]!)}`
           : `comes in at ${said(BLOOD)}`,
       [x + WIDE / 2, -2.86],
-      0.24,
+      0.29,
       "center",
     ),
   ];

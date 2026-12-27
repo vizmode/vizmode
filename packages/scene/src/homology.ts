@@ -1370,9 +1370,9 @@ export const CALLED: Readonly<Record<Kind, string>> = {
 const HUNG: Readonly<Record<Compared, readonly (readonly [string, number])[]>> =
   {
     limbs: [
-      ["arm", -2.45],
-      ["foreleg", -0.02],
-      ["flipper", 2.4],
+      ["arm", -2.5],
+      ["foreleg", 0.2],
+      ["flipper", 2.87],
       ["wing", 4.75],
     ],
     wings: [
@@ -1437,7 +1437,7 @@ function written(b: HomologyBuild): Element[] {
           `${key}Size`,
           l === undefined ? "flying, about 2.7 mm" : `${l.work}, ${l.size}`,
           [at, 3.43],
-          0.22,
+          0.24,
         ),
       ];
     }),
@@ -1479,7 +1479,7 @@ function written(b: HomologyBuild): Element[] {
               return l === undefined
                 ? []
                 : numbersOf(l, x).map(([d, [a, y]]) =>
-                    word(`${key}${d}`, `${d}`, [a, y - 0.07], 0.2),
+                    word(`${key}${d}`, `${d}`, [a, y - 0.07], 0.24),
                   );
             }),
           ),

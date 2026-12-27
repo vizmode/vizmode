@@ -405,7 +405,7 @@ function drawing(b: SleepBuild): {
       text(i === 0 ? "cycle 1" : `${i + 1}`, {
         key: `cycle ${i + 1}`,
         at: [(xOf(a) + xOf(c)) / 2, ROW.awake + 0.54],
-        size: 0.24,
+        size: 0.25,
         fill: HUES.axis,
         align: "center",
       }),
@@ -482,14 +482,14 @@ function drawing(b: SleepBuild): {
         text("1 s", {
           key: "seconds",
           at: [corner[0] - PER_SECOND / 2, corner[1] - 0.32],
-          size: 0.24,
+          size: 0.25,
           fill: HUES.axis,
           align: "center",
         }),
         text("100 µV", {
           key: "microvolts",
           at: [corner[0] + 0.1, corner[1] + 50 * UV - 0.08],
-          size: 0.24,
+          size: 0.25,
           fill: HUES.axis,
           align: "left",
         }),

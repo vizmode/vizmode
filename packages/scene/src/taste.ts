@@ -958,7 +958,7 @@ function headEl(c: number): Element[] {
 /** The left edge of the words beside the tongue. */
 const BESIDE = -3.35;
 /** The words' size: the legible least, at the picture's fit. */
-const SIZE = 0.22;
+const SIZE = 0.25;
 
 /** A leader that stops short of the point it names, so the point shows. */
 function pointer(key: string, from: Vec, to: Vec, opacity = 1): Element {
@@ -1049,14 +1049,14 @@ function labelsOf(c: number): Element[] {
       lensWords(
         "poreWords",
         ["its pore"],
-        add(at, [0.95, SURFACE_B - 0.2]),
+        add(at, [0.84, SURFACE_B - 0.2]),
         b,
         "left",
         SIZE,
       ),
       pointer(
         "poreLeader",
-        add(at, [0.9, SURFACE_B - 0.2]),
+        add(at, [0.79, SURFACE_B - 0.2]),
         add(at, [0.16, SURFACE_B - 0.01]),
         b,
       ),
@@ -1077,7 +1077,7 @@ function labelsOf(c: number): Element[] {
       lensWords(
         "foodWords",
         ["dissolved food"],
-        add(LENS_B.at, [0, SURFACE_B + 0.62]),
+        add(LENS_B.at, [0, SURFACE_B + 0.66]),
         f,
         "center",
         SIZE,

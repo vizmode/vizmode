@@ -739,7 +739,7 @@ const gauge = (c: number): Element[] =>
         { key: "bar" },
       ),
       ...[0, 20, 40, 60, 80, 100].map((q) =>
-        word(`at${q}`, `${q}`, [onBar(q), BAR.y - 0.34], 0.22),
+        word(`at${q}`, `${q}`, [onBar(q), BAR.y - 0.37], 0.24),
       ),
       strokes(
         [

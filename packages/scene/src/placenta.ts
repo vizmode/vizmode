@@ -763,7 +763,7 @@ function zoomLines(key: string, from: Lens, to: Lens, u: number): Element[] {
 
 // ----- The words --------------------------------------------------------------------------------------------
 
-const SIZE = 0.22;
+const SIZE = 0.25;
 /** Where the words before the mother end, on the right. */
 const BEFORE = -5.25;
 
@@ -825,7 +825,7 @@ function pointer(
 /** The key under the lens: the cord's vessels, which way each goes. */
 const KEY_Y = -2.7;
 const KEY_STEP = 0.38;
-const KEY_X = 0.95;
+const KEY_X = 0.9;
 
 function cordKey(a: number): Element[] {
   const chip = (key: string, y: number, colors: readonly string[]): Element =>
@@ -883,11 +883,11 @@ const NAMES: Record<Crossing, string> = {
   urea: "urea",
 };
 /** Where a thing's name stands over its marks: above them, over the middle of their run in her blood. */
-const NAME_ABOVE = 0.27;
+const NAME_ABOVE = 0.3;
 const NAME_X: Record<Crossing, number> = {
   oxygen: 1.45,
   sugar: 1.45,
-  carbonDioxide: -1.7,
+  carbonDioxide: -1.77,
   urea: -1.4,
 };
 
@@ -896,7 +896,7 @@ function labelsOf(c: number): Element[] {
   const out: Element[] = [
     words(
       "placentaWords",
-      ["the placenta,", "on the womb's wall"],
+      ["the placenta, on", "the womb's wall"],
       [BEFORE, 3.25],
       1,
       "right",
@@ -924,7 +924,7 @@ function labelsOf(c: number): Element[] {
         add(LENS_AT.at, [0, LENS_AT.r + 0.24]),
         a,
       ),
-      lensWords("plateWords", ["the baby's", "side"], L([1.25, 2.3]), a),
+      lensWords("plateWords", ["the baby's", "side"], L([1.29, 2.21]), a),
       lensWords(
         "poolWords",
         ["her blood, loose", "in a pool"],
@@ -933,33 +933,27 @@ function labelsOf(c: number): Element[] {
       ),
       lensWords(
         "vesselWords",
-        ["the baby's blood,", "in its vessels"],
-        L([-1.55, 0.75]),
+        ["the baby's,", "in its vessels"],
+        L([-1.5, 0.75]),
         a,
       ),
-      pointer("vesselLeader", L([-0.56, 0.74]), L([-LIMB_X - 0.06, 0.98]), a),
-      lensWords("layerWords", ["a thin layer", "between"], L([-1.9, -1.3]), a),
+      pointer("vesselLeader", L([-0.72, 0.74]), L([-LIMB_X - 0.06, 0.98]), a),
+      lensWords("layerWords", ["a thin layer", "between"], L([-1.72, -1.3]), a),
       pointer(
         "layerLeader",
-        L([-1.2, -1.28]),
+        L([-1.02, -1.28]),
         L(onKnob(KNOB_R + 0.03, 226 * DEG)),
         a,
       ),
       lensWords(
         "herArteryWords",
-        ["her artery"],
-        L([ARTERY_X + 0.25, -2.5]),
+        ["artery"],
+        L([ARTERY_X + 0.26, -2.5]),
         a,
         "left",
       ),
-      lensWords(
-        "herVeinWords",
-        ["her vein"],
-        L([VEIN_X - 0.43, -2.5]),
-        a,
-        "right",
-      ),
-      lensWords("wallWords", ["the womb's wall"], L([0.2, -2.2]), a),
+      lensWords("herVeinWords", ["vein"], L([VEIN_X - 0.36, -2.5]), a, "right"),
+      lensWords("wallWords", ["the womb's wall"], L([0.1, -2.2]), a),
     );
     out.push(...cordKey(a), ...crossingWords(c));
   }

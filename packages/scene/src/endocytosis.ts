@@ -80,7 +80,7 @@ const small = (
   says: readonly string[],
   [x, y]: Vec,
   align: "left" | "center" | "right" = "left",
-  size = 0.22,
+  size = 0.24,
   fill: string = HUE.said,
 ): Element[] =>
   says.map((s, i) =>
@@ -824,8 +824,8 @@ function table(l: Ledger, cargo: Cargo): Element[] {
   };
   const row = (key: string, says: string, n: number): void => {
     rows.push(
-      word(key, says, [x + 0.42, y], 0.22, "left", HUE.said),
-      word(`${key}Of`, `${n}`, [right, y], 0.22, "right", HUE.said),
+      word(key, says, [x + 0.42, y], 0.24, "left", HUE.said),
+      word(`${key}Of`, `${n}`, [right, y], 0.24, "right", HUE.said),
     );
     y -= 0.34;
   };
@@ -962,7 +962,7 @@ function trips(b: EndoBuild): Element[] {
     at: Vec,
     seen: number,
     align: "left" | "center" | "right" = "left",
-  ): Element[] => part(key, small("w", says, at, align, 0.22, INK), seen);
+  ): Element[] => part(key, small("w", says, at, align, 0.24, INK), seen);
   const seen = (from: number, to: number): number =>
     eased(t, from, from + 0.25) * (1 - eased(t, to - 0.25, to));
   return [
@@ -1021,8 +1021,8 @@ function trips(b: EndoBuild): Element[] {
       1,
     ),
     ...label("coatSaid", ["clathrin coat"], [-3.12, 0.2], seen(1.4, 4.4)),
-    ...label("dynaminSaid", ["dynamin"], [-3.7, 0.92], seen(3.05, 4.4)),
-    ...label("looseSaid", ["dynamin"], [-7.3, 0.36], 1 - seen(3, 4.7)),
+    ...label("dynaminSaid", ["dynamin"], [-3.7, 0.85], seen(3.05, 4.4)),
+    ...label("looseSaid", ["dynamin"], [-7.3, 0.29], 1 - seen(3, 4.7)),
     ...label(
       "vesicleSaid",
       ["vesicle"],
@@ -1054,7 +1054,7 @@ function trips(b: EndoBuild): Element[] {
       "left",
     ),
     ...table(l, cargo),
-    ...small("seen", TRIP_SEEN[cargo][saidAt(t)]!, [-7.45, -3.0], "left", 0.21),
+    ...small("seen", TRIP_SEEN[cargo][saidAt(t)]!, [-7.45, -3.0], "left", 0.24),
     ...titles(
       ldl
         ? "How receptor-mediated endocytosis takes in LDL"
@@ -1153,9 +1153,9 @@ function idea(which: Idea, y: number, step: number): Element[] {
         ...small(
           "pieces",
           [`${c.n} pieces`],
-          [COLUMNS[i]! - 1.38, y - 1.0],
+          [COLUMNS[i]! - 1.38, y + 0.14],
           "left",
-          0.2,
+          0.24,
           INK,
         ),
       ],
@@ -1302,7 +1302,7 @@ function coats(b: EndoBuild): Element[] {
         [["early", "halfway", "nearly closed"][i]!],
         [x, 2.98],
         "center",
-        0.22,
+        0.24,
       ),
     ),
     ...small(
@@ -1327,9 +1327,9 @@ function coats(b: EndoBuild): Element[] {
     ...small(
       "sheetSaid",
       ["Rings of six lie flat."],
-      [5.95, 1.2],
+      [5.95, 1.12],
       "center",
-      0.21,
+      0.24,
     ),
     group({ key: "cage" }, cage([5.95, 0.32], 0.135)),
     ...small(
@@ -1337,7 +1337,7 @@ function coats(b: EndoBuild): Element[] {
       ["To close, a coat needs", "12 rings of five."],
       [5.95, -0.6],
       "center",
-      0.21,
+      0.24,
     ),
     ...part(
       "evidence",
@@ -1372,7 +1372,7 @@ function coats(b: EndoBuild): Element[] {
       ],
       [-7.45, -3.0],
       "left",
-      0.21,
+      0.24,
     ),
     ...titles(
       "How a clathrin coat comes to be curved",
@@ -1628,12 +1628,12 @@ function ways(b: EndoBuild): Element[] {
           [says[way], said(way)],
           [x - 2.35, -1.06],
           "left",
-          0.225,
+          0.24,
         ),
       ];
     }),
     ...part("sizes", [
-      ...small("true", ["to one scale:"], [-7.45, -2.2], "left", 0.21),
+      ...small("true", ["to one scale:"], [-7.45, -1.78], "left", 0.24),
       hoops(
         TAKINGS.map(
           (way, i) =>
@@ -1649,18 +1649,19 @@ function ways(b: EndoBuild): Element[] {
           [SIZES[way].said, "across"],
           [WAY_X[i]! + (way === "eat" ? 0.4 : 0.05), -2.13],
           "left",
-          0.21,
+          0.24,
         ),
       ),
     ]),
     ...small(
       "note",
       [
-        "Drawn cut through; the boxes aren't to one scale. Phagocytosis uses receptors too, all over one big thing. Cells have other ways in as well.",
+        "Drawn cut through; the boxes aren't to one scale. Phagocytosis uses receptors too, all over one big thing.",
+        "Cells have other ways in as well.",
       ],
       [-7.45, -3.05],
       "left",
-      0.21,
+      0.24,
     ),
     ...titles(
       "Three ways for a cell to take things in",
@@ -1797,11 +1798,11 @@ function people(b: EndoBuild): Element[] {
             [BLOOD_SAID[i]!],
             [x - 1.68, y + 2.4],
             "left",
-            0.21,
+            0.24,
             INK,
           ),
           ...small("name", [who.name], [x - 1.8, y - 1.85], "left", 0.25),
-          ...small("says", who.says, [x - 1.8, y - 2.2], "left", 0.22),
+          ...small("says", who.says, [x - 1.8, y - 2.2], "left", 0.24),
         ],
         comes(step, i),
       );
@@ -1813,7 +1814,7 @@ function people(b: EndoBuild): Element[] {
       ],
       [-7.45, -2.62],
       "left",
-      0.21,
+      0.24,
     ),
     ...part(
       "named",
@@ -1822,9 +1823,9 @@ function people(b: EndoBuild): Element[] {
         [
           "This is familial hypercholesterolemia, which runs in families, and most often it is this gene. It isn't the only reason for high LDL.",
         ],
-        [-7.45, -2.89],
+        [-7.45, -2.62 - 0.24 * 1.42],
         "left",
-        0.21,
+        0.24,
       ),
       comes(step, 1),
     ),

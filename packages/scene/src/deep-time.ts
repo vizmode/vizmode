@@ -81,7 +81,8 @@ export const strip = (s: Strip): Element[] => [
       { key: e.name },
     ),
   ),
-  ...EONS.map((e, i) =>
+  // The last band is too short for its name, which stands under it.
+  ...EONS.slice(0, -1).map((e, i) =>
     word(
       `${e.name} name`,
       e.name,
@@ -89,7 +90,7 @@ export const strip = (s: Strip): Element[] => [
         (onStrip(s, e.from) + onStrip(s, EONS[i + 1]?.from ?? 0)) / 2,
         (s.y0 + s.y1) / 2 - 0.085,
       ],
-      0.24,
+      0.265,
       "center",
       INK,
     ),
@@ -98,10 +99,16 @@ export const strip = (s: Strip): Element[] => [
     "start",
     "Earth forms, 4,567 million years ago",
     [s.x0, s.y0 - 0.32],
-    0.24,
+    0.265,
     "left",
   ),
-  word("today", "today", [s.x1, s.y0 - 0.32], 0.24, "right"),
+  word(
+    "Phanerozoic name",
+    "Phanerozoic: 539 million years ago to today",
+    [s.x1, s.y0 - 0.32],
+    0.265,
+    "right",
+  ),
 ];
 
 /**

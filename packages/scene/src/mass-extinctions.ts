@@ -721,7 +721,7 @@ function pictures(course: number): Element[] {
               "center",
               LOST,
             ),
-            word("of", "of species", [c[0], c[1] - R - 0.92], 0.25),
+            word("of", "of species", [c[0], c[1] - R - 0.92], 0.265),
           ]),
     ]);
   });
@@ -906,9 +906,11 @@ function chart(course: number): Element[] {
           yOf(Math.max(generaAt(e.from), generaAt(e.to))) + 0.14,
         ];
         const dx = to[0] - cx;
+        const clear = RING + 0.13;
         const from: Vec =
           Math.abs(dx) > 0.7
-            ? spoke([cx, cy], RING + 0.13, dx > 0 ? -0.92 : Math.PI + 0.92)
+            ? // Straight down from the ring, over the fall itself
+              [to[0], cy - Math.sqrt(clear * clear - dx * dx)]
             : [to[0], cy - R - 1.02];
         return [
           lines([[from, to]], 0.03, {
@@ -924,7 +926,7 @@ function chart(course: number): Element[] {
           `${n}`,
           n.toLocaleString("en-US"),
           [-W + 0.14, yOf(n) - 0.09],
-          0.24,
+          0.265,
           "left",
         ),
       ),
@@ -942,7 +944,7 @@ function chart(course: number): Element[] {
         0.03,
         { key: "axis" },
       ),
-      word("genera", "sea animal genera", [-W, CHART.y1 + 0.13], 0.24, "left"),
+      word("genera", "sea animal genera", [-W, CHART.y1 + 0.13], 0.265, "left"),
       ...ERAS.map((e) =>
         facets([box(xOf(e.from), y - BAND, xOf(e.to), y)], e.color, {
           key: e.name,
@@ -953,7 +955,7 @@ function chart(course: number): Element[] {
           `${e.name} name`,
           e.name,
           [(xOf(e.from) + xOf(e.to)) / 2, y - 0.21],
-          0.24,
+          0.265,
           "center",
           INK,
         ),
@@ -963,7 +965,7 @@ function chart(course: number): Element[] {
           `date ${e.dated}`,
           e.dated,
           [xOf(e.key === "lateDevonian" ? 365.5 : e.to), y - BAND - 0.27],
-          0.24,
+          0.265,
         ),
       ),
       dots([[...head, 0.085]], "#f4f1ea", { key: "head" }),

@@ -743,7 +743,7 @@ function chart(course: number): Element[] {
         "ediacaranName",
         "Ediacaran",
         [xOf(549), y - 0.21],
-        0.24,
+        0.265,
         "center",
         INK,
       ),
@@ -751,12 +751,12 @@ function chart(course: number): Element[] {
         "cambrianName",
         "Cambrian",
         [xOf(513), y - 0.21],
-        0.24,
+        0.265,
         "center",
         INK,
       ),
       ...[540, 520, 500].map((d) =>
-        word(`${d}`, `${d}`, [xOf(d), y - band - 0.27], 0.24),
+        word(`${d}`, `${d}`, [xOf(d), y - band - 0.27], 0.265),
       ),
       lines(
         [

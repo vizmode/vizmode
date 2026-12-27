@@ -753,11 +753,11 @@ export function ionsAt(course: number): Ion[] {
         seen: joined,
         at: going(course, [
           [0.65, [px - 0.2, site[1] - 0.34]],
-          [1, [px - 0.55, -0.98]],
-          [3.02 + turn, [px - 0.55, -0.98]],
-          [3.11 + turn, [ex + 0.1, -0.98]],
+          [1, [px - 0.55, -1.06]],
+          [3.02 + turn, [px - 0.55, -1.06]],
+          [3.11 + turn, [ex + 0.1, -1.06]],
           [3.19 + turn, [ex + 0.1, -2.15]],
-          [3.3 + turn, [ex + 1.05 + 0.78 * (2 - i), -2.15]],
+          [3.3 + turn, [ex + 1.05 + 0.88 * (2 - i), -2.15]],
         ]),
       },
       {
@@ -824,7 +824,7 @@ export function crossed(course: number): {
 
 /** What ions pass over: each one's symbol sits on the ion, not on this. */
 const BEHIND = { container: false } as const;
-const SIZE = 0.2;
+const SIZE = 0.24;
 const ION: Readonly<
   Record<
     "hydrogen" | "potassium" | "chloride" | "bicarbonate",
@@ -834,7 +834,7 @@ const ION: Readonly<
   hydrogen: { fill: HUE.hydrogen, say: "H⁺", r: SIZE },
   potassium: { fill: HUE.potassium, say: "K⁺", r: SIZE },
   chloride: { fill: HUE.chloride, say: "Cl⁻", r: SIZE },
-  bicarbonate: { fill: HUE.bicarbonate, say: "HCO₃⁻", r: 0.34 },
+  bicarbonate: { fill: HUE.bicarbonate, say: "HCO₃⁻", r: 0.42 },
 };
 type Charged = keyof typeof ION;
 
@@ -846,7 +846,7 @@ const badge = (kind: Charged, at: Vec, key: string, seen = 1): Element =>
           text(ION[kind].say, {
             key: "said",
             at: [0, -0.075],
-            size: 0.21,
+            size: 0.24,
             fill: "#ffffff",
             align: "center",
           }),
@@ -938,7 +938,7 @@ function tally(b: AcidBuild): Element[] {
             "left",
             ION[kind].fill,
           ),
-          word(`${kind}Where`, where, [5.35, y - 0.24], 0.23, "left"),
+          word(`${kind}Where`, where, [5.35, y - 0.24], 0.24, "left"),
         ];
       }),
     ),
@@ -959,6 +959,7 @@ function atWork(b: AcidBuild): Element[] {
     ...part("channel", [
       facets([box(BOX.x0, TOP - 0.05, BOX.x1, BOX.up)], HUE.acidPale, {
         key: "body",
+        ...BEHIND,
       }),
     ]),
     ...part("parietalCell", [
@@ -1023,14 +1024,14 @@ function atWork(b: AcidBuild): Element[] {
     ...part(
       "atp",
       pumps.flatMap((x, i): Element[] => [
-        dots([[x + 0.7, 0.72, 0.26]], mix(HUE.atp, HUE.muted, spent), {
+        dots([[x + 0.74, 0.72, 0.3]], mix(HUE.atp, HUE.muted, spent), {
           key: `fuel${i}`,
         }),
         word(
           `fuelSaid${i}`,
           spent < 0.5 ? "ATP" : "ADP",
-          [x + 0.7, 0.65],
-          0.2,
+          [x + 0.74, 0.65],
+          0.24,
           "center",
           "#ffffff",
         ),
@@ -1071,7 +1072,7 @@ function atWork(b: AcidBuild): Element[] {
       "channelsSaid",
       "channels",
       [(chloride + potassium) / 2, 1.42],
-      0.23,
+      0.24,
       "center",
       "#6b5410",
     ),
@@ -1079,7 +1080,7 @@ function atWork(b: AcidBuild): Element[] {
       "exchangerSaid",
       "exchanger",
       [exchanger, -2.75],
-      0.23,
+      0.24,
       "center",
       HUE.exchanger,
     ),
@@ -1087,7 +1088,7 @@ function atWork(b: AcidBuild): Element[] {
       "enzymeSaid",
       "an enzyme",
       [pumps[2] + 0.6, -0.45],
-      0.23,
+      0.24,
       "left",
       "#6f5a35",
     ),
@@ -1101,7 +1102,7 @@ function atWork(b: AcidBuild): Element[] {
                 "waterSaid",
                 "water",
                 add(i.at, [0.25, -0.08]),
-                0.23,
+                0.24,
                 "left",
                 "#2c6f8a",
               ),
@@ -1117,7 +1118,7 @@ function atWork(b: AcidBuild): Element[] {
                 "carbonDioxideSaid",
                 "carbon dioxide",
                 add(i.at, [0.35, -0.08]),
-                0.23,
+                0.24,
                 "left",
                 "#7a2a24",
               ),
@@ -1523,7 +1524,7 @@ function lining(b: AcidBuild): Element[] {
       "phStomachToo",
       "in the stomach",
       [chartX(PH.stomach) + 0.2, 1.72],
-      0.23,
+      0.24,
       "left",
     ),
     word(
@@ -1538,11 +1539,11 @@ function lining(b: AcidBuild): Element[] {
       "phWallToo",
       "at the wall",
       [chartX(PH.wall) - 0.2, -1.53],
-      0.23,
+      0.24,
       "right",
     ),
-    word("scaleSaid", "more acid", [CHART.x0, FLOOR - 0.3], 0.23, "left"),
-    word("scaleToo", "less", [CHART.x1, FLOOR - 0.3], 0.23, "right"),
+    word("scaleSaid", "more acid", [CHART.x0, FLOOR - 0.3], 0.24, "left"),
+    word("scaleToo", "less", [CHART.x1, FLOOR - 0.3], 0.24, "right"),
   ];
 }
 

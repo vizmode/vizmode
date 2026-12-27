@@ -16,38 +16,11 @@ import { STANDARD_COMPONENTS } from "../src/std.ts";
 const SPECS = new URL("../rigs/specs/", import.meta.url);
 
 /**
- * Those with a label still too small. The list is only to shrink: a
- * drawing whose labels are fixed comes off it, and no new one goes on.
+ * Those whose smallest words are for a closer camera, and can't be read
+ * from as far as the whole of them: a DNA strand's letters and a
+ * ribosome's. No other drawing joins them.
  */
-const TOO_SMALL: ReadonlySet<string> = new Set([
-  "Atp",
-  "CambrianExplosion",
-  "Cloning",
-  "Complement",
-  "Dialysis",
-  "Digestion",
-  "Dna",
-  "Endocytosis",
-  "FattyLiver",
-  "Gluconeogenesis",
-  "Heartworm",
-  "Homology",
-  "Inheritance",
-  "MassExtinctions",
-  "Migration",
-  "NaturalSelection",
-  "Osteoporosis",
-  "Oxygenation",
-  "Placenta",
-  "ReflexArc",
-  "Ribosome",
-  "Sepsis",
-  "SickleCell",
-  "Sleep",
-  "Smell",
-  "StomachAcid",
-  "Taste",
-]);
+const TOO_SMALL: ReadonlySet<string> = new Set(["Dna", "Ribosome"]);
 
 void suite("the words in drawings", () => {
   void test("can be read when a drawing has the frame to itself", async () => {

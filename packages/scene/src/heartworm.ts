@@ -308,7 +308,7 @@ function lensEl(
       text(w, {
         key: `words${i}`,
         at: [at[0], at[1] - r - 0.2 - i * 0.27],
-        size: 0.22,
+        size: 0.25,
         fill: INK,
         align: "center",
         valign: "middle",
@@ -650,7 +650,7 @@ function arrowEl(
     text(words, {
       key: "words",
       at: wordsAt,
-      size: 0.22,
+      size: 0.25,
       fill: INK,
       align: "center",
       valign: "middle",
@@ -691,7 +691,7 @@ function timeline(prevent: number, shown: number): Element {
         text("a monthly preventive", {
           key: "kills",
           at: [x0 + 0.12, ROW0 - 3 * ROW],
-          size: 0.22,
+          size: 0.25,
           fill: GUARD,
           align: "left",
           valign: "middle",
@@ -699,7 +699,7 @@ function timeline(prevent: number, shown: number): Element {
         text("kills these", {
           key: "killsThese",
           at: [x0 + 0.12, ROW0 - 4 * ROW],
-          size: 0.22,
+          size: 0.25,
           fill: GUARD,
           align: "left",
           valign: "middle",
@@ -709,7 +709,7 @@ function timeline(prevent: number, shown: number): Element {
           {
             key: "beyond",
             at: [x1 + 0.12, ROW0 + 0.45],
-            size: 0.22,
+            size: 0.25,
             fill: GUARD,
             align: "left",
             valign: "middle",
@@ -736,7 +736,7 @@ function timeline(prevent: number, shown: number): Element {
       text(String(m), {
         key: `month${m}`,
         at: [x, AXIS_Y - 0.26],
-        size: 0.22,
+        size: 0.25,
         fill: INK,
         align: "center",
         valign: "middle",
@@ -747,7 +747,7 @@ function timeline(prevent: number, shown: number): Element {
     text("months in your dog, from the bite", {
       key: "title",
       at: [dayX(SPAN / 2), AXIS_Y - 0.58],
-      size: 0.24,
+      size: 0.25,
       fill: INK,
       align: "center",
       valign: "middle",
@@ -755,7 +755,7 @@ function timeline(prevent: number, shown: number): Element {
     text("each bar: the days in which that stage begins", {
       key: "key",
       at: [dayX(SPAN / 2), AXIS_Y - 0.9],
-      size: 0.22,
+      size: 0.25,
       fill: INK,
       align: "center",
       valign: "middle",
@@ -779,7 +779,7 @@ function timeline(prevent: number, shown: number): Element {
       text(words, {
         key: "words",
         at: last ? [dayX(d0) - 0.17, y] : [dayX(d1) + 0.2, y],
-        size: 0.22,
+        size: 0.25,
         fill: INK,
         align: last ? "right" : "left",
         valign: "middle",
@@ -791,7 +791,7 @@ function timeline(prevent: number, shown: number): Element {
     text(`then live ${ADULT_YEARS[0]} to ${ADULT_YEARS[1]} years`, {
       key: "lifespan",
       at: [dayX(SPAN) + 0.25, ROW0 - 4 * ROW],
-      size: 0.22,
+      size: 0.25,
       fill: INK,
       align: "left",
       valign: "middle",
@@ -848,8 +848,8 @@ function laidOut(b: HeartwormBuild): Element[] {
     dog("infectedDog", SICK_AT, SICK_SIZE, "right"),
     text("a dog with heartworm", {
       key: "infectedWord",
-      at: [SICK_AT[0], SICK_AT[1] + DOG_FEET * SICK_SIZE - 0.3],
-      size: 0.24,
+      at: [SICK_AT[0] + 0.06, SICK_AT[1] + DOG_FEET * SICK_SIZE - 0.3],
+      size: 0.25,
       fill: INK,
       align: "center",
       valign: "middle",
@@ -864,7 +864,7 @@ function laidOut(b: HeartwormBuild): Element[] {
       "blood",
       BLOOD_LENS,
       bloodView(5),
-      ["in its blood: microfilariae,", "the adults' young"],
+      ["young worms in its", "blood: microfilariae"],
       1,
     ),
   ];
@@ -900,7 +900,7 @@ function laidOut(b: HeartwormBuild): Element[] {
       text("your dog", {
         key: "yourWord",
         at: [YOURS_AT[0], YOURS_AT[1] + DOG_FEET * YOURS_SIZE - 0.3],
-        size: 0.24,
+        size: 0.25,
         fill: INK,
         align: "center",
         valign: "middle",

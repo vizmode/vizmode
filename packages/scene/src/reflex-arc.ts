@@ -125,7 +125,7 @@ function words(
   at: Vec,
   opacity = 1,
   align: "center" | "left" | "right" = "center",
-  size = 0.22,
+  size = 0.25,
 ): Element {
   return group(
     { key, opacity },
@@ -1189,7 +1189,7 @@ function labelsOf(c: number, tricepsAt: Vec): Element[] {
       words(
         "sensoryWords",
         ["a sensory nerve cell,", "its body in a swelling", "outside the cord"],
-        [-0.55, 2.55],
+        [-0.72, 2.65],
         seen(1),
         "left",
       ),

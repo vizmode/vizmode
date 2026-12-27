@@ -439,7 +439,7 @@ const balls = (here: Here, of: readonly Of[]): Element[] => {
                 `${a.id}Said`,
                 a.symbol,
                 add(s(a.at), [0, k === "P" ? -0.05 : -0.045]),
-                k === "P" ? 0.25 : 0.2,
+                k === "P" ? 0.25 : 0.225,
                 "center",
                 "#ffffff",
               ),

@@ -1296,12 +1296,12 @@ const ladder = (c: number): Element[] => {
         AXIS,
         { key: "backHeads" },
       ),
-      word("backSaid", "can go back", [stageX(2), LADDER_Y - 0.72], 0.2),
+      word("backSaid", "can go back", [stageX(2), LADDER_Y - 0.72], 0.24),
       word(
         "notBackSaid",
         "mostly can't be undone",
         [stageX(4), LADDER_Y - 0.42],
-        0.2,
+        0.24,
       ),
     ]),
   ];
@@ -1575,7 +1575,7 @@ const key = (c: number): Element[] => {
         0.02,
         { key: "edge", stroke: HUE.frame },
       ),
-      word(`${k}Said`, name, [KEY_X[col] + 0.38, KEY_Y[row]], 0.22, "left"),
+      word(`${k}Said`, name, [KEY_X[col] + 0.38, KEY_Y[row]], 0.24, "left"),
     ]);
   return [
     item("cellsKey", HUE.cell, 0, 0, "liver cells"),

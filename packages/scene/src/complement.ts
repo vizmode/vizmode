@@ -223,7 +223,7 @@ function pieces(
                       "named",
                       p.cut > 0.5 ? `${name}b` : name,
                       [p.b[0] - 0.04 * p.r, p.b[1] - 0.24 * p.r],
-                      0.58 * p.r,
+                      Math.max(0.58 * p.r, 0.24),
                       "center",
                       INK,
                     ),
@@ -492,7 +492,7 @@ function ways(b: ComplementBuild): Element[] {
     word(`${key}Name`, title, at, 0.32, "center"),
     ...small(`${key}Said`, says, [at[0], at[1] - 0.38], "center", 0.24),
   ];
-  const inside = (key: string, says: string, at: Vec, size = 0.23): Element =>
+  const inside = (key: string, says: string, at: Vec, size = 0.24): Element =>
     word(key, says, [at[0], at[1] - size * 0.36], size, "center", INK);
   const sugars = [-4.36, -4.05, -3.74, -3.43];
   return [
@@ -657,7 +657,7 @@ function ways(b: ComplementBuild): Element[] {
                   ? "(C4b2a in many books)"
                   : "(C4b2b in some newer papers)",
                 [-1.7, -2.05],
-                0.21,
+                0.24,
                 "center",
                 INK,
               ),

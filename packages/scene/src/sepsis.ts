@@ -887,7 +887,7 @@ const bars = (c: number): Element[] => {
           `tick${Math.round(100 * s)}`,
           percent(s),
           [xOfShare(s), BARS.pressureY - 0.36],
-          0.2,
+          0.24,
         ),
       ),
     ]),

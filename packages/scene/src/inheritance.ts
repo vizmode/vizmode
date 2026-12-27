@@ -681,7 +681,7 @@ function drawing(b: CrossBuild): Drawing {
         : [
             text(genotypeOf(b, k.copies), {
               at: add(boxAt(k.row, k.col), [0, -0.6]),
-              size: 0.2,
+              size: 0.24,
               fill: HUE.letters,
               align: "center",
               valign: "middle",
@@ -764,7 +764,7 @@ function drawing(b: CrossBuild): Drawing {
           // And in the corner of its box.
           text(`${k + 1}`, {
             at: corner,
-            size: 0.17,
+            size: 0.2,
             fill: HUE.letters,
             align: "center",
             valign: "middle",

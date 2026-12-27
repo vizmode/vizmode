@@ -836,9 +836,9 @@ function zoomLines(
 // ----- The words --------------------------------------------------------------------------------------------
 
 /** The words' size: the legible least, at the picture's fit. */
-const SIZE = 0.22;
+const SIZE = 0.25;
 /** Where the words before the face end, on the right. */
-const BEFORE = -5.2;
+const BEFORE = -5.15;
 /** The key under the lens: a row per odor, a column per kind. */
 const KEY_Y = -2.62;
 const KEY_STEP = 0.4;
@@ -907,7 +907,7 @@ function labelsOf(c: number): Element[] {
         L([-1.75, (BONE_Y[0] + BONE_Y[1]) / 2]),
         a,
       ),
-      lensWords("glomeruliWords", ["bulb"], L([-1.75, GLOM_Y]), a),
+      lensWords("glomeruliWords", ["bulb"], L([-1.82, GLOM_Y]), a),
     );
   }
   const k = kindsAt(c);
@@ -1091,7 +1091,7 @@ function anchorsOf(b: SmellBuild): Record<string, Vec> {
     laid.hairs = L([cellX(3), SURFACE - 0.22]);
     laid.cells = L([cellX(3), BODY_Y]);
     laid.fibers = L(fiberOf(3)[1]!);
-    laid.bone = L([-1.5, (BONE_Y[0] + BONE_Y[1]) / 2]);
+    laid.bone = L([(HOLE_X[1] + HOLE_X[2]) / 2, (BONE_Y[0] + BONE_Y[1]) / 2]);
     laid.glomeruli = L([GLOM_X[1], GLOM_Y]);
     laid.mitral = L([GLOM_X[1], MITRAL_Y]);
   }
