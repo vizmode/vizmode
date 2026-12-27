@@ -5,7 +5,7 @@ import { testShaper } from "./fixtures.ts";
 import { evaluateScene } from "../src/evaluate.ts";
 import type { Box, Vec } from "../src/geometry.ts";
 import { transformBox } from "../src/geometry.ts";
-import { mapProjection } from "../src/map.ts";
+import { mapProjection } from "../src/map-frame.ts";
 import type { Frame, Mark } from "../src/mark.ts";
 import { formatIssue } from "../src/mark.ts";
 import { pathBounds } from "../src/path.ts";

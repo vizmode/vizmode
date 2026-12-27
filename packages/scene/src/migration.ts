@@ -38,7 +38,7 @@ import { circle, group, line, named, path, rect, text } from "./draw.ts";
 import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
 import * as libm from "./libm.ts";
-import { mapProjection } from "./map.ts";
+import { mapProjection } from "./map-frame.ts";
 import * as P from "./path.ts";
 import { drawnKeys } from "./unseen.ts";
 

@@ -10,7 +10,7 @@ import { formatIssue } from "../src/mark.ts";
 import { pathBounds } from "../src/path.ts";
 import type { SceneNode } from "../src/scene.ts";
 import { STANDARD_COMPONENTS, VIZMODE_MODULE } from "../src/std.ts";
-import { mapProjection } from "../src/map.ts";
+import { mapProjection } from "../src/map-frame.ts";
 import { foldBeat } from "../src/beat.ts";
 
 const shaper = await testShaper();
