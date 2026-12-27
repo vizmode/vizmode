@@ -25,6 +25,9 @@ export const CHUNK_INDEX = "chunks.json";
 /** How long a chunk is served after the last build that named it. */
 export const KEEP_DAYS = 30;
 
+/** How many chunks a deploy fetches from the live site at once. */
+const KEEP_AT_ONCE = 16;
+
 /** Each chunk served, by file name: when a deployed build last named it. */
 export interface ChunkIndex {
   readonly chunks: Readonly<Record<string, string>>;
@@ -109,8 +112,7 @@ export async function keepLiveChunks(
     (f) => !own.has(f),
   );
   await fs.mkdir(keptDir, { recursive: true });
-  const kept: string[] = [];
-  for (const file of keep) {
+  const one = async (file: string) => {
     const r = await fetch(new URL(`/${CHUNK_PUBLIC}/${file}`, site));
     const bytes = new Uint8Array(await r.arrayBuffer());
     if (!r.ok || !isChunk(file, bytes)) {
@@ -119,13 +121,16 @@ export async function keepLiveChunks(
       );
     }
     await fs.writeFile(path.join(keptDir, file), bytes);
-    kept.push(file);
+  };
+  // Many, since each drawing changed in KEEP_DAYS leaves some behind.
+  for (let i = 0; i < keep.length; i += KEEP_AT_ONCE) {
+    await Promise.all(keep.slice(i, i + KEEP_AT_ONCE).map(one));
   }
   await fs.writeFile(
     path.join(keptDir, CHUNK_INDEX),
     `${JSON.stringify(live)}\n`,
   );
-  return kept;
+  return keep;
 }
 
 /**
