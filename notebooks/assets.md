@@ -6657,11 +6657,11 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | student (30) | 23 / 50 | 0 / 0 | 0 / 0 | 2 / 6 | 5 / 11 |
 | patient (30) | 26 / 72 | 0 / 0 | 0 / 0 | 1 / 3 | 3 / 9 |
 | outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
-| curious (30) | 21 / 54 | 0 / 0 | 1 / 2 | 1 / 3 | 7 / 15 |
-| all 180 | 140 / 353 | 4 / 9 | 5 / 13 | 16 / 36 | 15 / 35 |
+| curious (30) | 22 / 56 | 0 / 0 | 1 / 2 | 1 / 3 | 6 / 13 |
+| all 180 | 141 / 355 | 4 / 9 | 5 / 13 | 16 / 36 | 14 / 33 |
 | held out, 60 | 18 / 44 | 2 / 5 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over seven times in ten in the open set (78%, 79%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 25 of 30) and on the pathways a student learns (23 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over seven times in ten in the open set (78%, 80%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 26 of 30) and on the pathways a student learns (23 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6737,6 +6737,7 @@ So a question nobody wrote for it is answered first three times in ten held out 
 - _Gluconeogenesis._ `gluconeogenesis` answers how it differs from glycolysis, found first, where nothing was found. It was drawn for it, and flatters the count too ("Gluconeogenesis and glycolysis", below).
 - _Endocytosis._ `endocytosis` answers how receptor-mediated endocytosis works, found first, from the antihistamine. It was drawn for it, and flatters the count too ("Receptor-mediated endocytosis", below).
 - _Kidney stones._ `kidney_stone` answers how they form and pass, found first, from the kidney's inside, which has no stone. It was drawn for it, and flatters the count too ("Kidney stones", below).
+- _The gut and the brain._ `gut_brain_axis` answers how the one talks to the other, found first, from the digestive system, which shows no signals. It was drawn for it, and flatters the count too ("The gut and the brain", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6769,12 +6770,12 @@ One held-out question, on sex-linked inheritance, is no longer blind. It is word
 
 Nothing is wanted by two kinds of asker now: the honeybee colony, pollination and the hormone in a shoot are drawn.
 
-Wanted by one, most often first. How often, 5: the gut's microbes and the gut-brain link (curious, two).
+Wanted by one, most often first.
 
 How often, 3, one question each:
 
 - _A drawing there is, lacking something:_ atherosclerosis + the liver, for how a statin works; bald_eagle + lift, the air over a wing; blood_clot + the clotting factors; cat_flea + `stage`; skin_layers + sunlight, tanning and burning; western_diamondback_rattlesnake + what venom does.
-- _A drawing of its own:_ adenosine's receptors, and the caffeine that blocks them; blood pressure kept by the kidney's hormones (renin to aldosterone); the menstrual cycle; a baby growing in the womb; a pregnancy ultrasound; a pulmonary embolism; sleep apnea; a virus crossing from animals to people; the thyroid's hormones.
+- _A drawing of its own:_ adenosine's receptors, and the caffeine that blocks them; blood pressure kept by the kidney's hormones (renin to aldosterone); the menstrual cycle; a baby growing in the womb; a pregnancy ultrasound; a pulmonary embolism; sleep apnea; a virus crossing from animals to people; the thyroid's hormones; what the gut's microbes do.
 
 How often, 2, one question each:
 
@@ -10495,3 +10496,72 @@ _Judged:_ the shapes; how much wider the ureter gets; how many pairs there are, 
 What finds what. "Kidney", "kidneys", "kidney pain", "ureter", "inside the kidney", "urine", "how is urine made", "renal papilla", "renal pelvis", "kidney failure", "kidney infection", "bladder", "bladder stone", "hydronephrosis", "nephron", "loop of Henle", "concentrated urine", "dialysis", "gallstones", "calcium" and "crystals" find what they found. This is first for "kidney stone" and all that asks after one, from `kidney_inside`; for "renal colic", from the belly's arteries; for "nephrolithiasis" and "urolithiasis", which found nothing; for "ureteral stone", "stone" and "stones", from the sea otter, which carries one; for "urinary stone", from the kidneys; for "Randall's plaque", from `atherosclerosis`, whose plaque is another; and for "calcium oxalate" and "oxalate", from the duckweed, whose crystals are of it.
 
 The list of parts first said "urine", "bladder" and "calcium" of the pieces around the stone, which took "how does urine get to the bladder" from `urinary_tract_side` and "calcium" from the synapse. It says them no more.
+
+## 2026-12-26: The gut and the brain (#240)
+
+"How does the gut talk to the brain?", asked out of curiosity, found `digestive` and `digestive_system`: the parts, and no signal. So did "gut-brain axis". "Serotonin" and "hunger" found nothing.
+
+**A new drawing, since the parts hold still.** `vagus_nerves` lays the nerve through a body and sends nothing along it, `digestion` follows the food, and `cough` and `stomach_acid` each use the vagus nerve for one thing. None goes from the gut to the brain. This draws one person cut open from the side, plain and flat, the same in six of its eight views, so that whoever has seen where the ways run can follow a signal along any of them.
+
+`GutBrain`: `shows` picks the picture.
+
+| `shows` | What is drawn | Goes by |
+| --- | --- | --- |
+| "ways" | the gut's own nerves, the vagus nerve, nerves to the spinal cord, the blood | `step`: 0 to 3, one way more at each; all unless given |
+| "wall" | the small intestine's wall with its two nets of nerve cells | `step`: 0 the layers, 1 the count, 2 a piece out of the body squeezing, 3 its nerves numbed |
+| "stretch" | a stretch followed by nerve, with the stomach's wall enlarged | `step`: 0 empty, 1 filled, 2 more signals, 3 the neck, 4 the brainstem, 5 the brain |
+| "hormone" | CCK followed from one cell of the lining | `step`: 0 before a meal, 1 food, 2 let out, 3 to the blood and the nerve, 4 up both ways |
+| "meals" | ghrelin and CCK around a meal | `step`: 0 before, 1 after, 2 what a cut vagus nerve does to two hormones |
+| "down" | the nerve's fibers by which way they carry, and what comes down | `step`: 0 the fibers, 1 to 3 a study each |
+| "serotonin" | where the body's is, and a small vessel's wall in the brain | `step`: 0 where it is, 1 kept out, 2 the brain's own, 3 by nerve |
+| "microbes" | what was found, by whom it was found in | `step`: 0 mice, 1 people, 2 what is open |
+
+**How many nerve cells.** The 500 million that is often repeated lies within the range a review gave, 200 to 600 million (Furness and others 2014), and the study used here, which counted, says such figures were more anecdotal than actual. It counted cells in samples of people's gut and multiplied by the gut's size from other work: 168 million, about as many as in the spinal cord (Michel and others 2022). The drawing gives both, says which was counted, and says how. "Second brain" finds the drawing and isn't written in it: the net runs movements, and doesn't think.
+
+**By itself, with its limits.** Fourteen pieces of people's small intestine, in a bath, rippled by themselves, and in five of them larger squeezes traveled. A drug that numbs nerves ended the squeezes and left the ripples (Kuizenga and others 2015). So the squeezes are the nerves' and the ripples the muscle's own, and the drawing says "many of its movements": the stomach's and the esophagus's go by the brain far more.
+
+**Which way the traffic goes.** The brief took the share from animals. It has since been counted in people: in the necks of eight body donors about 73 fibers in 100 carry signals to the brain, 13 carry them down, and 14 are of the sympathetic nerves and share the way (Kronsteiner and others 2024). So the drawing gives that, a dot a fiber, and says that in the neck the nerve serves the heart, lungs and voice as well. The 80% often given isn't from this count. In rats' bellies a quarter or more may go down (Prechtl and Powley 1990), which the asset's notes say.
+
+**How fast.** By blood it was measured in people: CCK is up six times within 15 minutes of a meal, and half of it is gone in about 4 minutes. By nerve it wasn't, in any study used here, and the drawing says that instead of working it out. What is quoted of a direct touch between such a cell and the nerve, 60 to 800 thousandths of a second, is from mice's cells grown together (Kaelberer and others 2018), and stands under "In mice".
+
+**Serotonin.** About 95% of it is in the gut (Berger and others 2009), and hardly any crosses into the brain: the cells of the brain's vessels keep it out and break down what gets into them (Hardebo and Owman 1980). A 2026 review says that it can't cross; the older measurement found a small share, so "hardly any". The brain makes its own from tryptophan.
+
+**Microbes, as open.** What was found in mice stands under a mouse, and what was found in people under a person. In people there is a study of 1,054, where what goes with what is known and not which came first, and two small trials whose brain scans and stress hormone changed and whose reported moods didn't. Trials of microbes as a treatment are left out, one of 2026 among them.
+
+**What was read, and in whom.**
+
+| Source | What it gives | Seen in |
+| --- | --- | --- |
+| Michel 2022 (abstract), Furness 2014 (abstract) | how many nerve cells, and where | people, mice and guinea pigs; a review |
+| Kuizenga 2015 (abstract) | squeezes with no brain | 14 pieces of people's intestine |
+| Kronsteiner 2024, Prechtl and Powley 1990 (abstracts) | the vagus nerve's fibers | 8 people; rats |
+| Grundy 2002 | what vagal and spinal nerves carry | a review |
+| Wang 2008 (abstract) | a stretched stomach and the brain | 18 people |
+| Williams 2016 | which cells sense stretch, and which food | mice |
+| Liddle 1985; Jebbink 1990 and Kissileff 2003 (abstracts) | CCK in blood, how long it lasts, how much was eaten | 22, 6 and 16 people |
+| Smith 1981 (abstract), Kaelberer 2018 | CCK by the vagus nerve; the direct touch | rats; mice |
+| Cummings 2001, le Roux 2005, Plamboeck 2013 (abstracts) | ghrelin, and hormones with the nerve cut | 10, 7 and 30 people |
+| Feldman and Richardson 1986, Thirlby and Feldman 1985, Rao 1998 (abstracts) | what comes down | healthy people, 16 with ulcers, 12 |
+| Berger 2009, Belmer 2026; Hardebo and Owman 1980, Walther 2003, Nozawa 2009 (abstracts) | serotonin | reviews; animals |
+| Sudo 2004 (abstract), Bravo 2011, Yano 2015 | microbes and mice | mice |
+| Valles-Colomer 2019, Dalile 2020 (abstracts), Tillisch 2013 | microbes and people | 1,054, 66 and 36 people |
+
+**It advises nothing**, and says of no food or product that it changes a mood. The guide keeps to that. GLP-1 is named as the hormone it is, and no drug is.
+
+**A person.** `person` is set, as for `dialysis` and `kidney_stone`: it draws a person's body.
+
+_Judged:_ the person's shape and how thick the nerves are; the gut's course, simplified; how many signals an ending sends, 3 and then 15; how many grains there are of CCK, and which way each goes; the plates, which show less, more or the same and no amounts; where along the gut its serotonin lies. **Left out:** the sympathetic nerves' part; immune signals, which may be a way of their own; the many other hormones; which brain regions answer; illnesses of the gut and the brain; medicines.
+
+**Tested** (`scene/test/gut-brain.test.ts`). The fibers and the serotonin are counted from the dots drawn, and each comes to a hundred. Every bar is as long as its number. The squeezes end when the nerves are numbed, and the ripples don't. An ending's lines are as many as its signals, which never go back, and the brain has no news before they are at the brainstem. All 14 grains are somewhere at every step. No serotonin of the blood's is over the vessel's wall, and the brain's own comes only after tryptophan. Nothing jumps. No two labels touch. What was found in animals says so, and nothing advises.
+
+**What it costs.** Drawn as played, a new state takes 0.6 to 1.1 ms in the middle of 150, and 11 at the slowest. With the checks a commit makes, 7 to 10, and 39 at the slowest.
+
+**The guide** is a second section of the page "digestion".
+
+**Filed** as `gut_brain_axis`, a process, by GO:0060259, the control of feeding, which is the nearest the Gene Ontology has, and by MeSH D000087502 and D017615, which are the axis and the gut's own nervous system.
+
+**Measured cold.** The blind question was marked not drawn and is found first. The blind questions go from 140 to 141 found first of 180, by weight from 353 to 355 of 446, 78% and 80%, and those not drawn from 15 to 14, by weight from 35 to 33; the curious go from 21 to 22 of 30. The answer key names the new drawing, so the gain flatters. No question held out changes its class, and no other drawing's question does.
+
+What finds what. "Vagus nerve", "vagus", "what does the vagus nerve do", "nervous system", "digestion", "digestive system", "peristalsis", "stomach", "stomach acid", "intestines", "brain", "neuron", "spinal cord", "gut bacteria" and "gut microbiome" find what they found. The last two find the digestive system still, and wait for a drawing of their own. This is first for the question, "gut-brain axis" and "gut serotonin", from the digestive system; for "enteric nervous system", from the nervous system, which has no such nerves; for "second brain", from an alligator; for "serotonin", "hunger", "fullness", "satiety", "ghrelin" and "CCK", which found nothing; for "why do I feel full", from the placenta, and "why do I feel hungry", from the skin; for "gut hormones", from the villus, and "hormones", from the loop of Henle; for "vagus nerve signals", from the nerve, which shows none; and for the two nets by name, from the nerves of the arm.
+
+One part was first called "stress", which took that word, asked alone, for a task that twelve people did. It is `hardTask` now. The asset's title and one part said "talk", which took "how do cells talk to each other" from the cells, so neither does.

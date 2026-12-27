@@ -1637,9 +1637,9 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     2,
     "How does the gut talk to the brain?",
     "The vagus nerve, hormones and microbes carrying signals between gut and brain.",
-    "gut_microbiome",
-    "",
-    "",
+    "gut_brain_axis",
+    "vagus brain gut signal grains",
+    "step shows=stretch shows=hormone",
   ),
   q(
     "curious",

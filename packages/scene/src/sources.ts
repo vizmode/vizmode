@@ -6389,6 +6389,262 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts only, nothing of it is copied",
     note: "for patients: no symptoms may come until a stone moves into the ureter and blocks it, and the pain starts and stops",
   },
+  michel_2022: {
+    id: "michel_2022",
+    title:
+      "How big is the little brain in the gut? Neuronal numbers in the enteric nervous system of mice, Guinea pig, and human",
+    by: "Michel K, Kuch B, Dengler S, Demir IE, Zeller F, Schemann M (2022). Neurogastroenterol Motil 34:e14440",
+    url: "https://doi.org/10.1111/nmo.14440",
+    license: "facts only, nothing of it is copied",
+    note: "how many nerve cells a person's gut wall holds, counted",
+  },
+  furness_2014_enteric: {
+    id: "furness_2014_enteric",
+    title:
+      "The enteric nervous system and gastrointestinal innervation: integrated local and central control",
+    by: "Furness JB, Callaghan BP, Rivera LR, Cho HJ (2014). Adv Exp Med Biol 817:39-71",
+    url: "https://doi.org/10.1007/978-1-4939-0897-4_3",
+    license: "facts only, nothing of it is copied",
+    note: "where the gut's two nets of nerve cells lie, and how much each part of the gut is run by them or by the brain",
+  },
+  kuizenga_2015: {
+    id: "kuizenga_2015",
+    title:
+      "Neurally mediated propagating discrete clustered contractions superimposed on myogenic ripples in ex vivo segments of human ileum",
+    by: "Kuizenga MH, Sia TC, Dodds KN, and others (2015). Am J Physiol Gastrointest Liver Physiol 308:G1-G11",
+    url: "https://doi.org/10.1152/ajpgi.00230.2014",
+    license: "facts only, nothing of it is copied",
+    note: "that pieces of people's small intestine, out of the body, squeeze by themselves, and what stops when their nerves are numbed",
+  },
+  kronsteiner_2024: {
+    id: "kronsteiner_2024",
+    title:
+      "Characterization, number, and spatial organization of nerve fibers in the human cervical vagus nerve and its superior cardiac branch",
+    by: "Kronsteiner B, Carrero-Rojas G, Reissig LF, and others (2024). Brain Stimul 17:510-524",
+    url: "https://doi.org/10.1016/j.brs.2024.04.016",
+    license: "facts only, nothing of it is copied",
+    note: "how many of the vagus nerve's fibers are for sensing, counted in people's necks",
+  },
+  prechtl_powley_1990: {
+    id: "prechtl_powley_1990",
+    title: "The fiber composition of the abdominal vagus of the rat",
+    by: "Prechtl JC, Powley TL (1990). Anat Embryol 181:101-115",
+    url: "https://doi.org/10.1007/bf00198950",
+    license: "facts only, nothing of it is copied",
+    note: "that in a rat's belly too more fibers go down than was long said",
+  },
+  grundy_2002: {
+    id: "grundy_2002",
+    title:
+      "Neuroanatomy of visceral nociception: vagal and splanchnic afferent",
+    by: "Grundy D (2002). Gut 51 Suppl 1:i2-i5",
+    url: "https://doi.org/10.1136/gut.51.suppl_1.i2",
+    license: "facts only, nothing of it is copied",
+    note: "what the vagus nerve and the spinal nerves each carry from the gut",
+  },
+  wang_2008_distention: {
+    id: "wang_2008_distention",
+    title: "Gastric distention activates satiety circuitry in the human brain",
+    by: "Wang GJ, Tomasi D, Backus W, and others (2008). Neuroimage 39:1824-1831",
+    url: "https://doi.org/10.1016/j.neuroimage.2007.11.008",
+    license: "facts only, nothing of it is copied",
+    note: "that people's brains answer to a stretched stomach",
+  },
+  williams_2016_vagal: {
+    id: "williams_2016_vagal",
+    title:
+      "Sensory Neurons that Detect Stretch and Nutrients in the Digestive System",
+    by: "Williams EK, Chang RB, Strochlic DE, Umans BD, Lowell BB, Liberles SD (2016). Cell 166:209-221",
+    url: "https://doi.org/10.1016/j.cell.2016.05.011",
+    license: "facts only, nothing of it is copied",
+    note: "which cells of a mouse's vagus nerve sense stretch and which sense food, and how fast their fibers are",
+  },
+  liddle_1985: {
+    id: "liddle_1985",
+    title:
+      "Cholecystokinin bioactivity in human plasma. Molecular forms, responses to feeding, and relationship to gallbladder contraction",
+    by: "Liddle RA, Goldfine ID, Rosen MS, Taplitz RA, Williams JA (1985). J Clin Invest 75:1144-1152",
+    url: "https://doi.org/10.1172/JCI111809",
+    license: "facts only, nothing of it is copied",
+    note: "how fast CCK rises in people's blood after a meal, and what sets it off",
+  },
+  jebbink_1990: {
+    id: "jebbink_1990",
+    title:
+      "Lack of effect of the specific cholecystokinin receptor antagonist loxiglumide on cholecystokinin clearance from plasma in man",
+    by: "Jebbink MC, Jansen JB, Masclee AA, Lamers CB (1990). Br J Clin Pharmacol 29:770-773",
+    url: "https://doi.org/10.1111/j.1365-2125.1990.tb03701.x",
+    license: "facts only, nothing of it is copied",
+    note: "how long CCK lasts in people's blood",
+  },
+  smith_1981_cck: {
+    id: "smith_1981_cck",
+    title:
+      "Abdominal vagotomy blocks the satiety effect of cholecystokinin in the rat",
+    by: "Smith GP, Jerome C, Cushin BJ, Eterno R, Simansky KJ (1981). Science 213:1036-1037",
+    url: "https://doi.org/10.1126/science.7268408",
+    license: "facts only, nothing of it is copied",
+    note: "that in rats CCK works through the vagus nerve",
+  },
+  kaelberer_2018: {
+    id: "kaelberer_2018",
+    title: "A gut-brain neural circuit for nutrient sensory transduction",
+    by: "Kaelberer MM, Buchanan KL, Klein ME, and others (2018). Science 361:eaat5236",
+    url: "https://doi.org/10.1126/science.aat5236",
+    license: "facts only, nothing of it is copied",
+    note: "that in mice some hormone cells of the gut's lining join a nerve cell directly, and how fast that is",
+  },
+  cummings_2001: {
+    id: "cummings_2001",
+    title:
+      "A preprandial rise in plasma ghrelin levels suggests a role in meal initiation in humans",
+    by: "Cummings DE, Purnell JQ, Frayo RS, Schmidova K, Wisse BE, Weigle DS (2001). Diabetes 50:1714-1719",
+    url: "https://doi.org/10.2337/diabetes.50.8.1714",
+    license: "facts only, nothing of it is copied",
+    note: "how ghrelin goes up and down around people's meals",
+  },
+  kissileff_2003: {
+    id: "kissileff_2003",
+    title:
+      "Cholecystokinin and stomach distension combine to reduce food intake in humans",
+    by: "Kissileff HR, Carretta JC, Geliebter A, Pi-Sunyer FX (2003). Am J Physiol Regul Integr Comp Physiol 285:R992-R998",
+    url: "https://doi.org/10.1152/ajpregu.00272.2003",
+    license: "facts only, nothing of it is copied",
+    note: "that CCK and a stretched stomach together made people eat less",
+  },
+  plamboeck_2013: {
+    id: "plamboeck_2013",
+    title:
+      "The effect of exogenous GLP-1 on food intake is lost in male truncally vagotomized subjects with pyloroplasty",
+    by: "Plamboeck A, Veedfald S, Deacon CF, and others (2013). Am J Physiol Gastrointest Liver Physiol 304:G1117-G1127",
+    url: "https://doi.org/10.1152/ajpgi.00035.2013",
+    license: "facts only, nothing of it is copied",
+    note: "that GLP-1 didn't make people eat less once their vagus nerve had been cut",
+  },
+  le_roux_2005: {
+    id: "le_roux_2005",
+    title:
+      "Ghrelin does not stimulate food intake in patients with surgical procedures involving vagotomy",
+    by: "le Roux CW, Neary NM, Halsey TJ, and others (2005). J Clin Endocrinol Metab 90:4521-4524",
+    url: "https://doi.org/10.1210/jc.2004-2537",
+    license: "facts only, nothing of it is copied",
+    note: "that ghrelin didn't make people eat more once their vagus nerve had been cut",
+  },
+  thirlby_feldman_1985: {
+    id: "thirlby_feldman_1985",
+    title:
+      "Transthoracic vagotomy for postoperative peptic ulcer. Effects on basal, sham feeding- and pentagastrin-stimulated acid secretion, and on clinical outcome",
+    by: "Thirlby RC, Feldman M (1985). Ann Surg 201:648-655",
+    url: "https://doi.org/10.1097/00000658-198505000-00015",
+    license: "facts only, nothing of it is copied",
+    note: "that the acid set off by chewing goes by the vagus nerve",
+  },
+  rao_1998: {
+    id: "rao_1998",
+    title:
+      "Psychological and physical stress induce differential effects on human colonic motility",
+    by: "Rao SS, Hatfield RA, Suls JM, Chamberlain MJ (1998). Am J Gastroenterol 93:985-990",
+    url: "https://doi.org/10.1111/j.1572-0241.1998.00293.x",
+    license: "facts only, nothing of it is copied",
+    note: "that a stressful task makes people's large intestine squeeze more",
+  },
+  berger_2009: {
+    id: "berger_2009",
+    title: "The expanded biology of serotonin",
+    by: "Berger M, Gray JA, Roth BL (2009). Annu Rev Med 60:355-366",
+    url: "https://doi.org/10.1146/annurev.med.60.042307.110802",
+    license: "facts only, nothing of it is copied",
+    note: "how much of the body's serotonin is in the gut",
+  },
+  hardebo_owman_1980: {
+    id: "hardebo_owman_1980",
+    title:
+      "Barrier mechanisms for neurotransmitter monoamines and their precursors at the blood-brain interface",
+    by: "Hardebo JE, Owman C (1980). Ann Neurol 8:1-31",
+    url: "https://doi.org/10.1002/ana.410080102",
+    license: "facts only, nothing of it is copied",
+    note: "what keeps serotonin in the blood out of the brain",
+  },
+  walther_2003: {
+    id: "walther_2003",
+    title: "Synthesis of serotonin by a second tryptophan hydroxylase isoform",
+    by: "Walther DJ, Peter JU, Bashammakh S, and others (2003). Science 299:76",
+    url: "https://doi.org/10.1126/science.1078197",
+    license: "facts only, nothing of it is copied",
+    note: "that the brain has its own form of the enzyme that makes serotonin",
+  },
+  belmer_2026: {
+    id: "belmer_2026",
+    title:
+      "Role of central and peripheral serotonin in liver physiology and diseases",
+    by: "Belmer A, Luci C, Gual P (2026). Theranostics 16:2284-2309",
+    url: "https://doi.org/10.7150/thno.126199",
+    license: "facts only, nothing of it is copied",
+    note: "that serotonin doesn't cross into the brain, and the brain's supply goes by tryptophan",
+  },
+  nozawa_2009: {
+    id: "nozawa_2009",
+    title:
+      "TRPA1 regulates gastrointestinal motility through serotonin release from enterochromaffin cells",
+    by: "Nozawa K, Kawabata-Shoda E, Doihara H, and others (2009). Proc Natl Acad Sci USA 106:3408-3413",
+    url: "https://doi.org/10.1073/pnas.0805323106",
+    license: "facts only, nothing of it is copied",
+    note: "that serotonin let out by the gut's lining sets off nerves",
+  },
+  sudo_2004: {
+    id: "sudo_2004",
+    title:
+      "Postnatal microbial colonization programs the hypothalamic-pituitary-adrenal system for stress response in mice",
+    by: "Sudo N, Chida Y, Aiba Y, and others (2004). J Physiol 558:263-275",
+    url: "https://doi.org/10.1113/jphysiol.2004.063388",
+    license: "facts only, nothing of it is copied",
+    note: "what mice raised with no microbes do under stress",
+  },
+  bravo_2011: {
+    id: "bravo_2011",
+    title:
+      "Ingestion of Lactobacillus strain regulates emotional behavior and central GABA receptor expression in a mouse via the vagus nerve",
+    by: "Bravo JA, Forsythe P, Chew MV, and others (2011). Proc Natl Acad Sci USA 108:16050-16055",
+    url: "https://doi.org/10.1073/pnas.1102999108",
+    license: "facts only, nothing of it is copied",
+    note: "that a microbe changed how mice behaved, and by which way",
+  },
+  yano_2015: {
+    id: "yano_2015",
+    title:
+      "Indigenous bacteria from the gut microbiota regulate host serotonin biosynthesis",
+    by: "Yano JM, Yu K, Donaldson GP, and others (2015). Cell 161:264-276",
+    url: "https://doi.org/10.1016/j.cell.2015.02.047",
+    license: "facts only, nothing of it is copied",
+    note: "that microbes have a mouse's gut make more serotonin",
+  },
+  valles_colomer_2019: {
+    id: "valles_colomer_2019",
+    title:
+      "The neuroactive potential of the human gut microbiota in quality of life and depression",
+    by: "Valles-Colomer M, Falony G, Darzi Y, and others (2019). Nat Microbiol 4:623-632",
+    url: "https://doi.org/10.1038/s41564-018-0337-x",
+    license: "facts only, nothing of it is copied",
+    note: "what goes with depression among 1,054 people's gut microbes",
+  },
+  tillisch_2013: {
+    id: "tillisch_2013",
+    title:
+      "Consumption of fermented milk product with probiotic modulates brain activity",
+    by: "Tillisch K, Labus J, Kilpatrick L, and others (2013). Gastroenterology 144:1394-1401",
+    url: "https://doi.org/10.1053/j.gastro.2013.02.043",
+    license: "facts only, nothing of it is copied",
+    note: "what brain scans showed after four weeks of milk with live bacteria",
+  },
+  dalile_2020: {
+    id: "dalile_2020",
+    title:
+      "Colon-delivered short-chain fatty acids attenuate the cortisol response to psychosocial stress in healthy men: a randomized, placebo-controlled trial",
+    by: "Dalile B, Vervliet B, Bergonzelli G, Verbeke K, Van Oudenhove L (2020). Neuropsychopharmacology 45:2257-2266",
+    url: "https://doi.org/10.1038/s41386-020-0732-x",
+    license: "facts only, nothing of it is copied",
+    note: "what short-chain fatty acids, which microbes make from fiber, did in healthy men",
+  },
   goldstein_brown_2009: {
     id: "goldstein_brown_2009",
     title: "The LDL receptor",

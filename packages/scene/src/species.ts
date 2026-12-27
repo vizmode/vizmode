@@ -167,6 +167,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   ApoptosisPathways: "process",
   LoopOfHenle: "process",
   Gluconeogenesis: "process",
+  GutBrain: "process",
   KidneyStone: "disease",
   Endocytosis: "process",
   Digestion: "process",
@@ -213,7 +214,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "KidneyStone", "Endocytosis" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "GutBrain", "KidneyStone", "Endocytosis" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -1060,6 +1061,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   ApoptosisPathways: [],
   LoopOfHenle: [],
   Gluconeogenesis: [],
+  GutBrain: [],
   KidneyStone: [],
   Endocytosis: [],
   Digestion: ["enzymes"],
@@ -4932,6 +4934,43 @@ export const PLAN_PARTS: Readonly<
     ["remains", "what is left, in pieces"],
     ["week", "the days, and which it is given on (fractionation)"],
   ],
+  GutBrain: [
+    ["person", "someone cut open from the side"],
+    ["brain", "where it all arrives"],
+    ["cord", "the cord in the back"],
+    ["gut", "what food goes through"],
+    ["ownNerves", "the nets in the gut's wall"],
+    ["vagus", "the nerve up through the neck"],
+    ["spinal", "the nerves to the cord in the back"],
+    ["vessel", "the way by blood"],
+    ["gutWall", "the gut's wall, cut along its length"],
+    ["innerNet", "the net under the lining"],
+    ["outerNet", "the net between the muscles"],
+    ["count", "168 million nerve cells, counted"],
+    ["piece", "a length of it in a bath, squeezing by itself"],
+    ["closeUp", "a bit of the wall enlarged"],
+    ["ending", "a nerve's ending that feels stretch"],
+    ["pulses", "how many signals it sends"],
+    ["signal", "signals on their way up"],
+    ["sensor", "a cell of the lining that senses food"],
+    ["grains", "the hormone CCK"],
+    ["nerveEnding", "the ending it reaches"],
+    ["capillary", "the small vessel it gets into"],
+    ["hunger", "ghrelin, up before a meal"],
+    ["fullness", "CCK, up after one"],
+    ["cutNerve", "how much was eaten with the nerve whole and cut"],
+    ["fibers", "a hundred of the nerve's fibers, by which way they go"],
+    ["thought", "acid set off by food not yet eaten"],
+    ["chewed", "acid on chewing, with the nerve whole and cut"],
+    ["hardTask", "what a hard listening task did"],
+    ["bodys", "all the serotonin there is, a dot for each hundredth"],
+    ["barrier", "the vessel wall that keeps it out"],
+    ["ownMade", "what the brain makes for itself"],
+    ["residents", "what lives in the gut"],
+    ["animals", "what was found in mice"],
+    ["inPeople", "what was found in people"],
+    ["open", "what isn't known"],
+  ],
   KidneyStone: [
     ["kidney", "a kidney cut open"],
     ["ureter", "the tube down from it, wider behind a stone that sticks"],
@@ -6491,6 +6530,16 @@ export const PLAN_SHOWS: Readonly<
     { shows: "one side" },
     ...[0, 1, 2, 3, 4].map((after) => ({ shows: "cell", after })),
     ...[0, 1, 3, 5, 7].map((day) => ({ shows: "days", day })),
+  ],
+  GutBrain: [
+    ...[0, 1, 2, 3].map((step) => ({ step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "wall", step })),
+    ...[0, 1, 2, 3, 4, 5].map((step) => ({ shows: "stretch", step })),
+    ...[0, 1, 2, 3, 4].map((step) => ({ shows: "hormone", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "meals", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "down", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "serotonin", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "microbes", step })),
   ],
   KidneyStone: [
     ...[0, 1, 1.4, 2, 2.5, 3, 4, 4.5, 5, 6].map((step) => ({ step })),

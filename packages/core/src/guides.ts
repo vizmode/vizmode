@@ -539,9 +539,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "digestion",
-    when: "where food goes after you eat it: one bite chewed, swallowed past the flap over the windpipe, squeezed down the food pipe, churned in the stomach, joined by the juices of the liver, gallbladder and pancreas, taken into the blood in the small intestine, dried in the large intestine and out as poop, and how long each part takes; and, for a student, how enzymes break food down on the way: amylase on starch, pepsin on protein in the stomach's acid, the pancreas's enzymes, bile, which is no enzyme, and the wall's own enzymes",
-    sections: ["DIGESTION"],
-    components: ["Digestion"],
+    when: "where food goes after you eat it: one bite chewed, swallowed past the flap over the windpipe, squeezed down the food pipe, churned in the stomach, joined by the juices of the liver, gallbladder and pancreas, taken into the blood in the small intestine, dried in the large intestine and out as poop, and how long each part takes; and, for a student, how enzymes break food down on the way: amylase on starch, pepsin on protein in the stomach's acid, the pancreas's enzymes, bile, which is no enzyme, and the wall's own enzymes; how the gut talks to the brain, the gut-brain axis: the gut's own nerves (the enteric nervous system), signals up the vagus nerve and the spinal nerves, gut hormones in the blood, hunger and fullness, what the brain sends down, why the gut's serotonin stays out of the brain, and what is known about microbes in people and only in animals",
+    sections: ["DIGESTION", "GUT AND BRAIN"],
+    components: ["Digestion", "GutBrain"],
   },
   {
     name: "genes",
@@ -1858,6 +1858,7 @@ PITFALLS
       "BloodSugarBalance",
       "GlycatedHemoglobin",
       "Dialysis",
+      "GutBrain",
       "KidneyStone",
       "Osteoporosis",
       "FattyLiver",
@@ -2907,6 +2908,20 @@ Where: glycolysis in nearly every cell; gluconeogenesis mostly in the liver, and
 Keep to how the body does this: no advice on eating or on going without food, no verdict on anyone's blood sugar, and nothing on medicines.
 For what becomes of pyruvate with oxygen, "cellular_respiration"; for insulin and glucagon over a day, "blood_sugar_balance"; for ATP itself, "atp"; for how one enzyme works, "lactase".
 Parts: in "paths" "gg.places", "gg.molecules", "gg.glycolysis", and once there "gg.energy", "gg.sharedSteps", "gg.gluconeogenesis", "gg.mitochondrion"; in "switch" "gg.glycolysis", "gg.gluconeogenesis", "gg.signal", "gg.roundTrip"; in "cori" "gg.muscle", "gg.liver", "gg.blood", "gg.sixCarbons"; in "from" "gg.lactate", "gg.aminoAcids", "gg.glycerol", "gg.fattyAcids", "gg.gluconeogenesis". It names what matters itself: put no label of your own on those.
+
+GUT AND BRAIN
+GutBrain draws how the gut and the brain send each other word, for anyone who has felt full, hungry or nervous in the stomach. The answer in one line: by nerves, most of all the vagus nerve, and by hormones in the blood, and most of it goes up. "shows" is "ways" (as it comes), "wall", "stretch", "hormone", "meals", "down", "serotonin" or "microbes".
+  {"add": {"id": "gb", "use": "GutBrain", "props": {"asset": "gut_brain_axis", "shows": "stretch", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 2, "to": 3, "over": "line"}
+"ways" adds one way at a time by "step" 0 to 3: the gut's own nerves, the vagus nerve, nerves to the spinal cord, the blood. All are there unless told.
+"wall" is the gut's own nerves, "step" 0 to 3: two nets in its wall; the count; a piece of a person's intestine out of the body, still squeezing by itself; the same with its nerves numbed, where the traveling squeezes stop and the muscle's ripples go on. Say 168 million nerve cells, counted in 2022 from samples. Don't say 500 million: a review gave 200 to 600 million, and hardly anyone had counted. "Second brain" is a nickname: this net runs movements, and doesn't think. The brain has more say over the stomach than over the intestines.
+"stretch" follows one signal by nerve, "step" 0 to 5: an empty stomach; food stretches it; the ending sends more signals; past the neck; the brainstem; on into the brain. "hormone" follows CCK by blood and by nerve, "step" 0 to 4: a cell in the lining; food reaches it; it lets CCK out; some into the blood and some to a nerve's ending; both go up. In people's blood CCK rises six times within 15 minutes of a meal. In mice some such cells also touch the nerve directly, and it answers in under a second; in people that hasn't been shown at work.
+"meals" is hunger and fullness, "step" 0 to 2: ghrelin up before a meal; down after it, and CCK up; and what two hormones, ghrelin and GLP-1, did in people whose vagus nerve had been cut: nothing to how much they ate.
+"down" is the way back, "step" 0 to 3: 73 of 100 fibers of the vagus nerve carry signals up and 13 down, counted in the necks of eight people; talk of food made the stomach let out more acid; chewing did too, and hardly once the nerve was cut; a stressful task made the large intestine squeeze more. The 80% often given isn't from this count.
+"serotonin" is what people get wrong, "step" 0 to 3: about 95% of the body's is in the gut; hardly any leaves the blood for the brain; the brain makes its own from tryptophan; in animals the gut's sets off nerves near it. So don't say that the gut supplies the brain with serotonin.
+"microbes" sorts what is known, "step" 0 found in mice, 1 found in people, 2 open. In people: 1,054 whose microbes differed with depression, which doesn't say which came first; and two small trials, of brain scans in 36 women and a stress hormone in 66 men, where reported moods didn't change. Say that it is open. Never say that a food, a probiotic or anything else lifts a mood or treats an illness, and give no advice on eating.
+Where food goes, "digestion"; the nerve itself in the body, "vagus_nerves"; how acid is made, "stomach_acid"; how one nerve cell tells the next, "synapse".
+Parts: in "ways", "stretch", "hormone", "meals", "down" and "serotonin" "gb.person", "gb.brain", "gb.gut", "gb.cord"; in "ways" "gb.ownNerves", "gb.vagus", "gb.spinal", "gb.vessel"; in "wall" "gb.gutWall", "gb.innerNet", "gb.outerNet", "gb.count", "gb.piece"; in "stretch" "gb.ending", "gb.pulses", "gb.signal"; in "hormone" "gb.sensor", "gb.grains", "gb.nerveEnding", "gb.capillary"; in "meals" "gb.hunger", "gb.fullness", "gb.cutNerve"; in "down" "gb.fibers", "gb.thought", "gb.chewed", "gb.hardTask"; in "serotonin" "gb.bodys", "gb.barrier", "gb.ownMade"; in "microbes" "gb.residents", "gb.animals", "gb.inPeople", "gb.open". It names what matters itself: put no label of your own on those.
 
 KIDNEY STONE
 KidneyStone draws how a kidney stone forms, moves and hurts, for someone who has had one or knows someone who has. The answer in one line: urine holds more calcium and oxalate than stays dissolved, crystals settle and grow on the kidney's inside, and a stone that comes loose hurts when it blocks the ureter, since urine backs up behind it. "shows" is "passes" (as it comes), "forms", "places", "sizes", "pain" or "water".
