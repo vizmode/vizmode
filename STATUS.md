@@ -167,7 +167,7 @@ Updated 2026-12-09, from `git log` on main (through `7f46aca`) and the notebooks
 
 **Live at vizmode.ai:**
 
-- **Story pages and the player:** the single story page; the player split by weight (a 790 KB core, MathJax and fonts as cached chunks); clickable citations with a sources card.
+- **Story pages and the player:** the single story page; the player split by weight (a 650 KB core, with the drawings, MathJax and fonts as cached chunks that a story loads when it uses them); clickable citations with a sources card.
 - **The gallery:** FTS5 search with ten shelves; votes, view counts, and Popular/Top/Newest ranking.
 - **Accounts:** handles and /@handle profiles; the Account page with Plan and usage; deletion (cancels any subscription first; a deleted account's surviving tokens are refused).
 - **Billing groundwork:** metering and hourly limits; Stripe built and off; production allowances an interim 1,000,000 characters.
