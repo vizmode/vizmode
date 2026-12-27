@@ -30,6 +30,14 @@ void suite("the catalog's sources", () => {
       assert.equal(isAssetTable(pin([bad])), false, String(bad));
     }
   });
+
+  void test("are titled by their own names, never by a journal's", () => {
+    const journals = journalsIn(Object.values(SOURCES).map((s) => s.by));
+    const named = Object.values(SOURCES)
+      .filter((s) => namesOnlyJournal(s.title, journals))
+      .map((s) => `${s.id}: ${s.title}`);
+    assert.deepEqual(named, [], "give the article's title (check-sources.ts)");
+  });
 });
 
 void suite("a title that is only a journal's", () => {
