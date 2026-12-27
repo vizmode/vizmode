@@ -3670,12 +3670,19 @@ export default component({
       const after = closing.find((s) => s.t >= 0.2)!;
       const early = (after.angle - rest.at(-1)!.angle) / after.t;
       assert.ok(early < 0.5, `slow at first: ${early} rad/s by ${after.t} s`);
-      const late = steps.filter((s) => s.t > 1.5);
-      const speed = (ss: typeof steps) =>
-        ss.reduce((a, s) => a + s.d, 0) / ss.reduce((a, s) => a + s.dt, 0);
+      // The slope of the line that fits every reading best: from the
+      // first and the last alone, one of them drawn late would be the
+      // whole answer.
+      const late = closing.filter((s) => s.t > 1.5);
+      const mean = (of: (s: (typeof late)[number]) => number) =>
+        late.reduce((a, s) => a + of(s), 0) / late.length;
+      const [t, angle] = [mean((s) => s.t), mean((s) => s.angle)];
+      const speed =
+        mean((s) => (s.t - t) * (s.angle - angle)) /
+        mean((s) => (s.t - t) ** 2);
       assert.ok(
-        Math.abs(speed(late) - 1.5) < 0.15,
-        `then at full speed: ${speed(late)}`,
+        Math.abs(speed - 1.5) < 0.15,
+        `then at full speed: ${speed}, from ${late.length} readings`,
       );
       // Opened: they slow to a stop and stay there.
       const opening = await sample(2500);
