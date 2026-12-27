@@ -117,6 +117,7 @@ import { noteNumber } from "./sound.ts";
 import { canonicalNote, pitchClassName } from "./music.ts";
 import type { Shaper } from "./shape.ts";
 import type { Searches } from "./steps.ts";
+import { PendingError } from "./pending.ts";
 import { SearchPending } from "./steps.ts";
 import { fadeNode } from "./composite.ts";
 import type { Arrival } from "./tween.ts";
@@ -234,8 +235,9 @@ export class Player extends Timeline {
   }
 
   /**
-   * Draws a picture, or where a search it needs is not done, gives its
-   * caption alone, pending.
+   * Draws a picture, or where a search it needs is not done, or the code
+   * of a drawing in it has not loaded (lazy.ts), gives its caption
+   * alone, pending.
    */
   #whole(
     index: number,
@@ -246,7 +248,7 @@ export class Player extends Timeline {
     try {
       return draw();
     } catch (err) {
-      if (!(err instanceof SearchPending)) {
+      if (!(err instanceof PendingError)) {
         throw err;
       }
       return {
@@ -257,7 +259,7 @@ export class Player extends Timeline {
         issues: [],
         paramsRead: new Set(),
         pending: err.ready,
-        searching: true,
+        ...(err instanceof SearchPending ? { searching: true } : {}),
       };
     }
   }
@@ -331,7 +333,7 @@ export class Player extends Timeline {
             });
         }
       } catch (err) {
-        if (!(err instanceof SearchPending)) {
+        if (!(err instanceof PendingError)) {
           throw err;
         }
       }

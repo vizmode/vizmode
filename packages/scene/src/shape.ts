@@ -9,7 +9,7 @@
  */
 
 import * as fontkit from "fontkit";
-import { PendingError, retryOthers } from "./pending.ts";
+import { DRAWING_LOAD_FAILED, PendingError, retryOthers } from "./pending.ts";
 import type { Box } from "./geometry.ts";
 import { EMPTY_BOX, union } from "./geometry.ts";
 import {
@@ -283,7 +283,9 @@ export const FONT_LOAD_FAILED =
 
 /** Whether an issue's message says a part of the player did not load. */
 export function isUnloaded(message: string): boolean {
-  return message.includes(LOAD_FAILED) || message.includes(FONT_LOAD_FAILED);
+  return [LOAD_FAILED, FONT_LOAD_FAILED, DRAWING_LOAD_FAILED].some((said) =>
+    message.includes(said),
+  );
 }
 
 /**

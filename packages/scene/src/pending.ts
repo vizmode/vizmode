@@ -33,6 +33,15 @@ export function retryOthers(): boolean {
 }
 
 /**
+ * What a node says when the code of the drawing it uses did not load
+ * (lazy.ts): it is left out, and the rest of the picture drawn, until a
+ * real need tries it again. A viewer finds it by this, as by the
+ * shaper's LOAD_FAILED.
+ */
+export const DRAWING_LOAD_FAILED =
+  "did not load, so its drawing is left out for now";
+
+/**
  * Thrown when typesetting needs a font file that is still loading. The
  * evaluator reports the node as pending and the host evaluates again
  * once `ready` settles.

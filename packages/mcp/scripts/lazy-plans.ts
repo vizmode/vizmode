@@ -25,41 +25,12 @@ import { fileURLToPath } from "node:url";
 import type { Plugin } from "esbuild";
 import { describeComponent } from "@vizmode/core";
 import type { Component } from "@vizmode/scene";
+import { standIn } from "../../scene/scripts/stand-in.ts";
 
 const scene = fileURLToPath(new URL("../../scene/src/", import.meta.url));
 
 /** The std.ts of the engine's isolate is this file, rewritten. */
 export const STD = path.join(scene, "std.ts");
-
-/** Whether a value is data, as a stand-in may answer it without its code. */
-function isData(v: unknown): boolean {
-  if (v === undefined || v === null) {
-    return true;
-  }
-  if (["string", "number", "boolean"].includes(typeof v)) {
-    return true;
-  }
-  if (Array.isArray(v)) {
-    return v.every(isData);
-  }
-  return (
-    typeof v === "object" &&
-    Object.getPrototypeOf(v) === Object.prototype &&
-    Object.values(v).every(isData)
-  );
-}
-
-/** A stand-in's expression: `lazyComponent(name, keys, statics, load)`. */
-export function standIn(name: string, comp: Component, load: string): string {
-  const keys = Object.keys(comp);
-  const statics = keys
-    .filter((k) => isData((comp as unknown as Record<string, unknown>)[k]))
-    .map((k) => {
-      const v = (comp as unknown as Record<string, unknown>)[k];
-      return `${JSON.stringify(k)}: ${v === undefined ? "undefined" : JSON.stringify(v)}`;
-    });
-  return `lazyComponent(${JSON.stringify(name)}, ${JSON.stringify(keys)}, { ${statics.join(", ")} }, () => ${load})`;
-}
 
 /** The module the stand-ins' descriptions are imported from. */
 export const DESCRIPTIONS = "vizmode:plan-descriptions";

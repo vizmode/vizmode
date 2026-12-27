@@ -1,9 +1,11 @@
 /**
  * A standard component that stands in the library by its name before
- * its module is loaded, as the engine's isolate keeps the body plans
- * (packages/mcp/scripts/build.ts): one module each, imported when a
+ * its module is loaded: as the engine's isolate keeps the body plans
+ * (packages/mcp/scripts/lazy-plans.ts), one module each, imported when a
  * story first names one, so the isolate starts in the same time however
- * many plans there are.
+ * many plans there are; and as every player keeps the drawings
+ * (packages/viewer/scripts/drawings.ts), whose code it loads for the
+ * stories that draw them.
  *
  * It answers what the build read of the real component without its
  * code: its keys, and the values that are data (`aliasOf`, `arranges`,
@@ -15,18 +17,37 @@
  * on, and notes its name (`takeMissed`), so the job that asked can be
  * run again once it has come.
  *
- * Node and the browser import the components themselves, and never
- * meet this.
+ * One whose code fails to load stays failed, as state: a node of it is
+ * left out of the picture and says why (DRAWING_LOAD_FAILED), until a
+ * real need asks again, as for a font (onRetryFailed), and never on a
+ * clock.
+ *
+ * Node imports the components themselves, and never meets this.
  */
 
 import type { Component } from "./component.ts";
-import { DESCRIBED } from "./component.ts";
-import { PendingError } from "./pending.ts";
+import { DESCRIBED, z } from "./component.ts";
+import { DRAWING_LOAD_FAILED, PendingError, onRetryFailed } from "./pending.ts";
+import { RenderError } from "./render-error.ts";
 
 const BRAND = Symbol.for("vizmode.component");
 
 /** Each stand-in's loading, by name. */
 const loads = new Map<string, () => Promise<void>>();
+
+/** What makes each stand-in that failed to load ask again, by name. */
+const failures = new Map<string, () => void>();
+
+// Asked for again at the next real need, as an asset that failed is
+// (catalog-load.ts).
+onRetryFailed(() => {
+  const forget = [...failures.values()];
+  failures.clear();
+  for (const f of forget) {
+    f();
+  }
+  return forget.length > 0;
+});
 
 /** Stand-ins whose code has loaded, in the order it did. */
 const loaded = new Set<string>();
@@ -73,16 +94,29 @@ export function lazyComponent(
   load: () => Promise<Component>,
 ): Component {
   let real: Component | undefined;
+  let failed: string | undefined;
+  /** Whether a picture waits on the load under way. */
+  let wanted = false;
   let loading: Promise<void> | undefined;
   const start = (): Promise<void> => {
+    failures.delete(name);
+    failed = undefined;
     loading ??= load().then(
       (c) => {
         real = c;
         loaded.add(name);
       },
       (err: unknown) => {
-        // Asked again at the next need, as a font that failed is.
         loading = undefined;
+        // Loaded ahead (loadComponents), it is tried again when it is
+        // drawn; drawn, only once a real need forgets that it failed.
+        if (wanted) {
+          wanted = false;
+          failed = err instanceof Error ? err.message : String(err);
+          failures.set(name, () => {
+            failed = undefined;
+          });
+        }
         throw err;
       },
     );
@@ -106,8 +140,16 @@ export function lazyComponent(
     if (!known.has(key)) {
       return undefined;
     }
+    if (failed !== undefined) {
+      return left(name, failed, key);
+    }
     missed.add(name);
-    throw new PendingError(start(), `the ${name} component`);
+    wanted = true;
+    const ready = start();
+    // Whoever waits hears that it failed; where no one does, as when the
+    // picture that asked is no longer wanted, that is no fault.
+    ready.catch(() => undefined);
+    throw new PendingError(ready, `the ${name} drawing`);
   };
   return new Proxy(
     { [BRAND]: true },
@@ -122,6 +164,56 @@ export function lazyComponent(
           : undefined,
     },
   ) as unknown as Component;
+}
+
+/**
+ * What a stand-in whose code failed to load answers: any props will do,
+ * and drawn, it says why it is left out. It has nothing else.
+ */
+function left(name: string, why: string, key: string | symbol): unknown {
+  return key === "props"
+    ? z.any()
+    : key === "render"
+      ? () => {
+          throw new RenderError(
+            `the code of ${name} ${DRAWING_LOAD_FAILED} (${why})`,
+          );
+        }
+      : undefined;
+}
+
+/**
+ * How a player gets a drawing's component: by its name, the module it
+ * is in and that module's export, which holds it or, by its name, a map
+ * of it (aliases.ts).
+ */
+export type DrawingLoader = (
+  name: string,
+  module: string,
+  key: string,
+) => Promise<Component>;
+
+let drawingLoader: DrawingLoader | undefined;
+
+/** Says how this player gets its drawings' code, as it starts. */
+export function setDrawingLoader(load: DrawingLoader): void {
+  drawingLoader = load;
+}
+
+/**
+ * A drawing's component, by the way this player gets them: what the
+ * stand-ins of a player's standard library load by
+ * (packages/viewer/scripts/drawings.ts).
+ */
+export async function loadDrawing(
+  name: string,
+  module: string,
+  key: string,
+): Promise<Component> {
+  if (drawingLoader === undefined) {
+    throw new Error("this player has not said how it gets its drawings");
+  }
+  return drawingLoader(name, module, key);
 }
 
 /** The components that stand in by name until loaded. */

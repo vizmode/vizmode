@@ -16,12 +16,8 @@ import { suite, test } from "node:test";
 import { build } from "esbuild";
 import type { Metafile, OutputFile, Plugin } from "esbuild";
 import { engineOptions } from "../scripts/isolate-options.ts";
-import {
-  descriptionsOf,
-  lazyStd,
-  standIn,
-  stdSource,
-} from "../scripts/lazy-plans.ts";
+import { standIn } from "../../scene/scripts/stand-in.ts";
+import { descriptionsOf, lazyStd, stdSource } from "../scripts/lazy-plans.ts";
 import type { StdSource } from "../scripts/lazy-plans.ts";
 import { pack, unpack } from "../src/engine/modules.ts";
 

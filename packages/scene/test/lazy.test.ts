@@ -12,7 +12,9 @@ import {
   loadedNames,
   takeMissed,
 } from "../src/lazy.ts";
-import { PendingError } from "../src/pending.ts";
+import { PendingError, retryOthers } from "../src/pending.ts";
+import { RenderError } from "../src/render-error.ts";
+import { isUnloaded } from "../src/shape.ts";
 
 const BRAND = Symbol.for("vizmode.component");
 
@@ -52,6 +54,16 @@ function standIn(name: string): {
   };
 }
 
+/** What a stand-in throws when it is drawn. */
+function asked(lazy: Component): unknown {
+  try {
+    lazy.render({}, {} as never);
+  } catch (err) {
+    return err;
+  }
+  return undefined;
+}
+
 void suite("a stand-in component", () => {
   void test("answers its data and its keys without loading", () => {
     const { real, lazy, loads } = standIn("Alpha");
@@ -76,7 +88,7 @@ void suite("a stand-in component", () => {
       pending = err;
     }
     assert.ok(pending instanceof PendingError);
-    assert.match(pending.message, /the Beta component/);
+    assert.match(pending.message, /the Beta drawing/);
     assert.deepEqual(takeMissed(), ["Beta"]);
     assert.deepEqual(takeMissed(), []);
     await pending.ready;
@@ -99,6 +111,36 @@ void suite("a stand-in component", () => {
     assert.equal(loads(), 2);
     await loadComponents(["Gamma", "NoSuchPlan"]);
     assert.equal(loads(), 2);
+  });
+
+  void test("failed, says why its node is left out, and asks again only at a real need", async (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"] });
+    const { real, lazy, loads, fail } = standIn("Epsilon");
+    fail(true);
+    // Loaded ahead, a failure is no one's yet: drawn, it is tried again.
+    await assert.rejects(loadComponents(["Epsilon"]), /did not load/);
+    const waiting = asked(lazy);
+    assert.ok(waiting instanceof PendingError);
+    await assert.rejects(waiting.ready, /did not load/);
+    t.mock.timers.tick(3_600_000);
+    for (let i = 0; i < 3; i++) {
+      assert.ok(lazy.props.safeParse({ any: "props" }).success);
+      const said = asked(lazy);
+      assert.ok(said instanceof RenderError);
+      assert.match(said.message, /^the code of Epsilon did not load/);
+      assert.ok(isUnloaded(said.message));
+    }
+    assert.equal(lazy.bounds, undefined);
+    assert.equal(loads(), 2);
+    fail(false);
+    assert.ok(retryOthers());
+    assert.ok(!retryOthers(), "nothing failed any more");
+    const again = asked(lazy);
+    assert.ok(again instanceof PendingError);
+    await again.ready;
+    assert.equal(loads(), 3);
+    assert.equal(lazy.props, real.props);
+    assert.deepEqual(takeMissed(), ["Epsilon"]);
   });
 
   void test("is found in a text by its whole name", () => {
