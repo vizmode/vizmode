@@ -936,6 +936,7 @@ const VIEWS: Readonly<
   Gluconeogenesis: ["section", "chart"],
   LeftRight: ["section", "chart"],
   ToothDecay: ["section", "chart"],
+  BodyIron: ["section", "chart"],
   Fermentation: ["section", "chart"],
   Ketosis: ["section", "chart"],
   MultipleSclerosis: ["section", "chart"],

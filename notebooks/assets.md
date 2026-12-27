@@ -10971,3 +10971,55 @@ _Judged:_ the example's length and its bare part; that one fiber in three stops;
 **Measured cold.** Of 1,333 questions that may be read, blind ones and anatomy's among them, none changes what it finds first, so nothing is gained or lost there. At first its parts' names said "myelin", "damage" and "Epstein-Barr virus", which took "myelin" and "what does myelin do" from `neuron` and "nerve damage" from `nervous_system`. "Optic neuritis" was one of its own names, and took that from the nerves of the eye. "MS disease" and "demyelinating disease" were too, and put it among the answers to "disease" alone. The parts are now named for what is drawn ("a fiber laid bare"), and those names are gone; "MS disease" still finds it, by "MS".
 
 What finds what. "Neuron", "myelin", "nerve signal", "axon", "brain", "spinal cord", "brainstem", "cerebellum", "optic nerve", "optic neuritis", "nerve damage", "immune system", "T cells" and "blood-brain barrier" find what they found first. "Autoimmune" finds nothing, as before, and "Epstein-Barr virus" still finds the flu virus. This is first for "multiple sclerosis", "MS", "MS disease", "demyelination", "demyelinating disease", "relapsing-remitting MS", "relapse", "sclerosis" and "progressive", which found nothing; for "primary progressive MS", from the western blot; and for "what happens to nerves in MS", from `neuron`. "Loss of myelin" finds osteoporosis, as it did.
+
+## 2026-12-27: Iron, and what happens when there isn't enough (#240)
+
+"Anemia" found only `sickle_cell`, "iron deficiency" a sunflower and a zucchini, whose leaves show it, and "ferritin" nothing.
+
+`BodyIron`: `shows` picks the picture.
+
+| `shows` | What is drawn | Goes by |
+| --- | --- | --- |
+| "stages" | the stores, what is on the move and the red cells, side by side as iron runs down | `step`: 0 enough, 1 the stores run out, 2 too little on the move, 3 anemia |
+| "job" | a red cell, and one hemoglobin from it | `step`: 0 the cell, 1 four irons, 2 an oxygen on each, 3 with too little iron |
+| "body" | where iron is, a bead for each 25 mg | `step`: 0 red cells, 1 stores, 2 the rest |
+| "around" | the loop, a bead for each mg in a day | `step`: 0 the loop, 1 in, 2 out, 3 the liver's hold on the gut; `days` moves the beads |
+| "tired" | liters of blood, with their oxygen | `step`: 0 one, 1 one with a third less hemoglobin, 2 what the heart sends, 3 the sums |
+| "causes" | what takes iron, in beads of 25 mg | `step`: 0 what is in store, 1 lost, 2 needed, 3 less coming in |
+| "kinds" | red cells in four anemias, beside usual ones | `step`: 0 too little iron, 1 three others, 2 too much iron |
+
+**Amounts are counted, not said.** Red cells and those being made hold 2 to 3 g of an adult's 3 to 4, other tissues about 0.3 g, and the blood's transferrin 2 to 3 mg (Nemeth and Ganz 2021) or 3 to 4 (Camaschella and others 2020). A bead of 25 mg makes that 100 beads, 12, and a speck an eighth of a bead in area. Stores differ most from person to person, so two averages are drawn: 776 mg in men and 309 in women of 18 to 44, from 2,829 US adults (Cook and others 1986, whose spread is as wide as the women's average).
+
+**Around and around.** 20 to 25 mg a day are taken from old red cells and used again, and 1 to 2 come in and are lost (both reviews). Each belt holds one day's beads, 22 in the loop and 2 at the gut and on the way out, and `days` moves a belt's whole length in a day, so the counts and the motion are the same fact. The body has no controlled way to be rid of iron (Lesjak and Srai 2019). The liver's hepcidin holds iron back in the gut, and there is less of it when iron is short.
+
+**The order.** 14 volunteers were bled again and again: ferritin fell while the stores ran down, the lack in the tissues showed only after that, and hemoglobin measured the advanced lack (Skikne and others 1990). Transferrin's saturation falls before hemoglobin (Ahmad and others 2026). The steps aren't sharp: some small cells come while the hemoglobin is still usual (England and others 1976), so the third column has two. In inflammation ferritin can look usual though iron is short (Snook and others 2021), and the picture says so. It gives no level for any test.
+
+**Why it tires.** The numbers are an example, and the heading says it isn't a measurement: a third less hemoglobin, 8 shares of oxygen in a liter for 12, and 5 liters sent out for 4, which makes 40 for 48. That the heart sends out more, and that less oxygen still arrives, was measured in 32 people whose hemoglobin was lowered for a short time (Weiskopf and others 1998), and more blood sent out was seen in lasting anemia too (Rouzier and others 2026). It lowers how hard a person can work (Haas and Brownlie 2001). Some effects may come before anemia, by the iron in muscle and other cells, which is less settled: "may".
+
+**Causes.** Half a liter of blood given takes 210 to 240 mg (Mantadakis and others 2022), 9 beads. The same review gives women before menopause 1.5 mg a day for 1, so periods take about 7 beads in a year, worked out and marked so. A pregnancy takes about 1,000 mg (Bothwell 2000), 40 beads, beside the 12 in store. In adults the cause is looked for (Pasricha and others 2021; Snook), as slow bleeding in the gut can go unnoticed.
+
+**Not one thing.** Too little iron is the commonest cause (GBD 2021). Beside it stand sickle cell disease, too little B12 or folate, with large cells (Nagao and Hirokawa 2017), and long illness, with iron held in the stores (Lanser and Weiss 2025). Too much iron does harm in the liver, the pancreas and the heart (Brissot and others 2018).
+
+**Reused.** `sickle-cell.ts`'s cell outline, usual and bent, and the liver and heart of `left-right.ts`. The heart there has no vessels, being small; here it has their stubs. Oxygen's yellow is `HemoglobinOxygen`'s, and transferrin's teal `Endocytosis`'s. That drawing's iron is a rust close to this one, and `HemoglobinOxygen`'s is pale. One hemoglobin is drawn anew, four round chains with an iron each: `HemoglobinOxygen`'s molecule turns between two forms, which this doesn't need.
+
+**One color, one thing.** Iron is brown, oxygen yellow, ferritin purple, transferrin teal, hemoglobin red. A paler cell is one with less hemoglobin: "job" shows why, by its dots. A test holds the colors to it in every view.
+
+**What was read.** Titles, authors, years and pages are from the registries' records. In full, or the passages used: Nemeth 2021, Camaschella 2020, Snook 2021, Ahmad 2026, Kumar 2022, Mantadakis 2022, Rouzier 2026 and the NHLBI's page. The rest as abstracts.
+
+**A person.** `person` is set: it is a person's iron, organs and blood.
+
+_Judged:_ how many cells, shells and carriers are in "stages" and "kinds", which show an order and a look and aren't counts; the paleness and size of small cells; that a liter's oxygen is 12 shares. **Left out:** iron from meat and from plants, and what helps or hinders it, which is on the way to advice; iron taken as medicine; soluble transferrin receptor and total iron-binding capacity, tests met less often; hepcidin's hold on the cells that take old red cells apart, which the guide leaves out too.
+
+**Tested** (`scene/test/body-iron.test.ts`). Beads are counted against the milligrams. A belt's beads are where they began after a day, and each belt ends where the next begins. The stores fall in the first stage, transferrin's iron in the second and the cells in the third, each with its test named where it falls, and the bracket for "not anemic yet" spans the first two. The example's sums are its beads. Only too little iron makes cells small and pale. No level, dose or advice is on the picture. No two labels touch.
+
+Looking found what the tests didn't: a heart with no vessels, which read as a lump; red cells drawn red with pale dots for hemoglobin, when it is the hemoglobin that is red; words over the liver's line; and a second name for the same part.
+
+**What it costs.** Drawn as played, a new state takes 0.8 to 1.9 ms in the middle of 150, by view, and 27 at the slowest. With the checks a commit makes, 5 to 9 in four of the views, 25 to 32 in the three with the most outlines (the stages, the loop and the kinds), and 191 at the slowest. This was with the computer very busy. The stages took 58 at first, with each cell and each shell a shape of its own; those that look alike are one shape now.
+
+**The guide** is a section of the page "membranes", after the sickle cell.
+
+**Filed** as `iron_deficiency`, a disease, by DOID:11758 (iron deficiency anemia), with MeSH D018798 (anemia, iron-deficiency), D000090463 (iron deficiencies) and D005293 (ferritins).
+
+**What finds what.** "Anemia", "iron deficiency", "low iron", "ferritin", "hepcidin", "iron levels", "iron absorption" and "what does iron do in the body" find this first. `sickle_cell` is second for "anemia" and "what is anemia", and first for its own names. "Iron" finds this too, from `great_oxidation`, which found it by the term "banded iron formation". No rule moved it: this drawing's title starts with the word, and a title outweighs a term. `great_oxidation` is second for "iron" and first for "banded iron formation", and `endocytosis` third, and first for "transferrin" and "iron in blood". "Iron deficiency in plants" still finds the zucchini's leaves. "Hemoglobin", "red blood cell", "sickle cell", "spleen" and "bone marrow" find what they found. "B12", "folate", "microcytic anemia" and "pernicious anemia" find this as well, for its view of kinds, which draws the first three. "Hemolytic anemia" came here from `sickle_cell` by the one word they share; neither draws it by name. At first the title said "in the body", and four terms did, and "body" alone found this instead of the arteries and veins; "anemia of inflammation" took "inflammation" from the fatty liver, and "anemia of chronic disease" came up for "disease". None of them is a name people need for it, and all were taken off. A term "why low iron makes you tired" answered "why am I so tired", which nothing here should, and was taken off.
+
+**Measured cold.** 754 of the species' questions, 326 of anatomy's and 142 of the 180 blind ones are found first, as before, and no open question's first answer changes. Of the blind questions held out, 19 of 60 are found first, from 18, and 28 aren't drawn, from 29. The other counts held out are what they were.

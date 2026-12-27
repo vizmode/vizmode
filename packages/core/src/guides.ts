@@ -489,13 +489,14 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "membranes",
-    when: "a cell's membrane up close, its two layers of lipids and the proteins in them, and what crosses: oxygen by diffusion, water by osmosis, ions through a channel, glucose on a carrier, and the sodium-potassium pump spending ATP; receptor-mediated endocytosis, how a cell takes in LDL or iron by a clathrin-coated pit and sorts it in an endosome; how oxygen gets from the air into the blood in a lung's alveolus, carbon dioxide out, and why blood turns red; why hemoglobin's oxygen dissociation curve is S-shaped, and what shifts it; how the sickle cell mutation changes hemoglobin, and bends the red cell; an enzyme and its substrate, the fit, the cut, and what heat and an inhibitor do",
+    when: "a cell's membrane up close, its two layers of lipids and the proteins in them, and what crosses: oxygen by diffusion, water by osmosis, ions through a channel, glucose on a carrier, and the sodium-potassium pump spending ATP; receptor-mediated endocytosis, how a cell takes in LDL or iron by a clathrin-coated pit and sorts it in an endosome; how oxygen gets from the air into the blood in a lung's alveolus, carbon dioxide out, and why blood turns red; why hemoglobin's oxygen dissociation curve is S-shaped, and what shifts it; how the sickle cell mutation changes hemoglobin, and bends the red cell; iron in the body, what it is for, where it is and how it is used again, iron deficiency and anemia, ferritin, and why low iron tires; an enzyme and its substrate, the fit, the cut, and what heat and an inhibitor do",
     sections: [
       "MEMBRANES",
       "RECEPTOR-MEDIATED ENDOCYTOSIS",
       "GAS EXCHANGE",
       "HEMOGLOBIN",
       "SICKLE CELL",
+      "IRON AND ANEMIA",
       "ENZYMES",
     ],
     components: [
@@ -504,6 +505,7 @@ const FIGURE_PARTS: readonly Part[] = [
       "GasExchange",
       "HemoglobinOxygen",
       "SickleCell",
+      "BodyIron",
       "Enzyme",
     ],
   },
@@ -1943,6 +1945,7 @@ PITFALLS
       "GasExchange",
       "HemoglobinOxygen",
       "SickleCell",
+      "BodyIron",
       "Ear",
       "Balance",
       "LooseCrystals",
@@ -2640,10 +2643,25 @@ At 1 only the changed three letters stay, over the bead they stand for. From 2 o
 Counting: it is the sixth amino acid because the first, methionine, is cut off as the chain is finished. Sources that count it say the seventh.
 Why oxygen decides it: the pocket is open only in the tense form, the one without oxygen, so HemoglobinOxygen, above, explains this one.
 Carriers have one copy of the gene and usually no illness: about 40% of their hemoglobin is the sickle kind, and fibers start so slowly that few cells sickle. They are also much less likely to have severe malaria, which is why the gene is common where malaria has been. Say who has it that way, by where malaria was, and not by race. This isn't drawn; for how it is inherited use a Punnett square, and for malaria "plasmodium_falciparum".
-People live with this. Speak of sickled cells, never of bad ones. There are treatments, and they aren't drawn.
+People live with this. Speak of sickled cells, never of bad ones. Other kinds of anemia: BodyIron, below. There are treatments, and they aren't drawn.
 How long the cells last: 10 to 20 days is the figure usually given. Measured in six people it was 35 to 91 days, 64 on average, against about 124 for ordinary cells.
 Simplified: real fibers have 14 strands, wound together, and two are drawn. In life fibers take a moment to start, and most cells are back in the lungs before they do; here a molecule joins as soon as it is empty. A few molecules in a real fiber may still hold some oxygen. Two rounds stand for many. Cells that stay bent with no fibers may do little harm, so the ones that stop in the vessel have them.
 Parts: "s.usualHemoglobin", "s.sickleHemoglobin" (the rows), "s.glutamicAcid", "s.valine"; "s.changedLetter" (0, 1), "s.betaChain" (1); from 2 "s.molecule", "s.looseMolecules", "s.cell", "s.pressure"; "s.valinePocket", "s.fiber", "s.cellFibers" while the oxygen is low; "s.vessel" (7).
+
+IRON AND ANEMIA
+BodyIron draws iron in the body, and what happens when there isn't enough. "shows" picks the picture, and "step" brings its parts on in order; left out, it is all there.
+  {"add": {"id": "fe", "use": "BodyIron", "props": {"asset": "iron_deficiency", "shows": "stages", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"stages", for "what is ferritin" or "am I anemic if my iron is low", is the order iron runs down in, "step" 0 enough; 1 the stores run out, and ferritin falls; 2 too little is on the move, and transferrin's saturation falls; 3 the red cells come out fewer, small and pale, and hemoglobin falls. A person can be short of iron before they are anemic. It is an order and not a count, and the steps overlap.
+"job" is what iron is for, "step" 0 a red cell; 1 one hemoglobin, four irons; 2 an oxygen on each; 3 a cell made with too little.
+"body" is where it is, a bead for each 25 milligrams, "step" 0 red cells; 1 stores; 2 muscles and other cells, and the speck that is on the move.
+"around" is how it is used again, a bead for each milligram in a day, "step" 0 marrow, blood, the cells that take old red cells apart, and transferrin, which carries their iron back: 20 to 25 a day; 1 the 1 to 2 that come in by the gut; 2 the 1 to 2 that are lost, and no controlled way to get rid of iron; 3 the liver's hepcidin, which holds the gut back. "days" moves the beads, each belt's length in a day: animate it from 0 to 1.
+"tired" is why too little tires, "step" 0 a liter of blood; 1 one with a third less hemoglobin; 2 the heart sends out more; 3 the sums, 48 and 40. The numbers are an example; that the heart makes up for only part was measured.
+"causes" is what uses it up, beads of 25 milligrams again, "step" 0 what is in store; 1 blood lost; 2 growing and pregnancy; 3 less coming in, and that in an adult the cause is looked for.
+"kinds" is why anemia isn't one thing, "step" 0 usual blood and too little iron; 1 sickle cell disease, too little B12 or folate, long illness; 2 what too much iron does. Bring it in whenever someone takes "anemia" to mean "take iron".
+Nothing here is advice. Give no dose, no level that is too low, and no reading of a person's own result: that is for whoever ordered the test.
+How a cell takes iron in: "endocytosis", with "cargo": "iron". Hemoglobin and oxygen by the numbers: HemoglobinOxygen, above.
+Parts: in "stages" "fe.enough", "fe.first", "fe.second", "fe.third", "fe.notYet"; in "job" "fe.cell", "fe.molecule", "fe.held", "fe.made"; in "body" "fe.inCells", "fe.inStores", "fe.inTissues", "fe.inPlasma"; in "around" "fe.marrow", "fe.blood", "fe.eaters", "fe.carriers", "fe.letIn", "fe.lost", "fe.control"; in "tired" "fe.usual", "fe.less"; in "causes" "fe.stored", "fe.lost", "fe.needed", "fe.comesIn"; in "kinds" "fe.usual", "fe.lowIron", "fe.sickled", "fe.bigCells", "fe.illness", "fe.tooMuch".
 
 EAR
 Ear draws the inside of an ear, cut through from the front, and a sound going in. "sound" counts it in half waves, at rest on whole numbers: 0 quiet; 1 it has come down the canal to the eardrum; 2 a push, the eardrum in, the hammer and the anvil rocking as one, the stirrup pressing in the oval window and the round window bulging out; 3 a pull, all of them back; 4 a push, 5 a pull; 6 the wave along the basilar membrane has come to the note's own place. It can run on, to 60.

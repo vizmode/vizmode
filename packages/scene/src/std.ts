@@ -238,6 +238,7 @@ import { Ketosis } from "./ketosis.ts";
 import { MultipleSclerosis } from "./multiple-sclerosis.ts";
 import { GutBrain } from "./gut-brain.ts";
 import { ToothDecay } from "./tooth-decay.ts";
+import { BodyIron } from "./body-iron.ts";
 import { LeftRight } from "./left-right.ts";
 import { KidneyStone } from "./kidney-stone.ts";
 import { Endocytosis } from "./endocytosis.ts";
@@ -5269,6 +5270,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Gluconeogenesis", Gluconeogenesis],
   ["LeftRight", LeftRight],
   ["ToothDecay", ToothDecay],
+  ["BodyIron", BodyIron],
   ["Fermentation", Fermentation],
   ["Ketosis", Ketosis],
   ["MultipleSclerosis", MultipleSclerosis],

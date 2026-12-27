@@ -947,6 +947,25 @@ void suite("the catalog", () => {
       ["lactic acid", "fermentation"],
       ["acid", "stomach_acid"],
       ["plaque", "atherosclerosis"],
+      // Iron in the body takes "iron" by its title, and leaves the rocks
+      // that oxygen rusted, how a cell takes iron in, and the blood's own.
+      ["What is anemia?", "iron_deficiency"],
+      ["anemia", "iron_deficiency"],
+      ["iron deficiency", "iron_deficiency"],
+      ["iron deficiency anemia", "iron_deficiency"],
+      ["low iron", "iron_deficiency"],
+      ["ferritin", "iron_deficiency"],
+      ["hepcidin", "iron_deficiency"],
+      ["transferrin saturation", "iron_deficiency"],
+      ["what does iron do in the body", "iron_deficiency"],
+      ["why does low iron make you tired", "iron_deficiency"],
+      ["iron", "iron_deficiency"],
+      ["banded iron formation", "great_oxidation"],
+      ["great oxidation event", "great_oxidation"],
+      ["iron deficiency in plants", "zucchini"],
+      ["sickle cell", "sickle_cell"],
+      ["why does malaria cause anemia", "plasmodium_falciparum"],
+      ["bone marrow", "cancer"],
       // Why the heart is on the left takes the question, the names for organs
       // that lie the other way around, and the embryo's flow, and leaves the
       // heart and its sides, the organs, cilia at work and the embryo.
@@ -1114,7 +1133,6 @@ void suite("the catalog", () => {
       ["cell membrane", "cell_membrane"],
       ["insulin receptor", "insulin_uptake"],
       ["receptor", "antihistamine"],
-      ["iron", "great_oxidation"],
       // Gluconeogenesis takes glycolysis with it, and leaves glucose, ATP,
       // respiration and what blood sugar does where they were.
       ["gluconeogenesis", "gluconeogenesis"],
