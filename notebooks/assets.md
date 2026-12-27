@@ -10825,3 +10825,11 @@ Looking found what the tests didn't at first: enamel as pale as the ground behin
 **What finds what.** "Teeth", "tooth", "enamel", "dentin", "toothache", "why does a tooth hurt", "tooth abscess", "root canal", "gum disease", "baby teeth", "lactic acid", "acid" and "plaque" find what they found. "Cavity" was `tooth_inside`'s by name. It is this drawing's now: the name was taken off the tooth, whose version before is kept. This is first for "how do cavities form", "tooth decay" and "dental caries", from the lower jaw's teeth; for "why does sugar rot teeth"; for "dental plaque", from the arteries'; and for "fluoride", "demineralization", "Streptococcus mutans" and "toothpaste", which found nothing. "Mineral" finds it too, from a mushroom. At first it took "pH" too, by the name "critical pH", and "T tubules" from the muscle fiber, by a part called "tubules". The one was taken off and the other renamed.
 
 **Measured cold.** No count changes: 754 of the species' questions, 326 of anatomy's and 142 of the 180 blind ones are found first, as before, and the counts of the questions held out are what they were. One open question of anatomy's, "how a cavity forms", finds this first now and `tooth_inside` second, so it asks for this one.
+
+## 2026-12-27: Words too small to read (#240)
+
+A drawing fitted to the whole frame is as large as a story can make it without a closer camera. There, 38 of the 152 components had a label under the legible 0.2, in one asset of each, and each time a story showed one the person writing it was warned of something they couldn't fix.
+
+**Why.** Most drawings set their smallest words at 0.22, which is legible at full size. But a drawing with a heading and notes is about 7 units tall and is fitted at a scale of 0.85 to 0.9, so 0.22 comes out at 0.19. At 0.86 the smallest that can be read is 0.233, so 0.24 is what to use. `dna` and `ribosome` are a different case: their letters are far smaller, for a story that goes closer.
+
+**A test holds it now.** `scene/test/legible.test.ts` draws one species of each component alone in the frame, at rest and in each state of `PLAN_SHOWS`, and names the 38. A new drawing can't join the list, and one that is fixed has to come off it. It doesn't see the other species of a component, or states that `PLAN_SHOWS` leaves out.
