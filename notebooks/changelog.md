@@ -295,3 +295,9 @@ Thirteen entries for December 20 to 27, from `926a1fe36` to `3494a0078`: twelve 
 **How the pictures were made:** with no browser and no session. `evaluateScene` and `frameToSvg` draw one component at a step of its count, in `DARK`, and in `LIGHT` on white, and resvg's `renderAsync` makes each 1280×720 picture, one at a time under `capped.ts`. A story keeps the foot of its frame clear for captions, which a still doesn't need, so the SVG's `viewBox` is set to a 16:9 window round what was drawn, with a margin of 4.5%. Both themes share the window. The octopus's skin and the egg have Callouts, since those drawings carry no words of their own. The two sizes of the player are a `Bar`.
 
 **Tried and not kept:** the axolotl's leg, too dark on the dark ground to read; the eagle partway down a wingbeat, where its wing is edge-on and can't be seen, so it glides; and the four limbs a step earlier, before the line that joins them to one ancestor.
+
+## The heart's side, ketosis and tooth decay (2026-12-27)
+
+One entry for the three drawings after `241cb3752` (#240), since each is one subject and a day's work. Its pictures were made as the last ones were, from one 16:9 window for all six: the body at step 3, ketosis's "made" at step 3, and the tooth's "turn" at step 3.
+
+**Found while drawing them:** a drawing placed alone and fitted to the frame is scaled to 0.86, so a label of 0.23 comes out under the legible 0.2, and every story that shows it is warned. The tooth's were raised to 0.24 before it landed. Of the 152 components, one asset of each, 38 more have such a label in some state their species list: 36 are short by 0.01 to 0.03, and the letters on `dna` and `ribosome` by much more. No test looks for it.
