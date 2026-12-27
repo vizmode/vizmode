@@ -3372,7 +3372,10 @@ export default component({
       // It drains by itself while the turn plays, to below 0.6, where a
       // top-up of 0.3 has room under its max of 1 to show whole.
       const first = await admiration();
-      const drained = await eventually(admiration, (v) => v < 0.6);
+      const drained = await eventually(
+        admiration,
+        (v) => v < first - 0.05 && v < 0.6,
+      );
       assert.ok(
         drained < first - 0.05 && drained < 0.6,
         `admiration drained: ${first} → ${drained}`,
