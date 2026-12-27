@@ -318,6 +318,7 @@ The deployed commit is not recorded in the repo. Deploys go through the gate fro
 Two species are vetted in both themes: the red kangaroo (grey as a female) and the koala. Taught on a page of its own, figures/marsupials. The manual did not change.
 
 **Hoofed and heavy mammals, the ostrich and Pinniped, 2026-12-17** (#240 encyclopedia; notebooks/assets.md). Ten species are vetted in both themes: the pig, sheep, goat, dromedary, common hippopotamus, white rhinoceros, common ostrich, harbor seal, California sea lion and walrus.
+
 - Quadruped takes `modeled`, a body drawn as one outline on tapered legs, for an animal known by its bulk. It brings a fleece, humps, five ways a muzzle ends, a jaw that opens to `gape`, cloven, padded and toed feet, and the pose `graze`. Horns grew spiral, scimitar and nasal, and `gait` walks, trots or paces.
 - Avian takes running legs, two-toed feet and loose plumes, with poses `run`, both feet off the ground between steps, and `lie`.
 - Pinniped is a new plan, a spindle of a body on flippers, from the side or above. A true seal hitches on its belly, and a sea lion and a walrus walk on all four. Seals and walruses swim by the hind flippers, sea lions by the fore.
@@ -325,6 +326,7 @@ Two species are vetted in both themes: the red kangaroo (grey as a female) and t
 Taught on two new pages, figures/hoofed and figures/pinnipeds. The manual did not change.
 
 **The older animals raised, 2026-12-17** (#240 encyclopedia; notebooks/assets.md). Every four-legged species is now drawn on Quadruped's modeled body.
+
 - The horse, cow, dog, cat, lion, elephant, giraffe, zebra, tiger, cheetah, wolf, fox, polar bear, rabbit, rat and mouse have new versions. The modeled body grew a nose pad, coats whose stripes and spots follow the body, manes of locks, a trunk, fan and long ears, short legs and a carried tail. The replaced versions are kept and draw as they did.
 - The plain body stays for stories that pinned it. The guides and Quadruped's description teach `"modeled": true` for a build by hand.
 - A long-necked wader's neck grows out of its breast.
@@ -332,6 +334,7 @@ Taught on two new pages, figures/hoofed and figures/pinnipeds. The manual did no
 - A test holds every species' asset to its spec, to the byte. A plural in an asset search meets its own word only.
 
 **Gaits that leave the ground, 2026-12-17** (#240 encyclopedia; notebooks/assets.md). A modeled Quadruped runs as its species does.
+
 - `gait` takes five fast gaits, their footfalls read from studies: gallop, rotary, bound, hop and singlefoot. Each count leaps out of a pose and back to rest. `runs` names the one pose "run" strides in, and `flex` how far the back bends.
 - Fourteen species have a gait of their own. The horse gathers once in the air, the cheetah twice with its back bending, the rabbit hops, the mouse bounds, and the elephant always has a foot down.
 - A part kept for older stories' names points at what it names and is not listed beside the parts that replaced it.
@@ -433,6 +436,7 @@ The other eight species still run in the long trot or pace they had.
 **Measured by questions written blind, 2026-12-19** (#240; notebooks/assets.md). 240 questions by six kinds of asker, written by someone who hadn't seen the library, each with what a picture must show and how often it is asked. Of the 180 open, 141 find their drawing first and 14 ask for something not drawn; of 60 held out by rule, 18 and 29. A patient's are answered first 26 times in 30, a student's 23. The notebook lists what is not drawn, most wanted first: what the gut's microbes do. Two rules of search, each over any query, find two more: a figure named for a condition is all of it, and what a part's name says in brackets is no name of it. A third meets a proper name only by that name, so "Down syndrome" no longer finds the down feather, nor the "HPA axis" the atlas and axis. A fourth, of 2026-12-23: what meets only a word for a sort of thing, "disease" or "syndrome", is no answer where more was asked, so "does a vaccine give you the disease" finds vaccination and not heartworm, and a question on prions finds nothing. That a thing is "made" says nothing of which either, so "how is honey made" finds the honey bee and not the brain's ventricles, "where cerebrospinal fluid is made". The digestive system now says it is where food goes, and is found for it. Six more were tried and left out, and the notebook says why, and why a question about what isn't drawn still gets an answer of something else.
 
 **Measured by what people ask, 2026-12-18** (#240 encyclopedia; notebooks/assets.md). 798 questions of a child, a student, a pet owner and a farmer, kept as data beside the search tests, are asked of the library. 754 find the right species first with every part and motion asked of it, from 106; 8 ask for something not drawn, from 571. On 60 questions nobody who draws or tunes has seen, in a file of their own, it is 36, from 13.
+
 - Each four-legged species walks in the true order of its feet, the fore after the hind of its own side, with its own timing (`walks`). Older versions keep the walk they had.
 - 26 species are new, among them the panda, the parrot, the peacock and the bumblebee, and four that are extinct, which say what is known and what is inferred.
 - A furry insect has a pile of hair over its body, a tail can be a plume, an animal with paws sits up to eat (pose `upright`), and a pale belly narrows away behind the legs.
@@ -450,6 +454,7 @@ The other eight species still run in the long trot or pace they had.
 Two species are vetted in both themes: the platypus and the short-beaked echidna. The figures guide has a new page, "monotremes". The manual did not change.
 
 **Cell, 2026-12-17** (#240 step 7; notebooks/assets.md, "a cell form"). A new form draws one cell cut open, every organelle a part with a lay name and, where one exists, its Gene Ontology id. Its architecture is `form`: round, walled, rod, budding, ciliate or amoeboid.
+
 - What it holds is counts (`organelles`), with `sizes` and `colors` beside them. Their places are found for them, clear of each other, and more than fit are drawn smaller.
 - `divide` steps a round cell through mitosis to two cells, a rod through binary fission and a yeast through budding. A plant cell refuses it, since its cell plate is not drawn.
 - `swim`, `crawl`, `pump` and `feed` are cycles, each the same again at every whole number.

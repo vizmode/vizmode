@@ -7,33 +7,37 @@ What the hosted service costs to run, and what to charge for it (#104). The aims
 By an agent. The model is in `costs/model.py`, with every assumption at its top and overridable: `python3 -I notebooks/costs/model.py price=6 allowance=8600`. Nothing in any account was changed, and no paid calls were made.
 
 **Narration, measured on 34 voiced sessions:**
+
 - **Per story:** 2,249 characters (median), 3,363 at the 90th percentile, 4,856 at most.
 - **Per story, in time:** 6 beats, 24.5 lines and 2.6 minutes, at about 14 characters a second.
 - **Re-voicing:** almost none in these test sessions; 15% is assumed for real use.
 
 What re-voices:
+
 - **An edited beat:** only its changed lines.
 - **Identical lines and forks:** reuse the content-keyed audio.
 - **Whole-story re-voicing:** a `pronounce` or audience-speed change re-voices every line it affects.
 
 **Unit costs** (sources in the agent's report, read 2026-12-06):
 
-| Item | Cost |
-|---|---|
-| ElevenLabs `eleven_v4_turbo` | $0.04 per 1,000 characters (confirmed on the Creator plan), so about 9¢ for a median story |
-| `eleven_v4` | twice that |
-| Cloudflare, per story created | about 1.2¢, most of it Dynamic Workers: each new library version is a billable worker, at $0.002 a day beyond 1,000 a month |
-| Cloudflare, per play | about 0.05¢ (R2 has no egress fee) |
-| Stripe on $5 | leaves $4.52; on $8, $7.41; annual billing saves fees, a discount doesn't |
-| A Claude review of a published story | about 4¢ |
+| Item                                 | Cost                                                                                                                        |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| ElevenLabs `eleven_v4_turbo`         | $0.04 per 1,000 characters (confirmed on the Creator plan), so about 9¢ for a median story                                  |
+| `eleven_v4`                          | twice that                                                                                                                  |
+| Cloudflare, per story created        | about 1.2¢, most of it Dynamic Workers: each new library version is a billable worker, at $0.002 a day beyond 1,000 a month |
+| Cloudflare, per play                 | about 0.05¢ (R2 has no egress fee)                                                                                          |
+| Stripe on $5                         | leaves $4.52; on $8, $7.41; annual billing saves fees, a discount doesn't                                                   |
+| A Claude review of a published story | about 4¢                                                                                                                    |
 
 **What drives the price** is not a story's cost but how many free creators each paying one carries.
+
 - **Break-even at 1,000 creators and 3 stories each:** $17.56 if 2% pay, $8.08 at 5%, $4.63 at 10%.
 - **On `eleven_v4`:** break-even roughly doubles.
 - **The dominant assumptions,** in order: the share who pay, stories per creator, the model, and story length.
 - **The worst case:** every free account at its cap costs $0.40 a month each, so a per-account cap alone doesn't bound the total.
 
 **The recommendation:**
+
 - **Price:** $8 a month or $80 a year, which breaks even near 5% paying. $5 works only with light use or 9% or more paying.
 - **Free allowance:** 10 minutes of narration a month (about 8,600 characters, about three typical stories), counted in characters actually voiced, re-voicing included. Past it, stories stay silent with captions.
 - **"Unlimited" with a fair-use ceiling** of 150,000 characters a month (about 3 hours). Past it, voicing pauses and the person is contacted. Never a lower-quality voice.
@@ -42,6 +46,7 @@ What re-voices:
 - **The model:** stay on `eleven_v4_turbo`, which compared by ear sounds very close to v4, at half the price; it is not a lower-quality fallback.
 
 **Open:**
+
 - **Whether ElevenLabs' terms allow charging for voicing:** the ElevenAPI terms allow a customer application, but bundling and sublicensing points to separate OEM terms. Confirm with ElevenLabs before charging.
 - **The production VizMode ElevenLabs account's plan and overage setting:** not checked.
 - **The real numbers after launch:** the share who pay, stories per creator, re-voicing, and calls and Dynamic Workers per story, from production metrics.
@@ -51,40 +56,41 @@ What re-voices:
 Decided 2026-12-08: credits, never a recurring plan. Some minutes are free each week or month, and a person buys more when they want them, perhaps by an auto top-up, but never by subscription: what costs money is each minute voiced, so a person pays for minutes they use, never for a month whether they use it or not. The price is ElevenLabs' cost marked up to cover the rest (Stripe, and Cloudflare, which is small), and it is presented as minutes for a price, not as a markup, since minutes are what the person buys. PLAN.md, "Paying for voices", has the decisions; this entry has the numbers, and the build.
 
 **The model** is `model.py`'s credits mode: `python3 -I notebooks/costs/model.py credits`, with every assumption overridable (`buy_share=0.1 free_min=15 tts=0.08`). It keeps the first model's usage (2,250 characters a story, 15% re-voicing, 3 stories a creator a month, lognormal spread with σ 1, the heaviest users the ones who buy, buyers voicing 1.5× more) and adds:
+
 - **The unit:** a minute is 860 characters, the measured ~14.35 a second. Metering stays in characters actually voiced, re-voicing included.
 - **Stripe on a one-time charge:** 2.9% + 30¢, with no Billing fee now there is no subscription, and 1.5% more on a non-US card, assumed for 30% of charges.
 - **Free minutes others use:** the free creators each buyer carries, at a given share of creators who buy in a month.
 
 **What a minute costs** (marginal, `eleven_v4_turbo`):
 
-| Item | Per minute |
-|---|---|
-| ElevenLabs | $0.0344 |
-| Cloudflare: the story made, its ten plays, its review if published | $0.0069 |
-| **Total** | **$0.041** (a median story, ~3 minutes with re-voicing: $0.12) |
+| Item                                                               | Per minute                                                     |
+| ------------------------------------------------------------------ | -------------------------------------------------------------- |
+| ElevenLabs                                                         | $0.0344                                                        |
+| Cloudflare: the story made, its ten plays, its review if published | $0.0069                                                        |
+| **Total**                                                          | **$0.041** (a median story, ~3 minutes with re-voicing: $0.12) |
 
 `eleven_v4` doubles the voice to $0.069, $0.076 in all.
 
 **Stripe's fixed fee decides the smallest pack.** At about 13¢ a minute:
 
 | Pack | Stripe takes | Share | Voice and Cloudflare | Left for free minutes |
-|---|---|---|---|---|
-| $1 | 33¢ | 33% | 31¢ | 36¢ |
-| $2 | 37¢ | 18% | 62¢ | $1.01 |
-| $3 | 40¢ | 13% | 93¢ | $1.67 |
-| $5 | 47¢ | 9.3% | $1.55 | $2.98 |
-| $10 | 64¢ | 6.3% | $3.10 | $6.27 |
-| $20 | 97¢ | 4.9% | $6.20 | $12.83 |
+| ---- | ------------ | ----- | -------------------- | --------------------- |
+| $1   | 33¢          | 33%   | 31¢                  | 36¢                   |
+| $2   | 37¢          | 18%   | 62¢                  | $1.01                 |
+| $3   | 40¢          | 13%   | 93¢                  | $1.67                 |
+| $5   | 47¢          | 9.3%  | $1.55                | $2.98                 |
+| $10  | 64¢          | 6.3%  | $3.10                | $6.27                 |
+| $20  | 97¢          | 4.9%  | $6.20                | $12.83                |
 
 So **the minimum pack is $5**: below it, the 30¢ takes more than a tenth, and at $1 a third. The deploy checks refuse a cheaper pack. Auto top-up helps the same way: it buys a whole pack, never a dollar at a time.
 
 **What a minute must sell for to break even** (1,000 creators, 10 free minutes, buyers buying 75-minute packs):
 
 | Stories per creator a month | 2% buy | 5% buy | 10% buy | 20% buy |
-|---|---|---|---|---|
-| 1.5 | $0.259 | $0.180 | $0.149 | $0.144 |
-| 3 | $0.192 | $0.132 | $0.107 | $0.092 |
-| 5 | $0.151 | $0.107 | $0.088 | $0.077 |
+| --------------------------- | ------ | ------ | ------- | ------- |
+| 1.5                         | $0.259 | $0.180 | $0.149  | $0.144  |
+| 3                           | $0.192 | $0.132 | $0.107  | $0.092  |
+| 5                           | $0.151 | $0.107 | $0.088  | $0.077  |
 
 The price is three things over the cost of a minute: Stripe's fee (6–9% on these packs), Cloudflare (17% of a minute's cost), and, most of all, **the free minutes others use**. At 5% buying, each buyer carries nineteen free creators, which more than doubles what a bought minute must cover. On `eleven_v4` the break-even at 5% and 3 stories is $0.237.
 
@@ -93,12 +99,13 @@ The price is three things over the cost of a minute: Stripe's fee (6–9% on the
 **Net a month** at 1,000 creators, 3 stories each, by price per minute:
 
 | Buy | $0.10 | $0.125 | $0.133 | $0.15 |
-|---|---|---|---|---|
-| 2% | -$156 | -$114 | -$100 | -$71 |
-| 5% | -$93 | -$20 | +$4 | +$52 |
-| 10% | -$28 | +$74 | +$108 | +$177 |
+| --- | ----- | ------ | ------ | ----- |
+| 2%  | -$156 | -$114  | -$100  | -$71  |
+| 5%  | -$93  | -$20   | +$4    | +$52  |
+| 10% | -$28  | +$74   | +$108  | +$177 |
 
 **The recommended defaults,** set in `packages/auth/wrangler.jsonc` and `DEFAULT_PRICING`:
+
 - **10 free minutes a month** (8,600 characters, about three typical stories), refilling on the 1st (UTC), never accumulating.
 - **Three packs:** $5 for 35 minutes (14.3¢ a minute), $10 for 75 (13.3¢), $20 for 160 (12.5¢). The middle pack breaks even if one creator in twenty buys, and leaves a little over at one in ten, the costs covered with a little extra that the aims above ask for. A larger pack costs less a minute because Stripe takes less of it.
 - **Rounded, 2026-12-08:** $5 for 30 minutes (16.7¢ a minute), $10 for 70 (14.3¢), $20 for 150 (13.3¢). 35, 75 and 160 read as odd numbers to price by, and covering costs has to allow for the costs no model foresees. Each pack now sits above the ~13¢ break-even, by 10–30%, as margin for what the model doesn't see (price changes, re-voicing above 15%, abuse, refunds and chargebacks), and each larger pack is still a little cheaper a minute.
@@ -108,6 +115,7 @@ The price is three things over the cost of a minute: Stripe's fee (6–9% on the
 **The dominant unknowns,** in order: the share who buy (2% would need about 19¢ a minute), stories per creator, the voice model, and story length. Production keeps an interim 1,200 free minutes until billing is live, so nobody goes silent before there is anything to buy.
 
 **Built** (branch `credits`, issue #104):
+
 - **The ledger** (`packages/auth/src/credits/`): free grants, purchases, spends and refunds appended to `CreditEntry`, never edited. Spends take the month's free minutes first; purchases are credited once per PaymentIntent; refunds take back what is left of what they paid for. The plan aspect's rows were carried over and its table dropped; usage history is untouched.
 - **Stripe:** Checkout in payment mode, priced per session (no products or prices made), saving the card off session; the webhook acts on `checkout.session.completed`, `payment_intent.succeeded` and `.payment_failed`, and `charge.refunded`.
 - **Auto top-up:** off-session PaymentIntents with an idempotency key per top-up. A decline or SCA turns it off and tells the person. It holds at the ceiling, and runs one at a time.
@@ -116,6 +124,7 @@ The price is three things over the cost of a minute: Stripe's fee (6–9% on the
 - **Verified** without Stripe, ElevenLabs or Anthropic: unit tests of the ledger (month boundaries, spend order, idempotent purchases, refunds in parts, the ceiling, declines and SCA turning auto top-up off, a lost answer retried as the same charge, the migration), and workerd tests of the whole loop with signed fixture events and Stripe's API faked.
 
 **Open:**
+
 - **ElevenLabs' resale terms** (above) still need confirming before charging.
 - **The account page's copy and look,** for the user's eye (screenshots in the agent's report).
 - **Real numbers:** the share who buy, and what they buy, once billing is live.
@@ -136,15 +145,15 @@ By an agent: which ElevenLabs plan fits how VizMode uses the service. The accoun
 
 ### The plans (verified, [pricing](https://elevenlabs.io/pricing) and [API pricing](https://elevenlabs.io/pricing/api))
 
-| Plan | Monthly (annual) | `eleven_v4_turbo` characters included | TTS concurrency, v4 Turbo | Self-serve licensing |
-|---|---|---|---|---|
-| Free | $0 | 20,000 | 2 | non-commercial only; no Voice Library voices by API |
-| Starter | $6 ($5) | 150,000 | 3 | commercial use; OEM resale prohibited |
-| Creator | $22 ($18.33) | 550,000 | 5 | same |
-| Pro | $99 ($82.50) | 2,475,000 | 10 | same |
-| Scale | $299 ($249.17) | 7,475,000 | 15 | commercial; OEM allowed to a Business Entity |
-| Business | $990 ($825) | 24,750,000 | 15 (25 on the pricing page) | same |
-| Enterprise | custom | custom | "Elevated", best effort past it | custom, with an OEM Exhibit possible |
+| Plan       | Monthly (annual) | `eleven_v4_turbo` characters included | TTS concurrency, v4 Turbo       | Self-serve licensing                                |
+| ---------- | ---------------- | ------------------------------------- | ------------------------------- | --------------------------------------------------- |
+| Free       | $0               | 20,000                                | 2                               | non-commercial only; no Voice Library voices by API |
+| Starter    | $6 ($5)          | 150,000                               | 3                               | commercial use; OEM resale prohibited               |
+| Creator    | $22 ($18.33)     | 550,000                               | 5                               | same                                                |
+| Pro        | $99 ($82.50)     | 2,475,000                             | 10                              | same                                                |
+| Scale      | $299 ($249.17)   | 7,475,000                             | 15                              | commercial; OEM allowed to a Business Entity        |
+| Business   | $990 ($825)      | 24,750,000                            | 15 (25 on the pricing page)     | same                                                |
+| Enterprise | custom           | custom                                | "Elevated", best effort past it | custom, with an OEM Exhibit possible                |
 
 - **The price per character is the same on every plan** (verified). The API page: "Dollar prices are the same on every plan. Self-serve plans deduct credits at a plan-specific rate." v4 Turbo, v3 Conversational and Flash are **$0.04 per 1,000 characters**; v4, v3 and Multilingual v2 are **$0.08**. Each plan's included characters are exactly its fee at that rate ($22 / 550,000 = $299 / 7,475,000 = $0.04 per 1,000). So **a bigger plan is prepayment, not a discount**, and there is no break-even point where moving up lowers the price per character. Only Enterprise lists "Significant discounts at scale".
 - **Plan "credits" are a UI unit.** The 121k/600k/1.8M/6M credits on the pricing page are for the website, at 1 credit a character; API generations deduct at a plan-specific rate that comes to the dollar prices above.
@@ -162,12 +171,12 @@ By an agent: which ElevenLabs plan fits how VizMode uses the service. The accoun
 A beat is about 4 lines, about 1 s each on v4 Turbo (measured, notebooks/foundations.md), so one beat holds up to 3 requests for about 2 s. I assumed a creator commits a beat every 45 s while making a story, about 4.5 active minutes a story (inferred; not measured). With Poisson arrivals, the share of moments when more beats are voicing at once than the limit holds (3 requests each):
 
 | Creators making a story at the same moment | Creator (5) | Pro (10) | Scale (15) |
-|---|---|---|---|
-| 5 | 2.1% | 0.01% | 0 |
-| 10 | 7.4% | 0.1% | 0 |
-| 20 | 22% | 1.3% | 0.03% |
-| 40 | 53% | 11% | 1.0% |
-| 60 | 75% | 28% | 5.4% |
+| ------------------------------------------ | ----------- | -------- | ---------- |
+| 5                                          | 2.1%        | 0.01%    | 0          |
+| 10                                         | 7.4%        | 0.1%     | 0          |
+| 20                                         | 22%         | 1.3%     | 0.03%      |
+| 40                                         | 53%         | 11%      | 1.0%       |
+| 60                                         | 75%         | 28%      | 5.4%       |
 
 An excess request is refused and retried after 0.5 s and more, so it delays a line rather than silencing it, until the retries' 30 s run out. Simultaneous creators are few for the volumes modeled. At 3 stories a month, the average is 0.03 at 100 creators, 0.3 at 1,000 and 3 at 10,000. At four times that in a busy hour, that's about 1 at 1,000 creators and about 12 at 10,000. Creator's 5 is enough for testing and close to enough for a modest launch. Pro's 10 is comfortable up to roughly 10,000 creators a month, and Scale's 15 holds about 40 at once. A whole-story re-voice holds 3 for about 8 s, and dev and test traffic on the same account shares the limit, which argues for keeping production on its own account, as it is.
 
@@ -193,6 +202,7 @@ An excess request is refused and retried after 0.5 s and more, so it delays a li
 - **After a plan ends.** Cancellation moves the account to Free at the cycle's end and forfeits included credits ([help center](https://elevenlabs.io/docs/help-center/account/cancellation-refunds/how-do-i-cancel-my-subscription)). ToS §14: "You are responsible for exporting any Content you wish to retain". The terms don't say whether Output made on a paid plan may still be used commercially after a downgrade to Free; I read §4(c)(ii)'s ownership as unaffected, but it isn't stated.
 
 **What this means for us (inferred).**
+
 - **Whether VizMode "Makes Available" the Services** is the ambiguous point. For the narrow reading: end users never touch the API or a key; we generate on our server and serve the audio as part of a story, a Customer Application with commercial Output. For the broad reading: the ToS itself names "incorporating the ElevenLabs Services in your own solution" as OEM, and selling minutes of narration is selling generation.
 - **Under the broad reading,** Starter, Creator and Pro may not be used for the hosted service at all, charged for or not. Scale or above is needed, held by a business entity rather than a person, along with a clickwrap end-user agreement carrying ElevenLabs' restrictions.
 - **The OEM text fits us poorly.** It assumes subscriptions sold to business End Users "for its own internal business operations", where ours are individuals buying one-time packs or nothing.
@@ -202,6 +212,7 @@ An excess request is refused and retried after 0.5 s and more, so it delays a li
 - **The CC licenses on published stories** grant anyone reuse of the narration audio, free of ElevenLabs' use policy. That may be "more permissive than those that apply to you". This is the PLAN's open question for counsel, now with the governing clause.
 
 **What to ask ElevenLabs, in writing** (sales, or legal@elevenlabs.io):
+
 1. VizMode's hosted service voices narration server-side through our key, stores the audio, and plays it inside stories that people make and share. End users never get API access, and they buy minutes of narration in one-time packs, with a free monthly allowance. Is this a Customer Application under the ElevenAPI Terms on a paid self-serve plan, or Making Available a Bundled Service under the OEM Terms?
 2. If OEM: does a one-time pack and free use satisfy "End User Agreement" and "subscription-based" Customer Solution, and may End Users be individuals, not businesses? Which plan is the minimum, and must the account be held by a company?
 3. Minors: our accounts are 13+, and teachers use VizMode with students. Does that need written approval, or must accounts be 18+?
@@ -258,6 +269,7 @@ The maintainer decided the design: codes only in production storage; one Durable
 - **The name:** letters, digits and single hyphens, 3 to 32, trimmed and upper-cased: `teacher` is TEACHER. That form names the code's object, so the same code is always the same object.
 
 **Refined, and why:**
+
 - **100% off is refused** at creation. A code for a whole pack is a minutes code, and a Checkout below Stripe's 50 cents can't be charged. A discount that would take a particular pack below 50 cents is refused for that pack at checkout, with the reason ("With that code, 35 minutes would cost less than Stripe's smallest charge, $0.50. Choose a larger pack."), and that pack is shown at its full price.
 - **Expiring minutes are a separate pot.** Free minutes that never expire join bought minutes, as the maintainer's grants do. Those that expire are their own lot, one per use, spent after the month's free minutes and before bought ones, the soonest to expire first. So expiring minutes are never lost while minutes that would have kept are spent. An expired lot simply stops counting: no entry is written, as no entry is written when a month's free minutes lapse.
 - **One field, not two.** The brief asked for "Have a code?" in the Voice minutes section, and a field at the pack choice for a discount. Two fields taking the same thing would make people choose between them. So there is one field for both kinds: beneath the packs where buying is offered, since that is where a discount is used, and a row of its own where it isn't (billing off, or a work account). A discount entered there is applied at the pack choice: each pack shows its price with the code and the price without it struck through, with "SPRING: 20% off one pack." and a way to remove it.
@@ -275,6 +287,7 @@ Each use touches two objects: the code's (`PromoDomain`), which counts every use
 4. **Tell.** The code's object is told: committed or released. Both are idempotent, and a committed use is never released.
 
 **Failure:**
+
 - **A lost reply at step 2** (the reservation made, its answer lost): the person's object releases the use and gives it back.
 - **A lost call at step 4,** or a person's object that failed between 2 and 3: the code's alarm asks once the use's hold runs out. That is 2 minutes for free minutes; for a checkout, the session's 31 minutes plus 5. The person's object answers what it decided. It decides "released" for a redemption still pending by then, which can then never be committed. A checkout waits for its session to end and then for the webhook, up to Stripe's three days of retries, and is asked again each hour meanwhile.
 - **A person's object that failed after step 1, before it asked the code,** leaves a pending use no code holds, so no alarm would ever ask about it. The person's next try of the same code releases any of their pending uses past its hold first, so a lost try never counts against them.
@@ -286,6 +299,7 @@ Each use touches two objects: the code's (`PromoDomain`), which counts every use
 ### Security
 
 A red-team review of billing is under way, and codes are a target. What stops each attack:
+
 - **Concurrency on the counters:** each code is one object, and its check and reservation are one synchronous step. The person's pending row closes the gap between the two objects. Tested with 60 concurrent redemptions of a 50-use code in the unit tests, and 8 of a 5-use code against real Durable Objects in workerd.
 - **Replay and idempotency:** use ids are random and scoped to the person; reserve, commit and release are idempotent; a webhook event applies once by id, and a purchase once by PaymentIntent. The page's attempt id makes a resent try answer again. The use id travels in Stripe's metadata, never the code, and only inside events whose signatures verify.
 - **The price:** set server-side from the code's object and the pricing, at the moment Checkout is made. The prices the page shows are for display, and nothing the browser sends sets an amount.
@@ -322,6 +336,7 @@ A red-team review of billing is under way, and codes are a target. What stops ea
 ### Verified
 
 No test called Stripe, ElevenLabs or Anthropic.
+
 - **Unit tests,** 37, in `packages/auth/test/promo.test.ts`:
   - concurrent redemptions never past the uses;
   - the per-account limit;
@@ -506,7 +521,6 @@ By an agent, on branch `upgrade-voice-minutes`, from the approved design (branch
 
 ### Verified
 
-
 - **The suite:** `packages/mcp/e2e/voice-minutes.e2e.ts` drives every state through the hosted test stack, in Chromium and WebKit, at a desktop's width and a phone's, light and dark. It uses the test voice slowed by a new test fault (`voice-ms`), so a story being voiced stays so long enough to see. axe finds nothing in any state, in the page or in the player's frame.
   - **Healthy:** nothing in the player, no badge, no menu row.
   - **Low:** a long beat spends all but 5½ minutes. The pill says "5 minutes left", with its sheet (the frame's popover on a desktop, the page's sheet on a phone), the blue badge and the menu's row, and Account says "About two stories' worth."
@@ -551,15 +565,15 @@ The captions (CC) button always opens a popover, as a television's subtitles but
 - **The captions switch, always.** A line with no narration always shows its words, since they are its narration then; the switch governs the lines that have a voice. Beneath it, where no narration section says so: "Always on for lines with no narration.", or "Always on while muted."
 - **While lines have no narration** (the owner's views, and the sandbox's), a small yellow badge on the button, in the latest view of a conversation only, and the button's name says why: "Captions and narration: 3 lines have no narration". Then a section under a hairline, with the badge's dot beside its state:
 
-| Who and where | State | Reason | Action |
-| --- | --- | --- | --- |
-| Owner, minutes enough | "3 lines have no narration", or "This story is captions-only" | "Your voice minutes ran out when they were made." · "Narration was off when they were made." · "They were made with the captions-only version of VizMode." · "They were made with no voice set up." · "Their narration couldn't be made." (of one line, or the whole story: "it was") | **Narrate this story**, "About 2 min of your 38" |
-| Owner, not enough | the same | the same | **Get more minutes**, "Needs about 6 min. You have 2 left." (nothing where the person can't buy) |
-| Being narrated | "Narrating this story" | — | a progress bar, "1 of 3 lines" |
-| Sandbox view | the same | "This version of VizMode makes no narration. Narrate this story on its page, or add the full VizMode as a custom connector."; where some lines are narrated, "…makes no narration, though narration made with the full VizMode still plays. …" (the sandbox's own sheet's words, trimmed) | **Open on vizmode.ai** (the share popover's sign-in link to the story's page) |
-| Local, no key or `VIZMODE_TTS=off` | the same | "Narration is off on this computer." | none |
-| Local, with a key | the same | its reason | **Narrate this story**, no cost line |
-| Visitor | no badge, no section | — | — |
+| Who and where                      | State                                                         | Reason                                                                                                                                                                                                                                                                                    | Action                                                                                           |
+| ---------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Owner, minutes enough              | "3 lines have no narration", or "This story is captions-only" | "Your voice minutes ran out when they were made." · "Narration was off when they were made." · "They were made with the captions-only version of VizMode." · "They were made with no voice set up." · "Their narration couldn't be made." (of one line, or the whole story: "it was")     | **Narrate this story**, "About 2 min of your 38"                                                 |
+| Owner, not enough                  | the same                                                      | the same                                                                                                                                                                                                                                                                                  | **Get more minutes**, "Needs about 6 min. You have 2 left." (nothing where the person can't buy) |
+| Being narrated                     | "Narrating this story"                                        | —                                                                                                                                                                                                                                                                                         | a progress bar, "1 of 3 lines"                                                                   |
+| Sandbox view                       | the same                                                      | "This version of VizMode makes no narration. Narrate this story on its page, or add the full VizMode as a custom connector."; where some lines are narrated, "…makes no narration, though narration made with the full VizMode still plays. …" (the sandbox's own sheet's words, trimmed) | **Open on vizmode.ai** (the share popover's sign-in link to the story's page)                    |
+| Local, no key or `VIZMODE_TTS=off` | the same                                                      | "Narration is off on this computer."                                                                                                                                                                                                                                                      | none                                                                                             |
+| Local, with a key                  | the same                                                      | its reason                                                                                                                                                                                                                                                                                | **Narrate this story**, no cost line                                                             |
+| Visitor                            | no badge, no section                                          | —                                                                                                                                                                                                                                                                                         | —                                                                                                |
 
 - **On a phone, on the site,** the owner's popover is the page's own sheet, titled "Captions and narration", as Share's is: its narration is worded from the state the page relayed, its switch turns the frame's captions through the relay, and its button asks the page's source. Elsewhere it is the frame's popover.
 - **Decided against:** a badge for visitors (captions just show); a quiet "Some lines have captions only" line for them (the coordinator's revision gives them the switch alone); the cost on the local button (no minutes are spent there); the switch's hint repeated under a narration section (the popover then overflowed a reply's view on a phone).
@@ -618,9 +632,11 @@ By an agent, for #182: billing made ready to turn on, all but what needs the own
 **Enabling it** (verified, [Build a Checkout integration](https://docs.stripe.com/payments/managed-payments/set-up)): "To enable Managed Payments, set `managed_payments[enabled]` to `true`." It needs "an API version of `2025-03-31.basil` or later"; ours is `2026-11-18.endive`. The one-time example is `mode=payment` with `managed_payments[enabled]=true`.
 
 **The tax code** (verified, [eligibility](https://docs.stripe.com/payments/managed-payments/eligibility)): "You must assign an eligible tax code ... for each product sold with Managed Payments." `txcd_10105001` is in the eligible table: "Artificial Intelligence as a Service (AIaaS) - Cloud Based - Personal Use ... Access to artificial intelligence tools (such as LLMs, image generators, or chatbots) hosted entirely on the provider's servers and accessed via a web browser or mobile app." Narration a model voices on our servers, bought by a person for their own stories, fits it (inferred).
+
 - **Inline prices** (verified, [Update your Checkout integration](https://docs.stripe.com/payments/managed-payments/update-checkout)): "If you create your products inline when creating your Checkout Session, include `tax_code` in the `product_data` object", with a one-time example using `line_items[0][price_data][product_data][tax_code]`. So we still make nothing in Stripe ahead of time.
 
 **Payment methods, and Link** (verified, [Update your Checkout integration](https://docs.stripe.com/payments/managed-payments/update-checkout), "Remove unsupported parameters", one-time payments):
+
 - **What it removes:** `excluded_payment_method_types`, `adaptive_pricing`, `payment_method_configuration` and `payment_method_types`, because "Managed Payments controls the payment methods available in the Checkout Session using dynamic payment methods to display the most relevant payment methods to your customer."
 - **`allowed_payment_method_types`:** the review's fix for gap 1. It isn't in that table, but it is a filter on those same dynamic methods ([Checkout Session create](https://docs.stripe.com/api/checkout/sessions/create): "this acts as a filter on the dynamically computed set of eligible payment methods"). So we send none of the four, and not it either (inferred).
 - **What customers can pay with** (verified, [How Managed Payments works](https://docs.stripe.com/payments/managed-payments/how-it-works)): "customers can pay with cards, Apple Pay, Google Pay, or Link, and select local payment methods"; "Managed Payments checkout pages use Link for the transaction".
@@ -630,27 +646,32 @@ By an agent, for #182: billing made ready to turn on, all but what needs the own
 **Also removed under it** (verified, same table): `automatic_tax`, `tax_id_collection`, `customer_update[name]` and `[address]`, shipping, Connect fields, `custom_text[submit][message]` ("Managed Payments doesn't support custom text alongside the payment confirmation button"), `invoice_creation`, `payment_intent_data.statement_descriptor`, `statement_descriptor_suffix` and `receipt_email`. We sent none of them. The client test asserts that none is sent, nor `setup_future_usage`.
 
 **What it allows, which we keep** (verified unless marked):
+
 - **`customer`:** "If you provide the ID of an existing ... customer when you create the Checkout Session, that object is updated with any changes to the customer's name or billing address."
 - **`metadata` and `payment_intent_data[metadata]`:** not in the unsupported table, and our events need them (inferred to be allowed).
 - **`expires_at` and `client_reference_id`:** likewise (inferred).
 
 **Tax on top, or included** (verified, set-up page, "Configure the tax behavior of your prices"): "Managed Payments uses the tax behavior specified on your price. If you don't specify the price's tax behavior, Managed Payments adds tax on top of the price you set, by default." We set `price_data[tax_behavior]=exclusive` on every session, so the code says what the Dashboard's default would otherwise decide. Why exclusive:
+
 - **The margin:** the packs sit 10 to 30% above break-even (2026-12-08). VAT of around 20% taken out of an inclusive price would put the $5 pack below cost in Europe.
 - **The page says so:** the Account page's "Buy minutes" hint now reads "Paid once through Stripe, which adds sales tax or VAT where it applies."
 - **To revisit:** EU law expects consumer prices shown with VAT included. Under Managed Payments, Checkout shows the full price before payment. Whether our Account page's "$10" must already include VAT is for the lawyer (inferred). Changing it is one parameter.
 
 **Currency** (verified, [Adaptive Pricing](https://docs.stripe.com/payments/currencies/localize-prices/adaptive-pricing?payment-ui=stripe-hosted)): Adaptive Pricing "is always enabled for Managed Payments".
+
 - **Amounts stay in dollars:** "The Checkout Session and the underlying PaymentIntent objects reflect what your customer paid in your integration currency and amount."
 - **Refunds:** "You can issue a refund in your integration currency".
 - **What the ledger keeps:** the amount charged, tax included, in US cents (`amount_total`, `amount_received`). Refunds include tax ("the refund includes any sales tax the customer paid", how it works), so a refund's share of that is the pack's share, as `takeBack` computes it.
 
 **Receipts, disputes, refunds and deletion** (verified, how it works):
+
 - **Receipts:** "Stripe always sends receipts, invoices, and any refund or credit note notifications directly to the customer after payment ... These emails are sent from Link. Your receipt settings in the Dashboard don't affect these emails." Gap 6's Dashboard steps no longer apply; the business details' support email does (README, Billing, step 2).
 - **Refunds:** "Stripe can issue refunds within 60 days of the original transaction in certain cases," approved automatically by default. Such a refund reaches us as `v1.charge.refunded`, which takes back what is left.
 - **Disputes:** "Stripe handles disputes for you", "If we determine that you're unlikely to win a dispute, we might accept it instead of countering it."
 - **Customer deletion:** a customer may ask Stripe to delete their data, which "Deletes their data from any data objects ... This includes the ... Customer, PaymentMethod, Invoice, PaymentIntent ... and Charge objects." Then a later refund or dispute event couldn't be traced to the person through the PaymentIntent's metadata, and their minutes would not be taken back (inferred; rare, and in the customer's favor).
 
 **Withdrawal rights** (gap 5; verified, eligibility, "Ongoing eligibility"): "Consumer protection compliance: Stripe applies applicable consumer protection requirements, such as regional cooling off periods where required." The sale's contract is Link's, and its "checkout page footer displays standardized payment terms" (how it works).
+
 - **No consent at Checkout:** so we add no `consent_collection` withdrawal consent of our own. It would ask the buyer to waive, on our behalf, a right the seller of record administers. Whether a custom ToS consent checkbox is allowed under Managed Payments isn't documented either (inferred; for the lawyer).
 - **Our part:** any refund, Link's within the cooling-off period included, takes back the minutes left unspent. The terms now say "Link applies any right to cancel a purchase that the law gives you where you live."
 
@@ -712,23 +733,25 @@ The low-balance notices (`Minutes.state` `low` and `out`, the account badge, the
 ### Tests
 
 The fake Stripe (`auth/test/stripe.ts`) and the workerd suites now speak thin events: signed notifications, and the event and object read back from the fake API.
+
 - **Fixtures known before the stack starts:** static fixtures name the payer by the person id the stand-in derives from their email (`mcp/test/stripe-fixtures.ts`).
 - **Fixtures known only once it runs** (a promo code's random use id in a session's metadata): a test adds them through vizmode-auth's `POST /test/fixtures`. That path exists only under the tests' network guard with a loopback issuer, and production's routes never send it to the Worker.
 
 **Run** (none against Stripe, ElevenLabs or Anthropic):
 
-| Suite | Result |
-|---|---|
-| vizmode-auth, all of it | 320 of 320, billing.test.ts's 61 among them |
-| vizmode-mcp's `billing`, `promo`, `account` and `production` tests, in workerd | 60 of 60 |
-| the site's tests | 206 of 206 |
-| `pnpm check`, `pnpm lint` | clean |
+| Suite                                                                          | Result                                      |
+| ------------------------------------------------------------------------------ | ------------------------------------------- |
+| vizmode-auth, all of it                                                        | 320 of 320, billing.test.ts's 61 among them |
+| vizmode-mcp's `billing`, `promo`, `account` and `production` tests, in workerd | 60 of 60                                    |
+| the site's tests                                                               | 206 of 206                                  |
+| `pnpm check`, `pnpm lint`                                                      | clean                                       |
 
 - **Not run here:** the full suite and the e2e suites, the coordinator's gate. The e2e helpers (`minutes-stack.ts`'s `paid`, `site-security.e2e.ts`) were moved to thin events and typecheck. The Account page was pictured through the same stack in Chromium, light and dark, desktop and phone: the new hint, and a history with "Restored". "Returned after a dispute", tried first, wrapped on a phone.
 
 ### The one step left, which needs the owner's Stripe keys
 
 In a Stripe sandbox, with Managed Payments activated there and a restricted test key with the README's permissions:
+
 1. **Listen:** run `stripe listen --forward-thin-to localhost:8788/stripe/webhook --thin-events "*"`, and put its secret and the key in `packages/auth/.dev.vars`.
 2. **Buy:** in `pnpm dev`, buy the 70-minute pack on the real Checkout page, with `4242 4242 4242 4242` and an address abroad. Check that tax is added on top, that Link is the seller, and that the minutes arrive.
 3. **Refund:** refund it from the Dashboard, and check the minutes are taken back.
@@ -787,11 +810,13 @@ Each PersonDomain tells the DirectoryDomain every entry the log doesn't hold yet
 Once a day the log's head is written to `anchors/<day>.json` in an R2 bucket under a bucket lock (`AuditOps.anchor`): its row count and the last row's hash, with how many ledgers and entries it holds. It is a count and a hash, naming no one. The write is `If-None-Match: *`, so a second run the same day leaves the first; a locked object refuses it in any case. `review audit` reads every anchor back and checks that the row it names still has the hash it names.
 
 What R2's [bucket locks](https://developers.cloudflare.com/r2/buckets/bucket-locks/) page says (verified):
+
 - **What they do:** they "prevent the deletion and overwriting of objects in an R2 bucket for a specified period — or indefinitely"; "Once a rule update succeeds, changes to protected objects are blocked from that point on. This includes overwrites, deletes ...".
 - **How a refusal looks:** "A single-object S3 API request blocked by a bucket lock rule fails with HTTP `409` and the `ObjectLockedByBucketPolicy` error code ... The lock check runs before conditions on the object being written, such as `If-None-Match`". That is why the anchor looks again before calling a refused write a failure.
 - **What they don't do:** the page documents removing a rule (`wrangler r2 bucket lock remove`, or the dashboard). **A lock binds the Worker, which has no way to change rules, not the account's admins.** To hold against them too, the anchor hashes `review audit` prints would have to be kept somewhere else as well.
 
 **What the owner makes** (packages/auth/README.md, "Billing", step 8):
+
 - **The bucket:** `vizmode-audit-anchors`, default location.
 - **One lock rule:** named `anchors-ten-years`, prefix `anchors/`, age-based retention of **3,650 days** (`--retention-days 3650`).
 - **Why ten years:** an anchor is worth what the records it attests are worth, for as long as they must be kept. Accounting records are kept up to ten years in the strictest places we sell to (inferred: Germany's §147 AO and §257 HGB keep books ten years; the US IRS asks three to seven). An anchor names no one, so keeping it that long keeps nothing personal, and a year's anchors are 365 objects of about 250 bytes.
@@ -803,6 +828,7 @@ What R2's [bucket locks](https://developers.cloudflare.com/r2/buckets/bucket-loc
 The daily run (vizmode-mcp's `scheduled`, cron `17 3 * * *`, production only; or `review audit run --yes`) reconciles the day two days back, so the span compared around it is wholly past.
 
 **Stripe** (`AuditOps.reconcileWithStripe`, `audit-reconcile.ts`):
+
 - **Which API:** Managed Payments' transactions are the account's own, listed with the rest. [How Managed Payments works](https://docs.stripe.com/payments/managed-payments/how-it-works), "Reports" (verified): "View your Managed Payments transactions in the Dashboard alongside your other transactions, and filter them by transaction type. Access detailed records in the Dashboard or with the API." Its reports' `fee` "includes both Stripe fees and withheld tax"; the amount is gross, tax included, as the ledger counts it.
 - **The call:** [List all balance transactions](https://docs.stripe.com/api/balance_transactions/list) (verified): `GET /v1/balance_transactions` with `created` as an interval, at most 100 a page, newest first, `starting_after` for the next. `expand[]=data.source` gives each its charge, refund or dispute, and so its `payment_intent`.
 - **What counts:** by [reporting category](https://docs.stripe.com/reports/reporting-categories) (verified): `charge` (types `charge` and `payment`), `refund` (`refund` and `payment_refund`), `refund_failure`, `dispute`, `dispute_reversal`. Fees and the rest move no minutes.
@@ -811,6 +837,7 @@ The daily run (vizmode-mcp's `scheduled`, cron `17 3 * * *`, production only; or
 - **The key:** reading balance transactions needs the restricted key's Balance read (README step 4, added). The permission's exact name is unverified, as the others' were.
 
 **ElevenLabs** (vizmode-mcp's `src/audit/audit-daily.ts`, which holds the key; `reconcileVoice` in vizmode-auth):
+
 - **The endpoint:** `GET /v1/usage/character-stats` with `metric=tts_characters`, `include_workspace_metrics=true`, `breakdown_type=none`, `aggregation_interval=day`, the window in ms from 00:00:00 to 23:59:59 ([reference](https://elevenlabs.io/docs/api-reference/legacy/usage/get), verified, including "To include the last day of the window, the timestamp should be at 23:59:59 of that day").
 - **It is deprecated** (verified, same page): "For self-serve workspaces, use /v1/workspace/analytics/query/usage-by-product-over-time instead". That one ([reference](https://elevenlabs.io/docs/api-reference/analytics/workspace/usage)) "Returns credit usage broken down by product type", in `columns` and `rows` whose names it doesn't document. Credits are deducted "at a plan-specific rate" (2026-12-08, above), and the ledger counts characters, so the deprecated endpoint is the one that answers what we can compare. If it stops answering, the run records "failed" with ElevenLabs' status, never a discrepancy; moving to the new one is then a change to that one function.
 - **The comparison:** characters billed that day against the ledger's spends written that day. They agree within 2% or 2,000 characters, whichever is more (`VOICE_TOLERANCE`): some voice is never a person's to spend (the curated studio's imports), and a spend is written when its story reports it, which can fall on the next day.
@@ -818,6 +845,7 @@ The daily run (vizmode-mcp's `scheduled`, cron `17 3 * * *`, production only; or
 ### `review audit`
 
 `pnpm --filter @vizmode/mcp review audit [--log-only] [--json]`, and `review audit run --yes`, which makes the daily run now:
+
 - **The log,** verified row by row: each row in place, linked, and hashing to its hash; each entry hashing to its own and linked to its ledger's last; nothing after a close.
 - **Every person's own chain** against it, visited through Cloudflare's API as the census's backfill is (production only; `--log-only` skips it): breaks, disagreements with the log, entries not yet told, and ledgers the log holds open that no object holds.
 - **Every anchor** in the bucket, checked against the log, the latest shown; the latest daily runs; the discrepancies, the newest first.
@@ -827,12 +855,12 @@ The daily run (vizmode-mcp's `scheduled`, cron `17 3 * * *`, production only; or
 
 None calls Stripe, ElevenLabs or Anthropic.
 
-| Suite | Result |
-|---|---|
-| vizmode-auth, all of it | 358 of 358, `test/audit.test.ts`'s 38 among them |
-| vizmode-mcp's `audit` (9) and `billing` (17, one new: the log of a whole billing run verifies, in workerd) tests | pass |
-| vizmode-mcp's `production`, `promo`, `account`, `census-counts`, `deletion` and `credit` tests | pass |
-| `pnpm check`, `pnpm lint` | clean |
+| Suite                                                                                                            | Result                                           |
+| ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| vizmode-auth, all of it                                                                                          | 358 of 358, `test/audit.test.ts`'s 38 among them |
+| vizmode-mcp's `audit` (9) and `billing` (17, one new: the log of a whole billing run verifies, in workerd) tests | pass                                             |
+| vizmode-mcp's `production`, `promo`, `account`, `census-counts`, `deletion` and `credit` tests                   | pass                                             |
+| `pnpm check`, `pnpm lint`                                                                                        | clean                                            |
 
 - **vizmode-auth's `test/audit.test.ts`:**
   - SHA-256 against Node;

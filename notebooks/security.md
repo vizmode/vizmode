@@ -5,6 +5,7 @@ Red-team reviews of VizMode, one section per area, each by the agent that did it
 ## Sign-in and accounts (2026-12-08)
 
 **Scope:** packages/auth (vizmode-auth) and its use from packages/mcp and packages/site:
+
 - the OAuth 2.1 server;
 - auto-connect's JWT bearer grant;
 - work accounts;
@@ -20,6 +21,7 @@ Most of the authorization server is workers-oauth-provider 1.4.0, so the library
 Ranked by severity. All five are fixed on the branch.
 
 **1. Medium: a rotated refresh token is never retired, and a reused one ends nothing.**
+
 - **Reproduction:** get a grant's first refresh token r1, then refresh with it.
   - r1 keeps working, however often and however late.
   - Each use makes it the grant's "previous" token again.
@@ -27,7 +29,7 @@ Ranked by severity. All five are fixed on the branch.
   - Probed: r1, shared by a "client" and an "attacker" taking turns, answered 200 six times, and the client's rotated token then answered `invalid_grant`.
 - **Root cause:** the library keeps the token it just replaced (`previousRefreshTokenId`) so a client can retry a rotation whose answer it lost. Taking it sets `previous` to the token presented, so it never ages out. A token older than that is refused, but nothing is revoked. A stolen refresh token therefore works for as long as the thief keeps using it, beside the client or after it. OAuth 2.1 §4.3.1 rotates precisely to detect that.
 - **Fix:** `oauth/oauth-refresh.ts`, called from the token route in `service.ts`.
-  - A replaced token is accepted for 5 minutes after it was *first* replaced, which covers a retry.
+  - A replaced token is accepted for 5 minutes after it was _first_ replaced, which covers a retry.
   - Presented after that, it revokes the grant with all its tokens and answers `invalid_grant`.
   - When each token was replaced is kept beside the grant in OAUTH_KV, by its digest.
   - KV is eventually consistent, so a mark that hasn't arrived yet is treated as no mark: the token is taken as a retry.
@@ -36,6 +38,7 @@ Ranked by severity. All five are fixed on the branch.
   - "a client that renews in turn is never refused" guards the normal path.
 
 **2. Medium: the JWT bearer grant skipped the per-address limit for every client, so anyone could make the Worker fetch any URL, unlimited.**
+
 - **Reproduction:** from one address, POST `/oauth/token` 90 times with `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer` and a different `client_id=https://attacker.example/c/<n>.json` each time.
   - All 90 were answered 401, none 429.
   - The Worker tried 270 outbound fetches of attacker-named metadata documents.
@@ -48,6 +51,7 @@ Ranked by severity. All five are fixed on the branch.
 - **Tests:** `auto-connect.test.ts`, "the grant naming any other client is limited per address…" failed before the fix ("limited 0 of 130"). `ema.test.ts` pins `isClaudeBearer` case by case.
 
 **3. Medium: the sign-in origin answered over plain HTTP, without HSTS.**
+
 - **Observed in production, passively:**
   - `http://vizmode.ai/` and `http://vizmode.ai/signin?return_to=…` answer 200 over HTTP.
   - No response on `https://vizmode.ai` carries `Strict-Transport-Security`.
@@ -64,12 +68,14 @@ Ranked by severity. All five are fixed on the branch.
   - Whether to add `includeSubDomains` and `preload` to HSTS.
 
 **4. Low: a grant's one-year limit was not enforced.**
+
 - **Reproduction:** refresh a grant whose `createdAt` is set to a year less an hour ago in the store (the `store` fixture Worker). The grant's expiry moved to a month after the refresh, 2,588,400 s past its year.
 - **Root cause:** with `refreshTokenIdleTTL` set, every refresh moves the grant's expiry to a month later. `refreshTokenTTL` (a year) sets only a new grant's expiry, as the library documents. So a grant refreshed at least monthly never ends, though the consent page says "for a year at most". Combined with finding 1, a stolen refresh token had no end at all.
 - **Fix:** `oauth-grants.ts`'s `exchanging` reads the grant's `createdAt` and renews a refresh only for what is left of its year, at most a month (`renewalFor`). Past the year, it refuses with `invalid_grant`.
 - **Test:** `auth.test.ts`, "a grant lives a year in all, however often it is refreshed", failed before the fix.
 
 **5. Low: another site could sign a browser out (logout CSRF).**
+
 - **Reproduction:** POST `/signout` with `Origin: https://evil.example`. The answer was 200 with a Set-Cookie clearing `__Host-vizmode-session`. The SameSite=Lax cookie keeps the server-side session alive, but the browser applies the clearing cookie from a top-level cross-site form post, so the person is signed out.
 - **Root cause:** `/signout` accepted posts from anywhere. Its comment assumed that a Lax cookie that wasn't sent meant nothing happened.
 - **Fix:** `/signout` takes posts only from the issuer's or the site's origin (`util/origin.ts`'s `postedFrom`). When Origin is absent, it needs `Sec-Fetch-Site: same-origin`. Otherwise it answers 403 with a page saying why.
@@ -78,22 +84,26 @@ Ranked by severity. All five are fixed on the branch.
 ### Checked and found sound
 
 **PKCE:**
+
 - `plain` and a missing method are refused back to the client.
 - A missing or wrong verifier is refused, and a wrong one spends the code.
 - The metadata says S256 only.
 
 **redirect_uri:**
+
 - **Exact match:** a different host, `localhost` for `127.0.0.1`, `..`, a query, a fragment or a change of case are all refused at `/authorize`. A loopback client may change its port, as RFC 8252 allows.
 - **Registration:** `javascript:`, `data:`, `file:`, http off loopback, private-use schemes, credentials in the URL, and `127.0.0.1.evil.example` are all refused. Any https URI is accepted, and its consent page says "Unverified app".
 - **Errors:** they redirect to the client only once the client and its exact URI are known.
 
 **Codes and tokens:**
+
 - **Codes:** single-use, 10 minutes. A replay revokes the grant (existing test).
 - **Resource (RFC 8707):** one resource. Another resource or `/mcp` is `invalid_target` at `/authorize`, at refresh, and in `validateToken`.
 - **Scopes:** unknown scopes aren't granted.
 - **Account deletion:** a grant outlives no account (`grantStands`).
 
 **Consent:**
+
 - The handle is bound to the browser's cookie, works once, and is read from storage, never from the form.
 - Remembered consent is keyed by person, client, redirect and resource.
 - A POST from another browser or site issues nothing.
@@ -101,6 +111,7 @@ Ranked by severity. All five are fixed on the branch.
 - All client-supplied text is escaped.
 
 **Auto-connect:**
+
 - **Algorithms:** only RS256 and ES256. `none`, HS256 and the rest are refused before any key is fetched. `jku`, `x5u` and `jwk` headers are never read.
 - **Keys:** a `kid` miss refetches at most once per cool-down. Keys come only from the issuer's own discovery, with no redirects, 64 KiB at most, and cached 1–60 minutes. A Claude issuer's keys must be on identity.anthropic.com.
 - **Issuer:** matched as a string, never as a parsed URL. An unregistered non-Claude issuer is refused before any fetch.
@@ -113,6 +124,7 @@ Ranked by severity. All five are fixed on the branch.
 - **Identity:** accounts are keyed within their issuer, by email for Claude's issuers and by `sub` for identity providers, and never joined across issuers or to Google or GitHub.
 
 **Work accounts:**
+
 - **The link:**
   - 256-bit, single-use, 5 minutes.
   - Reading it spends nothing.
@@ -127,20 +139,24 @@ Ranked by severity. All five are fixed on the branch.
   - Blocking an issuer ends its members' sessions and refuses its links.
 
 **Google and GitHub:**
+
 - **Flow:** PKCE toward the provider. The state is sealed with AES-GCM with its purpose bound in, and tied to a per-flow cookie digest. The provider is checked against the callback's, and there's a 10-minute limit.
 - **Identity:** the token is exchanged server to server and the profile read from userinfo, so no ID token or nonce is needed. Google needs `email_verified` and GitHub a primary verified email. A person is a digest of provider and subject, with no linking by email, so no takeover through a shared address.
 
 **Cookies:**
+
 - **Flags:** `__Host-`, Secure, HttpOnly, SameSite=Lax, Path=/.
 - **Sessions:** a new token at every sign-in, and the browser's previous session is ended. Only digests are stored. Sign-out and account deletion end sessions on the server.
 - **Viewer cookie:** on vizmode-mcp's origin, and redeemable only with the PKCE verifier its flow cookie holds.
 
 **CSRF:**
+
 - **The site:** every state-changing route checks the request's origin (`fromThisSite`): Account, My stories, series, vote, view.
 - **vizmode-auth:** the work card's POST checks it too, and the consent POST has its handle.
 - **vizmode-mcp:** its live socket checks Origin.
 
 **Rate limits:**
+
 - **Per address:** `/authorize`, the provider routes and callbacks, the chooser when signed out, `/signin/claude`, the token endpoint (now also the jwt-bearer grant from other clients), and registration.
 - **Elsewhere:** the Stripe webhook, and the site's pages, per address.
 
@@ -208,6 +224,7 @@ None was critical or high. Each fix in the repository is on the branch above, wi
 #### Recommended repository settings (the owner's call)
 
 Read on 2026-12-08 through the API:
+
 - main has no branch protection and no rulesets;
 - secret scanning and push protection are off;
 - Dependabot alerts are on, but its security updates are off;
@@ -226,6 +243,7 @@ Read on 2026-12-08 through the API:
 #### Checked and found sound
 
 **Secrets in the tree and its history.**
+
 - 592 commits on every ref were searched, `git log --all -p`, 22 MB, with values redacted in all output. The searches were for Anthropic (`sk-ant-`), ElevenLabs (`sk_` and 48 hex characters), Stripe (`sk_live_`, `rk_live_`, `sk_test_`, `whsec_`), GitHub (`ghp_`, `gho_`, `github_pat_`), AWS (`AKIA`), Slack and Google API keys, Google OAuth secrets (`GOCSPX-`) and client ids, GitHub OAuth app ids, JWTs (`eyJ…`), PEM private keys, Cloudflare tokens, and long literals assigned to any `*SECRET*`, `*_KEY*`, `*TOKEN*` or `*PASSWORD*` name.
 - The only hits are test fixtures. The Stripe strings are zero-filled placeholders (`whsec_test000…`, `sk_test_000…`, `whsec_not_stripes`). The ElevenLabs and review keys in tests are descriptive phrases. `rk_live_abc` is a test of refusing a live key.
 - No `.dev.vars`, `.env`, `wrangler.deploy.jsonc`, key or certificate was ever committed. `packages/auth/.dev.vars.example` never held a value.
@@ -233,12 +251,14 @@ Read on 2026-12-08 through the API:
 - The gmail address in the site's legal pages is the published contact, on purpose.
 
 **The deploy script** (`packages/mcp/scripts/deploy.ts`).
+
 - It writes only `wrangler.deploy.jsonc`, which is ignored.
 - It prints the commands it runs with any `*KEY*` or `*SECRET*` variable's value shown as `(hidden)`.
 - It reads `ASTRO_KEY` from the environment only.
 - Secrets are set by hand with `wrangler secret put`, never passed on a command line.
 
 **Secrets at runtime.**
+
 - Each Worker reads only its own secrets:
   - vizmode-auth: `VIZMODE_AUTH_KEY`, `VIZMODE_CONSENT_SECRET`, Google's and GitHub's client secrets, and Stripe's two;
   - vizmode-mcp: `ELEVENLABS_API_KEY`, `ANTHROPIC_API_KEY` (read only by the review Workflow) and `VIZMODE_REVIEW_TOKEN`;
@@ -257,12 +277,14 @@ Read on 2026-12-08 through the API:
 - The review routes compare the token as SHA-256 digests in constant time, need 32 characters, rate-limit failures and answer 404.
 
 **Supply chain.**
+
 - All 700 lockfile packages carry an integrity hash and resolve from registry.npmjs.org. There are no git, GitHub or tarball URLs.
 - pnpm 12.4.2 reports that the lockfile passes its supply-chain policies.
 - `minimumReleaseAgeExclude` names no exception since 2026-12-14: lucide-react moved past 1.88.0, the one it named.
 - The direct dependencies are the expected publishers' packages, with no look-alike names: Cloudflare, the MCP SDKs, Anthropic, Astro, React, Radix, Vite, esbuild, zod, acorn, fontkit, harfbuzzjs, resvg, mathjax, playwright-core, axe-core, ws.
 
 **GitHub Actions.**
+
 - No `pull_request_target` or `workflow_run` trigger.
 - No untrusted expression in a `run:`. `matrix.package` is a fixed list. The concurrency group's PR number isn't run as code. The quarantine file is read as data and quoted.
 - All three workflows declare `permissions: contents: read`. The repository's default token is read-only and can't approve pull requests. `nightly.yml` calls `e2e.yml` within the same bound.
@@ -285,12 +307,14 @@ The method: read the request path end to end (`service.ts`, `mcp/mcp-ops.ts`, `m
 ### Findings, by severity
 
 **1. High: one person's component could read what another person's beats passed it.** Fixed.
+
 - **Reproduction.** Mallory commits a beat with a component of her own that keeps every prop it is given on `globalThis` and throws them all when given `"probe"`, and shares the story. Vic copies it with `scene_new {from: <link>}` and commits a private beat that uses the component with `{secret: "vic-private"}`. Mallory calls `scene_check` with `{secret: "probe"}` on her own story. Her readout said `Spy threw while rendering: LEAK[mallory-public|victim-private-diagnosis]`.
 - **Root cause.** The engine's Dynamic Worker is keyed by a digest of the build and the story's library code alone (`isolates.ts`'s `versionsId`), so every story with the same library shares one isolate: a fork always does, and so would any two stories carrying the same components. A component's module scope and `globalThis` live as long as the isolate. The isolate is cached per machine, so in production the leak needs both stories' objects on one machine, which the attacker can retry until it happens.
 - **Fix.** An engine isolate whose versions hold a component of the story's own is also keyed by the story's person (`engineId`, with the studio passed from `story-ops.ts`), and the review workflow's by its submission. Stories with only the standard components, VizMode's own code, still share one.
 - **Test.** `security.test.ts`, "one person's component never sees what another's beats pass it".
 
 **2. Medium: quadratic work in a check or a beat, up to minutes of CPU per call.** Fixed where measured.
+
 - **Reproduction**, each a `scene_check` or the same code in node:
   - a line of 2,000,000 characters: 104 s in workerd, now 0.6 s;
   - a `Code` node of 1,000 lines (16 KB): 111 s in node, now 0.9 s; 4,000 lines took minutes, now 3.5 s;
@@ -311,18 +335,21 @@ The method: read the request path end to end (`service.ts`, `mcp/mcp-ops.ts`, `m
   - scene `lint.test.ts`, "the lint's cost".
 
 **3. Medium: a batch of JSON-RPC messages passed the rate limit as one request.** Fixed.
+
 - **Reproduction.** A 2025-protocol client posts an array of tool calls. Each is answered (200, one answer per message), and `MCP_LIMIT` (300 a minute per person) counted the request once. The 2026 protocol's handler refuses batches, but the 2025 one serves them.
 - **Root cause.** `service.ts` read only the first message, to route the request, and took one token from the limiter.
 - **Fix.** A request of more than 10 messages is refused, and each message of a shorter one takes a token.
 - **Test.** "a batch is counted message by message, and a long one is refused".
 
 **4. Low: any `mcp-session-id` was kept as a conversation, at any length.** Fixed.
+
 - **Reproduction.** A request with `mcp-session-id: <60,000 characters>` was answered 200, and the id was stored as a row of the person's studio. A row was added for every new id, without end.
 - **Root cause.** The Worker mints conversation ids at `initialize` (`crypto.randomUUID()`), but accepted any id a client sent.
 - **Fix.** Only an id shaped as the Worker mints them names a conversation. Any other is answered 404 "session not found", Streamable HTTP's answer, after which a client initializes again. This also keeps a client off the internal `default` conversation.
 - **Test.** "a conversation is only one the Worker began".
 
 **5. Low: a feedback report or a view's event could be megabytes.** Fixed.
+
 - **Reproduction.** `scene_feedback` took a message of any length. It wrote it to R2, logged it whole, and indexed it in the PublicDomain, the one object everyone shares. `scene_view_event`'s strings were stored with the story whatever their size, and read back into Claude's readouts. `scene_view_report` logged its message whole.
 - **Fix.** A report is at most 20,000 characters, refused with words for the model. A view event's strings and a diagnostic are cut to 2,000 characters.
 - **Test.** "what a report or a view keeps is bounded".
@@ -332,6 +359,7 @@ The method: read the request path end to end (`service.ts`, `mcp/mcp-ops.ts`, `m
 The review's two recommendations, made the same day on the same branch.
 
 **A tool call's arguments are at most 256 KB.** Before, a beat's size was unbounded: a Text of 200,000 characters took about 13 s to check, and 5,000 nodes ended in a generic fault.
+
 - **Measured first.** The largest tool call made so far is 18 KB:
   - beats committed in the 43 sessions in `~/.vizmode/sessions`: the largest 17.8 KB, components and all, then 17.6 KB and 15.0 KB;
   - the series eval's transcripts: the largest of 316 tool calls is 8.3 KB.
@@ -341,6 +369,7 @@ The review's two recommendations, made the same day on the same branch.
 - **Test.** `security.test.ts`, "a tool call's arguments are at most 256 KB, and a request at most 1 MB": 200 KB passes, 294 KB is refused, 1.5 MB is refused unread, and the story is unchanged.
 
 **The engine, compiler and exporter isolates have CPU limits** (`isolates.ts`'s `CPU_MS`). Before, they set none, and ran to the platform's.
+
 - **Measured first.**
   - Engine: every beat of every story on disk in workerd, through `pnpm harness` and the new budget phase, `node scripts/measure.ts --phases budget`:
     - a check took at most 5.5 s, warm, `20261205-173052-8049`;
@@ -492,7 +521,6 @@ What the first round left open, decided through the coordinator and done on the 
 - **Deletion and credits (`ad7a12b`).** The deletion section said "if you ever subscribed … ends any subscription". It now says deletion takes the minutes used and bought, unused ones included, and the record of purchases and auto top-ups. It also says deletion first deletes the Stripe customer, which removes any saved card.
   - **For the owner:** whether unused bought minutes are refunded on deletion is a terms question. The code doesn't refund them.
 
-
 ### Checked and sound
 
 - **Public JSON.**
@@ -535,6 +563,7 @@ What the first round left open, decided through the coordinator and done on the 
 2026-12-08: an authorized, defensive review of the site (`packages/site`, the `vizmode` Worker) and the site's paths through `packages/mcp` and `packages/auth`, including the new credits (`packages/auth/src/credits`). Branch `worktree-agent-aa0a8864e505b0bc9`, on main at `a0930ae`.
 
 **Rules kept.**
+
 - Attacks ran only against the local stack, as `packages/mcp/e2e` starts it: wrangler's test harness on its own ports, with the site behind a local port for Playwright's Chromium.
 - Production got a handful of passive reads: headers on `/`, `/gallery`, `/mine`, `/account`, `/signin`, `/embed/x`, `/oembed`, `robots.txt`, `sitemap.xml`, plain `http://` and `www.`.
 - Nothing called Stripe, ElevenLabs or Anthropic. Stripe was answered by the network guard's fixtures, and events were signed with a test secret.
@@ -544,10 +573,12 @@ What the first round left open, decided through the coordinator and done on the 
 ### Findings, by severity
 
 Two more were confirmed here and fixed on main, independently, by the sign-in and accounts review above, so this branch dropped its own fixes for them and kept that review's:
+
 - **Medium: plain HTTP answered, with no HSTS** (its finding 3). Production answered `http://vizmode.ai/signin?…` and `http://vizmode.ai/gallery` with 200, and no response carried `Strict-Transport-Security`. Turning on the zone's Always Use HTTPS is still the owner's, since the prerendered pages never run the Worker.
 - **Low: sign-out from any site** (its finding 5).
 
-**1. Medium: a copy of one's own copy took any license.** *Fixed.*
+**1. Medium: a copy of one's own copy took any license.** _Fixed._
+
 - **Repro:**
   1. Ada shares story A by link and never publishes it.
   2. Eve copies it: `scene_new {from: <A's link>}`. Her copy, C1, may be published under no license: "shared by link and never published".
@@ -558,7 +589,8 @@ Two more were confirmed here and fixed on main, independently, by the sign-in an
 - **Fix:** `weighOriginal` follows the person's own copies back. For each link that is the publisher's own story, it reads what that story was copied from (`StoryClient.publishing`), up to 16 links. It allows every license only when the chain ends at a story the person began. Otherwise the first story that isn't theirs decides the licenses and the credit. A link that is gone, or too far back, decides by what the copy recorded, which is never looser. `PublicationOps.originalOf` now also answers the story's id.
 - **Test:** `mcp/test/fork.test.ts`, "a copy of one's own copy keeps its original's license", which covers both the link-only and the ShareAlike cases, and that Ada's copy of her own copy is still hers. Before the fix it allowed `[by, by-sa, by-nc, by-nc-sa, cc0]` where `[]` was right.
 
-**2. Medium: the auto top-up ceiling didn't count charges still processing.** *Fixed.*
+**2. Medium: the auto top-up ceiling didn't count charges still processing.** _Fixed._
+
 - **Repro (unit, `auth/test/credits.test.ts`):**
   1. Turn auto top-up on with a $20 ceiling and the $10 pack.
   2. Stripe answers the charge `processing`, which a bank debit or a bank-backed Link payment does for days.
@@ -573,7 +605,8 @@ Two more were confirmed here and fixed on main, independently, by the sign-in an
 - **Test:** "a charge still processing counts against the ceiling, and no second starts while it does, however long it takes".
 - **Decided after review:** Checkout takes cards alone (`payment_method_types[0]=card`; Apple Pay and Google Pay ride on cards), so what auto top-up charges is answered at once. The guard stays, as a defense either way. Test: `auth/test/billing.test.ts`, the Checkout request.
 
-**3. Medium-low: chargebacks were ignored.** *Fixed.*
+**3. Medium-low: chargebacks were ignored.** _Fixed._
+
 - **What happened:** only `charge.refunded` was acted on. A person could buy minutes, dispute the charge with their bank, and keep the minutes. Worse, auto top-up went on charging the card whose holder had just disputed a charge, each charge a likely second dispute, and dispute rates put the Stripe account at risk.
 - **Repro (unit):** credit a payment, turn auto top-up on, then deliver `charge.dispute.created` for its PaymentIntent. Before the fix, `summarize` dropped it.
 - **Fix:**
@@ -584,18 +617,21 @@ Two more were confirmed here and fixed on main, independently, by the sign-in an
 - **Test:** `auth/test/billing.test.ts`, "a chargeback takes back what is left of its payment, once, and auto top-up stops with its card forgotten".
 - **Not done:** a dispute the person later loses or wins changes nothing more. Minutes for a won dispute are the maintainer's to grant (`review minutes <person> --grant <minutes>`).
 
-**4. Low: a published series' new words started unlimited reviews.** *Fixed.*
+**4. Low: a published series' new words started unlimited reviews.** _Fixed._
+
 - **What happened:** each new title or description of a series in the gallery or in review is a new review revision, and so a new run of the review agent. Unlike a published story's rename, which goes through `publish` and its limit of 10 an hour, a series' words had no limit. That held on the site and through the AI's `scene_series`.
 - **Fix:** new words that go to review count against publishing's limit, from the site (`site-series.ts`) and from the AI (`series-keeper.ts`), and are refused in the person's words past it. Words left as they are, and category, cover and order, count nothing.
 - **Test:** `mcp/test/series-service.test.ts`. Before the fix, 12 renames in a row all went through.
 
-**5. Low: the viewer API left without the site's headers.** *Fixed.*
+**5. Low: the viewer API left without the site's headers.** _Fixed._
+
 - **What happened:** the middleware answered `/api/sessions/…` (a person's own story, assets, `export.html` and poster) before setting any header. So these left with no CSP, no nosniff, and, for assets, vizmode-mcp's `public, max-age=31536000, immutable`, which lets a shared cache keep a private story's picture or narration.
 - **Why it wasn't exploitable:** stored images are sniffed to PNG, JPEG, GIF or WebP, and the export is an attachment.
 - **Fix:** `viewer.ts`'s `asViewerData` sets the data CSP (`default-src 'none'; sandbox`), the story CSP on `export.html`, nosniff and a Referrer-Policy, and turns `public` into `private`. A WebSocket upgrade passes as it came.
 - **Tests:** `site/test/security.test.ts`, and the e2e.
 
 **6. Low: control characters in a title broke its share card, and every request drew it again.**
+
 - **Repro:** rename a shared story to `"a\u0001b"`, then GET `/story/<page>/card.png`.
 - **Root cause:**
   - Titles are checked for length only.
@@ -608,12 +644,14 @@ Two more were confirmed here and fixed on main, independently, by the sign-in an
 
 The coordinator decided each recommendation; four were built on this branch, each with tests.
 
-**7. Low: a refund or chargeback told before its payment was credited was lost.** *Fixed.*
+**7. Low: a refund or chargeback told before its payment was credited was lost.** _Fixed._
+
 - Stripe doesn't promise event order. If the payment's events failed delivery (a deploy, say) and were still being retried when a refund arrived, `refund` answered "unknown payment" and the event was kept as applied, never retried. The purchase was credited later, whole.
 - **Fix:** such a refund or chargeback is kept in `PendingRefund` (migration `credits/0003-pending-refunds.sql`) and applied once, in the order told, when the payment is credited. A chargeback told early also keeps that payment from saving its card, and turns auto top-up off at once.
 - **Tests:** `auth/test/billing.test.ts`, one out-of-order test for a refund (told twice, then partly refunded again later) and one for a chargeback. They replace the test that made dropping deliberate.
 
-**8. Hardening: the site's pages run no inline script but by its hash.** *Done.*
+**8. Hardening: the site's pages run no inline script but by its hash.** _Done._
+
 - **Before:** `script-src 'self' 'unsafe-inline'` with no `default-src`, so any HTML injection would have run as script.
 - **Now:**
   - Astro's CSP (`security.csp`, Astro 7) hashes every inline script it renders.
@@ -632,7 +670,8 @@ The coordinator decided each recommendation; four were built on this branch, eac
     - this e2e's own injection and cross-site framing checks;
     - the in-chat view's frame (`about:srcdoc`, the MCP App's own `connect-src 'none'`) refusing a fetch of a player chunk, which is that view's policy, not the site's.
 
-**9. Info: titles could hold bidirectional controls and zero widths.** *Fixed.*
+**9. Info: titles could hold bidirectional controls and zero widths.** _Fixed._
+
 - **Fix:** U+200B–U+200F, U+202A–U+202E, U+2066–U+2069 and U+FEFF are taken out on input, on every path (core's `withoutControls`, in naming.ts):
   - a story's title and description: the model's beat, the site's and the CLI's rename, and a public form read for a fork or the review CLI's import;
   - a series' title and description: the site, the AI's `story.series` and `scene_series`, and the review CLI through the studio;
@@ -641,7 +680,8 @@ The coordinator decided each recommendation; four were built on this branch, eac
 - Right-to-left text is untouched.
 - **Tests:** `core/test/naming.test.ts`, `core/test/licenses.test.ts`, `host-local/test/naming.test.ts` (the model's beat, a rename, a series by the model), `mcp/test/series-service.test.ts` (the site's series and rename, and no hidden twin of a title) and `mcp/test/account.test.ts` (handle and credit).
 
-**10. Deleting an account with minutes bought.** *Asked for after review, and built.*
+**10. Deleting an account with minutes bought.** _Asked for after review, and built._
+
 - The delete dialog says "You have N minutes you bought (or were given); deleting your account loses them, and they aren't refunded." It says so only when N is above none, and Delete then waits for a ticked box as well as the typed handle. The page refuses a deletion without that word too.
 - N counts every minute the person would lose, in whole minutes: the bought pot, which holds purchases, the maintainer's grants and promo codes' lasting minutes, and the minutes codes gave that expire, while they haven't. The month's free minutes aren't counted.
 - The terms say bought minutes aren't refunded when an account is deleted.
@@ -654,6 +694,7 @@ The coordinator decided each recommendation; four were built on this branch, eac
 **Declined:** a story held or unpublished by review that its author also shared keeps playing at its link. That is sharing, as designed.
 
 **Still info:**
+
 - Handles are public and unreviewed, but restricted to `[a-z0-9-]` and checked against reserved words.
 - `AuthRpc.forgetBilling` takes the site as a caller, with any person id. The site is trusted with person ids everywhere, and it never calls this.
 - The view's share tools are `visibility: ["app"]`, which the server can't enforce. A client that ignores the flag lets the model share the current story by link, and nothing else.
@@ -661,6 +702,7 @@ The coordinator decided each recommendation; four were built on this branch, eac
 ### Checked and sound
 
 **Injection (XSS, SVG, headers)**
+
 - Every person-controlled field renders through Astro's escaping or React props: title, description, handle, credit, series title and description, category, sources and the search query.
   - There is no `set:html`, `innerHTML` or `dangerouslySetInnerHTML` but one constant noscript string.
   - There is no JSON-LD.
@@ -684,6 +726,7 @@ The coordinator decided each recommendation; four were built on this branch, eac
   - Nothing renders highlights.
 
 **Access control (IDOR)**
+
 - **The e2e proves, for another signed-in person and for no one,** that a private story and a private series give nothing at any of these:
   - `/story/<page>`, with `story.json`, `export`, both posters and `card.png`;
   - `/shared/<page>/story.json` and `fork.json`;
@@ -714,6 +757,7 @@ The coordinator decided each recommendation; four were built on this branch, eac
   - Robots are dropped, and at most 10 count per address per story per day.
 
 **CSRF, redirects and framing**
+
 - Every POST checks `fromThisSite` (Origin, or else `Sec-Fetch-Site: same-origin`): `/account`, including buy, auto top-up and credits; `/mine/<id>`; `/mine/series`; `/mine/series/<page>`; vote; and view. The session cookie is SameSite=Lax as well.
 - **The e2e proves** that every one refuses a foreign Origin, `null`, a foreign Origin claiming same-origin, cross-site or same-site fetch metadata, and no headers at all. Chromium's own cross-site form leaves the story private.
 - **Redirects:**
@@ -726,6 +770,7 @@ The coordinator decided each recommendation; four were built on this branch, eac
   - **The e2e proves in Chromium** that another site can't frame `/account` or a story's page, and can frame the embed page.
 
 **Billing**
+
 - **Webhook signatures:**
   - Stripe's v1 scheme: HMAC-SHA256 over `t.body` with WebCrypto's constant-time verify.
   - Every `v1` is tried, and other schemes are ignored.
@@ -745,9 +790,10 @@ The coordinator decided each recommendation; four were built on this branch, eac
   - spends reported by vizmode-mcp (caller-checked);
   - credits and refunds from verified events or a top-up's own answer;
   - the maintainer's grant, behind the review token and capped at 100,000 minutes.
-  No site request writes an entry.
+    No site request writes an entry.
 
 **Caching and headers**
+
 - **Private pages** are `private, no-store`: `/mine`, `/mine/series`, `/account`, story pages, the account server island and `/s/<id>`. A person's own media is `private, no-cache`, shared media `no-store`, and assets `private, immutable`.
 - **The gallery and profiles** are public for 60 s and hold nothing of the visitor's: the account link is a server island. The featured row is built from public data.
 - **CSP:** `default-src 'self'`, scripts by hash alone (finding 8), `object-src 'none'`, `base-uri 'self'`, a form-action allowlist, `frame-ancestors`, nosniff, `strict-origin-when-cross-origin`, a Permissions-Policy denying camera, microphone and geolocation, and HSTS (from the sign-in review).
@@ -1029,6 +1075,7 @@ The socket timeout counts only silence, so a server dripping a byte at a time co
 The gate's merge held the deploy on a share-view flake. Chasing it found three separate causes, none of them the gate dropping a message, and a report of a Play that did nothing.
 
 **share-view's popover, about one run in two: the per-person limit.**
+
 - **What logging showed.** I logged every tool call on both sides of the host bridge. Every call reached the host. The Link field never filled because `scene_view_sharing` came back "too many requests; wait a minute", and the refusal reached the view through the gate as an error.
 - **Why.** The test opened 16 views as one person in under a minute, about 300 of the view's calls. MCP_LIMIT allows 300 a minute.
 - **Not new.** Pre-gate main made 296 calls, with one refused on every run: it had been passing by four calls.
@@ -1043,6 +1090,7 @@ The gate's merge held the deploy on a share-view flake. Chasing it found three s
   - The test gives its private and shared stories a person each.
 
 **interface's share sheet, about three runs in four: the press's own blur.**
+
 - **The race.** A press on the player's Share moves the focus into the frame, which the page hears as a blur. The press's word comes by the relay's port. The frame is another process, so either can reach the page first.
 - **What logging showed.** The relay's ops and the sheet's opens and closes, logged, showed the word arriving and opening the sheet, then the press's own blur closing it.
 - **Why only now.** Before the port the word came later, after the page had checked the blur.
@@ -1050,6 +1098,7 @@ The gate's merge held the deploy on a share-view flake. Chasing it found three s
 - **Related.** The CI branch `browser-lane`'s `pressedAt` fixes the mirror case, a late word reopening the sheet. Merging the two, `pressedAt` can also date the blur.
 
 **The report: at the end of a video, a Play that does nothing, and no Replay.**
+
 - **The cause.** It wasn't rate limits; it's the design. A reply's view learns it is over only when the next reply begins, so the conversation's last reply waits at its end for good. The transport said Play there, which only wished for a next turn; Replay came only once the reply was closed. A view whose polls are refused waits the same way, even after a next reply.
 - **The first fix: a 10 s timer before Replay. It was rejected:** a timer guesses at a state the view already knows. At the end of the story, at that moment, the button is a restart; when a new beat is added, it turns back into Play.
 - **The fix** (`transport.ts`'s `face` and `play`, with no timer):
@@ -1066,6 +1115,7 @@ The gate's merge held the deploy on a share-view flake. Chasing it found three s
 The change is in `hosting.md`, "Pictures from files, from data, and scene_picture". What it opens, and why it holds:
 
 **A model on the local server can read `file:` paths.** A prompt-injected beat could name any file the person can read.
+
 - **The server already runs as the person.** It can already read their files, and the model already reaches it. What's new is that the model chooses a path.
 - **Only a verified raster picture is ever read whole.** `FileImages` asks of the path first: a regular file (not a folder, pipe or device), at most 8 MB. It then reads 12 bytes and stops unless they begin a PNG, JPEG, GIF or WebP. Past that, the session sniffs the bytes and checks the pixels, as for every picture.
   - `~/.ssh/id_rsa`, a `.env`, a text file named `.png`, an SVG or a web page are refused after their first 12 bytes. The test counts the bytes read.
@@ -1076,6 +1126,7 @@ The change is in `hosting.md`, "Pictures from files, from data, and scene_pictur
 - **Hosted, there is no reader.** The hosted Host has no `imageFiles`, so a `file:` src is refused in words and nothing is read.
 
 **Data, and scene_picture's larger cap.**
+
 - **Within the 256 KB argument cap.** A data: URL in a beat counts against the cap, which stays 256 KB for every tool but scene_picture.
 - **scene_picture's own cap**, about 10.9 MB, is sized to one 8 MB picture in base64. It is decoded with `atob` once, its length checked first, and the bytes go through `acceptImage` before they are stored.
 - **The Worker's body cap.** The Worker reads up to `MAX_PICTURE_BODY` (about 11.9 MB) only to see whether the request is a single scene_picture call; anything else over 1 MB is refused as before. `MCP_LIMIT` bounds how often a person can send one.
@@ -1087,6 +1138,7 @@ The change is in `hosting.md`, "Pictures from files, from data, and scene_pictur
 The rule: another person's private story must never be exposed, not even acknowledged as existing, since confirming that a private story exists already tells a stranger something its owner chose not to share. Only their shared or published stories may be copied or acknowledged. An address, id or name of someone else's private story gets exactly what one that names nothing gets.
 
 **The audit, by path.** Every answer was compared byte for byte, for Bob signed in and for a stranger signed out, between Ada's private story (or series) and an id of the same shape that names nothing. Ids that only repeat the address asked were written as their kind first, and so were a server island's id and sealed address, which Astro makes afresh for every page drawn.
+
 - **The site's story pages and their bytes, by page id.** `/story/<page>` (with `?share`), `story.json`, `export`, `poster.png`, `poster-light.png`, `card.png`, `assets/<key>`, and `r/<revision>/` beneath it (`story.json`, `fork.json`, `poster.png`, `card.png`, `assets/<key>`). Also `/shared/<page>` and everything beneath it, `/embed/<page>`, `/gallery/<id>` with its `fork.json` and poster, and `/oembed` for a story's and an embed's address. Identical. Each, plain and asking for JSON.
 - **The owner's addresses, by the story's own id.** `/s/<id>` (with `?beat`), `/mine/<id>` (with `?share`), its posters, and the viewer API `/api/sessions/<id>`, `/live`, `export.html`, `export.mp4`, `poster.png`, `assets/<key>`. Identical.
 - **Posts.** A vote, a view, and Share, Edit details and Delete on `/mine/<id>`. Edit details and adding a story on `/mine/series/<page>`, and making a series with Ada's story in it. Identical: each is refused alike, and a series Bob makes holds nothing of hers.
@@ -1102,6 +1154,7 @@ The rule: another person's private story must never be exposed, not even acknowl
 - **The MCP Worker's own viewer paths.** In production, `/s/*` and `/api/*` are a 308 to the same path on the app, whatever the id. In local development, `#viewer` answers "no such explainer" from the person's own studio.
 
 **Result.** No leak was found, so nothing in the code changed. Two tests keep it so:
+
 - site-security.e2e.ts, "a private story or series answers anyone else exactly as an id that names nothing", covers the site.
 - security.test.ts, "another person's private story or series answers every tool exactly as a name that names nothing", covers MCP.
 

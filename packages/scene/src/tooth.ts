@@ -513,7 +513,7 @@ function drawing(b: ToothBuild): {
             ),
             text("5 mm", {
               at: u2([7.6, -14.5]),
-              size: 0.22,
+              size: 0.24,
               fill: HUES.ink,
               align: "center",
             }),

@@ -20,27 +20,19 @@ const SPECS = new URL("../rigs/specs/", import.meta.url);
  * drawing whose labels are fixed comes off it, and no new one goes on.
  */
 const TOO_SMALL: ReadonlySet<string> = new Set([
-  "ApoptosisPathways",
   "Atp",
   "CambrianExplosion",
   "Cloning",
   "Complement",
-  "CoralReef",
   "Dialysis",
   "Digestion",
   "Dna",
   "Endocytosis",
   "FattyLiver",
-  "Fermentation",
-  "Gastrulation",
-  "Glaucoma",
   "Gluconeogenesis",
-  "GutBrain",
   "Heartworm",
   "Homology",
   "Inheritance",
-  "KidneyStone",
-  "LoopOfHenle",
   "MassExtinctions",
   "Migration",
   "NaturalSelection",
@@ -55,9 +47,6 @@ const TOO_SMALL: ReadonlySet<string> = new Set([
   "Smell",
   "StomachAcid",
   "Taste",
-  "Tooth",
-  "VentilationPerfusion",
-  "WesternBlot",
 ]);
 
 void suite("the words in drawings", () => {

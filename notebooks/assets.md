@@ -2389,7 +2389,7 @@ The design above stands, with the differences named here. Two forms, herb and tr
 | garden tulip     | 55 cm  | Horticultural Flora of SE Australia, Go Botany, Wikipedia "Tulip", UF/IFAS geophytes, van Doorn and van Meeteren 2003                           | tepals 38–82 mm, six in two whorls; three-chambered superior ovary, no style; the tunicate bulb and basal plate; opening in warmth, closing in cold                                                                                                                            |
 | common sunflower | 200 cm | Gibson and Prigge, Cornell weeds, Purdue crops, VicFlora, Wikipedia, Atamian 2016, Roig-Oliver 2020, Richardson 2020, Fambrini 2010, Ovuka 2025 | blade 50–240 mm, petiole 50–175% of it; 20–40 rays; florets in 34 and 55 spirals; leaf 193 µm (palisade 68, spongy 92, epidermis 14 and 10, 35% air); stomata 127 and 89 per mm²; 36 bundles; achene 8.4–11.3 mm, hull 144–298 µm                                              |
 | garden pea       | 90 cm  | NZFlora, Michigan climbers, Go Botany, Purdue crops, Wikipedia, Zablatzka 2021, a pea anatomy study (Mandalay), Sinjushin 2023                  | leaflets 20–60 mm in 1–3 pairs, stipules larger; standard 16–30 mm; pods 50–90 mm with up to 10 seeds; leaflet 120–290 µm, 3–4 palisade layers, stomata both faces; stem 1.6–2.9 mm, hollow, 10–13 bundles, 2 layers of collenchyma; seed coat 80–90 µm, no endosperm; nodules |
-| pedunculate oak  | 24 m   | Woodland Trust, Eaton 2016, NZFlora, VicFlora, Nature's Calendar, USDA seed manual, Valladares 2002, Vastag 2020, wood anatomy references      | blade 4.5–18 cm, 3–7 lobes, auriculate, petiole 2–7 mm; catkins 3–9 cm; acorn 2–4 cm a quarter to a third in its cup, peduncle 3–13 cm; leaf 112–154 µm, palisade 37–52; ring-porous wood, broad rays, rings 6–11 mm; phenology in Britain                                     |
+| pedunculate oak  | 24 m   | Woodland Trust, Eaton 2016, NZFlora, VicFlora, Nature's Calendar, USDA seed manual, Valladares 2002, Vastag 2020, wood anatomy references       | blade 4.5–18 cm, 3–7 lobes, auriculate, petiole 2–7 mm; catkins 3–9 cm; acorn 2–4 cm a quarter to a third in its cup, peduncle 3–13 cm; leaf 112–154 µm, palisade 37–52; ring-porous wood, broad rays, rings 6–11 mm; phenology in Britain                                     |
 
 **Judged, and said so in the code.** A sapwood of 15 rings and a bark of 6% of the radius (at least 1.5 cm) where a species measures neither; the shape of the crown's leaf masses; the oak's root plate (laterals out to the measured spread, sinkers, a short taproot), drawn from the general account of oak roots rather than one measure; the colors where a source gives only a name. A section is drawn from the species' own measures or refused (the tulip's leaf and stem, the oak's catkin); the typical tissue measures in `TYPICAL` apply only to a plant of no species, and only to an organ given no measures at all, since an organ described is a particular plant's, its tissues unmeasured.
 
@@ -2837,6 +2837,7 @@ An eleventh form, `"kelp"`, and the first thing Plant draws that is not a plant.
 - The canopy's fronds trail as lines of blades; a real canopy is a mat several fronds deep.
 - The magnified frames are schematic: the trumpet hyphae drawn as a few flared filaments, the sorus as a row of sporangia.
 - The bull kelp, one terminal float, followed as data on the form (below); a Laminaria (a single stipe and blade) would be its next.
+
 ## 2026-12-17: the bull kelp, a kelp with one stipe and one bulb (step 6)
 
 The kelp form's second species, the bull kelp (_Nereocystis luetkeana_), a brown alga of the same order as the giant kelp (Laminariales), drawn as data on the kelp form: nothing in code is the bull kelp's by name, and every giant kelp drawing is the same. It is measured and cited in `rigs/specs/bull_kelp.json`.
@@ -2900,8 +2901,8 @@ A twelfth form, `"epiphyte"`: a plant that grows on a tree's branch, not in the 
 
 A thirteenth form, `"vine"`: a tropical pitcher plant, a rosette at the ground and a stem climbing a support, each leaf's midrib running on as a tendril that ends in a pitcher. Raffles' pitcher plant (_Nepenthes rafflesiana_, the typical form) is its first species, measured and cited in `rigs/specs/raffles_pitcher_plant.json`. No existing form fits: a herb's tendrils are a compound leaf's, the snap trap is a leaf on a winged stalk, and none of them climbs or is of one sex.
 
-| Species                                        | Form | Size                       | What its sources gave |
-| ---------------------------------------------- | ---- | -------------------------- | --------------------- |
+| Species                                          | Form | Size                       | What its sources gave                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------------------------ | ---- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Raffles' pitcher plant (_Nepenthes rafflesiana_) | vine | 250 cm (judged, its frame) | a terrestrial climber 2–6 m; a rosette's stem 7–9 mm, a climbing stem's 5–9 mm with internodes 6–12 cm; a rosette's blades 17–37 × 4–7 cm, a climbing stem's 10–20 × 3.5–5.5 cm, petioles 4–17 cm, 3–4 longitudinal nerves a side; lower pitchers 8.5–25 × 5.5–9 cm, two fringed wings 1–3 cm wide, the fringe's elements 5–10 mm, 2–3 mm apart, a column 3–5 cm under the lid, the peristome 4–8 mm wide, its ribs 0.7–1 mm apart, its inner teeth 2 mm, the lid 4–9.5 × 3.2–7.5 cm with nectar glands 0.3–0.5 mm, the spur 13–25 mm; upper pitchers funnels 9–34 × 3–8 cm with ridges, no fringed wings, the column 1–3 cm; a male raceme 18.5–49 cm of 60–80 flowers, its peduncle 6–12 cm, pedicels 12–15 mm, tepals 6–7 × 5 mm, the androphore 4.5–6 mm, the anther head 1.2–1.5 × 2–2.5 mm; an infructescence 23–35 cm of 30–50 fruits, the valves 32–50 × 6–10 mm; the seed filiform, 17–18 × 0.2–0.4 mm; lower pitchers mottled purplish red, upper ones pale green, the peristome striped (Flora Malesiana); the genus dioecious, lower pitchers facing the stem on straight tendrils, upper ones facing away on coiled ones, the inside waxy above and glandular below, glands at the ends of the bundles in pits under an extension of the epidermis, nectar glands under the lid and on the peristome, the spur the leaf's apex, flowers of four tepals with nectar glands, a male's androphore, a female's superior ovary with four sessile stigmas, a capsule of four valves, seeds with long appendages (Flora Malesiana, the family); upper pitchers to 30 × 9 cm, the tendril at the hind wall, the seeds wind-dispersed (NParks); in lower pitchers glands 0.105–0.160 mm across, lunate cells in the waxy zone (Moran 2010); the wall's layers as shares (outer cuticle 0.5%, outer epidermis 2.8%, mesophyll 92.4%, inner epidermis 3.3%, inner cuticle 1.3%), its mesophyll 0.58 mm in the digestive zone and 0.41 mm in the waxy, glands of three layers (19.1, 13.0 and 9.0 µm), 0.044–0.082 mm deep, 13.89 a square millimeter (Osunkoya 2017); the fluid at 47.8% of the pitcher's height (Andrew 2025); upper pitchers usually without wax, their fluid viscoelastic (Bauer 2011); lower pitchers mature with wax over their lunate cells (Schwallier 2020); the wax in two layers, about 3 and 2 µm, in _N. alata_ (Scholz 2010); the hoods directed toward the pitcher's foot, in _N. × ventrata_ (Gorb 2004); a seedling's first true leaf a pitcher 2 mm tall, in _N. gracilis_ (Bauer lab 2021); colors sampled from three Commons photographs; the lineage (NCBI Taxonomy 150990) |
 
 **Judged, and said so in each cite and where the value lives in code.** The frame 250 cm, the stem climbing to 0.86 of it beside a sapling 2.5 cm across, leaning on it a few centimeters in front and wavering, not twining (the flora says "climber", its tendrils holding it); 8 rosette leaves 27 × 5.5 cm and 14 up the stem 15 × 4.5 cm; the lower pitcher 14 × 7 cm on a 15 cm tendril, its wings 2 cm with a fringe 7.5 mm, 2.5 mm apart, the column 4 cm, the lid 6.8 × 5.4 cm, the spur 1.9 cm; the upper pitcher 15 × 5 cm on a 25 cm tendril with a coil 2 cm across, its column 2 cm; the waxy zone the upper third of the inside (the flora's "upper part"); the fluid at 0.48 of the height of the mouth's front, in the lower pitcher too; the wall 630 µm in the digestive zone and 440 µm in the waxy, the gland 160 µm in a pit 63 µm deep, the mesophyll's cells 35 µm, a lunate cell 40 µm, the wax 5 µm; the female raceme 40 flowers (the male's 70, the flora's 60–80), the capsule 4.1 cm; the first pitchers 2 mm on stalks 2.5 mm, the seed leaves 3 × 1.2 mm; the fluid's pale yellow, the female's ovary and stigmas, the upper pitcher's colors (from the flora's words), the stem, root and seed.
@@ -2995,7 +2996,6 @@ The sheets found:
 - the male's pumping and the pair's dance in courtship;
 - the eyes moving independently;
 - color change beyond brightening.
-
 
 ## 2026-12-17: Marsupial, kangaroos and koalas (encyclopedia)
 
@@ -3148,7 +3148,6 @@ Looked at in both themes, before and after; each label reaches its part. Fish's 
 - The gallop, which only some small crocodiles use (Wikipedia, "Crocodile"), and swimming, the tail sculling with the legs folded back.
 - The alligator's own close-ups: its head cut open is drawn as a crocodile's, the snout's shape aside.
 
-
 ## 2026-12-17: a part is named only while it is drawn, in six more plans (#240)
 
 Plant, Bat, Myriapod, Salamander and Echinoderm said which parts they draw at other moments (`absent`, 2026-12-16); Fish and Reptile do on their branch (the gill filaments, a reptile's tongue). Six more plans listed an anchor for a part they did not draw, so a label naming it ended on whatever point stood in for it. Each now has the hook, its absent parts' anchors go with them, and a name reaching for one is refused with when it shows.
@@ -3186,23 +3185,23 @@ The plans above said which parts they draw at other moments. A part the camera c
 
 **What changed of what was there.** The comparison drew every species of every plan with species, 27 plans, against origin/main (f29951d6). Each was drawn in every mood, view and facing, at 0.37 of each count, and cut where it can be. Of 6,808 builds, 2,771 are refused alike and 4,037 draw. Every mark, box and refusal is the same. No anchor was added. One anchor moved, the seven-spot ladybird's `wing` in its 40 drawings with the elytra shut. 1,144 drawings have fewer anchors, each exactly a part the drawing leaves out:
 
-| Plan | Drawings that lose anchors | Of | Which |
-| --- | ---: | ---: | --- |
-| Crustacean | 336 | 549 | mouth, from above and (a crab) below |
-| Cephalopod | 123 | 277 | siphon from above (103), umbilicus (11: from above, or cut), both (9) |
-| Anuran | 102 | 154 | mouth from above (36), mouth and throat from above (41), throat (25, from the side: swimming, and the African clawed frog, which has no vocal sac drawn) |
-| Cetacean | 96 | 160 | eye and belly from above (24), mouth too (56), the sperm whale's blowhole from the side (16) |
-| Echinoderm | 78 | 216 | a star's tube feet from above (12); a sea cucumber's mouth, anus and tube feet where its drawing leaves them out (66) |
-| Reptile | 76 | 152 | belly from above |
-| Serpent | 75 | 192 | belly and mouth from above (60), belly (15) |
-| Chelonian | 56 | 136 | mouth from above |
-| Cnidarian | 45 | 180 | a polyp's foot from above |
-| Annelid | 42 | 120 | mouth from above |
-| Fish | 40 | 208 | the southern stingray: belly, gills and mouth from above (20), eye, head, spiracle and sting from below (20) |
-| Salamander | 27 | 54 | mouth from above |
-| Monotreme | 20 | 40 | belly from above (17), the echidna's eye rolled into a ball, from above (3) |
-| Bat | 16 | 76 | eye from below, the Egyptian fruit bat and the little brown bat flying and gliding |
-| Gastropod | 12 | 98 | the common whelk's operculum, withdrawn (by mood, or partway through a count of `withdraw`), from the side and from above |
+| Plan       | Drawings that lose anchors |  Of | Which                                                                                                                                                    |
+| ---------- | -------------------------: | --: | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Crustacean |                        336 | 549 | mouth, from above and (a crab) below                                                                                                                     |
+| Cephalopod |                        123 | 277 | siphon from above (103), umbilicus (11: from above, or cut), both (9)                                                                                    |
+| Anuran     |                        102 | 154 | mouth from above (36), mouth and throat from above (41), throat (25, from the side: swimming, and the African clawed frog, which has no vocal sac drawn) |
+| Cetacean   |                         96 | 160 | eye and belly from above (24), mouth too (56), the sperm whale's blowhole from the side (16)                                                             |
+| Echinoderm |                         78 | 216 | a star's tube feet from above (12); a sea cucumber's mouth, anus and tube feet where its drawing leaves them out (66)                                    |
+| Reptile    |                         76 | 152 | belly from above                                                                                                                                         |
+| Serpent    |                         75 | 192 | belly and mouth from above (60), belly (15)                                                                                                              |
+| Chelonian  |                         56 | 136 | mouth from above                                                                                                                                         |
+| Cnidarian  |                         45 | 180 | a polyp's foot from above                                                                                                                                |
+| Annelid    |                         42 | 120 | mouth from above                                                                                                                                         |
+| Fish       |                         40 | 208 | the southern stingray: belly, gills and mouth from above (20), eye, head, spiracle and sting from below (20)                                             |
+| Salamander |                         27 |  54 | mouth from above                                                                                                                                         |
+| Monotreme  |                         20 |  40 | belly from above (17), the echidna's eye rolled into a ball, from above (3)                                                                              |
+| Bat        |                         16 |  76 | eye from below, the Egyptian fruit bat and the little brown bat flying and gliding                                                                       |
+| Gastropod  |                         12 |  98 | the common whelk's operculum, withdrawn (by mood, or partway through a count of `withdraw`), from the side and from above                                |
 
 Nine species assets lose an anchor, as their default views leave the part out: the African clawed frog's `throat`, the common starfish's and ochre star's `tubeFeet` (they also gain the `body` part the sea cucumbers' commit keyed and never wrote to them), the Japanese sea cucumber's `mouth`, the orange-footed sea cucumber's `anus`, both bats' `eye`, the southern stingray's `belly`, `gills` and `mouth`, and the sperm whale's `blowhole`. Ten other assets the species script writes differently on main (the common brittle star's and purple sea urchin's `body`, eight plants', a sponge's) are left to their own plans.
 
@@ -3218,7 +3217,6 @@ From below, a crab drew its breastplate and abdomen but nothing in front of them
 `drawDoors` draws them from below on the breastplate, after the sternum and before the abdomen, under `mouthparts`. They sit in the buccal frame (`buccalFrame`, the mouth field's rim in shadow), and each door (`maxilliped`, `maxillipedFar`, as from the side) has an `ischium`, the `merus` ahead of it, the `palp` folded in at the merus's inner front corner, and the `exopod` outside. The field runs from over the breastplate's front (0.21 of the length) to the front's edge, where the shell turns in (0.925 of the front). Each door is 0.13 of the length wide, so the pair is a little longer than wide. In the photograph the pair is about as long as wide. The drawn breastplate is long, and the field is bounded by it and the turned-in shell. `mouthpartsShow`, the test the drawing and the anchors share, is true for a crab from below, so `mouth` is named there. Its anchor is where it was, at the front of the doors, where they meet over the mouth.
 
 Against the branch before, over Crustacean's 1,080 builds (549 drawn), only the 123 crab drawings from below change. Each is the drawing before plus the `mouthparts` group, the rest identical (digested with the group taken out), and each gains the `mouth` anchor. No box, refusal or other anchor changed, and no species asset (each species' default view is from the side). Looked at in light and dark, for the blue crab (male, female, feeding), the Dungeness crab and the fiddler: the claw brought to the mouth passes beside the doors, and a female's broad abdomen just meets their bases.
-
 
 ## 2026-12-17: Monotreme, the platypus and the echidna (encyclopedia)
 
@@ -3412,14 +3410,14 @@ The guide's figures/animals page stands at 24,994 characters of its 25,000 after
 - _Gaits_ (`gait`): walk, as before; trot, the legs across from each other together; pace, a side's two together. A camel paces, and a hippopotamus trots at every speed (Hutchinson and Pringle 2024).
 - _Pose_ `graze` brings the mouth to the ground. A build on pads sits as it lies, on its folded legs.
 
-| Species | Shoulder to nose-to-rump length, drawn | From the sources |
-| --- | --- | --- |
-| Pig | 0.51 | no height read for a domestic pig; judged |
-| Sheep | 0.63 | 0.54 to 0.71 (65 to 127 cm, 120 to 180 cm, ADW) |
-| Goat | 0.61 | 0.50 to 0.74 (a billy's 85 cm, 115 to 170 cm) |
-| Dromedary | 0.58 | no body length read; judged |
-| Hippopotamus | 0.47 | 0.33 at its longest (165 cm, 505 cm, ADW) |
-| White rhinoceros | 0.49 | 0.43 to 0.50 (170 to 186 cm, 3.7 to 4 m, Wikipedia) |
+| Species          | Shoulder to nose-to-rump length, drawn | From the sources                                    |
+| ---------------- | -------------------------------------- | --------------------------------------------------- |
+| Pig              | 0.51                                   | no height read for a domestic pig; judged           |
+| Sheep            | 0.63                                   | 0.54 to 0.71 (65 to 127 cm, 120 to 180 cm, ADW)     |
+| Goat             | 0.61                                   | 0.50 to 0.74 (a billy's 85 cm, 115 to 170 cm)       |
+| Dromedary        | 0.58                                   | no body length read; judged                         |
+| Hippopotamus     | 0.47                                   | 0.33 at its longest (165 cm, 505 cm, ADW)           |
+| White rhinoceros | 0.49                                   | 0.43 to 0.50 (170 to 186 cm, 3.7 to 4 m, Wikipedia) |
 
 The hippopotamus is drawn more compact than the longest on record. Its gape is 105 degrees: Wikipedia gives 100 to 110, and ADW gives 150.
 
@@ -3503,16 +3501,16 @@ A modeled head is still never `pointed`, and says so.
 
 **Drawn against the sources.** Height is the back's above the ground; length is nose to rump; both are measured on the drawing at rest. The measurements are from each species' Wikipedia page, read 2026-12-17, with the horse's length, the lion's height and the giraffe's from the sources its spec already cites.
 
-| Species | Length to height, drawn | From the sources |
-| --- | --- | --- |
-| Cat | 1.95 | 1.8 to 2.0 (46 cm, 23 to 25 cm) |
-| Lion | 1.67 | 1.5 to 1.7 for a male (184 to 208 cm, and an average height of 1.2 m, which the source does not say is the shoulder's) |
-| Cheetah | 1.47 | about 1.6 (1.1 to 1.5 m, 67 to 94 cm) |
-| Tiger | 1.82 | 1.3 to 3.5 (1.4 to 2.8 m, 0.8 to 1.1 m) |
-| Horse | 1.54 | 1.3 to 2.0 (220 to 280 cm, 142 to 163 cm) |
-| Polar bear | 1.68 | 1.3 to 1.9 for a male (200 to 250 cm, 130 to 160 cm) |
-| Red fox | 2.08, and 1.80 since the next entry | 0.9 to 2.6 (45 to 90 cm, 35 to 50 cm) |
-| Giraffe, its top to its shoulder | 1.59 | 1.7 (5.7 m, 3.3 m) |
+| Species                          | Length to height, drawn             | From the sources                                                                                                       |
+| -------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Cat                              | 1.95                                | 1.8 to 2.0 (46 cm, 23 to 25 cm)                                                                                        |
+| Lion                             | 1.67                                | 1.5 to 1.7 for a male (184 to 208 cm, and an average height of 1.2 m, which the source does not say is the shoulder's) |
+| Cheetah                          | 1.47                                | about 1.6 (1.1 to 1.5 m, 67 to 94 cm)                                                                                  |
+| Tiger                            | 1.82                                | 1.3 to 3.5 (1.4 to 2.8 m, 0.8 to 1.1 m)                                                                                |
+| Horse                            | 1.54                                | 1.3 to 2.0 (220 to 280 cm, 142 to 163 cm)                                                                              |
+| Polar bear                       | 1.68                                | 1.3 to 1.9 for a male (200 to 250 cm, 130 to 160 cm)                                                                   |
+| Red fox                          | 2.08, and 1.80 since the next entry | 0.9 to 2.6 (45 to 90 cm, 35 to 50 cm)                                                                                  |
+| Giraffe, its top to its shoulder | 1.59                                | 1.7 (5.7 m, 3.3 m)                                                                                                     |
 
 Every figure in the right column was read again in its page's own words, not a summary of it, on 2026-12-17. The ratios are worked from them, and which end of a range an animal is drawn at is judged.
 
@@ -3551,13 +3549,13 @@ A query word was cut to its singular and then matched as the start of a word, so
 
 `quadruped-gaits.ts` holds them, each open to any modeled build: when each foot comes down and for how long, and how the body heaves, pitches, bends and stretches over the feet. `gait` takes one to leap out of any pose and back, a count at a time. `runs` names the one that pose `run` holds and strides in, while standing the animal still walks. `flex`, a proportion, is how far the back bends. A plain build refuses all three in words.
 
-| Gait | Feet in order, as each comes down in a stride | Down for | Flights | Who runs in it |
-| --- | --- | --- | --- | --- |
-| `gallop` | near hind 0, far hind 0.13, near fore 0.34, far fore 0.50 | 0.29 | one, gathered | horse, zebra, polar bear |
-| `rotary` | near fore 0, far fore 0.135, far hind 0.50, near hind 0.63 | 0.19 to 0.22 | two, gathered and stretched | cheetah, cat, lion, tiger, dog, wolf, fox, giraffe |
-| `bound` | both hind 0, both fore 0.66 | 0.34 | one, stretched | house mouse |
-| `hop` | near fore 0, far fore 0.09, both hind 0.48 | 0.20 fore, 0.27 hind | two, gathered and stretched | rabbit |
-| `singlefoot` | near hind 0, near fore 0.25, far hind 0.50, far fore 0.75 | 0.52 fore, 0.44 hind | none | African bush elephant |
+| Gait         | Feet in order, as each comes down in a stride              | Down for             | Flights                     | Who runs in it                                     |
+| ------------ | ---------------------------------------------------------- | -------------------- | --------------------------- | -------------------------------------------------- |
+| `gallop`     | near hind 0, far hind 0.13, near fore 0.34, far fore 0.50  | 0.29                 | one, gathered               | horse, zebra, polar bear                           |
+| `rotary`     | near fore 0, far fore 0.135, far hind 0.50, near hind 0.63 | 0.19 to 0.22         | two, gathered and stretched | cheetah, cat, lion, tiger, dog, wolf, fox, giraffe |
+| `bound`      | both hind 0, both fore 0.66                                | 0.34                 | one, stretched              | house mouse                                        |
+| `hop`        | near fore 0, far fore 0.09, both hind 0.48                 | 0.20 fore, 0.27 hind | two, gathered and stretched | rabbit                                             |
+| `singlefoot` | near hind 0, near fore 0.25, far hind 0.50, far fore 0.75  | 0.52 fore, 0.44 hind | none                        | African bush elephant                              |
 
 **Measured, and by whom.**
 
@@ -3609,13 +3607,13 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 **Why.** The species were chosen family by family. `core/test/species-questions.ts` measures them the other way, as the anatomy's questions do: 798 things a child (260), a school student (320), a biology student (162), a farmer (35) and a pet or plant owner (21) ask to see, in their own words, over every group of animals, the plants, the fungi, the microbes, the viruses, a cell's membrane, genes, how DNA is packed, a cell in salt water and in fresh, the body's defenses, inheritance, how a drug acts and the extinct. Each has the species that would answer it, or the kind, and the parts and the motions the explanation must point at. `core/test/species-coverage.ts` asks the library each one, as `scene_library` would, and reads the answer; `node packages/core/test/species-coverage.ts --all` prints every one.
 
-| what the library answers | before | after |
-| --- | ---: | ---: |
-| found first, with every part and motion | 106 | 754 |
-| found, but not first | 31 | 19 |
-| drawn, but not found | 23 | 15 |
-| drawn, but without a part or a motion asked of it | 67 | 2 |
-| not drawn | 571 | 8 |
+| what the library answers                          | before | after |
+| ------------------------------------------------- | -----: | ----: |
+| found first, with every part and motion           |    106 |   754 |
+| found, but not first                              |     31 |    19 |
+| drawn, but not found                              |     23 |    15 |
+| drawn, but without a part or a motion asked of it |     67 |     2 |
+| not drawn                                         |    571 |     8 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
@@ -3623,13 +3621,13 @@ Both columns ask the same questions: the catalog before this is asked the list a
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
-| what the library answers | before | after, at the sixteenth reading |
-| --- | ---: | ---: |
-| found first, with every part and motion | 13 | 32 |
-| found, but not first | 6 | 9 |
-| drawn, but not found | 3 | 6 |
-| drawn, but without a part or a motion asked of it | 10 | 7 |
-| not drawn | 28 | 6 |
+| what the library answers                          | before | after, at the sixteenth reading |
+| ------------------------------------------------- | -----: | ------------------------------: |
+| found first, with every part and motion           |     13 |                              32 |
+| found, but not first                              |      6 |                               9 |
+| drawn, but not found                              |      3 |                               6 |
+| drawn, but without a part or a motion asked of it |     10 |                               7 |
+| not drawn                                         |     28 |                               6 |
 
 That is 53% found first, against 91% of the open ones: a new question is answered a little more than half the time, as the anatomy's blind set says of the body (52%).
 
@@ -3646,22 +3644,22 @@ Two things it can't claim. It was written when the five fish were drawn, though 
 
 The old `walk` put the feet down near hind, far fore, far hind, near fore, stepping on diagonals. A walking mammal puts down a hind foot, then the fore of the same side, then the other side's two. `walks` gives a build that order with two measures: `lag`, the share of a stride by which a forefoot lands after the hind foot of its side, and `down`, the share each foot stays on the ground. It is a property of the build, as `runs` is, so a species takes it in a new version, and no older version or build by hand is redrawn. The smaller the lag, the nearer the walk is to a pace.
 
-| Walks as | lag | down | From |
-| --- | ---: | ---: | --- |
-| dog | 0.16 | 0.58 | measured: lag, Bishop and others 2008; down, Catavitello and others 2015 |
-| gray wolf, red fox | 0.16 | 0.58 | judged, after the dog |
-| cat | 0.25 | 0.65 | measured: Bishop and others 2008 |
-| lion, tiger, cheetah, leopard, jaguar, Smilodon | 0.25 | 0.65 | judged, after the cat |
-| horse | 0.25 | 0.62 | measured: Robilliard and others 2007 |
-| plains zebra, donkey | 0.25 | 0.62 | judged, after the horse |
-| cow | 0.26 | 0.66 | measured: Tijssen and others 2021 |
-| sheep, goat, pig | 0.26 | 0.66 | judged, after the cow |
-| giraffe | 0.14 | 0.70 | measured: Basu and others 2019 |
-| African bush elephant, woolly mammoth | 0.19 | 0.70 | measured of the elephant, Hutchinson and others 2006; the mammoth inferred from it |
-| house mouse | 0.25 | 0.70 | measured: Bellardita and Kiehn 2015, the order and the time down |
-| brown rat, the other small rodents, striped skunk | 0.25 | 0.70 | judged, after the mouse |
-| dromedary | 0.10 | 0.65 | judged. Dagg, who filmed camels, says only that their walk is more like a pace than other mammals' is |
-| white rhinoceros, polar bear, and the bears after it | 0.25 | 0.65 | judged: no source read gives them |
+| Walks as                                             |  lag | down | From                                                                                                  |
+| ---------------------------------------------------- | ---: | ---: | ----------------------------------------------------------------------------------------------------- |
+| dog                                                  | 0.16 | 0.58 | measured: lag, Bishop and others 2008; down, Catavitello and others 2015                              |
+| gray wolf, red fox                                   | 0.16 | 0.58 | judged, after the dog                                                                                 |
+| cat                                                  | 0.25 | 0.65 | measured: Bishop and others 2008                                                                      |
+| lion, tiger, cheetah, leopard, jaguar, Smilodon      | 0.25 | 0.65 | judged, after the cat                                                                                 |
+| horse                                                | 0.25 | 0.62 | measured: Robilliard and others 2007                                                                  |
+| plains zebra, donkey                                 | 0.25 | 0.62 | judged, after the horse                                                                               |
+| cow                                                  | 0.26 | 0.66 | measured: Tijssen and others 2021                                                                     |
+| sheep, goat, pig                                     | 0.26 | 0.66 | judged, after the cow                                                                                 |
+| giraffe                                              | 0.14 | 0.70 | measured: Basu and others 2019                                                                        |
+| African bush elephant, woolly mammoth                | 0.19 | 0.70 | measured of the elephant, Hutchinson and others 2006; the mammoth inferred from it                    |
+| house mouse                                          | 0.25 | 0.70 | measured: Bellardita and Kiehn 2015, the order and the time down                                      |
+| brown rat, the other small rodents, striped skunk    | 0.25 | 0.70 | judged, after the mouse                                                                               |
+| dromedary                                            | 0.10 | 0.65 | judged. Dagg, who filmed camels, says only that their walk is more like a pace than other mammals' is |
+| white rhinoceros, polar bear, and the bears after it | 0.25 | 0.65 | judged: no source read gives them                                                                     |
 
 The hippopotamus trots and the rabbit hops, as before. How high a foot swings, the ground it covers, and how the shoulders, hips and head ride over the feet are judged by looking.
 
@@ -3704,15 +3702,15 @@ A perching bird's closed wing was one color with its long feathers hidden in it;
 
 Nothing was forced onto a body that is wrong for it. A stag beetle, a cockroach and a firefly were tried on Insect and left out: their pronotum and wing covers lie over a broad, flat body that it did not have. (It has one now, and all three are drawn: "Beetles" and "Five insects", below.)
 
-| Needs | Would draw | Asked of it |
-| --- | --- | --- |
-| A bird's wing on a body with a long bony tail, teeth and clawed hands | Archaeopteryx | 1 |
-| One virus more on Virus's forms (below) | Ebola | 1 |
-| A small round body, all one piece (drawn since: "A tick", below) | tick | 1 |
-| A mammal afloat on its back, a stone on its chest (drawn since: "A sea otter", below) | sea otter | 1 |
-| A flat worm's form (drawn since: "Flatworms", below) | tapeworm, planarian | 2 |
-| Jointed plates that roll up (drawn since: "A pill bug", below); a soft body in a borrowed shell (drawn since: "A hermit crab", below); a jointed body under three lobes; a coiled shell with arms; a winged reptile | pill bug, hermit crab, trilobite, ammonite, Pteranodon | 5 |
-| A pearl in an oyster's mantle (drawn since: "A pearl oyster", below); a lizard whose tail comes off (drawn since: "A lizard's tail", below) | pearl oyster; a gecko | 2 |
+| Needs                                                                                                                                                                                                               | Would draw                                             | Asked of it |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ----------- |
+| A bird's wing on a body with a long bony tail, teeth and clawed hands                                                                                                                                               | Archaeopteryx                                          | 1           |
+| One virus more on Virus's forms (below)                                                                                                                                                                             | Ebola                                                  | 1           |
+| A small round body, all one piece (drawn since: "A tick", below)                                                                                                                                                    | tick                                                   | 1           |
+| A mammal afloat on its back, a stone on its chest (drawn since: "A sea otter", below)                                                                                                                               | sea otter                                              | 1           |
+| A flat worm's form (drawn since: "Flatworms", below)                                                                                                                                                                | tapeworm, planarian                                    | 2           |
+| Jointed plates that roll up (drawn since: "A pill bug", below); a soft body in a borrowed shell (drawn since: "A hermit crab", below); a jointed body under three lobes; a coiled shell with arms; a winged reptile | pill bug, hermit crab, trilobite, ammonite, Pteranodon | 5           |
+| A pearl in an oyster's mantle (drawn since: "A pearl oyster", below); a lizard whose tail comes off (drawn since: "A lizard's tail", below)                                                                         | pearl oyster; a gecko                                  | 2           |
 
 **Drawn, and still without what is asked:** a hen laying; a pigeon's head held still as it walks; a young sea turtle and a young salmon; an axolotl's leg growing again; the insides of a frog, a bony fish and a squid; a jellyfish's stinging cells and its polyp; DNA copied by PCR and cut by CRISPR; a chromosome's telomeres, and its heterochromatin.
 
@@ -3776,15 +3774,15 @@ _Judged, with no source found:_ the macronucleus's bean shape and place, where t
 
 Then what a drawing can do joined what it is. Each body plan says its motions once (`plan-motions.ts`): the prop that sets each, and the words people use for it. `scripts/motions.ts` sets each on every species and keeps those that change the drawing, so a penguin does not fly and a plant cell does not divide. An act any build of a plan can be set to and few of its species do is left out: a cow can be drawn howling, and no one should find it by that. The catalog searches those words below a name and above a clause, and only as whole words. A frog is found by "hopping", an eagle by "flying", a cell by "mitosis". A motion names the act, never what it is done with: "wings" and "tail" are parts already.
 
-| asked | found first |
-|---|---|
-| mitosis | animal cell, budding yeast |
-| cell division | _E. coli_, animal cell, budding yeast |
-| binary fission | _E. coli_ |
-| microbe, microbes | _E. coli_, yeast, _Paramecium_, _Amoeba_ |
-| germs | the same four, and the liver lobule, whose Kupffer cells "eat old blood cells and germs" |
-| protozoa | _Amoeba_, _Paramecium_ |
-| virus | nothing then, as nothing drew one; six now ("viruses", below) |
+| asked             | found first                                                                              |
+| ----------------- | ---------------------------------------------------------------------------------------- |
+| mitosis           | animal cell, budding yeast                                                               |
+| cell division     | _E. coli_, animal cell, budding yeast                                                    |
+| binary fission    | _E. coli_                                                                                |
+| microbe, microbes | _E. coli_, yeast, _Paramecium_, _Amoeba_                                                 |
+| germs             | the same four, and the liver lobule, whose Kupffer cells "eat old blood cells and germs" |
+| protozoa          | _Amoeba_, _Paramecium_                                                                   |
+| virus             | nothing then, as nothing drew one; six now ("viruses", below)                            |
 
 "Microbes", "microorganisms" and "germs" are plain names of the taxa the four single cells belong to (`taxa.ts`), from Wikipedia's "Microorganism" and "Germ theory of disease", so any bacterium added later has them.
 
@@ -3812,13 +3810,13 @@ Dinosaur (`scene/src/dinosaur.ts`) draws five species in profile: _Tyrannosaurus
 
 ### The species and their sources
 
-| | From a source read | Judged |
-| --- | --- | --- |
-| Tyrannosaurus rex | The specimen Sue: 12.29 m long, femur 1.312 m, leg 3.300 m, shoulder to hip 0.225 of the length (Hutchinson and others 2011) | Arm segments, within an arm of 1 m |
-| Velociraptor | 2 m long, 0.5 m at the hips, a skull up to 23 cm, a claw over 6.5 cm, the second toe held up (Wikipedia) | Leg and arm segments |
-| Triceratops | 8 to 9 m long, a skull up to 2.5 m, brow horns near 1 m, about 45 tail vertebrae (Wikipedia); pebbled scales (Natural History Museum); elbows a little out, as in _Chasmosaurus_ (Thompson and Holmes 2007) | Limb segments |
-| Stegosaurus | One skeleton, 5.8 m long as mounted: the length of 12 neck and 13 back vertebrae, the femur 868 mm, tibia 498, longest foot bone 100, humerus 450, radius 312, and the height of 15 of a likely 19 plates, the thirteenth 785 mm (Maidment and others 2015); the head held low, probably no higher than 1 m (Wikipedia) | The skull's length, 0.07 of the whole, which the paper leaves to another; the plates lost or broken, set between their neighbors; the hand |
-| Brachiosaurus | Humerus 204 cm, femur 203 cm (Wikipedia); the neck from its kin _Giraffatitan_, 8.5 m and 13 vertebrae; a longer, deeper trunk (Taylor 2009) | The lower limbs, the neck's carriage |
+|                   | From a source read                                                                                                                                                                                                                                                                                                      | Judged                                                                                                                                     |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Tyrannosaurus rex | The specimen Sue: 12.29 m long, femur 1.312 m, leg 3.300 m, shoulder to hip 0.225 of the length (Hutchinson and others 2011)                                                                                                                                                                                            | Arm segments, within an arm of 1 m                                                                                                         |
+| Velociraptor      | 2 m long, 0.5 m at the hips, a skull up to 23 cm, a claw over 6.5 cm, the second toe held up (Wikipedia)                                                                                                                                                                                                                | Leg and arm segments                                                                                                                       |
+| Triceratops       | 8 to 9 m long, a skull up to 2.5 m, brow horns near 1 m, about 45 tail vertebrae (Wikipedia); pebbled scales (Natural History Museum); elbows a little out, as in _Chasmosaurus_ (Thompson and Holmes 2007)                                                                                                             | Limb segments                                                                                                                              |
+| Stegosaurus       | One skeleton, 5.8 m long as mounted: the length of 12 neck and 13 back vertebrae, the femur 868 mm, tibia 498, longest foot bone 100, humerus 450, radius 312, and the height of 15 of a likely 19 plates, the thirteenth 785 mm (Maidment and others 2015); the head held low, probably no higher than 1 m (Wikipedia) | The skull's length, 0.07 of the whole, which the paper leaves to another; the plates lost or broken, set between their neighbors; the hand |
+| Brachiosaurus     | Humerus 204 cm, femur 203 cm (Wikipedia); the neck from its kin _Giraffatitan_, 8.5 m and 13 vertebrae; a longer, deeper trunk (Taylor 2009)                                                                                                                                                                            | The lower limbs, the neck's carriage                                                                                                       |
 
 The Wikipedia articles, not the papers behind them, are the source for the sizes of _Velociraptor_ and _Triceratops_, and for _Brachiosaurus_'s humerus and femur. The vertebrae drawn that no source counts are judged.
 
@@ -3832,13 +3830,13 @@ _Velociraptor_'s feathers are the subtle case. The 14 quill knobs so often quote
 
 ### Their walk
 
-| Walks as | lag | down | From |
-| --- | ---: | ---: | --- |
-| Tyrannosaurus rex | 0 | 0.64 | Its long, narrow steps from three tyrannosaurid trackways, a stride near 350 cm with one foot almost in line before the other (McCrea and others 2014); the time down is judged |
-| Velociraptor | 0 | 0.60 | judged |
-| Brachiosaurus | 0.27 | 0.79 | Lallensack and Falkingham 2022, from three sauropod trackways: a lateral sequence in diagonal couplets, the diagonal limbs holding the body up through each step. The two numbers are the ones chosen to keep both |
-| Triceratops | 0.30 | 0.68 | judged |
-| Stegosaurus | 0.30 | 0.70 | judged |
+| Walks as          |  lag | down | From                                                                                                                                                                                                               |
+| ----------------- | ---: | ---: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Tyrannosaurus rex |    0 | 0.64 | Its long, narrow steps from three tyrannosaurid trackways, a stride near 350 cm with one foot almost in line before the other (McCrea and others 2014); the time down is judged                                    |
+| Velociraptor      |    0 | 0.60 | judged                                                                                                                                                                                                             |
+| Brachiosaurus     | 0.27 | 0.79 | Lallensack and Falkingham 2022, from three sauropod trackways: a lateral sequence in diagonal couplets, the diagonal limbs holding the body up through each step. The two numbers are the ones chosen to keep both |
+| Triceratops       | 0.30 | 0.68 | judged                                                                                                                                                                                                             |
+| Stegosaurus       | 0.30 | 0.70 | judged                                                                                                                                                                                                             |
 
 ### What read wrong, and was put right
 
@@ -3896,15 +3894,15 @@ Edible and deadly mushrooms look alike. Every mushroom's `notes`, the bracket's 
 
 ### The species and their sources
 
-| | From a source read | Judged |
-| --- | --- | --- |
-| Field mushroom | Cap 3 to 10 cm (First Nature); stalk 3 to 10 by 1 to 2 cm, one thin ring, gills pink, then brown, spores 5.5–8 by 4–5 µm (Wikipedia) | The cap's height, how many gills, how deep |
-| Fly agaric | Cap 5 to 30 cm, red with white warts; stalk 5 to 20 by 1 to 2 cm, two to four rings of veil at its bulb; white gills; spores 9–13 by 6.5–9 µm; joined with birch, pine and other trees (Wikipedia) | The same, and the number of warts |
-| Penny bun | Cap 8 to 30 cm; stalk 8 to 25 by 2 to 7 cm with a pale network; tubes 1 to 2 cm deep; spores 12–17 by 5–7 µm (Wikipedia) | The cap's height; its pores are drawn larger than the two or three a millimeter they are |
-| Turkey tail | Caps 2 to 8 by 1 to 4 cm, 1 to 2 mm thick, zoned, in overlapping clusters; tubes to 1.5 mm; spores 4.5–5.5 by 1.5–2 µm (MushroomExpert); the margin the lightest (Wikipedia) | How many shelves; the order of the zones but for the margin |
-| Common puffball | 1.5 to 6 cm wide, 3 to 10 cm tall, spines, a sterile base, a hole at the top; a raindrop puffs out over a million spores (Wikipedia, the puff measured on a near relative) | The puff's shape |
-| Black bread mold | Stolons, rhizoids, unbranched stalks to 2.5 mm, black sporangia (Wikipedia); no cross-walls in its threads (OpenStax) | Three stalks at a node; sporangia drawn far larger than their stalks' length makes them |
-| Common orange lichen | A rosette under 8 cm, lobes 1 to 4 mm, cups 1.5 to 2.6 mm (Wikipedia) | How many lobes and cups |
+|                      | From a source read                                                                                                                                                                                 | Judged                                                                                   |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Field mushroom       | Cap 3 to 10 cm (First Nature); stalk 3 to 10 by 1 to 2 cm, one thin ring, gills pink, then brown, spores 5.5–8 by 4–5 µm (Wikipedia)                                                               | The cap's height, how many gills, how deep                                               |
+| Fly agaric           | Cap 5 to 30 cm, red with white warts; stalk 5 to 20 by 1 to 2 cm, two to four rings of veil at its bulb; white gills; spores 9–13 by 6.5–9 µm; joined with birch, pine and other trees (Wikipedia) | The same, and the number of warts                                                        |
+| Penny bun            | Cap 8 to 30 cm; stalk 8 to 25 by 2 to 7 cm with a pale network; tubes 1 to 2 cm deep; spores 12–17 by 5–7 µm (Wikipedia)                                                                           | The cap's height; its pores are drawn larger than the two or three a millimeter they are |
+| Turkey tail          | Caps 2 to 8 by 1 to 4 cm, 1 to 2 mm thick, zoned, in overlapping clusters; tubes to 1.5 mm; spores 4.5–5.5 by 1.5–2 µm (MushroomExpert); the margin the lightest (Wikipedia)                       | How many shelves; the order of the zones but for the margin                              |
+| Common puffball      | 1.5 to 6 cm wide, 3 to 10 cm tall, spines, a sterile base, a hole at the top; a raindrop puffs out over a million spores (Wikipedia, the puff measured on a near relative)                         | The puff's shape                                                                         |
+| Black bread mold     | Stolons, rhizoids, unbranched stalks to 2.5 mm, black sporangia (Wikipedia); no cross-walls in its threads (OpenStax)                                                                              | Three stalks at a node; sporangia drawn far larger than their stalks' length makes them  |
+| Common orange lichen | A rosette under 8 cm, lobes 1 to 4 mm, cups 1.5 to 2.6 mm (Wikipedia)                                                                                                                              | How many lobes and cups                                                                  |
 
 How fungi feed, grow and join with roots is from OpenStax's _Biology 2e_, chapter 24, and Wikipedia's articles on the parts. That trees feed or warn one another through a shared mycelium is disputed, and the guide says so. No close view is to scale with the body.
 
@@ -3923,10 +3921,10 @@ NCBI's lineage files them under the fungi, with "gill mushrooms", "bracket fungi
 1. _What only qualifies a part's noun is not the part._ In a species, a word before the noun of a part's name counts as a word only begun does, less than one met whole, unless the query asks for the noun too. "Tree" is little of a mushroom with a tree root, and "tree roots" is all of it.
 2. _Through many is among them, and through one is inside it._ "Through" asks for a figure cut open, as "how blood flows through the heart" does, so every species with a cut view gained by "through trees", the mushrooms and the oak alike. Before a plural with no "the" it asks for none now.
 
-| first answer shows it | before | rule 1 | rule 2 | both |
-| --- | ---: | ---: | ---: | ---: |
-| of the animals, plants and fungi, of 228 | 162 | 163 | 163 | 164 |
-| of the body's figures, of 161 | 131 | 131 | 131 | 131 |
+| first answer shows it                    | before | rule 1 | rule 2 | both |
+| ---------------------------------------- | -----: | -----: | -----: | ---: |
+| of the animals, plants and fungi, of 228 |    162 |    163 |    163 |  164 |
+| of the body's figures, of 161            |    131 |    131 |    131 |  131 |
 
 The second puts the spider monkey first. The first finds "how a starfish moves with its water vascular system", where a water lily and other plants had stood before any starfish. No other first answer of the 389 changed. The questions held out were read once, after both were settled: 35 of 51 and 29 of the body's 45, as they were before the rules, so the gain is in the questions they were made for.
 
@@ -3972,13 +3970,13 @@ A ladybird in flight had two flat blades for wing cases, smaller than the dome t
 
 The options it needed are Insect's, for any beetle: `abdomen` "oblong", long, flat and broad, with as broad a head and thorax before it; `antennae` "comb", elbowed and ending in plates that cannot close; `mouth` "antlers", the male's mandibles, level and bowed, with a tooth inside and a forked tip. Its young are a `burrower`, a grub curled in the rotting wood it eats, and a pupa in a cocoon of soil, from a `round` egg.
 
-| | From a source read | Judged |
-| --- | --- | --- |
-| Lengths | One male of 71.5 mm: mandibles 20.1, head 11.5, prothorax 9.8 and the rest 30.1 mm (Raś and others 2024) | The breadth and depth of each |
-| Colors | Head and thorax shiny black, the male's wing cases chestnut (PTES); mandibles red (Wikipedia) | The shades |
-| Antennae | Ten segments, elbowed or straight, the last three to seven a club that cannot close (the University of Nebraska's guide to the family) | Four plates in it |
-| Mandibles | Like a stag's antlers (Wikipedia, PTES) | Where the tooth stands, and how deep the fork is |
-| Young | Small round eggs in rotting wood; a cream, C-shaped grub with an orange head, six orange legs and brown jaws; a cocoon in the soil (PTES, Wikipedia) | The egg's and the pupa's colors. The pupa is the one drawn for the bee, and does not show a male's long jaws |
+|           | From a source read                                                                                                                                   | Judged                                                                                                       |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Lengths   | One male of 71.5 mm: mandibles 20.1, head 11.5, prothorax 9.8 and the rest 30.1 mm (Raś and others 2024)                                             | The breadth and depth of each                                                                                |
+| Colors    | Head and thorax shiny black, the male's wing cases chestnut (PTES); mandibles red (Wikipedia)                                                        | The shades                                                                                                   |
+| Antennae  | Ten segments, elbowed or straight, the last three to seven a club that cannot close (the University of Nebraska's guide to the family)               | Four plates in it                                                                                            |
+| Mandibles | Like a stag's antlers (Wikipedia, PTES)                                                                                                              | Where the tooth stands, and how deep the fork is                                                             |
+| Young     | Small round eggs in rotting wood; a cream, C-shaped grub with an orange head, six orange legs and brown jaws; a cocoon in the soil (PTES, Wikipedia) | The egg's and the pupa's colors. The pupa is the one drawn for the bee, and does not show a male's long jaws |
 
 The lengths in mm were read in a search engine's extract of the paper, whose page gave no text. They add up to its 71.5.
 
@@ -3990,10 +3988,10 @@ It is a male, and its `notes` say so, with what differs in a female.
 
 _After "how", it is the eating that is asked to be seen._ "Eat", "eats" and "eating" with "how" before them ask for the feeding motion now, as "fly" and "walk" ask for theirs. After "what" it still counts for nothing: what a thing eats is a fact about it and no motion.
 
-| first answer shows it | before | "eat" always | "how … eat" |
-| --- | ---: | ---: | ---: |
-| of the animals, plants and fungi, of 228 | 164 | 165 | 165 |
-| of the body's figures, of 161 | 131 | 131 | 131 |
+| first answer shows it                    | before | "eat" always | "how … eat" |
+| ---------------------------------------- | -----: | -----------: | ----------: |
+| of the animals, plants and fungi, of 228 |    164 |          165 |         165 |
+| of the body's figures, of 161            |    131 |          131 |         131 |
 
 "Always" also reordered "what eats what in the savanna", for which a feeding animal is no better an answer than another. "How … eat" changed one first answer of the 389, the fungi's. A test holds both sides of it.
 
@@ -4024,35 +4022,35 @@ Of the 232 questions, 170 are found first: the one above, the five asked of thes
 
 **What is asked to be seen.** No muscle shortens fast enough to throw an insect as far as these go. The legs fold, are held shut while muscle slowly strains a spring, and are let go. So a jump is drawn as that (`scene/src/insect-jump.ts`). `hop` counts jumps and stands on whole counts:
 
-| of one count | what happens |
-| --- | --- |
-| to 0.14 | the hind legs fold, the feet drawn in |
-| to 0.5 | they are held, and the spring is strained; nothing else moves |
-| to 0.56 | let go: they straighten at once, the feet planted until the last |
-| to 0.88 | in the air, rising and falling in a parabola, the legs trailing and then brought forward |
-| to 1 | it lands, sinks and stands |
+| of one count | what happens                                                                             |
+| ------------ | ---------------------------------------------------------------------------------------- |
+| to 0.14      | the hind legs fold, the feet drawn in                                                    |
+| to 0.5       | they are held, and the spring is strained; nothing else moves                            |
+| to 0.56      | let go: they straighten at once, the feet planted until the last                         |
+| to 0.88      | in the air, rising and falling in a parabola, the legs trailing and then brought forward |
+| to 1         | it lands, sinks and stands                                                               |
 
 It is drawn in place, as a walk is, and an author moves the node forward.
 
 **Two ways to do it.** `jumps` says where the spring is.
 
-| | `knee`, a grasshopper's | `hip`, a flea's |
-| --- | --- | --- |
-| The leg | A thigh like a club, and a shin as long that folds under it | Four long segments, the coxa broad |
-| The spring | Two bows at the knee, the semilunar processes | A pad of resilin over the hip |
-| What strains it | The great muscle of the thigh, against a small one that holds the knee shut | A muscle down the coxa |
-| What pushes | The shin, as the knee opens | The shin and the foot |
+|                 | `knee`, a grasshopper's                                                     | `hip`, a flea's                    |
+| --------------- | --------------------------------------------------------------------------- | ---------------------------------- |
+| The leg         | A thigh like a club, and a shin as long that folds under it                 | Four long segments, the coxa broad |
+| The spring      | Two bows at the knee, the semilunar processes                               | A pad of resilin over the hip      |
+| What strains it | The great muscle of the thigh, against a small one that holds the knee shut | A muscle down the coxa             |
+| What pushes     | The shin, as the knee opens                                                 | The shin and the foot              |
 
 `spring: true` opens the near leg, or the flea's side, on these, each a part with a name. The spring changes shape and color as it is strained.
 
 **Cited and judged.**
 
-| | From a source read | Judged |
-| --- | --- | --- |
-| A locust's leg | Femur and tibia 26 mm each on a body of 48; takeoff near 55 degrees, about 30 ms after it starts (Cofer and others 2010) | The thigh's outline, the length of the foot |
-| The order of its jump | Fold, strain for up to half a second, let go (Heitler) | The shares of a count. The push takes 30 ms after up to half a second of strain; it is drawn a sixth as long as the strain, so that it is seen |
-| How far | A locust about 1 m, for which it leaves the ground at just over 3 m/s (Heitler); a flea to 33 cm along and 18 cm up (Wikipedia), as fast as 1.9 m/s (University of Cambridge) | The height drawn, which is far less: at true scale a flea would be a speck |
-| A flea's push | The tibia and tarsus, not the knee (Sutton and Burrows 2011, in hedgehog fleas) | The lengths of the four segments, the body's depth, and where the muscle lies |
+|                       | From a source read                                                                                                                                                            | Judged                                                                                                                                         |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| A locust's leg        | Femur and tibia 26 mm each on a body of 48; takeoff near 55 degrees, about 30 ms after it starts (Cofer and others 2010)                                                      | The thigh's outline, the length of the foot                                                                                                    |
+| The order of its jump | Fold, strain for up to half a second, let go (Heitler)                                                                                                                        | The shares of a count. The push takes 30 ms after up to half a second of strain; it is drawn a sixth as long as the strain, so that it is seen |
+| How far               | A locust about 1 m, for which it leaves the ground at just over 3 m/s (Heitler); a flea to 33 cm along and 18 cm up (Wikipedia), as fast as 1.9 m/s (University of Cambridge) | The height drawn, which is far less: at true scale a flea would be a speck                                                                     |
+| A flea's push         | The tibia and tarsus, not the knee (Sutton and Burrows 2011, in hedgehog fleas)                                                                                               | The lengths of the four segments, the body's depth, and where the muscle lies                                                                  |
 
 The catch that holds a flea's leg is said in Wikipedia's account and not drawn. A locust's is drawn as the lump in the knee that its flexor's tendon pulls over.
 
@@ -4094,12 +4092,12 @@ Of the 236 questions, 175 are found first: five more, the four new ones and "how
 
 **Drawn by volume** (`scene/src/quadruped-stomachs.ts`). An ox's four were measured to hold 62.4, 10.0, 15.0 and 12.6 percent of the whole. Each is drawn as an ellipsoid of its share, so the round omasum looks large beside the rumen: with a quarter of its volume, a ball is still more than six tenths as wide. A test holds the omasum and the reticulum to each other by their cube roots.
 
-| | From a source read | Judged |
-| --- | --- | --- |
-| Sizes | The four shares (U.S. Department of Agriculture, 1923). Extension pages give others: 84 percent for the first two together, 12 and 4 (Mississippi State) | How deep each is for its length, and that the rumen is 0.6 as wide as deep |
-| Where they lie | Rumen and reticulum fill the left; omasum and abomasum to the right of their front part, the abomasum below, near the midline (University of Minnesota, veterinary anatomy). The reticulum against the diaphragm (Mississippi State), near the heart (Minnesota Extension) and just over the end of the breastbone (USDA) | How far forward and back each reaches. No source read gives it by the ribs |
-| Linings | Papillae like fingers; six-sided cells; leaves like a book's pages; glands, in the abomasum alone (Minnesota, both) | How many, how long, and how large beside each other. The four close-ups are at no one scale |
-| The way | Down to the rumen, up as cud, down to the reticulum, on to the omasum, the abomasum and by the pylorus to the gut (Mississippi State, Alaska Fairbanks) | The turns it makes in the rumen, and the step of `digest` each stage takes: solid feed is up to 48 hours in the rumen, and no step is in proportion |
+|                | From a source read                                                                                                                                                                                                                                                                                                        | Judged                                                                                                                                              |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sizes          | The four shares (U.S. Department of Agriculture, 1923). Extension pages give others: 84 percent for the first two together, 12 and 4 (Mississippi State)                                                                                                                                                                  | How deep each is for its length, and that the rumen is 0.6 as wide as deep                                                                          |
+| Where they lie | Rumen and reticulum fill the left; omasum and abomasum to the right of their front part, the abomasum below, near the midline (University of Minnesota, veterinary anatomy). The reticulum against the diaphragm (Mississippi State), near the heart (Minnesota Extension) and just over the end of the breastbone (USDA) | How far forward and back each reaches. No source read gives it by the ribs                                                                          |
+| Linings        | Papillae like fingers; six-sided cells; leaves like a book's pages; glands, in the abomasum alone (Minnesota, both)                                                                                                                                                                                                       | How many, how long, and how large beside each other. The four close-ups are at no one scale                                                         |
+| The way        | Down to the rumen, up as cud, down to the reticulum, on to the omasum, the abomasum and by the pylorus to the gut (Mississippi State, Alaska Fairbanks)                                                                                                                                                                   | The turns it makes in the rumen, and the step of `digest` each stage takes: solid feed is up to 48 hours in the rumen, and no step is in proportion |
 
 **The way feed takes.** `digest` is one mouthful's whole way, and rests on whole numbers: 0 nothing eaten, 1 in the rumen, 2 the cud in the mouth being chewed, 3 down again into the reticulum, 4 among the omasum's leaves, 5 in the abomasum, 6 into the gut. The jaw chews from 1.6 to 2.4, so it works on the way to 2 and on the way from it, and at 2 itself it is down, so a still shows it chewing. Each stage leaves a line behind it with an arrow, so a still shows the way as well: three lines lie side by side in the esophagus, down, up and down. The mouthful is `feed`, and `cud` while it comes up and is chewed. Its blades are long at first and short once chewed. In the rumen it passes behind the stomachs in front of it.
 
@@ -4127,12 +4125,12 @@ Of the 236 questions, 175 are found first: five more, the four new ones and "how
 
 **`zip` rests on whole numbers:** 0 whole, 1 split, its hooks let go, 2 drawn together by the bird's bill, half zipped, 3 whole again. The vane and the close-up are one state. As the barbs part, the hooks slide along the grooved edges, and only along them, and let go where the edges end. At 2 some hold and some do not. The box makes room for the bird's head whenever `zip` is given, and is the same at every value.
 
-| | From a source read | Judged |
-| --- | --- | --- |
-| Parts | Shaft, barbs, barbules and hooks; a hollow quill with no vane (Wikipedia) | Four hooks to a barbule: a search's extract says four or five, and its page was not read |
-| Forms | A flight feather lopsided, its leading vane the narrower (The Science of Birds); a contour feather even, downy at its foot; down and semiplumes loose; bristles with no vane; filoplumes like hairs (University of Connecticut) | How long, wide and bowed each is, and how much of a contour feather is downy |
-| Close up | Hooks hold the next barbule nearer the tip; barbules 8 to 16 micrometers apart in every bird (University of California San Diego) | The angles and lengths. The two barbs lie nearer together than they would, and there are far more barbs than are drawn |
-| Zipping | It unzips under strain, and a bird's bill zips it as it preens (The Science of Birds) | That hooks slide along the edge before they let go, from a search's extract |
+|          | From a source read                                                                                                                                                                                                              | Judged                                                                                                                 |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Parts    | Shaft, barbs, barbules and hooks; a hollow quill with no vane (Wikipedia)                                                                                                                                                       | Four hooks to a barbule: a search's extract says four or five, and its page was not read                               |
+| Forms    | A flight feather lopsided, its leading vane the narrower (The Science of Birds); a contour feather even, downy at its foot; down and semiplumes loose; bristles with no vane; filoplumes like hairs (University of Connecticut) | How long, wide and bowed each is, and how much of a contour feather is downy                                           |
+| Close up | Hooks hold the next barbule nearer the tip; barbules 8 to 16 micrometers apart in every bird (University of California San Diego)                                                                                               | The angles and lengths. The two barbs lie nearer together than they would, and there are far more barbs than are drawn |
+| Zipping  | It unzips under strain, and a bird's bill zips it as it preens (The Science of Birds)                                                                                                                                           | That hooks slide along the edge before they let go, from a search's extract                                            |
 
 **One question's answer changed.** "Parts of a feather" expected the robin, the peregrine or the mallard, when a feather could only be had on a bird. It now expects a feather.
 
@@ -4159,21 +4157,21 @@ Of the 236 questions, 175 are found first: five more, the four new ones and "how
 
 Both come from one rule, that of two equal flows on either side of a wall. With N for how much the wall lets through, opposite ways pass N / (1 + N) of what the water brings, and the same way (1 - exp(-2N)) / 2. N is 4, chosen so that opposite ways pass 80 percent, what the gill is said to take. The other follows from it: 49.98 percent, the half that the sources give. An oxygen goes over where the water comes to hold one less. So:
 
-| | Water leaves with | Blood leaves with | Where they cross |
-| --- | ---: | ---: | --- |
-| opposite | 2 | 8 | eight places, evenly along the whole wall |
-| same | 5 | 5 | five places, all in its first third |
+|          | Water leaves with | Blood leaves with | Where they cross                          |
+| -------- | ----------------: | ----------------: | ----------------------------------------- |
+| opposite |                 2 |                 8 | eight places, evenly along the whole wall |
+| same     |                 5 |                 5 | five places, all in its first third       |
 
 **A model, and the guide says so.** In a fish the blood comes back with some oxygen still in it, and water and blood don't carry equal shares, so 8 of 10 against 5 of 10 shows the principle and is not a fish's figure. How much of the water's oxygen fish were measured to take is left out: the pages that measured it refused to be read, and those read say only "over 80 percent" or "up to".
 
 Opposite ways, the eight places are evenly spaced, and the parcels are spaced so that each oxygen goes over just as a parcel of water meets one of blood. A test follows every crossing, and at each the blood has no more than the water.
 
-| | From a source read | Judged |
-| --- | --- | --- |
-| The gill | Four arches a side with two rows of filaments each, many lamellae to a filament (Wikipedia); rakers on an arch's concave margin, filaments on its convex, lamellae on both faces of a filament, pillar cells in them (a stereology of trout gills, PLOS ONE 2020) | How many of each are drawn, their angles, and where in the arch the two arteries run |
-| Breathing | In by the mouth, out by the operculum (Earthguide, Scripps), which helps to pump it (Wikipedia) | That the covers are shut while the mouth is open: the two pumps out of step are in a search's extract, whose page refused to be read |
-| Exchange | Over 80 percent taken (Wikipedia), or 90 (FISHBIO); half at most with both flowing one way (both) | That water and blood carry equal shares, and that the blood arrives with none. It comes back with some |
-| Size | Lamellae 20 to 100 micrometers apart whatever the fish's size, about 1 mm long and 0.4 tall (Park and others, 2014) | None of it is drawn to scale, and the notes say so |
+|           | From a source read                                                                                                                                                                                                                                                | Judged                                                                                                                               |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| The gill  | Four arches a side with two rows of filaments each, many lamellae to a filament (Wikipedia); rakers on an arch's concave margin, filaments on its convex, lamellae on both faces of a filament, pillar cells in them (a stereology of trout gills, PLOS ONE 2020) | How many of each are drawn, their angles, and where in the arch the two arteries run                                                 |
+| Breathing | In by the mouth, out by the operculum (Earthguide, Scripps), which helps to pump it (Wikipedia)                                                                                                                                                                   | That the covers are shut while the mouth is open: the two pumps out of step are in a search's extract, whose page refused to be read |
+| Exchange  | Over 80 percent taken (Wikipedia), or 90 (FISHBIO); half at most with both flowing one way (both)                                                                                                                                                                 | That water and blood carry equal shares, and that the blood arrives with none. It comes back with some                               |
+| Size      | Lamellae 20 to 100 micrometers apart whatever the fish's size, about 1 mm long and 0.4 tall (Park and others, 2014)                                                                                                                                               | None of it is drawn to scale, and the notes say so                                                                                   |
 
 **One question's answer was widened.** "How fish breathe underwater" expected a whole fish that gulps and flares its gill covers. It now takes the gill as well, whose `breathe` does both, so a question's motions may be written as either of two, `gulp|breathe`, as its parts could be.
 
@@ -4211,13 +4209,13 @@ Five questions asked for a potato, a tomato, an apple tree, a dandelion and a st
 
 An apple tree also keeps its year: blossom in spring, with the middle flower of each cluster first, fruit through the summer, ripe by autumn, some of it on the ground.
 
-| | From a source read | Judged |
-| --- | --- | --- |
-| Potato | Size, leaf and leaflets, flower, berry, 10 to 15 eyes on a small tuber, lenticels, roots to 40 to 50 cm (PROSEA); when it sprouts, sets tubers and yellows (EOS Data Analytics); height (Go Botany) | Eight tubers of 9 by 6.4 cm, a stolon's length of 13 cm, the planted tuber's depth, every color but the flower's |
-| Tomato | Leaf, leaflets, flower, fruit (Kwantlen Polytechnic University); leaflets irregularly toothed and lobed (Flora of New Zealand); anthers in a cone, flowers to a truss (Wikipedia); pericarp, locules, columella, gel (University of California, Davis) | Where the trusses sit on the stem, five seeds to a locule, how deep its teeth are cut, the roots' reach |
-| Apple | Size, leaf, flowers to a cluster, stamens, styles, five carpels with two seeds each, the calyx still on, when it flowers and ripens, main roots in the top 50 cm (Canadian Food Inspection Agency); petals, stalks, fruit (Flora of New Zealand) | The crown's shape, how many fruits show, how many fall |
-| Dandelion | Leaf, stalk, bracts, straps, achene, beak, pappus (Go Botany); 120 to 200 flowers a head, all alike (Vijverberg and others, 2021); taproot, head shut after a day (University of Missouri); heads shut at night, bracts bent back (Wikipedia) | The order the fruits leave in, and how they spread on the wind |
-| Strawberry | Size, leaflets, flower (North Carolina State Extension); stamens, pistils, the first flower the largest, roots in the top 15 cm (Manitoba Agriculture); the receptacle and its bundles (Cal Poly Strawberry Center); the new plant at the second node (Li and others, 2025); runners rooting (University of Minnesota) | A runner's length of 25 cm, when it withers, how deep its teeth are cut |
+|            | From a source read                                                                                                                                                                                                                                                                                                     | Judged                                                                                                           |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Potato     | Size, leaf and leaflets, flower, berry, 10 to 15 eyes on a small tuber, lenticels, roots to 40 to 50 cm (PROSEA); when it sprouts, sets tubers and yellows (EOS Data Analytics); height (Go Botany)                                                                                                                    | Eight tubers of 9 by 6.4 cm, a stolon's length of 13 cm, the planted tuber's depth, every color but the flower's |
+| Tomato     | Leaf, leaflets, flower, fruit (Kwantlen Polytechnic University); leaflets irregularly toothed and lobed (Flora of New Zealand); anthers in a cone, flowers to a truss (Wikipedia); pericarp, locules, columella, gel (University of California, Davis)                                                                 | Where the trusses sit on the stem, five seeds to a locule, how deep its teeth are cut, the roots' reach          |
+| Apple      | Size, leaf, flowers to a cluster, stamens, styles, five carpels with two seeds each, the calyx still on, when it flowers and ripens, main roots in the top 50 cm (Canadian Food Inspection Agency); petals, stalks, fruit (Flora of New Zealand)                                                                       | The crown's shape, how many fruits show, how many fall                                                           |
+| Dandelion  | Leaf, stalk, bracts, straps, achene, beak, pappus (Go Botany); 120 to 200 flowers a head, all alike (Vijverberg and others, 2021); taproot, head shut after a day (University of Missouri); heads shut at night, bracts bent back (Wikipedia)                                                                          | The order the fruits leave in, and how they spread on the wind                                                   |
+| Strawberry | Size, leaflets, flower (North Carolina State Extension); stamens, pistils, the first flower the largest, roots in the top 15 cm (Manitoba Agriculture); the receptacle and its bundles (Cal Poly Strawberry Center); the new plant at the second node (Li and others, 2025); runners rooting (University of Minnesota) | A runner's length of 25 cm, when it withers, how deep its teeth are cut                                          |
 
 **Where the sources differ.** How much of an apple's flesh is the flower's cup is argued. The University of Illinois gives the flesh outside the core to the hypanthium and what is inside it to the carpels, and a lecture of Southern Illinois University's gives the hypanthium a small part. The drawing takes the first, with the ovary's edge as the line round the core, where the Canadian agency puts a capsule of five fused carpels.
 
@@ -4250,13 +4248,13 @@ An apple tree also keeps its year: blossom in spring, with the middle flower of 
 
 **Two steps, kept apart.** Pollination is pollen landing on a stigma. Fertilization is a sperm cell joining an egg, days later and at the other end of the style. `pollen` counts from one to the other, at rest on whole numbers:
 
-| `pollen` | What has happened |
-| ---: | --- |
-| 0 | The flower is open |
-| 1 | Pollen is on the stigmas: pollination |
-| 2 | Its tubes have grown down the styles |
-| 3 | A tube is in at each ovule and has let out its two sperm cells |
-| 4 | One has joined the egg, the other the central cell: fertilization |
+| `pollen` | What has happened                                                 |
+| -------: | ----------------------------------------------------------------- |
+|        0 | The flower is open                                                |
+|        1 | Pollen is on the stigmas: pollination                             |
+|        2 | Its tubes have grown down the styles                              |
+|        3 | A tube is in at each ovule and has let out its two sperm cells    |
+|        4 | One has joined the egg, the other the central cell: fertilization |
 
 **It joins `grow`.** The apple's cut flower is the first stage of its cut fruit, so `pollen` is followed there (`"organ": "fruit"`, `"section": true`), and from 4 the fruit's `grow` goes on. The egg becomes the embryo, a ball of cells (1), then a heart (2), then two seed leaves (3). The central cell becomes the endosperm, which the embryo uses up. The ovule becomes the seed and its integuments the seed coat, while the ovary becomes the core. `grow` above 0 is refused before `pollen` is 4.
 
@@ -4264,11 +4262,11 @@ An apple tree also keeps its year: blossom in spring, with the middle flower of 
 
 **Any pome can have it.** `pollen` is refused, with the reason, of a plant whose ovary does not lie in its flower's cup. The pea's and the strawberry's flowers, cut open, are the next that could take it.
 
-| | From a source read | Judged |
-| --- | --- | --- |
-| The steps | Pollination and fertilization as two processes; an apple's tubes past the styles' base by 72 hours and at the ovules in 5.5 to 7 days (Roeder and others, 2021); down the style into an ovule, and the egg and the polar nuclei fertilized (Canadian Food Inspection Agency) | How many grains land and how many of their tubes arrive |
-| The ovule | Its stalk, coats, opening and nucellus, and a sac of seven cells with eight nuclei, the egg between two synergids at the opening and three antipodals opposite (Wikipedia); the tube in at the opening, what each sperm cell joins, and what each part becomes (LibreTexts) | That an apple's sac is laid out as flowering plants' generally are; every color; every size, since pollen, tubes and cells are all drawn much larger than life |
-| The embryo | A heart, in plants with two seed leaves (Lumen Learning) | The ball before it and how the two seed leaves fill the pip, and which of the fruit's stages each falls in |
+|            | From a source read                                                                                                                                                                                                                                                           | Judged                                                                                                                                                         |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The steps  | Pollination and fertilization as two processes; an apple's tubes past the styles' base by 72 hours and at the ovules in 5.5 to 7 days (Roeder and others, 2021); down the style into an ovule, and the egg and the polar nuclei fertilized (Canadian Food Inspection Agency) | How many grains land and how many of their tubes arrive                                                                                                        |
+| The ovule  | Its stalk, coats, opening and nucellus, and a sac of seven cells with eight nuclei, the egg between two synergids at the opening and three antipodals opposite (Wikipedia); the tube in at the opening, what each sperm cell joins, and what each part becomes (LibreTexts)  | That an apple's sac is laid out as flowering plants' generally are; every color; every size, since pollen, tubes and cells are all drawn much larger than life |
+| The embryo | A heart, in plants with two seed leaves (Lumen Learning)                                                                                                                                                                                                                     | The ball before it and how the two seed leaves fill the pip, and which of the fruit's stages each falls in                                                     |
 
 **Search.** One rule is new. "How does a flower make a seed" tied ten plants that have flowers and seeds, and the apple was the last of them. "Make" was no word to find, since every organ makes something. Now, of answers that score alike, one that shows a thing forming comes before one that only has it. It breaks ties and changes no score. Of all the questions, the body's too, it moved this one alone. It stands beside the rule for what is asked to move ("how the diaphragm moves"): each was turned off in turn, and each moved only its own question.
 
@@ -4284,10 +4282,10 @@ A plant could droop (`wilt`), and nothing showed why. Nor did anything show wate
 
 **Three lenses on one line.** `water` follows one path up the whole plant, from a root's tip to a leaf, as a blue line, and draws three places on it again far larger, since none could be seen in a plant drawn whole:
 
-| Lens | What it shows |
-| --- | --- |
-| `rootClose` | A root hair among grains of soil and the water that clings to them, and the way in to the xylem |
-| `stemClose` | The xylem: dead, hollow cells, and the water in them one unbroken column |
+| Lens        | What it shows                                                                                                  |
+| ----------- | -------------------------------------------------------------------------------------------------------------- |
+| `rootClose` | A root hair among grains of soil and the water that clings to them, and the way in to the xylem                |
+| `stemClose` | The xylem: dead, hollow cells, and the water in them one unbroken column                                       |
 | `leafClose` | A stoma and the leaf above it: water leaving the wet walls of the cells as vapor, and carbon dioxide coming in |
 
 `water` is a count. The column moves one molecule on from one whole number to the next, so the picture at each is the same and a story may rest on any. Every broad-leaved plant takes it: herbs, trees, shrubs, those whose leaves rise from a crown, and the pitcher plant up its support. Grasses, cacti, needles, traps and plants in water refuse it and say why. The path keeps to one leaf as the plant grows or droops.
@@ -4298,11 +4296,11 @@ A plant could droop (`wilt`), and nothing showed why. Nor did anything show wate
 
 **What people miss** is in the guide: the plant spends no energy lifting the water, since what evaporates at the top pulls the rest up. The guide sends a story from here to a plant cell's `osmosis`, and that page sends one back.
 
-| | From a source read | Judged |
-| --- | --- | --- |
-| The climb | From root hairs through the xylem, pulled by what leaves the leaf, no energy spent by the plant (OpenStax); molecules holding to one another in cells that are dead, and evaporation into the leaf's air spaces (LibreTexts) | Which root, stem and leaf are followed; how many columns, molecules and cells are drawn, and every size in a lens |
-| The stomata | Potassium in, water after it, and the cells bowing apart (Wikipedia, "Stoma"); shut at night (LibreTexts); water traded for carbon dioxide (OpenStax) | How wide they open, how many ions, the colors |
-| Wilting | A loss of the pressure in the cells (OpenStax); the stomata shut when the roots can't keep up (Wikipedia, "Transpiration") | Where along `wilt` each step falls and how far the cells shrink |
+|             | From a source read                                                                                                                                                                                                           | Judged                                                                                                            |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| The climb   | From root hairs through the xylem, pulled by what leaves the leaf, no energy spent by the plant (OpenStax); molecules holding to one another in cells that are dead, and evaporation into the leaf's air spaces (LibreTexts) | Which root, stem and leaf are followed; how many columns, molecules and cells are drawn, and every size in a lens |
+| The stomata | Potassium in, water after it, and the cells bowing apart (Wikipedia, "Stoma"); shut at night (LibreTexts); water traded for carbon dioxide (OpenStax)                                                                        | How wide they open, how many ions, the colors                                                                     |
+| Wilting     | A loss of the pressure in the cells (OpenStax); the stomata shut when the roots can't keep up (Wikipedia, "Transpiration")                                                                                                   | Where along `wilt` each step falls and how far the cells shrink                                                   |
 
 **Search: one rule for ties.** "What do stomata do" tied many plants that have stomata, and one whose stomata only lie there came first. Two rules for ties stood already: a drawing that shows a thing forming comes first for how it is made (the pollen's), and a still figure comes before one that moves unless the question is about its motion (the eye's). A third, for a drawing that moves what is asked about, pulled the other way from the eye's. They are one rule now (`suits`). Of answers that score alike, one whose motion is what the question asks about comes first, then one that doesn't move, then one that moves something else.
 
@@ -4324,23 +4322,23 @@ Photosynthesis had no drawing: a cut leaf showed its chloroplasts, and a plant c
 
 **One count, the same atoms.** `make` runs from 0 to 4 in both, so a story can change from the leaf to the chloroplast at any count:
 
-| `make` | What has happened |
-| ---: | --- |
-| 0 | Water is in the vein and carbon dioxide under the leaf |
-| 1 | Both are in, the water in the thylakoids |
-| 2 | Light has split the water: its oxygen is paired, its hydrogen is on NADPH, and ATP is charged |
-| 3 | The oxygen has gone, and the carriers and the carbon dioxide are at the Calvin cycle |
-| 4 | A sugar is made and on its way out, with three new waters left behind |
+| `make` | What has happened                                                                             |
+| -----: | --------------------------------------------------------------------------------------------- |
+|      0 | Water is in the vein and carbon dioxide under the leaf                                        |
+|      1 | Both are in, the water in the thylakoids                                                      |
+|      2 | Light has split the water: its oxygen is paired, its hydrogen is on NADPH, and ATP is charged |
+|      3 | The oxygen has gone, and the carriers and the carbon dioxide are at the Calvin cycle          |
+|      4 | A sugar is made and on its way out, with three new waters left behind                         |
 
 **The oxygen comes from the water, and the picture shows it.** Every atom is drawn, and an oxygen atom keeps the color of where it came from: blue from water, red from carbon dioxide. All the oxygen that leaves is blue, and the sugar's is red. The numbers are the smallest that come out whole: 3 carbon dioxide and 6 water give one sugar of three carbons, 3 oxygen and 3 water, by way of 6 NADPH and 9 ATP. A test follows all 27 atoms, so that none is lost, none jumps and no red one leaves as oxygen.
 
 **Why leaves are green** is in the leaf's view: white light comes in, its red and blue are taken and its green given back.
 
-| | From a source read | Judged |
-| --- | --- | --- |
-| The steps | Water used and oxygen let go at the thylakoids, sugar built in the stroma, two waters to an oxygen, 9 ATP and 6 NADPH to a sugar of three carbons, red and blue light taken and green not (OpenStax, 8.1 to 8.3); three waters given back (Wikipedia, "Calvin cycle"); the oxygen traced to water with oxygen-18 (Wikipedia, "Sam Ruben") | Five stops, when in reality all of it runs at once; which of the sugar's atoms comes from where, by the net count and not each step's chemistry |
-| The chloroplast | Two membranes, the stroma, thylakoids stacked in grana (OpenStax); a lens 3 to 10 micrometers across and 1 to 3 thick, with starch grains (Wikipedia) | Few grana, the one followed drawn several times too large; five thylakoids in it where 10 to 20 is usual; every molecule's size and every color |
-| The leaf | Palisade cells above spongy ones, xylem above phloem, stomata mostly underneath (Wikipedia, "Leaf") | How many cells, and that the molecules go to one of them |
+|                 | From a source read                                                                                                                                                                                                                                                                                                                        | Judged                                                                                                                                          |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| The steps       | Water used and oxygen let go at the thylakoids, sugar built in the stroma, two waters to an oxygen, 9 ATP and 6 NADPH to a sugar of three carbons, red and blue light taken and green not (OpenStax, 8.1 to 8.3); three waters given back (Wikipedia, "Calvin cycle"); the oxygen traced to water with oxygen-18 (Wikipedia, "Sam Ruben") | Five stops, when in reality all of it runs at once; which of the sugar's atoms comes from where, by the net count and not each step's chemistry |
+| The chloroplast | Two membranes, the stroma, thylakoids stacked in grana (OpenStax); a lens 3 to 10 micrometers across and 1 to 3 thick, with starch grains (Wikipedia)                                                                                                                                                                                     | Few grana, the one followed drawn several times too large; five thylakoids in it where 10 to 20 is usual; every molecule's size and every color |
+| The leaf        | Palisade cells above spongy ones, xylem above phloem, stomata mostly underneath (Wikipedia, "Leaf")                                                                                                                                                                                                                                       | How many cells, and that the molecules go to one of them                                                                                        |
 
 **Search.** Five of the six are found first. "How a leaf makes food" is too, which found a plant cell before; its question now takes either this or a cut leaf. "Why are leaves green" still finds plants that have leaves, which are "green plants" by their taxon, a quarter of a point or more ahead. No rule was added for it. "How plants make food" is one of the asset's plain names. "Chloroplasts" alone found the plant cell, and finds this now: one cut open, before a cell that holds some. The test that said otherwise was changed with it.
 
@@ -4368,16 +4366,16 @@ The first of the body's own cells. "How nerves carry signals" was a question wit
 
 **Cited.**
 
-| what | source |
-|---|---|
-| the hillock and initial segment; one Schwann cell to one stretch of one axon, its nucleus a bulge on the sheath's edge; a stretch of myelin 1 to 2 mm long, 100 to 1000 times its axon's breadth | OpenStax, _Anatomy and Physiology 2e_, 12.2 |
-| the spike made at the start of the axon and anew at each node; with no myelin, on without a jump, and slower | the same, 12.4 |
-| graded potentials in the dendrites, added at the start of the axon | the same, 12.5 |
-| a node about 1 micrometer long, with the sodium and potassium channels; the order of a release, and how the cleft is cleared | OpenStax, _Biology 2e_, 35.2 |
-| a cell body 4 to 100 micrometers across, its nucleus 3 to 18; a motor neuron's axon over a meter | Wikipedia, "Neuron" |
-| Nissl bodies in the cell body and dendrites, none in the axon or its hillock | Wikipedia, "Nissl body" |
-| about 200 vesicles in a terminal, about 10 docked | Schikorski and Stevens, 1997 (its abstract) |
-| a vesicle 39.5 nm across; a cleft of 20 to 40 | Wikipedia, "Synaptic vesicle" and "Chemical synapse" |
+| what                                                                                                                                                                                             | source                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| the hillock and initial segment; one Schwann cell to one stretch of one axon, its nucleus a bulge on the sheath's edge; a stretch of myelin 1 to 2 mm long, 100 to 1000 times its axon's breadth | OpenStax, _Anatomy and Physiology 2e_, 12.2          |
+| the spike made at the start of the axon and anew at each node; with no myelin, on without a jump, and slower                                                                                     | the same, 12.4                                       |
+| graded potentials in the dendrites, added at the start of the axon                                                                                                                               | the same, 12.5                                       |
+| a node about 1 micrometer long, with the sodium and potassium channels; the order of a release, and how the cleft is cleared                                                                     | OpenStax, _Biology 2e_, 35.2                         |
+| a cell body 4 to 100 micrometers across, its nucleus 3 to 18; a motor neuron's axon over a meter                                                                                                 | Wikipedia, "Neuron"                                  |
+| Nissl bodies in the cell body and dendrites, none in the axon or its hillock                                                                                                                     | Wikipedia, "Nissl body"                              |
+| about 200 vesicles in a terminal, about 10 docked                                                                                                                                                | Schikorski and Stevens, 1997 (its abstract)          |
+| a vesicle 39.5 nm across; a cleft of 20 to 40                                                                                                                                                    | Wikipedia, "Synaptic vesicle" and "Chemical synapse" |
 
 **Out of scale,** and the guide says so:
 
@@ -4390,13 +4388,13 @@ _Judged, with no source found:_ the dendrites' number and forking, how thick the
 
 **Labels cost no more than the animal cell's.** Drawn with the organelles as the animal cell has them, a neuron had 24 parts to name and took 12.1 s of processor time to label. Its nucleus is a tenth of the drawing across and can't show its pores, nor a mitochondrion its cristae, so in a neuron each organelle is one part. That leaves 16. A dendrite's outline then lost every other point, with no change to the eye.
 
-| every part labeled | labels | marks | processor time |
-|---|---:|---:|---:|
-| animal cell | 24 | 522 | 4.6 s |
-| neuron, at rest | 16 | 318 | 3.6 s |
-| neuron, at its second node | 17 | 346 | 4.5 s |
-| synapse, at rest | 18 | 389 | 1.3 s |
-| synapse, its receptors open | 20 | 415 | 1.3 s |
+| every part labeled          | labels | marks | processor time |
+| --------------------------- | -----: | ----: | -------------: |
+| animal cell                 |     24 |   522 |          4.6 s |
+| neuron, at rest             |     16 |   318 |          3.6 s |
+| neuron, at its second node  |     17 |   346 |          4.5 s |
+| synapse, at rest            |     18 |   389 |          1.3 s |
+| synapse, its receptors open |     20 |   415 |          1.3 s |
 
 **What read wrong, and the fix.**
 
@@ -4414,13 +4412,13 @@ The rest of the body's own cells that people ask for: six assets, two new compon
 
 **Which are Cell's, and which are not.** Cell draws an outline with organelles placed in it. A drawing is a form of Cell when that still says what it is.
 
-| drawing | drawn by | why |
-|---|---|---|
-| red blood cell | Cell, a new form `disk` | one cell in its outline; its architecture, a dimpled disk with nothing in it but hemoglobin, is none of the others' |
-| lymphocyte | Cell, `round` | an animal cell whose nucleus nearly fills it: data only |
-| neutrophil | Cell, `amoeboid` | it crawls and feeds as an amoeba does; its lobed nucleus and its granules are counts |
-| muscle fiber, sarcomere | `MuscleFiber`, its own | its form is a lattice repeated along its length, and the lengths of filaments and how far they overlap; an outline and its organelles are the least of it |
-| epithelium | `Epithelium`, its own | it is several cells, and what it shows lies between them: the junctions in their order, and the membrane all stand on |
+| drawing                 | drawn by                | why                                                                                                                                                       |
+| ----------------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| red blood cell          | Cell, a new form `disk` | one cell in its outline; its architecture, a dimpled disk with nothing in it but hemoglobin, is none of the others'                                       |
+| lymphocyte              | Cell, `round`           | an animal cell whose nucleus nearly fills it: data only                                                                                                   |
+| neutrophil              | Cell, `amoeboid`        | it crawls and feeds as an amoeba does; its lobed nucleus and its granules are counts                                                                      |
+| muscle fiber, sarcomere | `MuscleFiber`, its own  | its form is a lattice repeated along its length, and the lengths of filaments and how far they overlap; an outline and its organelles are the least of it |
+| epithelium              | `Epithelium`, its own   | it is several cells, and what it shows lies between them: the junctions in their order, and the membrane all stand on                                     |
 
 The fiber and the sarcomere are one component because one lattice draws both: the fiber's bands are the sarcomere's, at another scale, and one `contract` moves both alike. All three components' assets are of the kind `cell`, so "cells" finds them. The sarcomere is a part of a cell, as the synapse is, and is known by its Gene Ontology component, GO:0030017.
 
@@ -4430,22 +4428,22 @@ The fiber and the sarcomere are one component because one lattice draws both: th
 
 **Cited.**
 
-| what | source |
-|---|---|
-| a red blood cell 7 to 8 micrometers across, with no nucleus and few organelles; about 300 million molecules of hemoglobin | OpenStax, _Anatomy and Physiology 2e_, 18.3 |
-| 6.2 to 8.2 across, 2 to 2.5 thick at the thickest and 0.8 to 1 in the middle; a net of proteins under its membrane | Wikipedia, "Red blood cell" |
-| a neutrophil's two to five lobes; a small lymphocyte 6 to 9 micrometers across, mostly nucleus | OpenStax, 18.4 |
-| a neutrophil 12 to 15 across in a smear; about 200 granules, a third of them azurophil | Wikipedia, "Neutrophil" |
-| its granules empty into the phagosome | Yin and Heit, 2017 |
-| an amoeba fed on the ciliate _Tetrahymena_ | Pushkareva and others, 2019 |
-| the cup, the phagosome, and the lysosomes that join it | Wikipedia, "Phagocytosis" and "Phagosome" |
-| thick filaments 1.66 micrometers and thin ones 1.30, and sarcomeres of 2.44 to 3.33 at work, in a human forearm | Lieber, Loren and Friden, 1994 |
-| the bands and what each is made of; triads; the order from the signal to the pull, and back | OpenStax, 10.2 and 10.3 |
-| T tubules where the A and the I bands meet | Wikipedia, "T-tubule" |
-| the epithelium's layers, its junctions and what each does | OpenStax, 4.2 |
-| about 200 million microvilli to a square millimeter | OpenStax, 23.5 |
-| a microvillus 1 micrometer by 0.1; the junctions' order; 2 nanometers between cells at a gap junction and 30 at a desmosome | Wikipedia, "Intestinal epithelium" |
-| a microvillus's core of 20 to 30 filaments, and the terminal web | Wikipedia, "Microvillus" |
+| what                                                                                                                        | source                                      |
+| --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| a red blood cell 7 to 8 micrometers across, with no nucleus and few organelles; about 300 million molecules of hemoglobin   | OpenStax, _Anatomy and Physiology 2e_, 18.3 |
+| 6.2 to 8.2 across, 2 to 2.5 thick at the thickest and 0.8 to 1 in the middle; a net of proteins under its membrane          | Wikipedia, "Red blood cell"                 |
+| a neutrophil's two to five lobes; a small lymphocyte 6 to 9 micrometers across, mostly nucleus                              | OpenStax, 18.4                              |
+| a neutrophil 12 to 15 across in a smear; about 200 granules, a third of them azurophil                                      | Wikipedia, "Neutrophil"                     |
+| its granules empty into the phagosome                                                                                       | Yin and Heit, 2017                          |
+| an amoeba fed on the ciliate _Tetrahymena_                                                                                  | Pushkareva and others, 2019                 |
+| the cup, the phagosome, and the lysosomes that join it                                                                      | Wikipedia, "Phagocytosis" and "Phagosome"   |
+| thick filaments 1.66 micrometers and thin ones 1.30, and sarcomeres of 2.44 to 3.33 at work, in a human forearm             | Lieber, Loren and Friden, 1994              |
+| the bands and what each is made of; triads; the order from the signal to the pull, and back                                 | OpenStax, 10.2 and 10.3                     |
+| T tubules where the A and the I bands meet                                                                                  | Wikipedia, "T-tubule"                       |
+| the epithelium's layers, its junctions and what each does                                                                   | OpenStax, 4.2                               |
+| about 200 million microvilli to a square millimeter                                                                         | OpenStax, 23.5                              |
+| a microvillus 1 micrometer by 0.1; the junctions' order; 2 nanometers between cells at a gap junction and 30 at a desmosome | Wikipedia, "Intestinal epithelium"          |
+| a microvillus's core of 20 to 30 filaments, and the terminal web                                                            | Wikipedia, "Microvillus"                    |
 
 **Out of scale,** and the guide says so:
 
@@ -4458,17 +4456,17 @@ _Judged, with no source found:_ a red blood cell's profile between its rim and i
 
 **Labels cost less than the animal cell's.** Every part of each labeled, at once, on one machine:
 
-| every part labeled | labels | marks | processor time |
-|---|---:|---:|---:|
-| animal cell | 24 | 522 | 5.8 s |
-| red blood cell | 5 | 97 | 0.2 s |
-| lymphocyte | 17 | 339 | 2.0 s |
-| neutrophil, its cup open | 13 | 315 | 3.4 s |
-| neutrophil, its prey closed in | 13 | 311 | 2.0 s |
-| amoeba, its prey closed in | 12 | 238 | 1.3 s |
-| muscle fiber, its calcium out | 16 | 385 | 2.9 s |
-| sarcomere, shortened | 11 | 153 | 2.2 s |
-| intestinal epithelium | 21 | 431 | 3.6 s |
+| every part labeled             | labels | marks | processor time |
+| ------------------------------ | -----: | ----: | -------------: |
+| animal cell                    |     24 |   522 |          5.8 s |
+| red blood cell                 |      5 |    97 |          0.2 s |
+| lymphocyte                     |     17 |   339 |          2.0 s |
+| neutrophil, its cup open       |     13 |   315 |          3.4 s |
+| neutrophil, its prey closed in |     13 |   311 |          2.0 s |
+| amoeba, its prey closed in     |     12 |   238 |          1.3 s |
+| muscle fiber, its calcium out  |     16 |   385 |          2.9 s |
+| sarcomere, shortened           |     11 |   153 |          2.2 s |
+| intestinal epithelium          |     21 |   431 |          3.6 s |
 
 An organelle too small to name the parts of is one part, as in the neuron.
 
@@ -4483,13 +4481,13 @@ An organelle too small to name the parts of is one part, as in the neuron.
 
 **A cell that feeds stays where it was placed.** A node is centered on its box, and a meal comes to one side, so a box that grew on that side alone slid the cell the other way as it fed. The box takes the meal's room on both sides of the cell's own middle, and a test holds the nucleus to its place through every step. The other states, measured the same way, as how far what does not move is carried in a scene, in the drawing's own units (a cell is about 2 across):
 
-| state | what is carried | how far |
-|---|---|---:|
-| a signal, a release, a crawl, a stroke, a beat | nothing | 0 |
-| a muscle fiber shortening | its middle | 0.005 |
-| a round cell dividing | its middle | 0 |
-| a rod dividing | its middle, its flagella being on one side | 0.15 |
-| a yeast budding | the mother, to the left as the bud grows on her right | 0.78 |
+| state                                          | what is carried                                       | how far |
+| ---------------------------------------------- | ----------------------------------------------------- | ------: |
+| a signal, a release, a crawl, a stroke, a beat | nothing                                               |       0 |
+| a muscle fiber shortening                      | its middle                                            |   0.005 |
+| a round cell dividing                          | its middle                                            |       0 |
+| a rod dividing                                 | its middle, its flagella being on one side            |    0.15 |
+| a yeast budding                                | the mother, to the left as the bud grows on her right |    0.78 |
 
 The rod and the yeast are older drawings whose rests would move if their boxes changed, so they stay as they are.
 
@@ -4505,11 +4503,11 @@ The rod and the yeast are older drawings whose rests would move if their boxes c
 
 **A component of its own, with three forms.** Cell draws an outline with organelles in it, and a virus has none: it is a genome in a shell of protein. How the shell is built is the form.
 
-| form | built as | drawn as |
-|---|---|---|
-| `icosahedral` | twenty faces of hexons, `edge` steps from corner to corner, a penton and a fiber at each corner | adenovirus |
-| `enveloped` | a ball of membrane with spikes in it, counted by kind, round a core: beads on a strand, rods, or a cone | coronavirus, influenza, HIV |
-| `phage` | a long head on a tail that contracts, on a baseplate with fibers | T4 |
+| form          | built as                                                                                                | drawn as                    |
+| ------------- | ------------------------------------------------------------------------------------------------------- | --------------------------- |
+| `icosahedral` | twenty faces of hexons, `edge` steps from corner to corner, a penton and a fiber at each corner         | adenovirus                  |
+| `enveloped`   | a ball of membrane with spikes in it, counted by kind, round a core: beads on a strand, rods, or a cone | coronavirus, influenza, HIV |
+| `phage`       | a long head on a tail that contracts, on a baseplate with fibers                                        | T4                          |
 
 An icosahedron is worked out in three dimensions and seen down one of its edges. Four of its corners lie in the plane it is cut in, so its outline cut is its outline whole. A sphere's spikes are counted over the whole of it, and as many show at its edge as a section through so many would pass: 9 of a coronavirus's 26, 33 of influenza's 350.
 
@@ -4517,13 +4515,13 @@ An icosahedron is worked out in three dimensions and seen down one of its edges.
 
 **Infecting is one state.** `infect` is 0 near the cell, 1 attached, 2 entered, 3 copied, 4 the new ones leaving. How each does it is its build's `life`:
 
-| | enters | copied in | leaves |
-|---|---|---|---|
-| T4 | injects its DNA | the cytoplasm, the cell's own DNA cut up | the cell bursts |
-| adenovirus | taken in by the membrane, and let out of the vesicle | the nucleus | the cell breaks |
-| coronavirus | its envelope fuses with the membrane | the cytoplasm | carried out in vesicles |
-| influenza | taken in by the membrane, and fuses there | the nucleus | buds |
-| HIV | its envelope fuses with the membrane | the nucleus, its RNA made into DNA and set in the cell's | buds, and then matures |
+|             | enters                                               | copied in                                                | leaves                  |
+| ----------- | ---------------------------------------------------- | -------------------------------------------------------- | ----------------------- |
+| T4          | injects its DNA                                      | the cytoplasm, the cell's own DNA cut up                 | the cell bursts         |
+| adenovirus  | taken in by the membrane, and let out of the vesicle | the nucleus                                              | the cell breaks         |
+| coronavirus | its envelope fuses with the membrane                 | the cytoplasm                                            | carried out in vesicles |
+| influenza   | taken in by the membrane, and fuses there            | the nucleus                                              | buds                    |
+| HIV         | its envelope fuses with the membrane                 | the nucleus, its RNA made into DNA and set in the cell's | buds, and then matures  |
 
 A bud and a pit are the cell's own membrane drawn on round the virus, as the cup is in `engulf`. An envelope that fuses becomes part of the membrane, and its spikes stay in it.
 
@@ -4531,30 +4529,30 @@ A bud and a pit are the cell's own membrane drawn on round the virus, as the cup
 
 **Cited.**
 
-| what | source |
-|---|---|
-| T4's head 115 nanometers long and 85 wide; its sheath 92.5 by 24, contracted 42 by 33; its tube 9 across; its baseplate 27 high and 52 across; six long fibers of 145; the order in which it lands, contracts and injects | Yap and Rossmann, 2014 |
-| 100 to 150 new T4 from a cell, in about half an hour | Wikipedia, "Escherichia virus T4" |
-| an adenovirus 95 nanometers from corner to corner, 240 hexons, 12 pentons, fibers of about 30 | San Martín, 2012 |
-| how an adenovirus enters, where it is copied and how it is let out | Wikipedia, "Adenoviridae" |
-| a coronavirus's envelope 65 by 86 by 97 nanometers; 26 spikes, leaning about 40 degrees; 30 to 35 units of RNA and protein 15 across | Yao and others, 2020 |
-| its spikes 20 nanometers long; its life in the cell | Wikipedia, "Coronavirus" |
-| influenza 120 nanometers across on average; about 300 hemagglutinin and 40 to 50 neuraminidase, 14 and 16 long; eight rods up to 110 long | Harris and others, 2006 |
-| its eight segments' lengths, 890 to 2,341 bases; its ion channel | Wikipedia, "Influenza A virus" |
-| HIV 134 nanometers across with one core; its cone 119 by 60 | Briggs and others, 2003 |
-| about 14 spikes on each | Zhu and others, 2006 |
-| its two copies of RNA, its three enzymes, and its life in the cell | Wikipedia, "HIV" |
-| attaching, entering, copying, assembly and leaving | OpenStax, _Biology 2e_, 21.2 |
+| what                                                                                                                                                                                                                      | source                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| T4's head 115 nanometers long and 85 wide; its sheath 92.5 by 24, contracted 42 by 33; its tube 9 across; its baseplate 27 high and 52 across; six long fibers of 145; the order in which it lands, contracts and injects | Yap and Rossmann, 2014            |
+| 100 to 150 new T4 from a cell, in about half an hour                                                                                                                                                                      | Wikipedia, "Escherichia virus T4" |
+| an adenovirus 95 nanometers from corner to corner, 240 hexons, 12 pentons, fibers of about 30                                                                                                                             | San Martín, 2012                  |
+| how an adenovirus enters, where it is copied and how it is let out                                                                                                                                                        | Wikipedia, "Adenoviridae"         |
+| a coronavirus's envelope 65 by 86 by 97 nanometers; 26 spikes, leaning about 40 degrees; 30 to 35 units of RNA and protein 15 across                                                                                      | Yao and others, 2020              |
+| its spikes 20 nanometers long; its life in the cell                                                                                                                                                                       | Wikipedia, "Coronavirus"          |
+| influenza 120 nanometers across on average; about 300 hemagglutinin and 40 to 50 neuraminidase, 14 and 16 long; eight rods up to 110 long                                                                                 | Harris and others, 2006           |
+| its eight segments' lengths, 890 to 2,341 bases; its ion channel                                                                                                                                                          | Wikipedia, "Influenza A virus"    |
+| HIV 134 nanometers across with one core; its cone 119 by 60                                                                                                                                                               | Briggs and others, 2003           |
+| about 14 spikes on each                                                                                                                                                                                                   | Zhu and others, 2006              |
+| its two copies of RNA, its three enzymes, and its life in the cell                                                                                                                                                        | Wikipedia, "HIV"                  |
+| attaching, entering, copying, assembly and leaving                                                                                                                                                                        | OpenStax, _Biology 2e_, 21.2      |
 
 **Out of scale,** and the guide says so. Alone, a virus's size, spikes, shell, cone and tail are to one scale. Beside its cell it has to be far too large: at its own scale a coronavirus would be a dot a hundred and sixty-seventh of the cell's breadth. `largerBy` works out how far, and a test holds the guide to it:
 
-| | across, or long | its cell | a cell is as broad as | drawn too large by |
-|---|---:|---:|---:|---:|
-| T4 | 235 nm long | _E. coli_, 2 µm | 9 laid end to end | 2 |
-| HIV | 134 nm | a lymphocyte, 8.5 µm | 63 | 9 |
-| influenza | 120 nm | 15 µm | 125 | 17 |
-| adenovirus | 95 nm | 15 µm | 158 | 21 |
-| coronavirus | 90 nm | 15 µm | 167 | 23 |
+|             | across, or long |             its cell | a cell is as broad as | drawn too large by |
+| ----------- | --------------: | -------------------: | --------------------: | -----------------: |
+| T4          |     235 nm long |      _E. coli_, 2 µm |     9 laid end to end |                  2 |
+| HIV         |          134 nm | a lymphocyte, 8.5 µm |                    63 |                  9 |
+| influenza   |          120 nm |                15 µm |                   125 |                 17 |
+| adenovirus  |           95 nm |                15 µm |                   158 |                 21 |
+| coronavirus |           90 nm |                15 µm |                   167 |                 23 |
 
 Four to six new viruses leave where in life there are hundreds or more. Of 30 to 35 units on a coronavirus's RNA 17 are drawn, and the genome is far shorter than life in every one: T4's DNA is hundreds of times as long as its head.
 
@@ -4587,14 +4585,14 @@ _Judged, with no source found:_ a membrane 4.5 nanometers thick; how deep a hexo
 
 **Each way across is a count,** at rest on whole numbers, and the water holds what it moves only while it is given:
 
-| count | what crosses | by | what decides the way | ends |
-|---|---|---|---|---|
-| `diffuse` | oxygen | the lipids themselves | there is less inside | 8 and 8, from 13 and 3; then one for one |
-| `osmosis` | water | the aquaporin | there is more inside that can't cross, or more outside (`tonicity`) | water in the same share as solute, 2 to 1, and the membrane moved to fit |
-| `flow` | sodium, two at each opening | the channel, its gate open | there is less inside | the gate shut |
-| `carry` | glucose, one a turn | the carrier | there is less inside | open to the outside again |
-| `pump` | 3 sodium out, 2 potassium in, a turn | the pump, with one ATP | the ATP: both go to where there is more | open to the inside again |
-| `cotransport` | 2 sodium in, and with them 1 glucose | the symporter | the sodium's gradient: the glucose goes to where there is more | open to the outside again |
+| count         | what crosses                         | by                         | what decides the way                                                | ends                                                                     |
+| ------------- | ------------------------------------ | -------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `diffuse`     | oxygen                               | the lipids themselves      | there is less inside                                                | 8 and 8, from 13 and 3; then one for one                                 |
+| `osmosis`     | water                                | the aquaporin              | there is more inside that can't cross, or more outside (`tonicity`) | water in the same share as solute, 2 to 1, and the membrane moved to fit |
+| `flow`        | sodium, two at each opening          | the channel, its gate open | there is less inside                                                | the gate shut                                                            |
+| `carry`       | glucose, one a turn                  | the carrier                | there is less inside                                                | open to the outside again                                                |
+| `pump`        | 3 sodium out, 2 potassium in, a turn | the pump, with one ATP     | the ATP: both go to where there is more                             | open to the inside again                                                 |
+| `cotransport` | 2 sodium in, and with them 1 glucose | the symporter              | the sodium's gradient: the glucose goes to where there is more      | open to the outside again                                                |
 
 `drift` is a seventh: lipids change places with their neighbors, each in its own layer.
 
@@ -4604,17 +4602,17 @@ Tests count the particles on each side from the first moment to the last, and ho
 
 **Cited.**
 
-| what | source |
-|---|---|
-| a membrane 5 to 10 nanometers thick (drawn 5), its heads, tails, cholesterol and proteins, and carbohydrate only on the outside | OpenStax, _Biology 2e_, 5.1 |
-| oxygen straight through the lipids; channels open or gated, tens of millions a second; carriers, a thousand to a million; osmosis and tonicity | the same, 5.2 |
-| the pump's steps: three sodium bound, ATP split and its phosphate kept, the turn, two potassium bound, the phosphate gone, the turn back; secondary active transport | the same, 5.3 |
-| the pump's two subunits, and its ions held between the membrane's faces | Morth and others, 2007; Shinoda and others, 2009 |
-| sodium 135 to 145 millimolar outside and 5 to 15 inside, potassium 3.5 to 5 and 100 to 140 | Wikipedia, "Sodium–potassium pump" |
-| a glucose carrier open to one side and then the other | Deng and others, 2014 |
-| two sodium with each glucose, on the side of a gut cell that faces the food | Wikipedia, "Sodium-glucose transport proteins" |
-| an aquaporin's hourglass, water in single file | Wikipedia, "Aquaporin" |
-| lipids move about 2 micrometers in a second in their own layer, and seldom change layers | Wikipedia, "Fluid mosaic model" |
+| what                                                                                                                                                                 | source                                           |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| a membrane 5 to 10 nanometers thick (drawn 5), its heads, tails, cholesterol and proteins, and carbohydrate only on the outside                                      | OpenStax, _Biology 2e_, 5.1                      |
+| oxygen straight through the lipids; channels open or gated, tens of millions a second; carriers, a thousand to a million; osmosis and tonicity                       | the same, 5.2                                    |
+| the pump's steps: three sodium bound, ATP split and its phosphate kept, the turn, two potassium bound, the phosphate gone, the turn back; secondary active transport | the same, 5.3                                    |
+| the pump's two subunits, and its ions held between the membrane's faces                                                                                              | Morth and others, 2007; Shinoda and others, 2009 |
+| sodium 135 to 145 millimolar outside and 5 to 15 inside, potassium 3.5 to 5 and 100 to 140                                                                           | Wikipedia, "Sodium–potassium pump"               |
+| a glucose carrier open to one side and then the other                                                                                                                | Deng and others, 2014                            |
+| two sodium with each glucose, on the side of a gut cell that faces the food                                                                                          | Wikipedia, "Sodium-glucose transport proteins"   |
+| an aquaporin's hourglass, water in single file                                                                                                                       | Wikipedia, "Aquaporin"                           |
+| lipids move about 2 micrometers in a second in their own layer, and seldom change layers                                                                             | Wikipedia, "Fluid mosaic model"                  |
 
 **Out of scale,** and the guide says so. The membrane's thickness is to scale and the proteins are near it. Water, oxygen and the ions are drawn larger than they are, so they can be seen, and far too few. The ions show which side has more, not by how much: 9 sodium outside to 7 inside before the pump's first turn, where in life it is about 10 to 1.
 
@@ -4655,19 +4653,19 @@ Tests hold what a textbook says. All 64 codons are read by the standard code, th
 
 **Cited.**
 
-| what | source |
-|---|---|
-| two strands that run opposite ways, 2 nanometers across, 0.34 from pair to pair, and the hydrogen bonds | OpenStax, _Biology 2e_, 14.2 |
-| right-handed, 10.5 pairs a turn, grooves of 2.2 and 1.2 nanometers | Wikipedia, "Nucleic acid double helix" |
-| the fork: helicase, primase, polymerase from 5' to 3' only, the primers replaced, ligase; about 100 letters a second | OpenStax, _Biology 2e_, 14.5 |
-| an Okazaki fragment of 100 to 200 letters, and in bacteria 1,000 to 2,000 | Wikipedia, "Okazaki fragments" |
-| RNA polymerase, and RNA made from 5' to 3' | OpenStax, _Biology 2e_, 15.3 |
-| 12 to 14 pairs held open | Wikipedia, "Transcription bubble" |
-| the ribosome's halves, its three sites, start, bond, move, release factor; 0.05 seconds for an amino acid in _E. coli_ | OpenStax, _Biology 2e_, 15.5 |
-| what each codon is read as | NCBI, "The Genetic Codes", table 1 |
-| the gene's letters | RefSeq, NM_000518.5 |
-| GAG to GTG in the seventh codon, and 147 amino acids | Wikipedia, "HBB" |
-| a ribosome 25 to 30 nanometers across, 20 in bacteria | Wikipedia, "Ribosome" |
+| what                                                                                                                   | source                                 |
+| ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| two strands that run opposite ways, 2 nanometers across, 0.34 from pair to pair, and the hydrogen bonds                | OpenStax, _Biology 2e_, 14.2           |
+| right-handed, 10.5 pairs a turn, grooves of 2.2 and 1.2 nanometers                                                     | Wikipedia, "Nucleic acid double helix" |
+| the fork: helicase, primase, polymerase from 5' to 3' only, the primers replaced, ligase; about 100 letters a second   | OpenStax, _Biology 2e_, 14.5           |
+| an Okazaki fragment of 100 to 200 letters, and in bacteria 1,000 to 2,000                                              | Wikipedia, "Okazaki fragments"         |
+| RNA polymerase, and RNA made from 5' to 3'                                                                             | OpenStax, _Biology 2e_, 15.3           |
+| 12 to 14 pairs held open                                                                                               | Wikipedia, "Transcription bubble"      |
+| the ribosome's halves, its three sites, start, bond, move, release factor; 0.05 seconds for an amino acid in _E. coli_ | OpenStax, _Biology 2e_, 15.5           |
+| what each codon is read as                                                                                             | NCBI, "The Genetic Codes", table 1     |
+| the gene's letters                                                                                                     | RefSeq, NM_000518.5                    |
+| GAG to GTG in the seventh codon, and 147 amino acids                                                                   | Wikipedia, "HBB"                       |
+| a ribosome 25 to 30 nanometers across, 20 in bacteria                                                                  | Wikipedia, "Ribosome"                  |
 
 **Out of scale,** and the guide says so. Every protein at work on the DNA is far too small beside it. An Okazaki fragment is 9 letters. The RNA and the transfer RNAs are several times too large in their ribosome. The asset's RNA is the first 8 codons of 147 and then a stop that is not there in life.
 
@@ -4711,16 +4709,16 @@ Tests hold that only the cell that fits divides, and all it becomes fit too; tha
 
 **Cited.**
 
-| what | source |
-|---|---|
-| two heavy and two light chains, the variable ends that bind, IgG's domains and its share of the blood's antibodies, IgM's five and ten | OpenStax, _Biology 2e_, 42.3 |
-| an IgM's units as a hexagon with one missing | Li et al., _Science_, 2020 |
-| its gap, about 50 degrees wide; what its J chain is bonded to; the bonds between its units, at cysteines 414 and 575 | Hiramoto et al., _Science Advances_, 2018 |
-| about 10 nanometers across, domains, three loops a chain, disulfide bonds, hinge, sugars | Wikipedia, "Antibody" |
-| the B cell, its helper T cell, plasma cells and memory cells; a first response after about 10 days, at its most at 14 (IgM) and 21 (IgG); a second after a few days, larger and longer | OpenStax, _Microbiology_, 18.4 |
-| hundreds of millions of kinds of B cell, thousands of receptors each, a second response of tens to hundreds of times the antibody, memory of years to decades | OpenStax, _Biology 2e_, 42.2 |
-| what a vaccine leaves, and boosters | OpenStax, _Microbiology_, 18.5 |
-| a plasma cell's nucleus to one side, and several thousand antibodies a second | Wikipedia, "Plasma cell" |
+| what                                                                                                                                                                                   | source                                    |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| two heavy and two light chains, the variable ends that bind, IgG's domains and its share of the blood's antibodies, IgM's five and ten                                                 | OpenStax, _Biology 2e_, 42.3              |
+| an IgM's units as a hexagon with one missing                                                                                                                                           | Li et al., _Science_, 2020                |
+| its gap, about 50 degrees wide; what its J chain is bonded to; the bonds between its units, at cysteines 414 and 575                                                                   | Hiramoto et al., _Science Advances_, 2018 |
+| about 10 nanometers across, domains, three loops a chain, disulfide bonds, hinge, sugars                                                                                               | Wikipedia, "Antibody"                     |
+| the B cell, its helper T cell, plasma cells and memory cells; a first response after about 10 days, at its most at 14 (IgM) and 21 (IgG); a second after a few days, larger and longer | OpenStax, _Microbiology_, 18.4            |
+| hundreds of millions of kinds of B cell, thousands of receptors each, a second response of tens to hundreds of times the antibody, memory of years to decades                          | OpenStax, _Biology 2e_, 42.2              |
+| what a vaccine leaves, and boosters                                                                                                                                                    | OpenStax, _Microbiology_, 18.5            |
+| a plasma cell's nucleus to one side, and several thousand antibodies a second                                                                                                          | Wikipedia, "Plasma cell"                  |
 
 **Out of scale,** and the guide says so: the bonds between an IgM's units, many times too long; and everything in the response, whose antibodies and germs are hundreds of times too large beside its cells, and whose numbers are a few for millions. The second response is drawn about five times as high as the first. The sources don't agree: one figure shows about three times, and the same book's text says tens to hundreds.
 
@@ -4756,18 +4754,18 @@ _Judged, with no source found:_ the day of the second meeting (60), how fast eac
 
 **Cited.**
 
-| what | source |
-|---|---|
-| 11 nanometers across and 5.5 high, two each of four histones, 146 or 147 base pairs, left-handed, linker DNA of 10 to 80, where H1 is | Wikipedia, "Nucleosome" |
-| 1.65 times round | Wikipedia, "Histone" |
-| the uneven chain, and no regular fiber | Ou et al., _Science_, 2017 |
-| a loose zigzag with fairly straight linkers | Hou et al., _Nature Communications_, 2023, in the authors' own account |
-| no regular fiber at the nucleus's edge either | Kreysing et al., _Nature Communications_, 2026, in their institute's account |
-| about 10,000 loops, their feet mostly at CTCF | Rao et al., _Cell_, 2014 |
-| what cohesin does | Wikipedia, "Topologically associating domain" |
-| a nucleus about 6 micrometers across, 2 meters of DNA, each chromosome in its own place | Wikipedia, "Cell nucleus" |
-| loops within loops on a winding scaffold of condensin, a turn of it about 200 nanometers | Gibcus et al., _Science_, 2018 |
-| a chromatid 0.6 micrometers across and 7 long, in the largest chromosome | Daban, _Scientific Reports_, 2015 |
+| what                                                                                                                                  | source                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| 11 nanometers across and 5.5 high, two each of four histones, 146 or 147 base pairs, left-handed, linker DNA of 10 to 80, where H1 is | Wikipedia, "Nucleosome"                                                      |
+| 1.65 times round                                                                                                                      | Wikipedia, "Histone"                                                         |
+| the uneven chain, and no regular fiber                                                                                                | Ou et al., _Science_, 2017                                                   |
+| a loose zigzag with fairly straight linkers                                                                                           | Hou et al., _Nature Communications_, 2023, in the authors' own account       |
+| no regular fiber at the nucleus's edge either                                                                                         | Kreysing et al., _Nature Communications_, 2026, in their institute's account |
+| about 10,000 loops, their feet mostly at CTCF                                                                                         | Rao et al., _Cell_, 2014                                                     |
+| what cohesin does                                                                                                                     | Wikipedia, "Topologically associating domain"                                |
+| a nucleus about 6 micrometers across, 2 meters of DNA, each chromosome in its own place                                               | Wikipedia, "Cell nucleus"                                                    |
+| loops within loops on a winding scaffold of condensin, a turn of it about 200 nanometers                                              | Gibcus et al., _Science_, 2018                                               |
+| a chromatid 0.6 micrometers across and 7 long, in the largest chromosome                                                              | Daban, _Scientific Reports_, 2015                                            |
 
 _Judged, with no source found:_ that the DNA winds from its middle both ways at once; 50 letters between one nucleosome and the next, within the range given; the outlines of the histones, the condensin and the cohesin; which way the chain wanders; where each chromosome lies in the slice; and every color.
 
@@ -4795,13 +4793,13 @@ _Judged, with no source found:_ that the DNA winds from its middle both ways at 
 
 **One count, either way from the normal cell.** It is the first count that runs below 0. Below, the cell has lost water; above, it has taken more in; every whole number is a rest.
 
-| | red blood cell | plant cell |
-|---|---|---|
-| -2 | | drawn in from its wall |
-| -1 | shrunk and spiky | limp, its membrane just leaving the wall |
-| 0 | as it is in blood | full, and firm against its wall |
-| 1 | swollen to a ball | |
-| 2 | burst | |
+|     | red blood cell    | plant cell                               |
+| --- | ----------------- | ---------------------------------------- |
+| -2  |                   | drawn in from its wall                   |
+| -1  | shrunk and spiky  | limp, its membrane just leaving the wall |
+| 0   | as it is in blood | full, and firm against its wall          |
+| 1   | swollen to a ball |                                          |
+| 2   | burst             |                                          |
 
 A plant cell has nothing above 0, since in fresh water its wall holds it, and asking for more is refused in those words. A cell that answers to neither form refuses the count and names the two that take it.
 
@@ -4813,13 +4811,13 @@ A plant cell has nothing above 0, since in fresh water its wall holds it, and as
 
 **Cited.**
 
-| what | source |
-|---|---|
-| a cell crenates in a hypertonic solution, and bursts in a hypotonic one when it swells past what its membrane can expand to; a plant cell's wall keeps it from bursting; its membrane slightly off the wall when as much is dissolved outside as in, and detached from it in a hypertonic solution; the plant wilts | OpenStax, _Biology 2e_, 5.2 |
-| a red cell's 136 square micrometers and 90 femtoliters, and 150 as a ball without stretching | Wikipedia, "Red blood cell" |
-| many small, evenly spaced projections, which can be undone | Wikipedia, "Echinocyte" |
-| the gap fills with the solution outside | Wikipedia, "Plasmolysis" |
-| threads from the membrane to the wall of a plasmolyzed cell | Yoneda et al., _Plants_, 2020 |
+| what                                                                                                                                                                                                                                                                                                                | source                        |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| a cell crenates in a hypertonic solution, and bursts in a hypotonic one when it swells past what its membrane can expand to; a plant cell's wall keeps it from bursting; its membrane slightly off the wall when as much is dissolved outside as in, and detached from it in a hypertonic solution; the plant wilts | OpenStax, _Biology 2e_, 5.2   |
+| a red cell's 136 square micrometers and 90 femtoliters, and 150 as a ball without stretching                                                                                                                                                                                                                        | Wikipedia, "Red blood cell"   |
+| many small, evenly spaced projections, which can be undone                                                                                                                                                                                                                                                          | Wikipedia, "Echinocyte"       |
+| the gap fills with the solution outside                                                                                                                                                                                                                                                                             | Wikipedia, "Plasmolysis"      |
+| threads from the membrane to the wall of a plasmolyzed cell                                                                                                                                                                                                                                                         | Yoneda et al., _Plants_, 2020 |
 
 _Judged, with no source found:_ how far each cell shrinks (a red cell to 0.6 of its volume); how many spikes and how long; that a burst cell lets out about 70% of its hemoglobin, through one tear at one place; how far a plant cell draws in, and that it stays rounded; and every color. The threads are drawn one at each channel through the wall, far fewer and thicker than they are.
 
@@ -4849,14 +4847,14 @@ _Judged, with no source found:_ how far each cell shrinks (a red cell to 0.6 of 
 
 **One count,** `kill`, at rest on whole numbers:
 
-| | the T cell | the infected cell |
-|---|---|---|
-| 0 | reads a healthy cell, whose peptides its receptors don't fit | is making the virus, and holds up pieces of it |
-| 1 | fits one, and is pressed to the cell | is held |
-| 2 | has opened three granules into the gap | has pores of perforin in its membrane, and granzymes inside |
-| 3 | still holds on | has mended its pores, shrunk and blebbed, its chromatin in dense clumps |
-| 4 | has let go, whole | is in eight apoptotic bodies |
-| 5 | holds the next infected cell | the same |
+|     | the T cell                                                   | the infected cell                                                       |
+| --- | ------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| 0   | reads a healthy cell, whose peptides its receptors don't fit | is making the virus, and holds up pieces of it                          |
+| 1   | fits one, and is pressed to the cell                         | is held                                                                 |
+| 2   | has opened three granules into the gap                       | has pores of perforin in its membrane, and granzymes inside             |
+| 3   | still holds on                                               | has mended its pores, shrunk and blebbed, its chromatin in dense clumps |
+| 4   | has let go, whole                                            | is in eight apoptotic bodies                                            |
+| 5   | holds the next infected cell                                 | the same                                                                |
 
 **It is drawn to say three things people get wrong.**
 
@@ -4868,19 +4866,19 @@ _Judged, with no source found:_ how far each cell shrinks (a red cell to 0.6 of 
 
 **Cited.**
 
-| what | source |
-|---|---|
-| MHC class I and the killer T cell; perforin's pores, granzymes by way of them, apoptosis, so that the germs aren't let out | OpenStax, _Microbiology_, 18.3 |
-| antibodies for what is outside cells, T cells for what is inside | the same, 18.1 |
-| an infected cell killed before the germ can be copied and get out | OpenStax, _Biology 2e_, 42.2 |
-| MHC class I on nearly every cell with a nucleus; pieces of 8 to 10 amino acids, its own and a virus's; CD8 holds the MHC molecule while the receptor reads | Wikipedia, "MHC class I" |
-| granules brought to the side that holds the target, and the killer going on to another | Wikipedia, "Cytotoxic T cell" |
-| shrinking, condensed chromatin, blebs, a nucleus in pieces, apoptotic bodies taken in by other cells before what they hold can spill | Wikipedia, "Apoptosis" |
-| the pores in the target's own membrane, mended from 20 seconds and done by 80 | Lopez et al., _Blood_, 2013 (its abstract) |
-| the killer's own membrane too closely packed for perforin to get in, and what does held by its charge | Rudd-Schmidt et al., _Nature Communications_, 2019 (its abstract) |
-| 2 to 16 infected cells killed a day by one T cell, in mice | Halle et al., _Immunity_, 2016 (its abstract) |
-| the two membranes about 15 nanometers apart where the receptor meets what it reads | Wikipedia, "Kinetic-segregation model of T cell activation" |
-| a lymphocyte 8.5 micrometers across and a cell 15 | as drawn already, "the cell form" |
+| what                                                                                                                                                       | source                                                            |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| MHC class I and the killer T cell; perforin's pores, granzymes by way of them, apoptosis, so that the germs aren't let out                                 | OpenStax, _Microbiology_, 18.3                                    |
+| antibodies for what is outside cells, T cells for what is inside                                                                                           | the same, 18.1                                                    |
+| an infected cell killed before the germ can be copied and get out                                                                                          | OpenStax, _Biology 2e_, 42.2                                      |
+| MHC class I on nearly every cell with a nucleus; pieces of 8 to 10 amino acids, its own and a virus's; CD8 holds the MHC molecule while the receptor reads | Wikipedia, "MHC class I"                                          |
+| granules brought to the side that holds the target, and the killer going on to another                                                                     | Wikipedia, "Cytotoxic T cell"                                     |
+| shrinking, condensed chromatin, blebs, a nucleus in pieces, apoptotic bodies taken in by other cells before what they hold can spill                       | Wikipedia, "Apoptosis"                                            |
+| the pores in the target's own membrane, mended from 20 seconds and done by 80                                                                              | Lopez et al., _Blood_, 2013 (its abstract)                        |
+| the killer's own membrane too closely packed for perforin to get in, and what does held by its charge                                                      | Rudd-Schmidt et al., _Nature Communications_, 2019 (its abstract) |
+| 2 to 16 infected cells killed a day by one T cell, in mice                                                                                                 | Halle et al., _Immunity_, 2016 (its abstract)                     |
+| the two membranes about 15 nanometers apart where the receptor meets what it reads                                                                         | Wikipedia, "Kinetic-segregation model of T cell activation"       |
+| a lymphocyte 8.5 micrometers across and a cell 15                                                                                                          | as drawn already, "the cell form"                                 |
 
 **Out of scale,** and the guide says so. The T cell is to scale beside the others. The gap is about 15 nanometers and is drawn 1.9 micrometers wide, 125 times too wide, so the receptors and the molecules they read can be seen to fit; the pores and granzymes are larger still beside them; a virus is more than ten times too large.
 
@@ -4912,14 +4910,14 @@ _Judged, with no source found:_ eleven MHC molecules to a cell, five of them wit
 
 **One count,** `infect`, the word a virus's has, at rest on whole numbers:
 
-| | | hours |
-|---|---|---|
-| 0 | a merozoite in the blood, among red cells | |
-| 1 | it holds one, its narrow end to it | |
-| 2 | a ring, in a vacuole of the cell's own membrane | to about 24 |
-| 3 | a trophozoite, with pigment in its food vacuole | from about 24 |
-| 4 | a schizont, in 16 merozoites | to 48 |
-| 5 | the cell has burst, and six of them hold the next cells | |
+|     |                                                         | hours         |
+| --- | ------------------------------------------------------- | ------------- |
+| 0   | a merozoite in the blood, among red cells               |               |
+| 1   | it holds one, its narrow end to it                      |               |
+| 2   | a ring, in a vacuole of the cell's own membrane         | to about 24   |
+| 3   | a trophozoite, with pigment in its food vacuole         | from about 24 |
+| 4   | a schizont, in 16 merozoites                            | to 48         |
+| 5   | the cell has burst, and six of them hold the next cells |               |
 
 The last is the first again for each of the six, which is how one becomes a fever.
 
@@ -4933,16 +4931,16 @@ The last is the first again for each of the six, which is how one becomes a feve
 
 **Cited.**
 
-| what | source |
-|---|---|
-| a merozoite 1.5 micrometers by 1, its rhoptries, its narrow end turned to the cell, the vacuole; 16 to 18 to a schizont; knobs; 48 hours, in step | Wikipedia, "Plasmodium falciparum" |
-| up to 80% of the hemoglobin eaten; the heme packed into brown crystals 100 to 200 nanometers long in the food vacuole | Wikipedia, "Hemozoin" |
-| 1.2 to 1.5 micrometers as a merozoite, about 6 as a schizont; a ring hollowed on both faces | Rudlaff et al., _PLoS Pathogens_, 2020 (an excerpt) |
-| pigment first seen at 24 hours, and the trophozoite with it | Grüring et al., _Nature Communications_, 2011 (an excerpt) |
-| the vacuole's membrane first and then the cell's | Hale et al., _PNAS_, 2017 (its abstract) |
-| the membrane curling back from its opening | Abkarian et al., _Blood_, 2011 (as later papers tell it) |
-| fever and chills as many cells burst at once, every 2 days in most kinds; gametocytes taken up by a mosquito | OpenStax, _Microbiology_, 25.4 |
-| the mosquito's sporozoites, and 5 to 25 days in the liver without symptoms | Wikipedia, "Malaria" |
+| what                                                                                                                                              | source                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| a merozoite 1.5 micrometers by 1, its rhoptries, its narrow end turned to the cell, the vacuole; 16 to 18 to a schizont; knobs; 48 hours, in step | Wikipedia, "Plasmodium falciparum"                         |
+| up to 80% of the hemoglobin eaten; the heme packed into brown crystals 100 to 200 nanometers long in the food vacuole                             | Wikipedia, "Hemozoin"                                      |
+| 1.2 to 1.5 micrometers as a merozoite, about 6 as a schizont; a ring hollowed on both faces                                                       | Rudlaff et al., _PLoS Pathogens_, 2020 (an excerpt)        |
+| pigment first seen at 24 hours, and the trophozoite with it                                                                                       | Grüring et al., _Nature Communications_, 2011 (an excerpt) |
+| the vacuole's membrane first and then the cell's                                                                                                  | Hale et al., _PNAS_, 2017 (its abstract)                   |
+| the membrane curling back from its opening                                                                                                        | Abkarian et al., _Blood_, 2011 (as later papers tell it)   |
+| fever and chills as many cells burst at once, every 2 days in most kinds; gametocytes taken up by a mosquito                                      | OpenStax, _Microbiology_, 25.4                             |
+| the mosquito's sporozoites, and 5 to 25 days in the liver without symptoms                                                                        | Wikipedia, "Malaria"                                       |
 
 The cycle is 48 hours in the books, and was 52.7 as filmed (Grüring et al.). The guide says about 48.
 
@@ -4973,15 +4971,15 @@ _Judged, with no source found:_ a ring 2 micrometers across and a trophozoite 4.
 
 **Two things are data.** `tail` is "contractile", T4's, or "flexible": a bare tube of 32 rings that bends, with a tip and four side fibers, and nothing that contracts. `life.lysogenic` is whether its DNA joins the cell's first. Any phage may have either. The five viruses there were are drawn as before, mark for mark, at 43 moments each, but for the two that burst their cell, from when it bursts (below).
 
-| `infect` | |
-|---|---|
-| 0, 1 | near the cell; attached, at a pore |
-| 2 | its DNA in, closed to a ring |
-| 3 | joined to the cell's own, a prophage, with its repressor on it |
-| 4 | copied with it, and the cell divided: both have it |
-| 5 | one cell's DNA is damaged: the repressor goes, and the prophage comes out, a ring |
-| 6 | copied, and new phages put together |
-| 7 | that cell bursts; the other goes on with its prophage |
+| `infect` |                                                                                   |
+| -------- | --------------------------------------------------------------------------------- |
+| 0, 1     | near the cell; attached, at a pore                                                |
+| 2        | its DNA in, closed to a ring                                                      |
+| 3        | joined to the cell's own, a prophage, with its repressor on it                    |
+| 4        | copied with it, and the cell divided: both have it                                |
+| 5        | one cell's DNA is damaged: the repressor goes, and the prophage comes out, a ring |
+| 6        | copied, and new phages put together                                               |
+| 7        | that cell bursts; the other goes on with its prophage                             |
 
 **Two circles become one.** The ring touches the chromosome, both are cut there, and each end is joined to one of the other's. That is drawn and not faded: a test finds each end of the phage's DNA at an end of the cell's. Coming out is the same drawn backward.
 
@@ -4991,14 +4989,14 @@ _Judged, with no source found:_ a ring 2 micrometers across and a trophozoite 4.
 
 **Cited.**
 
-| what | source |
-|---|---|
-| a tail tube 135 nanometers long, of 32 rings, that bends | Campbell et al., _J. Mol. Biol._, 2020 |
-| a head about 60 nanometers across | Lander et al., _Structure_, 2008 (an excerpt; Campbell et al. say about 70) |
-| a tip about 41 nanometers long, with one fiber that holds the pore LamB; the strain most labs keep has no side fibers | Xiao et al., _PLoS Biology_, 2023 |
-| four side fibers about 85 nanometers long | an encyclopedia's entry on lambda (an excerpt) |
-| 48,502 base pairs, closing to a ring; joined at one place, between _gal_ and _bio_; the repressor, cI, cut once DNA is damaged; about 100 new phages; a cell with a prophage immune to other lambda phages | Wikipedia, "Lambda phage" |
-| the prophage passed to both new cells; ultraviolet light and some chemicals bring it out; T4 virulent | OpenStax, _Microbiology_, 6.2 |
+| what                                                                                                                                                                                                       | source                                                                      |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| a tail tube 135 nanometers long, of 32 rings, that bends                                                                                                                                                   | Campbell et al., _J. Mol. Biol._, 2020                                      |
+| a head about 60 nanometers across                                                                                                                                                                          | Lander et al., _Structure_, 2008 (an excerpt; Campbell et al. say about 70) |
+| a tip about 41 nanometers long, with one fiber that holds the pore LamB; the strain most labs keep has no side fibers                                                                                      | Xiao et al., _PLoS Biology_, 2023                                           |
+| four side fibers about 85 nanometers long                                                                                                                                                                  | an encyclopedia's entry on lambda (an excerpt)                              |
+| 48,502 base pairs, closing to a ring; joined at one place, between _gal_ and _bio_; the repressor, cI, cut once DNA is damaged; about 100 new phages; a cell with a prophage immune to other lambda phages | Wikipedia, "Lambda phage"                                                   |
+| the prophage passed to both new cells; ultraviolet light and some chemicals bring it out; T4 virulent                                                                                                      | OpenStax, _Microbiology_, 6.2                                               |
 
 **Out of scale,** and the guide says so. Beside its cell the phage is twice too large. The chromosome is one plain loop, where in life it is folded up far more. The prophage is about a fifth of the loop and in life is a hundredth: 48,502 base pairs of some 4.6 million.
 
@@ -5023,12 +5021,12 @@ _Judged, with no source found:_ how far the tail bends; how long the fiber below
 
 **A component beside `Dna`.** `Dna` draws one stretch copied as a cell copies it, by a fork with two unlike strands. Here the strands part whole, both new ones are built alike, and what matters is how many there are and how long. It takes its letters from `Dna`'s stretch, the start of the gene for one of hemoglobin's chains, and the second strand from them, so nothing can be drawn mispaired.
 
-| `step` | tube | |
-|---|---|---|
-| 0 | 25 °C | one pair of strands |
-| 1, 4, 7 | 95 °C | every pair parted |
+| `step`  | tube  |                                                   |
+| ------- | ----- | ------------------------------------------------- |
+| 0       | 25 °C | one pair of strands                               |
+| 1, 4, 7 | 95 °C | every pair parted                                 |
 | 2, 5, 8 | 55 °C | a primer on each strand, at its end of the target |
-| 3, 6, 9 | 72 °C | copied: 2, 4 and 8 pairs |
+| 3, 6, 9 | 72 °C | copied: 2, 4 and 8 pairs                          |
 
 **The exact length comes of the third cycle.** A strand built on the first DNA starts at its primer and runs on past the target. One built on that stops where the other's primer began, so after two cycles single strands are the target alone, but each is paired with a longer one. Of the 8 pairs of the third cycle, 2 are the target alone, and those two are ringed. The lengths aren't set anywhere: a strand is built on another from its primer to that one's end (`builtOn`), and a test counts what comes of it through 12 cycles: all but 2n of the 2^n pairs are the target alone.
 
@@ -5038,14 +5036,14 @@ _Judged, with no source found:_ how far the tail bends; how long the fiber below
 
 **Cited.**
 
-| what | source |
-|---|---|
-| heated so the strands part, cooled so two primers pair, warmed to what suits Taq polymerase | OpenStax, _Biology 2e_, 17.1 |
-| about 95, 50 and 72 °C; one primer to each strand; 25 to 40 cycles | OpenStax, _Microbiology_, 12.2 |
-| 94 to 98 °C, 50 to 65, then 72; targets of 100 to 10,000 letters; 1,073,741,824 after 30 cycles; everything in the tube from the start | Wikipedia, "Polymerase chain reaction" |
-| what each cycle's strands are, and the third the first with the target alone | Memorial University of Newfoundland, "PCR in detail" |
-| primers of 18 to 24 letters, made of DNA where a cell's are RNA | Wikipedia, "Primer (molecular biology)" |
-| Taq's half-life, 40 minutes at 95 °C; its source, a bacterium of hot springs | Wikipedia, "Taq polymerase" |
+| what                                                                                                                                   | source                                               |
+| -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| heated so the strands part, cooled so two primers pair, warmed to what suits Taq polymerase                                            | OpenStax, _Biology 2e_, 17.1                         |
+| about 95, 50 and 72 °C; one primer to each strand; 25 to 40 cycles                                                                     | OpenStax, _Microbiology_, 12.2                       |
+| 94 to 98 °C, 50 to 65, then 72; targets of 100 to 10,000 letters; 1,073,741,824 after 30 cycles; everything in the tube from the start | Wikipedia, "Polymerase chain reaction"               |
+| what each cycle's strands are, and the third the first with the target alone                                                           | Memorial University of Newfoundland, "PCR in detail" |
+| primers of 18 to 24 letters, made of DNA where a cell's are RNA                                                                        | Wikipedia, "Primer (molecular biology)"              |
+| Taq's half-life, 40 minutes at 95 °C; its source, a bacterium of hot springs                                                           | Wikipedia, "Taq polymerase"                          |
 
 **Out of scale,** and the guide says so. A primer is drawn 5 letters and the target 21. The first new strands stop where the drawing does, 9 letters on, and in a tube run far past it. The polymerase is drawn too small for its DNA, as every protein here is. One molecule of DNA stands for all there is, and eight of polymerase for a great many.
 
@@ -5071,14 +5069,14 @@ _Judged:_ 55 °C for the cool step, between the sources' 50 and 65; where the po
 
 **Two views at once.** The whole chromosome stands at the left with its four ends capped, and one of them is opened out letter by letter. The small view is what a telomere is, and the large one is what happens to it.
 
-| count | |
-|---|---|
-| `copy` 1 | both strands copied, one in pieces that each begin with RNA |
-| `copy` 2 | the RNA taken out and filled in, but for the last piece's |
-| `copy` 3 | the other copy trimmed, so one strand again reaches past the other |
-| `extend` 1, 2 | telomerase adds a repeat, moves along, and adds another |
-| `extend` 3 | it has gone, and the other strand is filled in |
-| `divisions` 0 to 50 | the four caps, shorter and shorter |
+| count               |                                                                    |
+| ------------------- | ------------------------------------------------------------------ |
+| `copy` 1            | both strands copied, one in pieces that each begin with RNA        |
+| `copy` 2            | the RNA taken out and filled in, but for the last piece's          |
+| `copy` 3            | the other copy trimmed, so one strand again reaches past the other |
+| `extend` 1, 2       | telomerase adds a repeat, moves along, and adds another            |
+| `extend` 3          | it has gone, and the other strand is filled in                     |
+| `divisions` 0 to 50 | the four caps, shorter and shorter                                 |
 
 **Two things happen at an end, and both are drawn.** Schoolbooks give the last primer, which nothing can replace, and its place is left marked. The old end already had one strand longer than the other, and this copy ends the same. The copy that comes out shorter is the other one. It is built to the tip of the shorter strand, so it is even at first, and is then trimmed. The measured account agrees: one copy starts even, and where the last primer lies matters more than its size. So of the two, one end is as it was and the other is shorter by the overhang, and a test holds both by counting letters.
 
@@ -5088,12 +5086,12 @@ _Judged:_ 55 °C for the cool step, between the sources' 50 and 65; where the po
 
 **Cited.**
 
-| what | source |
-|---|---|
-| TTAGGG, 100 to 1,000 times; no way to replace the last primer; telomerase's two parts; active in germ cells and adult stem cells and not in most body cells; shortening goes with aging | OpenStax, _Biology 2e_, 14.5 |
-| one copy even at first, then trimmed; the last primer 70 to 100 letters from the end; its place more than its size shortens the telomere | Chow et al., _Genes & Development_, 2012 (the abstract) |
-| an overhang of 75 to 300 letters; 50 to 100 base pairs lost at each division in culture; 50 to 70 divisions; a loop held by six proteins | Wikipedia, "Telomere" |
-| the RNA's template; about 90% of tumors | Wikipedia, "Telomerase" |
+| what                                                                                                                                                                                    | source                                                  |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| TTAGGG, 100 to 1,000 times; no way to replace the last primer; telomerase's two parts; active in germ cells and adult stem cells and not in most body cells; shortening goes with aging | OpenStax, _Biology 2e_, 14.5                            |
+| one copy even at first, then trimmed; the last primer 70 to 100 letters from the end; its place more than its size shortens the telomere                                                | Chow et al., _Genes & Development_, 2012 (the abstract) |
+| an overhang of 75 to 300 letters; 50 to 100 base pairs lost at each division in culture; 50 to 70 divisions; a loop held by six proteins                                                | Wikipedia, "Telomere"                                   |
+| the RNA's template; about 90% of tumors                                                                                                                                                 | Wikipedia, "Telomerase"                                 |
 
 **Out of scale,** and the guide says so. The caps are hundreds of times too long. The overhang is 12 letters, the primers 3, the pieces 9, and the end opened out has 30 letters of some thousands. At each copying it loses 12, nearly half of what is shown.
 
@@ -5117,12 +5115,12 @@ _Judged:_ how fast the caps shorten over 50 divisions, and that some is left at 
 
 **A component beside `Chromatin`.** `Chromatin` goes through the sizes, and each stop is one state. This is one size and what happens there. The two lead into one another: the nucleus and the folded chain are stops 5 and 3, and the guide says how to come from them to this.
 
-| `open` | |
-|---|---|
-| 0 | the whole chain closed, against the edge of the nucleus |
-| 1 | acetyl groups on the tails of the gene's histones |
-| 2 | the gene's nucleosomes let apart |
-| 3 | RNA polymerase on the gene, and RNA made from it |
+| `open` |                                                         |
+| ------ | ------------------------------------------------------- |
+| 0      | the whole chain closed, against the edge of the nucleus |
+| 1      | acetyl groups on the tails of the gene's histones       |
+| 2      | the gene's nucleosomes let apart                        |
+| 3      | RNA polymerase on the gene, and RNA made from it        |
 
 **It is one stretch that changes,** and not one of each kind. The gene's nucleosomes are the same seven throughout, as dark as the rest while closed, and pale as they open. What lies beside them never moves. A test holds the order: tagged, then open, and only then read.
 
@@ -5130,14 +5128,14 @@ _Judged:_ how fast the caps shorten over 50 divisions, and that some is left at 
 
 **Cited.**
 
-| what | source |
-|---|---|
-| where nucleosomes lie close, RNA polymerase can't reach the DNA; acetyl groups on the tails loosen the packing; nucleosomes slide along the DNA | OpenStax, _Biology 2e_, 16.3 |
-| euchromatin packed loosely, rich in genes, staining lighter | Wikipedia, "Euchromatin" |
-| heterochromatin packed tightly, staining darker, some always closed and some not; genes in it read less, and not always silent | Wikipedia, "Heterochromatin" |
-| the closest chromatin against the nucleus's edge, in no regular fiber | Kreysing et al., _Nature Communications_, 2026 (their institute's account) |
-| a chain packed more closely in some places than others | Ou et al., _Science_, 2017 |
-| a nucleosome 11 nanometers across, DNA 2, and the DNA between two about 50 letters | as in "how DNA fits in a nucleus", above |
+| what                                                                                                                                            | source                                                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| where nucleosomes lie close, RNA polymerase can't reach the DNA; acetyl groups on the tails loosen the packing; nucleosomes slide along the DNA | OpenStax, _Biology 2e_, 16.3                                               |
+| euchromatin packed loosely, rich in genes, staining lighter                                                                                     | Wikipedia, "Euchromatin"                                                   |
+| heterochromatin packed tightly, staining darker, some always closed and some not; genes in it read less, and not always silent                  | Wikipedia, "Heterochromatin"                                               |
+| the closest chromatin against the nucleus's edge, in no regular fiber                                                                           | Kreysing et al., _Nature Communications_, 2026 (their institute's account) |
+| a chain packed more closely in some places than others                                                                                          | Ou et al., _Science_, 2017                                                 |
+| a nucleosome 11 nanometers across, DNA 2, and the DNA between two about 50 letters                                                              | as in "how DNA fits in a nucleus", above                                   |
 
 **Out of scale,** and the guide says so. The nucleus, 6 micrometers across, is drawn about 60 times too small beside the close view. Histones' tails and the acetyl groups are far too large. The gene has 7 nucleosomes, where most are longer.
 
@@ -5168,15 +5166,15 @@ The tobacco mosaic virus is a fourth form of `Virus`, `helical`, drawn in `virus
 
 **Cited.**
 
-| what | source |
-|---|---|
-| 300 nanometers long; about 2,130 proteins, 16 1/3 to a turn, three letters of RNA to each; a disk of two rings of 17 that takes up the RNA and becomes a helix | Goodsell, RCSB Protein Data Bank, 2009 |
-| 18 nanometers across, its channel 4; its RNA 4 from the middle and 6,395 letters long; who found it, and when | Wikipedia, "Tobacco mosaic virus" |
-| 49 proteins in 6.9 nanometers, three turns, so 2.3 to a turn | Sachse et al., _Journal of Molecular Biology_, 2007 (its map's record, EMD-1316) |
-| right-handed, and 23 angstroms from turn to turn, with 49 proteins in three | Namba, Pattanayek and Stubbs, _Journal of Molecular Biology_, 1989 (the entry they filed with the Protein Data Bank, 2TMV, which says so in words; the paper was not read) |
-| both ends of the RNA at one end of the growing rod, one run back through it, and the RNA laid in under the proteins as they come | Lebeurier, Nicolaieff and Richards, _PNAS_, 1977 (the abstract) |
-| a loop of the RNA in the hole of a two-ring disk starts it | Butler, _Philosophical Transactions B_, 1999 (the abstract) |
-| it starts about five-sixths along the RNA, and so grows both ways | Butler and Lomonossoff, _Biophysical Journal_, 1980 (the abstract) |
+| what                                                                                                                                                           | source                                                                                                                                                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 300 nanometers long; about 2,130 proteins, 16 1/3 to a turn, three letters of RNA to each; a disk of two rings of 17 that takes up the RNA and becomes a helix | Goodsell, RCSB Protein Data Bank, 2009                                                                                                                                     |
+| 18 nanometers across, its channel 4; its RNA 4 from the middle and 6,395 letters long; who found it, and when                                                  | Wikipedia, "Tobacco mosaic virus"                                                                                                                                          |
+| 49 proteins in 6.9 nanometers, three turns, so 2.3 to a turn                                                                                                   | Sachse et al., _Journal of Molecular Biology_, 2007 (its map's record, EMD-1316)                                                                                           |
+| right-handed, and 23 angstroms from turn to turn, with 49 proteins in three                                                                                    | Namba, Pattanayek and Stubbs, _Journal of Molecular Biology_, 1989 (the entry they filed with the Protein Data Bank, 2TMV, which says so in words; the paper was not read) |
+| both ends of the RNA at one end of the growing rod, one run back through it, and the RNA laid in under the proteins as they come                               | Lebeurier, Nicolaieff and Richards, _PNAS_, 1977 (the abstract)                                                                                                            |
+| a loop of the RNA in the hole of a two-ring disk starts it                                                                                                     | Butler, _Philosophical Transactions B_, 1999 (the abstract)                                                                                                                |
+| it starts about five-sixths along the RNA, and so grows both ways                                                                                              | Butler and Lomonossoff, _Biophysical Journal_, 1980 (the abstract)                                                                                                         |
 
 The numbers check each other. 300 nanometers at 2.3 to a turn is 130 turns, which at 16 1/3 proteins is 2,130, and at three letters each is 6,391, against the 6,395 counted. A test holds both.
 
@@ -5205,12 +5203,12 @@ _Judged:_ how a protein is shaped, cut through and from outside; how thick the R
 
 **`sting` counts one cell firing:**
 
-| `sting` | What has happened |
-| ---: | --- |
-| 0 | Shut: a thread coiled in a capsule of venom, under a lid |
-| 1 | Something brushes the trigger hair. Still shut |
-| 2 | The lid is open, and the thread's stiff first length is through the skin |
-| 3 | The rest has turned inside out beyond it, its barbs outside, and the venom is out |
+| `sting` | What has happened                                                                 |
+| ------: | --------------------------------------------------------------------------------- |
+|       0 | Shut: a thread coiled in a capsule of venom, under a lid                          |
+|       1 | Something brushes the trigger hair. Still shut                                    |
+|       2 | The lid is open, and the thread's stiff first length is through the skin          |
+|       3 | The rest has turned inside out beyond it, its barbs outside, and the venom is out |
 
 From 1 to 2 nothing moves for a third of the count, and then everything does within a seventh of it. The two cells beside it, which nothing touched, stay shut. A test holds the thread that comes out to the length that lay coiled.
 
@@ -5218,12 +5216,12 @@ From 1 to 2 nothing moves for a third of the count, and then everything does wit
 
 **The life is `stage`,** 0 to 5: egg, larva, polyp, strobila, ephyra, adult. It is driven as an insect's is: what the young are is data (`young`), the stages between are passed through in order, and each gives way to the next. The share of each stage was the insects' own function, and is now one for both (`life-stages.ts`). An ephyra beats with `pulse`.
 
-| | From a source read | Judged |
-| --- | --- | --- |
-| The cell | A capsule under apical flaps, a stiff shaft and a long thin thread coiled in it with its barbs inside; fired, water rushes in, the shaft goes first and turns inside out, and the thread turns inside out through it (Karabulut 2022, a sea anemone's); a hair that is the trigger (Wikipedia, "Cnidocyte"); a cell used once (the same) | One lid for three flaps; the thread's length, which is many times longer; three pairs of great barbs on the shaft; every color |
-| Its speed | 700 nanoseconds at the least, up to 5,410,000 g, in a hydra (Nüchter 2006, by the journal's release) | Said in words. No drawing shows it |
-| A dead one's sting | Poison Control and the Cleveland Clinic both say so | |
-| The young | A larva that swims by cilia, settles and becomes a polyp, which becomes a strobila that ephyrae leave (Animal Diversity Web); about 16 tentacles on a moon jelly's polyp (Lawley 2021); eight pairs of lappets and eight sense organs on an ephyra (Florida State University's microscopy gallery); its middle 0.36 of its width (Suzuki 2019) | Eight discs in the stack, where the group's are 1 to 30 (Mayer 1910); every color; a stone |
+|                    | From a source read                                                                                                                                                                                                                                                                                                                             | Judged                                                                                                                         |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| The cell           | A capsule under apical flaps, a stiff shaft and a long thin thread coiled in it with its barbs inside; fired, water rushes in, the shaft goes first and turns inside out, and the thread turns inside out through it (Karabulut 2022, a sea anemone's); a hair that is the trigger (Wikipedia, "Cnidocyte"); a cell used once (the same)       | One lid for three flaps; the thread's length, which is many times longer; three pairs of great barbs on the shaft; every color |
+| Its speed          | 700 nanoseconds at the least, up to 5,410,000 g, in a hydra (Nüchter 2006, by the journal's release)                                                                                                                                                                                                                                           | Said in words. No drawing shows it                                                                                             |
+| A dead one's sting | Poison Control and the Cleveland Clinic both say so                                                                                                                                                                                                                                                                                            |                                                                                                                                |
+| The young          | A larva that swims by cilia, settles and becomes a polyp, which becomes a strobila that ephyrae leave (Animal Diversity Web); about 16 tentacles on a moon jelly's polyp (Lawley 2021); eight pairs of lappets and eight sense organs on an ephyra (Florida State University's microscopy gallery); its middle 0.36 of its width (Suzuki 2019) | Eight discs in the stack, where the group's are 1 to 30 (Mayer 1910); every color; a stone                                     |
 
 **Only the moon jelly has its young.** The tentacle count and the ephyra are measured for it. The lion's mane and the sea nettle live the same way, and no count of theirs was found to draw from. A box jellyfish's polyp turns whole into one medusa, with no stack. Each refuses `stage` in words that say where to look.
 
@@ -5241,19 +5239,19 @@ From 1 to 2 nothing moves for a third of the count, and then everything does wit
 
 **`stage`, as the frog, the insects, the birds and the jellyfish have it.** A species' build says what its young look like (`young`), and any other is refused in words.
 
-| | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Salmon | egg | alevin | fry | parr | smolt | adult | spawner |
-| Sea turtle | egg | hatching | hatchling | juvenile | adult | | |
+|            | 0   | 1        | 2         | 3        | 4     | 5     | 6       |
+| ---------- | --- | -------- | --------- | -------- | ----- | ----- | ------- |
+| Salmon     | egg | alevin   | fry       | parr     | smolt | adult | spawner |
+| Sea turtle | egg | hatching | hatchling | juvenile | adult |       |         |
 
 **By degrees once it is out of its egg.** A jellyfish's stages are different bodies, so one gives way to another. A salmon from alevin to spawner is one body throughout, as a frog is, so its colors and proportions move from one stage to the next, and it can swim as it does. So a stage here is a _look_: the few of the plan's own props that differ from the adult. `lookBetween` (`life-stages.ts`) is the whole of the motion, and another salmon or turtle is data and no code. Only the egg, and the turtle tearing it, give way as the jellyfish's do.
 
 **The adult is the build.** With a stage of "adult", every mark is the one drawn with no young given, and the box is the adult's at every stage. Tests hold both.
 
-| | From a source read | Judged |
-| --- | --- | --- |
-| Salmon | Eggs pale orange and round, buried 12.7 to 25.4 cm deep in gravel; an alevin in the gravel until its yolk is gone; 8 to 11 dark bars on a parr, red spots between; a smolt's bars gone, its sides silver; a spawning male's head long, its lower jaw hooked, its sides bronze with reddish spots (Animal Diversity Web). 2 to 8 years in fresh water, one to four at sea, no food once it returns, 5 to 10% back to the sea to spawn again (Wikipedia) | Ten bars; the proportions at each stage, by the rule that the young have large eyes and shallow bodies; an alevin's fins, which are one fold all round it and are drawn as the adult's; every color not named at the left; fourteen eggs |
-| Sea turtle | A nest 28 to 56 cm deep, 85 to 200 round white eggs 45 mm across, hatched in 50 to 70 days, the young out together at night; a juvenile's shell brown to olive; three to five years in open water, grown at 20 to 50 (Wikipedia). A hatchling's shell dark blue-black, its underside yellow or white; warmer nests make more females (Animal Diversity Web) | Sixteen eggs; the flask shape of the hole; the size of a hatchling's head, eyes and flippers beside its shell; a juvenile's rays; the hatchling's pale rim, left out |
+|            | From a source read                                                                                                                                                                                                                                                                                                                                                                                                                                     | Judged                                                                                                                                                                                                                                   |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Salmon     | Eggs pale orange and round, buried 12.7 to 25.4 cm deep in gravel; an alevin in the gravel until its yolk is gone; 8 to 11 dark bars on a parr, red spots between; a smolt's bars gone, its sides silver; a spawning male's head long, its lower jaw hooked, its sides bronze with reddish spots (Animal Diversity Web). 2 to 8 years in fresh water, one to four at sea, no food once it returns, 5 to 10% back to the sea to spawn again (Wikipedia) | Ten bars; the proportions at each stage, by the rule that the young have large eyes and shallow bodies; an alevin's fins, which are one fold all round it and are drawn as the adult's; every color not named at the left; fourteen eggs |
+| Sea turtle | A nest 28 to 56 cm deep, 85 to 200 round white eggs 45 mm across, hatched in 50 to 70 days, the young out together at night; a juvenile's shell brown to olive; three to five years in open water, grown at 20 to 50 (Wikipedia). A hatchling's shell dark blue-black, its underside yellow or white; warmer nests make more females (Animal Diversity Web)                                                                                            | Sixteen eggs; the flask shape of the hole; the size of a hatchling's head, eyes and flippers beside its shell; a juvenile's rays; the hatchling's pale rim, left out                                                                     |
 
 **The guide's animals page is two pages.** It was at 24,043 of 25,000 characters. A reader comes for a fish or for a mammal and not both, so fish and gills have `figures/fish`.
 
@@ -5273,13 +5271,13 @@ _Euglena gracilis_ is drawn on a new form of `Cell`, `flagellate`, in `cell-flag
 
 **Cited.**
 
-| what | source |
-|---|---|
-| 31 to 70 micrometers long and 6 to 22 wide; 7 to 10 large chloroplasts, each with a pyrenoid; a flagellum about as long as the cell | Wikipedia, "Euglena gracilis" |
-| no wall, a pellicle of winding strips; two flagella in a pocket, one too short to come out; an eyespot that shades the sensor at the flagellum's base and is not itself the sensor; chloroplasts from a green alga; paramylon; that it takes in dissolved food without light; that it was placed with neither plants nor animals | Wikipedia, "Euglena" |
-| that its chloroplasts shrink and stop in the dark, and it takes in nutrients from round it | _Biology 2e_, 23.3 |
-| about ten small plastids without green pigment in the dark, and three days of light to make chloroplasts of them again | Chen et al., _Frontiers in Bioengineering and Biotechnology_, 2022 |
-| 50 to 100 micrometers a second, rolling once or twice a second | Tsang, Lam and Riedel-Kruse, 2018, from a search's quotation of the preprint, which would not open here |
+| what                                                                                                                                                                                                                                                                                                                             | source                                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| 31 to 70 micrometers long and 6 to 22 wide; 7 to 10 large chloroplasts, each with a pyrenoid; a flagellum about as long as the cell                                                                                                                                                                                              | Wikipedia, "Euglena gracilis"                                                                           |
+| no wall, a pellicle of winding strips; two flagella in a pocket, one too short to come out; an eyespot that shades the sensor at the flagellum's base and is not itself the sensor; chloroplasts from a green alga; paramylon; that it takes in dissolved food without light; that it was placed with neither plants nor animals | Wikipedia, "Euglena"                                                                                    |
+| that its chloroplasts shrink and stop in the dark, and it takes in nutrients from round it                                                                                                                                                                                                                                       | _Biology 2e_, 23.3                                                                                      |
+| about ten small plastids without green pigment in the dark, and three days of light to make chloroplasts of them again                                                                                                                                                                                                           | Chen et al., _Frontiers in Bioengineering and Biotechnology_, 2022                                      |
+| 50 to 100 micrometers a second, rolling once or twice a second                                                                                                                                                                                                                                                                   | Tsang, Lam and Riedel-Kruse, 2018, from a search's quotation of the preprint, which would not open here |
 
 It is drawn 50 micrometers long, 15 wide, with 7 chloroplasts, and keeps all 7 in the dark.
 
@@ -5321,10 +5319,10 @@ The rabies virus is a fifth form of `Virus`, `bullet`, drawn in `virus-bullet.ts
 
 **Cited.**
 
-| what | source |
-|---|---|
-| 180 nanometers long and 75 across | Wikipedia, "Rabies virus"; ViralZone |
-| one end round, the other flat or hollowed; about 400 knobbed spikes of three proteins each, and none on the flat end; a matrix under the envelope; a helical core, nine letters of RNA to a nucleoprotein, with the polymerase and the phosphoprotein on it; 11,615 to 11,966 letters; five genes | Wikipedia, "Rabies virus" |
+| what                                                                                                                                                                                                                                                                                              | source                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| 180 nanometers long and 75 across                                                                                                                                                                                                                                                                 | Wikipedia, "Rabies virus"; ViralZone |
+| one end round, the other flat or hollowed; about 400 knobbed spikes of three proteins each, and none on the flat end; a matrix under the envelope; a helical core, nine letters of RNA to a nucleoprotein, with the polymerase and the phosphoprotein on it; 11,615 to 11,966 letters; five genes | Wikipedia, "Rabies virus"            |
 
 **The numbers check each other.** The genome is given 11,900 letters, which at nine to a protein is 1,322 proteins. Along the coil that is drawn each has 3.8 nanometers, which is a protein's size. The spikes are as far apart along the cut as 400 over the whole surface would be, 10 nanometers. Tests hold both.
 
@@ -5352,13 +5350,13 @@ A firefly, a cricket, a mantis, an aphid and a cockroach were asked for and not 
 
 **All five are data on Insect.** Each takes its parts by name in its build (`shield`, `lantern`, `cerci`, `cornicles`, `legSpots`, `sings`, `forelegs: "raptorial"`, `squeezes`), and what it does is a count that only an insect with the part takes. The others refuse it in words: a mosquito also pierces, and does not drink from a stem. The parts are in `insect-parts.ts`, the two close views in `insect-close.ts`.
 
-| | The count | What it shows |
-| --- | --- | --- |
-| Common eastern firefly | `glow`, flashes | The last three rings light from underneath, quickly, and fade slowly. `close: "lantern"` cuts it open on the same count: oxygen comes down the air tubes, then the cells light, and the white layer behind them sends the light out |
-| House cricket | `chirp`, chirps | The forewings rise and rub one across the other, and the legs are still. `close: "file"` draws the edge of one wing on the teeth under the other |
-| European mantis | `strike`, strikes | The forelegs draw back, go out, shut on a fly and bring it to the mouth |
-| Pea aphid | `sap`, drops, with `stem: true` | Its mouthparts in the sap of a stem cut open, sap going up them, and honeydew swelling at its tail and falling |
-| American cockroach | `squeeze`, 0 to 1, with `gap: true` | It goes into a crack head first, and each part of it is pressed down as it passes under the roof |
+|                        | The count                           | What it shows                                                                                                                                                                                                                       |
+| ---------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Common eastern firefly | `glow`, flashes                     | The last three rings light from underneath, quickly, and fade slowly. `close: "lantern"` cuts it open on the same count: oxygen comes down the air tubes, then the cells light, and the white layer behind them sends the light out |
+| House cricket          | `chirp`, chirps                     | The forewings rise and rub one across the other, and the legs are still. `close: "file"` draws the edge of one wing on the teeth under the other                                                                                    |
+| European mantis        | `strike`, strikes                   | The forelegs draw back, go out, shut on a fly and bring it to the mouth                                                                                                                                                             |
+| Pea aphid              | `sap`, drops, with `stem: true`     | Its mouthparts in the sap of a stem cut open, sap going up them, and honeydew swelling at its tail and falling                                                                                                                      |
+| American cockroach     | `squeeze`, 0 to 1, with `gap: true` | It goes into a crack head first, and each part of it is pressed down as it passes under the roof                                                                                                                                    |
 
 **A close view and the animal run on one count.** So the two can stand side by side and be at the same moment: the lantern's cells light as the firefly does. The jellyfish's stinging cell has a count of its own, since no jellyfish shows a sting.
 
@@ -5366,13 +5364,13 @@ A firefly, a cricket, a mantis, an aphid and a cockroach were asked for and not 
 
 **What was wrong first.** The wings of the singing cricket came apart seen from above, and an edge that has left the file can't scrape it; they now part by 7 degrees and stay crossed. The mantis held the fly outside its grip. The lantern hardly showed in flight, hidden under the sides of the tail, so with the wing covers off it reaches up them. An aphid's sap was not back where it began on a whole count. The firefly's light was drawn as rings, one inside another, and read as a target on a dark ground; it is one gradient now that fades to nothing, and so is the light under the cut lantern. Tests hold each of these.
 
-| | From a source read | Judged |
-| --- | --- | --- |
-| Firefly | 9 to 19 mm; a pale yellow plate with a black middle ringed in pink; dark elytra edged in yellow; a male's last three rings; luciferase on luciferin with ATP, magnesium and oxygen (Wikipedia). The light made in the layer toward the belly, and reflected by one behind it (Goh and others 2013, in another firefly). Turned on and off with oxygen, through ever smaller air tubes (Scientific American) | Three tubes and 36 cells; how the cells lie round a tube; how long a flash takes |
-| Cricket | 16 to 21 mm; the round head, the cerci (Wikipedia). Only males sing, with a scraper on 85 to 1,000 teeth (KQED). The right wing over the left, its file the one used (Heller and Hemp 2014) | Twenty teeth; four strokes in a chirp; how high the wings rise; sounding as they shut |
-| Mantis | The long front of the thorax, the triangular head, the black spots with white centers, prey held between the spines of femur and tibia (Wikipedia) | Every angle of the strike; a fly for the prey |
-| Aphid | 2.5 to 4.4 mm, pear-shaped; threadlike mouthparts to the phloem, whose sap is under pressure; honeydew from the tail and not from the two tubes (Wikipedia) | How deep the phloem lies; one drop a count |
-| Cockroach | About 4 cm long and 7 mm high (Wikipedia). 12.5 mm standing, through cracks of about 3 mm in 0.3 to 0.8 s, pressed to about half; antennae, head, plate, thorax, abdomen in turn (Jayaram and Full 2016) | The roof is drawn higher than 3 mm would be, to let the pressed body show; clear, for the same reason |
+|           | From a source read                                                                                                                                                                                                                                                                                                                                                                                          | Judged                                                                                                |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Firefly   | 9 to 19 mm; a pale yellow plate with a black middle ringed in pink; dark elytra edged in yellow; a male's last three rings; luciferase on luciferin with ATP, magnesium and oxygen (Wikipedia). The light made in the layer toward the belly, and reflected by one behind it (Goh and others 2013, in another firefly). Turned on and off with oxygen, through ever smaller air tubes (Scientific American) | Three tubes and 36 cells; how the cells lie round a tube; how long a flash takes                      |
+| Cricket   | 16 to 21 mm; the round head, the cerci (Wikipedia). Only males sing, with a scraper on 85 to 1,000 teeth (KQED). The right wing over the left, its file the one used (Heller and Hemp 2014)                                                                                                                                                                                                                 | Twenty teeth; four strokes in a chirp; how high the wings rise; sounding as they shut                 |
+| Mantis    | The long front of the thorax, the triangular head, the black spots with white centers, prey held between the spines of femur and tibia (Wikipedia)                                                                                                                                                                                                                                                          | Every angle of the strike; a fly for the prey                                                         |
+| Aphid     | 2.5 to 4.4 mm, pear-shaped; threadlike mouthparts to the phloem, whose sap is under pressure; honeydew from the tail and not from the two tubes (Wikipedia)                                                                                                                                                                                                                                                 | How deep the phloem lies; one drop a count                                                            |
+| Cockroach | About 4 cm long and 7 mm high (Wikipedia). 12.5 mm standing, through cracks of about 3 mm in 0.3 to 0.8 s, pressed to about half; antennae, head, plate, thorax, abdomen in turn (Jayaram and Full 2016)                                                                                                                                                                                                    | The roof is drawn higher than 3 mm would be, to let the pressed body show; clear, for the same reason |
 
 How a firefly lets the oxygen in is argued over: nitric oxide is one account, and not a settled one. So the drawing shows oxygen arriving and says nothing of what lets it.
 
@@ -5396,13 +5394,13 @@ A pufferfish, an anglerfish, a hammerhead, a manta ray and an electric eel were 
 
 **What read wrong.** Swollen, the porcupinefish's tail moved down a little, because the ball's even belly was given to the whole length; only the ball has it now, and a test found it. The lure's halo was rings, as the firefly's first was, and is one gradient. The shading of the manta's beat cut across its shoulder patches. The eel's snout was a point and is blunt. The part was labelled "fin spines" on a fish whose spines are all over it. The hammer was keyed on a shape nobody could see, so a label at it was warned against.
 
-| | From a source read | Judged |
-| --- | --- | --- |
-| Porcupinefish | Long spines over all but fins and face, flat and then at right angles; two to three times its width, nearly a ball; a beak of fused teeth (Animal Diversity Web, Wikipedia). Water swallowed into a stomach that stretches, three to four times its volume at rest, and breathing kept up (McGee and Clark 2014) | The ball's radius, 0.4 of its length without the tail; how many spines, and how long |
-| Anglerfish | A female to 153 mm, short and round; a mouth nearly upright with long pointed teeth; a short spine on the snout with glowing bacteria in its bulb (Wikipedia) | How the lure bends; its twitch; the light's color |
-| Hammerhead | The notch at the middle of its front edge and one to each side; eyes and nostrils at the ends; a tall first dorsal fin; pores spread over the head (Wikipedia) | The hammer's width, 0.31 of its body's length; 64 pores |
-| Manta | Black above with pale marks on the shoulders, white below; a wide mouth at the very front; fins on the head curled to swim and opened to feed; no sting (Wikipedia) | How high a wing goes, 48 degrees, shown from above as the span shortening |
-| Electric eel | Organs over about four fifths of it, the others in front; 0.15 V a cell, about 6,000 in a row, about 35 rows a side, at least 600 V; the head positive (Wikipedia, the National Zoo, Scientific American) | Which face of a cell its nerve comes to. The one study read says the tail's side for its relatives (Markham and Zakon 2014), and the eel's is drawn so. Where Sachs' and Hunter's organs begin and end, from a review that was read only as a search quoted it |
+|               | From a source read                                                                                                                                                                                                                                                                                               | Judged                                                                                                                                                                                                                                                         |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Porcupinefish | Long spines over all but fins and face, flat and then at right angles; two to three times its width, nearly a ball; a beak of fused teeth (Animal Diversity Web, Wikipedia). Water swallowed into a stomach that stretches, three to four times its volume at rest, and breathing kept up (McGee and Clark 2014) | The ball's radius, 0.4 of its length without the tail; how many spines, and how long                                                                                                                                                                           |
+| Anglerfish    | A female to 153 mm, short and round; a mouth nearly upright with long pointed teeth; a short spine on the snout with glowing bacteria in its bulb (Wikipedia)                                                                                                                                                    | How the lure bends; its twitch; the light's color                                                                                                                                                                                                              |
+| Hammerhead    | The notch at the middle of its front edge and one to each side; eyes and nostrils at the ends; a tall first dorsal fin; pores spread over the head (Wikipedia)                                                                                                                                                   | The hammer's width, 0.31 of its body's length; 64 pores                                                                                                                                                                                                        |
+| Manta         | Black above with pale marks on the shoulders, white below; a wide mouth at the very front; fins on the head curled to swim and opened to feed; no sting (Wikipedia)                                                                                                                                              | How high a wing goes, 48 degrees, shown from above as the span shortening                                                                                                                                                                                      |
+| Electric eel  | Organs over about four fifths of it, the others in front; 0.15 V a cell, about 6,000 in a row, about 35 rows a side, at least 600 V; the head positive (Wikipedia, the National Zoo, Scientific American)                                                                                                        | Which face of a cell its nerve comes to. The one study read says the tail's side for its relatives (Markham and Zakon 2014), and the eel's is drawn so. Where Sachs' and Hunter's organs begin and end, from a review that was read only as a search quoted it |
 
 **Measured.** Of the 564 questions now open, 473 are found first. The five that began this are, and the four new ones. "Parts of a fish" is no longer: the anglerfish and the porcupinefish come before a fish of the usual form, and neither shows a lateral line, which it asks for. Nothing was done about it here.
 
@@ -5422,14 +5420,14 @@ With this the held-out questions of the sections above were opened, and a new bl
 
 **Cited.**
 
-| what | source |
-|---|---|
-| a quarter of a millimeter long; a foot lifts a third of a step after the one behind it, and half a step after the one across; the last pair is down for less of each step | Anderson and others 2024 |
-| walks about half its length in a second | Nirody and others 2021 |
-| a tun is 101 micrometers long, from 164, with folds in its skin | Richaud and others 2020 |
-| it shortens, and its legs and the skin between its segments fold in; dried to a tenth water or less; lives through slow drying, over three days, and seldom through fast; crawls within a day of being wetted | Poprawa and others 2022 |
-| of another species, half die in a day at 37.1 degrees Celsius active, and at 63.1 dried | Neves and others 2020 |
-| stylets, a pharynx that pumps, salivary glands; a gut, and one ovary above it; a brain with two eyespots, and a nerve cord with a knot for each pair of legs | Wikipedia, "Tardigrade"; the Animal Diversity Web |
+| what                                                                                                                                                                                                          | source                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| a quarter of a millimeter long; a foot lifts a third of a step after the one behind it, and half a step after the one across; the last pair is down for less of each step                                     | Anderson and others 2024                          |
+| walks about half its length in a second                                                                                                                                                                       | Nirody and others 2021                            |
+| a tun is 101 micrometers long, from 164, with folds in its skin                                                                                                                                               | Richaud and others 2020                           |
+| it shortens, and its legs and the skin between its segments fold in; dried to a tenth water or less; lives through slow drying, over three days, and seldom through fast; crawls within a day of being wetted | Poprawa and others 2022                           |
+| of another species, half die in a day at 37.1 degrees Celsius active, and at 63.1 dried                                                                                                                       | Neves and others 2020                             |
+| stylets, a pharynx that pumps, salivary glands; a gut, and one ovary above it; a brain with two eyespots, and a nerve cord with a knot for each pair of legs                                                  | Wikipedia, "Tardigrade"; the Animal Diversity Web |
 
 Four of its first six feet are down at any time, as measured, and a planted foot goes back as fast as the body goes on. Tests hold both, and the tun's length.
 
@@ -5457,13 +5455,13 @@ _Judged, with no source read:_ how far a step carries it, 0.18 of its length; ho
 
 **Cited.**
 
-| what | source |
-|---|---|
-| the pairs join and exchange, line up and part; the copies part in a second division, much as in mitosis; the number halves at the first; no DNA is copied between | Wikipedia, "Meiosis" |
-| at least one crossover to a chromosome, and only one or two in people | the same |
-| 8,388,608 ways for 23 pairs to fall | Wikipedia, "Independent assortment" |
-| four cells with half the number, and the number made whole when egg and sperm join; what crossing over is | National Human Genome Research Institute's glossary |
-| an egg keeps most of the cytoplasm, and the polar bodies usually die | Wikipedia, "Polar body" |
+| what                                                                                                                                                              | source                                              |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| the pairs join and exchange, line up and part; the copies part in a second division, much as in mitosis; the number halves at the first; no DNA is copied between | Wikipedia, "Meiosis"                                |
+| at least one crossover to a chromosome, and only one or two in people                                                                                             | the same                                            |
+| 8,388,608 ways for 23 pairs to fall                                                                                                                               | Wikipedia, "Independent assortment"                 |
+| four cells with half the number, and the number made whole when egg and sperm join; what crossing over is                                                         | National Human Genome Research Institute's glossary |
+| an egg keeps most of the cytoplasm, and the polar bodies usually die                                                                                              | Wikipedia, "Polar body"                             |
 
 _Judged, with no source read:_ where on an arm the exchange is, the chromosomes' sizes, and when between two steps each thing moves.
 
@@ -5490,12 +5488,12 @@ _Judged, with no source read:_ where on an arm the exchange is, the chromosomes'
 
 **What is counted** is half a glucose, the least that comes out whole.
 
-| | in | out |
-|---|---|---|
-| atoms | a sugar of 3 carbons, 3 oxygen, 3 water | 3 carbon dioxide, 6 water |
-| hydrogen | 12, on 5 NADH and 1 FADH2 | 12, in the 6 waters |
-| protons | 5 × 10 and 6, 56 pumped | 56 back, 4 to an ATP |
-| ATP | | 2 made directly, and 14 |
+|          | in                                      | out                       |
+| -------- | --------------------------------------- | ------------------------- |
+| atoms    | a sugar of 3 carbons, 3 oxygen, 3 water | 3 carbon dioxide, 6 water |
+| hydrogen | 12, on 5 NADH and 1 FADH2               | 12, in the 6 waters       |
+| protons  | 5 × 10 and 6, 56 pumped                 | 56 back, 4 to an ATP      |
+| ATP      |                                         | 2 made directly, and 14   |
 
 That is 32 to a glucose. The source gives 30 or 32, and by current estimates 29 to 30, so the guide says about 30.
 
@@ -5536,13 +5534,13 @@ The tests of every modeled species took it that each one stands. A sloth has the
 
 The tree's trunk was keyed "trunk", so the beaver was listed as having an elephant's; it is "bole". A sloth and a hedgehog were given canine teeth by default, which no source read says they have, so `teeth` can be "none". A deer listed "horns", which antlers are not.
 
-| | From a source read | Judged |
-| --- | --- | --- |
-| Hedgehog | Up to 6,000 spines of 3/4 to 1 inch, white at both ends and dark between, on all but the face, throat, belly and legs (Animal Diversity Web, Wikipedia); a ring of muscle at the skin's edge that closes like a purse string (Merck Veterinary Manual) | 260 spines drawn; the ball's size against the body's |
-| Sloth | Arms 1.65 times as long as the legs, the order its feet move in (Mossor and others 2025); three claws, 7 to 8 cm in front; a neck that turns 270 degrees; a dark stripe by each eye (Wikipedia); tendons much like those that hold a horse up (Mossor and others, a meeting abstract) | How far it swings as it walks |
-| Mole | 11 to 16 cm, the tail 25 to 40 mm; hands turned outward for good, five claws, a sickle-shaped bone by the thumb; earth pushed up as molehills (Animal Diversity Web, Wikipedia); the palm facing away from the body and the upper arm turning about its length; in a walk the false thumb and first digit on the ground, ahead of the shoulder, diagonal limbs down together and a forelimb down 0.56 of a stride (Lin and others 2019) | How far a stroke goes, and that the other hand holds the ground through it. The clods move by themselves, where the mole turns round and pushes them |
-| Beaver | Tail, teeth and webbed feet; a tree under 15 cm felled in under 50 minutes; sticks, stones, grass and mud; ways in under water and a floor above it; deep water as a refuge (Wikipedia, Animal Diversity Web) | The waist's shape; the order dam, then lodge; how steep the stream is. It is drawn larger than it would be beside its dam |
-| Red deer | Cast in March or April, growing in April, cleaned in July and done by August (Wildlife Online); about 71 cm long, only on stags; red-brown in summer and gray-brown in winter (Wikipedia) | Five points a side, of the 12 to 15 a good stag has in all; which side drops first; when in the spring and autumn its coat turns; its walk, after the cow's |
+|          | From a source read                                                                                                                                                                                                                                                                                                                                                                                                                      | Judged                                                                                                                                                      |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hedgehog | Up to 6,000 spines of 3/4 to 1 inch, white at both ends and dark between, on all but the face, throat, belly and legs (Animal Diversity Web, Wikipedia); a ring of muscle at the skin's edge that closes like a purse string (Merck Veterinary Manual)                                                                                                                                                                                  | 260 spines drawn; the ball's size against the body's                                                                                                        |
+| Sloth    | Arms 1.65 times as long as the legs, the order its feet move in (Mossor and others 2025); three claws, 7 to 8 cm in front; a neck that turns 270 degrees; a dark stripe by each eye (Wikipedia); tendons much like those that hold a horse up (Mossor and others, a meeting abstract)                                                                                                                                                   | How far it swings as it walks                                                                                                                               |
+| Mole     | 11 to 16 cm, the tail 25 to 40 mm; hands turned outward for good, five claws, a sickle-shaped bone by the thumb; earth pushed up as molehills (Animal Diversity Web, Wikipedia); the palm facing away from the body and the upper arm turning about its length; in a walk the false thumb and first digit on the ground, ahead of the shoulder, diagonal limbs down together and a forelimb down 0.56 of a stride (Lin and others 2019) | How far a stroke goes, and that the other hand holds the ground through it. The clods move by themselves, where the mole turns round and pushes them        |
+| Beaver   | Tail, teeth and webbed feet; a tree under 15 cm felled in under 50 minutes; sticks, stones, grass and mud; ways in under water and a floor above it; deep water as a refuge (Wikipedia, Animal Diversity Web)                                                                                                                                                                                                                           | The waist's shape; the order dam, then lodge; how steep the stream is. It is drawn larger than it would be beside its dam                                   |
+| Red deer | Cast in March or April, growing in April, cleaned in July and done by August (Wildlife Online); about 71 cm long, only on stags; red-brown in summer and gray-brown in winter (Wikipedia)                                                                                                                                                                                                                                               | Five points a side, of the 12 to 15 a good stag has in all; which side drops first; when in the spring and autumn its coat turns; its walk, after the cow's |
 
 **Measured.** Of the 591 questions now open, 500 are found first. The five that began this are, and five of the six new ones. "Where do molehills come from" finds the mole second, after the canal in the groin that hernias "come through": "come" is a word of the question, and its entry has it. "How does a cactus survive in the desert" found the water bear first, at 14.7 against the saguaro's 11.2: it had every habitat any water bear lives in ("Drawn, and not found", below).
 
@@ -5601,20 +5599,20 @@ Of the 598 questions, 22 asked for something that is drawn and did not find it. 
 
 **Left, with the cause of each.** What each is asked by, and what would mend it.
 
-| Asked | What it finds, and why |
-| --- | --- |
-| parts of a flower | Every flowering plant has a flower, and all tied. Found first since a flower's parts are filed under it, and weighed by how many flowers have each ("Parts of a flower", below): the Venus flytrap comes first, drawn with a flower's sepals, petals, stamens and pistil |
-| why do we need oxygen; do trees make oxygen; why do plants need carbon dioxide | The alveolus, the oak and the pitcher plant. One word or two is all there is to go by, and each has it in its title or its kind. What happens to the oxygen is in no word of the question |
+| Asked                                                                                                  | What it finds, and why                                                                                                                                                                                                                                                                             |
+| ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| parts of a flower                                                                                      | Every flowering plant has a flower, and all tied. Found first since a flower's parts are filed under it, and weighed by how many flowers have each ("Parts of a flower", below): the Venus flytrap comes first, drawn with a flower's sepals, petals, stamens and pistil                           |
+| why do we need oxygen; do trees make oxygen; why do plants need carbon dioxide                         | The alveolus, the oak and the pitcher plant. One word or two is all there is to go by, and each has it in its title or its kind. What happens to the oxygen is in no word of the question                                                                                                          |
 | how does DNA make a protein; why does DNA wrap around proteins; millions of copies of one piece of DNA | DNA itself, or a virus, which has both DNA and proteins. The ribosome has no DNA, because it reads a copy of it, and the question has that wrong in the usual way. "DNA like beads on a string" is found first since chromatin is called that, from its source ("Words their sources give", below) |
-| how does food get into a cell; how does my body fight a cell with a virus inside | A whole cell, as "cell" asks for, the amoeba and the yeast. The amoeba is a fair answer to the first |
-| photolysis of water in photosystem II | The mitochondrion, which has a "complex II" and water |
-| what makes pond water green; tiny green thing swimming in a pond | Found first since Euglena is a "green euglenoid", from its source ("Words their sources give", below), and lives in ponds |
-| the largest land animal | Found first since the African bush elephant is called that, from its source ("Words their sources give", below) |
-| mosaic disease on tomato leaves | Found first since a germ is filed under what it infects, from its source ("What a germ infects", below) |
-| why shouldn't you drink sea water | A sponge, which lives in the sea. The blood cell that shrinks in salt water says "salt" and not "sea". No source of the red blood cell says "sea" |
-| why are calves vaccinated | The calves of the leg. A cow has an `age` of "young" and is not called a calf. Its account calls its young a calf, but filed under it the cow comes first for "why my calf hurts", a question of the body's that it would lose ("Words their sources give", below) |
-| chickenpox only once | The immune response is called "immunological memory" now, from its source, but chickenpox is in it only as an example, and is no name of what is drawn. "Why the second dose is stronger" is found first since it is called a "booster dose" ("Words their sources give", below) |
-| dark and light regions in the nucleus | Found, not first, since the two kinds of chromatin are called "light and dark chromatin", from their source ("Words their sources give", below). Euglena ties with it, having words of its own for light and dark, and comes first in the order of the tie |
+| how does food get into a cell; how does my body fight a cell with a virus inside                       | A whole cell, as "cell" asks for, the amoeba and the yeast. The amoeba is a fair answer to the first                                                                                                                                                                                               |
+| photolysis of water in photosystem II                                                                  | The mitochondrion, which has a "complex II" and water                                                                                                                                                                                                                                              |
+| what makes pond water green; tiny green thing swimming in a pond                                       | Found first since Euglena is a "green euglenoid", from its source ("Words their sources give", below), and lives in ponds                                                                                                                                                                          |
+| the largest land animal                                                                                | Found first since the African bush elephant is called that, from its source ("Words their sources give", below)                                                                                                                                                                                    |
+| mosaic disease on tomato leaves                                                                        | Found first since a germ is filed under what it infects, from its source ("What a germ infects", below)                                                                                                                                                                                            |
+| why shouldn't you drink sea water                                                                      | A sponge, which lives in the sea. The blood cell that shrinks in salt water says "salt" and not "sea". No source of the red blood cell says "sea"                                                                                                                                                  |
+| why are calves vaccinated                                                                              | The calves of the leg. A cow has an `age` of "young" and is not called a calf. Its account calls its young a calf, but filed under it the cow comes first for "why my calf hurts", a question of the body's that it would lose ("Words their sources give", below)                                 |
+| chickenpox only once                                                                                   | The immune response is called "immunological memory" now, from its source, but chickenpox is in it only as an example, and is no name of what is drawn. "Why the second dose is stronger" is found first since it is called a "booster dose" ("Words their sources give", below)                   |
+| dark and light regions in the nucleus                                                                  | Found, not first, since the two kinds of chromatin are called "light and dark chromatin", from their source ("Words their sources give", below). Euglena ties with it, having words of its own for light and dark, and comes first in the order of the tie                                         |
 
 Most want a word an entry lacks. Those are for whoever next draws or revises the entry, from a source, and not for the search: filing the words of a question that failed under its answer would mend the question and measure nothing.
 
@@ -5685,7 +5683,6 @@ Each of the five species is a new version, its old one kept.
 Two things were tried and changed on the way. HIV's "helper T cells" first made "how a virus infects a cell" find HIV, before hosts were held to whole living things. And with the hosts in the full text, each germ's text grew longer, which moved the order of the viruses that tie for that question; a host never finds a germ alone, so the full text has no need of them.
 
 **Measured.** Of 616 questions, 540 are found first, from 531 with the ten added, and none was lost, the body's included. Nine of the ten are found first. "Virus bats can give to people" is found, not first: influenza A and SARS-CoV-2 live in bats too, by their sources, and tie with the rabies virus, and "people" is in no source's words. Four found first that were not: "bird flu in chickens", "mosaic disease on tomato leaves", "the germ that gives a dog rabies" and "how lambda integrates into the E. coli chromosome". The blind set did not move, at 35 found first and 6 not first. The local index's format is 11, with the table in its key.
-
 
 ## 2026-12-18: how a cut stops bleeding (#240 step 7)
 
@@ -5867,12 +5864,14 @@ The blind set was read for this, its sixth reading: 33 found first, from 34, and
 - _Sweat comes as the fever rises._ The sweat comes only once the set point has fallen below the temperature, and a test holds that it never comes before.
 
 **Cited,** both Wikipedia:
+
 - "Fever": a rise in the set point in the hypothalamus; IL-1, IL-6 and TNF raise it, through prostaglandin E2; the raised set point brings muscle contractions and a feeling of cold, and narrowed skin vessels keep heat in and make one feel cold; when it returns to normal one feels hot, flushes and sweats; normal is about 36.5 to 37.5 °C.
 - "Shivering": the muscles shake in small movements and make heat, and a person with a fever feels cold until the new set point is reached.
 
 GO's "fever generation", GO:0001660, names it.
 
 _Judged, with no source read:_
+
 - the head's shape and the brain's, a sketch;
 - that the germs are in the throat, as in a sore throat;
 - the one white blood cell standing for the cells that send pyrogens;
@@ -5915,6 +5914,7 @@ A drawing's kind is taken as one of its names ("an amoeba is a cell"). The clot,
 Neither word is the name of any drawing. Only two open questions have "response", "primary and secondary immune response" and "vaccinated and unvaccinated immune response", and both still find the immune response first.
 
 **Measured.**
+
 - Of 681 species questions, 603 are found first, as before.
 - No answer moved from first. "How do things get in and out of cells" no longer finds the clot first, which it did only as a cell; it is still found but not first.
 - The anatomy's counts, 230 open and 28 blind, and the blind set's, 33/8/6/7/6 at its ninth reading, are as they were.
@@ -5950,12 +5950,14 @@ Eleven questions were written before it was filed in the library: "how does a cu
 - _It heals back to as strong as it was._ The chart's line never reaches the dashed line: a fifth of the skin's strength at three weeks, and at best four fifths after a year. A test holds it only ever rises and never passes 0.8.
 
 **Cited,** both Wikipedia:
+
 - "Wound healing": neutrophils arrive within an hour and macrophages replace them by two days; fibroblasts enter two or three days after; granulation tissue, of new vessels, fibroblasts and inflammatory cells, appears two to five days after and is red with its capillaries; type III collagen peaks at one to three weeks; keratinocytes migrate from the wound's edges and hair follicles over the granulation tissue but under the scab; contraction begins about a week after; in maturation type III collagen is replaced by type I, aligned along lines of tension, over a year or longer; a wound has about 20% of its strength at three weeks and 80% at twelve months, the most a scar reaches; sweat glands, hair follicles and nerves do not form in a scar.
 - "Scar": normal skin's collagen lies in a random basketweave, a scar's aligned in one direction; sweat glands and hair follicles do not grow back in scar tissue; a scar lacks the skin's elasticity, and its redness fades as it matures.
 
 GO's "wound healing", GO:0042060, names it, and it is filed as one of the body's responses, with the clot and the fever.
 
 _Judged, with no source read:_
+
 - the cut's V shape, and how deep it goes;
 - how fast the clot's top dries, and when in step 2 the outer layer closes;
 - how much the cut is drawn together, by its contraction;
@@ -5996,6 +5998,7 @@ Eleven questions were written before it was drawn: "why do my muscles hurt the d
 - _A muscle grows by making more fibers._ The fibers number seven at every step, and a test holds it. They grow wider, with more myofibrils packed as closely, and they gain the satellite cells' nuclei. A test holds both.
 
 **Cited,** all Wikipedia:
+
 - "Delayed onset muscle soreness": it increases over the first 24 hours, peaks from 24 to 72 hours, and is gone within seven days; lactic acid returns to normal within an hour of exercise, and the lactic acid theory has been largely rejected; eccentric exercise causes it, with lesions at the sarcomere's Z line, broadened and smeared, then inflamed; the muscle adapts to the same exercise.
 - "Muscle contraction": in an eccentric contraction the muscle lengthens under its load, as in walking downhill or lowering a weight; damage is greater in lengthening contractions, with soreness one to two days after.
 - "Myosatellite cell": between the sarcolemma and the basal lamina, quiescent in undamaged muscle; on injury they are activated and divide, and they fuse to give their fiber more nuclei or return to rest.
@@ -6005,6 +6008,7 @@ Eleven questions were written before it was drawn: "why do my muscles hurt the d
 GO's "skeletal muscle tissue regeneration", GO:0043403, and "skeletal muscle hypertrophy", GO:0014734 (both looked up in OLS), name it. It is filed as one of the body's responses.
 
 _Judged, with no source read:_
+
 - that the two weakest sarcomeres of one row give, and how far, 5 µm;
 - the smear of the Z discs and the torn filaments' angles;
 - three satellite cells for seven fibers, each dividing once;
@@ -6192,6 +6196,7 @@ Twelve questions were written before any was drawn: "what are the different bloo
 - _Anti-D is there like the others._ It comes only after RhD is met. A test holds that none is made before the first baby's cells are in her blood, and that by then that baby is born. With the injection she never makes it.
 
 **What each is.** The transfusion is medicine and Rh in pregnancy a response. The types are neither, and the first two kinds tried were not true of them:
+
 - Filed as a cell, the drawing came first for "how do B cells make antibodies", by "cells".
 - Filed as blood, it took "how sharks sense blood" from the shark.
 - A blood type is a difference people inherit, so its kind is **trait**, named by the NCI Thesaurus as a crowd's is (NCIT:C61009).
@@ -6199,6 +6204,7 @@ Twelve questions were written before any was drawn: "what are the different bloo
 The others are GO's "humoral immune response mediated by circulating immunoglobulin" (GO:0002455), with NCIT:C15192, "Blood Transfusion", and NCIT:C113150, "Rhesus Isoimmunization". All were looked up in OLS.
 
 **Cited,** all Wikipedia:
+
 - "Blood type": which antigens and antibodies each type has; O negative red cells for anyone, AB positive a receiver from anyone, and for plasma the reverse; plasma is diluted, so a strong reaction to it is unlikely.
 - "ABO blood group system": the A and B epitopes are sugars, N-acetylgalactosamine and galactose; the antibodies are usually IgM, made in the first years of life against food, bacteria and viruses; Landsteiner saw cells clump in others' serum in 1900.
 - "Hh blood group": both are made from the H antigen, which ends in fucose and galactose and is present in O.
@@ -6206,6 +6212,7 @@ The others are GO's "humoral immune response mediated by circulating immunoglobu
 - "Rh blood group system", "Rh disease" and "Rho(D) immune globulin": RhD is a protein; anti-D is IgG and comes of pregnancy or transfusion; the baby's blood gets into the mother's at the birth; IgM doesn't cross the placenta and IgG does; 16 percent without the injection and 0.1 percent with it; given at about 28 weeks and within 72 hours of the birth.
 
 _Judged, with no source read:_
+
 - how many cells there are, and how many are held, clumped and burst;
 - that the first to burst is in the middle of the clump;
 - three of the baby's cells in the mother's blood, and four of six broken up in the second;
@@ -6214,6 +6221,7 @@ _Judged, with no source read:_
 **Left out,** and said in the guide: complement; the first injection, at about 28 weeks; IgM anti-D, made first; ABO in the pregnancy; the other blood groups.
 
 **What read wrong, and the fix.**
+
 - _The IgMs looked like coral._ They kept Antibody's close-up detail, notched tips on thin chains, at a size with no room for it. They are five plain Ys now, with solid caps, and there are two in each plasma, not four.
 - _The clump was cells set close, with IgMs lying among them._ Nothing showed what held them. Each IgM now reaches from one cell to the next.
 - _In its card, an IgM touched the cell it must not hold._ It keeps clear, the gap between two of its Ys toward the cell.
@@ -6223,6 +6231,7 @@ _Judged, with no source read:_
 - _Antibodies on the baby's lowest cells ran past the frame._ Each holds RhD on a side with room.
 
 **Measured.** Nine of the twelve new questions were found first as the drawings were first filed, and all twelve are now, after the answers were read, so the twelve flatter it:
+
 - The title of the transfusion says "blood type" and "given", and its terms "O negative donor" and "AB plasma donor".
 - "Antibodies" is out of the title of the types, where it took "what do antibodies do" from the antibody, and "baby" out of the title of Rh, where it took "what is a baby duck called" from the mallard.
 
@@ -6266,6 +6275,7 @@ Nothing was drawn for it, and most people picture it wrongly: grease on the insi
 Twelve questions were written before it was drawn: "what are clogged arteries", "why do arteries get clogged", "how does cholesterol build up in an artery", "how does a plaque breaking cause a heart attack", "what is the difference between a heart attack and cardiac arrest", "how does a blood clot cause a stroke", "how does a stent work", "how do statins help your arteries", "why does angina come on when you climb stairs", "how does a fatty streak become a plaque", "what makes an atherosclerotic plaque rupture" and "why does atherosclerosis have no symptoms for years". Asked of the library then, eight went to the figures of the arteries and the heart, which show where and not how. The stent and the rupture found nothing, the fatty streak went to an orchid, and the years without symptoms to a feather.
 
 **`Atherosclerosis`,** `atherosclerosis`: one artery, cut along its length and cut across through the plaque, and beside it the heart it feeds, a ring where this is. `clog`, 0 to 6: healthy; LDL in under the lining and white cells after it; foam cells; a core of fat under a fibrous cap; the cap broken; a clot on it; the muscle past it dying. The props change what comes of it:
+
 - `feeds: "brain"` is one of the neck's arteries. The clot doesn't fill it. A piece breaks off and sticks in an artery of the brain.
 - `narrow` is a plaque with a thick cap, which narrows the channel and holds. With `effort` the muscle past it is short of blood, which is angina.
 - `statin` has less LDL in the blood.
@@ -6276,6 +6286,7 @@ It is one drawing and not three, since the plaque is the same one: a heart attac
 **The cut across is there for the wall.** Along its length the wall bulges on one side, which could be read as a bend. Cut across, the whole artery is larger than the dashed ring it began as, and the channel in it is nearly as wide.
 
 **What people get wrong,** and what is drawn against it, each a test:
+
 - _The fat is stuck to the inside._ It is under the lining at every count, and the cap is over it.
 - _The channel slowly closes._ The wall goes out further than in at every count, and the channel loses no more than 20 percent of its width before the cap breaks. The blood is stopped by the clot: the plaque is the same size at 3 and at 5.
 - _A heart attack is the heart stopping._ The heart beats between counts through the clot and the dying, all but the part that has died.
@@ -6287,6 +6298,7 @@ It is one drawing and not three, since the plaque is the same one: a heart attac
 **Built on what is drawn.** The red cells, platelets and fibrin are `Clot`'s own functions, now exported with a size, and its drawing is unchanged. They keep their part keys, names and colors, so one story can go from a cut to a heart attack. White cells have Fever's colors. The heart and the brain are simple shapes of `fed-organ.ts`, small beside the artery. The figures of the body show where the arteries really run, and the guide sends a story to them.
 
 **Cited,** all Wikipedia:
+
 - "Atherosclerosis": LDL in the wall; monocytes to macrophages to foam cells, a fatty streak; a fibrous cap; the arteries enlarge at the plaques, so decades pass without symptoms; the plaques that rupture narrowed the artery 20 percent on average.
 - "Atheroma": the muscle layer stretches, and the channel stays as it was until plaque is about half of the wall's cross-section.
 - "Vulnerable plaque": a thin cap and a large core, against a stable plaque's thick cap and narrower channel; statins steady a plaque.
@@ -6298,6 +6310,7 @@ It is one drawing and not three, since the plaque is the same one: a heart attac
 - "Foam cell": macrophages full of cholesterol, whose death makes the core.
 
 _Judged, with no source read:_
+
 - how far the wall swells, the core's size and how thick each cap is;
 - that the narrow artery has lost two thirds of its width;
 - how much of the heart and the brain dies, and where in them it is;
@@ -6308,6 +6321,7 @@ _Judged, with no source read:_
 **Left out,** and said in the guide or the notes: calcium in the plaque; the vessels that grow into it and bleed; plaques that wear through and don't break; the scar; a stroke from the heart's own clots, or from a burst vessel; bypass surgery.
 
 **What read wrong, and the fix.**
+
 - _In the cut across the core had a flat top, like a liquid in a bowl._ It thins out round the sides, as the cap does.
 - _The clot was a bale:_ straight sides, and threads all one way. Its ends are uneven, its threads run every way, and it fills the break it formed on.
 - _The narrow plaque was mostly fat,_ as the other is. It is mostly cap now, and the stent presses that thin.
@@ -6318,6 +6332,7 @@ _Judged, with no source read:_
 **Search.** Drawing it turned over one older answer: "how does oxygen get into cells" went from the cell membrane to the sodium-potassium pump, though it has nothing to do with either. The two score alike, and the index put them one ten-thousandth apart, by how often the whole library says "cells", so any drawing might have done it. Of entries that score alike and that the index weighs the same to a tenth, the one whose title says more of what was asked now comes first (`titled`). Without that last condition it reordered eleven other answers, and put the cell membrane before the pump for "why does a cell need energy to move ions". With it no other answer moves.
 
 **Measured.** Of the twelve new questions, nine are found first and three are not:
+
 - "What is the difference between a heart attack and cardiac arrest" and "why does angina come on when you climb stairs" have it fifth, after the figures of the heart and its arteries.
 - "How does a blood clot cause a stroke" has it sixth, after the brain's arteries, the neck's and the blood clot, where five are counted.
 
@@ -6390,6 +6405,7 @@ Sixteen questions were written before it was drawn: "what is cancer", "how does 
 **`Immunotherapy`,** `immunotherapy`: a killer T cell and a cancer cell. `free`, 0 to 4: the T cell has found it; PD-L1 holds PD-1, its brake; antibodies cover PD-1; the T cell kills; the cancer cell in pieces.
 
 **What people get wrong,** and what is drawn against it, each a test:
+
 - _It is an invader._ Every cell of it begins as one of the lining's, in the lining's color, and nothing comes in from outside.
 - _One change is enough._ The changes come one to a step, each in a cell that has those before it, and the membrane isn't broken until the fourth. The line of descent says it again from left to right.
 - _Every tumor is cancer._ A benign one leaves the membrane whole at every count, and nothing of it travels.
@@ -6400,6 +6416,7 @@ Sixteen questions were written before it was drawn: "what is cancer", "how does 
 **Built on what is drawn.** The lining has `Epithelium`'s colors, with the membrane under it. The large cell in chemotherapy is `Cell` itself at its `divide`, so its spindle is the one a story of mitosis points to. The T cell, its receptors, the peptides, the granules, the perforin and the granzymes are `KillerTCell`'s shapes and colors, and the red cells are `Clot`'s. All keep their part keys and names. Those drawings are unchanged: only their shapes and colors are exported.
 
 **Cited,** all Wikipedia:
+
 - "Carcinogenesis", "Somatic evolution in cancer": several changes to certain genes are usually needed, 3 to 6 in a cancer of the colon beside 33 to 66 that only ride along; a line of cells with a change that favors it outgrows the rest.
 - "Epidemiology of cancer": age goes with it more than anything else does, as it would if the changes add up.
 - "Benign tumor", "Basement membrane", "Carcinoma in situ": a benign tumor doesn't invade or spread; the membrane is the barrier; a cancer still over it is in situ, which some call cancer and some don't.
@@ -6409,6 +6426,7 @@ Sixteen questions were written before it was drawn: "what is cancer", "how does 
 - "Programmed cell death protein 1", "PD-1 and PD-L1 inhibitors", "Nivolumab", "Cancer immunotherapy", "Immunoediting": the brake and what it is for; the antibody that covers it; not everyone responds, and more changes go with a better response.
 
 _Judged, with no source read:_
+
 - that there are four changes, and which step each comes at;
 - how many cells there are, how fast each lump grows, and how far a benign one presses down;
 - how many cells are dividing in each tissue and how many of them die, which is far more than at any one moment in life;
@@ -6418,6 +6436,7 @@ _Judged, with no source read:_
 **Left out,** and said in the guide or the notes: which genes change; lymph vessels and nodes, which many cancers reach first; the heart and lungs on the way to the bone; the bone worn away round the cancer; a benign tumor's own vessels, and one that becomes cancer; cancers that don't start in a lining; drugs that harm DNA, and what some do to nerves and the heart; surgery and radiation; CAR T cells, vaccines and antibodies to other brakes; the harm done when freed T cells turn on healthy tissue; the treatment that doesn't work. Chances and lengths of life are left out, and the guide says to leave them out.
 
 **What read wrong, and the fix.**
+
 - _The small lump was one wide cell._ How much room its cells have goes by how far they have come.
 - _Cells turned about as they began to divide,_ at each whole count. Each keeps the way it faces.
 - _The benign lump left dark gaps over the membrane it presses down._ Its lowest cells go down with it.
@@ -6427,6 +6446,7 @@ _Judged, with no source read:_
 - _PD-L1 was the color of the perforin._ It is a red purple of its own.
 
 **Search.** As first filed, these took first place from five older answers, each by a word of theirs that says nothing of a cancer:
+
 - "Spread" took "how do spores spread" from the puffball, and "grow" took "how do crabs grow a new shell". Neither is in the title now, and "spread" is no longer a word for the motion.
 - "Mutations" took "what is a mutation" from the ribosome, which shows one. It is no longer a term.
 - "Attacks" took "what happens to a cell when a T cell attacks it" from the killer T cell. It is out of the title and the motions.
@@ -6494,6 +6514,7 @@ Sixteen questions were written before it was drawn: those four, and "why do chil
 **Any cross.** `mother` and `father` give the alleles; those with a capital are dominant unless `dominant` names them. Two dominant ones both show, half each, as A and B do; `dominance: "incomplete"` gives each copy half, so one copy shows half. `on: "X"` puts the gene on the X: the father has one allele and a Y, a son has no second copy, and sons and daughters are parts. `gene: false` draws the copies unmarked, to count them. `nondisjunction` is below.
 
 **What people get wrong,** and what is drawn against it, each a test:
+
 - _1 in 4 means one child in four._ It is each child's chance. At 4 a family is drawn, each child one box by chance, numbered in its box, and the first family drawn has two children with two recessive copies and none with two dominant ones. Over 600 families each box comes a quarter of the time.
 - _Dominant means common, or strong._ It means it shows with one copy: AA and Aa make the same. A parent aa and a parent Aa give it to half their children. The guide names Huntington's disease, dominant and rare, and the recessive allele for cystic fibrosis, which 1 in 25 people of Northern European descent carries.
 - _A carrier shows something._ A carrier is drawn just as a child with two working copies: the test compares what each makes, shape by shape from the middle of its box, and only the cream band differs. `carriers` is a part, so a story can point at one.
@@ -6506,6 +6527,7 @@ Sixteen questions were written before it was drawn: those four, and "why do chil
 **Built on what is drawn.** The cells are `Cell`'s round cell, its membrane and colors, through `skin`; the copies are the germ cell's two colors; the products are BloodTypes' hues and shapes. Those drawings are unchanged.
 
 **Cited,** all Wikipedia:
+
 - "Punnett square", "Mendelian inheritance": each box is a child's genotype, each with the same chance; 25%, 50% and 25%, and 3 to 1; one of each parent's two alleles goes to each egg or sperm, chosen at random.
 - "Dominance (genetics)", "ABO blood group system": a dominant allele masks the other; a pink snapdragon of red and white is incomplete dominance; A and B are codominant and dominant over O, so two parents of A and B can have a child of any type.
 - "Genetic carrier", "Cystic fibrosis", "Huntington's disease": a carrier usually shows nothing; cystic fibrosis is recessive and 1 in 25 Northern Europeans carries it; Huntington's is dominant, one copy is enough, and 5 to 10 in 100,000 have it.
@@ -6514,6 +6536,7 @@ Sixteen questions were written before it was drawn: those four, and "why do chil
 - "Polygenic inheritance", "Eye color": height and skin color come of many genes; eye color of OCA2, HERC2 and many more.
 
 _Judged, with no source read:_
+
 - the band's place on the upper arm, and its size;
 - how many places a product fills, 14, and its shapes' sizes;
 - how large each cell, nucleus and copy is drawn, all far too large beside one another;
@@ -6522,6 +6545,7 @@ _Judged, with no source read:_
 **Left out,** and said in the guide or the notes: two genes at once, 9:3:3:1, and linked genes; pedigrees; crossing over, which the germ cell draws; X-inactivation in a carrier's cells (said); a parent with new changes; genes in mitochondria; a dominant allele that doesn't always show; Down syndrome from a translocation or in some cells only; a pair that doesn't part at the second division (said).
 
 **What read wrong, and the fix.**
+
 - _Nothing drew past 1._ Each copy was a shape keyed by its parent, and two copies of one parent in a cell shared the key. Each parent's copies in a cell are now one shape, and each kind of band one shape.
 - _A carrier box, and a son's or a daughter's, was its own group of that name,_ two of them side by side. The boxes are grouped by what the child is, the same at every count: sons, daughters, and the carriers among them.
 - _The letters beside each copy ran over the other copy_, and out of the nucleus for "XA". The genotype is written beside each parent, egg, sperm and child, as a square writes it.
@@ -6530,6 +6554,7 @@ _Judged, with no source read:_
 - _The labels of the parents and of what they make crossed the square and its letters._ They are anchored on each parent's side away from the square.
 
 **Search, and the questions' form.**
+
 - _Three questions were written in a form the measure can't draw._ "On=X" was asked with the father's default two alleles, which the X refuses: on the X the father now has one, `["A"]`, unless given, as an author writing only `on: "X"` would want. "Nondisjunction" named a choice of two with no value, now `nondisjunction=mother`, as the other questions name a choice; and "codominance in blood groups" asked for `dominant`, a list the measure can't set, now nothing beyond its parts.
 - _Of the rest, three missed:_ "if the chance is 1 in 4 can two of our children have it" found the wrist and the hand, by its numbers; "why is the ratio 3 to 1 in a monohybrid cross" found HIV, and "how can two healthy parents have a child with a genetic disease" found the cancer. The terms "1 in 4 chance", "3 to 1 ratio", "genetic disease" and "inherited disease" were added for them, and "codominance of blood groups" for the fourth, which found BloodTypes and now ties it.
 
@@ -6558,13 +6583,13 @@ _Judged:_ the pace, and the thrust as three tenths of a step. The source gives t
 
 **What is sourced** (Penn State Extension, "Hen Reproduction"): only the hen's left ovary works. The oviduct's sections are:
 
-| Section | Length | Time the egg spends there | What it adds |
-| --- | --- | --- | --- |
-| Infundibulum | 2 in | about 15 minutes | catches the yolk; where it is fertilized |
-| Magnum | 13 in | about 3 hours | 40 to 50% of the white |
-| Isthmus | 4 in | about 1.25 hours | about 10% of the white and the shell membranes; sets the egg's shape |
-| Shell gland | 4.2 in | about 20.75 hours | about 40% of the white, the shell and its pigment |
-| Vagina | 4 in | no time given | the way out |
+| Section      | Length | Time the egg spends there | What it adds                                                         |
+| ------------ | ------ | ------------------------- | -------------------------------------------------------------------- |
+| Infundibulum | 2 in   | about 15 minutes          | catches the yolk; where it is fertilized                             |
+| Magnum       | 13 in  | about 3 hours             | 40 to 50% of the white                                               |
+| Isthmus      | 4 in   | about 1.25 hours          | about 10% of the white and the shell membranes; sets the egg's shape |
+| Shell gland  | 4.2 in | about 20.75 hours         | about 40% of the white, the shell and its pigment                    |
+| Vagina       | 4 in   | no time given             | the way out                                                          |
 
 The whole takes a little more than a day, and the next yolk is released about 30 minutes after the egg is laid.
 
@@ -6591,6 +6616,7 @@ Sixteen questions were written before it was drawn: those three, and "what is th
 **The dose.** `dose` is counted in the doses that take half the receptors, 0 to 20, 3 unless given. The share taken is dose / (dose + 1), the occupancy model's curve with its half at 1: half the receptors at 1, 6 of 8 at 3, 7 at 7, and short of all 8 at 20. The receptors are taken in a fixed order spread along the membrane, so more of the drug only adds to those taken. The drug left in the water grows with the dose too, as the logarithm of 1 + dose.
 
 **What people get wrong,** and what is drawn against it, each a test:
+
 - _A drug knows where to go._ It goes everywhere the blood takes it, and acts where its receptor is. `elsewhere: true` draws a second cell beside the first, with other receptors whose pocket is too narrow for any drug drawn. Some of the drug left in the water is over it at any dose, and its G proteins never turn on: the test counts the GTPs, one for each receptor on in the first cell. The guide says that side effects are the receptor in other places: an older antihistamine reaches H1 receptors in the brain and makes one drowsy, and a beta blocker that also blocks beta-2 can narrow the airways in asthma.
 - _A blocker switches the receptor off._ It fits and turns nothing on. With the signal left out, an antagonist at any dose turns on no receptor, and an agonist turns on just those it takes.
 - _A blocked signal is gone._ It is still there, kept above the lid: the test holds that each receptor an antagonist takes is off while the signal is on, and that the signal kept out is drawn above the pocket.
@@ -6599,6 +6625,7 @@ Sixteen questions were written before it was drawn: those three, and "what is th
 **Built on what is drawn.** The membrane, the water and the cytoplasm are Membrane's colors and scale, as InsulinUptake uses them; the phosphate's color is the GTP's; the messages are InsulinUptake's signal brown; histamine is Allergy's. Those drawings are unchanged.
 
 **Cited,** all Wikipedia:
+
 - "Receptor antagonist": an antagonist binds a receptor and blocks it rather than activating it; it has affinity but no efficacy; a competitive one binds the site the body's own ligand binds; blockers are antagonists.
 - "Agonist": an agonist activates a receptor to produce a response; isoproterenol mimics adrenaline at beta receptors.
 - "G protein-coupled receptor": seven times through the membrane; a ligand changes its shape so it swaps the G protein's GDP for GTP, and the alpha subunit leaves; about a third of approved drugs act on these receptors.
@@ -6609,6 +6636,7 @@ Sixteen questions were written before it was drawn: those three, and "what is th
 - "Beta blocker", "Beta-1 adrenergic receptor": competitive antagonists of adrenaline and noradrenaline, known for slowing the heart; beta-1 mainly in the heart and kidneys, beta-2 in the lungs; non-selective ones are avoided in asthma, and selectivity lessens at higher doses; beta-1's signal gives a heart muscle cell more calcium for each contraction.
 
 _Judged, with no source read:_
+
 - every shape: the pocket, what fits it, the lid, the receptor's helices drawn as grooves, the G protein's two blobs;
 - eight receptors, and the dose's scale, its half at 1;
 - that the bundle is held to the cell's edge where it is drawn, and how its filaments lie;
@@ -6618,6 +6646,7 @@ _Judged, with no source read:_
 **Left out,** and said in the guide or the notes: an inverse agonist, drawn as a plain antagonist (said); the signal and the drug competing, the drug drawn as there first (said); partial agonists; receptors inside the cell; how a drug is taken, carried and cleared; beta-2 receptors (said).
 
 **What read wrong, and the fix.**
+
 - _The membrane showed through the pocket._ The pocket was cut below the membrane's top; the receptor now stands higher.
 - _The drug left in the water ran over the signal_, each placed at random. Every molecule waiting has a place of its own, as far from the next as the widest is wide, in an order that spreads the first few along the whole width, and the same at any dose. A first try had two rows so close that two of the drug's molecules ran into one blob, in every picture; a test now holds them apart, in the water and on the receptors.
 - _Over the second cell there was no drug._ One or two of those that float free are put over it.
@@ -6650,20 +6679,21 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 
 **What the library answers,** the count of questions and, after the slash, their sum of "common", so a question asked most counts three times one asked least:
 
-| | found first | found, not first | drawn, not found | drawn without what is asked | not drawn |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| child (30) | 23 / 54 | 2 / 5 | 1 / 3 | 4 / 8 | 0 / 0 |
-| school (30) | 27 / 72 | 2 / 4 | 1 / 3 | 0 / 0 | 0 / 0 |
-| student (30) | 23 / 50 | 0 / 0 | 0 / 0 | 2 / 6 | 5 / 11 |
-| patient (30) | 26 / 72 | 0 / 0 | 0 / 0 | 1 / 3 | 3 / 9 |
-| outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
-| curious (30) | 23 / 57 | 0 / 0 | 1 / 2 | 1 / 3 | 5 / 12 |
-| all 180 | 142 / 356 | 4 / 9 | 5 / 13 | 16 / 36 | 13 / 32 |
-| held out, 60 | 18 / 44 | 2 / 5 | 2 / 4 | 9 / 24 | 29 / 76 |
+|               | found first | found, not first | drawn, not found | drawn without what is asked | not drawn |
+| ------------- | ----------: | ---------------: | ---------------: | --------------------------: | --------: |
+| child (30)    |     23 / 54 |            2 / 5 |            1 / 3 |                       4 / 8 |     0 / 0 |
+| school (30)   |     27 / 72 |            2 / 4 |            1 / 3 |                       0 / 0 |     0 / 0 |
+| student (30)  |     23 / 50 |            0 / 0 |            0 / 0 |                       2 / 6 |    5 / 11 |
+| patient (30)  |     26 / 72 |            0 / 0 |            0 / 0 |                       1 / 3 |     3 / 9 |
+| outdoors (30) |     20 / 51 |            0 / 0 |            2 / 5 |                      8 / 16 |     0 / 0 |
+| curious (30)  |     23 / 57 |            0 / 0 |            1 / 2 |                       1 / 3 |    5 / 12 |
+| all 180       |   142 / 356 |            4 / 9 |           5 / 13 |                     16 / 36 |   13 / 32 |
+| held out, 60  |     18 / 44 |            2 / 5 |            2 / 4 |                      9 / 24 |   29 / 76 |
 
 So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over seven times in ten in the open set (79%, 80%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 26 of 30) and on the pathways a student learns (23 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
+
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
 - _Inheritance._ `inheritance` answers three: how to do a Punnett square, what dominant and recessive alleles are, and how nondisjunction causes Down syndrome. All are found first. They were worked on when it was drawn, so they flatter the count.
 - _A hen's egg._ `chicken` has `lay` and the oviduct, which answer how a hen makes an egg. It too was worked on, and is found first.
@@ -6752,10 +6782,12 @@ One held-out question, on sex-linked inheritance, is no longer blind. It is word
 - _A proper name is met only by that name, and the word after it is said of it._ "How does nondisjunction cause Down syndrome" found the down feather, whose plain name is "down", second only to `inheritance`, and "How does the HPA axis respond to stress" the atlas and axis, by "axis". A word a question writes with a capital past its first word ("Down", "Henle"), or with one past its own first letter ("HPA", "IgM"), is a name. An entry meets it only where it writes it so too: in what it is called, or past the first word of its title or a part's name, which begin with a capital as a sentence does. The down feather writes "down" small. The word after the name is that name's, "the HPA axis", so an entry without the name is not called by it, nor is it what is asked about by it, as the rest of a name whose last word is a kind already is ("plants", and the plant cell). A condition's word is the condition's either way. A name met by its own words is as it was: the cat for "why do cats purr", "the circle of Willis", "a torn Achilles tendon", "an Rh negative mother". Moved: one species question, "photolysis of water in photosystem II", from drawn, not found to found, not first, since "II" is a name and the digestive system's figure doesn't have it. No other answer changed to or from found, in any set. One first answer changed, in a question that asks for what isn't drawn: the HPA axis finds the cervical spine, which has the axis among its parts, now one part among others and no name. `inheritance` writes "Down syndrome" and stays first for it, and the down feather is gone. Below the first, the Western diamondback rattlesnake left "how does a Western blot work", the European mole "how did photosynthesis evolve and change Earth", and seven more lists changed.
 
 **The plain word for what is drawn.** Two drawings lacked the words people use for what they show, and say them now. Each is a new version, with the one it replaces kept, and each was measured alone.
+
 - _The digestive system_ is titled "… from the front: where food goes". "Where does my food go after I eat it" finds it first, from fourth. No first answer was lost, and in an open anatomy question, "how food moves through the digestive system", it comes before the tract without its liver, either of which answers it. As a title of one figure the word does what it didn't as a rule of search ("food", below): the three anatomy questions that rule lost are kept.
 - _The ribosome_ has the plain term "how a cell makes a protein from a gene's message". In the title the same words lost two species' questions: "how does a cell turn a gene on" found the ribosome before the chromatin, and "how tetracycline stops protein synthesis in bacteria" before the antibiotic. As a term they lose neither, and no open question's first answer is better for them. "How does a cell make a protein from DNA" still finds four viruses first: each has the cell, its DNA and the new proteins, and the ribosome draws no DNA and doesn't claim to. One more held-out question is found first with both changes, and with the digestive system's alone it isn't, so it is the ribosome's.
 
 **Tried, measured, and left out.** Each was a rule over any query, measured in all the sets before the 16 questions on inheritance were added, and taken out, since it moved no question to a right answer or moved more away:
+
 - _Pronouns, the words that join clauses or say when ("if", "but", "after", "during") and those that say how many ("many", "all") as words that say nothing._ Right as reading, and no question gained. "Why are my legs sore two days after a hike" lost the sore muscle, found by the "after" of its title, "sore after exercise", and then put behind the leg, a region the close-up isn't filed under. "Where does my food go after I eat it" lost the digestive system from fourth place: it was there only because "I" met "complex I".
 - _"My cut" as a wound, not a cut-away view._ Right, and it moved only the scab question's third and fourth answers.
 - _A word that only hints at a cut ("how … works") at half a view asked._ It put the diaphragm before the gullet and left the figure that breathes third. The rule on brackets above does what it was for.
@@ -6807,11 +6839,11 @@ How often, 1: common_green_darner + `stage`; a gene drive.
 
 **What is sourced.** Where the organs lie is the Australian Museum's, from a dissection of a blue mackerel: the heart a little behind and below the gills, the swim bladder along the top of the body cavity, the gonads beside it, the kidneys under the backbone. Fisheries and Oceans Canada's salmon dissection gives the salmon's: a heart close to the gills, a stomach, pyloric caeca, intestines that end at the vent, two kidneys joined. What differs from one fish to another:
 
-| Fish | Stomach | Swim bladder | Source |
-| --- | --- | --- | --- |
-| Atlantic salmon | yes, with pyloric caeca | one compartment, its duct near the front | INHAND's chapter on the digestive system of fish (2026) |
-| Goldfish | none, as the carp family | two chambers, the duct to the rear one | INHAND; Morris and Albright (1979) |
-| Zebrafish | none | two chambers, the front one from about 18 days, the duct to the rear one | Wikipedia's "Cyprinidae"; Robertson and others (2007) |
+| Fish            | Stomach                  | Swim bladder                                                             | Source                                                  |
+| --------------- | ------------------------ | ------------------------------------------------------------------------ | ------------------------------------------------------- |
+| Atlantic salmon | yes, with pyloric caeca  | one compartment, its duct near the front                                 | INHAND's chapter on the digestive system of fish (2026) |
+| Goldfish        | none, as the carp family | two chambers, the duct to the rear one                                   | INHAND; Morris and Albright (1979)                      |
+| Zebrafish       | none                     | two chambers, the front one from about 18 days, the duct to the rear one | Wikipedia's "Cyprinidae"; Robertson and others (2007)   |
 
 **What is drawn.** `fish-cut-bony.ts` draws in the same frame as the shark's cut, placed by the body's own outline, so it fits any build. A build says what it has in `insides`: `stomach` and `chambers`. All three keep the duct from the gullet for life, the pneumatic duct, and it is a part to point at. A test holds where it opens, the order down from the back (column, kidney, swim bladder, gut), the heart below the gills, and which fish has a stomach.
 
@@ -6882,6 +6914,7 @@ Each such detail is now colored relative to the part it lies on (`apart` and `st
 How motions suit a query changed with it. An entry with motions none of which is asked about was put after a still one; an entry that can do one thing more would fall for it. Now only one named for something else that it does falls, as the eye that focuses does for "what is a cataract"; and not even that one when the question asks what a thing does, ending on the verb ("what the semicircular canals do"), since what it does is what it is drawn doing.
 
 **What length had decided, and what decides it now.** Where an old answer was right only because it was the shorter entry, the right one either lacked a word the question asks, or the two are alike in all the catalog knows.
+
 - _A missing word, now given._ A clot in the leg is deep vein thrombosis, "a blood clot in a vein, usually in the leg" (NHS), and blood is drawn from a vein, "most of the time ... on the inside of the elbow" (MedlinePlus, "Venipuncture"): "blood clot in the leg" is another name of DVT, at its veins, and drawing blood is filed as a procedure is, NCIT's phlebotomy with its synonyms "blood draw" and "venipuncture", at the median cubital, cephalic and basilic veins. Chromatin's drawing is of a gene turned on and off, and it says "turning a gene on or off" now. Each of those changed no class on its own.
 - _Marks that left out a drawing that answers._ The clogged artery draws a stroke, the clot and the brain dying past it; the brain from below shows either half as plainly as from above; the fiddler crab molts, and its claw is "majorClaw".
 - _Real ties, left._ "Difference between a donkey and a horse" scores the two alike, and either drawing is half of the answer; the horse now comes first, by saying "horse" in more places than the donkey says "donkey". "Parts of a fish" scores every fish alike, as a species is drawn whole; the tuna now comes first, and it draws no lateral line. Each was found first and is now found, not first. And "a blood clot in the arm", which a test held to find the arm's veins, finds the arm's veins and arteries alike: most clots in the arm are in its deep veins, but no term files one there. DVT's term, whose definition takes in the arm, would put the arm's veins with the leg's, and "a blood clot in the arm" filed under it then found the leg's veins first, for the condition's larger site; no open ontology has a term of its own for a clot in the arm. So the test holds what the catalog knows, the arm's two figures first in either order.
@@ -6889,6 +6922,7 @@ How motions suit a query changed with it. An entry with motions none of which is
 **Two claims of the tests, narrowed.** "Organelles" was held to leave out the killer T cell as drawn up close; it draws mitochondria and nuclei, which a reader can see and name, so it is among the cells that have them. "Hemoglobin" was held to find the red blood cell first; the malaria parasite's drawing is of a red blood cell with its hemoglobin, and the two tie on all an entry says, so either is first, and both come before a transfusion's "hemoglobin, spilled".
 
 **Measured,** each question that changed class, in the six sets.
+
 - _Species, 728 to 727 found first:_ "why do bears hibernate" is found first (the brown bear before the polar bear); "difference between a donkey and a horse" and "parts of a fish" are found, not first, as above; "how birds fly" and "flight feathers of a wing" go from drawn, not found to found, not first. Held out, 33 to 34 found first.
 - _Blind, 53 to 55:_ each phase of mitosis (the animal cell first) and bioluminescence (the firefly first) are found first; xylem vs phloem goes from drawn, not found to found, not first. Held out, 17 as it was.
 - _Anatomy, 280 and its held out 27,_ as they were.
@@ -6902,6 +6936,7 @@ The species' one fewer is the two real ties less the bears. The rules below take
 **A group asked for.** A figure of the body has the organs of every animal, so for "fish internal organs" the neck and a tooth's cut met all the words a fish's drawing did. A query that names a group of living things people are not of (by the taxa's names: fish, frogs, insects, birds; never mammals, primates or animals) is now met at half by a drawing of no living thing's kind, unless that drawing names the group itself or the query names the drawing: the antibiotic stays an answer to "why can't antibiotics kill viruses". Moved: "fish anatomy internal organs" is found first (the salmon cut open), and "how a tapeworm holds on inside the gut" is found first (the tapeworm, before the throat and the gullet). No other question changed class.
 
 **A state named for a condition draws it.** A condition was met only at the parts of a figure filed under it, and counted for as much of its site as the figure draws. A drawing whose state is named for the condition, `airway_wall`'s "copd" or `atherosclerosis`'s stroke, draws all of it, as a figure named for the condition does, however few of its parts are filed there, and is counted so: all of the site, wholly the condition's. A test holds that a figure's own site drawn as a component with such a state scores at least the figure, and without it less. Moved, every one to found first:
+
 - _Species:_ type 1 and type 2 diabetes (`insulin_uptake`), how a blood clot causes a stroke (from drawn, not found) and why angina comes on climbing stairs (`atherosclerosis`, both). 732 found first.
 - _Blind:_ type 1 vs type 2 diabetes, how an inhaler helps asthma, and "What is COPD doing to my lungs?" (from drawn, not found), each by its drawing. 58 found first.
 - _Anatomy:_ what happens in the airways in an asthma attack, why an inhaler can't cure COPD, what COPD does to the airways, and what chronic bronchitis is (`airway_wall`, each from other first). "What a stroke is" finds `atherosclerosis`, which its mark accepts. 284 found first.
@@ -6943,6 +6978,7 @@ _Judged:_ each organ's outline and size, the number of lamellae, the tissues' co
 **Why.** Of the questions found, not first (41 species, 4 blind, 38 anatomy), each was read for what its first answer fails to say that the question asks. For 12 of them it fails nothing: the first answer draws the structure, process or place asked, with the parts and the motion the question needs, and the question's mark named only some of the drawings that do. Each mark now takes in the drawings that draw it, with its reason beside it. A drawing related to the question but not showing what it asks is not taken.
 
 **Species, marked.**
+
 - "How birds fly": every bird that flaps, not only four of them; each is drawn flapping in flight.
 - "Frog dissection": each of the five frogs, cut open to the same organs (`*frogs`).
 - "How a grasshopper jumps": the field grasshopper, whose hind legs, their catch and spring, and the hop are drawn as the locust's.
@@ -6953,12 +6989,14 @@ _Judged:_ each organ's outline and size, the number of lamellae, the tissues' co
 - "How the covid vaccine works": the vaccine's own drawing, which trains the same cells, with memory and a booster; no drawing is of the covid vaccine alone, as the immune response the mark took was not.
 
 **Anatomy, marked.**
+
 - "What goblet cells do": the intestinal villus, whose lining has them as the airways' does.
 - "Where a feeding tube goes": the stomach's and the gullet's figures, the way it goes in.
 - "How food moves through the small intestine": the whole tract, with the duodenum and the rest of the small intestine. Its figure doesn't move food along, and the question's mark asks for no motion.
 - "What the placenta does": the placenta's own figures, with its vessels and the cord.
 
 **Not taken.**
+
 - _A condition shown only by the healthy organ it happens in._ The great vessels for an aortic aneurysm, the liver by its segments for cirrhosis and a fatty liver, the foot's inner side for a bunion, the retina's figure for a detached retina, the prostate's figures for a vasectomy (they draw only the end of each vas deferens, not the length where it is cut). How a condition question is counted is the next section's.
 - _Half of a comparison._ "Monocot and dicot leaves" by any monocot or eudicot alone.
 - _Nothing drawn of what is asked._ "What killed the dinosaurs" by more dinosaurs, none drawn dying out; "why do mushrooms come up after rain" by the puffball, nothing in which ties its growth to rain.
@@ -6973,6 +7011,7 @@ _Judged:_ each organ's outline and size, the number of lamellae, the tissues' co
 **Conditions.** Each anatomy question of a condition is tagged by what its figures show (`condition` in anatomy-questions.ts): `drawn` where a figure draws the condition itself, `place` where its figures only show where it happens. Search counts both as before. A test holds the second count: of the condition questions found, 27 find a drawing of the condition and 91 only where it happens. The drawn ones are answered by the airway in asthma and COPD, the tooth's decay and abscess, the loose crystals of the inner ear, the clogged artery for a stroke, acid reflux, the herniated disk in the back and the neck, and the skin's burns. Two of them find another figure first: the teeth for a tooth abscess, and the skeleton for a slipped disc that numbs the arm. Procedures and places ("where a feeding tube goes", "what a hip replacement replaces", "what a lumbar puncture is") are not conditions, and are untagged. The species and blind sets need no tag: their marks for a condition name only drawings of it, so one the library lacks is already counted as not drawn, as sleep apnea, glaucoma, kidney stones, acid reflux and fatty liver disease are in the blind set. The held-out sets were not read, so nothing in them is tagged or marked `together`.
 
 Every `place` question is a drawing wanted, 93 of them (as the tags stand since "The drawing of a condition before its place" and "Everyday names of conditions", below):
+
 - _Heart and vessels:_ mitral valve prolapse, aortic stenosis, a leaky heart valve, atrial fibrillation, a hole in the heart, an aortic aneurysm, a blood clot in the leg and deep vein thrombosis, varicose veins.
 - _Lungs, throat and neck:_ pneumonia, a pulmonary embolism, a collapsed lung, sleep apnea and snoring, laryngitis, a goiter, a thyroid nodule.
 - _Head:_ TMJ, a deviated septum, a nosebleed, an ear infection, a cataract, macular degeneration, a detached retina, nearsightedness, pink eye, a brain aneurysm, Alzheimer's disease, Parkinson's disease, hydrocephalus, a concussion.
@@ -6986,10 +7025,12 @@ Every `place` question is a drawing wanted, 93 of them (as the tags stand since 
 The five condition marks the previous section didn't take are taken on this footing, as `place`: the great vessels and the heart from behind for an aortic aneurysm, the liver by its segments for cirrhosis and a fatty liver, the foot's inner side for a bunion, the retina's figure for a detached retina. Each finds its figure first.
 
 **Comparisons.** A question comparing things no one drawing shows is marked `together`, as the anatomy set's questions of several figures are: each of its species is a side ("a|b" for either of two, "*kind" for any of a kind), and it is found first when a drawing of every side is among the first answers and one of them is first. Between them the sides' drawings must have every part and prop it asks. Where one drawing shows both sides, its mark stands: lytic and lysogenic (lambda), diffusion and osmosis (the cell membrane), DNA and RNA, pollination and fertilization (the apple), a parr and a smolt, concurrent and countercurrent flow (the gill), a benign tumor and cancer, an agonist and an antagonist, type 1 and type 2 diabetes, xylem and phloem, a reliever and a preventer inhaler, the left and right brain. For "the difference between arteries and veins", only the figure of both is taken, not the arteries' or the veins' alone.
+
 - _Together:_ a donkey and a horse, a leopard and a jaguar, a seal and a sea lion, a crocodile and an alligator, a turtle and a tortoise, a frog and a toad, a moth and a butterfly, a manta ray and a stingray, a mammoth and an elephant, a monocot's and a eudicot's leaves, mitosis and meiosis (the animal cell and the germ cell) in the species and the blind sets, a prokaryote and a eukaryote (E. coli and an animal or plant cell), and a virus and a bacterium, where the antibiotic's drawing, a virus beside a bacterium, is either side.
 - _A side not drawn:_ "muscle hypertrophy versus hyperplasia" takes the muscle's repair, which grows by its fibers' size, with a drawing of new fibers made, wanted; "what is the difference between a heart attack and cardiac arrest" takes the clogged artery with a drawing of the heart stopping, wanted. Each is not drawn until its other side is. "What killed the dinosaurs" was marked with two dinosaurs, though none is drawn dying out; its mark became a drawing wanted of what ended them, which `mass_extinctions` now is, though the search still gives the dinosaurs.
 
 **Measured,** each class change from the marks before it:
+
 - _Species, 741 to 739 found first, 33 to 31 found, not first, 5 to 9 not drawn:_ "difference between a donkey and a horse" is found first (the horse, then the donkey). "Difference between a moth and a butterfly" goes from found first to not drawn: its mark named two moths, neither ever drawn, and the monarch alone had counted. "Difference between a virus and a bacterium" goes from found first to found, not first: the flu comes first and no bacterium follows it. "Muscle hypertrophy versus hyperplasia" goes from found first to not drawn; "what killed the dinosaurs" and "the difference between a heart attack and cardiac arrest" from found, not first to not drawn. Every other comparison keeps its class: each pair is found together, or, for the monocot's and the eudicot's leaves, the tulip comes first with no eudicot after it, as before.
 - _Anatomy, 288 to 293 found, 34 to 29 other first:_ the five `place` marks above.
 - _Blind 59, and the held-out sets, species 34, blind 17 and anatomy 27,_ as they were: mitosis and meiosis and the prokaryote and eukaryote are each found with both sides, the germ cell then the animal cell, the animal cell then E. coli.
@@ -6997,6 +7038,7 @@ The five condition marks the previous section didn't take are taken on this foot
 ## 2026-12-20: The drawing of a condition before its place (#240)
 
 **Why.** Each `drawn` and `place` tag was checked again, against what the figure can be asked for: the component's props and the steps they count, or the figure's title and parts. Seven were wrong.
+
 - _Tagged drawn, and not:_ how a second degree burn heals from the hair follicles. The skin's `burn` counts how deep a burn goes; nothing in it heals. The burned skin healing is a drawing wanted.
 - _Tagged only its place, and drawn:_ water on the knee, asked two ways (`knee_effusion`); a slipped disk (`herniated_disk`); a heart attack and a blocked coronary artery (`atherosclerosis`, the clot in the heart's artery and the muscle dying past it); a narrowed carotid artery (the same, `narrow` with `feeds: "brain"`: its artery is one of the neck's, not named as the carotid).
 
@@ -7009,6 +7051,7 @@ The last four also hid a miss. The search put the healthy arteries or the health
 **Words for states already drawn.** The clogged artery's block (`clog` 5) and its narrowing (`narrow`) had no motion words; they are "block" and "narrow". Its own names gain coronary artery atherosclerosis (the Human Phenotype Ontology's label) and carotid artery stenosis, and the molar's gain tooth abscess and dental abscess, which `decay` 4 draws, each cited to a Wikipedia page. "Coronary artery disease" was tried first, and put the clogged artery before the vaccine for "does a vaccine give you the disease", by the one word.
 
 **Measured,** each class change, from the acid reflux's commit before this one:
+
 - _Anatomy, 317 to 318 found:_ "what a tooth abscess is" is found (the molar, before the teeth by kind). "What happens in a heart attack", "what a blocked coronary artery is" and "what a narrowed carotid artery is" find the clogged artery first, where they found the healthy arteries, and "what a slipped disk is" the herniated disk, where it found the healthy one; each was counted found before and is now found by the condition.
 - _Coverage:_ of the condition questions found, 33 find a drawing of the condition, from 27, and 86 only where it happens, from 91. By their tags, 34 are drawn and 92 are not.
 - _Species 739, blind 64, and the held-out sets,_ as they were.
@@ -7039,17 +7082,17 @@ _Judged:_ when between two stages each change comes; the leaf; the eft's color; 
 
 **What is sourced.** Voss and others (2015) cut the forelimbs of axolotls 5 to 8 cm long and watched them for 28 days; McCusker and others (2015) give the first hours.
 
-| After the cut | What shows | `regrow` |
-| --- | --- | --- |
-| at once | the open cut | 0 |
-| within hours | skin closed over it, the wound epithelium | from 0.03 |
-| to day 10 | no outgrowth | to 0.29 |
-| day 10 | an early bud, rounded | 0.29 |
-| days 12 to 22 | a cone | 0.34 to 0.63 |
-| days 18 to 24 | a flattened cone | 0.51 to 0.69 |
-| days 24 to 28 | a broad, flat palette | 0.69 to 0.8 |
-| day 28 | four digits beginning, on two limbs of nine | 0.8 |
-| weeks to months | the whole leg | 1 |
+| After the cut   | What shows                                  | `regrow`     |
+| --------------- | ------------------------------------------- | ------------ |
+| at once         | the open cut                                | 0            |
+| within hours    | skin closed over it, the wound epithelium   | from 0.03    |
+| to day 10       | no outgrowth                                | to 0.29      |
+| day 10          | an early bud, rounded                       | 0.29         |
+| days 12 to 22   | a cone                                      | 0.34 to 0.63 |
+| days 18 to 24   | a flattened cone                            | 0.51 to 0.69 |
+| days 24 to 28   | a broad, flat palette                       | 0.69 to 0.8  |
+| day 28          | four digits beginning, on two limbs of nine | 0.8          |
+| weeks to months | the whole leg                               | 1            |
 
 **What is drawn.** `regrow` runs at one pace by the study's days to 0.8, so the ten days when nothing seems to happen take their true share. From there the paces are judged: the source gives only weeks to months. The near foreleg is cut through the upper arm, as the study's staging is for. On the whole animal it is small, and from the side the gills hang over it, so `close`: "leg" draws it alone and large. Whole again, it draws as the leg never cut, and a test holds that.
 
@@ -7077,17 +7120,17 @@ _Judged:_ how the swelling lies along the body and how much it rounds it; the ar
 
 **Why.** Of the questions found, not first, some had the right drawing second or third because it never said, in plain words, something it draws. Each word below is one a person would use for what is on the page, and is put where that thing is named: a part's name, a state's words, a title or a name of the whole. None is there for a question alone; each says a fact of the drawing, with its source where it is a claim.
 
-| Drawing | It draws | It says now | Source |
-| --- | --- | --- | --- |
-| `euglena_gracilis` | the eyespot, in red | "red eyespot" | Wikipedia, "Euglena": "a red eyespot" |
-| `turkey_tail` | the wood it grows on, a dead one | "wood of a dead tree" | MushroomExpert: "dead hardwood logs and stumps" |
-| `chromatin` | two chromatids held at the centromere, parting toward their ends | "joined in the shape of an X" | Wikipedia, "Chromosome" |
-| `blue_crab` | its molt, and the soft crab that comes out | "soft-shell crab", a name | Wikipedia, "Soft-shell crab" |
-| `beta_blocker` | adrenaline kept from its receptor on a heart cell | "so adrenaline can't make the heart go faster", for "so the heart is spurred less" | Wikipedia, "Beta blocker" |
-| `cancer` | cells carried off and grown in the bone | "spread", beside metastasis | Wikipedia, "Metastasis" |
-| `heart_left_side` | the side that sends the body its blood | "which sends blood to the body" | |
-| `spine_side` | the spine's curves, seen only from the side | "The spine and its curves" | |
-| `nephron` | the water taken back | "which take back most of the water filtered into them" | notebooks/anatomy.md, the nephron's urine |
+| Drawing            | It draws                                                         | It says now                                                                        | Source                                          |
+| ------------------ | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `euglena_gracilis` | the eyespot, in red                                              | "red eyespot"                                                                      | Wikipedia, "Euglena": "a red eyespot"           |
+| `turkey_tail`      | the wood it grows on, a dead one                                 | "wood of a dead tree"                                                              | MushroomExpert: "dead hardwood logs and stumps" |
+| `chromatin`        | two chromatids held at the centromere, parting toward their ends | "joined in the shape of an X"                                                      | Wikipedia, "Chromosome"                         |
+| `blue_crab`        | its molt, and the soft crab that comes out                       | "soft-shell crab", a name                                                          | Wikipedia, "Soft-shell crab"                    |
+| `beta_blocker`     | adrenaline kept from its receptor on a heart cell                | "so adrenaline can't make the heart go faster", for "so the heart is spurred less" | Wikipedia, "Beta blocker"                       |
+| `cancer`           | cells carried off and grown in the bone                          | "spread", beside metastasis                                                        | Wikipedia, "Metastasis"                         |
+| `heart_left_side`  | the side that sends the body its blood                           | "which sends blood to the body"                                                    |                                                 |
+| `spine_side`       | the spine's curves, seen only from the side                      | "The spine and its curves"                                                         |                                                 |
+| `nephron`          | the water taken back                                             | "which take back most of the water filtered into them"                             | notebooks/anatomy.md, the nephron's urine       |
 
 **Words tried and taken out,** each of which put its drawing first where another is right:
 
@@ -7122,12 +7165,12 @@ Another drawing says as much of the question, or more:
 
 **What changed.** Four names, each filed at the structure the condition happens in, by the table's own rule:
 
-| Name | At | Source |
-| --- | --- | --- |
-| slipped disc | the disks of the spine, as herniated disk is | NHS, "Slipped disc": "A slipped disc, also called a prolapsed or herniated disc" |
-| snore | the soft palate and the throat, as snoring is | NHS, "Snoring": "You're more likely to snore if you" |
-| heel spur, calcaneal spur | the heel bone | DOID:210: "an abnormal growth located_in calcaneus" |
-| shingles, herpes zoster | a spinal nerve, and the nerves between the ribs | DOID:8536: "infection located_in nerve fiber". Wikipedia, "Shingles": it comes of "a single sensory ganglion", goes "down the axons" to the skin, and its rash is "most commonly" on the torso |
+| Name                      | At                                              | Source                                                                                                                                                                                         |
+| ------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| slipped disc              | the disks of the spine, as herniated disk is    | NHS, "Slipped disc": "A slipped disc, also called a prolapsed or herniated disc"                                                                                                               |
+| snore                     | the soft palate and the throat, as snoring is   | NHS, "Snoring": "You're more likely to snore if you"                                                                                                                                           |
+| heel spur, calcaneal spur | the heel bone                                   | DOID:210: "an abnormal growth located_in calcaneus"                                                                                                                                            |
+| shingles, herpes zoster   | a spinal nerve, and the nerves between the ribs | DOID:8536: "infection located_in nerve fiber". Wikipedia, "Shingles": it comes of "a single sensory ganglion", goes "down the axons" to the skin, and its rash is "most commonly" on the torso |
 
 **What changed class,** both to first: "why a slipped disc in my neck makes my arm numb" finds the pinched nerve in the neck, and "why shingles on the chest follows a band round one side" the nerves between the ribs. Two find the right place and not the figure the question marks: "why people snore" the throat from behind, where it found nothing of the throat before, and "what a heel spur is" the ankle's ligaments, with the ankle and the foot next. Both are drawings wanted, and no word would make a healthy throat or heel show them.
 
@@ -7143,14 +7186,14 @@ The shingles question had no tag. It is of a condition, and its figure shows onl
 
 **Which whale.** The sperm whale, because its bones are the ones a source counts. James and Soundararajan (1981) describe one male 8.1 m long, and their abstract, which is what was read, gives the count below. For the blue whale and the humpback the sources read give a total (221 bones in the Natural History Museum's blue whale, 264 in the Florida Museum's humpback) or a share of the length, and no count by region. They, the orca and the dolphin are refused, naming the sperm whale. Each can follow when a source counts its bones; `skeleton` in a species' build is where the count goes, and the skull's outline is the sperm whale's own.
 
-| Part | Count |
-| --- | --- |
-| neck vertebrae | 7, the first free and six fused |
-| thoracic vertebrae | 11 |
-| pairs of ribs | 10 |
-| lumbar vertebrae | 8 |
-| tail vertebrae | 23 |
-| chevron bones | 10, the first between the third and fourth tail vertebrae |
+| Part               | Count                                                     |
+| ------------------ | --------------------------------------------------------- |
+| neck vertebrae     | 7, the first free and six fused                           |
+| thoracic vertebrae | 11                                                        |
+| pairs of ribs      | 10                                                        |
+| lumbar vertebrae   | 8                                                         |
+| tail vertebrae     | 23                                                        |
+| chevron bones      | 10, the first between the third and fourth tail vertebrae |
 
 **What is drawn.** `bones` on `Cetacean`, from the side, inside the animal's dim outline. Wikipedia gives the rest: a pelvis joined to nothing, five fingers in a toothed whale's flipper with more bones in them than another mammal's, and a head up to a third of the length. The skull is the study's trough, low in front under the spermaceti organ and tall behind. The hump and the flukes have no bone drawn in them. The backbone lies along the same spine that bends the body, so it bends as it swims.
 
@@ -7163,6 +7206,7 @@ _Judged:_ the bones' outlines, how long each vertebra is, how high the backbone 
 **Why.** Three questions found their drawing second on an even score, the order among equals going by name: "how a bat finds a moth in the dark", "monocot and dicot leaves" and "what do penguins do when it is cold". Each wanted a reason a person would give for one answer over the other, or else to be named as a tie.
 
 **The bats.** A person would say the little brown bat hunts moths and the Egyptian fruit bat eats fruit. The drawings didn't: the bat's plan drew every bat calling at an insect, the fruit bat too, and named the insect nothing. Now:
+
 - `Bat` refuses `prey` for a bat that clicks its tongue to echolocate. Only the rousettes do, and they are fruit bats ("a frugivore", Wikipedia, "Egyptian fruit bat"): their clicks find the way. They "speed up dramatically when the bat approaches an object", which "allows it to effectively navigate in darkness" (the same article), so a fruit bat's echo now comes back from what lies ahead, `range` away, with no insect drawn there. The fruit bat calls with no prey, a motion of its own, "echolocation calling", and no longer "hunting". It keeps its echo, so the version before it, which listed one, still draws with all its parts.
 - The insect is named for what `drawPrey` draws, "prey (a moth)", and the echo for what it is, "echo (its sound coming back)", in the bats' and the toothed whales' plans alike.
 
@@ -7175,6 +7219,7 @@ That made the plants even: each meets one of "monocot" and "dicot", and the orde
 **The penguins.** None, and the mark was wrong. Penguins in the cold huddle, as the blind set's "How do penguins stay warm in the snow?" says, and no drawing of a penguin draws a huddle, so none shows what is asked. The mark now asks for it: drawn without the motion, and a drawing wanted. A rule that "cold" means the polar places was looked at and not taken: it would put the emperor and the Adélie, both Antarctic, before the African penguin, and leave those two even.
 
 **Measured,** all six sets from cold:
+
 - _Species, 748 to 750 found first, 26 to 23 found but not first, 1 to 2 drawn without the part or the motion:_ the bat and the moth, and monocot and dicot leaves (a Venus flytrap, then a tulip) are found first; the penguins in the cold lack the huddle, and are the one question that moved to drawn without the part or the motion, by their mark; no question lost a part or a motion its drawing had. Held out, 34 to 35 found first and 8 to 7 not first. The bats moved it: with the bats' drawings, plans and assets as before it is 34, and with the taxa names or the search as before it stays 35.
 - _Blind, 66 and 17 held out; anatomy, 323 and 27 held out:_ as they were. "How do bats see with sound?" stays first, both bats now drawing the echo it asks for.
 - No other answer changed class. Among those whose order changed below the first, the toothed whales and the bats now follow the cricket for "what makes the sound in crickets", by their echoes.
@@ -7190,6 +7235,7 @@ The rest are owed something else.
 **One cause behind seven: a drawing made by a component is filed under no system and no region.** A traced figure is filed under the systems and regions of its parts, so "blood", "bones", "respiratory" or "head" meets it. A drawing made by a component, as gas exchange, the inner ear, the skin's layers and a baby in the womb are, is filed under none, and the word counts against it. So "the respiratory membrane" finds the throat, though `gas_exchange` has "respiratory membrane" among its names. The same holds for "how carbon dioxide leaves the blood", "how oxygen passes from the air into the blood" and "why blood turns red in the lungs" (gas exchange: respiratory and cardiovascular), and for "what the three little bones in the ear do" (the inner ear: the ossicles are bones). It touches "why a baby turns head down before birth" (the baby's head) and "what a hair grows from" (the skin) as well. Owed: a general rule. A component's drawing of the body says which systems and regions it draws, in its spec, as a traced figure's parts say them, and the catalog reads them as it reads a figure's. Of the 64 drawings with no species, the cells, medicines and processes would say none.
 
 **Plain words owed,** each a fact of what is drawn:
+
 - "forests under the sea": giant and bull kelp lack "kelp forest" (Wikipedia, "Kelp forest").
 - "how does my body fight a cell with a virus inside": the killer T cell's "infected cell" never says the virus inside it, which is drawn ("half-built viral particles"), and "viral" doesn't meet "virus".
 - "why do we need oxygen": cell respiration's title, "how a mitochondrion makes ATP", leaves out the oxygen it draws being used. The alveolus is first by "oxygen" in its title.
@@ -7197,16 +7243,19 @@ The rest are owed something else.
 - "how to make millions of copies of one piece of DNA": PCR says it copies DNA, but not how many copies, which is what it is for (Wikipedia, "Polymerase chain reaction": "millions to billions of copies"). DNA is first by its name.
 
 **Marks owed,** where a drawing that answers isn't accepted:
+
 - "how does food get into a cell": the amoeba engulfs its prey into a food vacuole, which is food getting into a cell, as much as the cell membrane's carrier taking up glucose.
 - "why are calves vaccinated": the vaccination drawing answers better than the immune response the mark names. It still wouldn't come first: "calves" reads as the leg's.
 - "what happens when you swallow": the esophagus and the digestive system draw the swallow happening, and the throat from behind is titled with it. The mark asks for the epiglottis, which only the throat cut down the middle has. Whether the epiglottis is what the question asks is the mark's to decide.
 
 **Drawings owed:**
+
 - "how does DNA make a protein": the ribosome begins at messenger RNA, and nothing draws a gene transcribed. The viruses come first for having both DNA and protein.
 - The anatomy's `place` questions: a collapsed lung, sleep apnea, an ear infection, knee osteoarthritis, snoring and a heel spur. Each finds a healthy figure of the place, and which one comes first is no matter while none draws the condition.
 - "where a subcutaneous injection goes", "what intubation is", "why a needle into the chest goes in just above a rib": a procedure, and nothing draws the needle or the tube.
 
 **Left as they are,** with no word missing that a person would give:
+
 - "why do you only get chickenpox once": neither "chickenpox" nor "once" is anything drawn. Memory cells answer it, and the question doesn't say so.
 - "why shouldn't you drink sea water": the red blood cell is first for "salt water". That sea water is salty is not a word of the drawing, and a rule making "sea" mean salt would file every sea animal under it.
 - "can your body get used to antibiotics": the body doesn't, the bacteria do, and the antibiotic is first by its name. The question's misreading is not the search's to mend.
@@ -7224,7 +7273,6 @@ The rest are owed something else.
 
 **Measured,** all six sets, from the cold run of the stack below it: "skeleton of a whale" is found first, the sperm whale with its bones. The whales score alike, and the sperm whale comes first among them because it alone draws a skeleton, by the order among equals above. No other question changes class in any set, open or held out. Species 750 to 751 found first, and 23 to 22 found but not first; held out 35; blind 66 and 17; anatomy 324 and 27. In 34 answers the order below the first changed, the body's figures giving way to animals: after the cow, for "how many stomachs does a cow have", the body's stomach is now below the starfish's.
 
-
 ## 2026-12-21: A drawing of the body filed where its parts are (#240)
 
 **Why.** A traced figure is filed under systems and regions, so "respiratory", "bones" or "head" meet it. A drawing made by a component (gas exchange, the inner ear, the skin's layers) was filed under none, and a system's word counted against it: "the respiratory membrane" found the throat, though the drawing of gas exchange goes by that name.
@@ -7233,15 +7281,15 @@ The rest are owed something else.
 
 Of the 64 drawings with no species, nine name FMA concepts, and these are filed:
 
-| drawing | systems | regions |
-| --- | --- | --- |
-| airway_wall | respiratory | thorax |
-| baby_in_womb | reproductive | pelvis |
-| ear_balance, ear_crystals, ear_inside | sensory, skeletal | head |
-| gas_exchange | respiratory | thorax |
-| menstrual_cycle | reproductive | pelvis |
-| skin_layers | integumentary | none: skin is in every region, and FMA files it under none |
-| tooth_inside | skeletal | head |
+| drawing                               | systems           | regions                                                    |
+| ------------------------------------- | ----------------- | ---------------------------------------------------------- |
+| airway_wall                           | respiratory       | thorax                                                     |
+| baby_in_womb                          | reproductive      | pelvis                                                     |
+| ear_balance, ear_crystals, ear_inside | sensory, skeletal | head                                                       |
+| gas_exchange                          | respiratory       | thorax                                                     |
+| menstrual_cycle                       | reproductive      | pelvis                                                     |
+| skin_layers                           | integumentary     | none: skin is in every region, and FMA files it under none |
+| tooth_inside                          | skeletal          | head                                                       |
 
 The cells, medicines and processes name no FMA concept, and are filed under nothing, as before. Gas exchange is not filed under the cardiovascular system. Its capillary is drawn only by the alveolus's figure, which is respiratory, and FMA places neither the red cells nor the plasma in a system. So "how carbon dioxide leaves the blood" and the other questions about the blood still miss it. What would file it is a source placing the blood in the cardiovascular system, which FMA doesn't do. (No source does, and filing it where they do moves none of them: see "Where the sources put the blood", below.)
 
@@ -7272,11 +7320,11 @@ So the catalog reads "blood" as the cardiovascular system (`ALSO`) where the sou
 
 **Tried, and measured.** That system was tried as a table entry and two words in the catalog: the plasma filed under the hematopoietic system, and "blood" meaning that system as well as the cardiovascular one. All six sets were measured, warm, since no asset changed. No question changed class in any set, open or held out. Gas exchange rose to second in all three questions, and came fourth, in place of other figures, in three questions about blood types. With the filing, each of the three questions is still lost, each for its own reason:
 
-| Question | Gas exchange, then filed | First, and why |
-| --- | --- | --- |
-| how carbon dioxide leaves the blood | 12.00, 17.75 | photosynthesis, 18.38: "leaves" read as a plant's leaves |
-| how oxygen passes from the air into the blood | 17.25, 23.00 | the alveolus, 23.43: its title, "where blood takes up oxygen from the air", says the question's words |
-| why blood turns red in the lungs | 12.38, 18.13 | the arteries and veins, 18.77: they meet the same words, and most of the 0.64 is the half point a front view gains when no view is asked |
+| Question                                      | Gas exchange, then filed | First, and why                                                                                                                           |
+| --------------------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| how carbon dioxide leaves the blood           | 12.00, 17.75             | photosynthesis, 18.38: "leaves" read as a plant's leaves                                                                                 |
+| how oxygen passes from the air into the blood | 17.25, 23.00             | the alveolus, 23.43: its title, "where blood takes up oxygen from the air", says the question's words                                    |
+| why blood turns red in the lungs              | 12.38, 18.13             | the arteries and veins, 18.77: they meet the same words, and most of the 0.64 is the half point a front view gains when no view is asked |
 
 **Not taken.** A system, a word's second meaning and a new source, for no question gained, is machinery that earns no place. It is recorded instead. What is owed is not filing but these three. The first is the verb "leaves", read as the noun. The second is gas exchange saying what the alveolus's title says, which it draws. The third is a margin of 0.64, most of it the front view's half point, which no word of the question decides.
 
@@ -7286,14 +7334,14 @@ So the catalog reads "blood" as the cardiovascular system (`ALSO`) where the sou
 
 **How the words fall.** The words that are both a plural and a verb were counted in all six sets: "leaves", "bears", "flies", "scales", "plants" and "nails". The held-out sets were counted only, not read.
 
-| Set | Questions | leaves | bears | flies | plants | scales, nails |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| species | 798 | 8 | 2 | 0 | 13 | 0 |
-| species held out | 60 | 0 | 0 | 1 | 1 | 0 |
-| blind | 180 | 1 | 0 | 0 | 1 | 0 |
-| blind held out | 60 | 1 | 0 | 0 | 3 | 0 |
-| anatomy | 354 | 1 | 0 | 0 | 0 | 0 |
-| anatomy held out | 48 | 0 | 0 | 0 | 0 | 0 |
+| Set              | Questions | leaves | bears | flies | plants | scales, nails |
+| ---------------- | --------: | -----: | ----: | ----: | -----: | ------------: |
+| species          |       798 |      8 |     2 |     0 |     13 |             0 |
+| species held out |        60 |      0 |     0 |     1 |      1 |             0 |
+| blind            |       180 |      1 |     0 |     0 |      1 |             0 |
+| blind held out   |        60 |      1 |     0 |     0 |      3 |             0 |
+| anatomy          |       354 |      1 |     0 |     0 |      0 |             0 |
+| anatomy held out |        48 |      0 |     0 |     0 |      0 |             0 |
 
 In the open sets two are verbs, both "leaves": "how carbon dioxide leaves the blood" and "what happens to a cell when a virus leaves it". The rest are nouns. "Bears" and "plants" always are. "Flies" as a verb already has its rule (`flies`, "how a bird flies").
 
@@ -7335,7 +7383,7 @@ In the open sets the slot holds 29 words, and every one is a verb: "catches a fl
 
 **Why.** After the colony, the most asked of what nothing drew was a flower being pollinated: how bees pollinate flowers and why flowers smell (a child's), and how squash flowers get pollinated (someone outdoors'). No flower in the library had a bee carry its pollen, and the library had drawn no squash.
 
-**The plant.** The zucchini, *Cucurbita pepo* (NCBITaxon:3663), a herb. Its build is from Michigan's Climbers flora (stems rough and bristly, tendrils at right angles to the leaf, coiled and branched; leaves thin, alternate, broadly ovate with a cordate base, palmately 5 to 7-lobed and toothed; a calyx of five linear sepals; a yellow bell of a corolla, five-parted; male flowers on long pedicels with three stamens), from NC State's plant toolbox (leaves to a foot across, palmately lobed and veined; flowers 3 to 6 inches across, five-petalled; the fruit a pepo), from Maryland Extension's page on summer squash (fruit picked at 6 to 8 inches by 1.5 to 2, a bush, not a vine), from New Zealand's flora, and from Wikipedia's "Cucurbita" (monoecious, the flowers single in the leaf axils, five fused petals, three stamens whose anthers are joined so that they look like one, the female's thick pedicel and inferior ovary, stigmas of two lobes each). A zucchini is a bush (Maryland: summer squash "grows on non-vining bushes"; Wikipedia's "Zucchini": courgettes "grow as a bush"; Climbers: stems "in some varieties bushy", where tendrils "may be poorly developed"), and its leaves are what make it one at a glance. The first drawing had them oval, feather-veined and toothed, up a tall bare stem, and read as some other herb. Two build options draw what the sources give. `"margin": "palmate"` lobes a blade from its base, its lobes fanned like fingers, the lowest swept back past the petiole, with a vein from the base to each lobe's tip: Climbers' "palmately lobed with 5-7 lobes" and "palmately veined", 20 to 30 cm long and 10 to 35 broad, drawn 25 by 30 with five lobes. `"stem": {"bush": true}` is a short stem whose leaves rise steeply from it on long stalks, at the leaf's `rise`, so the leaves make the plant and its flowers sit low among the stalks, in the axils (Wikipedia's "Cucurbita": the flowers "grow singly from the leaf axils"). The petioles are drawn 22 cm, within Climbers' 6 to 24, rising at 60 degrees, judged. The stem is drawn 25 cm, judged, so the bush stands about half a meter, within the 30 to 76 cm Wikipedia's "Cucurbita pepo" gives. The leaves are spirally alternate. The spread of the lobes and their lengths, their sinuses, and the rise are judged. Judged too: one flower in three is female (Maryland gives only that males come first, many of them, for one to two weeks), the seed's size and the taproot's depth.
+**The plant.** The zucchini, _Cucurbita pepo_ (NCBITaxon:3663), a herb. Its build is from Michigan's Climbers flora (stems rough and bristly, tendrils at right angles to the leaf, coiled and branched; leaves thin, alternate, broadly ovate with a cordate base, palmately 5 to 7-lobed and toothed; a calyx of five linear sepals; a yellow bell of a corolla, five-parted; male flowers on long pedicels with three stamens), from NC State's plant toolbox (leaves to a foot across, palmately lobed and veined; flowers 3 to 6 inches across, five-petalled; the fruit a pepo), from Maryland Extension's page on summer squash (fruit picked at 6 to 8 inches by 1.5 to 2, a bush, not a vine), from New Zealand's flora, and from Wikipedia's "Cucurbita" (monoecious, the flowers single in the leaf axils, five fused petals, three stamens whose anthers are joined so that they look like one, the female's thick pedicel and inferior ovary, stigmas of two lobes each). A zucchini is a bush (Maryland: summer squash "grows on non-vining bushes"; Wikipedia's "Zucchini": courgettes "grow as a bush"; Climbers: stems "in some varieties bushy", where tendrils "may be poorly developed"), and its leaves are what make it one at a glance. The first drawing had them oval, feather-veined and toothed, up a tall bare stem, and read as some other herb. Two build options draw what the sources give. `"margin": "palmate"` lobes a blade from its base, its lobes fanned like fingers, the lowest swept back past the petiole, with a vein from the base to each lobe's tip: Climbers' "palmately lobed with 5-7 lobes" and "palmately veined", 20 to 30 cm long and 10 to 35 broad, drawn 25 by 30 with five lobes. `"stem": {"bush": true}` is a short stem whose leaves rise steeply from it on long stalks, at the leaf's `rise`, so the leaves make the plant and its flowers sit low among the stalks, in the axils (Wikipedia's "Cucurbita": the flowers "grow singly from the leaf axils"). The petioles are drawn 22 cm, within Climbers' 6 to 24, rising at 60 degrees, judged. The stem is drawn 25 cm, judged, so the bush stands about half a meter, within the 30 to 76 cm Wikipedia's "Cucurbita pepo" gives. The leaves are spirally alternate. The spread of the lobes and their lengths, their sinuses, and the rise are judged. Judged too: one flower in three is female (Maryland gives only that males come first, many of them, for one to two weeks), the seed's size and the taproot's depth.
 
 **The anthers, seen.** Up close the joined anthers first had nearly the corolla's own yellow, and at the labeled size the column all but vanished. It is now a shade deeper and outlined, judged, so it reads against the corolla on either page, and its label meets the column's middle.
 
@@ -7343,7 +7391,7 @@ In the open sets the slot holds 29 words, and every one is a verb: "catches a fl
 
 **The bee.** NC State's "Squash Bees in the Home Garden" (Frank and Youngsteadt) gives that squash pollen "is heavy and can't be dispersed by wind", that the flowers open near dawn and wilt by midday, and that honey bees and bumble bees pollinate squash too. Maryland gives that "pollen must be carried by bees from male flowers ... to the female flower." The flowers draw no bee. The library's honey bee is put in the scene beside them and rides `flight`, an unseen path from the male's anthers up, across and down into the female onto her stigma, as `place` `along`. Up close the flowers are drawn 0.16 units a centimeter, and Insect draws every insect two units long, so an insect's true size beside them is `"scale"` its length in millimeters times 0.008: 0.1 for a worker honey bee's 12.5 mm. The guide says so in those words, naming no species, as a guide must. The flower and the bee keep their own identities; the motion carries the pollen. `dusted`, 0 to 1, a new prop on `Insect`, draws pollen caught in its hair, up to 24 grains a millimeter across on its thorax and the front of its abdomen (`pollenGrains`), and `pollen`, 0 to 1, on the squash draws up to 40 grains on the female's stigma. The guide's example raises `dusted` as the bee leaves the anthers and lowers it as `pollen` rises on the stigma. Pollen's yellow is judged.
 
-**The scent.** Singh and others (Journal of Chemical Ecology 51: 116, 2025), read in the abstract of the study itself, found that squash flowers' volatiles signal "the presence and quality of available floral resources" to pollinators, that domesticated squash lost compounds of the wild ones' blend, and that 1,4-dimethoxybenzene, a dominant volatile of domesticated squash, drew bees on its own in the field. Their bee was the squash specialist *Xenoglossa pruinosa*, not the honey bee. So `scent`, a count on the squash up close, draws the flowers' own scent rising from both, a puff a count, and nothing in the drawing or the guide says it draws the honey bee.
+**The scent.** Singh and others (Journal of Chemical Ecology 51: 116, 2025), read in the abstract of the study itself, found that squash flowers' volatiles signal "the presence and quality of available floral resources" to pollinators, that domesticated squash lost compounds of the wild ones' blend, and that 1,4-dimethoxybenzene, a dominant volatile of domesticated squash, drew bees on its own in the field. Their bee was the squash specialist _Xenoglossa pruinosa_, not the honey bee. So `scent`, a count on the squash up close, draws the flowers' own scent rising from both, a puff a count, and nothing in the drawing or the guide says it draws the honey bee.
 
 **Refusals.** `pollen` on a squash needs `organ: "flower"` and is 0 to 1; `scent` is a squash's alone, up close. A squash's flower up close is already cut open, so `section` refuses it, and its fruit is not cut here. Up close, `pollen` and `scent` are named only while drawn, refused at rest with the prop that draws them. `dusted` is 0 to 1, and `pollenGrains` is refused while it is 0.
 
@@ -7405,7 +7453,6 @@ _Judged:_ the chalazae lost by the fifth day, the yolk shrinking from the twelft
 
 **Tested.** Every species drawn by `Plant`, at `wilt` 0.25, 0.5, 0.75 and 1: each blade's drawn outline is closed, a lamina is one shape, and none crosses itself by more than a twentieth of a pixel at story size (finer, a blade seen edge-on as a sliver, the eye can't tell). Before, from `wilt` 0.25 to 1, 5 to 14 of the sunflower's 20 blades crossed, 1 to 7 of the zucchini's 9 and 15 to 28 of the tomato's 98 leaflets, and the banana's strips, the dandelion's leaves and the pitcher plant's crossed even unwilted. A tree's crown and a rosette's solid leaves are drawn otherwise, and pass as drawn. Those that neither sway nor wilt refuse it, by name.
 
-
 ## 2026-12-21: What yellows a herb's leaves (#240)
 
 **Why.** "Why do my plant's leaves turn yellow?", asked most often by someone outdoors, wants "leaf yellowing patterns linked to too much water, nitrogen shortage, or iron shortage", and nothing drew any of them. The three differ by which leaves yellow first and how, so each is a state of its own, with its own words, and not one "yellow" that answers all three.
@@ -7428,15 +7475,15 @@ _Judged:_ the chalazae lost by the fifth day, the yolk shrinking from the twelft
 
 **What each rests on.**
 
-| What | Source |
-| --- | --- |
-| the stage each phylum's first fossil is in | Erwin and others, Science 334 (2011), Table S1 |
-| the stages' and eras' dates, Earth's age | the International Commission on Stratigraphy's, by Wikipedia's "Geologic time scale" |
-| the least and the most oxygen the air held | Planavsky and others, Nature Reviews Earth & Environment (2021); Reinhard and Planavsky, Annual Review of Marine Science (2022); Wikipedia's "Geological history of oxygen" |
-| the Great Oxidation, banded iron, stromatolites | Wikipedia's pages of each |
-| how many genera of sea animals lived | the Paleobiology Database, genera of marine animals crossing each stage boundary, read December 2026 |
-| species lost: 71, 70, 81, 70 and 75% | Wikipedia's "Extinction event"; Stanley, PNAS (2016), for the third |
-| some 10 million years to recover from the third | Chen and Benton (2012), by the University of Bristol |
+| What                                            | Source                                                                                                                                                                      |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| the stage each phylum's first fossil is in      | Erwin and others, Science 334 (2011), Table S1                                                                                                                              |
+| the stages' and eras' dates, Earth's age        | the International Commission on Stratigraphy's, by Wikipedia's "Geologic time scale"                                                                                        |
+| the least and the most oxygen the air held      | Planavsky and others, Nature Reviews Earth & Environment (2021); Reinhard and Planavsky, Annual Review of Marine Science (2022); Wikipedia's "Geological history of oxygen" |
+| the Great Oxidation, banded iron, stromatolites | Wikipedia's pages of each                                                                                                                                                   |
+| how many genera of sea animals lived            | the Paleobiology Database, genera of marine animals crossing each stage boundary, read December 2026                                                                        |
+| species lost: 71, 70, 81, 70 and 75%            | Wikipedia's "Extinction event"; Stanley, PNAS (2016), for the third                                                                                                         |
+| some 10 million years to recover from the third | Chen and Benton (2012), by the University of Bristol                                                                                                                        |
 
 **The Cambrian explosion.** A sea floor over a chart with a row for each phylum from its first fossil on. The two are one count: an animal of a phylum comes into the sea as its row starts, so the number written, the rows lit and the kinds in the sea agree at every step: 2 phyla 555 million years ago, 5 at 535, 7 at 525, 16 at 518, 17 at 505. The Ediacaran's soft creatures go as burrows break up the mat they lived on. The chart's shape is the answer: nine rows start together.
 
@@ -7493,17 +7540,17 @@ A monocot, a rosette (a herb whose leaves are basal, as the flytrap's: its tip s
 
 **What is held to a scale.** An arrow is as wide as what it carries in a year, by one factor through a drawing, with the amount at its end. One too small to draw so, or whose size isn't known, is dashed. The carbon in each place is counted in balls of 100 billion tonnes, 371 of them in the deep sea and 6 in the air, which is the answer to where the carbon is. What people add is orange and comes only at the last count, as a stripe on an arrow that was there or an arrow of its own, so the natural cycle can be seen alone first.
 
-| What | Source |
-| --- | --- |
-| the carbon each place held about 1750, and the reserves of coal, oil and gas left | IPCC 2021, Working Group I, figure 5.12 |
-| the carbon that moves in a year about 1750, and what was added by 2010 to 2019 | the same |
-| what people give off, 2015 to 2024, and what they have moved since 1850 | Global Carbon Budget 2025, Friedlingstein and others, Earth System Science Data (2026) |
-| nitrogen fixed and lost on land before industry | Vitousek and others, Philosophical Transactions B (2013) |
-| nitrogen fixed by crops, industry and the sea, and lost, about 2005 | IPCC 2013, Working Group I, table 6.9 |
-| people's share beside nature's, and what fertilizer feeds; the range of the sea's loss | Fowler and others, Philosophical Transactions B (2013); IPCC 2013 |
-| nitrogen plants take up, 950 million tonnes a year | Peng and others, Journal of Ecology (2023) |
-| which bacteria do what, and that plants can't use the gas | University of Arizona Cooperative Extension, AZ1591 (2013) |
-| a plant's carbon comes from the air | Arizona State University, Ask A Biologist (2015) |
+| What                                                                                   | Source                                                                                 |
+| -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| the carbon each place held about 1750, and the reserves of coal, oil and gas left      | IPCC 2021, Working Group I, figure 5.12                                                |
+| the carbon that moves in a year about 1750, and what was added by 2010 to 2019         | the same                                                                               |
+| what people give off, 2015 to 2024, and what they have moved since 1850                | Global Carbon Budget 2025, Friedlingstein and others, Earth System Science Data (2026) |
+| nitrogen fixed and lost on land before industry                                        | Vitousek and others, Philosophical Transactions B (2013)                               |
+| nitrogen fixed by crops, industry and the sea, and lost, about 2005                    | IPCC 2013, Working Group I, table 6.9                                                  |
+| people's share beside nature's, and what fertilizer feeds; the range of the sea's loss | Fowler and others, Philosophical Transactions B (2013); IPCC 2013                      |
+| nitrogen plants take up, 950 million tonnes a year                                     | Peng and others, Journal of Ecology (2023)                                             |
+| which bacteria do what, and that plants can't use the gas                              | University of Arizona Cooperative Extension, AZ1591 (2013)                             |
+| a plant's carbon comes from the air                                                    | Arizona State University, Ask A Biologist (2015)                                       |
 
 **Carbon.** `course` 0 to 6: what each place holds; leaves take carbon dioxide in, 113 billion tonnes a year; animals eat and leaves rot; what lives breathes it out, 111; the sea takes in 54 and gives out 55; the slow way through rock, 0.2 and 0.1; people. At the last, five balls leave the coal, the oil and the gas, two, two and one, by their shares of the 495 billion tonnes burned, and come to rest three in the air and two in the sea. The natural arrows widen, and the thin arrow from the chimney, 9.8, stands beside one of 142. That is the lesson people miss: it is small, and it is the one with nothing to balance it.
 
@@ -7561,14 +7608,14 @@ _Judged:_ the coast, its layout, and the colors; the lenses' cells and every mol
 
 **The picture is computed, not blurred to taste.** The scene is measured to a grid of 1.25 degrees in linear light, and each place in the picture is the mean of the scene over the angle a cell takes in, weighted by a bell. The light is what the opening lets fall on a cell, as a share of a bare patch's.
 
-| Stage | One cell takes in | Light | From |
-| --- | ---: | ---: | --- |
-| patch | 180° | 100% | a flat patch, open to half of all there is |
-| cup | 90° | 50% | a half-round cup |
-| pinhole | 13° | 1.3% | a nautilus's pupil of 4 square millimeters, 10 mm from its cells |
-| the same, shut | 2.9° | 0.064% | its pupil at 0.2 square millimeters |
-| soft lens | 6.7° | 9.2% | a land snail's pupil and focal length, and the 8.5 lines to a radian it is reckoned to tell |
-| lens | 0.16° | 14% | an octopus's stripes of 9.7 minutes of arc; a pupil of 33 square millimeters and a ball lens |
+| Stage          | One cell takes in |  Light | From                                                                                         |
+| -------------- | ----------------: | -----: | -------------------------------------------------------------------------------------------- |
+| patch          |              180° |   100% | a flat patch, open to half of all there is                                                   |
+| cup            |               90° |    50% | a half-round cup                                                                             |
+| pinhole        |               13° |   1.3% | a nautilus's pupil of 4 square millimeters, 10 mm from its cells                             |
+| the same, shut |              2.9° | 0.064% | its pupil at 0.2 square millimeters                                                          |
+| soft lens      |              6.7° |   9.2% | a land snail's pupil and focal length, and the 8.5 lines to a radian it is reckoned to tell  |
+| lens           |             0.16° |    14% | an octopus's stripes of 9.7 minutes of arc; a pupil of 33 square millimeters and a ball lens |
 
 The nautilus's is a check on the method: tested alive, it tells things between 11.25 and 5.5 degrees apart (Muntz and Raj 1984), which the pinhole, 13 to 2.9, runs across.
 
@@ -7616,12 +7663,12 @@ _Judged:_ the scene, and that one scene serves all six, though none lives by all
 
 **Three paces are the story.**
 
-| | Pace | From |
-| --- | ---: | --- |
-| a coral | 10 mm a year | a mountainous star coral, 1.02 cm a year, 1951 to 2015, in turbid water (2024, a preprint); NOAA gives massive corals 3 to 20 mm |
-| the polyp's floors | one a month | the same coral's floors keep step with the moon (Winter and Sammarco 2010) |
-| the reef | 3 mm a year | Bora Bora's fringing reef, 3.12 mm a year for 8,700 years, up to 13.5 m thick (Gischler and others 2018) |
-| the island | sinks 0.1 mm a year at most | Bora Bora, 0 to 0.11 mm (the same) |
+|                    |                        Pace | From                                                                                                                             |
+| ------------------ | --------------------------: | -------------------------------------------------------------------------------------------------------------------------------- |
+| a coral            |                10 mm a year | a mountainous star coral, 1.02 cm a year, 1951 to 2015, in turbid water (2024, a preprint); NOAA gives massive corals 3 to 20 mm |
+| the polyp's floors |                 one a month | the same coral's floors keep step with the moon (Winter and Sammarco 2010)                                                       |
+| the reef           |                 3 mm a year | Bora Bora's fringing reef, 3.12 mm a year for 8,700 years, up to 13.5 m thick (Gischler and others 2018)                         |
+| the island         | sinks 0.1 mm a year at most | Bora Bora, 0 to 0.11 mm (the same)                                                                                               |
 
 So the reef outpaces its island some thirty times over, and keeps far behind its corals, since much of what they build is broken and worn. A large parrotfish wears away some 460 kg a year (Yarlett and others 2018). It is drawn scraping a dead knob bare, with the sand it leaves.
 
@@ -7648,6 +7695,7 @@ _Judged:_ the layout and colors; the island drawn twice as tall as it is for its
 **The route.** One tracked bird's, not a flyway drawn by hand: wood thrushes breeding in northern Pennsylvania carried geolocators in 2007, and five were caught again in 2008 (Stutchbury and others, Science, 2009, as York University reported it). Four spent one to two weeks in the southeastern United States in late October before crossing the Gulf of Mexico, two stopped on the Yucatán for two to four weeks, and all five wintered in a narrow band in eastern Honduras and Nicaragua. The wood thrush flies by night ("Wood thrush"), as the songbirds whose star and magnetic compasses were tested do. The Arctic tern and the bar-tailed godwit are better measured, but their routes cross the equator, where the stars' compass is the southern sky's and the field dips the other way; a route in one hemisphere is drawn with one sky. The line between the places reported is judged, as a geolocator places a bird only roughly. The map is the library's own `Map`. Autumn is drawn on the 15th of October, spring on the 10th of April, as wood thrushes reach the Gulf Coast in the first week of April ("Wood thrush").
 
 **The cues, worked out, not drawn to taste.** `course` adds a panel at a time, each computed for where the bird is on the day (`along`, `season`, `day`, `hour`), but for the first:
+
 - _When_: the day's length on a 24-hour dial and through the year, by the sunrise equation and the sun's declination (Wikipedia, "Sunrise equation", "Position of the Sun"), shortening in autumn and lengthening in spring. Day length is what times migration most ("Bird migration"), so it is read where and when the bird leaves, its breeding place in autumn and its wintering place in spring, and the flight doesn't change it. Read where the bird was, the hours rose as it flew south under "the days shorten".
 - _By day, the sun_: its bearing at the hour round a compass rose, nearer the middle the higher it stands, and the bird's heading at an angle to it that its inner clock changes through the day (Kramer; "Bird migration").
 - _By night, the stars_: facing north, the Big Dipper's and Cassiopeia's stars turning about the pole, which stands as high as the bird's latitude; a young bird learns the still point as north (Emlen's indigo buntings, Birds of Stanford). By day the panel's stars are faint: they are there and can't be seen.
@@ -7677,14 +7725,14 @@ _Judged:_ the layout and colors; the island drawn twice as tall as it is for its
 
 **The numbers.**
 
-| | Drawn | From |
-| --- | --- | --- |
-| warms up | 40 °C at 2 days | within 1 to 3 days; past about 40 °C the heat-loving microbes take over (University of Alaska Fairbanks Extension) |
-| hottest | 62 °C at a week | 49 to 66 °C for several weeks (Washington State University Extension 2017); a peak on day 8 in a long heap (Vergara and Silver 2019) |
-| half its size | at 6 weeks | about half in the hot phase (Washington State) |
-| cures | 45 to 16 °C, weeks 6 to 17 | 27 to 43 °C for 2 to 3 months (the same) |
-| 100 kg put in | 36 left, 49 of water dried off, 15 broken down | six home composters over a year: 1,091 kg in, 811 of it water, and 390 out, 279 of it water (Andersen and others 2011) |
-| carbon to nitrogen | 25 to 30 to one, in the guide | Alaska Fairbanks; Cornell (1996) gives 30, falling to 10 to 15 |
+|                    | Drawn                                          | From                                                                                                                                 |
+| ------------------ | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| warms up           | 40 °C at 2 days                                | within 1 to 3 days; past about 40 °C the heat-loving microbes take over (University of Alaska Fairbanks Extension)                   |
+| hottest            | 62 °C at a week                                | 49 to 66 °C for several weeks (Washington State University Extension 2017); a peak on day 8 in a long heap (Vergara and Silver 2019) |
+| half its size      | at 6 weeks                                     | about half in the hot phase (Washington State)                                                                                       |
+| cures              | 45 to 16 °C, weeks 6 to 17                     | 27 to 43 °C for 2 to 3 months (the same)                                                                                             |
+| 100 kg put in      | 36 left, 49 of water dried off, 15 broken down | six home composters over a year: 1,091 kg in, 811 of it water, and 390 out, 279 of it water (Andersen and others 2011)               |
+| carbon to nitrogen | 25 to 30 to one, in the guide                  | Alaska Fairbanks; Cornell (1996) gives 30, falling to 10 to 15                                                                       |
 
 **The hundred kilograms** are from composters that seldom passed 25 °C, cooler than this heap. Ones that reached 47 to 66 °C lost as much, 52 to 70 of every 100 kg in 24 weeks (Storino and others 2016), so the end holds for a hot heap too. The heat agrees: at 14.6 MJ for each kilogram broken down (Ghaly and others 2006), 15 kg give about 220 MJ, and driving off what dried, with the water the microbes make, takes some 60% of it, which is the share they found leaving with the air.
 
@@ -7706,14 +7754,14 @@ _Judged:_ the layout and colors; the air, 15 °C; the smooth curve, where each t
 
 **Six places at once, not one place in turn.** `Succession` draws them in a row, from the ice to the oldest, and `course`, 0 to 6, is 1890, 1930, 1958, 1970, 1980, 2000 and 2015: the ice draws back past each in the year it left it, and everything at a place follows from how long it has been bare. The last count is what was measured, every stage side by side. One place in turn would have hidden how anyone knows: they compared places of different ages. That the older ones once looked as the younger do now is inferred, and the drawing's notes and the guide say so. Plots at Glacier Bay watched since 1916 kept to no fixed order (Buma and others 2019).
 
-| Bare for | Soil, litter and humus | Nitrogen in it | Drawn on it |
-| --- | --- | --- | --- |
-| 15 years | 0.8 cm | 0.4 g/m² | moss, milk vetch, sea buckthorn, the first poplars |
-| 35 | 2.9 | 136 | poplars over sea buckthorn |
-| 45 | 4.0 | 184 | poplars, sea buckthorn under them, young firs |
-| 57 | 5.6 | 250 | poplars, the last sea buckthorn, firs under them |
-| 85 | 6.9 | 269 | firs, and the last poplars |
-| 125 | 9.0 | 486 | firs |
+| Bare for | Soil, litter and humus | Nitrogen in it | Drawn on it                                        |
+| -------- | ---------------------- | -------------- | -------------------------------------------------- |
+| 15 years | 0.8 cm                 | 0.4 g/m²       | moss, milk vetch, sea buckthorn, the first poplars |
+| 35       | 2.9                    | 136            | poplars over sea buckthorn                         |
+| 45       | 4.0                    | 184            | poplars, sea buckthorn under them, young firs      |
+| 57       | 5.6                    | 250            | poplars, the last sea buckthorn, firs under them   |
+| 85       | 6.9                    | 269            | firs, and the last poplars                         |
+| 125      | 9.0                    | 486            | firs                                               |
 
 The soil, nitrogen and trees are from Yang and others (2021); the heights of the shrubs and herbs, and how much the crowns cover (35% at 37 years, 50% at 47), from Basdediós and others (2021); the moss, 79% at 29 years, 30% at 39 and 93% at 89, from Deng and others (2025). A dot is 10 g of nitrogen under a square meter, so there are none at 15 years and 49 at 125.
 
@@ -7735,12 +7783,12 @@ _Judged:_ how tall the poplars and firs are at each age, and when each plant die
 
 **Three things in order.** `Speciation`'s `course`, 0 to 6, goes a million years a count from 5 million years ago to today, then to the test:
 
-| Course | When | Drawn |
-| --- | --- | --- |
-| 0, 1 | 5 and 4 million years ago | the sea open, then shallow; the shrimp's young drift both ways; one gene, the same on both sides |
-| 2 | 3 million | land, mangroves on both shores; no young cross; still the same gene |
-| 3, 4, 5 | 2, 1, today | about 14, 28 and 42 letters in 1,000 differ, half changed on each side; from today, two names |
-| 6 | today | one from each side in a tank: they snap, and neither has eggs |
+| Course  | When                      | Drawn                                                                                            |
+| ------- | ------------------------- | ------------------------------------------------------------------------------------------------ |
+| 0, 1    | 5 and 4 million years ago | the sea open, then shallow; the shrimp's young drift both ways; one gene, the same on both sides |
+| 2       | 3 million                 | land, mangroves on both shores; no young cross; still the same gene                              |
+| 3, 4, 5 | 2, 1, today               | about 14, 28 and 42 letters in 1,000 differ, half changed on each side; from today, two names    |
+| 6       | today                     | one from each side in a tank: they snap, and neither has eggs                                    |
 
 **The drift** is 1,000 letters of COI, a gene of the mitochondria, which came to differ by about 1.4% in a million years across such pairs (Knowlton and Weigt 1998). The 42 is that pace for 3 million years, not a count of this pair, so the drawing, its notes and the guide say "about".
 
@@ -7763,6 +7811,7 @@ _Judged:_ which letters changed, half on each side and at an even pace; the Paci
 **The measures.** The Grants' medium ground finches of Daphne Major, which they measured each year from 1973. In the 1977 wet season only 24 mm of rain fell, where two months of rain are usual, and in 1982-83 El Niño brought eight months (Wikipedia, "Peter and Rosemary Grant"). In the drought the plants made few seeds, the small, soft ones grew very rare and the large ones with thick husks were left, which only large beaks crack; the population fell from about 1,400 to a few hundred; the mean adult beak depth was 9.2 mm before and 9.9 in those that lived, and their young of 1978 averaged 9.7, as beak size is inherited (The Open University, OpenLearn, "Natural selection in Darwin's finches", from Boag and Grant). About 85% died (National Geographic, on the Grants). After the rains small seeds were many, small beaks did better, and the mean fell 2.5% (National Geographic; Wikipedia, "Medium ground finch"). The same reports give the rise in the drought as 4%, less than 9.2 to 9.7 mm; the drawing gives the millimeters, which are depths, where the 4% may be of a beak's size taken another way.
 
 **Drawn.** `NaturalSelection` lays the island's panel beside two rows of dots, a dot for 20 birds, stacked in quarter-millimeter bins on one axis of beak depth from 7 to 12 mm. The panel gives the year and its rain, the seeds on the ground (small, soft ones and a caltrop's spiny woody fruit), which seed a deep beak cracks, and two finches' heads and necks in profile, at one scale, alike but for the beak: the crown running into the nape and the neck cut level below; a beak of two mandibles, the upper's edge curving down to the tip and the line of the mouth between them, its corner under the eye; the beak's base 8 or 11 mm deep, the depth marked across it in orange, which shows on the beak and the head, with its value beyond the tip. The heads, the beaks' length, 11 mm, the upper mandible's share of the depth, 58%, and the colors are judged: a female's gray-brown and a horn beak, where a breeding male is black, beak and all, which would not show on the dark. The head, the beak and the eye keep their colors in both themes, the eye dark with a light in it. No photograph was opened to draw them by, as this work opens no pictures; the shape is from the descriptions of a ground finch's beak. As first drawn, the two were the library's whole finch (`medium_ground_finch`) with its beak scaled, and at 1,600 px the two could hardly be told apart; then heads alone, a ball with a cone on it. The heads stand at the top of the panel, under the year, and the seeds' key and bed below them. `course`:
+
 - 0, 1976: the 70 dots, spread about 9.2 mm;
 - 1, the drought: the small seeds go, and the dots of the birds that die are emptied, each where it stood and at a moment of its own; 11 are left, 84%, as about 85% died, and their mean's line moves to 9.9 mm while the first stays, faint, at 9.2. "about 85% died; no beak changed";
 - 2, their young, a row of their own under their parents', at 9.7 mm. The panel says only the year, 1978, and draws no seeds: no source found gives that year's rain or seeds, so the bed and its key fade together, leaving room at the panel's foot as there is under the chart, and `seeds`, `smallSeed` and `largeSeed` are refused at 2 with why;
@@ -7782,12 +7831,12 @@ Each row's dots are a normal spread about its mean, in whole dots by largest rem
 
 **Skin first, then bones.** `Homology`'s `course`, 0 to 7, hangs four forelimbs from the shoulder, a person's, a cat's, a humpback whale's and a bat's, and looks inside:
 
-| Course | Drawn |
-| --- | --- |
-| 0 | the four in their skin, each with its work and its true length |
-| 1 | the skin gone clear, the bones in tones of bone |
+| Course | Drawn                                                                                                                                                                                |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0      | the four in their skin, each with its work and its true length                                                                                                                       |
+| 1      | the skin gone clear, the bones in tones of bone                                                                                                                                      |
 | 2 to 6 | one bone at a time in one color across all four, named in the key: the upper arm (humerus), the forearm (radius and ulna), the wrist, the palm, the fingers, numbered from the thumb |
-| 7 | one line that joins the four to one ancestor |
+| 7      | one line that joins the four to one ancestor                                                                                                                                         |
 
 **One length, not one size.** The four are drawn as long as each other, so what shows is each bone's share of its limb. The whale's is really about 30 times the bat's. The true lengths are written, all "about": 75 cm for a person (between the means of 4,082 men and 1,986 women of one army; Gordon and others 2014), 27 cm for a cat (ten cats; Jayne 1898), 3.7 m for a humpback 40 feet long (Struthers 1889) and 12 cm for a little brown bat (Belinne 2024).
 
@@ -7816,6 +7865,7 @@ _Judged:_ the skins' colors and outlines; the tones of bone; the bat's bones, dr
 **The measures.** The worm is Dirofilaria immitis. Adult females in an infected dog release microfilariae into its blood, and a mosquito biting it takes them up (FDA, "Keep the worms out of your pet's heart!"). In the mosquito they grow into infective larvae in 10 to 14 days (American Heartworm Society, "Heartworm Basics"; FDA), that long when it is warmer than 27 °C and up to four weeks when cooler (Merck Veterinary Manual, "Heartworm disease in dogs, cats, and ferrets"), first in its Malpighian tubules, then in its head and proboscis from the 11th day (Serrão and others, Mem Inst Oswaldo Cruz, 2001; CDC, "DPDx: Dirofilariasis"). Biting another dog, the mosquito leaves them on the skin, and they go in by the wound (AHS). In the dog they molt in 3 to 12 days, molt into young adults at 50 to 70 days and reach the arteries of the lungs at 70 to 120 days (Merck), and are adults about six months after the bite (AHS; six to seven, FDA). They live in the lungs' arteries, and in the right ventricle when there are many (Merck; CDC). Females are 10 to 12 inches long, males 4 to 6 (FDA), and they live 5 to 7 years in a dog (AHS). A preventive kills the larval stages; in as little as 51 days they can molt into young adults it can't reliably kill (AHS). It is no treatment for adults: given on and on, it kills them slowly and unpredictably, over a year or more, while they harm the lungs' arteries, which the AHS calls a salvage procedure and not a treatment; a dog with adults needs a veterinarian, whose treatment kills them with melarsomine (AHS, "The AHS protocol vs. slow kill"; Merck). A first draft took the molts, the arrival in the arteries and the mosquito's temperatures from Wikipedia: a molt after one to two weeks and again at 45 to 60 days, the arteries at 75 to 120, none below 14 °C. The Merck Veterinary Manual stands by itself and gives 3 to 12, 50 to 70 and 70 to 120, which are used; it gives no lower limit, so none is drawn or said.
 
 **Drawn.** `Heartworm` lays the loop out left to right: the infected dog, a lens on its blood, the mosquito above a lens inside it, a lens on your dog's lungs' arteries and heart, your dog, and under them a timeline of the months in your dog from the bite. The lenses are the subject, so they are drawn larger than the dogs, the heart's largest. The dog is the library's (`dog`), facing each way, and the mosquito the library's yellow fever mosquito (`yellow_fever_mosquito`), which heartworm develops in, a carrier of low efficiency (Serrão and others); the tests hold both to their builds. Each bite's arrow ends at what it is about: the first, from the infected dog's back, at the mosquito; the second, from the mosquito's mouthparts, on your dog's back, where the `bite` part is. Inside the mosquito, seen from the side, are its abdomen and tubules, thorax, head and proboscis, and three larvae that move apart, as they grow, from the tubules to the thorax, the head and the proboscis. The library's hearts are a person's, Atlas figures from a model of the human body that a story pins, and none is a dog's, so the heart is a sketch of a heart, not of a dog's, and the guide and the notes say so: rounded and conical and tilted to its tip, the right ventricle in front in a lighter red, the right atrium beside it, the trunk of the lungs' artery leaving the ventricle and splitting to the two lungs either side, and the aorta arching behind. Five adults lie in the artery's branches and trunk and in the right ventricle. The worms are white in both themes, as they are in a dog, and drawn far larger than they are; how many is judged. `course`:
+
 - 0, a dog with heartworm, its blood holding microfilariae;
 - 1, a mosquito bites it, and the bite takes them up;
 - 2, 10 to 14 days in the mosquito, where they grow infective and move to its mouthparts;
@@ -7842,16 +7892,16 @@ A first draft drew the preventive as a `prevent` prop over course 5. It is a cou
 
 **One dive, and a close look.** `Decompression` has a diver against a scale of depth and pressure on the left, and on the right one tissue with a blood vessel, its nitrogen drawn as dots that can be counted. `course`, 0 to 7:
 
-| Course | On the left | Nitrogen in the tissue, in times the surface's |
-| --- | --- | --- |
-| 0 | at the surface | 1 |
-| 1 | just down at 30 m, 4 atm | 1.4, the blood already at 4 |
-| 2 | there longer | 3.4 |
-| 3 | two ways up: slowly, at a stop; too fast, at the surface | 2.7 and 3.3, the first bubbles in the second |
-| 4 | both at the surface | 1.7, and 2.9, most of it in bubbles |
-| 5 | where bubbles hurt | 2.8 |
-| 6 | a chamber at 2.8 atm | 2.8, the bubbles smaller |
-| 7 | oxygen to breathe there | 0.7, the bubbles gone |
+| Course | On the left                                              | Nitrogen in the tissue, in times the surface's |
+| ------ | -------------------------------------------------------- | ---------------------------------------------- |
+| 0      | at the surface                                           | 1                                              |
+| 1      | just down at 30 m, 4 atm                                 | 1.4, the blood already at 4                    |
+| 2      | there longer                                             | 3.4                                            |
+| 3      | two ways up: slowly, at a stop; too fast, at the surface | 2.7 and 3.3, the first bubbles in the second   |
+| 4      | both at the surface                                      | 1.7, and 2.9, most of it in bubbles            |
+| 5      | where bubbles hurt                                       | 2.8                                            |
+| 6      | a chamber at 2.8 atm                                     | 2.8, the bubbles smaller                       |
+| 7      | oxygen to breathe there                                  | 0.7, the bubbles gone                          |
 
 **The dots are counted.** Sea water adds an atmosphere for each 10.06 m (NOAA), drawn as 10. A gas dissolves in proportion to its pressure (Merck Manual), so the blood has 4 dots for each atmosphere of air breathed, and the tissue 12 when it is full. The tissue goes half of the way there in each of its half times, the rule that models of a dive use (Imbert and others 2026). On the fast way the dots that make a bubble are drawn inside it, to be counted too. A bubble is as large as its gas is at the pressure round it, so the chamber shrinks it to 71% of its width before any gas has left it.
 
@@ -7901,6 +7951,7 @@ _Memory._ Argentine ants that have made the trip learn what they see on it: with
 _What a first draft said wrongly._ The draft committed first drew the red wood ant and said in the picture "no ant leads, and none knows the whole way". Red wood ants remember their own routes and keep to them even on shared trails with scent on them (Barrie and others, "Trail using ants follow idiosyncratic routes in complex landscapes", Learning & Behavior, 2023, read as its record summarizes it), so the claim was false for the ant drawn; it is gone from the picture, the guide, the notes and the tests, and what holds is that no ant is in charge. It also had ants lay scent only coming home fed, which Argentine ants don't: they lay it both ways.
 
 **Drawn.** `AntTrail` draws the library's Argentine ant from above, held to its build by a test, between a nest and a chocolate chip cookie. The nest is a dark entrance in a ring of soil grains and the cookie has chips and crumbs, both in colors of their own, dark and light alike in either theme. The ants are drawn far larger than they would be beside the ways, 1.0 frame unit long on one way and 0.72 on two, so each reads as an ant, six legs on its thorax and elbowed antennae; ants going out walk on one side of the way and ants coming home on the other, and an ant coming home fed carries a crumb. The scent can't be seen, so it is drawn as something plainly added: a violet band, as wide and deep as it is strong, the same violet in both themes, drawn only where an ant has laid it, and named in the picture, "the scent, drawn: no one can see it". No way is drawn before an ant has walked it. `ways`:
+
 - 1, one way, across the frame. The first ant searches, wandering, its faint scent named "the first ant's scent, going out", for 1.5 round trips of the trail; it finds the food and comes home along its own scent, marking it more from the food to where it is. From when it is home, at 2, the others leave the nest, each the more likely the stronger the trail, and mark it again, so the way it wandered becomes the trail and grows. With `gone`, the cookie is eaten within a round trip, no ant comes home fed, and the trail fades, and fewer follow it. The picture says "Argentine ants, from above; none is in charge: each follows the scent where it is".
 - 2, two ways to the same food, the longer twice as long, found so by its length. Ants leave at an even pace and take a way at the nest, and again at the food, with the chance (k + S)² / ((k + S)² + (k + L)²), S and L the scent on each. The shorter is marked again sooner and more often, and wins, and the longer fades. The picture counts the ants out on each way and says "Argentine ants given two such ways usually took the shorter in minutes", which is theirs, and of them.
 
@@ -7924,25 +7975,25 @@ _Judged:_ the rule's form; eight ants a round trip; how much each ant lays going
 
 **Which words.** The words that end the most conditions' names:
 
-| Word | Conditions | Called by the word alone |
-| --- | --- | --- |
-| cancer | 24 | the cancer drawing |
-| disease | 17 | nothing |
-| syndrome | 10 | nothing |
-| fracture | 7 | nothing |
-| loss | 6 | nothing |
-| stenosis, ulcer, failure | 5 | nothing |
+| Word                     | Conditions | Called by the word alone |
+| ------------------------ | ---------- | ------------------------ |
+| cancer                   | 24         | the cancer drawing       |
+| disease                  | 17         | nothing                  |
+| syndrome                 | 10         | nothing                  |
+| fracture                 | 7          | nothing                  |
+| loss                     | 6          | nothing                  |
+| stenosis, ulcer, failure | 5          | nothing                  |
 
 "Cancer" ends more names than "disease", but a drawing is called that, so asked for it means that. "Cell" ends no condition's name. That leaves "disease" and "syndrome", and then a gap down to "fracture". A fracture or an ulcer says what is wrong, wherever it is; a disease or a syndrome says only that something is. The number is 9, in the middle of the gap from 7 to 10, and 8, 9 and 10 give the same two words.
 
 **Measured.** Cold, on all six sets, on the ants (9415a774), with both names back:
 
-| | Species found first | Blind found first | Vaccine question | Prion and spirometry |
-| --- | --- | --- | --- | --- |
-| both names, no rule | 751 | 97 | heartworm | heartworm |
-| at 7, which adds "fracture" | 752 | 97 | vaccination | nothing |
-| at 9 | 752 | 97 | vaccination | nothing |
-| at 11, which drops "syndrome" | 752 | 97 | vaccination | nothing |
+|                               | Species found first | Blind found first | Vaccine question | Prion and spirometry |
+| ----------------------------- | ------------------- | ----------------- | ---------------- | -------------------- |
+| both names, no rule           | 751                 | 97                | heartworm        | heartworm            |
+| at 7, which adds "fracture"   | 752                 | 97                | vaccination      | nothing              |
+| at 9                          | 752                 | 97                | vaccination      | nothing              |
+| at 11, which drops "syndrome" | 752                 | 97                | vaccination      | nothing              |
 
 Every class of all six sets is as it was before the names came back. Two open questions change what they find first, and only those: "What is a prion and how does it cause disease?" and "How does spirometry distinguish obstructive and restrictive disease?" ask for nothing drawn, found Rh pregnancy, and find nothing now. The answer says that nothing in the library is drawn under those words, what to search with, and that the components can draw it. Seven others lose only wrong answers from the end of their lists, as heartworm from Crohn's disease's. "Heartworm disease" and "caisson disease" find their drawings first. "Cancer", "cell", "what is a cell", "skin cancer", "how does cancer spread", "blood cell", "heart disease" and "Down syndrome" score as they did.
 
@@ -7958,14 +8009,14 @@ Every class of all six sets is as it was before the names came back. Two open qu
 
 **The mouth, and a cut.** `BabyTeeth` shows one lower front tooth twice: on the left in a child's mouth, as the child sees it in a mirror, and on the right cut from front to back in the jaw, where the cause is. A lower middle tooth, as it is usually the first to go. The cut runs front to back since the adult tooth forms behind the baby tooth's root, on the tongue's side (Kim and others 2013), and from the front it would be hidden by it. `course`, 0 to 5:
 
-| Course | In the mouth | In the jaw |
-| --- | --- | --- |
-| 0 | the tooth in its row | its whole root, and the adult tooth's crown behind and below |
-| 1 | the same | cells dissolving the root, over half of it left; the adult tooth higher |
-| 2 | it leans, and an arrow says it wobbles | a fifth of the root left |
-| 3 | a gap | the tooth out, nearly all crown; the adult tooth just under the gum |
-| 4 | the adult tooth's edge, its neighbors moved over | it is through the gum |
-| 5 | a wider tooth, a little taller than the baby teeth beside it | come up to the bite, some of its crown still under the gum, the root still growing |
+| Course | In the mouth                                                 | In the jaw                                                                         |
+| ------ | ------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| 0      | the tooth in its row                                         | its whole root, and the adult tooth's crown behind and below                       |
+| 1      | the same                                                     | cells dissolving the root, over half of it left; the adult tooth higher            |
+| 2      | it leans, and an arrow says it wobbles                       | a fifth of the root left                                                           |
+| 3      | a gap                                                        | the tooth out, nearly all crown; the adult tooth just under the gum                |
+| 4      | the adult tooth's edge, its neighbors moved over             | it is through the gum                                                              |
+| 5      | a wider tooth, a little taller than the baby teeth beside it | come up to the bite, some of its crown still under the gum, the root still growing |
 
 **Measured, and judged.** Both teeth are Black's averages (1902), in millimeters: the baby one 14.0 long, 5.0 of it crown, and 4.0 from front to back; the adult one's crown 8.8, its root 11.8 when done, 6.0 from front to back. The mouth's teeth have his widths, 4.2 for the one that goes and 5.4 for the one that comes. The adult tooth's root is 55% formed when the baby tooth is out, within the half to three quarters that X-rays of back teeth show (Haavikko 1973, in Caleya and others 2022). At 5 it stops at the bite, clear of the upper teeth, with 6.6 of its crown's 8.8 mm showing in both pictures: at 8 years a mean of 7.0 shows, and 0.8 more by 18 (Huanca Ghislanzoni and others 2025). _Judged:_ where the adult tooth is at each count, how far it has come up at 5, how much root is left at 1 and 2, the slant of what is left, the jaw's and the lip's shapes, the spaces between the teeth, and the colors.
 
@@ -8000,6 +8051,7 @@ Every class of all six sets is as it was before the names came back. Two open qu
 **What was read, and which part.** Wilmut, Schnieke, McWhir, Kind and Campbell, "Viable offspring derived from fetal and adult mammalian cells", Nature 385:810, 1997: nature.com sends a reader to sign in, so the paper was read in full, text, Tables 1 and 2 and the figure legends, as a course page at National Tsing Hua University reproduces it, and is cited by its DOI. From it: cells of the mammary gland of a six-year-old Finn Dorset ewe in the last trimester of pregnancy; the serum in their medium cut from 10 to 0.5% for five days, so that they leave the growth cycle and rest, in G0; eggs from Scottish Blackface ewes, enucleated at metaphase II; "fusion of the donor cell to the enucleated oocyte and activation of the oocyte were induced by the same electrical pulses"; most of the joined eggs grown in the tied-off oviducts of ewes, and those at the morula or blastocyst stage after six days put into other ewes. Table 1, for the mammary cells: 277 fused couplets, 29 morulae or blastocysts, all 29 transferred, one pregnancy of 13 recipients, and one live lamb, 6LL3; Table 2 gives her birth after 148 days at 6.6 kg, and the recipient was a Blackface. DNA at four microsatellite loci matched each lamb to its cells. The paper says nothing of mitochondria, and leaves open that a few undifferentiated stem cells in the culture might have been the source. The Roslin Institute's "The life of Dolly": born to her Blackface surrogate on July 5, 1996; "Dolly's white face was one of the first signs that she was a clone", as a lamb of her surrogate's would have had a black face; arthritis found in 2001, tumors in her lungs from Jaagsiekte sheep retrovirus, and put to sleep on February 14, 2003, at six. The Blackface Sheep Breeders' Association: all Blackfaces are horned, with black or black and white faces and legs; it says nothing of how a ewe's horns differ from a ram's. The Rare Breeds Survival Trust: "Both sexes are horned, often with impressive curling horns." Wikipedia's page on the breed says only that it is always horned, and the pages that might say more of a ewe's horns, Oklahoma State's breeds of livestock among them, refused the request. Evans and others, "Mitochondrial DNA genotypes in nuclear transfer-derived cloned sheep", Nature Genetics 23:90, 1999, read as its abstract (Europe PMC): the mitochondrial DNA of Dolly and of nine other sheep cloned so was the eggs' alone, none found from the donor cells, so they were nuclear clones but genetic chimeras. The FDA's "Myths about cloning": clones are born as babies, as other animals are, identical twins are clones nature makes, and clones don't always look alike. Sinclair and others, "Healthy ageing of cloned sheep", Nature Communications 7:12359, 2016, read as its abstract (Europe PMC): 13 cloned sheep aged seven to nine, four from the cell line that gave Dolly, had normal blood sugar, insulin sensitivity and blood pressure, and no clinical sign of joint disease but mild osteoarthritis, moderate in one. So nothing here says cloning aged her early, and the guide says not to; the picture says nothing of her health. No source here gives whether the Finn Dorset ewe had horns.
 
 **Drawn.** `Cloning` stands the three ewes along the top. The ewe that gave the egg and the one that carried her are the library's sheep, a Scottish Blackface, as it builds it but for its horns: the library's sheep has a ram's full curl, and these are ewes, so they have the lighter, open curve (`"horns": "curved"`) the build already draws. The Finn Dorset is the same sheep with a white face, ears and legs and no horns. A test holds each to the sheep's build but for those, and the library's sheep is not changed. Each says what it gave. Below them each step is in a lens drawn far larger than the sheep, its contents half as large again as the picture's other parts so the egg's nucleus can be seen in the pipette, tied to its ewe, with a short arrow to the next, and the picture says "the cells are drawn far larger than the sheep". `course`, at rest on whole numbers:
+
 - 0, the three ewes;
 - 1, an egg in its coat with its mitochondria, teal, and its own nucleus, a cluster of chromosomes in violet, a color unlike the mitochondria's and the udder cell's gold nucleus, so the one thing taken out is not like what is left behind; and udder cells "kept short of food so they stopped dividing";
 - 2, a pipette draws the egg's own nucleus out;
@@ -8026,6 +8078,7 @@ _Judged:_ the ewes' horns, a lighter, open curve, as no source read gives a ewe'
 **What was read, and which part.** Kenhub's "The reflex arc" (Karamitrou, reviewed by Tsamis): a hand on a hot stove pulls away before the pain is felt, the withdrawal driven by the cord and the heat registered by the brain only afterward; the withdrawal reflex polysynaptic, with one or more interneurons; the patellar reflex monosynaptic, set off by a tap on the tendon; the sensory cell's body in the dorsal root ganglion, the motor cell's in the front horn, its fiber out through the ventral root. Kenhub's "Grey matter of the spinal cord" (Grujičić, reviewed by Mytilinaios): the gray matter a butterfly inside the white, the front horn motor and the back horn mainly sensory, and the central canal. Wikipedia's "Withdrawal reflex": polysynaptic, the sensory cell meeting interneurons that meet the motor cells, the limb's flexors pulling while its extensors are let go. "Reflex arc": in the knee jerk the tap stretches the quadriceps' spindle, and interneurons stop the antagonist's motor cells; the brain gets the signal while the reflex is under way. "Spinothalamic tract": pain and temperature carried by cells whose bodies are in the dorsal root ganglion, handed on in the back horn to cells whose fibers cross to the other side and run up the cord; its fibers thin A delta and C fibers. Kenhub's "Spinothalamic tract" (Shahid, reviewed by Zehra): the second cells' fibers cross obliquely in the anterior gray and white commissure and go up the anterolateral part of the cord on the other side, to the thalamus and then the postcentral gyrus. "Dorsal root ganglion" and "Anterior grey column" for the swelling and the broad front horn. Frostell and others, "A review of the segmental diameter of the healthy human spinal cord", Frontiers in Neurology 7:238, 2016, read as its abstract (Europe PMC): at C5, where the biceps' nerves come in, 13.3 mm across and 7.4 mm from front to back, pooled from 11 studies. Henrich and others, Neuroscience 491:134, 2022, read as its abstract (Europe PMC): in 20 healthy people the nociceptive withdrawal reflex was larger when they were distracted, so the cord's pathway is under descending control. No source read gave a time or a speed measured in people for this reflex, so the drawing shows only the order.
 
 **Drawn.** `ReflexArc` draws its own arm, since the library's `elbow_muscles` has no hand or skin and is clipped below the elbow, and a figure can't be drawn inside a species plan. On the left is the arm seen from the side, a plain outline in the library's skin color from shoulder to fingertip, in an adult's proportions of 33, 26 and 19 cm (judged), bending at the elbow. Its fingertip rests on a hot plate, which stays put as the hand leaves it. Two muscles are simple shapes under its skin, the biceps in front and the triceps behind, and the skin swells over the biceps as it thickens. They change as `elbow_muscles`' do: from its bend 0 to 2 the biceps shortens by 22% and widens by 45%, so here its width goes with its length to the power −1.5, and the triceps lengthens by 10% and thins. On the right is the cord cut across at C5, in Frostell's ratio of width to depth and drawn far larger than the arm, which it says: the white matter, the gray butterfly with its broad front horns, the central canal, the back and the front labeled, the dorsal root coming in at the back with its ganglion just outside, and the ventral root leaving at the front. The nerve to the arm divides into the two, each root leaving it along its line, so the fork is smooth, and its sheath is unbroken through the swelling. The nerve cells take the colors of `Cell`'s neuron, each its own: the sensory cell its membrane's teal, the short cells in the cord the transmitter's magenta, the motor cells the receptors' violet, and the signal its orange, which runs along each as it is reached. `course`, 0 to 6, at rest on whole numbers:
+
 - 0, the fingertip on the plate;
 - 1, the heat sensed in the skin;
 - 2, the sensory cell carries it to the cord and in at the back, its body in the swelling outside;
@@ -8052,12 +8105,12 @@ _Judged:_ the gray matter's outline, from the sources' words and no measure; the
 
 **Three pictures on one count.** `Atp` puts the molecule, how much free energy it has, and a use of it side by side, and moves all three by `course`, 0 to 3:
 
-| Course | The molecule | The energy | The kinesin |
-| --- | --- | --- | --- |
-| 0 | ATP whole, its charges pushing one another; a water near | ATP and water, on the high level | ATP on its front head |
-| 1 | the water at the last phosphate | the same | the same |
-| 2 | ADP and phosphate apart, and a hydrogen ion | over a hump and down to the low level | one step on, its ATP spent |
-| 3 | joined again, the water gone off | up again, with energy from food | a new ATP on the head now in front |
+| Course | The molecule                                             | The energy                            | The kinesin                        |
+| ------ | -------------------------------------------------------- | ------------------------------------- | ---------------------------------- |
+| 0      | ATP whole, its charges pushing one another; a water near | ATP and water, on the high level      | ATP on its front head              |
+| 1      | the water at the last phosphate                          | the same                              | the same                           |
+| 2      | ADP and phosphate apart, and a hydrogen ion              | over a hump and down to the low level | one step on, its ATP spent         |
+| 3      | joined again, the water gone off                         | up again, with energy from food       | a new ATP on the head now in front |
 
 The disk on the line is respiration's own, in its two colors, and the ground under the phosphates is that yellow while they are three and that gray once they are two, so the molecule and the disk are one thing at two sizes.
 
@@ -8091,13 +8144,13 @@ The disk on the line is respiration's own, in its two colors, and the ground und
 
 **The words.** Its title is now "Cell respiration: how cells get energy and make ATP, in a mitochondrion", and it takes the name "how food gives a cell its energy". ATP's no longer says "cells", since what it tells is how ATP gives energy, wherever it is; its vesicle is hauled "through the cell", which keeps it close. Photosynthesis takes the name "how plants get energy", beside "how plants make food". The pictures are the same, and respiration and photosynthesis as they were are kept.
 
-| Asked | First, before | First, now | ATP now |
-| --- | --- | --- | --- |
-| how do cells make energy | ATP 31.5 | respiration 31.5 | 30.75 |
-| where do cells get energy | ATP 31.5 | respiration 31.5 | 30.75 |
-| how do cells make ATP | ATP 31.75 | respiration 31.5 | 31 |
+| Asked                     | First, before   | First, now        | ATP now              |
+| ------------------------- | --------------- | ----------------- | -------------------- |
+| how do cells make energy  | ATP 31.5        | respiration 31.5  | 30.75                |
+| where do cells get energy | ATP 31.5        | respiration 31.5  | 30.75                |
+| how do cells make ATP     | ATP 31.75       | respiration 31.5  | 31                   |
 | how do plants make energy | a pitcher plant | photosynthesis 29 | not in the first six |
-| energy | ATP 25.5 | respiration 29.25 | 25.5 |
+| energy                    | ATP 25.5        | respiration 29.25 | 25.5                 |
 
 "What is ATP" (32), "how does ATP give cells energy" (31.25) and "how is ATP recharged" (30) find ATP. "What do mitochondria do" (25.5), "energy from food" (30.25) and "how does food give us energy" (23.13) find respiration. "Charge" and the electric eel's questions find what they did, at the same scores. A test holds these.
 
@@ -8115,13 +8168,13 @@ The disk on the line is respiration's own, in its two colors, and the ground und
 
 **"Made" in the title, not a name.** Respiration's title is now "Cell respiration: how ATP is made and cells get energy, in a mitochondrion", and photosynthesis's "Photosynthesis (how sugar is made in a leaf)". As short names, "how ATP is made" and "how sugar is made" put both before the down feather for "What is down made of?", as the section above found. A longer phrase that has the word doesn't, as a name or in a title. Photosynthesis also takes the name "how plants make sugar", beside "how plants make food", or "how do plants make sugar" would have lost what the title gave it.
 
-| Asked | First, before | First, now |
-| --- | --- | --- |
-| how is ATP made | ATP 28.5 (respiration 12.75) | respiration 31.5 (ATP 28.5) |
-| how is energy made | ATP 22.25 | respiration 31.5 |
-| how is sugar made | ATP 21.5 (photosynthesis 16.75) | photosynthesis 31.5 |
-| how do plants make sugar | photosynthesis 28.25 | photosynthesis 30.25 |
-| how is oxygen made | the great oxidation 17.25 | photosynthesis 24.75 |
+| Asked                    | First, before                   | First, now                  |
+| ------------------------ | ------------------------------- | --------------------------- |
+| how is ATP made          | ATP 28.5 (respiration 12.75)    | respiration 31.5 (ATP 28.5) |
+| how is energy made       | ATP 22.25                       | respiration 31.5            |
+| how is sugar made        | ATP 21.5 (photosynthesis 16.75) | photosynthesis 31.5         |
+| how do plants make sugar | photosynthesis 28.25            | photosynthesis 30.25        |
+| how is oxygen made       | the great oxidation 17.25       | photosynthesis 24.75        |
 
 "Insulin and sugar" (31.75) still finds insulin's uptake, and "blood sugar" the blood types (30.25), as before. The test holds these beside the others.
 
@@ -8138,6 +8191,7 @@ The disk on the line is respiration's own, in its two colors, and the ground und
 **What was read, and which part.** Kenhub's "Surface of the tongue" atlas (no author shown): the filiform papillae the most numerous, over most of the dorsum before the terminal groove, with no taste buds; the fungiform scattered, mostly at the tip and sides, a few buds on top; the foliate paired at the back of the sides, with many; the vallate usually 8 to 12, before and parallel to the groove. Wikipedia's "Lingual papillae": the filiform give touch and no taste; the fungiform's buds on their upper surface; the vallate 8 to 12. Tizzano and others, Chemical Senses 40:655, 2015, read as its abstract (Europe PMC): in people a vallate papilla's buds lie along its inner wall, in some along the outer too. Cheng and Robinson, Archives of Oral Biology 36:583, 1991, read as its abstract: six tongues had 171 to 253 fungiform papillae, carrying a mean of 193 buds. Miller, The Anatomical Record 216:474, 1986, read as its abstract: on the tongue's tip 116 buds per square centimeter on average, from 3.6 to 514 among people. Witt, Handbook of Clinical Neurology 164:147, 2019, read as its abstract: a bud is 50 to 100 cells. Wikipedia's "Taste bud": on average 2,000 to 8,000 buds, after the Encyclopaedia Britannica, which was not read, and the pore through which dissolved food reaches them. "Taste" gives 2,000 to 5,000, and the NIDCD's page on taste disorders about 10,000 at birth. No source read counted a whole tongue, so the number is given as Wikipedia's and not drawn. Chandrashekar and others, Nature 444:288, 2006, read as its abstract: distinct cells, each with its own receptors, are tuned to each of the five tastes. Wikipedia's "Taste receptor": sweet, bitter and umami by G protein-coupled receptors, salty and sour through ion channels. Chandrashekar and others, Nature 464:297, 2010, and Teng and others, Current Biology 29:3647, 2019, both in mice and read as their abstracts: salt by dedicated cells with the sodium channel ENaC, sour by the proton channel Otop1 in type III cells. Beidler and Smallman, Journal of Cell Biology 27:263, 1965, read as its abstract: a rat's taste cell lives 250 ± 50 hours on average, some much shorter and some much longer. Hamamichi and others, Neuroscience 141:2129, 2006, read as its abstract: in rats from 2 days to over 3 weeks, half gone in 2 or 3 days. Perea-Martinez and others, PLoS One 8:e53399, 2013, gives half-lives of 8 and 22 days by cell type in mice, but carries a 2024 editorial note whose text was not shown, so it is not cited. Wikipedia's "Tongue map": Hänig's 1901 paper showed small differences in threshold across the tongue; Boring's 1942 book replotted the curves, which were read as no sensation where they dipped; Collings found all the tastes on all parts in 1974. Spence, The Senses and Society 12:209, 2017, read as its abstract: we smell food retronasally, from the back of the nose, as we swallow and breathe out. Spence, "Just how much of what we taste derives from the sense of smell?", Flavour 4:30, 2015, read as its abstract in the British Library's record, since the publisher's page redirects to a sign-in: the 75 to 95 percent often asserted rests on evidence rarely if ever cited, and the study it seems to come from does not support it, though researchers agree smell plays the dominant part. So the 80 percent repeated everywhere has no source, and the guide says not to use it.
 
 **Drawn.** `Taste` is a plan of its own, since the library has no tongue from above and no taste bud, and a figure can't be drawn inside a plan. On the left is the tongue from above, its tip at the bottom, in the library's tongue color (baby-teeth's): the root behind a V-shaped groove, the vallate papillae in a V just before it, the foliate folds at the back of each side, fungiform papillae scattered more toward the tip and the sides, and the filiform, small and pale, everywhere else. Each kind is labeled with whether it holds buds; the filiform "feel, no buds". `course`, 0 to 6, at rest on whole numbers:
+
 - 0, the tongue and its bumps;
 - 1, a lens on one vallate papilla cut open, sunk in its trench, its buds in the inner walls facing it and a nerve fiber to each;
 - 2, a second lens on one bud: its tall cells under the pore, two supporting cells, the lining's flat cells round it, and nerve fibers at its foot, labeled "to the brain";
@@ -8164,14 +8218,14 @@ _Judged:_ the tongue's outline and the papillae's places and sizes; nine vallate
 
 **One head, six counts.** `Sneeze` is a child from the side, the way of the air, the brain and the lungs showing in it, and `course`, 0 to 5, takes one sneeze through it:
 
-| Course | In the head and chest | Close up |
-| --- | --- | --- |
-| 0 | dust on the lining of the nose | the lining: mucus, cilia, cells, a nerve's endings, the grains |
-| 1 | the signal gone along the nerve, the brainstem lit | the same, the signal in the endings |
-| 2 | a deep breath: the diaphragm down, the chest out, the lungs full, the head back | the vocal folds from above, open |
-| 3 | the folds shut, the chest squeezed, as much air in less room; the eye shut | the folds shut |
-| 4 | the folds open, the burst out of mouth and nose with the dust, the head forward | none, the burst is there |
-| 5 | the nose clear | the lining clean |
+| Course | In the head and chest                                                           | Close up                                                       |
+| ------ | ------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| 0      | dust on the lining of the nose                                                  | the lining: mucus, cilia, cells, a nerve's endings, the grains |
+| 1      | the signal gone along the nerve, the brainstem lit                              | the same, the signal in the endings                            |
+| 2      | a deep breath: the diaphragm down, the chest out, the lungs full, the head back | the vocal folds from above, open                               |
+| 3      | the folds shut, the chest squeezed, as much air in less room; the eye shut      | the folds shut                                                 |
+| 4      | the folds open, the burst out of mouth and nose with the dust, the head forward | none, the burst is there                                       |
+| 5      | the nose clear                                                                  | the lining clean                                               |
 
 The answer to "why" is 0 and 5 side by side: dust in, dust out. The hard part of "how" is 3, which nothing shows from outside, so it is the one with the arrows and the close-up, and pressure is shown as what it is: the same dots of air in a smaller chest.
 
@@ -8179,12 +8233,12 @@ The answer to "why" is 0 and 5 side by side: dust in, dust out. The hard part of
 
 **How fast.** The speed most often told is 100 miles an hour, or 45 meters a second. Four papers were read for it:
 
-| Study | What was measured | Speed |
-| --- | --- | --- |
-| Tang and others 2013 | how far the plume was seen to go, six people | 4.5 m/s at most |
-| Han and others 2021 | the air, by laser in a fog, ten people | 15.9 m/s at most, within 20 ms |
-| Bahl and others 2021 | the droplets, 35 sneezes of four people | 2 to 5.4 m/s in the mean; the fastest averages near the mouth 8 to 21.9 |
-| Jennison, in the 1940s, as Tang and Bahl tell it | droplets, by flash photography | up to 46 m/s |
+| Study                                            | What was measured                            | Speed                                                                   |
+| ------------------------------------------------ | -------------------------------------------- | ----------------------------------------------------------------------- |
+| Tang and others 2013                             | how far the plume was seen to go, six people | 4.5 m/s at most                                                         |
+| Han and others 2021                              | the air, by laser in a fog, ten people       | 15.9 m/s at most, within 20 ms                                          |
+| Bahl and others 2021                             | the droplets, 35 sneezes of four people      | 2 to 5.4 m/s in the mean; the fastest averages near the mouth 8 to 21.9 |
+| Jennison, in the 1940s, as Tang and Bahl tell it | droplets, by flash photography               | up to 46 m/s                                                            |
 
 So the 100 isn't invented: it is about what Jennison's droplets come to. But it is a droplet's, not the air's, and no measurement since that was read comes near it. The picture gives Han's figure, as the one that measured the air itself, and says "measured"; the guide gives the rest. The people measured were adults, and the drawing is of a child.
 
@@ -8214,20 +8268,20 @@ So the 100 isn't invented: it is about what Jennison's droplets come to. But it 
 
 **"Made of" asks something else** (`Query.madeOf`): what a thing consists of. An entry says "made" of what is brought about, so no entry's "made" answers it. "What is a cell made of" found respiration (31.5), whose title has "ATP is made and cells get energy", and "what is a cell membrane made of" found it before the membrane, since that title came in this same day; before it, both found another wrong drawing. The word is still asked and nothing meets it. Leaving out the whole phrase put the esophagus, which "carries food down", before the down feather.
 
-| Asked | Before | Now |
-| --- | --- | --- |
-| how is honey made | the ventricles, 13.25 | the honey bee, 13 |
-| how is a pearl made | the ventricles, 13.25 | the pearl oyster, 13 |
-| how is urine made | the kidney and the ventricles, 13.25 | the kidney, 13.25, then the nephron, 11 |
-| how is bread made | the ventricles, 13.25 | the black bread mold, 13, then wheat, 10.5 |
-| how is silk made | the ventricles, 13.25 | maize, 11, for its silks, then the cat flea, 9.5 |
-| how is glass, or cheese, made | the ventricles, 13.25 | nothing |
-| what is a cell made of | respiration, 31.5 | the animal cell, 19.5 |
-| what is a cell membrane made of | respiration, 25 | the cell membrane, 23.33 |
-| what is DNA made of | HIV, 23.5 | DNA, 19 |
-| what is the brain made of | the ventricles, 26 | the brain from below, 18.4 |
-| What is down made of? | the down feather, 15.75 | the same |
-| how is ATP made; how is sugar made | respiration; photosynthesis, 31.5 | the same |
+| Asked                              | Before                               | Now                                              |
+| ---------------------------------- | ------------------------------------ | ------------------------------------------------ |
+| how is honey made                  | the ventricles, 13.25                | the honey bee, 13                                |
+| how is a pearl made                | the ventricles, 13.25                | the pearl oyster, 13                             |
+| how is urine made                  | the kidney and the ventricles, 13.25 | the kidney, 13.25, then the nephron, 11          |
+| how is bread made                  | the ventricles, 13.25                | the black bread mold, 13, then wheat, 10.5       |
+| how is silk made                   | the ventricles, 13.25                | maize, 11, for its silks, then the cat flea, 9.5 |
+| how is glass, or cheese, made      | the ventricles, 13.25                | nothing                                          |
+| what is a cell made of             | respiration, 31.5                    | the animal cell, 19.5                            |
+| what is a cell membrane made of    | respiration, 25                      | the cell membrane, 23.33                         |
+| what is DNA made of                | HIV, 23.5                            | DNA, 19                                          |
+| what is the brain made of          | the ventricles, 26                   | the brain from below, 18.4                       |
+| What is down made of?              | the down feather, 15.75              | the same                                         |
+| how is ATP made; how is sugar made | respiration; photosynthesis, 31.5    | the same                                         |
 
 **Measured.** Cold, on all six sets, on the sneeze (79d9c6cd): every count is as it was, held out too, and no open question changes what it finds first. Four change further down, where the ventricles, respiration, ATP or the eye's evolution were found for "made" and are gone: the skin of a cell, a scab, genes and the outermost layer of skin.
 
@@ -8243,16 +8297,16 @@ So the 100 isn't invented: it is about what Jennison's droplets come to. But it 
 
 **Why not before.** "Made" was tried on the ribosome and taken out, since it came before DNA for "what are genes made of" ("Words tried and taken out", above). It would take "what is the skin of a cell made of" from the membrane too. Now that no entry's "made" meets a question of what a thing is made of (the section before this), both stay where they were, and "what are proteins made of" finds the ribosome's chain of amino acids, 18.75.
 
-| Asked | Before | Now |
-| --- | --- | --- |
-| how are proteins made | HIV, 23.5; the ribosome below the fifth | the ribosome, 31.5 |
-| how are proteins made in a cell | HIV, 23.83; the ribosome, 22.67 | the ribosome, 31.67 |
-| what are proteins made of | the cell membrane, 16.5 | the ribosome, 18.75 |
-| how is RNA made | HIV, 23.5 | DNA, 29.5; the ribosome, 28.75 |
-| how is messenger RNA made | HIV, 23.83 | DNA, 29.67; the ribosome, 28.5 |
-| what is RNA made of | HIV, 12.5 | DNA, 18; the ribosome, 16 |
-| messenger RNA | the influenza virus, 24.5 | DNA, 30 |
-| protein | the cell membrane, 28.5 | the same, the ribosome second, 25.5 |
+| Asked                           | Before                                  | Now                                 |
+| ------------------------------- | --------------------------------------- | ----------------------------------- |
+| how are proteins made           | HIV, 23.5; the ribosome below the fifth | the ribosome, 31.5                  |
+| how are proteins made in a cell | HIV, 23.83; the ribosome, 22.67         | the ribosome, 31.67                 |
+| what are proteins made of       | the cell membrane, 16.5                 | the ribosome, 18.75                 |
+| how is RNA made                 | HIV, 23.5                               | DNA, 29.5; the ribosome, 28.75      |
+| how is messenger RNA made       | HIV, 23.83                              | DNA, 29.67; the ribosome, 28.5      |
+| what is RNA made of             | HIV, 12.5                               | DNA, 18; the ribosome, 16           |
+| messenger RNA                   | the influenza virus, 24.5               | DNA, 30                             |
+| protein                         | the cell membrane, 28.5                 | the same, the ribosome second, 25.5 |
 
 **RNA is DNA's.** With its new title the ribosome took "how is RNA made" (28.75), a stronger wrong answer than HIV had been: it met "made" in the title and "RNA" in its parts. DNA's drawing shows a gene read into messenger RNA, and its words said "messenger RNA" and "the stretch that is read", never that RNA is made. It has a name for that now, "how messenger RNA is made", as the ribosome has "how a cell makes a protein from a gene's message". On the messenger RNA part, the same words left DNA third (23). In the title, "DNA, where RNA is made" answered too, but took "RNA" alone from the RNA viruses. "What is DNA made of", "what are genes made of" and "how are proteins made" find what they did, and the tests hold them with the two new questions.
 
@@ -8266,25 +8320,25 @@ So the 100 isn't invented: it is about what Jennison's droplets come to. But it 
 
 **A sibling of the sneeze, and not a prop of a figure.** A hiccup is one event in two places, the diaphragm and the folds, a moment apart. The chest's inside stops below the throat, and stands still. The sneeze's child has both places and already moves, so the child is now a file of its own (`child-side.ts`), drawn from a pose, and `Sneeze` and `Hiccup` are each what the child does.
 
-| Course | In the head and chest | The folds, close up |
-| --- | --- | --- |
-| 0 | breathing quietly | open |
-| 1 | the brainstem lit, a signal on its way down each of two nerves | open |
-| 2 | the diaphragm down from where it was, the chest out, air on its way in | wide |
-| 3 | the folds shut: some of the breath is past them, the rest stopped above; "hic!" | shut |
-| 4 | the diaphragm back, the throat open | open |
+| Course | In the head and chest                                                           | The folds, close up |
+| ------ | ------------------------------------------------------------------------------- | ------------------- |
+| 0      | breathing quietly                                                               | open                |
+| 1      | the brainstem lit, a signal on its way down each of two nerves                  | open                |
+| 2      | the diaphragm down from where it was, the chest out, air on its way in          | wide                |
+| 3      | the folds shut: some of the breath is past them, the rest stopped above; "hic!" | shut                |
+| 4      | the diaphragm back, the throat open                                             | open                |
 
 The close-up is there at every count, since the folds are what a hiccup has that a breath hasn't, and what no one sees.
 
 **What was read.**
 
-| Source | What it gives |
-| --- | --- |
-| Howes 2012 | the folds shut about 35 ms after the muscles jerk; 4 to 60 a minute; often the left half of the diaphragm alone; a full stomach, fast eating and fizzy drinks set them off; commonest in newborns |
-| Seifi and Fox 2022 | filmed by X-ray with sound in one man, the sound comes as the glottis shuts, and not the epiglottis |
-| Straus and others 2003 | where hiccups come from and what they are for are unresolved |
-| Moretto and others 2013 (Cochrane) | too little evidence for any treatment of hiccups in adults that last over 48 hours |
-| The NHS, reviewed in 2023 | often no obvious reason; no evidence that what people try works for everyone; see a doctor past 48 hours, or if they come back very often and affect your life |
+| Source                             | What it gives                                                                                                                                                                                     |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Howes 2012                         | the folds shut about 35 ms after the muscles jerk; 4 to 60 a minute; often the left half of the diaphragm alone; a full stomach, fast eating and fizzy drinks set them off; commonest in newborns |
+| Seifi and Fox 2022                 | filmed by X-ray with sound in one man, the sound comes as the glottis shuts, and not the epiglottis                                                                                               |
+| Straus and others 2003             | where hiccups come from and what they are for are unresolved                                                                                                                                      |
+| Moretto and others 2013 (Cochrane) | too little evidence for any treatment of hiccups in adults that last over 48 hours                                                                                                                |
+| The NHS, reviewed in 2023          | often no obvious reason; no evidence that what people try works for everyone; see a doctor past 48 hours, or if they come back very often and affect your life                                    |
 
 Howes gives the 35 milliseconds from recordings of the 1970s and 1980s, which weren't read. Straus was read as its abstract. Seifi and Fox have an interest in a device sold for hiccups, and nothing they say of it is used.
 
@@ -8310,19 +8364,19 @@ Howes gives the 35 milliseconds from recordings of the 1970s and 1980s, which we
 
 **What grows with each drawing**, measured on 6501cc7f, before this change:
 
-| answer | size | of | what a drawing adds |
-| --- | --- | --- | --- |
-| `scene_library`, no names | 24,940 | 25,000 | a line, 138 on average (109 drawings, 15,080 characters) |
-| the manual | 44,949 | 45,000 | nothing; the drawings are one entry there since 2026-12-15 |
-| the figures contents | 2,967 | 3,000 | its subject in its page's `holds` (smell's: 7), and a page's line, 55 on average, when a page fills |
-| the diagrams and components contents | 2,803, 626 | 3,000 | nothing; they grow with composing pages |
-| `scene_guide`'s topic names | 1,312 | none | a page's name, 26 on average, when a page fills |
+| answer                               | size       | of     | what a drawing adds                                                                                 |
+| ------------------------------------ | ---------- | ------ | --------------------------------------------------------------------------------------------------- |
+| `scene_library`, no names            | 24,940     | 25,000 | a line, 138 on average (109 drawings, 15,080 characters)                                            |
+| the manual                           | 44,949     | 45,000 | nothing; the drawings are one entry there since 2026-12-15                                          |
+| the figures contents                 | 2,967      | 3,000  | its subject in its page's `holds` (smell's: 7), and a page's line, 55 on average, when a page fills |
+| the diagrams and components contents | 2,803, 626 | 3,000  | nothing; they grow with composing pages                                                             |
+| `scene_guide`'s topic names          | 1,312      | none   | a page's name, 26 on average, when a page fills                                                     |
 
 **Who reads the list.** A model composing a scene reads it to choose what to build from: Arrow, Box, Dot, Callouts. A model drawing a thing that is drawn already, a horse or how taste works, does not choose it from a list. It asks for its subject, and `scene_library {"assets": …}` answers with the asset, the component that draws it and its guide page. The list's lines for those drawings were read by neither. The manual reached the same answer for the body plans on 2026-12-15, so the list now follows it.
 
 **The drawings are now one line.** The components that draw a thing by its name (`isBodyPlan`, from `BUILD_PROPS`) have one line together, `DRAWN_BY_NAME` in `primer.ts`, after the standard components and before the session's own:
 
-> drawn by name  Any animal, plant, fungus, cell or virus, and how a part of the body, a sense, an illness, a medicine, the earth or life's history works, each drawn by a component of its kind: scene_library {"assets": "octopus"} or {"assets": "how taste works"} finds one, with that component, its guide page and its parts; scene_guide {"topic": "figures"} lists the pages and what each holds.
+> drawn by name Any animal, plant, fungus, cell or virus, and how a part of the body, a sense, an illness, a medicine, the earth or life's history works, each drawn by a component of its kind: scene_library {"assets": "octopus"} or {"assets": "how taste works"} finds one, with that component, its guide page and its parts; scene_guide {"topic": "figures"} lists the pages and what each holds.
 
 The heading line says so: "Components, one a line, and one line for all that draw a thing by its name." Every other line is unchanged. The list is 10,305 characters, from 24,940, with 81 standard lines in place of 190. At 500 drawings, made by copying the real plans under new names, it would have been about 80,100; it is now 10,305 at any number. Every drawing is still answered by its name (`"names"`), found by search, which names its page, and taught on its page. Nothing a composer uses has left the list.
 
@@ -8337,6 +8391,7 @@ The heading line says so: "Components, one a line, and one line for all that dra
 **What was read, and which part.** Kenhub's "Olfactory nerve (CN I)", by C. Perry and reviewed in 2023: the olfactory epithelium lines the roof and sides of the nose; its receptor cells are bipolar, each with 10 to 20 hairs, non-motile cilia, in the fluid over it; their axons pass through the holes of the ethmoid's cribriform plate and end in the olfactory bulb, where in glomeruli they meet the dendrites of mitral cells; the olfactory cortex takes its input directly from the bulb; and smell reaches the orbitofrontal cortex through the dorsomedial nucleus of the thalamus. Chess and others, Cell 78:823, 1994, read as its abstract: in mice a smelling cell expresses one receptor of a family of about 1,000 genes, from one of its two copies. Malnic and others, PNAS 101:2584, 2004, read as its abstract: the human genome has 339 intact receptor genes and 297 pseudogenes. Wikipedia's "Olfactory receptor": about 400 that work, after Gilad and Lancet, 2003, which was not read. Mombaerts and others, Cell 87:675, 1996, read as its abstract: in mice the cells with one receptor reach two fixed places among 1,800 glomeruli. Maresh and others, PLoS One 3:e2640, 2008, read as its abstract: the human bulb has over 5,500 glomeruli, about 16 to each of some 350 intact receptors. Malnic and others, Cell 96:713, 1999, in mice and read as its abstract: one receptor recognizes several odorants and one odorant several receptors, a combinatorial code. Small and others, Neuron 47:593, 2005, read as its abstract: odors through the nose seem to be in the world outside, and odors through the mouth are tasted as flavor in it. Bushdid and others, Science 343:1370, 2014: at least a trillion odors told apart; Meister, eLife 4:e07865, 2015, and Gerkin and Castro, eLife 4:e08127, 2015, all read as their abstracts: the method behind that figure is wrong, and it is an upper bound, not a lower one. Kay and Sherman, Trends in Neurosciences 30:47, 2007, read as its abstract: smell's receptors reach the bulb with none of the relay in the thalamus that every other sense has, and the bulb plays the thalamus's part.
 
 **Drawn.** `Smell` is a plan of its own. The library's `nose_inside` is the septum and its bones, with no lining and no bulb, and taste's head is an outline too small to hold them, so this head is new: cut from the side and facing left, the nose with the three shelves of its side wall, the patch in its roof under the cribriform plate, the bulb on the plate under the brain and its tract running back, the palate, the mouth with its tongue and a morsel, and the throat, cut straight across with the neck. Words about the head stand before the face. `course`, 0 to 5, at rest on whole numbers:
+
 - 0, the head: "olfactory bulb, under the brain" and "smelling patch, high in the nose";
 - 1, a ring on the head round the patch and the bulb, and from it a lens, in the head's own order, bulb above and air below: eight smelling cells, their hairs in the mucus, their fibers rising through holes in the bone to four spots in the bulb, and a mitral cell above each spot, its fiber going on toward the brain; each layer is named where it is, "hairs" by a leader, and the blue below the mucus "air";
 - 2, each cell takes the color of its kind of receptor, the two of a kind apart, and each kind's fibers cross to meet at its own spot: "each cell, one kind of receptor:", four chips, "of some 400";
@@ -8361,7 +8416,7 @@ _Judged:_ the head's cut, a diagram and not a measured section; the shelves' sha
 **The manual's entry.** The manual is what a model reads before its first beat. Its one entry for the drawings was headed "animals, plants, fungi, cells and viruses", and DRAW THE THING said "Animals, plants and the body's organs do" have a component. Nothing in it said that how taste works, a vaccine, a hiccup or ATP is drawn already, so a model trusting it would build one by hand. The entry now says what the library's line says:
 
 > drawn by name (scene_guide {"topic": "figures"} lists their pages):
->   Any animal, plant, fungus, cell or virus by its name, posed, moving and labeled, and how a part of the body, a sense, an illness, a medicine, the earth or life's history works. scene_library {"assets": "horse"} finds one by name, kind ("big cats") or subject ("how taste works"), and says which component draws it, its guide page and its parts: …
+> Any animal, plant, fungus, cell or virus by its name, posed, moving and labeled, and how a part of the body, a sense, an illness, a medicine, the earth or life's history works. scene_library {"assets": "horse"} finds one by name, kind ("big cats") or subject ("how taste works"), and says which component draws it, its guide page and its parts: …
 
 It was "animals, plants, fungi, cells and viruses (…):" and "… finds one by everyday name or kind ("big cats", "insects", "plants"), and says …"; the rest of the entry is unchanged. DRAW THE THING's "look for one with scene_library {"assets": "octopus"}" now reads "look for one, or for how a thing works, with scene_library {"assets": "octopus"}".
 
@@ -8398,6 +8453,7 @@ The opening line of the contents is unchanged. Each figures page's last line, wh
 **The schema's topic names.** `scene_guide`'s `topic` is an enum of every page, 77 names and 1,312 characters, which a model reads with the tool's schema before any call. Each new page adds about 26. Without the drawings' pages it would be 34 names and 525 characters. A drawing's page doesn't need to be in it: a model reaches the page from the search that found the drawing, by its name, and the schema's preprocess (`pagesNamed`) already resolves a name before the enum checks it. If the enum held only the topics and the pages a reader opens from the contents, and a page outside it was still accepted by name, the schema would stop growing with drawings. This was done the same day ("the schema's topic names", below).
 
 **Tested.** In `guide-pages.test`:
+
 - Each contents has one line for its pages of drawings, if it has any, naming them in order. No such page has `holds` or a line of its own, and every plan's page is among them.
 - A former name is listed nowhere, now including that line.
 - The manual's entry is headed "drawn by name", says how things work is drawn, and gives a subject to search for. DRAW THE THING sends a process to "assets".
@@ -8420,6 +8476,7 @@ Before, any unknown name got the schema library's own error, "Input validation e
 **Sizes.** The listed names went from 77 and 1,312 characters of JSON to 34 and 525. The whole of `scene_guide`'s input schema, as a client lists it, went from 1,992 to 1,305 characters, the description's 68 new characters included. A new page of drawings now adds nothing to it, and a new page a reader opens from the contents adds its name.
 
 **Tested.**
+
 - In `mcp.test`, over a real server: every page and every former name is read, each answering with its own page. The schema's listed names are `listedPages()`: they include "figures/bodies" and leave out "figures/birds" and every former name. The description says a drawing's page is taken. "nothing", "figures/brids" and "diagrams/graph" are each an error naming three pages, the nearest first where there is one, and never the schema's own wording. A topic of 200,000 characters, alone and with a search, is an error under 600 characters that quotes only its start, with no schema wording.
 - In `guide-pages.test`: the listed pages are every page but the drawings', and include every topic. Listed from the pages with one page of drawings, or with all of them, the names are the same length. `noPage` puts "figures/birds" first for "figures/brids", and "diagrams/sequence" first for "sequnce". Every page and former name is at most `PAGE_NAME_MAX` long and one is that long; a megabyte name finds no page and gets the short answer, word for word.
 - `model-text.test` reads every page, not only the listed ones, hosted and local, and finds the listed names among the pages.
@@ -8432,27 +8489,27 @@ The answers to each page are unchanged; only the names a model sees before a cal
 
 **The third of the child's drawings.** `Cough` has the sneeze's child, its squeeze and its burst, and a lining close up with the same kind of cells (`child-side.ts`). What is its own is where it starts, the nerve it goes by, and what comes out.
 
-| Course | In the head and chest | Close up |
-| --- | --- | --- |
-| 0 | mucus and a crumb in the windpipe, where it branches | the lining under both |
-| 1 | a signal up the vagus nerve, the brainstem lit | the same, the signal in the nerve |
-| 2 | a deep breath in | the vocal folds, open |
-| 3 | the folds shut, the chest squeezed round the same air | the folds, shut |
-| 4 | the burst out of the mouth, with the mucus and the crumb in it | |
-| 5 | nothing in the way | the lining, clean |
+| Course | In the head and chest                                          | Close up                          |
+| ------ | -------------------------------------------------------------- | --------------------------------- |
+| 0      | mucus and a crumb in the windpipe, where it branches           | the lining under both             |
+| 1      | a signal up the vagus nerve, the brainstem lit                 | the same, the signal in the nerve |
+| 2      | a deep breath in                                               | the vocal folds, open             |
+| 3      | the folds shut, the chest squeezed round the same air          | the folds, shut                   |
+| 4      | the burst out of the mouth, with the mucus and the crumb in it |                                   |
+| 5      | nothing in the way                                             | the lining, clean                 |
 
 "Why" is 0 beside 5: something is in the way, and then it is gone.
 
 **What was read.**
 
-| Source | What it gives |
-| --- | --- |
-| Polverino and others 2012, a review | where a cough is set off (the windpipe, its branching, the large airways' branchings, the throat, smaller airways); the vagus nerve to the brainstem; the three parts, a breath in, the larynx shut on a squeeze, the fast flow that takes mucus along |
-| Kwon and others 2012, read in full | 15.3 meters a second in 17 men and 10.6 in 9 women, the average as the air leaves the mouth, over three coughs each as hard as they could |
-| Tang and others 2012 | by the shadow of the warm air, the fastest of each: 3.2 to 14 in men and 2.2 to 5.0 in women, mostly under 6 |
-| Brooks 2011, read in part | people can start a cough, or hold one back, at will |
-| The NHS, reviewed in 2023 | what causes coughs; see a GP past three weeks or with weight loss that has no reason; urgent if coughing up blood, with chest pain, or finding it hard to breathe |
-| MedlinePlus, reviewed in 2025 and 2026 | that coughing keeps the airways clear, and more of its causes; that someone who coughs hard and can speak should keep coughing, and one who can't speak or breathe needs help fast |
+| Source                                 | What it gives                                                                                                                                                                                                                                          |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Polverino and others 2012, a review    | where a cough is set off (the windpipe, its branching, the large airways' branchings, the throat, smaller airways); the vagus nerve to the brainstem; the three parts, a breath in, the larynx shut on a squeeze, the fast flow that takes mucus along |
+| Kwon and others 2012, read in full     | 15.3 meters a second in 17 men and 10.6 in 9 women, the average as the air leaves the mouth, over three coughs each as hard as they could                                                                                                              |
+| Tang and others 2012                   | by the shadow of the warm air, the fastest of each: 3.2 to 14 in men and 2.2 to 5.0 in women, mostly under 6                                                                                                                                           |
+| Brooks 2011, read in part              | people can start a cough, or hold one back, at will                                                                                                                                                                                                    |
+| The NHS, reviewed in 2023              | what causes coughs; see a GP past three weeks or with weight loss that has no reason; urgent if coughing up blood, with chest pain, or finding it hard to breathe                                                                                      |
+| MedlinePlus, reviewed in 2025 and 2026 | that coughing keeps the airways clear, and more of its causes; that someone who coughs hard and can speak should keep coughing, and one who can't speak or breathe needs help fast                                                                     |
 
 **The speed.** The picture gives Kwon's averages, rounded, and says they are adults'. The two studies differ because they follow different things, a mist of oil lit by a laser and the edge of the warm air, and the guide gives both. The review says that a cough nears 800 kilometers an hour, as many pages do, and gives no measurement of its own. Neither study here came near it, so it is in neither the picture nor the guide, and a test holds the numbers written to Kwon's.
 
@@ -8478,14 +8535,14 @@ The answers to each page are unchanged; only the names a model sees before a cal
 
 **Two pictures of one cell.** The textbook's ring of G1, S, G2 and M shows no cell, and a cell alone shows no order. `CellCycle` has both: at the left the cell, at the right the round it goes with three gates, and a small cell on the round that is the same one. The middle says Stop or Go, and why, so each count reads without a label.
 
-| Course | The cell | The round | It says |
-| --- | --- | --- | --- |
-| 0 | at rest, its receptors empty | off the round, the first gate shut | Stop: no signal to grow |
-| 1 | growth signals on its receptors, the word passed to the nucleus | through the first gate | Go: signals to grow |
-| 2 | larger, its DNA copied, one copy with a break | at the second gate, shut | Stop: a break in the copy |
-| 3 | the break mended | through it | Go: the break is mended |
-| 4 | the chromosomes in line, each held from both sides | through the third | Go: held from both sides |
-| 5 | two, each the size of the first, receptors empty | short of the first gate again | Stop: no signal yet |
+| Course | The cell                                                        | The round                          | It says                   |
+| ------ | --------------------------------------------------------------- | ---------------------------------- | ------------------------- |
+| 0      | at rest, its receptors empty                                    | off the round, the first gate shut | Stop: no signal to grow   |
+| 1      | growth signals on its receptors, the word passed to the nucleus | through the first gate             | Go: signals to grow       |
+| 2      | larger, its DNA copied, one copy with a break                   | at the second gate, shut           | Stop: a break in the copy |
+| 3      | the break mended                                                | through it                         | Go: the break is mended   |
+| 4      | the chromosomes in line, each held from both sides              | through the third                  | Go: held from both sides  |
+| 5      | two, each the size of the first, receptors empty                | short of the first gate again      | Stop: no signal yet       |
 
 `stuck` is what goes wrong in many cancers: a changed gene, a gold mark on the DNA, keeps the first gate open. The cell goes round with no signal, the other two gates still work, and both its cells have the change.
 
@@ -8493,16 +8550,16 @@ The answers to each page are unchanged; only the names a model sees before a cal
 
 **What was read.**
 
-| Source | What it gives |
-| --- | --- |
-| The Nobel Assembly 2001, press release | the stages; that G2 checks the copy is complete; 10 to 30 hours a round in most cells of mammals; rest, G0; that a checkpoint gives time for repair; the cyclins and CDKs |
-| Pardee 1974, abstract | cells short of what they need stop at one point of G1, and go on from the same one |
-| Zetterberg and Larsson 1985, abstract | mouse cells in a dish: an hour without growth factors stops most of them only in the first 3 to 4 hours of G1; after that they go on without |
-| Weinert and Hartwell 1988, abstract | yeast with damaged DNA waits in G2 until it is mended; without the gene for the check it goes on, and dies |
-| Hartwell and Weinert 1989, abstract | what a checkpoint is |
-| Rieder and others 1995, abstract | the chromosomes aren't parted until the last is held from both sides, and one place not yet held keeps the wait on |
-| The National Cancer Institute 2026 | cancer cells grow with no signal to, and don't heed one to stop |
-| Wikipedia, "Cell cycle" and "Cell cycle checkpoint" | three main checkpoints; nine tenths or more of the time is between divisions; most nerve cells rest for good |
+| Source                                              | What it gives                                                                                                                                                             |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The Nobel Assembly 2001, press release              | the stages; that G2 checks the copy is complete; 10 to 30 hours a round in most cells of mammals; rest, G0; that a checkpoint gives time for repair; the cyclins and CDKs |
+| Pardee 1974, abstract                               | cells short of what they need stop at one point of G1, and go on from the same one                                                                                        |
+| Zetterberg and Larsson 1985, abstract               | mouse cells in a dish: an hour without growth factors stops most of them only in the first 3 to 4 hours of G1; after that they go on without                              |
+| Weinert and Hartwell 1988, abstract                 | yeast with damaged DNA waits in G2 until it is mended; without the gene for the check it goes on, and dies                                                                |
+| Hartwell and Weinert 1989, abstract                 | what a checkpoint is                                                                                                                                                      |
+| Rieder and others 1995, abstract                    | the chromosomes aren't parted until the last is held from both sides, and one place not yet held keeps the wait on                                                        |
+| The National Cancer Institute 2026                  | cancer cells grow with no signal to, and don't heed one to stop                                                                                                           |
+| Wikipedia, "Cell cycle" and "Cell cycle checkpoint" | three main checkpoints; nine tenths or more of the time is between divisions; most nerve cells rest for good                                                              |
 
 **Why the signals leave.** Zetterberg and Larsson's cells needed growth factors only until a point in G1. So the signals are gone by 1.8 and the cell goes on, which is what makes the first gate the one that decides.
 
@@ -8539,6 +8596,7 @@ The answers to each page are unchanged; only the names a model sees before a cal
 **What was read, and which part,** each in full: McNanley and Woods, "Placental physiology", The Global Library of Women's Medicine, 2008: the mother's blood enters the space between the villi from the spiral arteries; a single layer of trophoblast separates it from the baby's vessels in the villus; only dissolved oxygen crosses it, glucose crosses by facilitated diffusion, and carbon dioxide crosses fast. Gest's embryology pages on the placenta, Texas Tech University Health Sciences Center El Paso, 2015: what crosses the placental membrane, oxygen and glucose to the baby, carbon dioxide and urea from it; IgG, which gives the baby passive immunity; carbon monoxide, viruses such as HIV and cytomegalovirus, and drugs such as alcohol, caffeine and nicotine; some of the baby's red cells routinely escape into the mother's blood; and the cord's two arteries and one vein. Stanford Medicine Children's Health, "Blood circulation in the fetus and newborn": the blood enriched at the placenta goes to the baby by the umbilical vein and comes back by the umbilical arteries, and the carbon dioxide and waste go into the mother's blood. Cleveland Clinic, "Placenta" (reviewed 2025): what it gives and takes away, the antibodies that protect the baby for months after birth, and the hormones it makes, hCG, estrogen, progesterone and human placental lactogen among them. Cleveland Clinic, "Single umbilical artery" (2026): a typical cord has two arteries and one vein. The NHS's "Drinking alcohol while pregnant" (2023): alcohol passes from the mother's blood through the placenta. The Better Health Channel's "Pregnancy - medication, drugs and alcohol" (2022): medicines can cross the placenta, and to ask a doctor, midwife or pharmacist. Wikipedia's "Umbilical cord" agrees on which way the vein and arteries carry the blood.
 
 **Drawn.** `Placenta` is a plan of its own. The mother is the Pregnancy drawing at 36 weeks, without its scale bar and its scan, built by the same functions: `pregnancy.ts` now also says where its placenta, its cord and the baby's head are (`pregnancyPlaces`), and draws nothing new. A ring on her placenta opens a lens on one villus, titled "one villus, enlarged", since it is not to her scale. `course`, 0 to 4, at rest on whole numbers:
+
 - 0, the mother: "the placenta, on the womb's wall" and "the cord, to the baby";
 - 1, the lens: the chorionic plate above, "the baby's side", the womb's wall below, a villus hanging from the plate into the pool between, "her artery" bringing her blood in and "her vein" taking it away, and in the villus one loop of the baby's vessel, arrows beside it in the plate saying which way it goes; under the lens, a key: "the cord's vein takes blood rich in oxygen to the baby", a red tube, "and its two arteries bring the spent blood back", two blue ones;
 - 2, oxygen, two yellow dots, and sugar, an amber hexagon, cross from her blood through the villus's layer into the baby's vessel, on the villus's right;
@@ -8565,14 +8623,14 @@ _Judged:_ the villus's shape, a stalk and a round end; one loop of vessel, where
 
 **Why a new drawing.** Two figures beat already, from true sections: `heart_chambers`, both sides at once, and `heart_left_side`. Neither can answer these. No one flat cut of a heart passes through all four valves, so the first has the two between the rooms and no arteries, and its atria fill the place where the arteries would go; the second has one side. No figure has blood moving, or a sound. So `BeatingHeart` is a flat heart, which its first sentence says, with four rooms, four valves, and the vessels in and out. The two sections stay as they are, and each is named in its guide for the true shape.
 
-| Course | The rooms | The valves | It says |
-| --- | --- | --- | --- |
-| 0 | the lower rooms filling | the two between the rooms open | filling: both sides at once |
-| 1 | the top rooms squeezed | the same two open | top-up: the top rooms squeeze |
-| 2 | full, nothing moves | all four shut | lub: blood pushes two valves shut |
-| 3 | the lower rooms squeezed | the two out of the heart open | squeeze: out of both sides at once |
-| 4 | as small as they get, nothing moves | all four shut | dub: blood pushes the other two shut |
-| 5 | filling again | as at 0 | filling |
+| Course | The rooms                           | The valves                     | It says                              |
+| ------ | ----------------------------------- | ------------------------------ | ------------------------------------ |
+| 0      | the lower rooms filling             | the two between the rooms open | filling: both sides at once          |
+| 1      | the top rooms squeezed              | the same two open              | top-up: the top rooms squeeze        |
+| 2      | full, nothing moves                 | all four shut                  | lub: blood pushes two valves shut    |
+| 3      | the lower rooms squeezed            | the two out of the heart open  | squeeze: out of both sides at once   |
+| 4      | as small as they get, nothing moves | all four shut                  | dub: blood pushes the other two shut |
+| 5      | filling again                       | as at 0                        | filling                              |
 
 5 to 10 are another beat.
 
@@ -8582,14 +8640,14 @@ _Judged:_ the villus's shape, a stalk and a round end; one loop of vessel, where
 
 **What was read.**
 
-| Source | What it gives |
-| --- | --- |
-| National Heart, Lung, and Blood Institute 2025, "How the Heart Works" | the way of the blood; which valve is where; that the lub is the valves between the rooms closing, and the dub the two out of the heart |
-| Wikipedia, "Heart sounds" and "Cardiac cycle" | what shuts each pair; that the sound is the blood stopped short; that the sides work together; that all four valves are shut twice in a beat |
-| Nelsson and others 2021, full text | 8 ± 2 beats from the right ventricle to the left, in 58 adults at rest, 37 of them patients |
-| Wikipedia, "Blood" | bright red with oxygen, dark red without; why veins look blue |
-| The NHS 2023, "Chest pain" | when it is an emergency |
-| notebooks/anatomy.md, "figures that move" | the top rooms' 20 to 30 percent of the filling; the left ventricle a third narrower; the valves' plane down 14 mm at the left and 22 at the right; the tip still |
+| Source                                                                | What it gives                                                                                                                                                    |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| National Heart, Lung, and Blood Institute 2025, "How the Heart Works" | the way of the blood; which valve is where; that the lub is the valves between the rooms closing, and the dub the two out of the heart                           |
+| Wikipedia, "Heart sounds" and "Cardiac cycle"                         | what shuts each pair; that the sound is the blood stopped short; that the sides work together; that all four valves are shut twice in a beat                     |
+| Nelsson and others 2021, full text                                    | 8 ± 2 beats from the right ventricle to the left, in 58 adults at rest, 37 of them patients                                                                      |
+| Wikipedia, "Blood"                                                    | bright red with oxygen, dark red without; why veins look blue                                                                                                    |
+| The NHS 2023, "Chest pain"                                            | when it is an emergency                                                                                                                                          |
+| notebooks/anatomy.md, "figures that move"                             | the top rooms' 20 to 30 percent of the filling; the left ventricle a third narrower; the valves' plane down 14 mm at the left and 22 at the right; the tip still |
 
 **The filling.** Six marks in eight go through before the top rooms squeeze, and two with the squeeze, a quarter, and the rooms' size keeps to the same shares.
 
@@ -8609,13 +8667,13 @@ Three anatomy questions change their first answer and are still found: how blood
 
 **Why.** "How does breathing work with the diaphragm?", a school student's question asked often, wants "lungs and diaphragm during inhale and exhale as the chest changes volume". The anatomy's `chest_inside` breathes and was found first, so nothing here was missing by the count. But it shows a chest that grows and shrinks and no air, and so teaches the usual mistake, that the lungs fill themselves, or suck the air in. What people get wrong is the cause: the chest grows, the air in it has more room and pushes less, and the air outside pushes in. That needs the air drawn, inside and out.
 
-| Course | The diaphragm | The chest | The air inside | It says |
-| --- | --- | --- | --- | --- |
-| 0 | relaxed, domed up | small | 19 dots, as crowded as outside | at rest, the air inside pushes as hard as the air outside |
-| 1 | pulls tight, goes down | grown, the ribs lifted | the same 19, less crowded | more room, the same air, so it pushes less |
-| 2 | held tight, down | still | 31, as crowded | the air outside pushes in until both push equally |
-| 3 | lets go, rises | small again | the same 31, more crowded | the lungs spring back: less room, the same air, so it pushes more |
-| 4 | relaxed, domed up | still | 19, as crowded | air goes out until both push equally: at rest, breathing out takes no effort |
+| Course | The diaphragm          | The chest              | The air inside                 | It says                                                                      |
+| ------ | ---------------------- | ---------------------- | ------------------------------ | ---------------------------------------------------------------------------- |
+| 0      | relaxed, domed up      | small                  | 19 dots, as crowded as outside | at rest, the air inside pushes as hard as the air outside                    |
+| 1      | pulls tight, goes down | grown, the ribs lifted | the same 19, less crowded      | more room, the same air, so it pushes less                                   |
+| 2      | held tight, down       | still                  | 31, as crowded                 | the air outside pushes in until both push equally                            |
+| 3      | lets go, rises         | small again            | the same 31, more crowded      | the lungs spring back: less room, the same air, so it pushes more            |
+| 4      | relaxed, domed up      | still                  | 19, as crowded                 | air goes out until both push equally: at rest, breathing out takes no effort |
 
 **One thing at a time.** In life the chest grows and the air comes in together. Drawn so, the air seems to follow the lungs, and which is the cause can't be seen. So the chest changes size with no dot going in or out, and then dots go in or out with the chest still. The guide says that the two are parted only to be seen.
 
@@ -8623,11 +8681,11 @@ Three anatomy questions change their first answer and are still found: how blood
 
 **What was read.**
 
-| Source | What it gives |
-| --- | --- |
+| Source                                                               | What it gives                                                                                                                                                                                       |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | National Heart, Lung, and Blood Institute 2022, "How the Lungs Work" | the lungs can't get larger on their own; muscles tighten and air flows in; breathing out, the muscles relax and the lungs deflate on their own, as a balloon does; the diaphragm is the main muscle |
-| Wikipedia, "Breathing" | the lungs grow only as the chest does; the muscles between the ribs lift them, and do less than the diaphragm; breathing out at rest is largely passive, and in exercise the belly's muscles push |
-| Wikipedia, "Alveolar pressure", citing Guyton and Hall | even with the air outside when no air flows; about 1 centimeter of water below on the way in, enough for half a liter in 2 seconds, and as much above on the way out |
+| Wikipedia, "Breathing"                                               | the lungs grow only as the chest does; the muscles between the ribs lift them, and do less than the diaphragm; breathing out at rest is largely passive, and in exercise the belly's muscles push   |
+| Wikipedia, "Alveolar pressure", citing Guyton and Hall               | even with the air outside when no air flows; about 1 centimeter of water below on the way in, enough for half a liter in 2 seconds, and as much above on the way out                                |
 
 The institute gives the muscles between the ribs a part in exercise, and Wikipedia one at rest too, though a lesser. The ribs lift here, and the guide says that they do less at rest.
 
@@ -8674,6 +8732,7 @@ What answers a question on breathing now, of 108 asked before and after. This is
 **Which times.** The two sources disagree on the small intestine, 40 to 120 minutes against 3.3 to 7 hours. The review's are measured, by capsules that pass through it, in 22 studies; Lee's are a physician's round figures, with no study given, so the review's are drawn. For the stomach it is the other way: a capsule isn't a meal, and the review found the stomach's time ran from 0.4 to 15.3 hours by protocol, so Lee's 40 minutes to 4 hours, by the meal, is drawn. The times are adults'.
 
 **Drawn.** `Digestion` is a plan of its own: the sneeze's child (`child-side.ts`), now from the front, with its bob of hair, its skin and its shirt, holding a fork: one arm from the shoulder, its elbow down and out at its side and its hand by its mouth, which turns out past the body and down as the fork is put away, never across the food pipe. It has a young child's proportions: its head, from the crown to the chin, is about a sixth of its height (judged), so near a third of what shows from the crown to the shorts' hem, where the frame cuts it; a short neck; a pleased face, round eyes, pink cheeks and a smile drawn as a line, as the sneeze's mouth is, that opens to chew. Each sleeve runs on from the shirt in one outline, over the top of an arm that comes out of it. Where each part lies follows `digestive_system`: the food pipe down the middle, the liver on the child's right, within its side and the stomach on its left, the duodenum's C round the head of the pancreas, the large intestine's frame and the rectum, drawn with a child's proportions. The organs are drawn, not traced. `course`, 0 to 7, follows one bite:
+
 - 0, on the fork at the mouth;
 - 1, chewed, the mouth working, the fork put away;
 - 2, swallowed: a round close-up shows the throat from the side, the same child's head from `child-side.ts`, unchanged, with the food pipe behind the windpipe and the epiglottis drawn here; the mouthful goes down the throat, the flap shuts over the windpipe as it passes, and it goes on into the food pipe, "food" and "air" named on the two ways; under it, "food that goes the wrong way makes you cough". Below, the bite is squeezed down the food pipe, the pipe narrowed just behind it and wide round it, with a mark each side where it squeezes;
@@ -8701,14 +8760,14 @@ _Judged:_ the child's proportions, where the bite is at each count, its size and
 
 **Why.** "How do insulin and glucagon control blood sugar?", a school student's question asked often, wants the pancreas letting out each hormone as blood sugar goes up or down, a negative feedback loop. `insulin_uptake` draws one cell taking sugar in, which answers what insulin does and what goes wrong in diabetes. Nothing drew the loop: the level that both hormones act on, the liver that fills and empties, or a hormone fading because its own work is done. "Blood sugar" found the blood types.
 
-| Course | The level | The hormones | The stores | It says |
-| --- | --- | --- | --- | --- |
-| 0 | 90, steady | glucagon leads, insulin low | the liver lets out what brain and body take | before a meal, blood sugar is steady |
-| 1 | up to 130 | insulin up, glucagon down | the meal comes in from the gut | the level rises, so the pancreas lets out more insulin |
-| 2 | down to 110 | insulin high | the liver and the muscle store | insulin tells the liver and muscle to store sugar, so the level comes down |
-| 3 | 90 again | insulin down | both have stored | the level is back, so insulin fades: its work turned it down |
-| 4 | down to 80 | glucagon up | the liver lets little out | more is taken than let out, so glucagon rises |
-| 5 | 90 again | glucagon down | the liver has let out part of its store | glucagon tells the liver to let more out: the level is back, so glucagon fades |
+| Course | The level   | The hormones                | The stores                                  | It says                                                                        |
+| ------ | ----------- | --------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------ |
+| 0      | 90, steady  | glucagon leads, insulin low | the liver lets out what brain and body take | before a meal, blood sugar is steady                                           |
+| 1      | up to 130   | insulin up, glucagon down   | the meal comes in from the gut              | the level rises, so the pancreas lets out more insulin                         |
+| 2      | down to 110 | insulin high                | the liver and the muscle store              | insulin tells the liver and muscle to store sugar, so the level comes down     |
+| 3      | 90 again    | insulin down                | both have stored                            | the level is back, so insulin fades: its work turned it down                   |
+| 4      | down to 80  | glucagon up                 | the liver lets little out                   | more is taken than let out, so glucagon rises                                  |
+| 5      | 90 again    | glucagon down               | the liver has let out part of its store     | glucagon tells the liver to let more out: the level is back, so glucagon fades |
 
 **The level is the one state.** The chart is across the top at every count, with its usual range, the line up to now and a mark at its end. Each hormone is a function of the level and of nothing else, so the feedback is worked out and not staged: insulin falls at 3 because the level has, and the end is the start again. The table's numbers for the level are in mg/dL.
 
@@ -8720,15 +8779,15 @@ _Judged:_ the child's proportions, where the bite is at each count, its size and
 
 **What was read.** The first four in their full text, in the parts on the two hormones, the liver, the muscle, the brain and the hours after a meal, and of the study all of it. The fifth's abstract only.
 
-| Source | What it gives |
-| --- | --- |
-| Dimitriadis and others 2021, Nutrients 13:159, a review | the liver stores about half of the glucose eaten, and lets it out between meals; muscle can't let its own out, for want of an enzyme; 6 to 12 hours after a meal as much is let out as is taken, no uptake depends on insulin, and the brain takes 45 to 60%; the ratio of insulin to glucagon rises with a meal and falls in the hours after |
-| Röder and others 2016, Exp Mol Med 48:e219, a review | the two hormones act against each other; glucagon between meals and in sleep, from alpha cells, on the liver's glycogen; insulin after a meal, from beta cells, on muscle, fat and glycogen; an islet is 65 to 80% beta cells and 15 to 20% alpha |
-| Janah and others 2019, Int J Mol Sci 20:3314, a review | glucagon works within minutes on the liver's glycogen, and is let out less as glucose rises; no receptor for it has been found on human skeletal muscle; a meal rich in protein raises it too |
-| Kinny and others 2025, PLOS Digital Health 4:e0001087 | **10** healthy adults under 40 wearing monitors: meals started from 96 to 101 mg/dL, peaked at means of 123 to 161 after 42 to 52 minutes, and were back after 129 to 159 |
-| Shah and others 2019, J Clin Endocrinol Metab 104:4356, abstract | 153 healthy people aged 7 to 80 spent 96% of the time from 70 to 140 mg/dL (3.9 to 7.8 mmol/L) |
-| MedlinePlus 2025, "Blood sugar test" | 70 to 99 mg/dL (3.9 to 5.5 mmol/L) is normal after 8 hours without food |
-| NIDDK 2021 and NHS 2023, on low blood sugar | low is under 70 mg/dL or 4 mmol/L; rare without diabetes; what a very low level does, and when to call for help |
+| Source                                                           | What it gives                                                                                                                                                                                                                                                                                                                                 |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dimitriadis and others 2021, Nutrients 13:159, a review          | the liver stores about half of the glucose eaten, and lets it out between meals; muscle can't let its own out, for want of an enzyme; 6 to 12 hours after a meal as much is let out as is taken, no uptake depends on insulin, and the brain takes 45 to 60%; the ratio of insulin to glucagon rises with a meal and falls in the hours after |
+| Röder and others 2016, Exp Mol Med 48:e219, a review             | the two hormones act against each other; glucagon between meals and in sleep, from alpha cells, on the liver's glycogen; insulin after a meal, from beta cells, on muscle, fat and glycogen; an islet is 65 to 80% beta cells and 15 to 20% alpha                                                                                             |
+| Janah and others 2019, Int J Mol Sci 20:3314, a review           | glucagon works within minutes on the liver's glycogen, and is let out less as glucose rises; no receptor for it has been found on human skeletal muscle; a meal rich in protein raises it too                                                                                                                                                 |
+| Kinny and others 2025, PLOS Digital Health 4:e0001087            | **10** healthy adults under 40 wearing monitors: meals started from 96 to 101 mg/dL, peaked at means of 123 to 161 after 42 to 52 minutes, and were back after 129 to 159                                                                                                                                                                     |
+| Shah and others 2019, J Clin Endocrinol Metab 104:4356, abstract | 153 healthy people aged 7 to 80 spent 96% of the time from 70 to 140 mg/dL (3.9 to 7.8 mmol/L)                                                                                                                                                                                                                                                |
+| MedlinePlus 2025, "Blood sugar test"                             | 70 to 99 mg/dL (3.9 to 5.5 mmol/L) is normal after 8 hours without food                                                                                                                                                                                                                                                                       |
+| NIDDK 2021 and NHS 2023, on low blood sugar                      | low is under 70 mg/dL or 4 mmol/L; rare without diabetes; what a very low level does, and when to call for help                                                                                                                                                                                                                               |
 
 The usual range drawn is the monitors' 70 to 140, since the chart has a meal in it; the 70 to 99 of a test before eating is in the guide. The times rest on ten people, so the guide gives them rounded, "about an hour" and "two to three hours".
 
@@ -8755,17 +8814,18 @@ One question was lost on the way and is back. "Why is there too much sugar in th
 **Why.** "How does a whale's heart work" found no whale among its first eight, though "whale heart" finds the blue whale first. The two parse to the same words, whale and heart. The difference is "work", which reads as asking to see inside, and gives a drawing in section 6. The blue whale is drawn whole, from the side and above, and draws no heart: it meets "whale" by its name, and scores 17.5 either way. The frogs, the salmon, a mussel and a whelk are drawn cut open with a heart: each meets "heart" by a part, 12, and the look inside made it 18. Nothing counted against them that they aren't whales. And the heart of a person (`heart_inside`), already marked as no animal's by the rule above, gained the 6 back by being cut open, 18.4.
 
 **Two causes, two rules,** each over any query:
+
 - (a) _A look inside is worth something only when it is the inside of what was asked._ A drawing already marked as missing something asked gains nothing for its view.
 - (b) _A question about a named animal is asked of that animal, or of one of its kind._ A question often names a group, "how do fish breathe" or "snakes", and a member of it answers. A living thing the query doesn't name, by its title, any name it goes by or the kinds it is of, is of something else, as a person's drawing is (above), and as a living thing is to a question about a person.
 
 **Measured,** cold, on all six sets, on blood sugar (6cb422da), each alone and both, with every first answer of the open sets that changes:
 
-| | (a) alone | (b) alone | both |
-| --- | --- | --- | --- |
-| "how snakes move without legs" | the snake millipede | the garter snake, right | the garter snake, right |
-| "How do dragonflies grow up?" | the English oak | the green darner | the green darner |
-| "how does a whale's heart work" | the clawed frog | `heart_inside`, the whale second | the blue whale |
-| held-out counts | unchanged | unchanged | unchanged |
+|                                 | (a) alone           | (b) alone                        | both                    |
+| ------------------------------- | ------------------- | -------------------------------- | ----------------------- |
+| "how snakes move without legs"  | the snake millipede | the garter snake, right          | the garter snake, right |
+| "How do dragonflies grow up?"   | the English oak     | the green darner                 | the green darner        |
+| "how does a whale's heart work" | the clawed frog     | `heart_inside`, the whale second | the blue whale          |
+| held-out counts                 | unchanged           | unchanged                        | unchanged               |
 
 The species' open set goes to 754 found first, from 753, and found but not first to 19. The dragonfly question is answered by the darner, which lacks its `stage` as the table above says, so the blind count doesn't move. (a) alone moves no open question, and puts a frog first for the whale; (b) alone puts the whale second. Both are kept: neither does it alone, and together they lose no true answer.
 
@@ -8780,6 +8840,7 @@ The species' open set goes to 754 found first, from 753, and found but not first
 **What was read, and which part,** each in full: The Open University, OpenLearn, "The science of nutrition and healthy eating", 2.9, "Digestive enzymes": salivary amylase begins on starch; a lipase from the tongue matters mostly in babies; pepsin, made by cells of the stomach's wall, works in its acid and breaks protein into large peptides; bile, which is alkaline, neutralizes the acid and breaks fat into tiny droplets, so the pancreas's lipase works on more of it; the pancreas's amylase, trypsin and lipase go on with starch, protein and fat; and the small intestine's own maltase, sucrase, lactase and peptidases break what is left into single sugars and amino acids. NIDDK, "Your digestive system and how it works", 2017: carbohydrates end as simple sugars, protein as amino acids and fat as fatty acids and glycerol, taken through the small intestine's wall. Cleveland Clinic, "Enzymes", 2021: pepsin breaks protein down in the stomach and can't work well without enough of its acid; lipase breaks fat into fatty acids.
 
 **Drawn.** A build of `Digestion`, `enzymes: true`, as the asset `digestive_enzymes`. The same bite goes the same way, `course` 0 to 5 and on, and the child is the trip's, drawn at a little over half its size at the left with the part the bite is in lit and named under it, and no close-ups of its own. Beside it, the food up close, as three rows, each named:
+
 - starch, a chain of twelve of the same ring;
 - protein, a chain of twelve amino acids of four kinds, each its own shape and color, so no two neighbors are alike;
 - fat, a drop of fats, each a backbone with three tails.
@@ -8800,14 +8861,14 @@ _Judged:_ the number of pieces and of cuts, the shapes and colors, the enzymes' 
 
 **Why.** "What does my A1C number mean?", a patient's question asked often, wants sugar attaching to red blood cells over three months and a scale of normal, prediabetes and diabetes. Nothing drew it. `red_blood_cell` is the cell's shape, with no hemoglobin to count and no sugar, and `blood_sugar_balance` is hours, not months.
 
-| Course | In the two bloods | Below them | It says |
-| --- | --- | --- | --- |
-| 0 | a new cell, ringed, among nine older | that cell close up: no sugar on its ten hemoglobins | a new red cell has hardly any sugar stuck to it |
-| 1 | it is halfway through its life | 1 in each | sugar in the blood comes and goes, but what sticks stays |
-| 2 | it is the oldest | 1 at the usual level, 2 at the higher | the cell lives three to four months, and more sugar has left more stuck |
-| 3 | it is gone, and a new one is ringed | none again | its sugar goes with it, so the blood keeps a record of about three months |
-| 4 | the same | the hundred hemoglobins of each blood: 5 with sugar, and 8 | how many of 100 is the A1C, a percentage |
-| 5 | the same | the scale, its bands named, both results on it | a result is read on a scale; one number alone is not a diagnosis |
+| Course | In the two bloods                    | Below them                                                 | It says                                                                   |
+| ------ | ------------------------------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------- |
+| 0      | a new cell, ringed, among nine older | that cell close up: no sugar on its ten hemoglobins        | a new red cell has hardly any sugar stuck to it                           |
+| 1      | it is halfway through its life       | 1 in each                                                  | sugar in the blood comes and goes, but what sticks stays                  |
+| 2      | it is the oldest                     | 1 at the usual level, 2 at the higher                      | the cell lives three to four months, and more sugar has left more stuck   |
+| 3      | it is gone, and a new one is ringed  | none again                                                 | its sugar goes with it, so the blood keeps a record of about three months |
+| 4      | the same                             | the hundred hemoglobins of each blood: 5 with sugar, and 8 | how many of 100 is the A1C, a percentage                                  |
+| 5      | the same                             | the scale, its bands named, both results on it             | a result is read on a scale; one number alone is not a diagnosis          |
 
 **Why three months is what is seen.** The cells are lined up by age, so the row is the record: the sugar that is loose changes at every count and many times between, and the sugar that is stuck leaves only at the right-hand end, with its cell. That answers "why not just measure my sugar today" by showing it.
 
@@ -8815,13 +8876,13 @@ _Judged:_ the number of pieces and of cuts, the shapes and colors, the enzymes' 
 
 **What was read.**
 
-| Source | What it gives |
-| --- | --- |
-| NIDDK 2018, "The A1C Test & Diabetes", in full | what the test measures; normal below 5.7%, prediabetes 5.7 to 6.4%, diabetes 6.5% or above; a second test to confirm; 6.8% may come back as 6.4 to 7.2%; what makes it wrong |
-| Nathan and others 2008, Diabetes Care 31:1473, in full | the average level that goes with each A1C, from 507 people: 97 mg/dL (76 to 120) at 5%, 183 (147 to 217) at 8% |
-| Chen and others 2022, Exp Ther Med 24:707, a review, in its parts on the chemistry and on what changes the result | glucose is bound for good; a red cell lives 100 to 115 days on average, from 70 to 140; which weeks count the most; the formula between percent and mmol/mol |
-| Cohen and others 2008, Blood 112:4284, **abstract only** | A1C rises in a line with a cell's age; the mean age of the cells was 38 to 60 days in 12 people |
-| Diabetes UK, "What is HbA1c?", read in 2026, its page gives no date | 42 mmol/mol (6%) as the line for people at risk |
+| Source                                                                                                            | What it gives                                                                                                                                                                |
+| ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| NIDDK 2018, "The A1C Test & Diabetes", in full                                                                    | what the test measures; normal below 5.7%, prediabetes 5.7 to 6.4%, diabetes 6.5% or above; a second test to confirm; 6.8% may come back as 6.4 to 7.2%; what makes it wrong |
+| Nathan and others 2008, Diabetes Care 31:1473, in full                                                            | the average level that goes with each A1C, from 507 people: 97 mg/dL (76 to 120) at 5%, 183 (147 to 217) at 8%                                                               |
+| Chen and others 2022, Exp Ther Med 24:707, a review, in its parts on the chemistry and on what changes the result | glucose is bound for good; a red cell lives 100 to 115 days on average, from 70 to 140; which weeks count the most; the formula between percent and mmol/mol                 |
+| Cohen and others 2008, Blood 112:4284, **abstract only**                                                          | A1C rises in a line with a cell's age; the mean age of the cells was 38 to 60 days in 12 people                                                                              |
+| Diabetes UK, "What is HbA1c?", read in 2026, its page gives no date                                               | 42 mmol/mol (6%) as the line for people at risk                                                                                                                              |
 
 **Told to someone with a number.** The bands have their names and one hue, darker by steps, and no word says good or bad. The guide begins with the units and whose bands they are, says what the number can't tell and what makes it wrong for a person, gives no target, and says that whoever ordered the test can say what it means for them. Sources that give targets are not quoted for them.
 
@@ -8843,15 +8904,15 @@ What finds what. This is first for "A1C", "HbA1c", "hemoglobin A1c" and "glycate
 
 `HemoglobinOxygen`: one molecule at the left, its curve at the right, and the oxygen pressure moving both.
 
-| Course | Oxygen pressure | The molecule | The curve | It says |
-| --- | --- | --- | --- | --- |
-| 0 | 0 | tense, empty | its axes | four places, and a weak grip |
-| 1 | 17 mmHg | tense, 1 of 4 | low | the first goes on with difficulty |
-| 2 | 27 | tense, 2 of 4 | steepening | each one on makes the whole readier to shift |
-| 3 | 40 | relaxed, 3 of 4 | steep | the whole has shifted, and grips strongly |
-| 4 | 100 | relaxed, 3.9 of 4 | flat, the S whole | no fifth place, so it flattens |
-| 5 | 20 | tense, 1.3 of 4 | the lungs and the tissues, 20 mmHg each | the same fall: 2% let go, and 43% |
-| 6 | 20 | the same, myoglobin beside it | myoglobin's, dashed, no S | one place and nothing to shift |
+| Course | Oxygen pressure | The molecule                  | The curve                               | It says                                      |
+| ------ | --------------- | ----------------------------- | --------------------------------------- | -------------------------------------------- |
+| 0      | 0               | tense, empty                  | its axes                                | four places, and a weak grip                 |
+| 1      | 17 mmHg         | tense, 1 of 4                 | low                                     | the first goes on with difficulty            |
+| 2      | 27              | tense, 2 of 4                 | steepening                              | each one on makes the whole readier to shift |
+| 3      | 40              | relaxed, 3 of 4               | steep                                   | the whole has shifted, and grips strongly    |
+| 4      | 100             | relaxed, 3.9 of 4             | flat, the S whole                       | no fifth place, so it flattens               |
+| 5      | 20              | tense, 1.3 of 4               | the lungs and the tissues, 20 mmHg each | the same fall: 2% let go, and 43%            |
+| 6      | 20              | the same, myoglobin beside it | myoglobin's, dashed, no S               | one place and nothing to shift               |
 
 `shift`, 0 to 1, at any count: the curve moves right as in hard work, the curve at rest left dotted. At 3 the same 40 mmHg holds 2.2 where it held 3, and the molecule is tense again.
 
@@ -8863,15 +8924,15 @@ What finds what. This is first for "A1C", "HbA1c", "hemoglobin A1c" and "glycate
 
 **What was read.**
 
-| Source | What it gives |
-| --- | --- |
-| Severinghaus 1979, J Appl Physiol 46:599, **abstract only** | the measured curve as an equation, within 0.0055; how acid and heat move it |
-| Henry and others 2020, PNAS 117:15018, in its part on the model | the two grips and the ratio of the forms |
-| Brunori and Miele 2023, Biomolecules 13:572, a review, in its parts on the two states | salt bridges broken as it goes to the relaxed form |
-| Dutta and Goodsell 2003, PDB-101's Molecule of the Month | four chains, a heme in each; the first oxygen with difficulty and the next more easily |
-| Takakura and others 2017, Physiol Rep 5:e13112, in its methods | myoglobin half full at 2.4 mmHg |
-| Mairbäurl 2013, Front Physiol 4:332, in its part on affinity | what moves the curve, and that it moves far more in the muscle than in the lungs |
-| Dempsey and others 1975, J Appl Physiol 38:1022, **abstract only** | how far heavy work moves it |
+| Source                                                                                | What it gives                                                                          |
+| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Severinghaus 1979, J Appl Physiol 46:599, **abstract only**                           | the measured curve as an equation, within 0.0055; how acid and heat move it            |
+| Henry and others 2020, PNAS 117:15018, in its part on the model                       | the two grips and the ratio of the forms                                               |
+| Brunori and Miele 2023, Biomolecules 13:572, a review, in its parts on the two states | salt bridges broken as it goes to the relaxed form                                     |
+| Dutta and Goodsell 2003, PDB-101's Molecule of the Month                              | four chains, a heme in each; the first oxygen with difficulty and the next more easily |
+| Takakura and others 2017, Physiol Rep 5:e13112, in its methods                        | myoglobin half full at 2.4 mmHg                                                        |
+| Mairbäurl 2013, Front Physiol 4:332, in its part on affinity                          | what moves the curve, and that it moves far more in the muscle than in the lungs       |
+| Dempsey and others 1975, J Appl Physiol 38:1022, **abstract only**                    | how far heavy work moves it                                                            |
 
 **Simplified:** the molecule switches between two forms, and the real one is subtler. It stands for the average of a great many: by the model, at half full 25% hold none, 25% one, 10% two, 6% three and 34% four. The caption says "on average", and the guide says the rest. 2,3-BPG moves the curve too, over days, and isn't drawn. _Judged:_ the order the places fill in, the chains' outlines, how far the pairs lean, the two links on each side, the pockets' width, and every color. The oxygen round the molecule is one for each 5 mmHg, to show more and less.
 
@@ -8893,16 +8954,16 @@ What finds what. This is first for "oxygen dissociation curve", "Bohr effect", "
 
 `SickleCell`: ordinary hemoglobin above, sickle hemoglobin below, always under the same oxygen pressure.
 
-| Course | Oxygen pressure | What is drawn | The sickle row |
-| --- | --- | --- | --- |
-| 0 | | the gene's first nine threes, and the amino acids they stand for | GTG where the other has GAG |
-| 1 | | the changed three letters over their bead in the chain of 146, and the whole molecule | valine sixth, in two of the four chains |
-| 2 | 100 mmHg | two molecules close up, 66 of them, and a red cell | as the other: every pocket shut |
-| 3 | 40 | the same | a pocket open with valine in it; 6 of 66 empty, 6 joined |
-| 4 | 20 | the same | 27 empty, 26 joined, and the cell bent |
-| 5 | 100 | the same | all loose, and the cell round |
-| 6 | 100, after two rounds down and up | the same | all loose, and the cell still bent |
-| 7 | 20 | a small vessel | stiff cells stop at the narrow part, where the others fold through |
+| Course | Oxygen pressure                   | What is drawn                                                                         | The sickle row                                                     |
+| ------ | --------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| 0      |                                   | the gene's first nine threes, and the amino acids they stand for                      | GTG where the other has GAG                                        |
+| 1      |                                   | the changed three letters over their bead in the chain of 146, and the whole molecule | valine sixth, in two of the four chains                            |
+| 2      | 100 mmHg                          | two molecules close up, 66 of them, and a red cell                                    | as the other: every pocket shut                                    |
+| 3      | 40                                | the same                                                                              | a pocket open with valine in it; 6 of 66 empty, 6 joined           |
+| 4      | 20                                | the same                                                                              | 27 empty, 26 joined, and the cell bent                             |
+| 5      | 100                               | the same                                                                              | all loose, and the cell round                                      |
+| 6      | 100, after two rounds down and up | the same                                                                              | all loose, and the cell still bent                                 |
+| 7      | 20                                | a small vessel                                                                        | stiff cells stop at the narrow part, where the others fold through |
 
 **Two rows, one pressure.** A row alone would show that fibers form, and not that the letter is why. With both, everything but the letter is the same, and the reader can check it: the captions count as many empty molecules in each row.
 
@@ -8916,18 +8977,18 @@ What finds what. This is first for "oxygen dissociation curve", "Bohr effect", "
 
 **What was read.**
 
-| Source | What it gives |
-| --- | --- |
-| RefSeq NM_000518.5 | the gene's letters |
-| Henry and others 2020, PNAS 117:15018 | only the tense form goes into a fiber; both hemoglobins take up oxygen alike when loose; fibers are slow to start, so most cells get out of the small vessels first |
-| Donkor and others 2023, Front Mol Biosci 10:1136970, a review | the pocket; 14 strands; none formed with oxygen on; cells stiff and brittle |
-| Olubiyi and others 2019, Molecules 24:4551 | the sixth position; double strands; a fiber about 200 ångströms thick |
-| National Heart, Lung, and Blood Institute, read 2026 | 10 to 20 days against 90 to 120; blocked vessels; carriers' 60% and 40% |
-| Leonard and others 2024, Blood Adv 8:1806, **abstract only** | the cells' life, measured |
-| Horiuchi and Asakura 1987, J Lab Clin Med 110:653, **abstract only** | rounds of oxygen leaving and returning make cells that stay bent |
-| Lux and others 1976, J Clin Invest 58:955, **abstract only** | the lattice under a bent cell's membrane keeps the shape |
-| Taylor and others 2012, Lancet Infect Dis 12:457, **abstract only** | carriers' odds of severe malaria, 0.09 |
-| Piel and others 2010, Nat Commun 1:104, **abstract only** | the gene is common where malaria was: strong in Africa, not resolved in the Americas or Asia |
+| Source                                                               | What it gives                                                                                                                                                       |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| RefSeq NM_000518.5                                                   | the gene's letters                                                                                                                                                  |
+| Henry and others 2020, PNAS 117:15018                                | only the tense form goes into a fiber; both hemoglobins take up oxygen alike when loose; fibers are slow to start, so most cells get out of the small vessels first |
+| Donkor and others 2023, Front Mol Biosci 10:1136970, a review        | the pocket; 14 strands; none formed with oxygen on; cells stiff and brittle                                                                                         |
+| Olubiyi and others 2019, Molecules 24:4551                           | the sixth position; double strands; a fiber about 200 ångströms thick                                                                                               |
+| National Heart, Lung, and Blood Institute, read 2026                 | 10 to 20 days against 90 to 120; blocked vessels; carriers' 60% and 40%                                                                                             |
+| Leonard and others 2024, Blood Adv 8:1806, **abstract only**         | the cells' life, measured                                                                                                                                           |
+| Horiuchi and Asakura 1987, J Lab Clin Med 110:653, **abstract only** | rounds of oxygen leaving and returning make cells that stay bent                                                                                                    |
+| Lux and others 1976, J Clin Invest 58:955, **abstract only**         | the lattice under a bent cell's membrane keeps the shape                                                                                                            |
+| Taylor and others 2012, Lancet Infect Dis 12:457, **abstract only**  | carriers' odds of severe malaria, 0.09                                                                                                                              |
+| Piel and others 2010, Nat Commun 1:104, **abstract only**            | the gene is common where malaria was: strong in Africa, not resolved in the Americas or Asia                                                                        |
 
 **Carriers are in the guide.** What a carrier has is a matter of two genes, a child's parents and a parasite, and a ninth count for them would leave the oxygen, which is what this drawing turns on. `inheritance` and `plasmodium_falciparum` draw those, and the guide sends the reader there. It says who has the gene by where malaria was, and not by race.
 
@@ -8954,6 +9015,7 @@ What finds what. This is first for "sickle cell", "sickle cell disease", "sickle
 **What was read, and which part.** NIDDK, "Hemodialysis" (2018): hemodialysis filters wastes and water from the blood as healthy kidneys did; the dialyzer is outside the body, the blood forced through many thin hollow fibers and the solution passing the other way outside them; wastes move into the solution, which is made to take out wastes, extra salt and fluid, while the blood stays in the fibers and goes back; two needles in the arm; a session is about 4 hours, usually three times a week, at a center, and at home it may be 3 to 7 times a week for 2 to 10 hours, or at night; it replaces part of the kidneys' work, not all of it, and is no cure. NIDDK, "Treatment Methods for Kidney Failure: Hemodialysis" (2003, archived): the blood goes a few ounces at a time, through thousands of small fibers. NIDDK, "Your Kidneys & How They Work" (2018), and "What Is Kidney Failure?" (2018): the kidneys filter about half a cup of blood a minute and balance water and salts; in failure, waste and extra water build up, and the treatments are hemodialysis, peritoneal dialysis and a transplant. National Kidney Foundation, "Hemodialysis" (2026): blood on one side of a very thin filter and dialysis fluid on the other, waste and extra minerals moving into the fluid and extra fluid taken off; most people go three days a week for 3 to 5 hours; not a cure. NHS, "Dialysis: how it's done" (2025): around 4 hours, three sessions a week for most people, at a hospital or dialysis unit. University Hospitals Plymouth NHS Trust, "Haemodialysis" (2023, a leaflet for patients): only about a small teacup of blood is outside the body at a time. None of these pages says how the wall sorts what goes through: by size, small waste moving down the difference in how much there is on each side, and water by pressure. The National Kidney Foundation says so in a booklet, but a PDF is not read here, so the mechanism is from a review open to read, Davenport (2023), "The changing face of dialyzer membranes and dialyzers", _Seminars in Dialysis_ 38:25: the membrane holds back mainly by size, and pores too large lose albumin; diffusion removes small solutes well; the dialysate runs against the blood; and water is taken off by the pressure across the membrane.
 
 **Drawn.** `Dialysis`, a plan of its own, as the asset `dialysis` (`course`, 0 to 7). At the left, a person at ease in a reclining chair, as a patient looks at the person first: the seated `Person`, leaning back 28 degrees against the chair's back, the head on its headrest, the legs up on its leg rest, with a slight smile, the brows short, soft and inside the face, and only the near cheek's blush (the far one, out of sight from the side, stood past the face's edge), in ordinary clothes; the calves and shoes lie on a wedge of a leg rest that follows them. The near arm lies on an armrest, its sleeve rolled to the elbow, so the forearm is bare skin where the needles go in; the drawing takes the person's own and changes those two things while its parts still have their names (`borrowed`'s new `change`). The kidneys are two, each a bean with its dent, in a kidney's own red-brown with a pale rim, seen as if through the body, wholly inside it, the far one higher, darker and a little behind the near; as they fail they dull a little but stay a kidney's color, and are named "kidneys", or "kidneys, failing" from 1, by a line that comes down past the face and crosses neither the chair nor the face. On the right, the blood up close, pale pink, with blood cells as red ovals, proteins as three purple lobes, waste as brown dots, extra salt as small gray squares and extra water as blue drops, so each is told by its shape as well as its color, with a key under it. Each count is headed, with one or two plain sentences:
+
 - 0 "healthy kidneys": the blood up close, from a ring on the arm, holds a little waste;
 - 1 "when kidneys fail": waste, salt and water build up in it, evenly all along, and dialysis is said to do part of the kidneys' work;
 - 2 "out and back": the machine comes in, and two lines run from two needles taped on the bare forearm, the one nearer the hand out over the lap, round the pump and into the filter, the other from the filter up over and back down to the arm; the blood in them moves, as dashes, and each has an arrowhead the way it goes beside its name, "blood out" and "blood back"; the words say a little at a time and about a small teacup outside the body at once;
@@ -8985,16 +9047,16 @@ _Judged:_ how many pieces there are and how fast they go, the room between the h
 
 `HighBloodPressure`: `shows` picks the picture, `beats` (0 to 3) runs the heart and `years` (0 to 1) goes from a usual pressure to years of a high one.
 
-| `shows` | What is drawn | From `years` 0 to 1 |
-| --- | --- | --- |
-| "pressure" | three beats on a chart, over the heart, a large artery with arrows on its wall, and three small arteries | the small arteries narrow, and the top and the bottom of the line both rise |
-| "small artery" | one cut across, with 24 muscle cells round it | the way through goes to 80% of its width, with the same cells |
-| "larger artery" | the one at the wrist, cut across | the wall goes to 143% of its thickness, round a way through about as wide |
-| "body" | a person with a cuff on the arm, and the brain, eyes, heart and kidneys named | the same at both |
-| "heart" | its two sides, cut across | the left side's wall thickens |
-| "brain" | small arteries going down from its surface | they narrow, and a small part goes short of blood |
-| "kidney" | two filters and the small arteries that feed them | the arteries narrow, and one filter turns to scar |
-| "eye" | its back, as it is seen through the pupil | the arteries narrow, and press on the veins they cross |
+| `shows`         | What is drawn                                                                                            | From `years` 0 to 1                                                         |
+| --------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| "pressure"      | three beats on a chart, over the heart, a large artery with arrows on its wall, and three small arteries | the small arteries narrow, and the top and the bottom of the line both rise |
+| "small artery"  | one cut across, with 24 muscle cells round it                                                            | the way through goes to 80% of its width, with the same cells               |
+| "larger artery" | the one at the wrist, cut across                                                                         | the wall goes to 143% of its thickness, round a way through about as wide   |
+| "body"          | a person with a cuff on the arm, and the brain, eyes, heart and kidneys named                            | the same at both                                                            |
+| "heart"         | its two sides, cut across                                                                                | the left side's wall thickens                                               |
+| "brain"         | small arteries going down from its surface                                                               | they narrow, and a small part goes short of blood                           |
+| "kidney"        | two filters and the small arteries that feed them                                                        | the arteries narrow, and one filter turns to scar                           |
+| "eye"           | its back, as it is seen through the pupil                                                                | the arteries narrow, and press on the veins they cross                      |
 
 **Two times, two numbers.** A beat takes about a second and a wall takes years, so each has its own prop and nothing mixes them. The beating dies away in the first 8% of the years and comes back in the last 8%; between them the push stands at its average, and no `beats` changes the picture. No view but "pressure" has beats at all. The chart has a scale just under its line that says one beat is about a second, and the years have a line of their own at the bottom. The scale stood nearer the artery at first, and read as a length of it. The line of a usual pressure stays on the chart in gray as the years go by, with its name at its end. One pressure, worked out from the two counts, sets the line on the chart, the length of the arrows (in proportion to it, from zero) and how far the large artery's wall gives.
 
@@ -9006,24 +9068,24 @@ _Judged:_ how many pieces there are and how fast they go, the room between the h
 
 **What was read.**
 
-| Source | What it gives |
-| --- | --- |
-| National Heart, Lung, and Blood Institute 2024 | what the two numbers are; usually no symptoms; what it can lead to |
-| National Health Service 2024 | the organs it strains; the cuff; habits and medicines help |
-| National Institute of Diabetes and Digestive and Kidney Diseases 2020 | kidney vessels narrow, and kidneys that can't take out extra fluid raise the pressure again |
-| American Heart Association 2025 | harm over time; plaque among what it can lead to |
-| Schiffrin and Deng 1999, J Hypertens 17:381, **abstract only** | small arteries' width and muscle |
-| Korsgaard and others 1993, Hypertension 22:523, **abstract only** | no more muscle, cells about as large |
-| Heagerty, Heerkens and Izzard 2010, J Cell Mol Med 14:1037 | small arteries rearranged, larger ones and the heart grown; which comes first isn't settled |
-| Laurent and others 1994, Arterioscler Thromb 14:1223, **abstract only** | the artery at the wrist |
-| Rodrigues and others 2016, Heart 102:1671 | the left side's muscle for its room; the two groups' pressures |
-| Osman and others 2025, Cureus 17:e92760 | small arteries deep in the brain |
-| Hughson and others 2014, Nephrol Dial Transplant | filters in a kidney, and the share scarred |
-| Zabochnicki and others 2026, J Clin Med 15:3376 | small arteries of the eye |
-| Buus and others 2013, J Hypertens, **abstract only** | treatment turns some of the change back |
-| Rizzoni and others 2023, J Clin Med 12:4892 | small arteries narrower once high pressure is established, and 45 to 50% of the resistance in them and the arterioles |
-| Zhang and others 2025, Biomolecules 15:143 | for most people, no identifiable cause |
-| Wikipedia, "Hypertensive retinopathy" | veins pressed on where arteries cross |
+| Source                                                                  | What it gives                                                                                                         |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| National Heart, Lung, and Blood Institute 2024                          | what the two numbers are; usually no symptoms; what it can lead to                                                    |
+| National Health Service 2024                                            | the organs it strains; the cuff; habits and medicines help                                                            |
+| National Institute of Diabetes and Digestive and Kidney Diseases 2020   | kidney vessels narrow, and kidneys that can't take out extra fluid raise the pressure again                           |
+| American Heart Association 2025                                         | harm over time; plaque among what it can lead to                                                                      |
+| Schiffrin and Deng 1999, J Hypertens 17:381, **abstract only**          | small arteries' width and muscle                                                                                      |
+| Korsgaard and others 1993, Hypertension 22:523, **abstract only**       | no more muscle, cells about as large                                                                                  |
+| Heagerty, Heerkens and Izzard 2010, J Cell Mol Med 14:1037              | small arteries rearranged, larger ones and the heart grown; which comes first isn't settled                           |
+| Laurent and others 1994, Arterioscler Thromb 14:1223, **abstract only** | the artery at the wrist                                                                                               |
+| Rodrigues and others 2016, Heart 102:1671                               | the left side's muscle for its room; the two groups' pressures                                                        |
+| Osman and others 2025, Cureus 17:e92760                                 | small arteries deep in the brain                                                                                      |
+| Hughson and others 2014, Nephrol Dial Transplant                        | filters in a kidney, and the share scarred                                                                            |
+| Zabochnicki and others 2026, J Clin Med 15:3376                         | small arteries of the eye                                                                                             |
+| Buus and others 2013, J Hypertens, **abstract only**                    | treatment turns some of the change back                                                                               |
+| Rizzoni and others 2023, J Clin Med 12:4892                             | small arteries narrower once high pressure is established, and 45 to 50% of the resistance in them and the arterioles |
+| Zhang and others 2025, Biomolecules 15:143                              | for most people, no identifiable cause                                                                                |
+| Wikipedia, "Hypertensive retinopathy"                                   | veins pressed on where arteries cross                                                                                 |
 
 The CDC's pages refuse an automated reader, so none is cited.
 
@@ -9055,22 +9117,23 @@ What finds what. This is first for "high blood pressure", "hypertension", "systo
 
 **What was read, and which part.** The National Institute of Arthritis and Musculoskeletal and Skin Diseases and the National Institute on Aging couldn't be read here: the first redirects to a page that refuses an automated reader, the second refuses the request, and PubMed's books ask for a captcha. In their place, all patient pages of national bodies:
 
-| Source | What it gives |
-| --- | --- |
-| Royal Osteoporosis Society, "Age and bone strength" (reviewed 2026) | old bone broken down by osteoclasts and rebuilt by osteoblasts all the time, the adult skeleton over seven to ten years; density rising slowly to the late 20s, as much laid down as removed until about 35, then more removed; the struts inside thinner, and some breaking down |
-| Royal Osteoporosis Society, "What is osteoporosis?" (2022) | bones weaker that break after a minor bump or fall, most often the wrist, hip and spine; the broken bone hurts, not the condition |
-| Royal Osteoporosis Society, on menopause (2021) | estrogen falls; bone is lost faster in the decade after, then steadily |
-| Bone Health & Osteoporosis Foundation, "What is osteoporosis" (2026) | bone a living tissue; healthy bone a honeycomb, its holes much larger in osteoporosis; hip, spine, wrist; a break often the first sign; up to one in four men over 50 |
-| MedlinePlus, "Osteoporosis" (reviewed 2025) | bone lost when more is taken away than made; estrogen in women and testosterone in men; no symptoms early; the DEXA scan, usually of the spine and hip |
-| NHS, "Osteoporosis" (reviewed 2026) | no symptoms, often a break after a minor fall the first; most common in older adults and women after menopause, anyone can have it; the DEXA scan; medicines that slow loss or build bone |
-| NHS, "Menopause" | usually between 45 and 55 |
-| Better Health Channel, "Menopause and osteoporosis" (reviewed 2024) | up to 10% of bone density lost in the first 5 years after menopause; DXA of the lower spine and upper hip |
+| Source                                                               | What it gives                                                                                                                                                                                                                                                                     |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Royal Osteoporosis Society, "Age and bone strength" (reviewed 2026)  | old bone broken down by osteoclasts and rebuilt by osteoblasts all the time, the adult skeleton over seven to ten years; density rising slowly to the late 20s, as much laid down as removed until about 35, then more removed; the struts inside thinner, and some breaking down |
+| Royal Osteoporosis Society, "What is osteoporosis?" (2022)           | bones weaker that break after a minor bump or fall, most often the wrist, hip and spine; the broken bone hurts, not the condition                                                                                                                                                 |
+| Royal Osteoporosis Society, on menopause (2021)                      | estrogen falls; bone is lost faster in the decade after, then steadily                                                                                                                                                                                                            |
+| Bone Health & Osteoporosis Foundation, "What is osteoporosis" (2026) | bone a living tissue; healthy bone a honeycomb, its holes much larger in osteoporosis; hip, spine, wrist; a break often the first sign; up to one in four men over 50                                                                                                             |
+| MedlinePlus, "Osteoporosis" (reviewed 2025)                          | bone lost when more is taken away than made; estrogen in women and testosterone in men; no symptoms early; the DEXA scan, usually of the spine and hip                                                                                                                            |
+| NHS, "Osteoporosis" (reviewed 2026)                                  | no symptoms, often a break after a minor fall the first; most common in older adults and women after menopause, anyone can have it; the DEXA scan; medicines that slow loss or build bone                                                                                         |
+| NHS, "Menopause"                                                     | usually between 45 and 55                                                                                                                                                                                                                                                         |
+| Better Health Channel, "Menopause and osteoporosis" (reviewed 2024)  | up to 10% of bone density lost in the first 5 years after menopause; DXA of the lower spine and upper hip                                                                                                                                                                         |
 
 OpenStax was not used.
 
 **What was already here.** The anatomy figures `skeleton`, `hip`, `spine` and `wrist` draw the bones, but they are fetched figures, drawn on their own, and a plan can't draw one inside itself as it draws a borrowed `Person`. So the body here is `Person`, standing, and the guide sends a reader to those figures for the bones themselves.
 
 **Drawn.** `Osteoporosis`, a plan of its own, as the asset `osteoporosis` (`course`, 0 to 7). At the left a person standing at ease, gray-haired and smiling, the brows drawn thin so the face at rest reads calm; no age is given, so the figure doesn't stoop. A ring at the top of the thigh bone, where the leg meets the body, and lines out to a patch of it up close. That is the hip that breaks; the hip bone is the pelvis, so the words say "the top of the thigh bone, at the hip". The patch is spongy bone: struts of bone that flare where they meet, rounded spaces of marrow between, cut at the patch's edge so the sponge runs on past it. A ring on one strut of the patch, and lines out to that strut closer still at the right: one length of it, large, with marrow above and below and the struts it joins at either side.
+
 - 0 "inside a bone": the sponge, healthy, and the strut closer still;
 - 1 "bone is alive": a cell that takes old bone away (purple, three nuclei) sits on the strut and digs a pit beneath it, so at 1 it lies in the pit it dug, an arrow going round;
 - 2 "built back": a row of cells that build bone (green) line the pit and the new bone rises under them, paler, the old floor kept as a line and each earlier surface as a layer, until the strut's top is level where it began;
@@ -9102,13 +9165,13 @@ _Judged:_ how many struts there are, how thick, how much they bow and flare, how
 
 `Pacemaker`: `shows` picks the picture and `beats` (0 to 7.5) is its one clock, counted in the usual time between this heart's beats, about a second.
 
-| `shows` | What is drawn | Through `beats` |
-| --- | --- | --- |
-| "own signal" | the heart cut through its four chambers, the way its signal goes, and a line of its beats | seven signals, a beat after each |
-| "slow" | the same | after three beats the next signal comes at more than twice the usual time |
-| "held up" | the same | every signal starts on time; two stop between the upper and lower chambers, and no beat follows |
-| "device" | a person with the pacemaker under the skin, to scale, and the case enlarged | the heart beats |
-| "pacemaker" | the heart, the wire in it, the case, the line of beats and the wait under it | three beats of its own, two pulses, two beats of its own |
+| `shows`      | What is drawn                                                                             | Through `beats`                                                                                 |
+| ------------ | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| "own signal" | the heart cut through its four chambers, the way its signal goes, and a line of its beats | seven signals, a beat after each                                                                |
+| "slow"       | the same                                                                                  | after three beats the next signal comes at more than twice the usual time                       |
+| "held up"    | the same                                                                                  | every signal starts on time; two stop between the upper and lower chambers, and no beat follows |
+| "device"     | a person with the pacemaker under the skin, to scale, and the case enlarged               | the heart beats                                                                                 |
+| "pacemaker"  | the heart, the wire in it, the case, the line of beats and the wait under it              | three beats of its own, two pulses, two beats of its own                                        |
 
 **It listens first.** That is what people miss, and it is the rule the drawing runs on. The beats aren't written down beside the pulses: only the heart's own are, and `beatsOf` works out the rest. From each beat, its own or the heart's, the device waits; a beat within the wait starts it again, and a wait that runs out sends one pulse. The line, the ring on the case, the slope under the line, the pulse in the wire and the squeeze all read that one list. So the wait is seen cut short by a beat three times before it first runs out.
 
@@ -9118,18 +9181,18 @@ _Judged:_ how many struts there are, how thick, how much they bow and flare, how
 
 **What was read.**
 
-| Source | What it gives |
-| --- | --- |
-| National Heart, Lung, and Blood Institute 2022, "Pacemakers" | generator, leads, electrodes that sense; a pulse when the beat is slower than normal; one or two leads to the right side |
-| National Heart, Lung, and Blood Institute 2025, "How the Heart Beats" | the signal's way, and that it slows between the chambers |
-| National Heart, Lung, and Blood Institute 2022, "Conduction Disorders" | a signal not made properly, or held up |
-| MedlinePlus 2024 | below the collarbone, most often on the left; it stops sending above a set rate |
-| National Health Service 2026 | under the skin, above the muscle |
-| British Heart Foundation, read 2026 | about 5 by 4 cm, 20 to 50 g; no shock |
-| Johnson, Israel and Schmitt 2022, Herzschr Elektrophys 33:247, in German | the rate it is set to |
-| Świerżyńska and others 2023, Sensors 23:1427 | sensing movement, and going faster with it |
-| Whinnett and others 2025, Eur Heart J 46:3407 | a pulse in the right ventricle spreads from muscle cell to muscle cell, more slowly |
-| Ribas and others 2023, Rev Bras Ortop 58:e617, **abstract only** | a left collarbone, 145.7 mm on average |
+| Source                                                                   | What it gives                                                                                                            |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| National Heart, Lung, and Blood Institute 2022, "Pacemakers"             | generator, leads, electrodes that sense; a pulse when the beat is slower than normal; one or two leads to the right side |
+| National Heart, Lung, and Blood Institute 2025, "How the Heart Beats"    | the signal's way, and that it slows between the chambers                                                                 |
+| National Heart, Lung, and Blood Institute 2022, "Conduction Disorders"   | a signal not made properly, or held up                                                                                   |
+| MedlinePlus 2024                                                         | below the collarbone, most often on the left; it stops sending above a set rate                                          |
+| National Health Service 2026                                             | under the skin, above the muscle                                                                                         |
+| British Heart Foundation, read 2026                                      | about 5 by 4 cm, 20 to 50 g; no shock                                                                                    |
+| Johnson, Israel and Schmitt 2022, Herzschr Elektrophys 33:247, in German | the rate it is set to                                                                                                    |
+| Świerżyńska and others 2023, Sensors 23:1427                             | sensing movement, and going faster with it                                                                               |
+| Whinnett and others 2025, Eur Heart J 46:3407                            | a pulse in the right ventricle spreads from muscle cell to muscle cell, more slowly                                      |
+| Ribas and others 2023, Rev Bras Ortop 58:e617, **abstract only**         | a left collarbone, 145.7 mm on average                                                                                   |
 
 **To scale beside the body.** The case is 5 cm by 4 beside a collarbone of 14.6 cm, and a test measures both as drawn. The chest is framed from the base of the neck down, which leaves the case large enough to see; with a head it was a third smaller, and a head without a face unsettled. Its two sizes are said alike, "about 5 cm (2 inches)" and "about 4 cm (1.5 inches)". Next to the heart, in "pacemaker", it is drawn nearer and smaller than it is, so the guide says only "device" is to scale.
 
@@ -9159,24 +9222,25 @@ What finds what. This is first for "pacemaker", "cardiac pacemaker" and "do I ne
 
 **What was read, and which part.** The NCBI Bookshelf and PMC full texts ask for a captcha, StatPearls and the American Liver Foundation refuse an automated reader, the AASLD's patient page on it is gone and the British Liver Trust's old pages are now Liver UK's. In their place, patient pages of national bodies, liver societies, a college of physicians and an open review:
 
-| Source | What it gives |
-| --- | --- |
-| NIDDK, "Definition & Facts of NAFLD & NASH" (reviewed 2021) | the names, NAFLD and NASH, the inflamed kind; about 24% of US adults; a small number have NASH |
-| NHS, "Non-alcoholic fatty liver disease" (reviewed 2025) | four stages, fatty liver, inflammation, fibrosis and cirrhosis; most people only ever have the first; usually no symptoms, and found by tests done for another reason |
-| MedlinePlus, "Nonalcoholic fatty liver disease" (reviewed 2025) | often no symptoms, found by routine blood tests; more common with type 2 diabetes, high blood pressure and high cholesterol |
-| MedlinePlus Genetics, "Metabolic dysfunction-associated steatotic liver disease" (2026) | a liver is fatty when more than 5% of it is fat; up to 30% go on to MASH; genes play a part |
-| Liver Canada, "Fatty liver disease" | more than 5% of the liver's weight; about 25% develop MASH; the early stages can be reversed |
-| American College of Gastroenterology, "Steatotic liver disease" (updated 2024) | about 20% of people with MASLD have MASH, and about 20% of those may come to cirrhosis; scar may regress; cirrhosis can be permanent; often found on a scan done for something else |
-| Liver UK, formerly the British Liver Trust, "Stages of liver disease" (reviewed 2024) | the stages; early damage can return to normal once its cause is treated; after cirrhosis it can be kept from getting worse; alcohol among the causes of fat in the liver |
-| EASL, EASD and EASO, clinical practice guidelines, executive summary (Diabetologia 2024, CC BY) | steatosis graded by the share of liver cells holding fat; MASH marked by swollen, ballooned cells and inflammation in the lobule; fibrosis can regress |
-| AASLD Liver Fellow Network, "Liver Biopsy Interpretation: Special Stains" (2020) | cirrhosis is regenerative nodules surrounded by fibrous bands, through the whole liver |
-| NIDDK, "Definition & Facts for Cirrhosis" | scar replaces healthy tissue and partly blocks the flow of blood through the liver |
+| Source                                                                                          | What it gives                                                                                                                                                                       |
+| ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| NIDDK, "Definition & Facts of NAFLD & NASH" (reviewed 2021)                                     | the names, NAFLD and NASH, the inflamed kind; about 24% of US adults; a small number have NASH                                                                                      |
+| NHS, "Non-alcoholic fatty liver disease" (reviewed 2025)                                        | four stages, fatty liver, inflammation, fibrosis and cirrhosis; most people only ever have the first; usually no symptoms, and found by tests done for another reason               |
+| MedlinePlus, "Nonalcoholic fatty liver disease" (reviewed 2025)                                 | often no symptoms, found by routine blood tests; more common with type 2 diabetes, high blood pressure and high cholesterol                                                         |
+| MedlinePlus Genetics, "Metabolic dysfunction-associated steatotic liver disease" (2026)         | a liver is fatty when more than 5% of it is fat; up to 30% go on to MASH; genes play a part                                                                                         |
+| Liver Canada, "Fatty liver disease"                                                             | more than 5% of the liver's weight; about 25% develop MASH; the early stages can be reversed                                                                                        |
+| American College of Gastroenterology, "Steatotic liver disease" (updated 2024)                  | about 20% of people with MASLD have MASH, and about 20% of those may come to cirrhosis; scar may regress; cirrhosis can be permanent; often found on a scan done for something else |
+| Liver UK, formerly the British Liver Trust, "Stages of liver disease" (reviewed 2024)           | the stages; early damage can return to normal once its cause is treated; after cirrhosis it can be kept from getting worse; alcohol among the causes of fat in the liver            |
+| EASL, EASD and EASO, clinical practice guidelines, executive summary (Diabetologia 2024, CC BY) | steatosis graded by the share of liver cells holding fat; MASH marked by swollen, ballooned cells and inflammation in the lobule; fibrosis can regress                              |
+| AASLD Liver Fellow Network, "Liver Biopsy Interpretation: Special Stains" (2020)                | cirrhosis is regenerative nodules surrounded by fibrous bands, through the whole liver                                                                                              |
+| NIDDK, "Definition & Facts for Cirrhosis"                                                       | scar replaces healthy tissue and partly blocks the flow of blood through the liver                                                                                                  |
 
 The Disease Ontology names it as MASLD, DOID:0080208, with NAFLD among its synonyms, and MeSH as D065626. The ≥5% of liver cells by which some define it under the microscope was seen only in search results and is not cited. Wikipedia and OpenStax were not used.
 
 **What was already here.** Anatomy's `liver` draws the whole liver, `liver_lobule` its plates of cells with the sinusoids between, and `portal_triad` the corner where a branch of the portal vein, of the hepatic artery and a bile duct come in (HRA, CC BY 4.0). They are fetched figures that a plan can't draw inside itself, so the liver's outline is lent from `liver`'s right and left lobes, and the patch's cells, ways, triad and vein are drawn after `liver_lobule` and `portal_triad`. The body is the standing `Person`, as osteoporosis's is.
 
 **Drawn.** `FattyLiver`, a plan of its own, as the asset `fatty_liver` (`course`, 0 to 6). At the left a person standing at ease, a ring where the liver is and lines out to the whole organ, and from a square on it lines out to one patch up close: liver cells in six rows one cell thick, the rows drawing in toward the vein, blood cells running between them from the triad at the left to the central vein at the right, an arrow along the middle way. The five stages are under the patch, the one drawn ringed, with arrows back from fat, inflammation and scar, "can go back" under them, and none from cirrhosis, "mostly can't be undone" under it.
+
 - 0 "the liver up close": healthy, 2% of the cells holding a small drop;
 - 1 "fat in the liver": drops of fat in 40% of the cells, "cells holding fat: N%" above the patch, the whole organ yellower, paler and a little larger, still a liver's shape; the words say more than 5% of the liver is the line, and name MASLD, once NAFLD;
 - 2 "inflamed": four cells swollen and paler, rounder and a tenth larger, and white cells gathered by three of them, called white cells in the words and the key alike; the words name MASH, once NASH;
@@ -9217,11 +9281,11 @@ What took three of the liver's questions, and what gives them back. Saying "live
 
 `Colonoscopy`: `shows` picks the picture, `course` (0 to 10) is the way in and out, and `loop` (0 to 4) is what is done about the polyp.
 
-| `shows` | What is drawn | Moved by |
-| --- | --- | --- |
-| "looking" | the bowel in a plain outline of a person, the tube in it, and beside it what the camera sees | `course`: 0 rectum, 1 sigmoid, 2 descending, 3 transverse, 4 ascending, 5 cecum, then back to 10 |
-| "polyp" | the polyp close to, from the side and as the camera sees it | `loop`: 0 on the lining, 1 the loop out, 2 round it, 3 off, 4 gone up the tube, to a lab |
-| "not empty" | the same map and view, with what is left hiding the lining | `course` |
+| `shows`     | What is drawn                                                                                | Moved by                                                                                         |
+| ----------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| "looking"   | the bowel in a plain outline of a person, the tube in it, and beside it what the camera sees | `course`: 0 rectum, 1 sigmoid, 2 descending, 3 transverse, 4 ascending, 5 cecum, then back to 10 |
+| "polyp"     | the polyp close to, from the side and as the camera sees it                                  | `loop`: 0 on the lining, 1 the loop out, 2 round it, 3 off, 4 gone up the tube, to a lab         |
+| "not empty" | the same map and view, with what is left hiding the lining                                   | `course`                                                                                         |
 
 **One number, and one place.** The map isn't a picture beside another. `course` gives how far the tip has gone along the bowel's middle line. The map draws the tube as far as that. The view is worked out from there: the camera stands on that line and is steered to the middle just ahead, as a tip is, and each fold on ahead is drawn at the size its distance gives, seen through the one before it. They are the folds the map has. So where the bowel bends on the map the view bends the same way, and it can't be of anywhere else. The test doesn't take that from the code: it reads how far off a round of the wall is from its size in the view, and finds the tip at that distance from it on the map.
 
@@ -9233,19 +9297,19 @@ What took three of the liver's questions, and what gives them back. Saying "live
 
 **What was read.**
 
-| Source | What it gives |
-| --- | --- |
+| Source                                                                               | What it gives                                                                                               |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
 | National Institute of Diabetes and Digestive and Kidney Diseases 2023, "Colonoscopy" | the way in and round, air, the second look on the way out, polyps sent to a lab, stool in the way of seeing |
-| The same 2017, "Colon Polyps" | what one is; 15 to 40 percent of adults have them; most aren't cancer |
-| National Health Service 2026, "Colonoscopy" | thin and flexible, gas or water, all of the large bowel, 30 to 45 minutes, polyps not felt |
-| National Health Service 2023, "Bowel polyps" | usually harmless; a small number of cases become cancer, over many years; the wire loop |
-| MedlinePlus 2025, "Colonoscopy" | lying on the left side; the more careful look as it is pulled back |
-| Cancer Research UK 2025, "Colonoscopy" | the light and camera at one end; it bends round the curves; the loop put down it |
-| Song and others 2025, Sci Data 12:1382 | what each part looks like: a closed cecum, a three-sided transverse colon, half-moon folds in the rectum |
-| Haghbin, Zakirkhodjaev and Aziz 2023, Transl Gastroenterol Hepatol 8:19 | most of the inspection on the way out, and behind folds |
-| Lee 2016, Clin Endosc 49:355 | sizes, and how a small polyp is taken off and collected |
-| Alqarni and others 2024, Diagnostics 14:2190 | lengths: 148.3 cm in all |
-| Du, Cao and Dogramadzi 2025, Front Robot AI 12:1580692 | widths, 26 to 45 mm, **from Quirini and others 2008, which wasn't read** |
+| The same 2017, "Colon Polyps"                                                        | what one is; 15 to 40 percent of adults have them; most aren't cancer                                       |
+| National Health Service 2026, "Colonoscopy"                                          | thin and flexible, gas or water, all of the large bowel, 30 to 45 minutes, polyps not felt                  |
+| National Health Service 2023, "Bowel polyps"                                         | usually harmless; a small number of cases become cancer, over many years; the wire loop                     |
+| MedlinePlus 2025, "Colonoscopy"                                                      | lying on the left side; the more careful look as it is pulled back                                          |
+| Cancer Research UK 2025, "Colonoscopy"                                               | the light and camera at one end; it bends round the curves; the loop put down it                            |
+| Song and others 2025, Sci Data 12:1382                                               | what each part looks like: a closed cecum, a three-sided transverse colon, half-moon folds in the rectum    |
+| Haghbin, Zakirkhodjaev and Aziz 2023, Transl Gastroenterol Hepatol 8:19              | most of the inspection on the way out, and behind folds                                                     |
+| Lee 2016, Clin Endosc 49:355                                                         | sizes, and how a small polyp is taken off and collected                                                     |
+| Alqarni and others 2024, Diagnostics 14:2190                                         | lengths: 148.3 cm in all                                                                                    |
+| Du, Cao and Dogramadzi 2025, Front Robot AI 12:1580692                               | widths, 26 to 45 mm, **from Quirini and others 2008, which wasn't read**                                    |
 
 **What is to scale.** The bowel's width in each part, the tube beside it and, close to, the polyp and the tube. The lengths aren't: seen flat from the front, the rectum is 7 cm long and not 17, the sigmoid 34 and not 41, and the transverse colon 32 and not 47. The descending colon is right and the ascending colon and cecum are 22 and not 23.
 
@@ -9275,23 +9339,24 @@ What finds what. "Colon", "large intestine", "intestines", "small intestine", "d
 
 **What was read, and which part.** PMC asks for a captcha and Europe PMC refuses an automated reader. In their place:
 
-| Source | What it gives |
-| --- | --- |
-| NHS, "IVF" (reviewed 2025) | a cycle takes 3 to 6 weeks; injections each day to increase the egg supply; eggs collected with a needle through the vagina in about 20 minutes; how many embryos were made the next day; an embryo put back after a few days with a thin tube; a pregnancy test about 16 days after the transfer; embryos left over may be frozen; donor sperm |
-| HFEA, "In vitro fertilisation (IVF)" | eggs collected under sedation and mixed with sperm in a laboratory, or one sperm injected into each (ICSI); embryos grown two to six days and put back two to five days after fertilisation, as a rule with no anaesthetic; the rest frozen |
-| HFEA, "Key facts and statistics" (2024) | births per fresh embryo put back in the UK in 2022: 35% at 18 to 34 (preliminary), 10% at 40 to 42, 5% at 43 to 44 |
-| HFEA, "Egg freezing" | most patients under 38 have around 7 to 14 eggs collected |
-| MedlinePlus, "In vitro fertilization (IVF)" (reviewed 2026) | the steps; eggs taken with a thin needle guided by ultrasound; transfer 3 to 5 days after; a pregnancy test 12 to 14 days after the transfer; donated eggs; frozen embryo transfer cycles |
+| Source                                                                                                                 | What it gives                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| NHS, "IVF" (reviewed 2025)                                                                                             | a cycle takes 3 to 6 weeks; injections each day to increase the egg supply; eggs collected with a needle through the vagina in about 20 minutes; how many embryos were made the next day; an embryo put back after a few days with a thin tube; a pregnancy test about 16 days after the transfer; embryos left over may be frozen; donor sperm                                                                                             |
+| HFEA, "In vitro fertilisation (IVF)"                                                                                   | eggs collected under sedation and mixed with sperm in a laboratory, or one sperm injected into each (ICSI); embryos grown two to six days and put back two to five days after fertilisation, as a rule with no anaesthetic; the rest frozen                                                                                                                                                                                                 |
+| HFEA, "Key facts and statistics" (2024)                                                                                | births per fresh embryo put back in the UK in 2022: 35% at 18 to 34 (preliminary), 10% at 40 to 42, 5% at 43 to 44                                                                                                                                                                                                                                                                                                                          |
+| HFEA, "Egg freezing"                                                                                                   | most patients under 38 have around 7 to 14 eggs collected                                                                                                                                                                                                                                                                                                                                                                                   |
+| MedlinePlus, "In vitro fertilization (IVF)" (reviewed 2026)                                                            | the steps; eggs taken with a thin needle guided by ultrasound; transfer 3 to 5 days after; a pregnancy test 12 to 14 days after the transfer; donated eggs; frozen embryo transfer cycles                                                                                                                                                                                                                                                   |
 | Guy's and St Thomas' NHS Foundation Trust, "IVF treatment", steps 1, 2, 4 and 5 and the pregnancy test (reviewed 2023) | FSH injections for 10 to 14 days, usually 12; the trigger injection 36 hours before collection; the needle through the vagina's wall into the ovary, follicle by follicle; not every follicle holds an egg; follicles of 18 to 20 mm; 2 to 4 cells by day 2, 6 to 8 by day 3, a blastocyst by day 5; embryos put back on day 2, 3 or 5 through a soft catheter, 1 or 2; the test 16 days after collection; most need more than one transfer |
-| The International Glossary on Infertility and Fertility Care, 2025 (ASRM; Fertility and Sterility 2026) | a morula, compacted, about 4 days after fertilization; a blastocyst from day 5 or 6, a fluid-filled cavity inside an outer layer, with an inner cluster of cells |
-| ESHRE and Alpha, "The Vienna consensus" (Human Reproduction Open 2017, CC BY-NC-ND) | what a laboratory working well reaches: eggs from 80 to 95% of follicles; at least 75% of eggs fertilized normally by IVF (60% at least); 40 to 60% of those a blastocyst on day 5 |
-| Usala and others, Medicina 2024 (CC BY), as MenstrualCycle cites it | the leading follicle 22 to 30 mm the day before its egg goes |
+| The International Glossary on Infertility and Fertility Care, 2025 (ASRM; Fertility and Sterility 2026)                | a morula, compacted, about 4 days after fertilization; a blastocyst from day 5 or 6, a fluid-filled cavity inside an outer layer, with an inner cluster of cells                                                                                                                                                                                                                                                                            |
+| ESHRE and Alpha, "The Vienna consensus" (Human Reproduction Open 2017, CC BY-NC-ND)                                    | what a laboratory working well reaches: eggs from 80 to 95% of follicles; at least 75% of eggs fertilized normally by IVF (60% at least); 40 to 60% of those a blastocyst on day 5                                                                                                                                                                                                                                                          |
+| Usala and others, Medicina 2024 (CC BY), as MenstrualCycle cites it                                                    | the leading follicle 22 to 30 mm the day before its egg goes                                                                                                                                                                                                                                                                                                                                                                                |
 
 MeSH names it D005307, and the Gene Ontology the process it does outside the body, fertilization, GO:0009566. Wikipedia and OpenStax were not used.
 
 **What was already here.** MenstrualCycle draws the uterus cut open from the front, a tube and one ovary, a follicle and its egg; Pregnancy and Placenta a pregnancy begun; Cloning an early embryo halving to a ball, for Dolly. The uterus, the tubes, the ovaries and their colors are drawn after MenstrualCycle's, the embryo's halvings after Cloning's, and none of them is borrowed, as each is drawn inside its own plan.
 
 **Drawn.** `Ivf`, a plan of its own, as the asset `ivf` (`course`, 0 to 6). On the left, "in the body", the uterus from the front with its lining and space, the vagina below, both tubes and both ovaries, at one scale, named for someone new to them: "the womb", "an ovary" and, while they hold eggs, "a follicle with its egg", a short line to the one that ripens in a usual month; on the right, "in the lab", a dish of eight drops of clear fluid, paler than the glass, each with its edge and a glint, that comes as the first egg does, and, through a lens, one embryo as a microscope shows it; under both, one line of days, the body's above it in pink and the lab's below in blue, the day drawn marked on it with what happens that day beside the mark: "injections each day", "a last injection", "day 0: eggs collected", "day 1: fertilized", "day 5: one put into the womb", "the wait", "day 16: the test". The test's span is pale, striped and edged from the start, so the wait and the test don't run together, and its days are numbered 16 to 21 as the lab's are 0 to 5. Every word is the same size, the line's as the rest.
+
 - 0 "A usual month": one follicle ripens one egg, 22 mm;
 - 1 "Several eggs ripen": injections each day for about 12 days, drawn as 12; nine follicles grow to 14 to 20 mm, most 18 to 20, four or five to an ovary, which stretches round them;
 - 2 "The eggs are collected": a last injection 36 hours before, then on day 0 a fine needle through the vagina's wall on each side, guided by ultrasound, into one ovary and then the other, to each follicle in turn (GSTT). Each follicle empties, its egg goes down the needle and out of the body, then along a dashed way that carries straight on from the needle, round to the dish's rim and into its own drop; only then does the needle move to the next. One follicle holds none;
@@ -9330,24 +9395,24 @@ What it gave up to leave the others theirs. "in vitro fertilization" among its n
 
 `RadiationTherapy`: `shows` picks the picture, and each has one number.
 
-| `shows` | What is drawn | Moved by |
-| --- | --- | --- |
-| "many sides" | a person cut across, the machine going around them, and a map of the dose with its scale | `given`, 0 to 7: how many of one treatment's seven parts have been given |
-| "one side" | the same dose in the tumor, all of it from the top | `given` |
-| "cell" | the DNA in a healthy cell and in a cancer cell | `after`: 0 whole, 1 broken in both, 2 mended or badly mended, 3 the cancer cell tries to divide, 4 it has died |
-| "days" | 48 healthy cells and 48 cancer cells through a week | `day`, 0 to 7 |
+| `shows`      | What is drawn                                                                            | Moved by                                                                                                       |
+| ------------ | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| "many sides" | a person cut across, the machine going around them, and a map of the dose with its scale | `given`, 0 to 7: how many of one treatment's seven parts have been given                                       |
+| "one side"   | the same dose in the tumor, all of it from the top                                       | `given`                                                                                                        |
+| "cell"       | the DNA in a healthy cell and in a cancer cell                                           | `after`: 0 whole, 1 broken in both, 2 mended or badly mended, 3 the cancer cell tries to divide, 4 it has died |
+| "days"       | 48 healthy cells and 48 cancer cells through a week                                      | `day`, 0 to 7                                                                                                  |
 
 **The dose is worked out.** The body is an ellipse 34 cm wide and 22 deep, and the tumor's middle is 9.9 cm under the top. A beam is a strip 5 cm wide. How strong it is at a depth is a 6 MV beam's measured in water: 46% at the surface, the most at 1.7 cm, 85% at 5 cm, 63% at 10 and 35% at 20 (Al-Aseebee and others; the depth of the most and the edge's sharpness, Ghemiș and others). Between the depths measured it goes straight from one to the next. Each beam gives the tumor's middle a seventh, and a place's dose is the sum. The map's bands are where that sum passes 10, 40, 65, 90 and 120%, and the two numbers beside the scale read it at the tumor's middle and 1.7 cm under the skin at the top.
 
-| | from seven sides | all from the top |
-| --- | --- | --- |
-| the tumor's middle | 100% | 100% |
-| the least within 1.7 cm of it | 99.9% | 91% |
-| just under the skin, at the top | 22% | 156% |
-| the most in the slice | 101%, in the tumor | 156%, under the skin |
-| the most 5 cm or more from the tumor's middle | 42% | 156% |
-| of the slice, how much gets over 10% | 71% | 22% |
-| of the slice, how much gets over half | 7% | 18% |
+|                                               | from seven sides   | all from the top     |
+| --------------------------------------------- | ------------------ | -------------------- |
+| the tumor's middle                            | 100%               | 100%                 |
+| the least within 1.7 cm of it                 | 99.9%              | 91%                  |
+| just under the skin, at the top               | 22%                | 156%                 |
+| the most in the slice                         | 101%, in the tumor | 156%, under the skin |
+| the most 5 cm or more from the tumor's middle | 42%                | 156%                 |
+| of the slice, how much gets over 10%          | 71%                | 22%                  |
+| of the slice, how much gets over half         | 7%                 | 18%                  |
 
 The sixth row is the price: more of the body gets a little. The guide says so. Seven evenly spaced beams is a plan in use (Ranganathan and Maria Das); many machines turn as they give it, and shape each beam to the tumor.
 
@@ -9359,22 +9424,22 @@ The first steps of the scale were 10, 25, 50, 75 and 90%. Large flat parts of th
 
 **What was read.**
 
-| Source | What it gives |
-| --- | --- |
-| National Cancer Institute 2025, "Radiation Therapy to Treat Cancer" | DNA damaged past mending; days or weeks before cells die, and weeks or months after; from many directions; healthy cells nearby affected too |
+| Source                                                                       | What it gives                                                                                                                                   |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| National Cancer Institute 2025, "Radiation Therapy to Treat Cancer"          | DNA damaged past mending; days or weeks before cells die, and weeks or months after; from many directions; healthy cells nearby affected too    |
 | National Cancer Institute 2025, "External Beam Radiation Therapy for Cancer" | once a day, Monday to Friday, for most; a series, so that healthy cells recover; not felt, heard, seen or smelled; the person isn't radioactive |
-| Cancer Research UK 2023, "What is external radiotherapy?" | the dose in fractions, so that healthy cells recover between them; not radioactive |
-| National Health Service 2023, "Radiotherapy" | external radiotherapy doesn't make a person radioactive |
-| MedlinePlus 2026, "Radiation therapy" | the most harm to cells that grow fast; healthy ones can be harmed |
-| Baskar and others 2012, Int J Med Sci 9:193 | normal cells mend faster and better; 1.5 to 3 Gy a day over weeks; most die trying to divide |
-| Baskar and others 2014, Front Mol Biosci 1:24 | cancer cells mend breaks more slowly |
-| Liu and others 2025, Radiat Oncol 20:133 | ends joined wrongly, and what comes of it |
-| M'Kacher and others 2023, Int J Mol Sci 24:5699 | how two broken pieces are joined to each other, and what is left over |
-| Durante and Formenti 2018, Front Oncol 8:192 | the bridge as the cell divides, and the pieces lost |
-| van Leeuwen and others 2018, Radiat Oncol 13:96 | the model, and α and α/β in people |
-| Al-Aseebee and others 2026, J Appl Clin Med Phys 27:e70723 | a beam's strength by depth |
-| Ghemiș and others 2023, Radiat Oncol 18:126 | how deep it is strongest, and its edge |
-| Ranganathan and Maria Das 2016, J Med Phys 41:129 | seven beams evenly spaced |
+| Cancer Research UK 2023, "What is external radiotherapy?"                    | the dose in fractions, so that healthy cells recover between them; not radioactive                                                              |
+| National Health Service 2023, "Radiotherapy"                                 | external radiotherapy doesn't make a person radioactive                                                                                         |
+| MedlinePlus 2026, "Radiation therapy"                                        | the most harm to cells that grow fast; healthy ones can be harmed                                                                               |
+| Baskar and others 2012, Int J Med Sci 9:193                                  | normal cells mend faster and better; 1.5 to 3 Gy a day over weeks; most die trying to divide                                                    |
+| Baskar and others 2014, Front Mol Biosci 1:24                                | cancer cells mend breaks more slowly                                                                                                            |
+| Liu and others 2025, Radiat Oncol 20:133                                     | ends joined wrongly, and what comes of it                                                                                                       |
+| M'Kacher and others 2023, Int J Mol Sci 24:5699                              | how two broken pieces are joined to each other, and what is left over                                                                           |
+| Durante and Formenti 2018, Front Oncol 8:192                                 | the bridge as the cell divides, and the pieces lost                                                                                             |
+| van Leeuwen and others 2018, Radiat Oncol 13:96                              | the model, and α and α/β in people                                                                                                              |
+| Al-Aseebee and others 2026, J Appl Clin Med Phys 27:e70723                   | a beam's strength by depth                                                                                                                      |
+| Ghemiș and others 2023, Radiat Oncol 18:126                                  | how deep it is strongest, and its edge                                                                                                          |
+| Ranganathan and Maria Das 2016, J Med Phys 41:129                            | seven beams evenly spaced                                                                                                                       |
 
 **What is to scale.** The body, the tumor (4 cm) and the beam (5 cm) are to one scale. The machine isn't: its head is drawn nearer and smaller than it is. The DNA is far too large, and four pieces of 46.
 
@@ -9402,25 +9467,26 @@ What finds what. "Cancer", "tumor", "how does cancer spread", "how is cancer tre
 
 **What was read, and which part.** NINDS and PNAS refuse an automated reader, and BMC and Springer's journals answered 503; PDFs were skipped. In their place:
 
-| Source | What it gives |
-| --- | --- |
-| NHS, "Migraine: symptoms" (reviewed 10 March 2026) | early symptoms hours or up to 2 days before: feeling very tired and yawning a lot, changes in mood, a stiff neck; an aura, zigzag lines or flashing lights, should last no longer than an hour; an attack usually 4 hours to 3 days; when to call 999 |
-| MedlinePlus, "Migraine" (reviewed 2025) | abnormal brain activity, beginning in the brain, with changes that affect blood flow; an aura often 10 to 15 minutes before the headache; headaches of 4 to 72 hours; when to call 911 |
-| American Migraine Foundation, "The Timeline of a Migraine Attack" (2018) | the four phases and their lengths; the aura in up to a third, building over at least 5 minutes and lasting up to 60; the postdrome in about 80%; not everyone has every phase |
-| The Migraine Trust, "Stages of a migraine attack" (reviewed 2025) | the stages can overlap and not everyone has every one; their lengths |
-| The Migraine Trust, "What actually happens in the brain during a migraine attack?" (2026) | the hypothalamus in the first signs; the spreading wave, a few millimetres a minute; the trigeminal nerve and CGRP in the pain; what sets it off is unclear |
-| Dahlem and Hadjikhani, PLoS ONE 2009 (CC BY) | the wave at about 3 mm a minute on the visual cortex; the aura starting near the center of sight in one half and growing outward as a zigzag arc, a blind patch behind; the map from sight to the visual cortex, A ln(θ/E2 + 1), A = 17.3 mm and E2 = 0.75 degrees (after Horton and Hoyt); two thirds of the visual cortex in the calcarine groove |
-| O'Hare, Asher and Hibbard, Vision 2021 (CC BY) | the wave at 2 to 5 mm a minute; the zigzag from its front and the patch from the quiet behind it; an aura 5 minutes to an hour |
-| Mason and Russo, Frontiers in Cellular Neuroscience 2018 (CC BY) | the vascular theory, and why changes in the vessels are now seen as neither needed nor enough; the covering heavily supplied by the trigeminal nerve's pain fibers; CGRP on them |
-| Shibata, International Journal of Molecular Sciences 2022 (CC BY 4.0) | imaging found no widening of the arteries in attacks; the wave causes the aura, and most attacks have none; CGRP; the nerve's nucleus in the brainstem. Its own new theory is not drawn |
-| Puledda, Silva, Suwanlaong and Goadsby, Journal of Neurology 2023 (CC BY 4.0) | the trigeminovascular system, from the covering to the brainstem's trigeminocervical complex, the thalamus and the cortex; the hypothalamus in an attack's start |
-| W3C, "Understanding Success Criterion 2.3.1" (WCAG 2.2) | a flash is a pair of opposing changes in relative luminance of a tenth of the most, the darker below 0.80, or one involving a saturated red; no more than three in a second |
+| Source                                                                                    | What it gives                                                                                                                                                                                                                                                                                                                                       |
+| ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| NHS, "Migraine: symptoms" (reviewed 10 March 2026)                                        | early symptoms hours or up to 2 days before: feeling very tired and yawning a lot, changes in mood, a stiff neck; an aura, zigzag lines or flashing lights, should last no longer than an hour; an attack usually 4 hours to 3 days; when to call 999                                                                                               |
+| MedlinePlus, "Migraine" (reviewed 2025)                                                   | abnormal brain activity, beginning in the brain, with changes that affect blood flow; an aura often 10 to 15 minutes before the headache; headaches of 4 to 72 hours; when to call 911                                                                                                                                                              |
+| American Migraine Foundation, "The Timeline of a Migraine Attack" (2018)                  | the four phases and their lengths; the aura in up to a third, building over at least 5 minutes and lasting up to 60; the postdrome in about 80%; not everyone has every phase                                                                                                                                                                       |
+| The Migraine Trust, "Stages of a migraine attack" (reviewed 2025)                         | the stages can overlap and not everyone has every one; their lengths                                                                                                                                                                                                                                                                                |
+| The Migraine Trust, "What actually happens in the brain during a migraine attack?" (2026) | the hypothalamus in the first signs; the spreading wave, a few millimetres a minute; the trigeminal nerve and CGRP in the pain; what sets it off is unclear                                                                                                                                                                                         |
+| Dahlem and Hadjikhani, PLoS ONE 2009 (CC BY)                                              | the wave at about 3 mm a minute on the visual cortex; the aura starting near the center of sight in one half and growing outward as a zigzag arc, a blind patch behind; the map from sight to the visual cortex, A ln(θ/E2 + 1), A = 17.3 mm and E2 = 0.75 degrees (after Horton and Hoyt); two thirds of the visual cortex in the calcarine groove |
+| O'Hare, Asher and Hibbard, Vision 2021 (CC BY)                                            | the wave at 2 to 5 mm a minute; the zigzag from its front and the patch from the quiet behind it; an aura 5 minutes to an hour                                                                                                                                                                                                                      |
+| Mason and Russo, Frontiers in Cellular Neuroscience 2018 (CC BY)                          | the vascular theory, and why changes in the vessels are now seen as neither needed nor enough; the covering heavily supplied by the trigeminal nerve's pain fibers; CGRP on them                                                                                                                                                                    |
+| Shibata, International Journal of Molecular Sciences 2022 (CC BY 4.0)                     | imaging found no widening of the arteries in attacks; the wave causes the aura, and most attacks have none; CGRP; the nerve's nucleus in the brainstem. Its own new theory is not drawn                                                                                                                                                             |
+| Puledda, Silva, Suwanlaong and Goadsby, Journal of Neurology 2023 (CC BY 4.0)             | the trigeminovascular system, from the covering to the brainstem's trigeminocervical complex, the thalamus and the cortex; the hypothalamus in an attack's start                                                                                                                                                                                    |
+| W3C, "Understanding Success Criterion 2.3.1" (WCAG 2.2)                                   | a flash is a pair of opposing changes in relative luminance of a tenth of the most, the darker below 0.80, or one involving a saturated red; no more than three in a second                                                                                                                                                                         |
 
 MeSH names it D008881, and the Gene Ontology the sense it is about, the sensory perception of pain, GO:0019233. Wikipedia and OpenStax were not used.
 
 **What was already here.** The library's figure `brain_inside` (BodyParts3D, CC BY 4.0), the brain cut down the middle and seen from the left. Its outlines are lent, thinned to within 3 pixels, inside a head drawn around them.
 
 **Drawn.** `Migraine`, a plan of its own, as the asset `migraine` (`course`, 0 to 6). On the left a head cut down the middle, seen from the left, its skin, skull and the covering inside the skull, and the brain's right hemisphere seen from the middle, the visual cortex a deeper rose along the calcarine groove at the back; the trigeminal nerve in gold, its ganglion at the skull's base, three branches to the face, and one back along the covering to a vessel at the back of the head. On the right what the person sees, a still scene in a round field, a hill, a house on the left and a tree on the right, in quiet middle tones close to each other in brightness, a small cross where the eyes look; in the headache the covering up close in its place. Under both, the stages on one line of time in hours, each with its name and the lengths sources give, the hour drawn marked with what it is beside the mark ("8 hours before: first signs", "the aura, minute 18", "the headache, hour 3", "after: hour 24"); and under what the person sees, while the aura lasts, its own minutes, 0 to 30.
+
 - 0 "A migraine: hours or days, in stages", and not everyone has every one;
 - 1 "First signs": hours, or up to 2 days, before; the hypothalamus glows softly, named;
 - 2 "An aura, for up to 1 in 3": the wave begins near the back of the visual cortex, where the center of sight is seen; the brain is the right hemisphere, so what it changes is on the left of sight;
@@ -9453,11 +9519,11 @@ _Judged:_ the head, skull and covering around the lent brain; the scene in sight
 
 `Memory`: `shows` picks the picture.
 
-| `shows` | What is drawn | Moved by |
-| --- | --- | --- |
-| "brain" | one event's memory in the brain, and its stages down the side | `time`: 0 before, 1 taken in, 2 held by the hippocampus and the cortex, 3 replayed in sleep, 4 years later, 5 recalled |
-| "debated" | two views of recall years later, side by side | nothing |
-| "synapse" | three synapses on one cell, two of them used together | `used`: 0 alike, 1 one signal each, 2 two used together, 3 those two changed, 4 the same signal again |
+| `shows`   | What is drawn                                                 | Moved by                                                                                                               |
+| --------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| "brain"   | one event's memory in the brain, and its stages down the side | `time`: 0 before, 1 taken in, 2 held by the hippocampus and the cortex, 3 replayed in sleep, 4 years later, 5 recalled |
+| "debated" | two views of recall years later, side by side                 | nothing                                                                                                                |
+| "synapse" | three synapses on one cell, two of them used together         | `used`: 0 alike, 1 one signal each, 2 two used together, 3 those two changed, 4 the same signal again                  |
 
 **The brain is the library's.** Its lobes, cerebellum and brainstem are `brain_lobes`' loops, copied as that figure holds them, and the hippocampus is `brain_deep`'s. The two figures are at sizes of their own. `brain_inside` has the brainstem the one shows and the cerebellum the other does, so it gives the way from the one to the other, and the hippocampus falls inside the temporal lobe, where it is. It is drawn as if seen through the lobe, and the words say "deep inside". What was seen is at the back, what was heard in the temporal lobe, and where in the parietal lobe.
 
@@ -9469,19 +9535,19 @@ _Judged:_ the head, skull and covering around the lent brain; the scene in sight
 
 **What was read.**
 
-| Source | What it gives |
-| --- | --- |
+| Source                                                                                      | What it gives                                                                                       |
+| ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | Squire, Genzel, Wixted and Morris 2015, Cold Spring Harb Perspect Biol 7:a021766 (abstract) | held at first by hippocampus and cortex; reorganized over time; findings and theories that disagree |
-| Yassa and Reagh 2013, Front Behav Neurosci 7:107 | the two main views of recalling old memories, and one between them |
-| Barry and Maguire 2019, Trends Cogn Sci 23:128 (abstract) | the hippocampus active in recalling the distant past, though its traces fade |
-| Tallman and others 2024, Front Hum Neurosci 18 | in people, activity in the hippocampus falling from an hour to a month |
-| Guskjolen and Cembrowski 2023, Mol Psychiatry 28:3207 | some cells in each of several places; weeks, in rodents, for the cortex's to strengthen |
-| Poo and others 2016, BMC Biol 14:40 | calcium, receptors added, spines that grow and come and go with learning |
-| Matsuzaki and others 2004, Nature 429:761 (abstract) | one spine used grows, with its receptors' current, and the ones beside it don't |
-| Lüscher and Malenka 2012, Cold Spring Harb Perspect Biol 4:a005710 (abstract) | receptors first and shape after, where both cells are active together |
-| Squire and Dede 2015, Cold Spring Harb Perspect Biol 7:a021667 (abstract) | events and facts, and what skills and habits lean on |
-| Geva-Sagiv and others 2023, Nat Neurosci 26:1100 | hippocampus and cortex brought into step in sleep, in people, and more recognized the next day |
-| Forcato and others 2011, PLoS One 6:e23305 (abstract) | in people, being reminded strengthens a memory, and opens it to change |
+| Yassa and Reagh 2013, Front Behav Neurosci 7:107                                            | the two main views of recalling old memories, and one between them                                  |
+| Barry and Maguire 2019, Trends Cogn Sci 23:128 (abstract)                                   | the hippocampus active in recalling the distant past, though its traces fade                        |
+| Tallman and others 2024, Front Hum Neurosci 18                                              | in people, activity in the hippocampus falling from an hour to a month                              |
+| Guskjolen and Cembrowski 2023, Mol Psychiatry 28:3207                                       | some cells in each of several places; weeks, in rodents, for the cortex's to strengthen             |
+| Poo and others 2016, BMC Biol 14:40                                                         | calcium, receptors added, spines that grow and come and go with learning                            |
+| Matsuzaki and others 2004, Nature 429:761 (abstract)                                        | one spine used grows, with its receptors' current, and the ones beside it don't                     |
+| Lüscher and Malenka 2012, Cold Spring Harb Perspect Biol 4:a005710 (abstract)               | receptors first and shape after, where both cells are active together                               |
+| Squire and Dede 2015, Cold Spring Harb Perspect Biol 7:a021667 (abstract)                   | events and facts, and what skills and habits lean on                                                |
+| Geva-Sagiv and others 2023, Nat Neurosci 26:1100                                            | hippocampus and cortex brought into step in sleep, in people, and more recognized the next day      |
+| Forcato and others 2011, PLoS One 6:e23305 (abstract)                                       | in people, being reminded strengthens a memory, and opens it to change                              |
 
 **No advice.** Someone who asks may be worried about their own memory or someone else's. The drawing says nothing about losing it and names no illness, and the guide says to suggest no cause and give no advice.
 
@@ -9507,15 +9573,15 @@ What finds what. "Brain", "hippocampus", "neuron", "synapse", "neurotransmitter"
 
 `NeuromuscularJunction`: `shows` "signal" follows one signal by `course`, and "margin" says what makes the junction unlike a synapse.
 
-| `course` | What has happened |
-| --- | --- |
-| 0 | at rest, the parts named |
-| 1 | the signal reaches the nerve's end, and calcium comes in |
-| 2 | vesicles let go of acetylcholine into the gap |
-| 3 | two molecules open each receptor, sodium comes in, and the fiber's own signal starts in the folds |
-| 4 | that signal runs both ways along the fiber and down its tubules |
-| 5 | an enzyme breaks the acetylcholine down, and the receptors close |
-| 6 | calcium is let out inside the fiber, and it pulls |
+| `course` | What has happened                                                                                 |
+| -------- | ------------------------------------------------------------------------------------------------- |
+| 0        | at rest, the parts named                                                                          |
+| 1        | the signal reaches the nerve's end, and calcium comes in                                          |
+| 2        | vesicles let go of acetylcholine into the gap                                                     |
+| 3        | two molecules open each receptor, sodium comes in, and the fiber's own signal starts in the folds |
+| 4        | that signal runs both ways along the fiber and down its tubules                                   |
+| 5        | an enzyme breaks the acetylcholine down, and the receptors close                                  |
+| 6        | calcium is let out inside the fiber, and it pulls                                                 |
 
 **One signal, and then it is over.** The question is how a signal gets across, and half of the answer is how it stops: one signal gives one twitch because the acetylcholine is broken down almost as soon as it has done its work. So breaking it down has a step of its own. The steps are drawn one after another and overlap in life; the asset's notes say so, and that the calcium inside comes out as the fiber's signal passes.
 
@@ -9527,14 +9593,14 @@ What finds what. "Brain", "hippocampus", "neuron", "synapse", "neurotransmitter"
 
 **What was read.**
 
-| Source | What it gives |
-| --- | --- |
-| Slater 2017, Int J Mol Sci 18:2183 | vesicles 50 nanometers across, a gap of 50 to 100, the folds and what is where in them; 20 to 30 vesicles a signal in people, about twice what is needed |
-| Kouyoumdjian and Estephan 2023, Arq Neuropsiquiatr 81:1040 | the steps in order; about 10,000 molecules a vesicle; two to a receptor; the enzyme, and the choline taken back |
-| Eyal and others 2018, Front Cell Neurosci 12:181 | how many synapses at once make a human nerve cell fire, in a model |
-| Bolaños and Calderón 2022, Front Physiol 13:989796 | the fiber's signal down its tubules, and the calcium it lets out |
-| MedlinePlus, "Myasthenia gravis" | for the guide: antibodies that block acetylcholine at the muscle; weakness that grows with use and eases with rest |
-| Ruff and Lennon 2008, J Neuroimmunol 201-202:13 (abstract) | for the guide: the margin is smaller in myasthenia gravis |
+| Source                                                     | What it gives                                                                                                                                            |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Slater 2017, Int J Mol Sci 18:2183                         | vesicles 50 nanometers across, a gap of 50 to 100, the folds and what is where in them; 20 to 30 vesicles a signal in people, about twice what is needed |
+| Kouyoumdjian and Estephan 2023, Arq Neuropsiquiatr 81:1040 | the steps in order; about 10,000 molecules a vesicle; two to a receptor; the enzyme, and the choline taken back                                          |
+| Eyal and others 2018, Front Cell Neurosci 12:181           | how many synapses at once make a human nerve cell fire, in a model                                                                                       |
+| Bolaños and Calderón 2022, Front Physiol 13:989796         | the fiber's signal down its tubules, and the calcium it lets out                                                                                         |
+| MedlinePlus, "Myasthenia gravis"                           | for the guide: antibodies that block acetylcholine at the muscle; weakness that grows with use and eases with rest                                       |
+| Ruff and Lennon 2008, J Neuroimmunol 201-202:13 (abstract) | for the guide: the margin is smaller in myasthenia gravis                                                                                                |
 
 **What goes wrong here** is in the guide only, and only myasthenia gravis: what it changes, that it isn't drawn, and to name no cause for anyone's weakness and give no advice. Nothing that stops the junction from outside is named.
 
@@ -9560,21 +9626,22 @@ What finds what. "Synapse", "neurotransmitter", "muscle contraction", "sarcomere
 
 **What was read, and which part.** PubMed Central asks an automated reader to prove it is a person, and Critical Care answered 503; PDFs were skipped. In their place:
 
-| Source | What it gives |
-| --- | --- |
-| NHS, "Sepsis" (reviewed 14 May 2026) | a serious reaction to an infection that can be life-threatening; any infection can lead to it, chest infections, urinary tract, abdominal and skin infections among the commonest; the signs for which to call 999 or go to A&E, for an adult or a child of 5 or over and for a child under 5 |
-| NIGMS, NIH, "Sepsis" (reviewed July 2024, updated 20 May 2025) | an overwhelming whole-body immune response; unchecked, its mediators bring widespread inflammation, blood clots and leaky vessels; blood flow suffers and organs with it; in the worst, the blood pressure drops and the heart weakens; lungs, kidneys and liver can fail |
-| MedlinePlus, "Sepsis" (reviewed 29 August 2024) | a severe, inflammatory response to bacteria or other germs; the symptoms come not from the germs but from chemicals the body releases; the blood pressure drops; the kidneys, liver, lungs and nervous system may stop working properly from poor blood flow |
-| CDC, "About Sepsis" (reviewed 17 August 2026) | the body's extreme response to an infection, a life-threatening medical emergency, a chain reaction through the body; signs include confusion, shortness of breath and a racing heart |
-| Raia and Zafrani, Frontiers in Medicine 2022 (open access) | in a local infection the vessels' lining recruits white cells and helps hold it there; in sepsis, intense and diffuse widening of the small vessels, leaks through a damaged lining into the tissue, which swells, and small platelet-rich clots, found in the kidney, liver, brain and gut |
-| Klabunde, CV Physiology, "Determinants of Resistance to Flow" | a vessel's resistance goes as one over its radius to the fourth; flow is pressure over resistance |
-| Klabunde, CV Physiology, "Mean Arterial Pressure" | the mean arterial pressure is the heart's output times the vessels' resistance, the pressure in the veins being near nothing |
+| Source                                                         | What it gives                                                                                                                                                                                                                                                                                 |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| NHS, "Sepsis" (reviewed 14 May 2026)                           | a serious reaction to an infection that can be life-threatening; any infection can lead to it, chest infections, urinary tract, abdominal and skin infections among the commonest; the signs for which to call 999 or go to A&E, for an adult or a child of 5 or over and for a child under 5 |
+| NIGMS, NIH, "Sepsis" (reviewed July 2024, updated 20 May 2025) | an overwhelming whole-body immune response; unchecked, its mediators bring widespread inflammation, blood clots and leaky vessels; blood flow suffers and organs with it; in the worst, the blood pressure drops and the heart weakens; lungs, kidneys and liver can fail                     |
+| MedlinePlus, "Sepsis" (reviewed 29 August 2024)                | a severe, inflammatory response to bacteria or other germs; the symptoms come not from the germs but from chemicals the body releases; the blood pressure drops; the kidneys, liver, lungs and nervous system may stop working properly from poor blood flow                                  |
+| CDC, "About Sepsis" (reviewed 17 August 2026)                  | the body's extreme response to an infection, a life-threatening medical emergency, a chain reaction through the body; signs include confusion, shortness of breath and a racing heart                                                                                                         |
+| Raia and Zafrani, Frontiers in Medicine 2022 (open access)     | in a local infection the vessels' lining recruits white cells and helps hold it there; in sepsis, intense and diffuse widening of the small vessels, leaks through a damaged lining into the tissue, which swells, and small platelet-rich clots, found in the kidney, liver, brain and gut   |
+| Klabunde, CV Physiology, "Determinants of Resistance to Flow"  | a vessel's resistance goes as one over its radius to the fourth; flow is pressure over resistance                                                                                                                                                                                             |
+| Klabunde, CV Physiology, "Mean Arterial Pressure"              | the mean arterial pressure is the heart's output times the vessels' resistance, the pressure in the veins being near nothing                                                                                                                                                                  |
 
 MeSH names it D018805, and the Gene Ontology the process it is about, the inflammatory response, GO:0006954. Wikipedia and OpenStax were not used.
 
 **What was already here.** The person of `high_blood_pressure`: its outline, arms, head, lungs, kidneys and brain are exported from that module and drawn here, unchanged there.
 
 **Drawn.** `Sepsis`, a plan of its own, as the asset `sepsis` (`course`, 0 to 5). On the left a person from the front, the blood vessels drawn as one tree from the heart, 193 vessels in four ranks: trunks up the neck into the head and down the body, branches out along each arm to the hand, to the lungs, the kidneys, the gut and the hips, and twigs off them; and the lungs, the heart, the kidneys and the brain at their places. On the right one small vessel up close, in a ring with lines to where it is in the person, its usual width a thin dashed line on each side; under it two bars, the fluid in the blood vessels and the blood pressure, each a share of usual, with 0%, 50% and 100% marked. Each step names only what is new.
+
 - 0 "Sepsis: the body's response to an infection, harming its organs": a few plain, generic germs low in the right lung, apart, chest infections being among the commonest (NHS); up close, a small vessel by them, the germs outside it; it is an emergency;
 - 1 "In one place, the response helps": there the vessels widen, a warmth by the germs; up close the vessel widens past its usual width, fluid and white cells go out to the germs, drawn over the fluid; the rest of the body as it was;
 - 2 "In sepsis, it spreads": messengers in the blood carry the response through the body, and every vessel widens, those nearest first; up close now a small vessel in a kidney, far from the infection, widening too, white cells sticking to its wall; why it goes too far in some people is said not to be fully known;
@@ -9606,12 +9673,12 @@ _Judged:_ where the infection is and the kidney's vessel up close; the tree's tr
 
 `FrankStarling`: `shows` picks the picture.
 
-| `shows` | What is drawn | Moved by |
-| --- | --- | --- |
-| "curve" | the heart, and beside it what it sends out against how full it was | `fill`: 0 less than usual, 1 as usual, 2 more; `squeeze`: 0 filled, 1 squeezed |
-| "fills" | the same heart at three fillings, and what each sends out | `squeeze` |
-| "fiber" | why: one sarcomere at each filling | `squeeze`: 0 its parts named, 1 the calcium in and the heads pulling |
-| "sides" | what it is for: the right side sends more, and the left comes to match it | `beats`, 0 to 7 |
+| `shows` | What is drawn                                                             | Moved by                                                                       |
+| ------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| "curve" | the heart, and beside it what it sends out against how full it was        | `fill`: 0 less than usual, 1 as usual, 2 more; `squeeze`: 0 filled, 1 squeezed |
+| "fills" | the same heart at three fillings, and what each sends out                 | `squeeze`                                                                      |
+| "fiber" | why: one sarcomere at each filling                                        | `squeeze`: 0 its parts named, 1 the calcium in and the heads pulling           |
+| "sides" | what it is for: the right side sends more, and the left comes to match it | `beats`, 0 to 7                                                                |
 
 **The idea before the name.** When more comes in, more goes out, beat by beat, with nothing telling it to. The drawing's words say that, and the name is only in the title and the guide.
 
@@ -9629,15 +9696,15 @@ _Judged:_ where the infection is and the kidney's vessel up close; the tree's tr
 
 **What was read.**
 
-| Source | What it gives |
-| --- | --- |
-| Kosta and Dauby 2021, PLoS Comput Biol 17:e1009469 | the idea, beat by beat; in a model, 10% more in sent 9% more out, and none more without the muscle's own answer to stretch |
-| Jacob, Dierberger and Kissling 1992, Eur Heart J 13 Suppl E:7 (abstract) | what it is mainly for; the flatter curve of a weaker heart |
-| Kobirumaki-Shimozawa and others 2014, J Physiol Sci 64:221 | the filaments' lengths, how far the heart's sarcomeres stretch, and how little the overlap changes |
-| Zhang and others 2017, eLife 6:e24081 | more force from 1.9 to 2.3 micrometers, and the mechanism not known |
-| Petersen and others 2017, J Cardiovasc Magn Reson 19:18 | what healthy ventricles hold, send out and weigh |
-| Glower and others 1985, Circulation 71:994 (abstract) | nearly straight against volume, level against pressure |
-| Claessen and others 2014, Am J Physiol Heart Circ Physiol 306:H816 (abstract) | the right side sending more as a person breathes in |
+| Source                                                                        | What it gives                                                                                                              |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Kosta and Dauby 2021, PLoS Comput Biol 17:e1009469                            | the idea, beat by beat; in a model, 10% more in sent 9% more out, and none more without the muscle's own answer to stretch |
+| Jacob, Dierberger and Kissling 1992, Eur Heart J 13 Suppl E:7 (abstract)      | what it is mainly for; the flatter curve of a weaker heart                                                                 |
+| Kobirumaki-Shimozawa and others 2014, J Physiol Sci 64:221                    | the filaments' lengths, how far the heart's sarcomeres stretch, and how little the overlap changes                         |
+| Zhang and others 2017, eLife 6:e24081                                         | more force from 1.9 to 2.3 micrometers, and the mechanism not known                                                        |
+| Petersen and others 2017, J Cardiovasc Magn Reson 19:18                       | what healthy ventricles hold, send out and weigh                                                                           |
+| Glower and others 1985, Circulation 71:994 (abstract)                         | nearly straight against volume, level against pressure                                                                     |
+| Claessen and others 2014, Am J Physiol Heart Circ Physiol 306:H816 (abstract) | the right side sending more as a person breathes in                                                                        |
 
 **A failing heart** isn't drawn. A second, flatter curve would have made the first view about illness, and the question isn't. The guide says in a sentence what changes, that it isn't drawn, and to give no odds and no advice.
 
@@ -9663,12 +9730,12 @@ What finds what. "Heart", "beating heart", "heartbeat", "how does the heart beat
 
 `StomachAcid`: `shows` picks the picture.
 
-| `shows` | What is drawn | Moved by |
-| --- | --- | --- |
-| "place" | from the stomach to its wall, a gland, and one parietal cell | `near`, 0 to 3, one step nearer each time |
-| "cell" | what crosses that cell, counted | `course`: 0 at rest, 1 water and carbon dioxide joined and split, 2 potassium and chloride out, 3 hydrogen pumped out for potassium, 4 bicarbonate to the blood |
-| "control" | what turns it up and down, and how many pumps are at the surface | `signals`: 0 between meals, 1 the vagus nerve, 2 gastrin and histamine too, 3 the acid itself, by somatostatin |
-| "lining" | why the stomach doesn't digest itself, with the pH through the mucus | `meets`: 0 to 1, the acid and the bicarbonate meeting |
+| `shows`   | What is drawn                                                        | Moved by                                                                                                                                                        |
+| --------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "place"   | from the stomach to its wall, a gland, and one parietal cell         | `near`, 0 to 3, one step nearer each time                                                                                                                       |
+| "cell"    | what crosses that cell, counted                                      | `course`: 0 at rest, 1 water and carbon dioxide joined and split, 2 potassium and chloride out, 3 hydrogen pumped out for potassium, 4 bicarbonate to the blood |
+| "control" | what turns it up and down, and how many pumps are at the surface     | `signals`: 0 between meals, 1 the vagus nerve, 2 gastrin and histamine too, 3 the acid itself, by somatostatin                                                  |
+| "lining"  | why the stomach doesn't digest itself, with the pH through the mucus | `meets`: 0 to 1, the acid and the bicarbonate meeting                                                                                                           |
 
 **The idea first.** Cells in the stomach's wall pump acid out, and the stomach is built to keep that acid off itself. The two halves belong together: the bicarbonate that a parietal cell gives the blood as it makes acid is what, in rats and mice, the surface cells put in the mucus to meet that acid.
 
@@ -9684,18 +9751,18 @@ What finds what. "Heart", "beating heart", "heartbeat", "how does the heart beat
 
 **What was read.**
 
-| Source | What it gives |
-| --- | --- |
-| Engevik, Kaji and Goldenring 2020, Physiol Rev 100:573 (abstract) | what the cell does, what turns it up and down, the sacs that join its surface, and the medicines that stop the pump |
-| Yuan and others 2020, Evid Based Complement Alternat Med 2020:2869138 | each channel, pump and exchanger, and which way each ion goes |
-| Yamamoto and others 2019, eLife 8:e47701 | one hydrogen ion and one potassium for each ATP |
-| Ito and Schofield 1974, J Cell Biol 63:364 (abstract) | in mice, fewer sacs and more surface as acid is made, and the reverse |
-| Waldum, Sørdal and Mjønes 2019, Int J Mol Sci 20:2444 | gastrin acts by the ECL cells' histamine; somatostatin on both cells |
-| Papantoniou and others 2025, Biology 14:558 | the G, D, ECL and parietal cells, and how acid turns itself down |
-| Feldman and Richardson 1986, Gastroenterology 90:428 (abstract) | the thought, sight or smell of food raises acid |
-| Zagami and others 2022, Int J Mol Sci 23:3632 | where a gland's cells lie |
-| Phillipson 2004, Ups J Med Sci 109:1 (abstract) | in rats and mice, neutral at the wall, and the bicarbonate brought by the blood |
-| Aggarwal, Cogan and Lewis 2021, J Math Biol 83:30 | the hundred thousand-fold across the mucus |
+| Source                                                                | What it gives                                                                                                       |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Engevik, Kaji and Goldenring 2020, Physiol Rev 100:573 (abstract)     | what the cell does, what turns it up and down, the sacs that join its surface, and the medicines that stop the pump |
+| Yuan and others 2020, Evid Based Complement Alternat Med 2020:2869138 | each channel, pump and exchanger, and which way each ion goes                                                       |
+| Yamamoto and others 2019, eLife 8:e47701                              | one hydrogen ion and one potassium for each ATP                                                                     |
+| Ito and Schofield 1974, J Cell Biol 63:364 (abstract)                 | in mice, fewer sacs and more surface as acid is made, and the reverse                                               |
+| Waldum, Sørdal and Mjønes 2019, Int J Mol Sci 20:2444                 | gastrin acts by the ECL cells' histamine; somatostatin on both cells                                                |
+| Papantoniou and others 2025, Biology 14:558                           | the G, D, ECL and parietal cells, and how acid turns itself down                                                    |
+| Feldman and Richardson 1986, Gastroenterology 90:428 (abstract)       | the thought, sight or smell of food raises acid                                                                     |
+| Zagami and others 2022, Int J Mol Sci 23:3632                         | where a gland's cells lie                                                                                           |
+| Phillipson 2004, Ups J Med Sci 109:1 (abstract)                       | in rats and mice, neutral at the wall, and the bicarbonate brought by the blood                                     |
+| Aggarwal, Cogan and Lewis 2021, J Math Biol 83:30                     | the hundred thousand-fold across the mucus                                                                          |
 
 **A person.** `person` is true: it is a person's stomach.
 
@@ -9719,13 +9786,13 @@ What finds what. "Stomach", "acid reflux", "digestion", "ulcer", "stomach ulcer"
 
 `Glaucoma`: `shows` picks the picture.
 
-| `shows` | What is drawn | Moved by |
-| --- | --- | --- |
-| "place" | the whole eye, and the way its fluid goes | `follow`: 0 the eye and its nerve, 1 made behind the iris, 2 through the pupil, 3 out in the angle |
-| "pressure" | what is made, what leaves and the pressure | `drain`: 0 as usual, 1 the drain lets half as much through, 2 the pressure rising, 3 as much leaves again, at a higher pressure |
-| "angle" | the open kind and the closed kind, side by side | `closes`: 0 to 1, the iris coming forward onto the drain |
-| "nerve" | the head of the nerve, from the front and cut through | `lost`: 0 to 0.8, the share of its fibers lost |
-| "sight" | what is there, beside what one eye may notice | `gaps`: 0, 1 a part missing off to the side, 2 more |
+| `shows`    | What is drawn                                         | Moved by                                                                                                                        |
+| ---------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| "place"    | the whole eye, and the way its fluid goes             | `follow`: 0 the eye and its nerve, 1 made behind the iris, 2 through the pupil, 3 out in the angle                              |
+| "pressure" | what is made, what leaves and the pressure            | `drain`: 0 as usual, 1 the drain lets half as much through, 2 the pressure rising, 3 as much leaves again, at a higher pressure |
+| "angle"    | the open kind and the closed kind, side by side       | `closes`: 0 to 1, the iris coming forward onto the drain                                                                        |
+| "nerve"    | the head of the nerve, from the front and cut through | `lost`: 0 to 0.8, the share of its fibers lost                                                                                  |
+| "sight"    | what is there, beside what one eye may notice         | `gaps`: 0, 1 a part missing off to the side, 2 more                                                                             |
 
 **The idea first.** The nerve that carries sight from the eye is slowly damaged, often because fluid drains too slowly and the pressure is too high for that nerve. "For that nerve" is what makes sense of the two facts the drawing states beside the pressure: some people have glaucoma at a usual pressure, and many with a high one never have it.
 
@@ -9743,21 +9810,21 @@ What finds what. "Stomach", "acid reflux", "digestion", "ulcer", "stomach ulcer"
 
 **What was read.**
 
-| Source | What it gives |
-| --- | --- |
-| NHS, Glaucoma (reviewed 2025) | what it is, mostly no symptoms, the sudden kind's signs and what to do, what treatment is for |
-| National Eye Institute, Glaucoma; Types of Glaucoma; Glaucoma and Eye Pressure | side vision first, closest to the nose; the open and closed kinds; above 21 is high for most people, and how much a nerve can handle differs |
-| MedlinePlus, Glaucoma | high pressure without it, and it without high pressure |
-| Goel and others 2010, Open Ophthalmol J 4:52 | the fluid's way, how much is made, the drain's resistance and the pressure behind it |
-| Crabb and others 2013, Ophthalmology 120:1120 (abstract) | what people say it looks like |
-| Gagrani and others 2022, Br J Ophthalmol 106:218 (abstract) | blur, never dim or black |
-| Fujitani and others 2017, PLoS One 12:e0184230 | missing or white, and blurry or gray, far more often than black |
-| Hoste 2003, Bull Soc Belge Ophtalmol 287:65 (abstract) | the brain probably fills in what is lost |
-| Higginbotham and others 2004, Arch Ophthalmol 122:813 (abstract) | most people with a high pressure and no treatment didn't come to glaucoma in the six and a half years watched |
-| Collaborative Normal-Tension Glaucoma Study 1998, Am J Ophthalmol 126:487 (abstract) | lowering the pressure slows it at a usual pressure too |
-| Weinreb and others 2014, JAMA 311:1901 (abstract) | nerve cells lost, the nerve's head changed, and causes besides pressure |
-| Jonas and others 1992, Invest Ophthalmol Vis Sci 33:2012 (abstract) | the rim is the nerve's fibers |
-| Fortune and others 2016, Invest Ophthalmol Vis Sci 57:OCT404 (abstract) | in monkeys, rim and fibers fell by as much |
+| Source                                                                               | What it gives                                                                                                                                |
+| ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| NHS, Glaucoma (reviewed 2025)                                                        | what it is, mostly no symptoms, the sudden kind's signs and what to do, what treatment is for                                                |
+| National Eye Institute, Glaucoma; Types of Glaucoma; Glaucoma and Eye Pressure       | side vision first, closest to the nose; the open and closed kinds; above 21 is high for most people, and how much a nerve can handle differs |
+| MedlinePlus, Glaucoma                                                                | high pressure without it, and it without high pressure                                                                                       |
+| Goel and others 2010, Open Ophthalmol J 4:52                                         | the fluid's way, how much is made, the drain's resistance and the pressure behind it                                                         |
+| Crabb and others 2013, Ophthalmology 120:1120 (abstract)                             | what people say it looks like                                                                                                                |
+| Gagrani and others 2022, Br J Ophthalmol 106:218 (abstract)                          | blur, never dim or black                                                                                                                     |
+| Fujitani and others 2017, PLoS One 12:e0184230                                       | missing or white, and blurry or gray, far more often than black                                                                              |
+| Hoste 2003, Bull Soc Belge Ophtalmol 287:65 (abstract)                               | the brain probably fills in what is lost                                                                                                     |
+| Higginbotham and others 2004, Arch Ophthalmol 122:813 (abstract)                     | most people with a high pressure and no treatment didn't come to glaucoma in the six and a half years watched                                |
+| Collaborative Normal-Tension Glaucoma Study 1998, Am J Ophthalmol 126:487 (abstract) | lowering the pressure slows it at a usual pressure too                                                                                       |
+| Weinreb and others 2014, JAMA 311:1901 (abstract)                                    | nerve cells lost, the nerve's head changed, and causes besides pressure                                                                      |
+| Jonas and others 1992, Invest Ophthalmol Vis Sci 33:2012 (abstract)                  | the rim is the nerve's fibers                                                                                                                |
+| Fortune and others 2016, Invest Ophthalmol Vis Sci 57:OCT404 (abstract)              | in monkeys, rim and fibers fell by as much                                                                                                   |
 
 **A person.** `person` is true: a patient asks it of their own eye.
 
@@ -9781,12 +9848,12 @@ What finds what. "Eye", "how does the eye work", "inside the eye", "optic nerve"
 
 `RheumatoidArthritis`: `shows` picks the picture.
 
-| `shows` | What is drawn | Moved by |
-| --- | --- | --- |
-| "place" | a hand, and one knuckle of it cut open, its parts named | `attack`: 0 to 1, immune cells coming into the lining |
-| "joint" | a healthy joint beside one that changes | `course`: 0 the same, 1 the lining inflamed, 2 more fluid and swelling, 3 the lining over the cartilage, 4 cartilage and bone worn |
-| "body" | where it is felt, on a person and both hands | `felt`: 0 the hands and wrists, 1 the feet, 2 other joints, and more than joints |
-| "kinds" | rheumatoid arthritis beside osteoarthritis | `wears`: 0 to 1 |
+| `shows` | What is drawn                                           | Moved by                                                                                                                           |
+| ------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| "place" | a hand, and one knuckle of it cut open, its parts named | `attack`: 0 to 1, immune cells coming into the lining                                                                              |
+| "joint" | a healthy joint beside one that changes                 | `course`: 0 the same, 1 the lining inflamed, 2 more fluid and swelling, 3 the lining over the cartilage, 4 cartilage and bone worn |
+| "body"  | where it is felt, on a person and both hands            | `felt`: 0 the hands and wrists, 1 the feet, 2 other joints, and more than joints                                                   |
+| "kinds" | rheumatoid arthritis beside osteoarthritis              | `wears`: 0 to 1                                                                                                                    |
 
 **The idea first.** The immune system, which should fight germs, attacks the lining of the joints by mistake. Why it starts isn't fully known, and the drawing says so.
 
@@ -9804,17 +9871,17 @@ What finds what. "Eye", "how does the eye work", "inside the eye", "optic nerve"
 
 **What was read.**
 
-| Source | What it gives |
-| --- | --- |
-| NHS, Rheumatoid arthritis (reviewed 2023) | what it is, worse in the mornings, both sides, more than joints, and that early treatment matters |
-| MedlinePlus, Rheumatoid Arthritis, and its encyclopedia | the lining, the cause not known, the joints most often affected |
-| NHS and MedlinePlus, Osteoarthritis | cartilage breaking down and rough, bony growths, short stiffness |
-| Towheed and Nakamura 2026, CMAJ 198 | which joints, and which are spared |
-| Therkildsen and others 2026, RMD Open 12:e006371 | where bone is worn in people's knuckles |
-| Ogura and others 2021, Arthritis Care Res 73:173 | how thick a knuckle's cartilage is, with it and without |
-| Mousavi and others 2021, Auto Immun Highlights 12:3 | the lining thickens, covers the cartilage and wears it |
-| Alivernini and others 2022, Immunity 55:2255 (abstract) | inflammation mostly in the synovium |
-| Zangger and others 2005, Joint Bone Spine 72:241 (abstract) | how often the two sides differ |
+| Source                                                      | What it gives                                                                                     |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| NHS, Rheumatoid arthritis (reviewed 2023)                   | what it is, worse in the mornings, both sides, more than joints, and that early treatment matters |
+| MedlinePlus, Rheumatoid Arthritis, and its encyclopedia     | the lining, the cause not known, the joints most often affected                                   |
+| NHS and MedlinePlus, Osteoarthritis                         | cartilage breaking down and rough, bony growths, short stiffness                                  |
+| Towheed and Nakamura 2026, CMAJ 198                         | which joints, and which are spared                                                                |
+| Therkildsen and others 2026, RMD Open 12:e006371            | where bone is worn in people's knuckles                                                           |
+| Ogura and others 2021, Arthritis Care Res 73:173            | how thick a knuckle's cartilage is, with it and without                                           |
+| Mousavi and others 2021, Auto Immun Highlights 12:3         | the lining thickens, covers the cartilage and wears it                                            |
+| Alivernini and others 2022, Immunity 55:2255 (abstract)     | inflammation mostly in the synovium                                                               |
+| Zangger and others 2005, Joint Bone Spine 72:241 (abstract) | how often the two sides differ                                                                    |
 
 NIAMS's pages turn automated readers away, and weren't read.
 
@@ -9832,7 +9899,7 @@ _Judged:_ the joint's proportions, with lining, cartilage and fluid thicker than
 
 **Measured cold**, with glaucoma (above). The blind question was marked not drawn and is found first. The blind questions go from 128 to 129 found first of 180, by weight from 331 to 333 of 446, 72% and 75%, and those not drawn from 26 to 25, by weight from 55 to 53; a patient's go from 23 to 24 of 30. The answer key names the new drawing, so the gain flatters. Species 754/19/15/2/8 as before, and the counts of the held-out sets don't move.
 
-One other first answer of the open sets changes, and it is a loss by the key. "What arthritis in the thumb is" found `wrist_side`, which has the joint at the thumb's base, and now finds this, with `wrist_side` second. This says what arthritis is, in a knuckle, and not where the thumb has it. The key was left as it was, so the anatomy set goes from 327 to 326 found first, and those found only where a condition happens from 84 to 83. The guide says to show the place with "wrist" as well. 
+One other first answer of the open sets changes, and it is a loss by the key. "What arthritis in the thumb is" found `wrist_side`, which has the joint at the thumb's base, and now finds this, with `wrist_side` second. This says what arthritis is, in a knuckle, and not where the thumb has it. The key was left as it was, so the anatomy set goes from 327 to 326 found first, and those found only where a condition happens from 84 to 83. The guide says to show the place with "wrist" as well.
 
 **The thumb's arthritis isn't among the conditions,** as the knee's is, since the table's rule doesn't admit its everyday name (`scripts/conditions.ts`). The NHS says osteoarthritis often affects the base of the thumb, where it joins the wrist, so the place has its page. The Human Phenotype Ontology has the term, HP:0006226, "Osteoarthritis of the first carpometacarpal joint", with no synonym; the Disease Ontology, Mondo and the NCI Thesaurus have none for people. A condition is met only by all the words of one of its names, so that label can't answer someone who says "thumb". "Thumb arthritis" would need a page of a public health library that says it is that term's other name. MedlinePlus only lists other groups' pages so titled, and the NHS's own site doesn't use the name. Leaflets of single NHS trusts do say it, and a trust's leaflet isn't a library's page. Tried and not kept: with that name filed at the trapezium, the first metacarpal and the wrist joint, `wrist_side` is first again for the question, and none of 14 others asked beside it, on arthritis, the hand, the wrist and the knee, changes its first three.
 
@@ -9844,13 +9911,13 @@ What finds what. "Joint", "how does a joint work", "knee", "hand", "finger", "wr
 
 `Biopsy`: `shows` picks the picture.
 
-| `shows` | What is drawn | Moved by |
-| --- | --- | --- |
-| "way" | the sample's way, in six steps | `step`: 0 taken and in a preservative, 1 set in wax, 2 sliced, 3 on glass, 4 stained, 5 read |
-| "slice" | one slice on glass, and at two magnifications | `stain`: 0 before staining to 1 |
-| "compare" | usual tissue beside tissue that looks different | `closer`: 0 a wide field to 1 a close one |
-| "thin" | a slice beside a hair, to one scale | `stack`: 1 to 20 slices |
-| "wait" | why some take longer | `more`: 0 to 1, more tests |
+| `shows`   | What is drawn                                   | Moved by                                                                                     |
+| --------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| "way"     | the sample's way, in six steps                  | `step`: 0 taken and in a preservative, 1 set in wax, 2 sliced, 3 on glass, 4 stained, 5 read |
+| "slice"   | one slice on glass, and at two magnifications   | `stain`: 0 before staining to 1                                                              |
+| "compare" | usual tissue beside tissue that looks different | `closer`: 0 a wide field to 1 a close one                                                    |
+| "thin"    | a slice beside a hair, to one scale             | `stack`: 1 to 20 slices                                                                      |
+| "wait"    | why some take longer                            | `more`: 0 to 1, more tests                                                                   |
 
 **The idea first, calmly.** A small piece of tissue is taken so its cells can be looked at, and much of the work is getting it ready to be seen, which normally takes several days (the National Cancer Institute). The brief had "most of the time"; no source read says most, so the drawing says "much of the work".
 
@@ -9864,15 +9931,15 @@ What finds what. "Joint", "how does a joint work", "knee", "hand", "finger", "wr
 
 **What was read.**
 
-| Source | What it gives |
-| --- | --- |
-| NHS, Biopsy (reviewed 2025) | what it is, how long results take, and that more tests may be needed |
-| National Cancer Institute, Pathology Reports | fixing, wax, slices, glass, the two dyes and what each colors, several days, the report |
-| The Royal College of Pathologists, What is a biopsy? | the many things it is for, and that the news is often good |
-| MedlinePlus encyclopedia, Biopsy | what an unusual result means |
-| Healthdirect Australia, Biopsy | results usually within a few days |
-| Libard and others 2019, Histochem Cell Biol 151:91 | how thick a slice is |
-| Leerunyakul and Suchonwanit 2020, Biomed Res Int 2020:2476890 | how wide a hair is |
+| Source                                                        | What it gives                                                                           |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| NHS, Biopsy (reviewed 2025)                                   | what it is, how long results take, and that more tests may be needed                    |
+| National Cancer Institute, Pathology Reports                  | fixing, wax, slices, glass, the two dyes and what each colors, several days, the report |
+| The Royal College of Pathologists, What is a biopsy?          | the many things it is for, and that the news is often good                              |
+| MedlinePlus encyclopedia, Biopsy                              | what an unusual result means                                                            |
+| Healthdirect Australia, Biopsy                                | results usually within a few days                                                       |
+| Libard and others 2019, Histochem Cell Biol 151:91            | how thick a slice is                                                                    |
+| Leerunyakul and Suchonwanit 2020, Biomed Res Int 2020:2476890 | how wide a hair is                                                                      |
 
 **A person.** `person` is true: a patient asks it of their own sample.
 
@@ -9896,14 +9963,14 @@ What finds what. "Cancer", "tumor", "tissue", "cell", "microscope", "skin", "wax
 
 `Spirometry`: `shows` picks the picture.
 
-| `shows` | What is drawn | Moved by |
-| --- | --- | --- |
-| "test" | the person, the lungs and the machine's chart together | `course`: 0 seated, 1 breathed in, 2 one second into the blow, 3 all out |
-| "amounts" | FEV1, FVC and their ratio, read off the curve | `amount`: 0, 1, 2 |
-| "shapes" | three blows, liters against seconds | `blow`: 0 not begun, 1 after a second, 2 over |
-| "flow" | the same three, how fast against how much | `blow` |
-| "inhaler" | one blow before and after a reliever | `after`: 0 to 1 |
-| "stays" | the air that stays in the lungs | `out`: 0 to 1 |
+| `shows`   | What is drawn                                          | Moved by                                                                 |
+| --------- | ------------------------------------------------------ | ------------------------------------------------------------------------ |
+| "test"    | the person, the lungs and the machine's chart together | `course`: 0 seated, 1 breathed in, 2 one second into the blow, 3 all out |
+| "amounts" | FEV1, FVC and their ratio, read off the curve          | `amount`: 0, 1, 2                                                        |
+| "shapes"  | three blows, liters against seconds                    | `blow`: 0 not begun, 1 after a second, 2 over                            |
+| "flow"    | the same three, how fast against how much              | `blow`                                                                   |
+| "inhaler" | one blow before and after a reliever                   | `after`: 0 to 1                                                          |
+| "stays"   | the air that stays in the lungs                        | `out`: 0 to 1                                                            |
 
 **One number.** How many liters are out moves the curve and the lung. The lung's outline goes between two shapes, point for point, so its area is a quadratic in how far it has gone, and is solved for exactly: the area is the air left in it. It is flat, so to lose two thirds of its area the muscle under it rises more than it does in a body, where the lungs shrink in depth too.
 
@@ -9919,15 +9986,15 @@ What finds what. "Cancer", "tumor", "tissue", "cell", "microscope", "skin", "wax
 
 **What was read.**
 
-| Source | What it gives |
-| --- | --- |
-| NHS, Spirometry test (reviewed 2025) | how it is done, and why it may be repeated after an inhaler |
+| Source                                                     | What it gives                                                                       |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| NHS, Spirometry test (reviewed 2025)                       | how it is done, and why it may be repeated after an inhaler                         |
 | MedlinePlus, Pulmonary function tests; Lung Function Tests | slow and small lungs; what results are set beside; what a lung volume test measures |
-| Asthma + Lung UK, Spirometry | what an obstructive and a restrictive result can mean |
-| Graham and others 2019, the ATS and ERS standard | FEV1 and FVC, when a blow is over, both charts |
-| Bhakta and others 2023, an ATS statement | reference equations and race |
-| Ranu and others 2011 | that static lung volumes can't be measured by spirometry |
-| Myrberg and others 2022 | that small lungs are shown by total lung capacity |
+| Asthma + Lung UK, Spirometry                               | what an obstructive and a restrictive result can mean                               |
+| Graham and others 2019, the ATS and ERS standard           | FEV1 and FVC, when a blow is over, both charts                                      |
+| Bhakta and others 2023, an ATS statement                   | reference equations and race                                                        |
+| Ranu and others 2011                                       | that static lung volumes can't be measured by spirometry                            |
+| Myrberg and others 2022                                    | that small lungs are shown by total lung capacity                                   |
 
 **A person.** `person` is true: a patient asks it of their own test.
 
@@ -9951,43 +10018,43 @@ What finds what. "Asthma", "COPD", "lungs", "breathing", "breath", "cough", "inh
 
 `VentilationPerfusion`: `shows` picks the picture.
 
-| `shows` | What is drawn | Moved by |
-| --- | --- | --- |
-| "range" | five parts, from a shunt to alveolar dead space | `spread`: 0 all matched, 1 spread out |
-| "mix" | a well-aired and a poorly aired part whose blood joins, beside the hemoglobin curve | `air`: the poor one's share of its usual air; `narrows`: its small arteries wide or narrowed |
-| "oxygen" | a part with a little air and a shunt, breathing more oxygen | `oxygen`: 21 to 60 percent |
-| "upright" | air, blood and their ratio at five levels of a lung | nothing |
+| `shows`   | What is drawn                                                                       | Moved by                                                                                     |
+| --------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| "range"   | five parts, from a shunt to alveolar dead space                                     | `spread`: 0 all matched, 1 spread out                                                        |
+| "mix"     | a well-aired and a poorly aired part whose blood joins, beside the hemoglobin curve | `air`: the poor one's share of its usual air; `narrows`: its small arteries wide or narrowed |
+| "oxygen"  | a part with a little air and a shunt, breathing more oxygen                         | `oxygen`: 21 to 60 percent                                                                   |
+| "upright" | air, blood and their ratio at five levels of a lung                                 | nothing                                                                                      |
 
 **One answer.** Only how much air and blood a part gets is set. The oxygen pressure in its sacs is where the oxygen its air loses is the oxygen its blood gains, with blood's oxygen read off the curve `HemoglobinOxygen` draws. The bars, the dots, the blood's color, the points on the chart and the words all come from that pressure. The mix is by oxygen held, not by pressure.
 
 **The example** is sea level, 15 grams of hemoglobin in 100 milliliters, a usual ratio of 0.8, and blood that comes 75% full. The drawing says it is an example.
 
-| Part | V/Q | Its blood leaves |
-| --- | --- | --- |
-| shunt | 0 | 75% full |
-| low | 0.2 | 86% |
-| matched | 0.8 | 97% |
-| high | 3.2 | 98% |
-| 1.75 of its usual air, joined with 0.25 | 1.4 and 0.2 | 98% and 86%, together 92% |
-| the same with 40% of the blood sent away | 1 and 0.33 | 97% and 91%, together 95% |
-| low, breathing 40% oxygen | 0.2 | 96% |
-| shunt, breathing 40% oxygen | 0 | 75% |
+| Part                                     | V/Q         | Its blood leaves          |
+| ---------------------------------------- | ----------- | ------------------------- |
+| shunt                                    | 0           | 75% full                  |
+| low                                      | 0.2         | 86%                       |
+| matched                                  | 0.8         | 97%                       |
+| high                                     | 3.2         | 98%                       |
+| 1.75 of its usual air, joined with 0.25  | 1.4 and 0.2 | 98% and 86%, together 92% |
+| the same with 40% of the blood sent away | 1 and 0.33  | 97% and 91%, together 95% |
+| low, breathing 40% oxygen                | 0.2         | 96%                       |
+| shunt, breathing 40% oxygen              | 0           | 75%                       |
 
 **What is hedged.** That small arteries narrow where oxygen is low has been measured in people, but Ariyaratnam and others say there is "far from a universal agreement about the process in humans", so the drawing says how much is debated. The amount drawn, 55 parts in 100 falling to 33, is from one study of 12 people that they cite; another, of 6, found no change. The upright lung is said to be normal, as is some spread everywhere, by the guide. That air goes mostly to the bottom was not so of quiet breaths in five of six men of 65 to 75, which the guide says too.
 
 **What was read.**
 
-| Source | What it gives |
-| --- | --- |
-| Sarkar and others 2017 | mismatch, shunt and dead space; what oxygen does for each; the upright lung; what blood holds; causes |
-| Petersson and Glenny 2014 (abstract) | the ratio sets each part's gases; a shunt answers poorly to oxygen |
-| Gierhardt and others 2021 | low V/Q improves with oxygen and a shunt hardly |
-| Ariyaratnam and others 2013 | arteries narrowing in people, and what isn't agreed |
-| Glenny 2008 (abstract) | teaching it from one unit up |
-| Wagner and others 1974 (abstract) | how much spread is usual |
-| Holland and others 1968 (abstract) | older people's quiet breaths |
-| MedlinePlus, V/Q scan and ARDS | the two words; fluid in the air sacs |
-| NHS, Shortness of breath and Pulmonary embolism | when to get help at once |
+| Source                                          | What it gives                                                                                         |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Sarkar and others 2017                          | mismatch, shunt and dead space; what oxygen does for each; the upright lung; what blood holds; causes |
+| Petersson and Glenny 2014 (abstract)            | the ratio sets each part's gases; a shunt answers poorly to oxygen                                    |
+| Gierhardt and others 2021                       | low V/Q improves with oxygen and a shunt hardly                                                       |
+| Ariyaratnam and others 2013                     | arteries narrowing in people, and what isn't agreed                                                   |
+| Glenny 2008 (abstract)                          | teaching it from one unit up                                                                          |
+| Wagner and others 1974 (abstract)               | how much spread is usual                                                                              |
+| Holland and others 1968 (abstract)              | older people's quiet breaths                                                                          |
+| MedlinePlus, V/Q scan and ARDS                  | the two words; fluid in the air sacs                                                                  |
+| NHS, Shortness of breath and Pulmonary embolism | when to get help at once                                                                              |
 
 **A person.** `person` is true: it is a person's lung, as `air_in_and_out` is.
 
@@ -10011,10 +10078,10 @@ What finds what. "Lungs", "breathing", "gas exchange", "alveoli", "blood oxygen"
 
 `Gastrulation`: `shows` picks the picture.
 
-| `shows` | What is drawn | Moved by |
-| --- | --- | --- |
-| "disc" | the human disc from above, and cut across | `step`: 0 two layers, 1 the streak grown, 2 the first cells in, 3 later ones in, 4 three layers |
-| "body" | what each layer goes on to make, on a later body cut across | `layer`: 0 all three, 1 to 3 one lit |
+| `shows` | What is drawn                                               | Moved by                                                                                        |
+| ------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| "disc"  | the human disc from above, and cut across                   | `step`: 0 two layers, 1 the streak grown, 2 the first cells in, 3 later ones in, 4 three layers |
+| "body"  | what each layer goes on to make, on a later body cut across | `layer`: 0 all three, 1 to 3 one lit                                                            |
 
 **One state, two views.** `cellsAt(step)` gives every cell its place across, along and through the disc. The view from above draws all of them, and the cut draws those of the three rows its line goes through. Cells of those rows never leave them, so the cut is of the same cells all the way. The three numbered cells are on the line itself, which a test holds, as it holds that none covers another from above. The rows go in threes whose cells take turns across, so a cut through three shows its columns evenly.
 
@@ -10024,12 +10091,12 @@ What finds what. "Lungs", "breathing", "gas exchange", "alveoli", "blood oxygen"
 
 **What is known, and from what.**
 
-| What is drawn | Known from |
-| --- | --- |
-| the flat disc, the streak at its tail end and half its length, three layers, the third week after fertilization | human embryos, few of them, most in old collections |
-| cells flowing to the streak, going in one by one and moving out to the sides | chick embryos; the mouse's is a cup |
-| the endoderm's cells first | the chick and the mouse; the pig, whose disc is like the human one |
-| the first lower layer moved aside | the chick, where some of its cells mix with the new ones; in the mouse many stay |
+| What is drawn                                                                                                   | Known from                                                                       |
+| --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| the flat disc, the streak at its tail end and half its length, three layers, the third week after fertilization | human embryos, few of them, most in old collections                              |
+| cells flowing to the streak, going in one by one and moving out to the sides                                    | chick embryos; the mouse's is a cup                                              |
+| the endoderm's cells first                                                                                      | the chick and the mouse; the pig, whose disc is like the human one               |
+| the first lower layer moved aside                                                                               | the chick, where some of its cells mix with the new ones; in the mouse many stay |
 
 The drawing says the third week, and that how the cells move is known mostly from chick and mouse embryos. The guide says the rest, and that a cell's layer isn't quite fixed at the start: in mice one cell's descendants can be in more than one.
 
@@ -10039,16 +10106,16 @@ The drawing says the third week, and that how the cells move is known mostly fro
 
 **What was read.**
 
-| Source | What it gives |
-| --- | --- |
-| Tyser and others 2021 (abstract); Tyser and Srinivas 2022 | the human disc, its streak and its week, and how little is known from people |
-| Serrano Nájera and Weijer 2020 | how the chick's cells move, and how other animals differ |
-| Kiecker and others 2016 | what each layer makes |
-| Lawson and others 1991; Lawson and Schoenwolf 2003 (abstracts) | labeled cells followed, in mice and chicks |
-| Nowotschin and Hadjantonakis 2020; Simpson and others 2024 (abstracts) | the endoderm in the mouse and the pig |
-| McLin and others 2009 (abstract) | the gut's lining and its muscle |
-| Ghimire and others 2021 (abstract) | where knowledge of people comes from |
-| NHS, Week 4 | how a pregnancy is dated |
+| Source                                                                 | What it gives                                                                |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Tyser and others 2021 (abstract); Tyser and Srinivas 2022              | the human disc, its streak and its week, and how little is known from people |
+| Serrano Nájera and Weijer 2020                                         | how the chick's cells move, and how other animals differ                     |
+| Kiecker and others 2016                                                | what each layer makes                                                        |
+| Lawson and others 1991; Lawson and Schoenwolf 2003 (abstracts)         | labeled cells followed, in mice and chicks                                   |
+| Nowotschin and Hadjantonakis 2020; Simpson and others 2024 (abstracts) | the endoderm in the mouse and the pig                                        |
+| McLin and others 2009 (abstract)                                       | the gut's lining and its muscle                                              |
+| Ghimire and others 2021 (abstract)                                     | where knowledge of people comes from                                         |
+| NHS, Week 4                                                            | how a pregnancy is dated                                                     |
 
 **A person.** `person` is true: it is a human embryo, as `ivf` and `baby_in_womb` are.
 
@@ -10072,12 +10139,12 @@ What finds what. "Embryo", "human embryo", "pregnancy", "placenta", "egg", "stem
 
 `Complement`: `shows` picks the picture, and `step` takes each from 0 to 3.
 
-| `shows` | What is drawn | `step` |
-| --- | --- | --- |
-| "ways" | three ways in, on a microbe's surface, and the enzyme they lead to in the middle | 0 what starts each, 1 the enzyme built, 2 a C3 held, 3 it cut |
-| "growth" | the surface face on, and the blood beside it | rounds: 1, 3, 9 and 27 enzymes |
-| "results" | one microbe, a white blood cell and a small vessel | 0 all whole, 1 C3 cut, 2 C5 cut, 3 what each part does |
-| "own" | a microbe and one of our own cells, side by side | 0 a C3b on each, 1 an enzyme on each, 2 ours broken up, 3 its C3b cut |
+| `shows`   | What is drawn                                                                    | `step`                                                                |
+| --------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| "ways"    | three ways in, on a microbe's surface, and the enzyme they lead to in the middle | 0 what starts each, 1 the enzyme built, 2 a C3 held, 3 it cut         |
+| "growth"  | the surface face on, and the blood beside it                                     | rounds: 1, 3, 9 and 27 enzymes                                        |
+| "results" | one microbe, a white blood cell and a small vessel                               | 0 all whole, 1 C3 cut, 2 C5 cut, 3 what each part does                |
+| "own"     | a microbe and one of our own cells, side by side                                 | 0 a C3b on each, 1 an enzyme on each, 2 ours broken up, 3 its C3b cut |
 
 `way` lights one way in, `result` one result, and `called` gives the enzyme its other name.
 
@@ -10093,15 +10160,15 @@ What finds what. "Embryo", "human embryo", "pregnancy", "placenta", "egg", "stem
 
 **What was read.**
 
-| Source | What it gives |
-| --- | --- |
+| Source                                | What it gives                                                                                         |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | Merle and others 2015, parts I and II | the three ways, the loop, the C5 enzyme, the guards on our cells, coating, and what the pore works on |
-| Bohlson and others 2019 | the names |
-| Sarma and Ward 2011 | C3a and C5a on vessels and white blood cells; what is linked with a lack of each protein |
-| Parsons and others 2019 | the pore's parts in order, 18 C9, 11 nm |
-| Heesterbeek and others 2019 | that the pore kills only when built where the enzyme stands |
-| Laarman and others 2010 | the thick wall |
-| MedlinePlus, "Complement" | what it is, and what an inherited lack makes people prone to |
+| Bohlson and others 2019               | the names                                                                                             |
+| Sarma and Ward 2011                   | C3a and C5a on vessels and white blood cells; what is linked with a lack of each protein              |
+| Parsons and others 2019               | the pore's parts in order, 18 C9, 11 nm                                                               |
+| Heesterbeek and others 2019           | that the pore kills only when built where the enzyme stands                                           |
+| Laarman and others 2010               | the thick wall                                                                                        |
+| MedlinePlus, "Complement"             | what it is, and what an inherited lack makes people prone to                                          |
 
 **Not a person.** `person` is unset, as for `antibody`, `immune_response` and `killer_t_cell`: it is proteins and cells, and no body or organ.
 
@@ -10127,11 +10194,11 @@ What finds what. "Immune system", "antibody", "white blood cell", "inflammation"
 
 `WesternBlot`: `shows` picks the picture, and `step` takes each from 0 to its last.
 
-| `shows` | What is drawn | `step` |
-| --- | --- | --- |
-| "steps" | one sample, cut through from the side, with the same gel or membrane face on beside it | 0 folded in a tube, 1 coated, 2 run through the gel, 3 on the membrane, 4 the bare parts blocked, 5 the first antibody, 6 the second, 7 the band |
-| "lanes" | four samples on one blot, and a chart of what each reading says; `load` is "equal" or "unequal" | 0 the bands alone, 1 the loading control, 2 divided by it |
-| "limits" | two blots, by two antibodies | 0 a band on each, 1 cells without the protein run beside, 2 what each antibody held |
+| `shows`  | What is drawn                                                                                   | `step`                                                                                                                                           |
+| -------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| "steps"  | one sample, cut through from the side, with the same gel or membrane face on beside it          | 0 folded in a tube, 1 coated, 2 run through the gel, 3 on the membrane, 4 the bare parts blocked, 5 the first antibody, 6 the second, 7 the band |
+| "lanes"  | four samples on one blot, and a chart of what each reading says; `load` is "equal" or "unequal" | 0 the bands alone, 1 the loading control, 2 divided by it                                                                                        |
+| "limits" | two blots, by two antibodies                                                                    | 0 a band on each, 1 cells without the protein run beside, 2 what each antibody held                                                              |
 
 **One rule for how far.** `runOf(kDa)` is the only thing that says how far anything runs: even ratios of size are even distances, as Chevalier 2010 gives it, the logarithm of the size against the distance. The sample, the ladder, the loading control and every view use it, and `yOf` turns it into a height. So a protein is at one height in the gel, on the membrane and in the picture, without anything keeping them together. The sizes are examples: 28 kDa looked for, among 84, 56, 42 and 14, with a ladder of 100, 70, 50, 35, 25 and 15. The number written beside the band is the rule read back.
 
@@ -10147,18 +10214,18 @@ What finds what. "Immune system", "antibody", "white blood cell", "inflammation"
 
 **What was read.**
 
-| Source | What it gives |
-| --- | --- |
-| Mahmood and Yang 2012 | the steps in order, and what each is for |
-| Towbin, Staehelin and Gordon 1979 (abstract) | the same pattern on the sheet as in the gel, blocking with other protein, and the two antibodies |
-| Chevalier 2010 | the coat in proportion to the mass, and the logarithm |
-| Taylor and Posch 2014; Butler and others 2019 | what a loading control has to be, dividing by it, and when that fails |
-| Eaton and others 2013 | that a usual control can differ between samples |
-| Ayoubi and others 2023 | antibodies that hold another protein, and the check for it |
-| Rath and others 2009 (abstract) | proteins that run as if they were another size |
-| Heidebrecht and others 2009 (abstract) | how it differs from ELISA |
-| NHGRI's glossary | the Western, Southern and Northern blots, and whom the Southern is named for |
-| UniProt P60709 | actin's size, 41.7 kDa |
+| Source                                        | What it gives                                                                                    |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Mahmood and Yang 2012                         | the steps in order, and what each is for                                                         |
+| Towbin, Staehelin and Gordon 1979 (abstract)  | the same pattern on the sheet as in the gel, blocking with other protein, and the two antibodies |
+| Chevalier 2010                                | the coat in proportion to the mass, and the logarithm                                            |
+| Taylor and Posch 2014; Butler and others 2019 | what a loading control has to be, dividing by it, and when that fails                            |
+| Eaton and others 2013                         | that a usual control can differ between samples                                                  |
+| Ayoubi and others 2023                        | antibodies that hold another protein, and the check for it                                       |
+| Rath and others 2009 (abstract)               | proteins that run as if they were another size                                                   |
+| Heidebrecht and others 2009 (abstract)        | how it differs from ELISA                                                                        |
+| NHGRI's glossary                              | the Western, Southern and Northern blots, and whom the Southern is named for                     |
+| UniProt P60709                                | actin's size, 41.7 kDa                                                                           |
 
 **The name.** Burnette's paper of 1981 has "Western blotting" in its title. No source that could be opened says why, so the guide says only that, and that the Southern blot is named for Edwin Southern, which the glossary says.
 
@@ -10184,13 +10251,13 @@ What finds what. "Western", "western gorilla", "western honey bee", "protein", "
 
 `ApoptosisPathways`: `shows` picks the picture.
 
-| `shows` | What is drawn | Goes by |
-| --- | --- | --- |
-| "ways" | one cell, the outside signal on its left, the inside one on its right, and between them the caspases that do the cutting; `way` is "both", "outside" or "inside" | `step`: 0 at rest, 1 the signals, 2 caspase-8 on and a mitochondrion open, 3 the wheel, 4 where they meet, 5 the cutting |
-| "link" | a lymphocyte and a liver cell, given the same signal from outside | `step`, 0 to 3 |
-| "balance" | the outer membrane close up, and a scale | `openers`, 0 to 12 |
-| "cell" | a cell in apoptosis beside one in necrosis | `step`, 0 to 4 |
-| "body" | the webs between a hand's fingers before birth, and a neutrophil | `step`, 0 to 2 |
+| `shows`   | What is drawn                                                                                                                                                    | Goes by                                                                                                                  |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| "ways"    | one cell, the outside signal on its left, the inside one on its right, and between them the caspases that do the cutting; `way` is "both", "outside" or "inside" | `step`: 0 at rest, 1 the signals, 2 caspase-8 on and a mitochondrion open, 3 the wheel, 4 where they meet, 5 the cutting |
+| "link"    | a lymphocyte and a liver cell, given the same signal from outside                                                                                                | `step`, 0 to 3                                                                                                           |
+| "balance" | the outer membrane close up, and a scale                                                                                                                         | `openers`, 0 to 12                                                                                                       |
+| "cell"    | a cell in apoptosis beside one in necrosis                                                                                                                       | `step`, 0 to 4                                                                                                           |
+| "body"    | the webs between a hand's fingers before birth, and a neutrophil                                                                                                 | `step`, 0 to 2                                                                                                           |
 
 **Where they meet is the middle.** The two ways are drawn in one cell and end at the same four caspases, which are the only things in the picture of that color. With one way chosen, the other stays as it was at rest, dimmed, and the four are switched on all the same. So the answer to the question is what a viewer sees by playing the two in turn: the start differs, and the end doesn't.
 
@@ -10206,19 +10273,19 @@ What finds what. "Western", "western gorilla", "western honey bee", "protein", "
 
 **What was read.**
 
-| Source | What it gives |
-| --- | --- |
-| Galluzzi and others 2018 | both ways, where they meet, which cells need the link, and that there are other regulated ways to die |
-| Dadsena, Jenner and García-Sáez 2021 | what holds the outer membrane closed and what opens it |
-| Goldstein and others 2000 (abstract) | that all the cytochrome c goes, in about five minutes |
-| Yu and others 2005 (abstract); D'Amelio and others 2008 | the wheel, and that caspase-9 works from it |
-| Scaffidi and others 1998 (abstract); Jost and others 2009 (abstract) | the two kinds of cell, and XIAP |
-| Elliott and Ravichandran 2010; Mustafa and others 2024 | what each cell looks like, what is eaten, and what inflames |
-| Bečić and others 2016 (abstract); Montero and others 2020 | the webs |
-| McCracken and Allen 2014 | neutrophils: less than a day in the blood, and where they are eaten |
-| Ellis and Horvitz 1986; Yuan and others 1993 (abstracts) | the worm's genes |
-| Elmore 2007 (abstract) | "either too little or too much" |
-| NHGRI's glossary | what it is, in plain words |
+| Source                                                               | What it gives                                                                                         |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Galluzzi and others 2018                                             | both ways, where they meet, which cells need the link, and that there are other regulated ways to die |
+| Dadsena, Jenner and García-Sáez 2021                                 | what holds the outer membrane closed and what opens it                                                |
+| Goldstein and others 2000 (abstract)                                 | that all the cytochrome c goes, in about five minutes                                                 |
+| Yu and others 2005 (abstract); D'Amelio and others 2008              | the wheel, and that caspase-9 works from it                                                           |
+| Scaffidi and others 1998 (abstract); Jost and others 2009 (abstract) | the two kinds of cell, and XIAP                                                                       |
+| Elliott and Ravichandran 2010; Mustafa and others 2024               | what each cell looks like, what is eaten, and what inflames                                           |
+| Bečić and others 2016 (abstract); Montero and others 2020            | the webs                                                                                              |
+| McCracken and Allen 2014                                             | neutrophils: less than a day in the blood, and where they are eaten                                   |
+| Ellis and Horvitz 1986; Yuan and others 1993 (abstracts)             | the worm's genes                                                                                      |
+| Elmore 2007 (abstract)                                               | "either too little or too much"                                                                       |
+| NHGRI's glossary                                                     | what it is, in plain words                                                                            |
 
 **Matched.** The cell's colors and its budding are `KillerTCell`'s, and so is the cell that brings the signal, since killer T cells are among those that carry it. The signal and its receptor are the cell cycle's, cytochrome c and the mitochondrion respiration's, the white blood cells fever's, and the vessel sepsis's.
 
@@ -10246,22 +10313,22 @@ What finds what. "Cell death by a killer T cell", "how do T cells kill", "how do
 
 `LoopOfHenle`: `shows` picks the picture.
 
-| `shows` | What is drawn | Goes by |
-| --- | --- | --- |
-| "whole" | the loop, the collecting duct and a vessel in the tissue, darker the more concentrated | `step`: 0 the puzzle, 1 salt pumped out, 2 water drawn out, 3 the gradient, 4 water leaves the duct, 5 the blood takes it |
-| "rounds" | the outer medulla in five levels, a number in each, and a chart of the top and the bottom | `rounds`, 0 to 24 |
-| "duct" | the collecting duct with ADH and without, in the same tissue | `step`, 0 to 3 |
-| "vessels" | blood that goes down and back up, beside blood that goes straight through | `step`, 0 to 2 |
+| `shows`   | What is drawn                                                                             | Goes by                                                                                                                   |
+| --------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| "whole"   | the loop, the collecting duct and a vessel in the tissue, darker the more concentrated    | `step`: 0 the puzzle, 1 salt pumped out, 2 water drawn out, 3 the gradient, 4 water leaves the duct, 5 the blood takes it |
+| "rounds"  | the outer medulla in five levels, a number in each, and a chart of the top and the bottom | `rounds`, 0 to 24                                                                                                         |
+| "duct"    | the collecting duct with ADH and without, in the same tissue                              | `step`, 0 to 3                                                                                                            |
+| "vessels" | blood that goes down and back up, beside blood that goes straight through                 | `step`, 0 to 2                                                                                                            |
 
 **The rounds are worked out, not typed in.** Each parcel of fluid and each level of tissue holds so much water and so much dissolved in it. In a round the fluid moves on one place. Then salt goes from the thick limb to the tissue, and water from the descending limb to it, until at each level the thick limb is 200 below the tissue and the descending limb is even with it. What the tissue gains, the blood takes off. The 200 is given, and is an example, as are five levels and equal sizes. The rest comes of it:
 
 | After round | Top | Bottom | What leaves the loop |
-| --- | --- | --- | --- |
-| 0 | 300 | 300 | 300 |
-| 1 | 367 | 367 | 167 |
-| 2 | 344 | 429 | 144 |
-| 5 | 329 | 515 | 129 |
-| 24 | 312 | 631 | 112 |
+| ----------- | --- | ------ | -------------------- |
+| 0           | 300 | 300    | 300                  |
+| 1           | 367 | 367    | 167                  |
+| 2           | 344 | 429    | 144                  |
+| 5           | 329 | 515    | 129                  |
+| 24          | 312 | 631    | 112                  |
 
 The first round makes 200 from side to side and nothing from top to bottom. The second is where it starts, because the fluid that comes round the bend was already concentrated on the way down. The bottom settles near the 600 that Kriz and others 2026 give for the outer medulla. That is luck as much as anything, since other choices would settle elsewhere, and the notes say it wasn't set. The fluid that leaves is weaker than blood, so the loop by itself makes no concentrated urine.
 
@@ -10275,17 +10342,17 @@ The first round makes 200 from side to side and nothing from top to bottom. The 
 
 **What was read.**
 
-| Source | What it gives |
-| --- | --- |
-| Kriz, Kaissling and Le Hir 2026 | 600 and 1,200 in people, 3,000 in rats, 85 short loops to 15 long, what each wall lets through, and the case against the multiplier |
-| Sands and Layton 2009 (abstract) | the multiplier in the outer medulla, and that in the inner one it isn't identified |
-| Dantzler and others 2014 (abstract) | no pump in the thin limb, and no agreed mechanism |
-| Layton and Layton 2011 (abstract) | the doubt, in rats |
-| Rocha and Kokko 1973; Kokko 1970 (abstracts) | the thick and the descending limb, in rabbits |
-| Marples and others 1995 (abstract) | ADH and the water channels, in rats |
-| Pallone and others 2003 (abstract) | the vessels trap salt and urea |
-| Maril and others 2006 (abstract) | the gradient seen in people |
-| MedlinePlus | urine from 50 to 1,200, blood from 275 to 295, and what ADH does |
+| Source                                       | What it gives                                                                                                                       |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Kriz, Kaissling and Le Hir 2026              | 600 and 1,200 in people, 3,000 in rats, 85 short loops to 15 long, what each wall lets through, and the case against the multiplier |
+| Sands and Layton 2009 (abstract)             | the multiplier in the outer medulla, and that in the inner one it isn't identified                                                  |
+| Dantzler and others 2014 (abstract)          | no pump in the thin limb, and no agreed mechanism                                                                                   |
+| Layton and Layton 2011 (abstract)            | the doubt, in rats                                                                                                                  |
+| Rocha and Kokko 1973; Kokko 1970 (abstracts) | the thick and the descending limb, in rabbits                                                                                       |
+| Marples and others 1995 (abstract)           | ADH and the water channels, in rats                                                                                                 |
+| Pallone and others 2003 (abstract)           | the vessels trap salt and urea                                                                                                      |
+| Maril and others 2006 (abstract)             | the gradient seen in people                                                                                                         |
+| MedlinePlus                                  | urine from 50 to 1,200, blood from 275 to 295, and what ADH does                                                                    |
 
 **Not a person.** `person` is unset, as for `cell_cycle`: it is tubes and tissue, not a body.
 
@@ -10313,23 +10380,23 @@ Two things keep it to its own subject. No name of it ends in "urine" or "gradien
 
 `Gluconeogenesis`: `shows` picks the picture.
 
-| `shows` | What is drawn | Goes by |
-| --- | --- | --- |
-| "paths" | one ladder from glucose to pyruvate, glycolysis down its left side and gluconeogenesis up its right | `step`: 0 glycolysis, 1 the energy each step lets out, 2 the seven shared steps, 3 the four enzymes around the other three, 4 the cost |
-| "paths" with `way` | one of the two, a reaction at a time, its molecule drawn large and its counts so far | `step`, 0 to 10 or 0 to 11 |
-| "switch" | the second bypass close up, and the signal that turns one enzyme up and the other down | `step`: 0 both at once, 1 after a meal, 2 between meals |
-| "cori" | six carbons round between a muscle and the liver | `step`, 0 to 4 |
-| "from" | lactate, amino acids, glycerol and fatty acids, and where each comes in | `step`, 0 to 3 |
+| `shows`            | What is drawn                                                                                       | Goes by                                                                                                                                |
+| ------------------ | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| "paths"            | one ladder from glucose to pyruvate, glycolysis down its left side and gluconeogenesis up its right | `step`: 0 glycolysis, 1 the energy each step lets out, 2 the seven shared steps, 3 the four enzymes around the other three, 4 the cost |
+| "paths" with `way` | one of the two, a reaction at a time, its molecule drawn large and its counts so far                | `step`, 0 to 10 or 0 to 11                                                                                                             |
+| "switch"           | the second bypass close up, and the signal that turns one enzyme up and the other down              | `step`: 0 both at once, 1 after a meal, 2 between meals                                                                                |
+| "cori"             | six carbons round between a muscle and the liver                                                    | `step`, 0 to 4                                                                                                                         |
+| "from"             | lactate, amino acids, glycerol and fatty acids, and where each comes in                             | `step`, 0 to 3                                                                                                                         |
 
 **The difference is where the lines are.** On the seven shared steps both lines run inside one band, since the enzymes are the same. At the other three they leave it, on opposite sides, each past its own enzyme's name. Why those three is one step before it: bars of the energy each step lets out, 34, 22 and 17 kJ, beside seven that are about 3 at most, some of them taking energy in.
 
 **One table.** Each step says which molecule it leads to and what it takes and gives. The beads, the coins, the sums and the words all come of it. The test has each molecule's chemical formula written apart from the table, and holds after every step of both ways that carbon balances (6, then 8 with the CO2 that pyruvate carboxylase adds, then 6), that phosphate does, on the molecules, loose, and in ATP and GTP, and that electrons do, which is what the NADH is. A shared step run back undoes exactly what it did.
 
-| | Spends | Makes | In all |
-| --- | --- | --- | --- |
-| Glycolysis | 2 ATP | 4 ATP, 2 NADH | 2 gained |
-| Gluconeogenesis | 4 ATP, 2 GTP, 2 NADH | glucose | 6 spent |
-| Down and back up | | | 4 gone |
+|                  | Spends               | Makes         | In all   |
+| ---------------- | -------------------- | ------------- | -------- |
+| Glycolysis       | 2 ATP                | 4 ATP, 2 NADH | 2 gained |
+| Gluconeogenesis  | 4 ATP, 2 GTP, 2 NADH | glucose       | 6 spent  |
+| Down and back up |                      |               | 4 gone   |
 
 They are textbook sums, and the drawing says so when it gives them: NADH isn't turned into ATP, and moving things between parts of the cell isn't counted.
 
@@ -10339,18 +10406,18 @@ They are textbook sums, and the drawing says so when it gives them: NADH isn't t
 
 **What was read.**
 
-| Source | What it gives |
-| --- | --- |
-| Judge and Dodd 2020 | the energy of each step in a cell; what each spends and makes |
-| Grüning and others 2026 | seven steps that run either way, and three far from balance |
-| Zhang and others 2018; Yu and others 2021 | the four enzymes, the mitochondrion, the sources, and GTP |
-| Sharma and Tiwari 2021 | the kidney's part, about a quarter after a night |
-| Kaleta and others 2011; Reichard and others 1979 (abstract) | fatty acids and acetone |
-| Landau and others 1996 (abstract) | new glucose in people: 47% after 14 hours, 67% after 22, 93% after 42 |
-| Katz and Tayek 1998 and 1999 (abstracts) | the Cori cycle in six people, 18% at 12 hours, and the dispute on how to measure it |
-| Brooks and others 2022 | half of lactate or more is burned, in people |
+| Source                                                                             | What it gives                                                                             |
+| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Judge and Dodd 2020                                                                | the energy of each step in a cell; what each spends and makes                             |
+| Grüning and others 2026                                                            | seven steps that run either way, and three far from balance                               |
+| Zhang and others 2018; Yu and others 2021                                          | the four enzymes, the mitochondrion, the sources, and GTP                                 |
+| Sharma and Tiwari 2021                                                             | the kidney's part, about a quarter after a night                                          |
+| Kaleta and others 2011; Reichard and others 1979 (abstract)                        | fatty acids and acetone                                                                   |
+| Landau and others 1996 (abstract)                                                  | new glucose in people: 47% after 14 hours, 67% after 22, 93% after 42                     |
+| Katz and Tayek 1998 and 1999 (abstracts)                                           | the Cori cycle in six people, 18% at 12 hours, and the dispute on how to measure it       |
+| Brooks and others 2022                                                             | half of lactate or more is burned, in people                                              |
 | Shulman and others 1985; López and others 1991; Pilkis and others 1990 (abstracts) | both ways at once in people; the signal in human liver cells; what it does to each enzyme |
-| Baba and others 1995; Perriello and others 1997 (abstracts) | glycerol, glutamine and alanine, in people |
+| Baba and others 1995; Perriello and others 1997 (abstracts)                        | glycerol, glutamine and alanine, in people                                                |
 
 López and others found that insulin by itself did nothing to the signal in human liver cells, where glucose raised it. So the drawing says sugar raises it, and not insulin, which is what a textbook says from animals.
 
@@ -10380,13 +10447,13 @@ It has no name that ends in "glucose", "ATP", "blood sugar", "respiration", "liv
 
 `Endocytosis`: `shows` picks the picture.
 
-| `shows` | What is drawn | Goes by |
-| --- | --- | --- |
-| "trip" | a receptor's round trip with LDL, counted at the side | `step`: 0 before, 1 bound, 2 gathered over a coat, 3 a pit, 4 pinched off, 5 coat off, 6 in the endosome, 7 let go in acid, 8 receptors back, 9 LDL in the lysosome, 10 taken apart, and the receptors in use again |
-| "trip" with `cargo` "iron" | the same trip with iron on transferrin, which goes back out with its receptor | `step`, 0 to 10 |
-| "coat" | two ideas of how the coat comes to be curved, side by side | `step`: 0 to 2 early to nearly closed, 3 what was seen |
-| "ways" | eating, drinking and receptors, and what each takes in | `step`, 0 to 2 |
-| "receptors" | four people's cells: both copies of the receptor's gene work, one, neither, and receptors that hold LDL and don't gather | `step`, 0 to 3 |
+| `shows`                    | What is drawn                                                                                                            | Goes by                                                                                                                                                                                                             |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "trip"                     | a receptor's round trip with LDL, counted at the side                                                                    | `step`: 0 before, 1 bound, 2 gathered over a coat, 3 a pit, 4 pinched off, 5 coat off, 6 in the endosome, 7 let go in acid, 8 receptors back, 9 LDL in the lysosome, 10 taken apart, and the receptors in use again |
+| "trip" with `cargo` "iron" | the same trip with iron on transferrin, which goes back out with its receptor                                            | `step`, 0 to 10                                                                                                                                                                                                     |
+| "coat"                     | two ideas of how the coat comes to be curved, side by side                                                               | `step`: 0 to 2 early to nearly closed, 3 what was seen                                                                                                                                                              |
+| "ways"                     | eating, drinking and receptors, and what each takes in                                                                   | `step`, 0 to 2                                                                                                                                                                                                      |
+| "receptors"                | four people's cells: both copies of the receptor's gene work, one, neither, and receptors that hold LDL and don't gather | `step`, 0 to 3                                                                                                                                                                                                      |
 
 **One membrane.** Every membrane is one field over the picture (`membrane-field.ts`): below 0 is outside the cell or in one of its rooms, above 0 is the cell's own fluid. A pit, a vesicle, an endosome and the surface are circles and a line in that field, joined where they come near, so pinching off and joining are the same thing run two ways, and nothing is swapped for something else on the way. The two faces of the membrane are the field's lines on either side of 0, blue for the side that faced outside. So the sides can't come out wrong, and the test checks it on what is drawn: at 162 steps, the blue face, each receptor's cup and all the LDL are never in the cell's fluid, and the brown face, each receptor's tail, the coat and the dynamin always are.
 
@@ -10400,19 +10467,19 @@ It has no name that ends in "glucose", "ATP", "blood sugar", "respiration", "liv
 
 **What was read, and in what it was seen.**
 
-| Source | What it gives | Seen in |
-| --- | --- | --- |
-| Goldstein and Brown 2009; Brown and Goldstein 1974 (abstract) | the receptor, its trip of about 10 minutes, and LDL in the blood with fewer | people, and skin cells grown from them |
-| Anderson and others 1977, two papers (abstracts) | 60 to 70% of held LDL over at most 2% of the surface; the coat off by 2 minutes and lysosomes by 6; the patient whose receptors scatter | people's skin cells |
-| Basu and others 1981 (abstract) | about 100 LDL for each receptor in 20 hours | people's skin cells |
-| Rudenko and others 2002 (abstract) | the receptor folded over at pH 5.3 | crystals |
-| Yamashiro and Maxfield 1987; Ohkuma and Poole 1978 (abstracts) | how acidic an endosome and a lysosome are | hamster cells; macrophages |
-| Chen and Schmid 2020; Mettlen and others 2018; Boinet and others 2026 | the coat, rings of six and of five, dynamin, and what is open | reviews |
-| Avinoam 2015, Bucher 2018, Scott 2018, Willy 2021 and others (abstracts) | flat first, or curved from the start | cells in a dish, monkey kidney cells, living cells, growing animals |
-| Schlossman and others 1984 (abstract) | the coat taken off | the test tube, with protein from calf brain |
-| van der Bliek and Meyerowitz 1991 (abstract) | dynamin | fruit flies |
-| Dautry-Varsat and others 1983 (abstract); Mayle and others 2012 | transferrin's way | cells of a human liver tumor |
-| Uribe-Querol and Rosales 2020; Wang and others 2010; Huotari and Helenius 2011 (abstracts); Jarauta and others 2020 | the other ways in, late endosomes, and the genes | reviews |
+| Source                                                                                                              | What it gives                                                                                                                           | Seen in                                                             |
+| ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Goldstein and Brown 2009; Brown and Goldstein 1974 (abstract)                                                       | the receptor, its trip of about 10 minutes, and LDL in the blood with fewer                                                             | people, and skin cells grown from them                              |
+| Anderson and others 1977, two papers (abstracts)                                                                    | 60 to 70% of held LDL over at most 2% of the surface; the coat off by 2 minutes and lysosomes by 6; the patient whose receptors scatter | people's skin cells                                                 |
+| Basu and others 1981 (abstract)                                                                                     | about 100 LDL for each receptor in 20 hours                                                                                             | people's skin cells                                                 |
+| Rudenko and others 2002 (abstract)                                                                                  | the receptor folded over at pH 5.3                                                                                                      | crystals                                                            |
+| Yamashiro and Maxfield 1987; Ohkuma and Poole 1978 (abstracts)                                                      | how acidic an endosome and a lysosome are                                                                                               | hamster cells; macrophages                                          |
+| Chen and Schmid 2020; Mettlen and others 2018; Boinet and others 2026                                               | the coat, rings of six and of five, dynamin, and what is open                                                                           | reviews                                                             |
+| Avinoam 2015, Bucher 2018, Scott 2018, Willy 2021 and others (abstracts)                                            | flat first, or curved from the start                                                                                                    | cells in a dish, monkey kidney cells, living cells, growing animals |
+| Schlossman and others 1984 (abstract)                                                                               | the coat taken off                                                                                                                      | the test tube, with protein from calf brain                         |
+| van der Bliek and Meyerowitz 1991 (abstract)                                                                        | dynamin                                                                                                                                 | fruit flies                                                         |
+| Dautry-Varsat and others 1983 (abstract); Mayle and others 2012                                                     | transferrin's way                                                                                                                       | cells of a human liver tumor                                        |
+| Uribe-Querol and Rosales 2020; Wang and others 2010; Huotari and Helenius 2011 (abstracts); Jarauta and others 2020 | the other ways in, late endosomes, and the genes                                                                                        | reviews                                                             |
 
 The 2009 review says "several hundred trips" in the receptor's 20 hours at one each 10 minutes, which is 120. The drawing says about 100 LDL in 20 hours, which is what was measured.
 
@@ -10442,14 +10509,14 @@ The part that eats was first called "phagocytosis" in the list of parts, which t
 
 `KidneyStone`: `shows` picks the picture.
 
-| `shows` | What is drawn | Goes by |
-| --- | --- | --- |
+| `shows`  | What is drawn                                                                                      | Goes by                                                                                                                                        |
+| -------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | "passes" | one stone from the kidney out, a close-up that follows it, the pressure behind it and what is felt | `step`: 0 on the papilla, 1 loose, 2 stuck high in the ureter, 3 moving on, 4 at the bladder's way in, 5 in the bladder, 6 out; 2 unless given |
-| "forms" | a papilla's tip in its cup, with pairs of calcium and oxalate, counted | `step`: 0 dissolved, 1 more than stays dissolved, 2 plaque, 3 a start, 4 grown, 5 loose |
-| "places" | a ureter, the three places taught as narrow, and 94 people's stones | `step`: 0 what is taught, 1 what was found |
-| "sizes" | 392 people's stones by width, a dot each | `step`: 0 all, 1 which passed by themselves in 20 weeks |
-| "pain" | a stone that lets urine by beside one that doesn't | `step`: 0 quiet, 1 blocked, 2 what was measured |
-| "water" | a day's salt in 1 liter and in 2, and two trials | `step`: 0 and 1 the jars, 2 and 3 a trial each |
+| "forms"  | a papilla's tip in its cup, with pairs of calcium and oxalate, counted                             | `step`: 0 dissolved, 1 more than stays dissolved, 2 plaque, 3 a start, 4 grown, 5 loose                                                        |
+| "places" | a ureter, the three places taught as narrow, and 94 people's stones                                | `step`: 0 what is taught, 1 what was found                                                                                                     |
+| "sizes"  | 392 people's stones by width, a dot each                                                           | `step`: 0 all, 1 which passed by themselves in 20 weeks                                                                                        |
+| "pain"   | a stone that lets urine by beside one that doesn't                                                 | `step`: 0 quiet, 1 blocked, 2 what was measured                                                                                                |
+| "water"  | a day's salt in 1 liter and in 2, and two trials                                                   | `step`: 0 and 1 the jars, 2 and 3 a trial each                                                                                                 |
 
 **It opens on the blocked ureter**, and not at the end, since that is what people miss: the pain goes with the blockage. Of 395 people whose stones were found by chance on scans, 81 had symptoms over a ten-year span (Boyce and others 2010).
 
@@ -10465,18 +10532,18 @@ The part that eats was first called "phagocytosis" in the list of parts, which t
 
 **What was read, and in whom.**
 
-| Source | What it gives | Seen in |
-| --- | --- | --- |
-| Jendeberg and others 2017 | which passed, by width | 392 people at one Swedish hospital |
-| Miller and Kane 1999 (abstract) | how many days it took | 75 people |
-| Eisner 2009, Ordon 2013 (abstracts); Kamo 2021 | where stones are, and the three places | 94 and 622 people; a review |
-| Khan and others 2016 | how stones form, and what is open | a review: people, animals and cells in dishes |
-| Evan and others 2003; Miller and others 2009 | plaque, and 81 of 115 stones held to it | people in surgery |
-| Lieske and others 2014 (abstract) | 67% mostly calcium oxalate | 43,545 people's stones at one US laboratory |
-| Pedersen 2012, Bhojani 2024, Boyce 2010 (abstracts) | pressure and pain; quiet stones | people |
-| Calvert and others 2008 (abstract) | ATP let out on stretching | pieces of people's ureters |
-| Davenport and Waine 2010 | what the ureter does around a stone | a review |
-| Borghi 1996 (abstract), Collingridge and O'Callaghan 2024, Bao 2020 (abstract), Desai 2026 | water | 199 and 1,658 people |
+| Source                                                                                     | What it gives                           | Seen in                                       |
+| ------------------------------------------------------------------------------------------ | --------------------------------------- | --------------------------------------------- |
+| Jendeberg and others 2017                                                                  | which passed, by width                  | 392 people at one Swedish hospital            |
+| Miller and Kane 1999 (abstract)                                                            | how many days it took                   | 75 people                                     |
+| Eisner 2009, Ordon 2013 (abstracts); Kamo 2021                                             | where stones are, and the three places  | 94 and 622 people; a review                   |
+| Khan and others 2016                                                                       | how stones form, and what is open       | a review: people, animals and cells in dishes |
+| Evan and others 2003; Miller and others 2009                                               | plaque, and 81 of 115 stones held to it | people in surgery                             |
+| Lieske and others 2014 (abstract)                                                          | 67% mostly calcium oxalate              | 43,545 people's stones at one US laboratory   |
+| Pedersen 2012, Bhojani 2024, Boyce 2010 (abstracts)                                        | pressure and pain; quiet stones         | people                                        |
+| Calvert and others 2008 (abstract)                                                         | ATP let out on stretching               | pieces of people's ureters                    |
+| Davenport and Waine 2010                                                                   | what the ureter does around a stone     | a review                                      |
+| Borghi 1996 (abstract), Collingridge and O'Callaghan 2024, Bao 2020 (abstract), Desai 2026 | water                                   | 199 and 1,658 people                          |
 
 **It advises nothing.** Nothing drawn says what to drink, eat or take, or whether to wait. The guide keeps to that too, names shock waves and a scope and no more, and says that someone with symptoms should be told to see a clinician first.
 
@@ -10506,16 +10573,16 @@ The list of parts first said "urine", "bladder" and "calcium" of the pieces arou
 
 `GutBrain`: `shows` picks the picture.
 
-| `shows` | What is drawn | Goes by |
-| --- | --- | --- |
-| "ways" | the gut's own nerves, the vagus nerve, nerves to the spinal cord, the blood | `step`: 0 to 3, one way more at each; all unless given |
-| "wall" | the small intestine's wall with its two nets of nerve cells | `step`: 0 the layers, 1 the count, 2 a piece out of the body squeezing, 3 its nerves numbed |
-| "stretch" | a stretch followed by nerve, with the stomach's wall enlarged | `step`: 0 empty, 1 filled, 2 more signals, 3 the neck, 4 the brainstem, 5 the brain |
-| "hormone" | CCK followed from one cell of the lining | `step`: 0 before a meal, 1 food, 2 let out, 3 to the blood and the nerve, 4 up both ways |
-| "meals" | ghrelin and CCK around a meal | `step`: 0 before, 1 after, 2 what a cut vagus nerve does to two hormones |
-| "down" | the nerve's fibers by which way they carry, and what comes down | `step`: 0 the fibers, 1 to 3 a study each |
-| "serotonin" | where the body's is, and a small vessel's wall in the brain | `step`: 0 where it is, 1 kept out, 2 the brain's own, 3 by nerve |
-| "microbes" | what was found, by whom it was found in | `step`: 0 mice, 1 people, 2 what is open |
+| `shows`     | What is drawn                                                               | Goes by                                                                                     |
+| ----------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| "ways"      | the gut's own nerves, the vagus nerve, nerves to the spinal cord, the blood | `step`: 0 to 3, one way more at each; all unless given                                      |
+| "wall"      | the small intestine's wall with its two nets of nerve cells                 | `step`: 0 the layers, 1 the count, 2 a piece out of the body squeezing, 3 its nerves numbed |
+| "stretch"   | a stretch followed by nerve, with the stomach's wall enlarged               | `step`: 0 empty, 1 filled, 2 more signals, 3 the neck, 4 the brainstem, 5 the brain         |
+| "hormone"   | CCK followed from one cell of the lining                                    | `step`: 0 before a meal, 1 food, 2 let out, 3 to the blood and the nerve, 4 up both ways    |
+| "meals"     | ghrelin and CCK around a meal                                               | `step`: 0 before, 1 after, 2 what a cut vagus nerve does to two hormones                    |
+| "down"      | the nerve's fibers by which way they carry, and what comes down             | `step`: 0 the fibers, 1 to 3 a study each                                                   |
+| "serotonin" | where the body's is, and a small vessel's wall in the brain                 | `step`: 0 where it is, 1 kept out, 2 the brain's own, 3 by nerve                            |
+| "microbes"  | what was found, by whom it was found in                                     | `step`: 0 mice, 1 people, 2 what is open                                                    |
 
 **How many nerve cells.** The 500 million that is often repeated lies within the range a review gave, 200 to 600 million (Furness and others 2014), and the study used here, which counted, says such figures were more anecdotal than actual. It counted cells in samples of people's gut and multiplied by the gut's size from other work: 168 million, about as many as in the spinal cord (Michel and others 2022). The drawing gives both, says which was counted, and says how. "Second brain" finds the drawing and isn't written in it: the net runs movements, and doesn't think.
 
@@ -10531,21 +10598,21 @@ The list of parts first said "urine", "bladder" and "calcium" of the pieces arou
 
 **What was read, and in whom.**
 
-| Source | What it gives | Seen in |
-| --- | --- | --- |
-| Michel 2022 (abstract), Furness 2014 (abstract) | how many nerve cells, and where | people, mice and guinea pigs; a review |
-| Kuizenga 2015 (abstract) | squeezes with no brain | 14 pieces of people's intestine |
-| Kronsteiner 2024, Prechtl and Powley 1990 (abstracts) | the vagus nerve's fibers | 8 people; rats |
-| Grundy 2002 | what vagal and spinal nerves carry | a review |
-| Wang 2008 (abstract) | a stretched stomach and the brain | 18 people |
-| Williams 2016 | which cells sense stretch, and which food | mice |
-| Liddle 1985; Jebbink 1990 and Kissileff 2003 (abstracts) | CCK in blood, how long it lasts, how much was eaten | 22, 6 and 16 people |
-| Smith 1981 (abstract), Kaelberer 2018 | CCK by the vagus nerve; the direct touch | rats; mice |
-| Cummings 2001, le Roux 2005, Plamboeck 2013 (abstracts) | ghrelin, and hormones with the nerve cut | 10, 7 and 30 people |
-| Feldman and Richardson 1986, Thirlby and Feldman 1985, Rao 1998 (abstracts) | what comes down | healthy people, 16 with ulcers, 12 |
-| Berger 2009, Belmer 2026; Hardebo and Owman 1980, Walther 2003, Nozawa 2009 (abstracts) | serotonin | reviews; animals |
-| Sudo 2004 (abstract), Bravo 2011, Yano 2015 | microbes and mice | mice |
-| Valles-Colomer 2019, Dalile 2020 (abstracts), Tillisch 2013 | microbes and people | 1,054, 66 and 36 people |
+| Source                                                                                  | What it gives                                       | Seen in                                |
+| --------------------------------------------------------------------------------------- | --------------------------------------------------- | -------------------------------------- |
+| Michel 2022 (abstract), Furness 2014 (abstract)                                         | how many nerve cells, and where                     | people, mice and guinea pigs; a review |
+| Kuizenga 2015 (abstract)                                                                | squeezes with no brain                              | 14 pieces of people's intestine        |
+| Kronsteiner 2024, Prechtl and Powley 1990 (abstracts)                                   | the vagus nerve's fibers                            | 8 people; rats                         |
+| Grundy 2002                                                                             | what vagal and spinal nerves carry                  | a review                               |
+| Wang 2008 (abstract)                                                                    | a stretched stomach and the brain                   | 18 people                              |
+| Williams 2016                                                                           | which cells sense stretch, and which food           | mice                                   |
+| Liddle 1985; Jebbink 1990 and Kissileff 2003 (abstracts)                                | CCK in blood, how long it lasts, how much was eaten | 22, 6 and 16 people                    |
+| Smith 1981 (abstract), Kaelberer 2018                                                   | CCK by the vagus nerve; the direct touch            | rats; mice                             |
+| Cummings 2001, le Roux 2005, Plamboeck 2013 (abstracts)                                 | ghrelin, and hormones with the nerve cut            | 10, 7 and 30 people                    |
+| Feldman and Richardson 1986, Thirlby and Feldman 1985, Rao 1998 (abstracts)             | what comes down                                     | healthy people, 16 with ulcers, 12     |
+| Berger 2009, Belmer 2026; Hardebo and Owman 1980, Walther 2003, Nozawa 2009 (abstracts) | serotonin                                           | reviews; animals                       |
+| Sudo 2004 (abstract), Bravo 2011, Yano 2015                                             | microbes and mice                                   | mice                                   |
+| Valles-Colomer 2019, Dalile 2020 (abstracts), Tillisch 2013                             | microbes and people                                 | 1,054, 66 and 36 people                |
 
 **It advises nothing**, and says of no food or product that it changes a mood. The guide keeps to that. GLP-1 is named as the hormone it is, and no drug is.
 
@@ -10575,15 +10642,15 @@ One part was first called "stress", which took that word, asked alone, for a tas
 
 `Fermentation`: `shows` picks the picture.
 
-| `shows` | What is drawn | Goes by |
-| --- | --- | --- |
-| "loop" | a cell with four carriers of electrons and three glucoses | `step`: 0 before, 1 a glucose split, 2 stopped, 3 the carriers emptied, 4 on again |
-| "kinds" | the two best-known kinds side by side, each carbon a bead | `step`: 0 glucose, 1 pyruvate, 2 carbon dioxide off, 3 the end, with the sums |
-| "beside" | ATP from a glucose, and where the electrons go | `step`: 0 fermentation, 1 respiration with oxygen, 2 anaerobic respiration |
-| "dough" | dough in a loaf pan, and the inside of it enlarged | `step`: 0 mixed, 1 gas, 2 risen, 3 baked |
-| "jar" | a jar of cabbage, and a drop of it enlarged | `step`: 0 packed, 1 souring, 2 sour |
-| "muscle" | a working muscle fiber, the blood, and what uses lactate | `step`: 0 made, 1 used, 2 two runs compared |
-| "oxygen" | yeast with a little sugar and with plenty, oxygen beside both | `step`: 0 a little, 1 plenty, 2 the sugar gone |
+| `shows`  | What is drawn                                                 | Goes by                                                                            |
+| -------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| "loop"   | a cell with four carriers of electrons and three glucoses     | `step`: 0 before, 1 a glucose split, 2 stopped, 3 the carriers emptied, 4 on again |
+| "kinds"  | the two best-known kinds side by side, each carbon a bead     | `step`: 0 glucose, 1 pyruvate, 2 carbon dioxide off, 3 the end, with the sums      |
+| "beside" | ATP from a glucose, and where the electrons go                | `step`: 0 fermentation, 1 respiration with oxygen, 2 anaerobic respiration         |
+| "dough"  | dough in a loaf pan, and the inside of it enlarged            | `step`: 0 mixed, 1 gas, 2 risen, 3 baked                                           |
+| "jar"    | a jar of cabbage, and a drop of it enlarged                   | `step`: 0 packed, 1 souring, 2 sour                                                |
+| "muscle" | a working muscle fiber, the blood, and what uses lactate      | `step`: 0 made, 1 used, 2 two runs compared                                        |
+| "oxygen" | yeast with a little sugar and with plenty, oxygen beside both | `step`: 0 a little, 1 plenty, 2 the sugar gone                                     |
 
 **What it is for comes first.** The common picture is a list of products. The question is why a cell bothers, since the step makes no ATP. So the first view lets glycolysis run until no NAD+ is left, stops it with a glucose still waiting, and only then lets pyruvate take the electrons. That it does stop was seen both in bacteria and in people. E. coli without its ways to lactate and to ethanol doesn't grow on glucose without oxygen (Jian and others 2016). In people who lack the muscle's enzyme for lactate, glycolysis is much slowed at the step that needs NAD+ (Kanno and others 1988). Four carriers stand for all that a cell has.
 
@@ -10655,14 +10722,14 @@ Changing an entry's words changes every asset that lists it, so write those agai
 
 `LeftRight`: `shows` picks the picture.
 
-| `shows` | What is drawn | Goes by |
-| --- | --- | --- |
-| "body" | a person from the front, a line down the middle | `step`: 0 the outside, 1 heart and lungs, 2 liver, stomach and spleen, 3 the gut |
-| "pit" | an early mouse embryo and its node enlarged | `step`: 0 the pit, 1 the flow, 2 the left edge notices, 3 Nodal on the left |
-| "cilium" | one cilium from the tail and from the side, and what it carries each way | `step`: 0 upright, 1 leaning, 2 why the low stroke does less |
-| "tube" | the heart's tube | `step`: 0 straight, 1 bending, 2 a loop, 3 a grown heart |
-| "chance" | the usual order, all mirrored, one mixed order | `step`: 0 the three, 1 people whose cilia don't turn, 2 mice, 3 heart defects |
-| "others" | a mouse's node and a chick's | `step`: 0 a flow, 1 cells that move, 2 what they share |
+| `shows`  | What is drawn                                                            | Goes by                                                                          |
+| -------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| "body"   | a person from the front, a line down the middle                          | `step`: 0 the outside, 1 heart and lungs, 2 liver, stomach and spleen, 3 the gut |
+| "pit"    | an early mouse embryo and its node enlarged                              | `step`: 0 the pit, 1 the flow, 2 the left edge notices, 3 Nodal on the left      |
+| "cilium" | one cilium from the tail and from the side, and what it carries each way | `step`: 0 upright, 1 leaning, 2 why the low stroke does less                     |
+| "tube"   | the heart's tube                                                         | `step`: 0 straight, 1 bending, 2 a loop, 3 a grown heart                         |
+| "chance" | the usual order, all mirrored, one mixed order                           | `step`: 0 the three, 1 people whose cilia don't turn, 2 mice, 3 heart defects    |
+| "others" | a mouse's node and a chick's                                             | `step`: 0 a flow, 1 cells that move, 2 what they share                           |
 
 `turns` adds turns of the cilia to the two that each step brings.
 
@@ -10712,14 +10779,14 @@ Looking at it between its steps found what the whole steps hid: the tube folded 
 
 `Ketosis`: `shows` picks the picture.
 
-| `shows` | What is drawn | Goes by |
-| --- | --- | --- |
-| "made" | fat let out, ketones made in the liver, and where they go | `step`: 0 after a meal, 1 fat let out, 2 ketones made, 3 to the brain and muscle, 4 new glucose |
-| "levels" | beta-hydroxybutyrate in the blood, five ranges on one scale | `step`: 0 an ordinary day, 1 to 2 days, 2 to 3 weeks, a ketogenic diet, 4 ketoacidosis |
-| "brain" | the share of its fuel that is ketones, in 20 marks and a bar each | `step`: 0 a night, 1 3.5 days, 2 5 to 6 weeks, 3 a ketogenic diet |
-| "acid" | ketosis beside ketoacidosis | `step`: 0 the same start, 1 ketosis settles, 2 the other climbs, 3 the blood turns acid |
-| "weight" | what was lost in 10 days, and the difference after a year | `step`: 0 and 1 |
-| "epilepsy" | a trial in children, then a review and a disorder in which it is the first choice | `step`: 0 and 1 |
+| `shows`    | What is drawn                                                                     | Goes by                                                                                         |
+| ---------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| "made"     | fat let out, ketones made in the liver, and where they go                         | `step`: 0 after a meal, 1 fat let out, 2 ketones made, 3 to the brain and muscle, 4 new glucose |
+| "levels"   | beta-hydroxybutyrate in the blood, five ranges on one scale                       | `step`: 0 an ordinary day, 1 to 2 days, 2 to 3 weeks, a ketogenic diet, 4 ketoacidosis          |
+| "brain"    | the share of its fuel that is ketones, in 20 marks and a bar each                 | `step`: 0 a night, 1 3.5 days, 2 5 to 6 weeks, 3 a ketogenic diet                               |
+| "acid"     | ketosis beside ketoacidosis                                                       | `step`: 0 the same start, 1 ketosis settles, 2 the other climbs, 3 the blood turns acid         |
+| "weight"   | what was lost in 10 days, and the difference after a year                         | `step`: 0 and 1                                                                                 |
+| "epilepsy" | a trial in children, then a review and a disorder in which it is the first choice | `step`: 0 and 1                                                                                 |
 
 **A log scale, and it says so.** From 0.1 to 25 mmol/L is 250-fold, and on an even scale the first bar would be too short to see. The note under the axis says what a log scale does, and that the ranges aren't targets.
 
@@ -10735,22 +10802,22 @@ Looking at it between its steps found what the whole steps hid: the tube folded 
 
 **What was read, and in whom.**
 
-| Source | What it gives | Seen in |
-| --- | --- | --- |
-| Kolb 2021, Cunnane 2016, Jensen 2020 | levels, and the brain's share | reviews |
-| Moser 2021 | from what level it is called ketosis | the introduction to a trial in type 1 diabetes |
-| Hasselbalch 1994 (abstract) | a quarter of the brain's energy after 3.5 days | 9 people |
-| Owen 1967 and 1969 (abstracts) | weeks without food; 86 g of glucose a day | 3 patients; 11, of whom 5 for the glucose |
-| Courchesne-Loyer 2017 (abstract) | 33% after 4 days of the diet | 10 people |
-| Garber 1974, Miles 1983 (abstracts) | how much is made, and what sets it | people |
-| McGarry and Foster 1977 (abstract) | glucagon's part | mainly rats |
-| Taggart 2005 (abstract) | how a ketone slows fat cells | cells of mice |
-| Balasse and Féry 1989 (abstract) | how ketones hold themselves back | a review |
-| Umpierrez 2024 | ketoacidosis | a consensus report |
-| Al Alawi 2020 (abstract) | ketoacidosis in breastfeeding | 18 reported cases |
-| Yang and Van Itallie 1976 (abstract) | what is lost in 10 days | 6 people |
-| Bueno 2013 (abstract), Naude 2022 (its results) | a year or more | 1,415 and 1,805 people |
-| Neal 2008, Martin-McGill 2020 (abstracts), Kossoff 2018 | epilepsy | 145 children; 13 studies; a guideline |
+| Source                                                  | What it gives                                  | Seen in                                        |
+| ------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------- |
+| Kolb 2021, Cunnane 2016, Jensen 2020                    | levels, and the brain's share                  | reviews                                        |
+| Moser 2021                                              | from what level it is called ketosis           | the introduction to a trial in type 1 diabetes |
+| Hasselbalch 1994 (abstract)                             | a quarter of the brain's energy after 3.5 days | 9 people                                       |
+| Owen 1967 and 1969 (abstracts)                          | weeks without food; 86 g of glucose a day      | 3 patients; 11, of whom 5 for the glucose      |
+| Courchesne-Loyer 2017 (abstract)                        | 33% after 4 days of the diet                   | 10 people                                      |
+| Garber 1974, Miles 1983 (abstracts)                     | how much is made, and what sets it             | people                                         |
+| McGarry and Foster 1977 (abstract)                      | glucagon's part                                | mainly rats                                    |
+| Taggart 2005 (abstract)                                 | how a ketone slows fat cells                   | cells of mice                                  |
+| Balasse and Féry 1989 (abstract)                        | how ketones hold themselves back               | a review                                       |
+| Umpierrez 2024                                          | ketoacidosis                                   | a consensus report                             |
+| Al Alawi 2020 (abstract)                                | ketoacidosis in breastfeeding                  | 18 reported cases                              |
+| Yang and Van Itallie 1976 (abstract)                    | what is lost in 10 days                        | 6 people                                       |
+| Bueno 2013 (abstract), Naude 2022 (its results)         | a year or more                                 | 1,415 and 1,805 people                         |
+| Neal 2008, Martin-McGill 2020 (abstracts), Kossoff 2018 | epilepsy                                       | 145 children; 13 studies; a guideline          |
 
 The rest was read in full. `check-sources.ts` found all 21 credits the same as their records.
 
@@ -10780,15 +10847,15 @@ What finds what. "Diabetes", "type 1 diabetes", "insulin", "blood sugar", "gluco
 
 `ToothDecay`: `shows` picks the picture.
 
-| `shows` | What is drawn | Goes by |
-| --- | --- | --- |
-| "stages" | the molar cut through | `step`: 0 sound, 1 a white spot, 2 a hole in the enamel, 3 into the dentin, 4 to the pulp |
-| "film" | the film on a tooth, enlarged | `step`: 0 the bacteria, 1 sugar becomes acid, 2 minerals leave, 3 they go back |
-| "acid" | pH by the minute after sugar | `step`: 0 pH, 1 what was measured, 2 where enamel and the root start to dissolve, 3 minerals out and back |
-| "often" | the same sugar over a day | `step`: 0 at once, 1 in six sips, 2 what was measured |
-| "fluoride" | a crystal's face without and with it | `step`: 0 both, 1 acid takes minerals, 2 they go back, 3 what is settled |
-| "turn" | enamel's surface: sound, a white spot, a hole | `step`: 0 sound, 1 the spot, 2 it can heal, 3 the hole |
-| "pain" | the layers, with the dentin's tubes and the nerves | `step`: 0 in the enamel, 1 open dentin, 2 at the pulp |
+| `shows`    | What is drawn                                      | Goes by                                                                                                   |
+| ---------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| "stages"   | the molar cut through                              | `step`: 0 sound, 1 a white spot, 2 a hole in the enamel, 3 into the dentin, 4 to the pulp                 |
+| "film"     | the film on a tooth, enlarged                      | `step`: 0 the bacteria, 1 sugar becomes acid, 2 minerals leave, 3 they go back                            |
+| "acid"     | pH by the minute after sugar                       | `step`: 0 pH, 1 what was measured, 2 where enamel and the root start to dissolve, 3 minerals out and back |
+| "often"    | the same sugar over a day                          | `step`: 0 at once, 1 in six sips, 2 what was measured                                                     |
+| "fluoride" | a crystal's face without and with it               | `step`: 0 both, 1 acid takes minerals, 2 they go back, 3 what is settled                                  |
+| "turn"     | enamel's surface: sound, a white spot, a hole      | `step`: 0 sound, 1 the spot, 2 it can heal, 3 the hole                                                    |
+| "pain"     | the layers, with the dentin's tubes and the nerves | `step`: 0 in the enamel, 1 open dentin, 2 at the pulp                                                     |
 
 **The curve.** Mankar and others (2024) followed the film of 16 adults after a rinse with 10% sucrose, and give three averages in their text: 7.0 at rest, 5.1 at the 7th minute, 5.5 at the 12th, and not yet back at 7.0 after 30. The rest is in a figure, which wasn't read off. So the drawing has three dots, straight lines between them and dashes after, and says which is which. Between two teeth the lowest pH was about 0.7 lower, and still under resting after two hours (Jensen and Schachtele 1983). Several pH values can stand in one film, and a curve can look more exact than it is (Bowen 2013).
 
@@ -10832,4 +10899,6 @@ A drawing fitted to the whole frame is as large as a story can make it without a
 
 **Why.** Most drawings set their smallest words at 0.22, which is legible at full size. But a drawing with a heading and notes is about 7 units tall and is fitted at a scale of 0.85 to 0.9, so 0.22 comes out at 0.19. At 0.86 the smallest that can be read is 0.233, so 0.24 is what to use. `dna` and `ribosome` are a different case: their letters are far smaller, for a story that goes closer.
 
-**A test holds it now.** `scene/test/legible.test.ts` draws one species of each component alone in the frame, at rest and in each state of `PLAN_SHOWS`, and names the 38. A new drawing can't join the list, and one that is fixed has to come off it. It doesn't see the other species of a component, or states that `PLAN_SHOWS` leaves out.
+**Eleven are fixed.** Words set at 0.2 to 0.235 are now 0.24 in the apoptosis pathways, coral reef, fermentation, gastrulation, glaucoma, gut and brain, kidney stone, loop of Henle, tooth, ventilation and perfusion, and Western blot drawings. Larger words needed room in four places that no warning saw: a label ran off its cell, one ran onto the optic nerve, one touched the note below it, and one lay against a vessel's wall. So each of the rest gets looked at as it is done. In at least four of them a line then runs through a word, or a word leaves its shape.
+
+**A test holds it now.** `scene/test/legible.test.ts` draws one species of each component alone in the frame, at rest and in each state of `PLAN_SHOWS`, and names the 27 left. A new drawing can't join the list, and one that is fixed has to come off it. It doesn't see the other species of a component, or states that `PLAN_SHOWS` leaves out.

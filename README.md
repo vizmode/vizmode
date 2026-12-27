@@ -2,7 +2,7 @@
 
 VizMode is an MCP app that gives AI a visual medium. Ask AI to explain something, and it answers with a live, narrated, animated scene, then edits it turn by turn as the conversation goes on.
 
-Each turn the AI adds a *beat*: lines of narration, and the changes to the scene that each line drives. VizMode voices the narration and plays the changes in step with it, word by word. You can pause, scrub and replay the whole story on one timeline, and interact with the scene where the AI makes it interactive. It sees what you did on its next turn.
+Each turn the AI adds a _beat_: lines of narration, and the changes to the scene that each line drives. VizMode voices the narration and plays the changes in step with it, word by word. You can pause, scrub and replay the whole story on one timeline, and interact with the scene where the AI makes it interactive. It sees what you did on its next turn.
 
 VizMode runs on your own computer, beside Claude Code in a browser window or inside Claude Desktop as an MCP App. A hosted version also runs at [vizmode.ai](https://vizmode.ai), for those who would rather not install anything.
 
@@ -12,14 +12,14 @@ VizMode runs on your own computer, beside Claude Code in a browser window or ins
 
 Each of these is a frame from a story a Claude session built with VizMode when asked to explain the subject. More are in the [gallery](https://vizmode.ai/gallery).
 
-| | |
-|---|---|
-| ![An animal cell with its organelles labeled](docs/images/cell.png) | ![A sewing machine's needle, bobbin, hook and take-up lever, with a dial showing the phase of one stitch](docs/images/sewing-machine.png) |
-| **[Anatomy of a cell](https://vizmode.ai/story/wXoU6gydDbaMqpvjMt3xbA).** The organelles appear one at a time, each labeled as the narration reaches it. | **How a sewing machine works.** One turn of the handwheel makes one stitch; a dial tracks where in the cycle each part is. |
-| ![The 6502 CPU's registers, buses and ALU, with memory above](docs/images/6502.png) | ![A figure-eight curve and its lemniscate sine beside a bar chart of how many times each prime from 3 to 43 divides a derivative, with a slider for the derivative's order](docs/images/riemann.png) |
-| **How the 6502 works.** Bytes move from memory over the data bus into the registers and the ALU as each instruction runs. | **[Riemann hypothesis proof overview](https://vizmode.ai/story/lvEnNevhjm_1Ba3EhNpvTQ).** The lemniscate sine's derivatives at zero, and how many times each prime divides the one the slider picks. |
-| ![An owl's throat, glandular stomach, gizzard and intestine, with a swallowed mouse in the gizzard and a timeline from the meal to the coughed-up pellet](docs/images/owl-pellet.png) | ![A pan of soft scrambled eggs over a low flame, with a heat slider](docs/images/scrambled-eggs.png) |
-| **[How an owl makes a pellet](https://vizmode.ai/story/_mE4iPDtbC8FgWuk0fW8fA).** The swallowed mouse sits in the gizzard while a timeline marks how long since the meal. | **Soft scrambled eggs.** Drag the heat slider and the curds, the flame and the label change together. |
+|                                                                                                                                                                                       |                                                                                                                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![An animal cell with its organelles labeled](docs/images/cell.png)                                                                                                                   | ![A sewing machine's needle, bobbin, hook and take-up lever, with a dial showing the phase of one stitch](docs/images/sewing-machine.png)                                                            |
+| **[Anatomy of a cell](https://vizmode.ai/story/wXoU6gydDbaMqpvjMt3xbA).** The organelles appear one at a time, each labeled as the narration reaches it.                              | **How a sewing machine works.** One turn of the handwheel makes one stitch; a dial tracks where in the cycle each part is.                                                                           |
+| ![The 6502 CPU's registers, buses and ALU, with memory above](docs/images/6502.png)                                                                                                   | ![A figure-eight curve and its lemniscate sine beside a bar chart of how many times each prime from 3 to 43 divides a derivative, with a slider for the derivative's order](docs/images/riemann.png) |
+| **How the 6502 works.** Bytes move from memory over the data bus into the registers and the ALU as each instruction runs.                                                             | **[Riemann hypothesis proof overview](https://vizmode.ai/story/lvEnNevhjm_1Ba3EhNpvTQ).** The lemniscate sine's derivatives at zero, and how many times each prime divides the one the slider picks. |
+| ![An owl's throat, glandular stomach, gizzard and intestine, with a swallowed mouse in the gizzard and a timeline from the meal to the coughed-up pellet](docs/images/owl-pellet.png) | ![A pan of soft scrambled eggs over a low flame, with a heat slider](docs/images/scrambled-eggs.png)                                                                                                 |
+| **[How an owl makes a pellet](https://vizmode.ai/story/_mE4iPDtbC8FgWuk0fW8fA).** The swallowed mouse sits in the gizzard while a timeline marks how long since the meal.             | **Soft scrambled eggs.** Drag the heat slider and the curds, the flame and the label change together.                                                                                                |
 
 ## Quick start
 
@@ -68,11 +68,11 @@ Each of Claude's replies that adds to the scene then plays it inline in the chat
 
 ## How it works
 
-The AI writes a beat as JSON: lines of narration, and steps tied to words in those lines ("add the arrow at *downhill*"). Steps never name seconds. The server voices the lines, and the beat's timing is resolved against the real audio, so a change lands on the word it belongs to.
+The AI writes a beat as JSON: lines of narration, and steps tied to words in those lines ("add the arrow at _downhill_"). Steps never name seconds. The server voices the lines, and the beat's timing is resolved against the real audio, so a change lands on the word it belongs to.
 
 ![A beat's two lines of narration, word by word over their audio, with each step pinned to the word it starts on: add bowl on "The", animate on "downhill", pulse ball on "smaller"](docs/images/beat-timing.png)
 
-*From [How a VizMode beat is timed, checked and committed](https://vizmode.ai/story/7TfCDQ2gbItvv1YFgtMwOw), in the series [How VizMode works](https://vizmode.ai/series/vCWSUbjxoRQsAkeJH4Rv9Q).*
+_From [How a VizMode beat is timed, checked and committed](https://vizmode.ai/story/7TfCDQ2gbItvv1YFgtMwOw), in the series [How VizMode works](https://vizmode.ai/series/vCWSUbjxoRQsAkeJH4Rv9Q)._
 
 A beat can also play notes on its words, and a Tone node sounds a pitch that follows a slider or an animation, for intervals, chords, beating and the like. One small synthesizer writes the samples, so the viewer, the exported video and the exported page sound the same.
 
@@ -97,14 +97,14 @@ Paste a link to a story shared on [vizmode.ai](https://vizmode.ai) and the AI st
 
 ## Settings
 
-| Variable | Effect |
-|---|---|
-| `ELEVENLABS_API_KEY` | Turns on narration. Read only by the server; never sent to a viewer. |
-| `VIZMODE_VOICE` | The voice a story is told in when it names none of its own, by its key in VizMode's voice catalog (`packages/core/src/voices.ts`); `elise` unless this says otherwise. |
-| `VIZMODE_TTS=off` | Silences speech even with a key. |
+| Variable                  | Effect                                                                                                                                                                                               |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ELEVENLABS_API_KEY`      | Turns on narration. Read only by the server; never sent to a viewer.                                                                                                                                 |
+| `VIZMODE_VOICE`           | The voice a story is told in when it names none of its own, by its key in VizMode's voice catalog (`packages/core/src/voices.ts`); `elise` unless this says otherwise.                               |
+| `VIZMODE_TTS=off`         | Silences speech even with a key.                                                                                                                                                                     |
 | `VIZMODE_TTS_CONCURRENCY` | How many speech requests the server has open at once (default 5). ElevenLabs allows more or fewer at once by plan and model; more wait their turn, and a request refused as one too many is retried. |
-| `VIZMODE_HOME` | Moves the sessions directory. |
-| `VIZMODE_SITE` | Where a story copied from a link comes from: `https://vizmode.ai` unless this says otherwise, for a site you run yourself (https, or http on this computer). |
+| `VIZMODE_HOME`            | Moves the sessions directory.                                                                                                                                                                        |
+| `VIZMODE_SITE`            | Where a story copied from a link comes from: `https://vizmode.ai` unless this says otherwise, for a site you run yourself (https, or http on this computer).                                         |
 
 ## Development
 

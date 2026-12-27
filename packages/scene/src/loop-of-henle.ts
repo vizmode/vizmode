@@ -109,7 +109,7 @@ const small = (
   says: readonly string[],
   at: Vec,
   align: "left" | "center" | "right" = "left",
-  size = 0.25,
+  size = 0.24,
   fill: string = HUE.said,
 ): Element[] =>
   says.map((s, i) =>
@@ -334,12 +334,12 @@ function whole(b: LoopBuild): Element[] {
         ),
       ),
     ]),
-    ...on("cortexSaid", ["cortex"], [4.48, 2.42], "right", 0.22),
-    ...on("outerSaid", ["outer", "medulla"], [4.48, 1.32], "right", 0.22),
-    ...on("innerSaid", ["inner", "medulla"], [4.48, -0.6], "right", 0.22),
+    ...on("cortexSaid", ["cortex"], [4.48, 2.42], "right", 0.24),
+    ...on("outerSaid", ["outer", "medulla"], [4.48, 1.32], "right", 0.24),
+    ...on("innerSaid", ["inner", "medulla"], [4.48, -0.6], "right", 0.24),
     // How concentrated the tissue is, down the side.
     ...part("numbers", [
-      word("n300", said(BLOOD), [scaleX, DEEP.cortex - 0.09], 0.27, "right"),
+      word("n300", said(BLOOD), [scaleX, DEEP.cortex - 0.09], 0.24, "right"),
       ...(built > 0.01
         ? [
             group({ key: "deeper", opacity: built }, [
@@ -347,14 +347,14 @@ function whole(b: LoopBuild): Element[] {
                 "n600",
                 said(OUTER),
                 [scaleX, DEEP.outer - 0.09],
-                0.27,
+                0.24,
                 "right",
               ),
-              word("n1200", said(INNER), [scaleX, DEEP.tip], 0.27, "right"),
+              word("n1200", said(INNER), [scaleX, DEEP.tip], 0.24, "right"),
             ]),
           ]
         : []),
-      ...small("unit", ["mOsm/kg", "in tissue"], [scaleX, 2.5], "right", 0.2),
+      ...small("unit", ["mOsm/kg", "in tissue"], [scaleX, 2.5], "right", 0.24),
     ]),
     // The tubes, in the order the fluid takes them.
     ...tube(
@@ -513,7 +513,7 @@ function whole(b: LoopBuild): Element[] {
       ["descending", "limb"],
       [LIMB.down - 0.3, 1.32],
       "right",
-      0.22,
+      0.24,
     ),
     ...(water > 0.5
       ? on(
@@ -521,17 +521,17 @@ function whole(b: LoopBuild): Element[] {
           ["lets water", "out"],
           [LIMB.down - 0.3, 0.55],
           "right",
-          0.22,
+          0.24,
         )
       : []),
-    ...on("upSaid", ["thick limb"], [LIMB.up + 0.4, 1.32], "left", 0.22),
+    ...on("upSaid", ["thick limb"], [LIMB.up + 0.4, 1.32], "left", 0.24),
     ...(salt > 0.5
       ? on(
           "upDoes",
           ["pumps salt out,", "lets no water out"],
           [LIMB.up + 0.4, 0.86],
           "left",
-          0.22,
+          0.24,
         )
       : []),
     ...on(
@@ -546,35 +546,35 @@ function whole(b: LoopBuild): Element[] {
         : ["thin limb: no pump"],
       [LIMB.up + 0.3, -0.7],
       "left",
-      0.22,
+      0.24,
     ),
-    ...on("ductSaid", ["collecting", "duct"], [2.0, 1.32], "right", 0.22),
+    ...on("ductSaid", ["collecting", "duct"], [2.0, 1.32], "right", 0.24),
     ...(duct > 0.5
-      ? on("ureaSaid", ["urea"], [1.3, -2.28], "right", 0.22)
+      ? on("ureaSaid", ["urea"], [1.3, -2.28], "right", 0.24)
       : []),
     ...on(
       "bloodSaid",
       ["blood", `(${said(BLOOD)}), in`, "the vasa", "recta"],
       [VESSEL.up + 0.28, 1.32],
       "left",
-      0.22,
+      0.24,
     ),
     word(
       "urine",
       `urine: up to ${said(INNER)}`,
       [DUCT_X + 0.3, -2.84],
-      0.27,
+      0.24,
       "left",
     ),
     ...small(
       "note",
       [
-        `About ${said(INNER)} is the most a person's urine reaches; a rat's, about 3,000. Blood is about ${said(BLOOD)}.`,
-        "Not to scale. Most human loops are shorter, and turn back before the inner medulla.",
+        `About ${said(INNER)} is the most a person's urine reaches; a rat's, about 3,000.`,
+        `Blood is about ${said(BLOOD)}. Not to scale. Most human loops are shorter, and turn back before the inner medulla.`,
       ],
-      [-7.45, -3.04],
+      [-7.45, -3.0],
       "left",
-      0.22,
+      0.24,
     ),
     ...titles(
       "How the loop of Henle concentrates urine",
@@ -823,7 +823,7 @@ function rounds(b: LoopBuild): Element[] {
   const parcels = [...down, ...[...up].reverse()];
   const rowBox = (i: number, [x0, x1]: readonly [number, number]): Vec[] =>
     box(x0, rowAt(i) - ROW.high / 2, x1, rowAt(i) + ROW.high / 2);
-  const shows = (h: Held, key: string, at: Vec, size = 0.29): Element =>
+  const shows = (h: Held, key: string, at: Vec, size = 0.24): Element =>
     word(key, said(strength(h)), [at[0], at[1] - 0.1], size, "center", INK);
   const low = FOOT - 0.5;
   const wall = (x: number, stroke: string, wide: number, key: string) =>
@@ -946,10 +946,10 @@ function rounds(b: LoopBuild): Element[] {
       arrow("in", [-5.8, 2.24], [-5.8, 1.86], HUE.bar, 0.05),
       arrow("out", [-1.8, 1.86], [-1.8, 2.24], HUE.bar, 0.05),
     ]),
-    ...small("downSaid", ["descending limb"], [-5.8, 2.4], "center", 0.22),
-    ...small("tissueSaid", ["tissue between"], [-3.8, 2.4], "center", 0.22),
-    ...small("upSaid", ["thick limb"], [-1.8, 2.4], "center", 0.22),
-    ...small("inSaid", [`in: ${said(BLOOD)}`], [-6.6, 1.62], "right", 0.22),
+    ...small("downSaid", ["descending limb"], [-5.8, 2.4], "center", 0.24),
+    ...small("tissueSaid", ["tissue between"], [-3.8, 2.4], "center", 0.24),
+    ...small("upSaid", ["thick limb"], [-1.8, 2.4], "center", 0.24),
+    ...small("inSaid", [`in: ${said(BLOOD)}`], [-6.6, 1.62], "right", 0.24),
     ...small(
       "outSaid",
       done > 0
@@ -957,13 +957,13 @@ function rounds(b: LoopBuild): Element[] {
         : [],
       [-1.0, 1.62],
       "left",
-      0.22,
+      0.24,
     ),
     ...part("key", [
       arrow("water", [-0.95, 0.12], [-0.45, 0.12], HUE.water, 0.07),
-      word("waterSaid", "water", [-0.32, 0.04], 0.22, "left"),
+      word("waterSaid", "water", [-0.32, 0.04], 0.24, "left"),
       arrow("salt", [-0.45, -0.28], [-0.95, -0.28], HUE.salt, 0.07),
-      word("saltSaid", "salt", [-0.32, -0.36], 0.22, "left"),
+      word("saltSaid", "salt", [-0.32, -0.36], 0.24, "left"),
     ]),
     // How far the ends of the tissue have come apart, round by round.
     ...part("chart", [
@@ -983,7 +983,7 @@ function rounds(b: LoopBuild): Element[] {
           `y${c}`,
           said(c),
           [CHART.x0 - 0.14, chartAt(0, c)[1] - 0.08],
-          0.22,
+          0.24,
           "right",
         ),
       ),
@@ -992,7 +992,7 @@ function rounds(b: LoopBuild): Element[] {
           `x${n}`,
           String(n),
           [chartAt(n, 300)[0], CHART.y0 - 0.32],
-          0.22,
+          0.24,
           "center",
         ),
       ),
@@ -1023,7 +1023,7 @@ function rounds(b: LoopBuild): Element[] {
         "chartSaid",
         "The tissue at its ends (mOsm/kg)",
         [CHART.x0 - 0.62, 1.95],
-        0.27,
+        0.24,
         "left",
       ),
       ...(done >= 2
@@ -1036,14 +1036,14 @@ function rounds(b: LoopBuild): Element[] {
                   `${end}Said`,
                   `${end}: ${said(c)}`,
                   [x + 0.2, y - 0.08],
-                  0.25,
+                  0.24,
                   "left",
                 )
               : word(
                   `${end}Said`,
                   `${end}: ${said(c)}`,
                   [6.95, y + 0.2],
-                  0.25,
+                  0.24,
                   "right",
                 );
           })
@@ -1055,9 +1055,9 @@ function rounds(b: LoopBuild): Element[] {
         `A model: the ${STEP} is an example, and the rest is worked out from it. Blood takes off what the tissue gains.`,
         "A kidney does it all at once, not in rounds. Only the outer medulla, where the pump is; some doubt this is the whole story.",
       ],
-      [-7.45, -3.04],
+      [-7.45, -3.0],
       "left",
-      0.22,
+      0.24,
     ),
     ...titles(
       k === 0
@@ -1201,9 +1201,9 @@ function ductPanel(p: (typeof PANELS)[number], step: number): Element[] {
         ),
       ),
     ]),
-    ...on("t300", ["300"], [x + 0.2, 1.98], "left", 0.25),
-    ...on("t600", ["600"], [x + 0.2, -0.2], "left", 0.25),
-    ...on("t1200", ["1,200"], [x + 0.2, -2.32], "left", 0.25),
+    ...on("t300", ["300"], [x + 0.2, 1.98], "left", 0.24),
+    ...on("t600", ["600"], [x + 0.2, -0.2], "left", 0.24),
+    ...on("t1200", ["1,200"], [x + 0.2, -2.32], "left", 0.24),
     ...part("vessel", [
       facets([box(xb - 0.42, DEEP.tip, xb + 0.42, DEEP.top - 0.1)], "#e2bdb9", {
         key: "blood",
@@ -1279,20 +1279,20 @@ function ductPanel(p: (typeof PANELS)[number], step: number): Element[] {
         0.058,
       ),
     ]),
-    ...on("ductSaid", ["duct"], [w0 - 0.2, 1.98], "right", 0.22),
-    ...on("bloodSaid", ["blood"], [xb + 0.55, 1.98], "left", 0.22),
+    ...on("ductSaid", ["duct"], [w0 - 0.2, 1.98], "right", 0.24),
+    ...on("bloodSaid", ["blood"], [xb + 0.55, 1.98], "left", 0.24),
     ...on(
       "wallSaid",
       adh ? ["water", "channels", "open"] : ["few", "channels", "open"],
       [w0 - 0.24, 0.95],
       "right",
-      0.22,
+      0.24,
     ),
     word(
       "count",
       `${left} left, ${WATER - left} in the blood: ${said(ductStrength(left))} mOsm/kg`,
       [x + WIDE / 2, -2.86],
-      0.29,
+      0.24,
       "center",
     ),
   ];
@@ -1312,7 +1312,7 @@ function duct(b: LoopBuild): Element[] {
       ],
       [-7.45, -3.3],
       "left",
-      0.22,
+      0.24,
     ),
     ...titles(
       "The collecting duct decides: strong urine, or weak",
@@ -1454,7 +1454,7 @@ function vesselPanel(r: (typeof RUNS)[number], step: number): Element[] {
         `t${i}`,
         said(outsideAt(i)),
         [x + 0.2, VESSEL_ROW(i) - 0.09],
-        0.25,
+        0.24,
         "left",
         INK,
       ),
@@ -1491,7 +1491,7 @@ function vesselPanel(r: (typeof RUNS)[number], step: number): Element[] {
       lines(walls, 0.1, { key: "wall", stroke: HUE.down, cap: "butt" }),
       ...Array.from({ length: n }, (_, i) => {
         const [[cx, cy], c] = cell(i);
-        return word(`n${i}`, said(c), [cx, cy - 0.1], 0.28, "center", INK);
+        return word(`n${i}`, said(c), [cx, cy - 0.1], 0.24, "center", INK);
       }),
     ]),
     // Salt going in, or back out, at each level passed.
@@ -1525,7 +1525,7 @@ function vesselPanel(r: (typeof RUNS)[number], step: number): Element[] {
           ["salt"],
           [xd - half - 0.38, VESSEL_ROW(1) + 0.2],
           "center",
-          0.22,
+          0.24,
         )
       : []),
     word(
@@ -1538,7 +1538,7 @@ function vesselPanel(r: (typeof RUNS)[number], step: number): Element[] {
           ? `at the bottom: ${said(run.after[PASSES - 1]!)}`
           : `comes in at ${said(BLOOD)}`,
       [x + WIDE / 2, -2.86],
-      0.29,
+      0.24,
       "center",
     ),
   ];
@@ -1558,7 +1558,7 @@ function vessels(b: LoopBuild): Element[] {
       ],
       [-7.45, -3.3],
       "left",
-      0.22,
+      0.24,
     ),
     ...titles(
       "Why the blood doesn't wash the salt away",

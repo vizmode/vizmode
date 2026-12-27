@@ -205,6 +205,7 @@ Eight entries for what reached production after the backfill: fullscreen on an i
 **Left out, on the rule that a person must notice it or use it:** checks by id and the readouts after a replace, tool annotations and the unvoiced endpoint (for the Connectors Directory, until it's listed), voice minutes (until billing is on), CI and the tests' temporary homes, component edits that reach earlier beats and the other authoring fixes, the manual's prop listings, the header's order, the standards' rewording, the credit name following a changed handle, security.txt, and "Add to Claude" on /mcp becoming a button (the link was already there).
 
 **How the pictures were made:**
+
 - Scenes: stories made for the purpose in a scratch `VIZMODE_HOME`, drawn with `vizmode poster` and `vizmode frame` at `--width 1600`, with and without `--light`. The labels' pair is one beat at two readings of its clock (`--param t=0.1`, `t=0.6`), drawn as one enlarged 16:9 `--region`: whole frames side by side left the labels too small to read.
 - The wait: the local window, a real server on a scratch home speaking through the e2e's fake voice (`host-local/e2e/fake-voice.ts`) with the network guard's environment. Beat 1 voiced at once and played; then the voice was slowed to 2 minutes, beat 2 committed, and the window shot once it said "narration is on its way…". An 800×450 window at 2x, so the status reads at the column's width.
 - iPhone: production's story page in Playwright's WebKit at 844×390, `isMobile`, told it has no fullscreen of an element as the e2e does, then Fullscreen tapped and the timeline clicked into the story. Playwright has no notch, so the picture shows the fill without insets.
@@ -215,6 +216,7 @@ Eight entries for what reached production after the backfill: fullscreen on an i
 Two entries for the deploy that carried #196 and #197 (`6c40aa55`, "vizmode deploy: done" at 02:48:55), so they share a time and the page orders them by title. #193's lint and the drafts redesign (#209) are left out: they change how Claude writes and checks a beat, and nobody watching a story notices them.
 
 **How the pictures were made:**
+
 - Curve labels: a story made for the purpose in a scratch `VIZMODE_HOME`, drawn with `vizmode frame --width 1600`, with and without `--light`. The first try at 6% made "real value" and "prices" nearly coincide, which hid the order the entry is about; 2% separates the three curves and makes the story's own point.
 - Motion: a single frame of a moving thing shows no speed, so the picture is a multiple exposure of real frames. One charge on a loop, filmed with `vizmode film --frames 12 --columns 1 --width 1600` from "close" to "open", cut into its frames; the charge's pixels from each earlier frame are laid, fading, over the last frame (ImageMagick, `-fuzz 12% +opaque <its color>`). The alt text says it is twelve moments. `film` had no light theme, so it gained `--light` (the session's `FilmOptions.light` and the contact sheet's `light`), with a test that a light film draws on white.
 
@@ -249,6 +251,7 @@ One entry for #199, deployed in the batch of 13:11:09 (`85bd08ae`). The sandbox 
 One entry for #201, dated by its deploy (`10b32730`, done at 00:20:23). The same deploy carried change sets (story editing), the account menu restored as it was, one alarm for every concern (views counted mid-alarm), the voice gate's tests, and two test fixes. None of those changes what someone watching a story sees, so they are left out.
 
 **How the picture was made:** the Circuit's own flashlight case (scratchpad `circuit-entry/flashlight.json`, from #201's `i201/beats/flash1.json`), committed in a scratch `VIZMODE_HOME` with main's CLI and drawn with `vizmode frame --width 1600 --at Open`, with and without `--light`, at `--param q=0.35` (script `circuit-entry/draw.ts`).
+
 - **Not #201's own pictures:** they were drawn before its last commit, which moved the charges.
 - **Why q = 0.35:** at the story's own reading, one charge sat on the switch's left post, which in a still reads as a filled post. At 0.35 both posts are clear, and a charge rides the closed blade.
 

@@ -37,6 +37,7 @@ The cost is that text is drawn as paths, not `<text>`. In return, each glyph is 
 **The renderer is not fixed either.** A primitive tree says nothing about how it is drawn. SVG comes first because it is enough for paths, text and math. A scene that needs more takes a Canvas or WebGL backend for that layer, and nothing about the scene's description changes. Examples are dense point clouds, video frames, or 3D at scale.
 
 Expensive work that only feeds the render can be computed on the server and sent down, the same way, wherever it gives a better result:
+
 - morph correspondences between unrelated shapes;
 - layout of very large graphs;
 - precise alignment of narration.
@@ -78,6 +79,7 @@ The brief's layout gains one package, `scene`, because the evaluator is shared b
   - `Rasterizer`;
   - `TTSProvider`;
   - `openViewer?`.
+
 - **`host-local`** provides:
   - the `vizmode` CLI, with `serve` (a stdio MCP server plus local HTTP and WebSocket) and offline `beat` and `frame` commands for development;
   - file persistence under `~/.vizmode/sessions/<id>/`;
@@ -95,12 +97,14 @@ Tooling:
 **Beats are JSON, and a beat is a script.** A beat has an optional `library` (component name to TS source), optional `params`, and a `script`. The script is one ordered list that mixes narration lines (`say`) with changes (`add`, `set`, `remove`, `animate` a param, `camera`).
 
 A change belongs to the most recent line before it and starts with that line, unless it says otherwise:
+
 - `at` names a word of the line, or its start or end, or "after" the previous change;
 - `over` stretches it across the line.
 
 There are no seconds anywhere.
 
 The brief kept the patch and the timeline apart. I merged them while designing the fold, for three reasons:
+
 - The script reads in the order it is heard, so it is easier to write and to review.
 - Most cross-references by id disappear.
 - Every state inside a beat is explicit, so validation checks each one, not only the end state.
@@ -108,6 +112,7 @@ The brief kept the patch and the timeline apart. I merged them while designing t
 A beat either extends the current scene or opens a new one. An opening beat names the new scene and may state the transition into it and the nodes it carries over from the scene before. Params are session-wide and survive a scene cut.
 
 A beat is a transaction:
+
 1. compile;
 2. validate the script's structure and references;
 3. evaluate the state after every step;
@@ -139,6 +144,7 @@ Keys are required wherever siblings could be confused. The evaluator rejects dup
   - Played in sequence, a scene transition runs first, from the previous scene's end state into the new one. By default the old scene exits and the new one enters. Nodes that the opening beat carries over keep their identity across the cut and morph into place. This lets an equation, say, travel from one scene into the next.
 
   The transition is stored with the beat. Only sequential playback plays it.
+
 - **Between chapters** the narration takes a natural breath and joins without a seam. Each beat's first line is synthesized with the previous beat's last line as its context, so the voice's prosody runs on across the boundary.
 
 **Timing is semantic and late-bound.** Events attach to `line`, `line:word`, `after`, or `with`. On commit, core sends each line to ElevenLabs on its own request (`/stream/with-timestamps`, PCM written out as WAV) and caches it by a digest of text, voice, model and neighboring lines. The default voice is Elise (`EST9Ui6982FZPSi7gCHi`, a shared Voice Library voice) on `eleven_v4_turbo`, chosen for its inflection: the narration carries the explanation, so how it sounds outweighs the latency it costs, measured next. The first request for that voice after it has been idle takes about 5.5 s, so the server sends a one-word warm-up request in the background when it starts. Measured, a 6–7 s line arrives whole in about 1 s on it, with timings quantized to 80 ms, which is fine for word anchors. So the viewer waits for each line's complete alignment before playing it. The model is a setting, and Flash v2.5 (0.46 s, millisecond timings) stays available where latency matters more than voice. Lines are synthesized in parallel. Without audio, the scheduler estimates durations from the measured pace of about 2.9 words a second and shows captions. Nothing ever falls back to a browser voice.
@@ -146,6 +152,7 @@ Keys are required wherever siblings could be confused. The evaluator rejects dup
 **A view in the conversation is a reply.** A conversation is read as a dialog, top to bottom, so each reply's picture belongs beside that reply's words: one view per reply, and a new view for the next, so no one scrolls back to an earlier view to see what changed. A view in the chat appears for each call to a tool that declares one (MCP Apps attach a view to a tool by its `resourceUri`), so the view belongs on a tool Claude calls once per reply, not on `scene_beat`. Claude calls `scene_show` at the start of each reply that adds beats; that view plays every beat the reply commits, as each arrives, and stops where the next reply's view begins. `scene_beat` declares no view. Until 2026-12-05 every `scene_beat` call opened a view pinned to its one beat, which split one answer of three beats across three views. If Claude forgets `scene_show`, the reply's beats play in the view above, the graceful failure. In Claude Code, which renders no views, `scene_show` isn't offered.
 
 Scrolling back through the conversation scrolls back through the visual dialog. Earlier views keep showing their own turns and never collapse. One menu in the corner reaches the rest of the session:
+
 - earlier and later turns;
 - open in a window;
 - later on, export.
@@ -183,6 +190,7 @@ The interface never says "beat".
    - the beat's size in tokens, against re-emitting the scene whole.
 
    I send the frames to you to judge as well. If most beats need three or more attempts, if layout keeps needing explicit coordinates, or if components fight the substrate, the authoring model is redesigned before anything is built on it. The probe also produces the first tool descriptions, the snapshot format and the seed of a small standard library. The measurement that sets the standard library's scope is the components I find myself rewriting.
+
 5. **`runtime` and `viewer` in the browser.** Covers the reconciler, path morphing, enter and exit, the scheduler, audio playback, captions, controls, and continuous, seekable playback across beats and scene transitions. Verified by playing the probe's committed session three ways in a local page: whole, from a point in the middle, and one beat at a time. A GIF is recorded of every transition, scene cuts included. Seeking to the same moment in two ways must give identical frames. Each transition is checked frame by frame for crossing elements and for fades that aren't monotonic.
 6. **`host-local` live.** Covers stdio MCP on `@modelcontextprotocol/server` v2, HTTP and WebSocket, opening the window on the first beat and reopening it if closed, and TTS on commit. Verified by registering the server with Claude Code and running demo steps 1 and 2 from a fresh session. From here this is the main development loop.
 7. **Claude Desktop.** Covers the MCP App shell, the framed viewer, views pinned to their turn, autoplay once, fullscreen via `preferredDisplayMode`, and `updateModelContext`. The open facts (framed or `ws://` localhost, `pip`) are measured here, and the fallback is built if needed.
@@ -195,6 +203,7 @@ The interface never says "beat".
 Decided on 2026-12-05. The names say what each Worker is to the outside: the bare `vizmode` is the website and app, the product as people meet it, and `vizmode-mcp` is the endpoint clients connect to. The app is Astro with server rendering because the site is mostly pages that visitors read (stories, the gallery, profiles), which render on the server, cache at the edge, and need script only where something is interactive. Reference points were the auth service in the MSL platform and the Toolcog MCP server; neither is copied.
 
 **Three Workers, split by trust and by what they load, not by feature:**
+
 - **`vizmode`, the app, in Astro with server rendering.**
   - The website, explainer pages (viewer, posters, HTML and video downloads), account pages, and the sign-in and consent pages.
   - It binds `vizmode-auth` over RPC and `vizmode-mcp`'s Durable Objects by `script_name`, so a viewer's WebSocket goes straight to its explainer's object.
@@ -211,12 +220,14 @@ Decided on 2026-12-05. The names say what each Worker is to the outside: the bar
 **Why the engine runs in Dynamic Workers.** A Worker or Durable Object gets 128 MB per isolate, and objects of one class share an isolate. The engine measured 31 MB loaded and 49 MB after four stories in Node, with transient peaks under Node's lazy garbage collection. And `evaluateScene` is synchronous while a Dynamic Worker can only be called asynchronously. So the hosted engine runs whole jobs (check these states, draw this film) in a Dynamic Worker per library version, with no network, and Durable Objects never load MathJax. The seam this needs in `core` is the main refactor of the step.
 
 **Elsewhere:**
+
 - **Rendering:** resvg's WebAssembly build.
 - **Compiling:** Sucrase or Cloudflare's worker-bundler, not esbuild's WebAssembly build, unmeasured until the first measurement.
 - **Audio and exports:** in R2.
 - **Video:** a Container running the Node exporter with resvg and ffmpeg, as a job.
 
 **What is public is read from D1 and R2, never from a Durable Object** (2026-12-08). A Durable Object is one single-threaded instance in one place, so routing every visitor's read through one makes it the service's bottleneck and puts every reader's latency at its location. Durable Objects hold a Domain's own state and coordinate its writes; global D1 is for the service's reads. The reasoning, the route table before and after, and the measurements are in notebooks/hosting.md ("Public reads leave the PublicDomain").
+
 - **The PublicDomain is the writer only.** It checks and commits every change to what is public: sharing, publishing, review's decisions, series, handles, votes, views, deletion. Triggers mark what each change touched in an outbox, in the same transaction. After each commit, before it answers, it writes every touched entity whole to the read model in global D1. Its alarm retries a write that failed, backing off, until it lands.
 - **A change that takes something out of view goes to D1 first.** Unsharing, unpublishing, deleting, a decision against a published story, and an account's deletion are written to D1 and purged from the edge before the PublicDomain commits them. If D1 can't take the revocation, the change is refused. So the read model never shows more than the writer allows.
 - **Every visitor's read reaches D1 and R2 alone:** story pages and their parts, the gallery and its search, profiles, series, oEmbed, embeds and forks. The read functions take an environment with no Durable Object binding, and a test counts the calls. An owner's own story still reads their studio and its StoryDomain, which are theirs alone.
@@ -226,6 +237,7 @@ Decided on 2026-12-05. The names say what each Worker is to the outside: the bar
 - **The edge keeps public pages and purges them on change, once it can purge.** With vizmode-mcp's purge token set (the owner's to create; the deploy says which mode it is in, and never waits for it), the site keeps public pages at the edge through the Workers Cache API, and only for requests with no session cookie: a story's page, the gallery and its search, profiles, series, embeds and oEmbed for a minute, and revisions for a day. Each is tagged with what it shows (`p:<page>`, `s:<page>`, `h:<handle>`, `lists`). The PublicDomain purges those tags through the zone's purge API as each change reaches D1, and a revocation purges at once. Without the token nothing is kept at the edge, so nothing needs purging.
 
 **Conventions:**
+
 - **The newer aspect pattern,** with JS RPC instead of `fetch` to fake hosts for internal calls.
 - **Every internal entry point checks its caller.**
 - **Config:** committed configs name bindings without IDs; IDs stay in an untracked override; secrets stay in `.dev.vars` and `wrangler secret`.
@@ -233,18 +245,21 @@ Decided on 2026-12-05. The names say what each Worker is to the outside: the bar
 - **Local development:** one `wrangler dev -c … -c … -c …` runs the stack locally.
 
 **What step 1 measured** (notebooks/hosting.md). The design holds: the engine runs in a Dynamic Worker with byte-identical results and at most ~65 MB against 128 MB. Four changes follow:
+
 - **Widen the seam** until a Durable Object evaluates nothing: fold from a component manifest; the load check, warnings and readout as engine jobs. Add a subpath export so fold and schedule don't pull MathJax.
 - **Engine isolates by library versions,** each holding versions 1 to the latest: one id per set of versions under a build, shared while they are the standard components alone, and one per person for stories with components of their own, so no one's component code keeps state another's beats can read (`packages/mcp/src/engine/isolates.ts`, `engineId`; notebooks/security.md).
 - **Isolate code from a Data module or R2,** not Text modules.
 - **Recycle the rasterizer** past about 64 MB of WebAssembly, and bound the shaper's caches.
 
 **What step 2 decided** (notebooks/hosting.md):
+
 - **A fold reads a manifest.** The engine records what each component answers a fold: its signature, layout flags, and its hooks' answers to the props as written. A fold that asks something new has the engine answer, then folds again. So a Durable Object folds and schedules with `@vizmode/scene/fold` and `@vizmode/core/hosted` (0.9 MiB, 1.6 MB heap) and never evaluates.
 - **Conversations.** A 2025-protocol client's `Mcp-Session-Id` is a conversation with its own explainer. The 2026 protocol has no sessions, and Claude Code sends no conversation id, so each `server/discover` starts a new explainer, as a new local process does. Two Claude Code conversations at once share the latest explainer until step 3 gives a conversation an identity.
 - **Tests run on wrangler's `createTestHarness` under node:test**, not vitest-pool-workers, whose newest release pins an older workerd than the one step 1 measured.
 - **Pending components** (#39) live in the server process locally. Hosted, they must live in the story's storage, since an object can be evicted between a check and a commit.
 
 **What step 3 decided** (notebooks/hosting.md):
+
 - **Sign-in and grants.** `vizmode-auth` runs workers-oauth-provider with Client ID Metadata Documents, registration as a fallback, PKCE and one resource (`/mcp`). Our own Google and GitHub sign-in requires a verified email, and a person's id is a digest of provider and subject, with no linking of accounts by email.
 - **A local stand-in provider** answers only with a loopback issuer and a loopback request, so a deployed Worker, whose issuer is https, cannot offer it.
 - **Conversation identity.** No conversation id reaches the server: one grant serves every conversation, and the 2026 protocol has no sessions. Following the 2026 changelog, every hosted tool takes an optional `session`, the explainer's name that every readout begins with. A call naming none starts a new explainer.
@@ -253,11 +268,13 @@ Decided on 2026-12-05. The names say what each Worker is to the outside: the bar
 - **Pending components** live in the story's storage through an optional `SessionStore` pair, so they survive eviction; locally they stay in memory.
 
 **Domains** (2026-12-06). Every page a person sees is on one origin, so links, the sign-in cookie and the brand live in one place, and the MCP host is an endpoint for clients alone:
+
 - **The apex:** `https://vizmode.ai` is both the website and the web app, including every story's player, a person's stories, shares, exports and posters. A story's link is the product's address, not an endpoint's.
 - **www:** `www.vizmode.ai` redirects to the apex.
 - **The MCP host:** `https://mcp.vizmode.ai` is the MCP endpoint itself, at the root with no `/mcp`, and serves no pages. A browser that visits it is redirected to `https://vizmode.ai/mcp`, the page about adding VizMode to Claude, ChatGPT and other clients. Old viewer paths there redirect to the apex. vizmode-auth's routes are paths on the apex, beside the app's. `https://vizmode.ai/privacy` and `https://vizmode.ai/terms` are registered with Google Auth Platform and must exist before the consent screen is published for everyone (#88).
 
 **Order, each step verified:**
+
 1. Measure the engine in a Dynamic Worker under the real limit, and run the parity suite there. This could change the plan.
 2. `vizmode-mcp` with an unauthenticated local endpoint that Claude Code drives.
 3. `vizmode-auth`, tested with MCP Inspector, Claude Code and Claude Desktop.
@@ -282,6 +299,7 @@ Set down on 2026-12-05, to follow the cloud work, since each needs a hosted stor
 A standard component earns its place by serving many explainers (2026-12-06). One made for a single subject is used once, grows the set without bound, and teaches the model to look for a component per subject. A general form is learned once and draws every subject it fits.
 
 The rule, applied in every brief and every review:
+
 - **Forms, not subjects.** A standard component is a visual form or primitive (a plot, a layout, a path with sections, a cross-section, a rig), never a subject (a freezing curve, a hen's oviduct).
 - **Breadth.** It must serve at least three unrelated subjects, and the brief and the merge name them.
 - **Extend first.** Prefer a prop on an existing component, then a helper in `"vizmode"`, then a new component. The test report's specific request becomes the guide's example, not the component's name.
@@ -293,6 +311,7 @@ The rule, applied in every brief and every review:
 **Tool descriptions fit every client's default length.** A client that truncates a description silently cuts whatever comes last, so no description may be longer than any client's default. Short descriptions also send the model to the guides, which have room for the teaching. So descriptions say what a tool is for and send the model to `scene_guide`, the guides carry the teaching, and a test enforces the budget.
 
 **Animals** (2026-12-06): a specific animal is a subject, and a kind of body is a form. So there are rigs per kind of body, whose parameters compose any animal, and no component per species: a species is data, an asset holding the build its body plan draws (step 5 of #240). Rigging itself is generic: bones, joints and poses serve people, animals, robots and monsters alike.
+
 - **Rig:** a generic skeleton primitive (bones, joints, inverse kinematics, poses, shapes on bones), used directly for anything with a body.
 - **Body plans:** the two-legged, four-legged and bird plans become thin layers on it, kept for ease and quality (#108).
 
@@ -303,12 +322,14 @@ The rule, applied in every brief and every review:
 Decided on 2026-12-06.
 
 **vizmode.ai, the site** (the Astro app at the apex, step 6), simple and clean, in the brand (`brand/`):
+
 - **What VizMode is,** and how to add it to Claude, Claude Code, ChatGPT and other MCP clients (install links where a client has them).
 - **A GitHub link** where people look for one, so they can star the project or run it locally: VizMode is open source and runs on a person's own computer.
 - **A categorized, searchable gallery** of published stories.
 - **The person's own stories,** with a sign-in page and the privacy and terms pages (#88).
 
 **Sharing and publishing are two operations.** Sharing reaches the people a person hands the link to; publishing puts a story before everyone, under review and a license. They differ in who sees the story and in what they ask of its author, so neither implies the other.
+
 - **Sharing** makes a link anyone with it can play, and an embed code for other pages (an iframe to `vizmode.ai/embed/<id>`, with oEmbed discovery), sandboxed as on the site; unsharing breaks both.
 - **Publishing** submits a story to the gallery. Published stories must always be voiced.
 - **Review:** published stories are reviewed by a Claude agent running in Cloudflare. Planned in detail in notebooks/review-agent.md (2026-12-07), and its decisions are tuned as the build teaches. A Workflow draws the frozen revision's pictures and asks Claude for a structured verdict against a written policy; code approves only when every gate passes, and every failure holds. The review looks for broadly offensive material, not subtle judgments, and needs no fine visual detail, so the smallest model that measures well is enough: Haiku 5.5 is the default candidate, at lower frame resolution. An eval of borderline cases runs all three models on the same set and decides it. Review runs on a dedicated Anthropic account and key; the build doesn't wait for it. Step 0 (review covering every public field) is merged.
@@ -316,6 +337,7 @@ Decided on 2026-12-06.
 **The share sheet follows the pattern people know** (2026-12-06). People share from every app through a compact sheet, and one that departs from it has to be learned; the first sheet showed everything at once and was too big to take in. It should be compact: the link and copy first, with embed, download and publish behind tabs or one level down, never all stacked at once.
 
 **Published stories carry a Creative Commons license.** A story in the gallery is there to be watched, copied and built on, and a license says in advance what anyone may do with it, so no one has to ask. It is chosen in the publishing flow, where the author is already deciding what the public gets (2026-12-06). Decided:
+
 - **The choice:** publishing offers the licenses that allow adaptation (CC BY 4.0 by default, BY-SA, BY-NC, BY-NC-SA, or CC0), never NoDerivatives, since forking is the gallery's purpose.
 - **The record:** the author confirms the license and a credit name (the account's name by default, a pseudonym allowed), and the publication records license, version and time.
 - **Where it shows:** the story page, embeds and oEmbed, and both downloads (a notice in the web page, metadata in the MP4).
@@ -327,6 +349,7 @@ Decided on 2026-12-06.
 **An account page, as every web app has.** What a person does to their account (see who is signed in, sign out, delete it) is apart from what they do with their stories, and people look for it in an account menu, where every web app puts it, not among their stories. A person can delete their account themselves, without writing in (2026-12-06). The site's header gets an account menu (My stories, Account, Sign out). My stories is only the list. Account shows who is signed in and with what, signs out, and deletes the account. Deleting an account removes everything of the person's: every story (through story deletion, so shared assets stay safe), their sign-in and every client's access, and their person record, behind a deliberate confirmation. The privacy page says exactly that.
 
 **Votes and ranking** (2026-12-06). A gallery ordered by date alone buries good stories, and raw vote counts favor whatever came first. Votes from signed-in people, ranked by established scoring that accounts for how few votes a story has, let what people find good rise.
+
 - **Votes:** signed-in people vote up or down once per public story and can change or withdraw it. Votes are rate limited, never on one's own story, with totals shown to the owner, not publicly at first.
 - **Top** ranks by the Wilson score lower bound.
 - **Popular,** the default, is Wilson decayed by age.
@@ -341,6 +364,7 @@ Decided on 2026-12-06.
 - **Pages hold still:** rankings are computed in snapshots every few minutes and a visitor pages through one, since shifting scores break keyset cursors.
 
 **Handles** (2026-12-06). A shared story says who shared it, and saying so must reveal neither their name nor their email: a handle is a public name for that. Most people won't care which handle they have, so none is forced on them.
+
 - **The form,** on Toolcog's rules: 3–39 characters, lowercase letters, digits and single hyphens, unique, and never a reserved word.
 - **A neutral default at sign-up,** generated (adjective-noun-number, e.g. `quiet-otter-482`), never derived from name, email or GitHub username, since the handle is public. Nobody is asked to choose. It can be changed on the Account page, and an old handle redirects for a while.
 - **Changing it,** as Toolcog's `updateAccount` does: valid, not reserved, unique, with `claimedAt` stamped; on creation a collision gets a suffix and a retry. Added here, since handles appear on shared stories and in links: an old handle redirects to the new for a period, and can't be claimed by anyone else during it. One handle index on the hosted service is the authority, claiming atomically.
@@ -353,6 +377,7 @@ Decided on 2026-12-06.
 **The player is loaded, never frozen** (2026-12-06). A player frozen into each story is a copy per story: no cache shares it, and a fix to the player never reaches the stories already made. Every player on the site runs one static, long-cached player page and receives the story's content as data through the relay. Review freezes a story's content per revision, never the player. The self-contained export page is only the offline download.
 
 **The standard library ships in stable chunks, not per-story bundles; split by weight, not by family.** Per-story tree shaking would give every story a unique bundle that nothing caches, so it was rejected (2026-12-06). The plan then was chunks by component family. Measured (2026-12-07), the player was:
+
 - fonts, 33% of 2.26 MB brotli;
 - MathJax, 31%;
 - runtime libraries, about 20%;
@@ -367,6 +392,7 @@ The drawings changed that balance. By 2026-12-26 they had brought the player bac
 **The model sets a story's category,** as it sets a title and description, proactively, for every story, shared or not, so publishing is painless. The person can override it.
 
 **Forking:** pasting a story's link into a session is all it takes to fork it into a new one. A teacher takes an existing story and changes or adds a beat or two.
+
 - **The MCP side:** a pasted share link is enough for Claude to start a new story from a copy of it (beats, libraries, sources, poster, story metadata; audio carried over, not re-voiced).
 - **Locally,** a fork reads a shared story's public form; hosted, the copy is made server-side into the person's studio.
 - **Credit:** a fork records where it came from, so the gallery can credit the original.
@@ -374,6 +400,7 @@ The drawings changed that balance. By 2026-12-26 they had brought the player bac
 **Sharing is a tool the model may call when the person asks; publishing to the gallery stays the person's.** A tool's existence is not authorization to use it: the person's client decides whether the model may call it, asking before each call or turning it off, as with any tool that acts on the world. Withholding the tool protects no one a client's permissions don't already protect, and it rules out the workflows that need it, as an AI making an explainer for each page of a docs site and embedding it at the top of the page. So `scene_share`, on the hosted service only, does what the view's Share popover does and no more: it reads a story's sharing, turns its link on or off, and returns the link and the embed code, through the same checks the popover's app-only tools make (`share-tools.ts`), so who may change what is decided in one place. Its description says to share only when the person has asked, in the conversation or in a workflow they set up, never on the model's own initiative, and what a work account's link reaches; its annotations mark it as changing who can see a story, so a client can tell it from a tool that only reads. Publishing to the gallery, which review approves, stays on the site. The popover's own tools stay the app's (`visibility: ["app"]`). This reverses the earlier rule that no tool the model sees shares anything.
 
 **Paying for voices:** the price covers what VizMode costs to run, and no more. Voiceover is what costs money.
+
 - **Credits, never a subscription** (2026-12-08). Voice costs money per character spoken, so a person pays for what they use, when they want it, with no recurring charge to forget or cancel. Some minutes are free each month, and the price of the rest covers ElevenLabs and Cloudflare.
   - **The unit is minutes of narration,** what a person understands ("42 minutes left"), metered underneath in characters actually voiced, re-voicing included, at the measured ~14 characters a second.
   - **A free allowance each month** (decided 2026-12-08: monthly, not weekly, to match the cost model and ElevenLabs' billing; one pot is easier to explain than four). It refills; it doesn't accumulate. Unvoiced stories are free and unlimited.
@@ -438,17 +465,17 @@ A member whom auto-connect brings in should be able to do on the website what an
    - Two accounts signed in at once, with a switcher, is deferred until it is shown to be needed.
 6. **What a work account does on the site:**
 
-   | | Work account |
-   |---|---|
-   | Watch its own stories full size, live | yes |
-   | My stories, rename, delete a story | yes |
-   | Share by link, embed, unshare | yes, labeled as reaching people outside the organization |
-   | Download the web page or the video | yes |
-   | Account page: handle, usage, sign out, delete | yes |
-   | Publish to the gallery | no |
-   | Vote in the gallery | no |
-   | Browse and watch the gallery | yes |
-   | Paid plan | not offered (below) |
+   |                                               | Work account                                             |
+   | --------------------------------------------- | -------------------------------------------------------- |
+   | Watch its own stories full size, live         | yes                                                      |
+   | My stories, rename, delete a story            | yes                                                      |
+   | Share by link, embed, unshare                 | yes, labeled as reaching people outside the organization |
+   | Download the web page or the video            | yes                                                      |
+   | Account page: handle, usage, sign out, delete | yes                                                      |
+   | Publish to the gallery                        | no                                                       |
+   | Vote in the gallery                           | no                                                       |
+   | Browse and watch the gallery                  | yes                                                      |
+   | Paid plan                                     | not offered (below)                                      |
 
 7. **Sharing by link works as it does for everyone: anyone with the link can watch.** Making it a deliberate choice is the job of words, not of new machinery.
    - **The switch:** in the share sheet and the in-chat popover it reads "Anyone with the link", with the hint "Including people outside your organization. They can watch it and make a copy." It is off by default, as for every story.
@@ -596,6 +623,7 @@ The user reviews both texts.
 Related stories are made to be watched in order, as lessons or parts, and nothing held them together. Proposed on 2026-12-08, settled at review, and built the same day: the four steps under "First, and later" (#170 to #173), and publishing a series publishes its stories (notebooks/hosting.md). The discretion measurement in step 4 and the checks at the end are still open. The design also answers #163, filed from a claude.ai session that made about 23 stories on Claude Code internals in one conversation. The reasoning, what mature products do, and the alternatives rejected are in notebooks/hosting.md ("Series: a preliminary design", 2026-12-08).
 
 **The cases it is designed for:**
+
 - **"How VizMode works":** the eight official stories published on 2026-12-08, credited to VizMode, from the curated studio.
 - **A curriculum built in one conversation:** about 23 stories, which asked for ordering, previous and next links, and a shared sources card or glossary.
 - **One person's stories, made one at a time:**
@@ -736,6 +764,7 @@ The mockups were drawn on the site's own CSS with real posters, and looked at in
 ### The MCP surface
 
 Decided after review (2026-12-08). The first draft had no tool, but `story.series` alone works within one conversation and breaks across them: asked next week to "add an episode on hooks to my Claude Code series", the AI couldn't find the series, see its stories, or open the latest to match it. So the AI gets one small tool, and keeps `story.series` for the common case.
+
 - **`story.series` on scene_beat:** a string, or `{"title", "description"}`, or null to take the story out. It joins the end of the series, which is made the first time its title is named. Its description stays within budget.
 - **`scene_series` (new, read-only):** with no arguments, the person's series (title, story count, visibility); with `"series"`, that series' stories in order, each with its title and the name scene_open takes.
 - **`scene_series_change` (new):** a series' `title` and `description`, its `order` (story names), and `add` or `remove` of the current story. Reading and changing are two tools because the Connectors Directory rejects a tool that does both (notebooks/hosting.md, 2026-12-10). Neither shares, publishes or changes a cover: those stay with the person on the site, as publishing a story does.
@@ -743,7 +772,7 @@ Decided after review (2026-12-08). The first draft had no tool, but `story.serie
   - It starts a series on its own only when the stories are plainly parts of one sequence: the user asked for lessons, chapters or parts, or keeps asking for the next one on the same subject. Never because two stories share a topic.
   - It tells the user in one sentence when it does ("I've put these in a private series, 'Claude Code internals'; rename or remove it anytime").
   - Series start private. The AI never shares, publishes or reorders one unasked.
-  These go in the manual and the tool descriptions, measured with test sessions as the category was.
+    These go in the manual and the tool descriptions, measured with test sessions as the category was.
 - **The readout** gains `series: <title>, 3 of 8 (private)`. A story in no series gets no line and no nudge, unlike the category.
 - **`library` on scene_new:** names of components and modules in the story this conversation is on, copied into the new story with whatever they import, as a fork copies them. Its description: "Names of components and modules in the story this conversation is on to copy into the new one, with what they import, so a story that follows reuses them instead of writing them again." Its answer names what came: "ok: a new, empty story, with 2 components from 20261208-…: Seq, Lane." An unknown name is an error that lists the story's own names. Locally it needs no `trust`: the code is the user's own story's.
 - **The model-text rules:** both descriptions name no topic and fit `DESCRIPTION_BUDGET`.
@@ -762,6 +791,7 @@ Decided after review (2026-12-08). The first draft had no tool, but `story.serie
 **Settled at review:** a series holds its author's own stories (to include someone else's, copy it first; mixing others' stories is a later step, if wanted). One series per story. On a phone, no extra "Next" line above the title: the panel and the Up next card are enough.
 
 **Deferred:**
+
 - watched marks and "Continue" (first in the browser's own storage, then for signed-in viewers);
 - continuing to the next story in place, without a page load;
 - a series as one downloadable web page, with chapters by story;
@@ -775,6 +805,7 @@ Decided after review (2026-12-08). The first draft had no tool, but `story.serie
 - playlists of anyone's stories.
 
 **Checks that would change this:**
+
 - **Folding:** does it bury strong stories? If plays of series' stories fall after folding, show series on a shelf instead.
 - **Play next:** does `?play` start with sound in Chrome and Safari after the press? If not, continuing in place moves up from deferred.
 - **The AI:** does Claude over-group stories, unasked? If it does, the description asks for the user's word first.
@@ -784,6 +815,7 @@ Decided after review (2026-12-08). The first draft had no tool, but `story.serie
 **Why.** On 2026-12-11 the decision of 2026-12-07 against inserting beats was reversed. A story is a document its author refines: they insert, remove and reorder beats, and fix a string of them consistently. The reason against it, seamlessness, is something the model can keep once it is shown the joins (Seams, below). The surface stays one interface, never a tool per operation, because every tool and every mode is one more choice the model must get right. The tool review of that day (notebooks/authoring.md, 2026-12-11) found scene_beat had grown about thirteen modes keyed by combinations of fields, and that a whole class of edits was impossible: changes that hold only together, such as handing a node from a later beat to a new opening.
 
 **Decisions:**
+
 - **scene_beat is the one way to change the story's beats, and its unit is a change set:** one operation, or several in `"beats": [...]`. The set is checked against the story as it stood before the call and committed whole or not at all. Every beat after the earliest change is checked again over what the change leaves before it.
   - The operations: append `{…beat}`; insert `{"before": "chip", …beat}`; replace `{"replace": "fetch", …beat}` or with `"edits"`; remove `{"remove": "adc"}`; move `{"move": "stack", "before": "fetch"}`, or without `"before"` to the end; story fields alone `{"story": {…}}`; and `{"undo": true}`, alone.
   - Ids in a call mean the story as it stood before it, as step numbers in edits do. A position is the slot before a beat as it stood, so a beat inserted before one the call removes or moves takes its place, and several sent before one id keep the list's order.
@@ -806,6 +838,7 @@ Decided after review (2026-12-08). The first draft had no tool, but `story.serie
 **Why:** doctors want to make patient explainers with VizMode, from Microsoft 365 Copilot among others, shared by private link and gathered into series of their own. They need anatomy that is beautiful, accurate and easy for an agent to use: "every body part", labelable part by part.
 
 **Decided: VizMode draws its own anatomy, derived from open 3D models,** not imported illustration (notebooks/anatomy.md has the survey and the prototype).
+
 - **The source:** BodyParts3D (DBCLS), CC BY 4.0 since 2025: a whole adult body as about 2,200 named meshes, each with its FMA concept. The Human Reference Atlas (CC BY 4.0) for tissue-scale units (nephron, alveolus, liver lobule) where it has them. Neither is ShareAlike or NonCommercial, so a story that uses them keeps whatever license its author chooses.
 - **Rejected, Servier Medical Art** (CC BY 4.0, the best-looking open art): PowerPoint shapes with no part names and colors fixed for a white page. Every part would have to be split and named by hand, and its shading reads wrong on the dark theme. It stays a reference for what good patient illustration looks like.
 - **Rejected, Wikimedia's diagrams:** a patchwork of styles and licenses, many ShareAlike.
@@ -815,6 +848,7 @@ Decided after review (2026-12-08). The first draft had no tool, but `story.serie
 - **Size:** figures load as chunks, as fonts and MathJax do, so a story that uses none loads none.
 
 **Sequence, each step checked in both themes before the next:**
+
 1. The pipeline in the repo, and the heart: front view, then a cutaway with chambers and valves.
 2. The component, its part keys, labels and credit, with a guide section an agent reads first.
 3. The figures doctors ask for most, by system: heart and vessels, lungs, kidneys and urinary tract, digestive tract and liver, brain and spine, skeleton and joints (knee, hip, shoulder), eye and ear, female and male reproductive organs, skin.
@@ -828,9 +862,10 @@ Decided after review (2026-12-08). The first draft had no tool, but `story.serie
 
 **A standing program (2026-12-14):** systematic and long-running, not a rush and not on demand: every bone, full skeletons, every body system, and VizMode architected to hold encyclopedia numbers of assets efficiently. Earlier text here said "not to be built now", which made the program a someday, and the #228 triage then narrowed anatomy to what one story asked for. Neither holds: coverage set by requests mirrors whichever stories came first, and an asset has to exist before the story that needs it is written. So the library's coverage is set by this program, never by which stories happened to ask. It runs alongside other work, at its own pace, and never stops for lack of a story that needs it.
 
-**How it fits the rules above:** the standard components stay forms ("What belongs in the standard library"). Subjects become *assets*, data that a form draws by name: Anatomy draws figures; the rigs would draw species, an articulated whale as a parameterization of a body plan, not a component. That is the second tier the anatomy figures already are.
+**How it fits the rules above:** the standard components stay forms ("What belongs in the standard library"). Subjects become _assets_, data that a form draws by name: Anatomy draws figures; the rigs would draw species, an articulated whale as a parameterization of a body plan, not a component. That is the second tier the anatomy figures already are.
 
 **What already scales:**
+
 - parts keyed by stable names, and anchors, so "heart.aorta" or "whale.fluke" is pointed at, labeled, focused and pulsed with no new tool;
 - forms that take data, rather than a component per subject;
 - assets loaded only when a story draws them, as chunks (fonts, MathJax, figures);
@@ -838,6 +873,7 @@ Decided after review (2026-12-08). The first draft had no tool, but `story.serie
 - a story pinned to the library version it was made with.
 
 **What would not scale, and would have to change first:**
+
 - **Assets ride the build today.** The figure index is compiled into scene (atlas-index.ts) and every figure is a chunk in the viewer's manifest. Thousands need an asset store instead: immutable, content-addressed objects in R2, an index in D1 (no Durable Object in the read path), and every host fetching by name and version.
 - **Discovery is by listing.** The anatomy guide lists every figure and part. At scale a model searches instead: a few candidates for "a horse, side view, walking", each with its parts, params, views and a thumbnail.
 - **Identity across versions.** A committed story must keep drawing the asset it was made with, so an asset's versions are kept and a story names the one it used, as it does a library version.
@@ -848,6 +884,7 @@ Decided after review (2026-12-08). The first draft had no tool, but `story.serie
 - **3D kept with 3D.** Where an asset has a 3D source, it keeps it, so new views and cutaways can be made later, and 3D drawing can grow into it.
 
 **The sequence, each step checked in both themes and by its own measurements before the next:**
+
 1. **The asset contract and store.** Measure first: what the 13 figures weigh, what a figure's chunk costs a story's load, what an index of 10,000 entries costs the model to search. Then the contract above, assets as immutable, content-addressed objects in R2 with the index in D1 (no Durable Object in the read path), fetched by name and version by every host, local included, and anatomy moved onto it as the first family, with stories already made drawing exactly as before.
 2. **Search, not listing.** scene_library and the anatomy guide answer a query with a few candidates, each with its parts, views and a thumbnail, so the manual and guides stay the same size whatever the library holds.
 3. **The full skeleton,** every bone BodyParts3D names, front and side, left and right from their own meshes, each bone also as a part of whole-skeleton figures (full body, skull, spine, hand, foot, thorax, pelvis), made by the existing pipeline from specs generated over BodyParts3D's own part-of tree, and vetted by agents: both themes, a clean lint, names against FMA, laterality checked against the meshes.

@@ -1141,13 +1141,13 @@ So the guard `test/engine-modules.test.ts` holds this rather than a move:
 
 **Measured** through the harness: seven new isolates each, one isolate per measurement. Both engines were built from this tree, the before one with the change reverted, and runs alternated before, after, before, after. The computer was loaded by other sessions, so the first calls vary widely. The figures are medians, the two runs' in brackets:
 
-|                                  | before            | after             |
-| -------------------------------- | ----------------- | ----------------- |
-| a manifest, after the ping       | 120–152 ms        | 36–44 ms          |
-| a second manifest                | 42–46 ms          | 16–19 ms          |
-| first call (ping)                | 168–232 ms        | 129–136 ms        |
-| first readout drawing a Box      | 90–111 ms         | 80–95 ms          |
-| first readout drawing a Fish     | 143–161 ms        | 130–137 ms        |
+|                              | before     | after      |
+| ---------------------------- | ---------- | ---------- |
+| a manifest, after the ping   | 120–152 ms | 36–44 ms   |
+| a second manifest            | 42–46 ms   | 16–19 ms   |
+| first call (ping)            | 168–232 ms | 129–136 ms |
+| first readout drawing a Box  | 90–111 ms  | 80–95 ms   |
+| first readout drawing a Fish | 143–161 ms | 130–137 ms |
 
 - **The manifest** is the change: it no longer compiles the plans, and a second manifest no longer writes 26 signatures from zod schemas.
 - **The first call and the first readouts** should not change, since the start differs by 534 bytes. Their medians fell, but that is within this load's spread. Measured earlier on a quiet computer, the ping took 89–110 ms and the Fish readout 76–83.
@@ -1163,8 +1163,9 @@ So the guard `test/engine-modules.test.ts` holds this rather than a move:
 `narration.e2e.ts` failed three times (E2E runs 49210703266, 49478757423, 49533157181) waiting for the captions popover inside the player's frame. Each call log holds a single line, "waiting for … dialog … to be visible", with no "N ×" count and no "detached": the popover never showed. The screenshots each run uploaded tell where. Runs 1 and 2 stopped in "fully narrated", in WebKit at a desktop's width (light, then dark), right after the owner's Download sheet closed. Run 3 stopped in "visitors", in Chromium at a desktop's width, its very first press. These are two mechanisms.
 
 **WebKit, after the Download sheet: the sheet's late hand-back took the focus off the captions button.** The test presses Escape, waits for the sheet to be detached, then presses the captions button from the keyboard (`press.ts`: Playwright focuses the button, then sends Enter). The sheet hands the focus back to the player, but Radix does that in a `setTimeout(0)` after the sheet has gone (FocusScope's unmount), and `backToPlayer` focused the frame unconditionally. The probe (branch `captions-probe`, 4 runs on GitHub's runner, 3 busy processes of load) measured each step:
-- *What a page focusing its frame does to a control focused inside it* (deterministic, both engines): with the captions button focused in the frame and the page's own focus elsewhere, `iframe.focus()` from the page left the frame with no focused element (`activeElement` went from the button to the body), and the Enter that followed opened nothing, in WebKit and in Chromium. With the frame already focused on the page's side, `focus()` changes nothing. Guarded (skipped when the page's `activeElement` is already the frame, as it is whenever the focus is inside the player), the popover opened in both engines every time.
-- *The order in the real sequence* (a WebKit round, recorded): the sheet was detached at t, the hand-back's `iframe.focus()` ran at t+1 ms, Playwright's focus reached the button at t+17 ms and Enter at t+29 ms. So the hand-back runs one task after the detach the test waits for, and only a 16 ms margin keeps it ahead of the press. A delay of the size seen on the runner (a 0 ms timer 78 ms late, in the entry on the share sheet closed by its own press's blur) puts it between the focus and the Enter, which is this failure. 40 natural rounds under load (20 per engine) didn't catch it.
+
+- _What a page focusing its frame does to a control focused inside it_ (deterministic, both engines): with the captions button focused in the frame and the page's own focus elsewhere, `iframe.focus()` from the page left the frame with no focused element (`activeElement` went from the button to the body), and the Enter that followed opened nothing, in WebKit and in Chromium. With the frame already focused on the page's side, `focus()` changes nothing. Guarded (skipped when the page's `activeElement` is already the frame, as it is whenever the focus is inside the player), the popover opened in both engines every time.
+- _The order in the real sequence_ (a WebKit round, recorded): the sheet was detached at t, the hand-back's `iframe.focus()` ran at t+1 ms, Playwright's focus reached the button at t+17 ms and Enter at t+29 ms. So the hand-back runs one task after the detach the test waits for, and only a 16 ms margin keeps it ahead of the press. A delay of the size seen on the runner (a 0 ms timer 78 ms late, in the entry on the share sheet closed by its own press's blur) puts it between the focus and the Enter, which is this failure. 40 natural rounds under load (20 per engine) didn't catch it.
 
 This is the product's defect, not only the test's. The same late hand-back follows any close that a press in the player makes, which is how a sheet is closed by a press there (share-asked.ts). It takes the focus off the control the person just pressed, and a keyboard user's next key reaches nothing. **The fix** (`backToPlayer`): the focus goes back into the player unless it is there already. `share-asked.test.ts` reproduces the order under Node, with a stand-in page: the sheet gone, a press putting the focus in the player, then the hand-back. Before the fix the frame was focused again and the test fails. Now it is left alone.
 
@@ -1179,6 +1180,7 @@ That decides the fix. The page can't tell when the frame takes presses, but it c
 The probe after the fix (run 49884866238, 40 rounds each, the same load, whether the story started told by its Pause showing). With the page's hearing of a press on the frame blocked, as before the fix: the frame missed 8 of 40, and those 8 never started the story. As fixed: the frame missed 6 of 40, the page held each of the 6, and all 40 started. (A first run of it, 49882383766, counted the Play on the story's resting cover as a start, so its "0 of 40" says nothing; only its count of presses the frame missed, 3 and 2 of 40, stands.) The two lost presses whose records were printed went to the page on the frame, as before, and the frame's bar came after them.
 
 **The same pattern elsewhere in the suite.** Three more places pressed in the frame as it began taking presses:
+
 - `story-share.ts`'s `openStoryShare` pressed the player's Share as soon as it was there, and pressed again if the page never heard the press. That retry came in after a press there once "never opened the sheet, cause unseen" (the entry of 2026-12-09); this is a likely cause. It now waits for the player to show (`playerShown`), presses once, and fails saying whether the page heard it.
 - interface.e2e's "while the story loads, captions open from the bar" presses captions as soon as the frame's page has loaded and the button is in it. It now waits until the frame has drawn the button (two of its animation frames), since a missed press would now play the story rather than open the popover.
 - interface.e2e's press on the frame before the story has come (`pressBeforeLoad`, `frame`) presses the player as soon as its page has loaded. It is left as it is: a press the frame misses there is held by the page, which is what the test asserts.
@@ -1192,6 +1194,7 @@ The probe after the fix (run 49884866238, 40 rounds each, the same load, whether
 **Not the captions popover's causes** (the entry above). No page sheet was open, so no late hand-back of the focus. The press was the page's own, from the keyboard on its poster button, so nothing was clicked in the frame.
 
 **What should happen, measured** (branch `captions-probe`, 30 rounds of this press in WebKit on GitHub's runner, three busy processes of load, the story's narration a decodable WAV; 0 of 30 failed). A round runs like this:
+
 1. Enter on the poster.
 2. The frame's page arrives about 0.7 s later, and its bar 0.9 s after that.
 3. The audio context is made suspended. The Play over the poster shows, and the held press starts the story (Pause).
@@ -1199,6 +1202,7 @@ The probe after the fix (run 49884866238, 40 rounds each, the same load, whether
 5. After the one-second wait for a resume that never comes (audio.ts's RESUME_WAIT), the story locks: the button reads Play, and the Play for sound shows 0.3 s later (viewer.ts's SOUND_GRACE).
 
 **What can leave no Play for sound for 30 s**, from the code:
+
 - the audio context ran after all: the story plays with sound, which is right, and the test's expectation of WebKit is wrong;
 - the first chapter is held before it starts, waiting for its narration to arrive and decode (playback.ts's `#awaitNarration`). It shows Pause, and nothing moves;
 - the narration fails to load or decode: by design the story plays silent with captions and reaches its end without asking for sound. The probe met this first. The stack's test voice stores a line's text as its "audio", which WebKit can't decode, so with it no round ever showed the Play.
@@ -1231,6 +1235,7 @@ So the test passed only while its second key outran the first key's focus move. 
 `narration.e2e.ts`, "fully narrated", failed once, in run 49910910512, attempt 1, on a branch based on main at 1442573c. It ran in Chromium, at a phone's width, in dark. The owner's Download sheet was closed by Escape, then the captions button tapped, and the page opened its own captions sheet. A second Escape left that sheet open: the wait for it to go saw it, open, 62 times in 30 s. The screenshot taken just before the Escape shows the sheet with no focus ring on its Close button. The same picture of the passing light setting shows one. No earlier run failed this way: this was the only such failure in the latest attempts of the last 60 failed E2E runs, the earlier attempts of the last 20 rerun, and the failed nightlies.
 
 **The focus that the tap moved into the player arrived after the sheet had taken it.** A probe (branch `escape-probe`, run 49926120070, Chromium at a phone's width, three busy processes of load) ran the test's steps 40 times: Share, Download, Escape, the captions button, then Escape. 8 of the 40 sheets stayed open. In each of the 8, just before the Escape, the page's focused element was the player's frame, and inside the frame the captions button had the focus. In each of the 32 that closed, the sheet's Close had the focus and the frame had none. A stuck round's record gives the order:
+
 1. The tap's `mousedown` focused the captions button in the frame (t).
 2. Its click asked the page for the sheet, and the sheet's focus scope focused its Close, the page still having the focus (t+9 ms).
 3. Only then did the page's window blur, the browser having settled the frame's focus (t+12 ms).
@@ -1238,6 +1243,7 @@ So the test passed only while its second key outran the first key's focus move. 
 The page hears focus going into a cross-origin frame only as a `focusout` from its control, with nowhere named for the focus to go, and then its window's blur. A focus trap ignores both, because it can't tell them from the focus leaving for another window. So the frame kept the focus, behind a modal sheet. Every key went to the player behind the sheet: Escape reached the player's captions button, not the sheet, which stayed open. Anyone with a keyboard and a window narrow enough for the sheet (640 px) meets this, so it is the product's defect. It isn't the captions fix's: the iframe click forwarding runs only on a finished story's page, and no `iframe.focus()` ran in the stuck rounds.
 
 **The fix** (share-asked.ts's `keepInSheet`, `onBlurFrom`): when the window blurs while a sheet the player opened is open, the page takes the control the focus last left in the page. Once the browser has settled where the focus went, if it went into the player from a control in a sheet, the page puts it back on that control.
+
 - The captions sheet does this for every blur while it is open. It lies over the player, scrim and all, so no press there can have moved the focus.
 - The Share sheet does it only for the blur of the press that opened it (PlayerSheet's `left` now says so). A later press in the player still closes it, as before.
 
@@ -1248,6 +1254,7 @@ The first try read the focused control as the window blurred. It still left 5 of
 ## 2026-12-17: two Worker tests whose explainers the clean-up took first
 
 The full `pnpm test` on 2026-12-16 failed two Worker tests that pass alone:
+
 - `census.test.ts`, "a draft never shown leaves the counts when the clean-up deletes it";
 - `exports.test.ts`, "are deleted once idle long enough, through the story's own deletion".
 
@@ -1258,6 +1265,7 @@ Both failed with the same message, "no explainer of yours is named 20261216-…"
 **Reproduced on this computer.** The old census and exports test files ran beside the new code, which still honors the short idle times, with every core kept busy by a spinning process. The two files alone passed 3 times of 3. Run with the whole mcp test directory, as the full suite runs them, the old census test failed in 1 of 3 runs. This time it failed the other way round: the draft was still counted when the test's 60 s wait for its deletion ran out, the clean-up's pace on the wall clock no longer matching what the test expected of it.
 
 **The fix: the clean-up's clock is one the tests move.** StudioDomain gains `setSweepClock(at)`, the same kind of seam as the review's and the limits' clocks (2026-12-15). It is for the tests alone, reached through the harness's bindings, and refuses without the network guard (`VIZMODE_NO_NETWORK`). The clean-up counts idle time as of that clock, its studio's and its stories' alike (`sweep(access, now)`, `discardIfEmpty(…, now)`), and setting it has the clean-up look at once. The three suites now keep the real idle times, a day and thirty days. Nothing a test makes can go before the test is ready. Once it is ready, the test moves the person's clock past the idle time and waits for what the clean-up does:
+
 - the empty explainers, a day and a minute on;
 - the never-shown drafts, thirty days and a minute on, while the empties suite checks a draft is still kept a day on.
 
@@ -1273,52 +1281,54 @@ Scratch scripts that rendered thousands of frames in one process grew to about 1
 
 Synchronous loops, 300 renders of the 800 × 450 frame, RSS before and after:
 
-| variant | start | end | each render |
-|---|---|---|---|
-| `new Resvg()` only, system fonts loaded (resvg's default) | 222 MB | 230 MB | none; 125 ms each, loading fonts |
-| render, `.pixels`, system fonts | 222 MB | 1,159 MB | 3.1 MB |
-| render, `.pixels`, `loadSystemFonts: false` (VizMode's) | 20 MB | 946 MB | 3.1 MB; 2.6 ms each |
-| render, nothing read | 20 MB | 624 MB | 2.0 MB |
-| render, `.asPng()` | 20 MB | 537 MB | 1.7 MB |
-| one `Resvg` reused, render, `.pixels` | 20 MB | 923 MB | 3.0 MB |
-| one `Resvg` reused, render, nothing read | 20 MB | 472 MB | 1.5 MB, the pixmap (1.44 MB) |
-| render, `.pixels`, 400 wide | 18 MB | 268 MB | 0.83 MB |
-| render, `.pixels`, 1600 wide | 28 MB | 3,360 MB | 11.1 MB |
+| variant                                                   | start  | end      | each render                      |
+| --------------------------------------------------------- | ------ | -------- | -------------------------------- |
+| `new Resvg()` only, system fonts loaded (resvg's default) | 222 MB | 230 MB   | none; 125 ms each, loading fonts |
+| render, `.pixels`, system fonts                           | 222 MB | 1,159 MB | 3.1 MB                           |
+| render, `.pixels`, `loadSystemFonts: false` (VizMode's)   | 20 MB  | 946 MB   | 3.1 MB; 2.6 ms each              |
+| render, nothing read                                      | 20 MB  | 624 MB   | 2.0 MB                           |
+| render, `.asPng()`                                        | 20 MB  | 537 MB   | 1.7 MB                           |
+| one `Resvg` reused, render, `.pixels`                     | 20 MB  | 923 MB   | 3.0 MB                           |
+| one `Resvg` reused, render, nothing read                  | 20 MB  | 472 MB   | 1.5 MB, the pixmap (1.44 MB)     |
+| render, `.pixels`, 400 wide                               | 18 MB  | 268 MB   | 0.83 MB                          |
+| render, `.pixels`, 1600 wide                              | 28 MB  | 3,360 MB | 11.1 MB                          |
 
 What is held is the pixels: the pixmap, plus the copy `.pixels` makes, about twice the picture's bytes, whatever the SVG. It does not plateau: 1,000 renders 400 wide reached 434 MB at 500 and 850 MB at 1,000.
 
 The same loops with `await new Promise(setImmediate)` after each render:
 
-| variant | RSS |
-|---|---|
-| render, `.pixels`, `gc()` every 30 | 142 MB at 150 and at 300 |
-| one `Resvg` reused, `.pixels` | 139 MB at 150 and at 300 |
-| render, `.asPng()` | 77 MB at 150 and at 300 |
-| render, `.pixels`, no `gc()`, 3,000 renders | 174 MB from 300 to 3,000 |
-| render, `.pixels`, 1600 wide, no `gc()`, 1,000 renders | 180 MB, flat |
+| variant                                                              | RSS                        |
+| -------------------------------------------------------------------- | -------------------------- |
+| render, `.pixels`, `gc()` every 30                                   | 142 MB at 150 and at 300   |
+| one `Resvg` reused, `.pixels`                                        | 139 MB at 150 and at 300   |
+| render, `.asPng()`                                                   | 77 MB at 150 and at 300    |
+| render, `.pixels`, no `gc()`, 3,000 renders                          | 174 MB from 300 to 3,000   |
+| render, `.pixels`, 1600 wide, no `gc()`, 1,000 renders               | 180 MB, flat               |
 | `await renderAsync()`, no yield of its own, no `gc()`, 1,000 renders | 201 MB at 500 and at 1,000 |
 
 V8 collects the wrappers on its own: the pixel buffers report their bytes. `renderAsync` draws on libuv's thread pool and answers in a later turn of the loop, so a loop of it, one at a time, needs no yield of its own.
 
 **The alternatives measured.**
+
 - **resvg-wasm 2.6.2**, already the hosted Worker's, initialized once in Node: drawn synchronously without `free()`, 52 MB to 585 MB over 300, since wasm-bindgen's finalizers wait for the event loop too. With `free()` on both the `Resvg` and the image, 52 MB to 154 MB, its linear memory grown to the largest picture and kept. With a yield and no `free()`, 222 MB. It draws in 5.4 ms where the native build takes 2.6 ms.
 - **A newer resvg-js:** `latest` is still 2.6.2; `next` is 2.7.0-alpha.2 (January 2026). It behaves the same: synchronously 19 MB to 871 MB over 300, with a yield 81 MB, flat. Its API has no `free()` either. An alpha that changes nothing here is not taken.
 
 **The local rasterizer child** (`ResvgRasterizer`, reused across a session) was never unbounded: each picture arrives as an IPC message, and between messages the loop turns. What it held grew with the pictures in flight. Node hands over the messages that arrive together in one turn, and the child drew each straight away, synchronously, so a burst held every picture until it ended; and drawing is faster than the parent reads 8 MB answers, so the answers queued in the child as well. Child RSS, the 85 KB SVG drawn as raw pixels:
 
-| child | 1600 wide, one at a time | 1600 wide, bursts of 50 | 1920 wide, bursts of 30, 120 frames |
-|---|---|---|---|
-| synchronous, as it was | 188 MB | 543 MB, flat over 3,000 | 545 MB, 12.4 s |
-| `renderAsync` for each message as it came | 233 MB | 762 MB, 887 MB over 2,000 | |
-| one at a time, synchronous, `setImmediate` before each | 189 MB | 496 MB | |
-| one at a time, `renderAsync` | 233 MB | 264 MB, 267 MB over 3,000 | 506 MB, 10.1 s |
-| one at a time, `renderAsync`, each answer sent before the next is drawn | | | 293 MB, 11.1 s |
+| child                                                                   | 1600 wide, one at a time | 1600 wide, bursts of 50   | 1920 wide, bursts of 30, 120 frames |
+| ----------------------------------------------------------------------- | ------------------------ | ------------------------- | ----------------------------------- |
+| synchronous, as it was                                                  | 188 MB                   | 543 MB, flat over 3,000   | 545 MB, 12.4 s                      |
+| `renderAsync` for each message as it came                               | 233 MB                   | 762 MB, 887 MB over 2,000 |                                     |
+| one at a time, synchronous, `setImmediate` before each                  | 189 MB                   | 496 MB                    |                                     |
+| one at a time, `renderAsync`                                            | 233 MB                   | 264 MB, 267 MB over 3,000 | 506 MB, 10.1 s                      |
+| one at a time, `renderAsync`, each answer sent before the next is drawn |                          |                           | 293 MB, 11.1 s                      |
 
 The last is the child now (`rasterizer-child.ts`): it holds about one picture, however many are asked for at once. One at a time, 120 frames 1920 wide took 17.3 s against 20.5 s as it was: 8 MB through the IPC channel is most of a frame's cost, and nothing waits on it longer than before.
 
 **The rule, from the mechanism:** in Node, VizMode draws with resvg-js's `renderAsync`, one picture at a time, never with a synchronous `Resvg` in a loop. Each picture's memory is then given back before the next one is drawn, and nothing has to remember to yield. With the WebAssembly build, both the `Resvg` and its image are freed explicitly. This removes the cause, so no process needs retiring by its RSS or its count of renders. oxlint holds the rule (`no-restricted-imports` on `Resvg` from `@resvg/resvg-js`) in every package's `src` and `scripts`. Tests are exempt: each draws a few pictures fixed by its source, never a loop over data.
 
 **Every path that rasterizes:**
+
 - **The local host:** `rasterizer-child.ts` is the only place it draws. Core draws only through the host's `Rasterizer` (`session.ts`; `review.ts` through host-local's `review.ts`), and the video export's frame loop (host-local `video.ts`) through `RasterizerPool`'s children; both are this child. Core and scene never rasterize themselves: scene writes the SVG and its PNG encoder (`png.ts`, `raster.ts`) works on pixels it is given.
 - **The hosted Worker:** resvg-wasm, already freeing both in the rasterizer isolate (`raster/entry.ts`) and recycling it past 64 MB of linear memory (`engine/isolates.ts`). The card isolate (`card/entry.ts`) freed the image but left the tree to its finalizer; it now frees both. The harness (`harness.ts`) only routes to those isolates.
 - **Scripts:** `scene/scripts/illustration.ts` (the label images `anatomy.ts`, `body.ts` and `skeleton.ts` draw figures from, now async down the chain), `callouts-corpus.ts`, and mcp's `brand.ts`, `cards.ts`, `parity.ts` and `review-eval.ts` use `renderAsync`; `card-measure.ts` frees both in its wasm loop.
@@ -1340,15 +1350,18 @@ The last is the child now (`rasterizer-child.ts`): it holds about one picture, h
 **The test's part.** It tests the sandbox, and relied on the view starting by itself. It now plays a view that waits on Play (`played`). The tests whose subject is the start still press nothing: "the scene_show view plays its reply's turn…", "a key in the reply's view…", and "each reply is one view that plays its own turns in order…". On a runner whose audio never starts they will fail, saying `suspended`.
 
 **Two other failures that don't share the cause**, from their code; neither run's log says more than its assertion:
+
 - "a key in the reply's view sounds its note, never pausing…" (run 50095661992: "the turn plays on"). The test had already seen Pause, which a view with no press shows only once its context runs. By the assertion the button was no longer Pause. Most likely the one line, a sentence long, had ended while a slow runner clicked and read (the test took 19 s), and the button said Replay; a pause by the click, which it tests for, would have looked the same.
 - "framed as the site frames it…" (run 50180632531: no `.caption` in 2 s). The playhead had reached 0:01 with a source started, so the context ran. The test then mutes, opens the captions popover, reads it and closes it, and only then looks for the caption of a line with under two seconds left. The player is pinned to that one turn, so once the line is over no other caption comes. That is a race with the test's own pace.
 
 **The races, and the same shape elsewhere.** Each test did something while a turn played, then asserted that it still played or was still captioned, so it passed only while the machine got through the steps before a sentence ended. No wait was made longer and nothing is retried; the state each needs now holds by construction, in one of two ways:
+
 - **The turn outlasts the test** (`e2e/outlast.ts`): its line is said over and over for longer than the runner lets a test run (300 s, `--test-timeout`). Many lines, not one long one, so each caption is as it would be. A test that needs the turn's end goes near it itself, on the scrubber, and the turn plays to its end from there; had the test's step paused it, it would rest there and the test would fail.
 - **Its end is read once the view shows it** (`endOfOutlasting`): the server hears "play b1" before the view has drawn its scrubber again, so a length read on that word could be the story's without the turn, or 0. Main's run 50219195174 failed so: the view went on from 1.42 s to 1.45 s, as it should, and the test had the turn, 300 s long, end before 3 s.
 - **What was captioned is kept** (export.e2e.ts's `keepCaptions`): where the test asks which lines were captioned, the page records them as they show, and the test reads the record.
 
 In `app.e2e.ts`, by a turn that outlasts the test:
+
 - "a key in the reply's view…": the button must say Pause once the key has been heard everywhere, and the log must hold no pause and no end. Play now means the key paused it, and Replay that the turn ended, which it can't.
 - "a caption's footnote mark…": the mark was tapped in a caption some six seconds long. A second, short turn now ends the story.
 - "each reply is one view that plays its own turns in order…": the first reply's last turn had to be playing still when the second view had opened, been photographed and begun to wait.
@@ -1356,6 +1369,7 @@ In `app.e2e.ts`, by a turn that outlasts the test:
 - "a pause in one view holds the next view…" (both servers): the pause had to come before b1's end.
 
 In `export.e2e.ts`:
+
 - "framed as the site frames it…": a long turn, and the record, which now says no caption showed at any moment while they were off, not only at one look.
 - "played by a click with no audio output to start…": a long story; heard again, it must caption nothing for longer than one line.
 - "a footnote mark, the closing card…": a long turn, then a short one.

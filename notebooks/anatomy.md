@@ -1289,17 +1289,17 @@ A question is judged by one person's idea of the figures that answer it, set dow
 
 Twenty, all in `scripts/body/asked.ts`, from the two sources already here:
 
-| figures                                  | what they answer                                                                                                  |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `rotator_cuff`, `rotator_cuff_back`      | the cuff with the deltoid, which hid it, taken away                                                               |
-| `carpal_tunnel`, `carpal_tunnel_inside`  | the tendons under their roof, and the wrist cut across                                                            |
-| `hip_muscles_deep`, `iliotibial_band`, `achilles_tendon` | the piriformis; the IT band; the Achilles tendon                                                  |
-| `heart_chambers`, `heart_valves`         | the four-chamber view, each atrium opening into its ventricle, the wall between a part; all four valves from above |
-| `nose_inside`, `nose_walls`              | the septum; the turbinate and the nostril's cartilages                                                            |
-| `teeth`, `teeth_lower`, `teeth_upper`    | the teeth by kind                                                                                                 |
-| `brain_areas`, `basal_ganglia`           | the areas for movement, touch, sight, hearing and speech; the substantia nigra                                    |
-| `disk_inside`                            | a disk's soft center and tough ring                                                                               |
-| `placenta`, `placenta_inside`, `thymus`  | themselves                                                                                                        |
+| figures                                                  | what they answer                                                                                                   |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `rotator_cuff`, `rotator_cuff_back`                      | the cuff with the deltoid, which hid it, taken away                                                                |
+| `carpal_tunnel`, `carpal_tunnel_inside`                  | the tendons under their roof, and the wrist cut across                                                             |
+| `hip_muscles_deep`, `iliotibial_band`, `achilles_tendon` | the piriformis; the IT band; the Achilles tendon                                                                   |
+| `heart_chambers`, `heart_valves`                         | the four-chamber view, each atrium opening into its ventricle, the wall between a part; all four valves from above |
+| `nose_inside`, `nose_walls`                              | the septum; the turbinate and the nostril's cartilages                                                             |
+| `teeth`, `teeth_lower`, `teeth_upper`                    | the teeth by kind                                                                                                  |
+| `brain_areas`, `basal_ganglia`                           | the areas for movement, touch, sight, hearing and speech; the substantia nigra                                     |
+| `disk_inside`                                            | a disk's soft center and tough ring                                                                                |
+| `placenta`, `placenta_inside`, `thymus`                  | themselves                                                                                                         |
 
 Six figures gained a part, as new versions with every key kept: `hand_muscles` the carpal tunnel's roof, `leg_muscles` and `leg_muscles_back` the Achilles tendon, `thigh_muscles` and `thigh_muscles_back` the iliotibial band, `kidney_inside` the renal pelvis. The whole body's muscles and the forearm's did not: there the bands cover muscles that are parts now, and a key must stay. Twenty more have the same drawing and now say what they lack.
 
@@ -1338,18 +1338,18 @@ Each is a rule over the words of any question:
 
 No source on this computer has these. Where each could come from was looked up since: "where the missing structures could come from", below. What was here and is a line or a band is laid by landmark now ("the questions no figure answered", below). Where a figure is near one, its `lacks` says so.
 
-| missing                                                  | asked for by                                              |
-| -------------------------------------------------------- | --------------------------------------------------------- |
-| the inner and middle ear, the eardrum                    | how we hear, ear infections                               |
-| the skin's layers                                        | the layers of the skin                                    |
-| the lymph nodes, the tonsils                             | where they are                                            |
-| a tooth's inside, the wisdom teeth                       | root canals, wisdom teeth                                 |
-| the thyroid and parotid glands                           | where they are                                            |
-| the sinuses, the meninges, the pleura                    | sinusitis, the brain's coverings, a collapsed lung        |
-| a neuron and its synapse (drawn since, as a cell)        | how nerves carry signals                                  |
-| the rectus abdominis                                     | the abs                                                   |
-| the shoulder's capsule                                   | frozen shoulder                                           |
-| the pancreas's islets, the anal canal                    | insulin, hemorrhoids                                      |
+| missing                                           | asked for by                                       |
+| ------------------------------------------------- | -------------------------------------------------- |
+| the inner and middle ear, the eardrum             | how we hear, ear infections                        |
+| the skin's layers                                 | the layers of the skin                             |
+| the lymph nodes, the tonsils                      | where they are                                     |
+| a tooth's inside, the wisdom teeth                | root canals, wisdom teeth                          |
+| the thyroid and parotid glands                    | where they are                                     |
+| the sinuses, the meninges, the pleura             | sinusitis, the brain's coverings, a collapsed lung |
+| a neuron and its synapse (drawn since, as a cell) | how nerves carry signals                           |
+| the rectus abdominis                              | the abs                                            |
+| the shoulder's capsule                            | frozen shoulder                                    |
+| the pancreas's islets, the anal canal             | insulin, hemorrhoids                               |
 
 The nerves came first: four questions about pain point at one, and no figure here could. They are laid by landmark now ("the nerves, laid by landmark", below). Z-Anatomy's would be modeled, at the price of its terms.
 
@@ -1403,17 +1403,17 @@ Where they differ: the deep fibular nerve lies lateral to the anterior tibial ar
 
 ### The figures
 
-| figure                              | what it shows                                                                                     |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `sciatic_nerve`                     | from under the piriformis to its division behind the knee                                         |
-| `sciatic_roots`                     | L4 to S3 meeting on the piriformis, from the front                                                |
-| `lumbar_nerve_roots`                | the cord's end and the roots L1 to S1, from behind, the arches cut away                           |
-| `disk_nerves`                       | the L4-L5 disk from above: the L5 roots behind its corners, the L4 roots already outside          |
-| `elbow_nerve`                       | the ulnar nerve behind the medial epicondyle and into the flexor carpi ulnaris                    |
-| `brachial_plexus`                   | roots, trunks and cords, and the arm's five nerves leaving                                        |
-| `arm_nerves`, `arm_nerves_back`     | the median, ulnar, radial and its two branches, axillary and musculocutaneous                     |
-| `leg_nerves`, `leg_nerves_back`     | the femoral, saphenous and fibular; the sciatic, tibial and common fibular                        |
-| `vagus_nerves`, `phrenic_nerves`    | both sides, to the stomach with the recurrent branches, and to the diaphragm                      |
+| figure                           | what it shows                                                                            |
+| -------------------------------- | ---------------------------------------------------------------------------------------- |
+| `sciatic_nerve`                  | from under the piriformis to its division behind the knee                                |
+| `sciatic_roots`                  | L4 to S3 meeting on the piriformis, from the front                                       |
+| `lumbar_nerve_roots`             | the cord's end and the roots L1 to S1, from behind, the arches cut away                  |
+| `disk_nerves`                    | the L4-L5 disk from above: the L5 roots behind its corners, the L4 roots already outside |
+| `elbow_nerve`                    | the ulnar nerve behind the medial epicondyle and into the flexor carpi ulnaris           |
+| `brachial_plexus`                | roots, trunks and cords, and the arm's five nerves leaving                               |
+| `arm_nerves`, `arm_nerves_back`  | the median, ulnar, radial and its two branches, axillary and musculocutaneous            |
+| `leg_nerves`, `leg_nerves_back`  | the femoral, saphenous and fibular; the sciatic, tibial and common fibular               |
+| `vagus_nerves`, `phrenic_nerves` | both sides, to the stomach with the recurrent branches, and to the diaphragm             |
 
 The sciatic nerve joins `hip_muscles_deep`, and the median nerve both carpal tunnel figures, as new versions with every key kept. Four more figures have the same drawing and now name the figure that has the roots.
 
@@ -1493,26 +1493,26 @@ At a story's size its 27 labels fit the frame. Drawn 8 wide they ran out of its 
 
 27 of the 161 had no figure, or none with a part the explanation points at. By cause:
 
-| cause                                                             | questions | now                        |
-| ----------------------------------------------------------------- | --------: | -------------------------- |
-| no source has it, and it is a line or a band between landmarks     |         8 | laid                       |
-| a source has it, and the figure left it out                        |         1 | drawn                      |
-| no source has it, and it has a shape of its own                    |        17 | left for a source          |
-| two sources each have half                                         |         1 | left as two figures        |
+| cause                                                          | questions | now                 |
+| -------------------------------------------------------------- | --------: | ------------------- |
+| no source has it, and it is a line or a band between landmarks |         8 | laid                |
+| a source has it, and the figure left it out                    |         1 | drawn               |
+| no source has it, and it has a shape of its own                |        17 | left for a source   |
+| two sources each have half                                     |         1 | left as two figures |
 
 **What may be laid.** The shape of a nerve, a vessel, a ligament, a passage or the heart's wiring is its course: from here, past that, to there, so wide. Texts give all of it, and the meshes give the places. A gland, a sac or a sheet has a shape that no such words give, and drawing one would be inventing it. That is the whole rule, and it decides every row below.
 
 ### Laid
 
-| figure             | what it answers                                            | what is laid                                                                                                   |
-| ------------------ | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `heart_conduction` | atrial fibrillation, the heart's electricity               | both nodes, the bundle of His, its two branches, and three runs of the Purkinje fibers                         |
-| `nervous_system`   | the nervous system                                         | the cord, and the main nerves of both sides, behind them the body's outline                                    |
-| `cranial_nerves`   | the twelve cranial nerves                                  | ten pairs to the opening each leaves the skull by; the optic and trochlear nerves are the source's             |
-| `ankle_ligaments`  | a sprained ankle                                           | the anterior talofibular and the calcaneofibular                                                               |
-| `foot_sole`        | plantar fasciitis                                          | the fascia's middle band and its five slips                                                                    |
-| `inguinal_canal`   | a hernia                                                   | the canal along the testicular vessels, and the inguinal ligament                                              |
-| `neck_veins`       | where the jugular vein is                                  | both internal jugulars, from the skull to the source's own brachiocephalic veins                               |
+| figure             | what it answers                              | what is laid                                                                                       |
+| ------------------ | -------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `heart_conduction` | atrial fibrillation, the heart's electricity | both nodes, the bundle of His, its two branches, and three runs of the Purkinje fibers             |
+| `nervous_system`   | the nervous system                           | the cord, and the main nerves of both sides, behind them the body's outline                        |
+| `cranial_nerves`   | the twelve cranial nerves                    | ten pairs to the opening each leaves the skull by; the optic and trochlear nerves are the source's |
+| `ankle_ligaments`  | a sprained ankle                             | the anterior talofibular and the calcaneofibular                                                   |
+| `foot_sole`        | plantar fasciitis                            | the fascia's middle band and its five slips                                                        |
+| `inguinal_canal`   | a hernia                                     | the canal along the testicular vessels, and the inguinal ligament                                  |
+| `neck_veins`       | where the jugular vein is                    | both internal jugulars, from the skull to the source's own brachiocephalic veins                   |
 
 `intestinal_villus` has its capillaries as a part now. The Atlas's drawing had four, with red cells in them, under no name our importer read.
 
@@ -1607,11 +1607,11 @@ A label that points at a sliver teaches nothing. `forearm_muscles` offered the e
 
 **610 parts of 56 figures,** of 4,257 in 213. They are where one would look:
 
-| figures                                          | parts | which                                                                     |
-| ------------------------------------------------ | ----: | ------------------------------------------------------------------------- |
-| `skeleton`, from the front, back and side        |   233 | the wrist's, fingers' and toes' bones, and disks and vertebrae behind ribs |
-| `muscles`, from the front, back and side         |   186 | muscles seen from the other side, small ones of the hand, foot and neck   |
-| the 50 others                                    |   191 | mostly bones and disks behind muscles                                     |
+| figures                                   | parts | which                                                                      |
+| ----------------------------------------- | ----: | -------------------------------------------------------------------------- |
+| `skeleton`, from the front, back and side |   233 | the wrist's, fingers' and toes' bones, and disks and vertebrae behind ribs |
+| `muscles`, from the front, back and side  |   186 | muscles seen from the other side, small ones of the hand, foot and neck    |
+| the 50 others                             |   191 | mostly bones and disks behind muscles                                      |
 
 **What people ask about by name and lose.** Of the 161 questions, two:
 
@@ -1630,37 +1630,37 @@ Then a neuron came, as a cell and no figure of the body (notebooks/assets.md, "a
 
 Read from the sources' own pages on 2026-12-18; nothing was downloaded, so what a file holds is what its page says, and the first step with any of them is to open it. A source may be used if its license allows a story to be shared and sold and asks only for credit: CC BY, CC0 or the public domain. ShareAlike, NonCommercial and NoDerivatives are not (PLAN.md). Sizes are as the page gives them, "not given" where it doesn't.
 
-| structure | source | license, and whether we may use it | file and size | what it would give |
-| --- | --- | --- | --- | --- |
-| the tonsils | [Human Reference Atlas, palatine tonsils](https://3d.nih.gov/entries/3DPX-021012) (3DPX-021011 and 021012, male; 020981 and 020982, female) | CC BY 4.0: yes | `3d-vh-m-palatine-tonsil-l.glb` and `-r.glb`, 0.45 and 0.22 MB | two meshes of the Visible Human, whose other organs we have. The pharynx and tongue round them are BodyParts3D's, so they need fitting to it |
-| the lymph nodes | [Human Reference Atlas, lymph node](https://3d.nih.gov/entries/3DPX-020975) | CC BY 4.0: yes | `3d-nih-m-lymph-node.glb`, not given | one node, out of place: what a node is, not where they are. Its inside isn't listed |
-| | [LyNoS](https://github.com/raidionics/lynos), 15 chest CTs | MIT for the code, none seen for the data: not until its Zenodo record is read | one zip, not given | enlarged nodes of patients, in the chest only. For where nodes are, nothing open was found: laying groups along the vessels they follow, by texts, is the likelier way |
-| the thyroid | [Thyroid meshes of TotalSegmentator's CTs](https://zenodo.org/records/15100852) | CC BY 4.0: yes | `upload.zip`, 468.7 MB | thyroids as meshes, with each one's size and symmetry to choose by. To fit to our trachea |
-| the parotid | [SAROS](https://www.cancerimagingarchive.net/analysis-result/saros/), labels on 882 patients' CTs | labels CC BY 4.0: yes. The CTs under them vary, some NonCommercial, and aren't needed | labels 87 MB | the parotid, submandibular and thyroid as label volumes, to mesh. Only some slices are labeled, so it may be too coarse. The smallest file found for the thyroid as for the parotid |
-| | [PDDCA](https://www.imagenglab.com/newsite/pddca/), 48 head CTs | "public domain" by its own name, and CC BY 3.0 by a [copy's page](https://huggingface.co/datasets/YongchengYAO/PDDCA-Lite): yes, once its description file confirms it | three zips, not given; the copy 1.87 GB | both parotids and submandibulars, every slice, with the jaw to fit them by. The best of the two |
-| the sinuses | [NasalSeg](https://zenodo.org/records/13893419), 130 CTs | CC BY 4.0: yes | `NasalSeg.zip`, 224.0 MB | the nasal cavities, the nasopharynx and both maxillary sinuses, to mesh and cut. Not the frontal, ethmoid or sphenoid |
-| | [TotalSegmentator's](https://github.com/wasserth/TotalSegmentator) `craniofacial_structures` model | Apache 2.0: yes, with a CT we may use | a model to run, no file of sinuses | the frontal and maxillary sinuses. The ethmoid and sphenoid are in nothing open found |
-| the ear, inner and middle, and the eardrum | [OpenEar](https://zenodo.org/records/1473724), 8 temporal bones | CC BY 4.0: yes | `ZETA.zip`, 3.9 GB, the smallest of eight | the two scalae of the cochlea, the three ossicles, the eardrum, the canal, the facial nerve and the bone, as PLY meshes of one ear. It answers both questions. The semicircular canals aren't in its list |
-| | [The Human Bony Labyrinth](https://zenodo.org/records/3355272) | CC BY 4.0: yes | `F07.zip`, 20.9 MB | the inner ear as surface models with landmarks: the cochlea, the vestibule and the semicircular canals, without the bones or the eardrum. The ear was drawn since from measurements ("how we hear") |
-| | [OpenStax, the structures of the ear](https://commons.wikimedia.org/wiki/File:1404_The_Structures_of_the_Ear.jpg) | CC BY 4.0: yes | JPEG, 1721 by 1063, 652 KB | a picture to check ours against, not one to take apart |
-| the pleura | drawn since as the lining round the lungs (below); apart from the lung, as in a collapse, it needs [PleThora](https://www.cancerimagingarchive.net/analysis-result/plethora/), 402 chest CTs | CC BY 3.0: yes | chest cavities 25.7 MB, effusions 1.6 MB | each chest cavity's whole inside and the fluid in some, as label volumes: the parietal pleura, the lung's surface being the visceral. From patients with lung cancer |
-| the meninges | [OpenStax, the layers](https://commons.wikimedia.org/wiki/File:1316_Meningeal_LayersN.jpg) | CC BY 4.0: yes | JPEG, 949 by 515, 265 KB | a picture to check against. No open mesh of the dura, arachnoid and pia was found |
-| | [SCI head model](https://sci.utah.edu/sci-head-model/) | "free and open to the public", no license named: not until the institute names one | eight-layer NRRD, not given | one head's layers; whether the dura is one isn't said |
-| the sac round the cord (the dural sac) | none looked for yet; the meninges above are the same layers | | | the spaces inside and outside it, so that an epidural could be told from a spinal tap ("what is commonly done", below) |
-| the skin's layers | Human Reference Atlas, [tissue drawings](https://humanatlas.io/2d-ftu-illustrations) `skin-epidermal-ridge`, `skin-dermal-papilla`, `skin-hair-follicle` | CC BY 4.0: yes | an SVG each, not given (the five we have are 0.5 to 4.5 MB) | the epidermis's cells by kind, the dermis's top, and a hair with its gland and muscle, each keyed, through the importer the nephron came by. Not one block from the surface to the fat |
-| | [OpenStax, the structure of the skin](https://commons.wikimedia.org/wiki/File:501_Structure_of_the_skin.jpg) | CC BY 3.0: yes | JPEG, 1200 by 941, 652 KB | that block, as a picture to check against |
-| the pancreas's islets | Human Reference Atlas, tissue drawing `pancreas-endocrine-pancreas` | CC BY 4.0: yes | `2d-ftu-pancreas-endocrine-pancreas.svg`, 2.1 MB | one islet, its A, B, D and PP cells and capillaries keyed. The same importer: the least work of all |
-| a tooth's inside | [SciDraw, a human molar](https://zenodo.org/records/3926424) | CC BY 4.0: yes | SVG, 26.6 kB | a molar cut open, as a drawing to key part by part, if its layers are separate shapes |
-| | ToothFairy3, a grand-challenge.org set | CC BY-NC-SA: no | behind a sign-up | each tooth's pulp in a jaw |
-| the wisdom teeth | Human Reference Atlas, [the mouth](https://3d.nih.gov/entries/3DPX-022826) (female; a male one too) | CC BY 4.0: yes | `3d-vh-m-mouth.glb`, 53.5 MB | the teeth, gums, tongue, palates, cheeks' lining, the mouth's floor and the big salivary glands' ducts, by its page. It doesn't say whether the third molars are there, nor the glands or tonsils: the first thing to look for. The smallest found |
-| | [STS-Tooth](https://zenodo.org/records/10597292), jaw scans | CC BY 4.0: yes | 15 parts, 31.8 GB, needed whole | labels of 32 permanent teeth by a copy's page; the record doesn't say the third molars are among them |
-| | [Open-Full-Jaw](https://github.com/diku-dk/Open-Full-Jaw), 17 patients | CC BY-NC-SA 4.0: no | not given | meshes of jaws, three patients' with a wisdom tooth impacted or half out |
-| | TotalSegmentator's `teeth` model | Apache 2.0: yes, with a scan we may use | a model to run | each tooth by its number |
-| the rectus abdominis | laid since ("the ten questions that lacked a part", below) | | | what a source would add is one body's own: TotalSegmentator's `abdominal_muscles` model has it between the levels of the fourth thoracic and the fourth lumbar vertebra (its CTs [3.2 GB](https://zenodo.org/records/10047263) at the least) |
-| the anal canal | parted from the rectum's mesh since (below) | | | what a source would add is its lining and veins, which hemorrhoids are. [Wu and others, 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4549266/) (CC BY) has the sphincters in 47 pieces, not those |
-| the shoulder's capsule | made since from our own bones, a sleeve between two edges (below) | | | papers measure it on MRI and share no model |
-| a neuron | [SciDraw, a pyramidal neuron](https://zenodo.org/records/3925905), and [another](https://zenodo.org/records/3926143) | CC BY 4.0: yes | SVG, 28.9 kB the first | an outline of a cell, its dendrites and axon. No synapse, and no myelin |
-| | [NIH BioArt, healthy neuron](https://bioart.niaid.nih.gov/bioart/197) | public domain: yes | none listed when read | the same, in NIH's style |
+| structure                                  | source                                                                                                                                                                                       | license, and whether we may use it                                                                                                                                     | file and size                                                  | what it would give                                                                                                                                                                                                                                 |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| the tonsils                                | [Human Reference Atlas, palatine tonsils](https://3d.nih.gov/entries/3DPX-021012) (3DPX-021011 and 021012, male; 020981 and 020982, female)                                                  | CC BY 4.0: yes                                                                                                                                                         | `3d-vh-m-palatine-tonsil-l.glb` and `-r.glb`, 0.45 and 0.22 MB | two meshes of the Visible Human, whose other organs we have. The pharynx and tongue round them are BodyParts3D's, so they need fitting to it                                                                                                       |
+| the lymph nodes                            | [Human Reference Atlas, lymph node](https://3d.nih.gov/entries/3DPX-020975)                                                                                                                  | CC BY 4.0: yes                                                                                                                                                         | `3d-nih-m-lymph-node.glb`, not given                           | one node, out of place: what a node is, not where they are. Its inside isn't listed                                                                                                                                                                |
+|                                            | [LyNoS](https://github.com/raidionics/lynos), 15 chest CTs                                                                                                                                   | MIT for the code, none seen for the data: not until its Zenodo record is read                                                                                          | one zip, not given                                             | enlarged nodes of patients, in the chest only. For where nodes are, nothing open was found: laying groups along the vessels they follow, by texts, is the likelier way                                                                             |
+| the thyroid                                | [Thyroid meshes of TotalSegmentator's CTs](https://zenodo.org/records/15100852)                                                                                                              | CC BY 4.0: yes                                                                                                                                                         | `upload.zip`, 468.7 MB                                         | thyroids as meshes, with each one's size and symmetry to choose by. To fit to our trachea                                                                                                                                                          |
+| the parotid                                | [SAROS](https://www.cancerimagingarchive.net/analysis-result/saros/), labels on 882 patients' CTs                                                                                            | labels CC BY 4.0: yes. The CTs under them vary, some NonCommercial, and aren't needed                                                                                  | labels 87 MB                                                   | the parotid, submandibular and thyroid as label volumes, to mesh. Only some slices are labeled, so it may be too coarse. The smallest file found for the thyroid as for the parotid                                                                |
+|                                            | [PDDCA](https://www.imagenglab.com/newsite/pddca/), 48 head CTs                                                                                                                              | "public domain" by its own name, and CC BY 3.0 by a [copy's page](https://huggingface.co/datasets/YongchengYAO/PDDCA-Lite): yes, once its description file confirms it | three zips, not given; the copy 1.87 GB                        | both parotids and submandibulars, every slice, with the jaw to fit them by. The best of the two                                                                                                                                                    |
+| the sinuses                                | [NasalSeg](https://zenodo.org/records/13893419), 130 CTs                                                                                                                                     | CC BY 4.0: yes                                                                                                                                                         | `NasalSeg.zip`, 224.0 MB                                       | the nasal cavities, the nasopharynx and both maxillary sinuses, to mesh and cut. Not the frontal, ethmoid or sphenoid                                                                                                                              |
+|                                            | [TotalSegmentator's](https://github.com/wasserth/TotalSegmentator) `craniofacial_structures` model                                                                                           | Apache 2.0: yes, with a CT we may use                                                                                                                                  | a model to run, no file of sinuses                             | the frontal and maxillary sinuses. The ethmoid and sphenoid are in nothing open found                                                                                                                                                              |
+| the ear, inner and middle, and the eardrum | [OpenEar](https://zenodo.org/records/1473724), 8 temporal bones                                                                                                                              | CC BY 4.0: yes                                                                                                                                                         | `ZETA.zip`, 3.9 GB, the smallest of eight                      | the two scalae of the cochlea, the three ossicles, the eardrum, the canal, the facial nerve and the bone, as PLY meshes of one ear. It answers both questions. The semicircular canals aren't in its list                                          |
+|                                            | [The Human Bony Labyrinth](https://zenodo.org/records/3355272)                                                                                                                               | CC BY 4.0: yes                                                                                                                                                         | `F07.zip`, 20.9 MB                                             | the inner ear as surface models with landmarks: the cochlea, the vestibule and the semicircular canals, without the bones or the eardrum. The ear was drawn since from measurements ("how we hear")                                                |
+|                                            | [OpenStax, the structures of the ear](https://commons.wikimedia.org/wiki/File:1404_The_Structures_of_the_Ear.jpg)                                                                            | CC BY 4.0: yes                                                                                                                                                         | JPEG, 1721 by 1063, 652 KB                                     | a picture to check ours against, not one to take apart                                                                                                                                                                                             |
+| the pleura                                 | drawn since as the lining round the lungs (below); apart from the lung, as in a collapse, it needs [PleThora](https://www.cancerimagingarchive.net/analysis-result/plethora/), 402 chest CTs | CC BY 3.0: yes                                                                                                                                                         | chest cavities 25.7 MB, effusions 1.6 MB                       | each chest cavity's whole inside and the fluid in some, as label volumes: the parietal pleura, the lung's surface being the visceral. From patients with lung cancer                                                                               |
+| the meninges                               | [OpenStax, the layers](https://commons.wikimedia.org/wiki/File:1316_Meningeal_LayersN.jpg)                                                                                                   | CC BY 4.0: yes                                                                                                                                                         | JPEG, 949 by 515, 265 KB                                       | a picture to check against. No open mesh of the dura, arachnoid and pia was found                                                                                                                                                                  |
+|                                            | [SCI head model](https://sci.utah.edu/sci-head-model/)                                                                                                                                       | "free and open to the public", no license named: not until the institute names one                                                                                     | eight-layer NRRD, not given                                    | one head's layers; whether the dura is one isn't said                                                                                                                                                                                              |
+| the sac round the cord (the dural sac)     | none looked for yet; the meninges above are the same layers                                                                                                                                  |                                                                                                                                                                        |                                                                | the spaces inside and outside it, so that an epidural could be told from a spinal tap ("what is commonly done", below)                                                                                                                             |
+| the skin's layers                          | Human Reference Atlas, [tissue drawings](https://humanatlas.io/2d-ftu-illustrations) `skin-epidermal-ridge`, `skin-dermal-papilla`, `skin-hair-follicle`                                     | CC BY 4.0: yes                                                                                                                                                         | an SVG each, not given (the five we have are 0.5 to 4.5 MB)    | the epidermis's cells by kind, the dermis's top, and a hair with its gland and muscle, each keyed, through the importer the nephron came by. Not one block from the surface to the fat                                                             |
+|                                            | [OpenStax, the structure of the skin](https://commons.wikimedia.org/wiki/File:501_Structure_of_the_skin.jpg)                                                                                 | CC BY 3.0: yes                                                                                                                                                         | JPEG, 1200 by 941, 652 KB                                      | that block, as a picture to check against                                                                                                                                                                                                          |
+| the pancreas's islets                      | Human Reference Atlas, tissue drawing `pancreas-endocrine-pancreas`                                                                                                                          | CC BY 4.0: yes                                                                                                                                                         | `2d-ftu-pancreas-endocrine-pancreas.svg`, 2.1 MB               | one islet, its A, B, D and PP cells and capillaries keyed. The same importer: the least work of all                                                                                                                                                |
+| a tooth's inside                           | [SciDraw, a human molar](https://zenodo.org/records/3926424)                                                                                                                                 | CC BY 4.0: yes                                                                                                                                                         | SVG, 26.6 kB                                                   | a molar cut open, as a drawing to key part by part, if its layers are separate shapes                                                                                                                                                              |
+|                                            | ToothFairy3, a grand-challenge.org set                                                                                                                                                       | CC BY-NC-SA: no                                                                                                                                                        | behind a sign-up                                               | each tooth's pulp in a jaw                                                                                                                                                                                                                         |
+| the wisdom teeth                           | Human Reference Atlas, [the mouth](https://3d.nih.gov/entries/3DPX-022826) (female; a male one too)                                                                                          | CC BY 4.0: yes                                                                                                                                                         | `3d-vh-m-mouth.glb`, 53.5 MB                                   | the teeth, gums, tongue, palates, cheeks' lining, the mouth's floor and the big salivary glands' ducts, by its page. It doesn't say whether the third molars are there, nor the glands or tonsils: the first thing to look for. The smallest found |
+|                                            | [STS-Tooth](https://zenodo.org/records/10597292), jaw scans                                                                                                                                  | CC BY 4.0: yes                                                                                                                                                         | 15 parts, 31.8 GB, needed whole                                | labels of 32 permanent teeth by a copy's page; the record doesn't say the third molars are among them                                                                                                                                              |
+|                                            | [Open-Full-Jaw](https://github.com/diku-dk/Open-Full-Jaw), 17 patients                                                                                                                       | CC BY-NC-SA 4.0: no                                                                                                                                                    | not given                                                      | meshes of jaws, three patients' with a wisdom tooth impacted or half out                                                                                                                                                                           |
+|                                            | TotalSegmentator's `teeth` model                                                                                                                                                             | Apache 2.0: yes, with a scan we may use                                                                                                                                | a model to run                                                 | each tooth by its number                                                                                                                                                                                                                           |
+| the rectus abdominis                       | laid since ("the ten questions that lacked a part", below)                                                                                                                                   |                                                                                                                                                                        |                                                                | what a source would add is one body's own: TotalSegmentator's `abdominal_muscles` model has it between the levels of the fourth thoracic and the fourth lumbar vertebra (its CTs [3.2 GB](https://zenodo.org/records/10047263) at the least)       |
+| the anal canal                             | parted from the rectum's mesh since (below)                                                                                                                                                  |                                                                                                                                                                        |                                                                | what a source would add is its lining and veins, which hemorrhoids are. [Wu and others, 2015](https://pmc.ncbi.nlm.nih.gov/articles/PMC4549266/) (CC BY) has the sphincters in 47 pieces, not those                                                |
+| the shoulder's capsule                     | made since from our own bones, a sleeve between two edges (below)                                                                                                                            |                                                                                                                                                                        |                                                                | papers measure it on MRI and share no model                                                                                                                                                                                                        |
+| a neuron                                   | [SciDraw, a pyramidal neuron](https://zenodo.org/records/3925905), and [another](https://zenodo.org/records/3926143)                                                                         | CC BY 4.0: yes                                                                                                                                                         | SVG, 28.9 kB the first                                         | an outline of a cell, its dendrites and axon. No synapse, and no myelin                                                                                                                                                                            |
+|                                            | [NIH BioArt, healthy neuron](https://bioart.niaid.nih.gov/bioart/197)                                                                                                                        | public domain: yes                                                                                                                                                     | none listed when read                                          | the same, in NIH's style                                                                                                                                                                                                                           |
 
 **Not allowed, for several of these at once.** [Z-Anatomy](https://github.com/Z-Anatomy/Models-of-human-anatomy) has most of them in one body, and is CC BY-SA 4.0 with parts under NonCommercial terms, its inner ear among them. [HaN-Seg's](https://zenodo.org/records/7442914) head and neck organs are CC BY-NC-ND. OpenStax is the safest place to check a drawing, and isn't itself a source: its pictures are flat and in their own style.
 
@@ -1704,33 +1704,33 @@ The model's left muscles are its right's mirrored, which both figures say in `la
 
 ### The 20 others
 
-| question | first, before | judgment | now |
-| --- | --- | --- | --- |
-| why the ACL tears | `tear_system` | ranking wrong: the eye's tears | first, by rule 1 |
-| what arthritis in the thumb is | `forearm_side` | ranking wrong: the radius is a "forearm bone, thumb side" | first, by rule 2 |
-| what a hole in the heart is | `heart` | ranking wrong: the condition was not in the table | first: MONDO:0002078, "holes in the heart", at the two septa |
-| what atrial fibrillation is | `heart_chambers` | serves in part: where, and not what misfires. Its term calls it a "heart conduction disease" and the table had only the atria | first: filed at the two nodes as well |
-| how the brain makes memories | `brain_inside` | ranking wrong: no entry said "memories" | first: "Hippocampus (forms new memories)" |
-| where cerebrospinal fluid flows | `eye_front_inside` | ranking wrong: the ventricles' titles never named the fluid | first: they do |
-| how the kidneys filter blood | `kidneys` | serves in part: no filter in it. The corpuscle's title said neither "kidney" nor "filters" | first: it does, and the nephron's says "kidney" |
-| how we breathe | `bronchial_tree` | serves in part: the airways, no diaphragm | as it was |
-| what sleep apnea is | `throat_side` | serves in part: the tongue and throat, not the airway they close | as it was, 0.8 behind |
-| what a detached retina is | `retina` | serves in part: the retina as a doctor sees it, not its layer lifting | as it was |
-| what cirrhosis of the liver is | `liver_segments_back` | serves in part: the liver, divided as a surgeon does | as it was: eight parts at the site count for more than the one |
-| what knee osteoarthritis is | `knee_menisci` | serves in part: the shin's cartilage and the menisci, not the gap narrowing | as it was |
-| what a bunion is | `foot_inner` | serves in part: the joint, where the toe's turn doesn't show | as it was, 0.2 behind |
-| what a vasectomy is | `prostate` | serves in part: both vasa, not where they are cut | as it was, 0.2 behind |
-| what an aortic aneurysm is | `heart_back` | serves in part: the aorta in the chest, where fewer form than in the belly | as it was |
-| what spinal stenosis is | `atlas_axis` | ranking wrong: the canal at the top of the neck, not where it narrows | as it was: no rule found |
-| the difference between arteries and veins | `pulmonary_vessels` | ranking wrong, and a figure missing: it is the one place veins carry the red blood. The body's two are in two figures | as it was |
-| what trigger finger is | `carpal_tunnel` | a figure is missing: the fingers' tendons and their sheaths | as it was |
-| how fingers bend | `carpal_tunnel` | the same figure is missing | as it was |
-| what whiplash is | nothing found | ranking wrong: `cervical_spine_side` serves it. No term of the four ontologies is named whiplash, so the table can't have it | as it was |
+| question                                  | first, before         | judgment                                                                                                                      | now                                                            |
+| ----------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| why the ACL tears                         | `tear_system`         | ranking wrong: the eye's tears                                                                                                | first, by rule 1                                               |
+| what arthritis in the thumb is            | `forearm_side`        | ranking wrong: the radius is a "forearm bone, thumb side"                                                                     | first, by rule 2                                               |
+| what a hole in the heart is               | `heart`               | ranking wrong: the condition was not in the table                                                                             | first: MONDO:0002078, "holes in the heart", at the two septa   |
+| what atrial fibrillation is               | `heart_chambers`      | serves in part: where, and not what misfires. Its term calls it a "heart conduction disease" and the table had only the atria | first: filed at the two nodes as well                          |
+| how the brain makes memories              | `brain_inside`        | ranking wrong: no entry said "memories"                                                                                       | first: "Hippocampus (forms new memories)"                      |
+| where cerebrospinal fluid flows           | `eye_front_inside`    | ranking wrong: the ventricles' titles never named the fluid                                                                   | first: they do                                                 |
+| how the kidneys filter blood              | `kidneys`             | serves in part: no filter in it. The corpuscle's title said neither "kidney" nor "filters"                                    | first: it does, and the nephron's says "kidney"                |
+| how we breathe                            | `bronchial_tree`      | serves in part: the airways, no diaphragm                                                                                     | as it was                                                      |
+| what sleep apnea is                       | `throat_side`         | serves in part: the tongue and throat, not the airway they close                                                              | as it was, 0.8 behind                                          |
+| what a detached retina is                 | `retina`              | serves in part: the retina as a doctor sees it, not its layer lifting                                                         | as it was                                                      |
+| what cirrhosis of the liver is            | `liver_segments_back` | serves in part: the liver, divided as a surgeon does                                                                          | as it was: eight parts at the site count for more than the one |
+| what knee osteoarthritis is               | `knee_menisci`        | serves in part: the shin's cartilage and the menisci, not the gap narrowing                                                   | as it was                                                      |
+| what a bunion is                          | `foot_inner`          | serves in part: the joint, where the toe's turn doesn't show                                                                  | as it was, 0.2 behind                                          |
+| what a vasectomy is                       | `prostate`            | serves in part: both vasa, not where they are cut                                                                             | as it was, 0.2 behind                                          |
+| what an aortic aneurysm is                | `heart_back`          | serves in part: the aorta in the chest, where fewer form than in the belly                                                    | as it was                                                      |
+| what spinal stenosis is                   | `atlas_axis`          | ranking wrong: the canal at the top of the neck, not where it narrows                                                         | as it was: no rule found                                       |
+| the difference between arteries and veins | `pulmonary_vessels`   | ranking wrong, and a figure missing: it is the one place veins carry the red blood. The body's two are in two figures         | as it was                                                      |
+| what trigger finger is                    | `carpal_tunnel`       | a figure is missing: the fingers' tendons and their sheaths                                                                   | as it was                                                      |
+| how fingers bend                          | `carpal_tunnel`       | the same figure is missing                                                                                                    | as it was                                                      |
+| what whiplash is                          | nothing found         | ranking wrong: `cervical_spine_side` serves it. No term of the four ontologies is named whiplash, so the table can't have it  | as it was                                                      |
 
 **Two rules of search changed,** each over any query:
 
-1. *A word in capitals among words that aren't is a name.* A figure that has it nowhere, nor in a condition at its site, is of something else, and what else it matches counts half. Typed all in small letters, "acl tear" still finds the tear system first.
-2. *The side a part lies on is not the part.* "Thumb side", "little-finger side" and "the baby's side" are no longer words of the part's name for search.
+1. _A word in capitals among words that aren't is a name._ A figure that has it nowhere, nor in a condition at its site, is of something else, and what else it matches counts half. Typed all in small letters, "acl tear" still finds the tear system first.
+2. _The side a part lies on is not the part._ "Thumb side", "little-finger side" and "the baby's side" are no longer words of the part's name for search.
 
 **Tried and left.** That a figure named for something other than the condition's site loses what it gains by being about it: two better, six worse. That a title naming the site puts a figure first: it mends the aortic aneurysm and puts scoliosis, atrial fibrillation and a collapsed lung wrong.
 
@@ -1814,18 +1814,18 @@ Spinal stenosis is the spinal canal narrowing, and no figure had the canal: it i
 
 Ten questions found a figure that lacked a part they need. Each was asked the same thing: is the part in a mesh we have, does its shape follow from what bounds it or where it runs, or does it need a source?
 
-| question | the part | how it is drawn now, or what it needs |
-| --- | --- | --- |
-| a herniated disk and its nerve | the disk's soft center, and the herniation | in `disk_nerves`, the center of the disk's own outline; `herniated_disk`, new, pushes it out onto the root |
-| a frozen shoulder | the joint's capsule | `shoulder_capsule`, new: a sleeve between two edges of our own bones |
-| the abs | the rectus abdominis | `abdominal_muscles`, new: laid by landmark, with the three bands across it |
-| hemorrhoids | the anal canal | the end of the rectum's mesh, parted where the puborectalis goes round it: `intestines` and `pelvic_floor_muscles` |
-| a collapsed lung | the pleura | in `lungs_inside`, the lining round the lobes |
-| the tonsils | the palatine tonsils | a source: two meshes, 0.45 and 0.22 MB |
-| where insulin is made | an islet | a source: one drawing, 2.1 MB |
-| the thyroid | the gland | a source: 87 MB of coarse labels, or 468.7 MB of meshes |
-| the salivary glands | the parotid | a source: the same 87 MB |
-| the wisdom teeth | the third molars | a source: the mouth, 53.5 MB, if it has them |
+| question                       | the part                                   | how it is drawn now, or what it needs                                                                              |
+| ------------------------------ | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| a herniated disk and its nerve | the disk's soft center, and the herniation | in `disk_nerves`, the center of the disk's own outline; `herniated_disk`, new, pushes it out onto the root         |
+| a frozen shoulder              | the joint's capsule                        | `shoulder_capsule`, new: a sleeve between two edges of our own bones                                               |
+| the abs                        | the rectus abdominis                       | `abdominal_muscles`, new: laid by landmark, with the three bands across it                                         |
+| hemorrhoids                    | the anal canal                             | the end of the rectum's mesh, parted where the puborectalis goes round it: `intestines` and `pelvic_floor_muscles` |
+| a collapsed lung               | the pleura                                 | in `lungs_inside`, the lining round the lobes                                                                      |
+| the tonsils                    | the palatine tonsils                       | a source: two meshes, 0.45 and 0.22 MB                                                                             |
+| where insulin is made          | an islet                                   | a source: one drawing, 2.1 MB                                                                                      |
+| the thyroid                    | the gland                                  | a source: 87 MB of coarse labels, or 468.7 MB of meshes                                                            |
+| the salivary glands            | the parotid                                | a source: the same 87 MB                                                                                           |
+| the wisdom teeth               | the third molars                           | a source: the mouth, 53.5 MB, if it has them                                                                       |
 
 The sources are in the table of "where the missing structures could come from". The thyroid's and the parotid's shapes follow from nothing round them, so a laid one would be invented.
 
@@ -1865,13 +1865,13 @@ A figure can move now. Its asset holds how, beside its drawing, and a prop count
 
 The question was whether our own outlines have leaflets that can shut.
 
-| valve | where | does it swing? |
-| --- | --- | --- |
-| mitral and tricuspid | the Atlas's, in `heart_chambers` | Yes. Each is cut as two leaflets with a hinge and a free edge, and a curtain behind. The two leaflets together are 9 to 11% shorter than the way across their ring, so the ring narrows by as much as they need |
-| mitral | BodyParts3D's, in `heart_left_side` | Yes, its cords with it: they run to the papillary muscles at every count |
-| aortic | BodyParts3D's, in `heart_left_side` | Yes. The cut crosses two of its three cusps, modeled shut, as two pockets that meet. Each folds back against the wall behind it |
-| aortic and pulmonary | the Atlas's | No. Its cusps are modeled short of meeting, by about 5 mm, and shutting them would take half as much leaflet again |
-| all four | `heart_valves`, from above | No. They are drawn shut, all four at once, which is no moment of filling, so it has no `heartbeat` |
+| valve                | where                               | does it swing?                                                                                                                                                                                                  |
+| -------------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| mitral and tricuspid | the Atlas's, in `heart_chambers`    | Yes. Each is cut as two leaflets with a hinge and a free edge, and a curtain behind. The two leaflets together are 9 to 11% shorter than the way across their ring, so the ring narrows by as much as they need |
+| mitral               | BodyParts3D's, in `heart_left_side` | Yes, its cords with it: they run to the papillary muscles at every count                                                                                                                                        |
+| aortic               | BodyParts3D's, in `heart_left_side` | Yes. The cut crosses two of its three cusps, modeled shut, as two pockets that meet. Each folds back against the wall behind it                                                                                 |
+| aortic and pulmonary | the Atlas's                         | No. Its cusps are modeled short of meeting, by about 5 mm, and shutting them would take half as much leaflet again                                                                                              |
+| all four             | `heart_valves`, from above          | No. They are drawn shut, all four at once, which is no moment of filling, so it has no `heartbeat`                                                                                                              |
 
 So no figure shows all four valves move. `heart_chambers` shows both sides at once, and its cut passes the arteries' valves by; `heart_left_side` shows the two valves of one side take turns. It leaves out the aortic valve's third cusp, which lies behind the cut: drawn face on, it filled the open valve and read as a plug. It says so in `lacks`.
 
@@ -1879,23 +1879,23 @@ So no figure shows all four valves move. `heart_chambers` shows both sides at on
 
 0, the ventricles filling, as the figure was always drawn; 1, the atria have squeezed; 2, every valve shut, the ventricles tightening; 3, the ventricles have squeezed, the arteries' valves open; 4, as at 0. The valves into the ventricles are shut by 1.8, and the aortic valve begins to open after 2. It is shut again by 3.4, and only then do the others open. `figure-motion.test.ts` measures this on the outlines drawn, not on what the generator asked for: each chamber's room, and the gap between each valve's leaflets.
 
-| what | how much | from |
-| --- | --- | --- |
-| the order of events | above | read: OpenStax, Anatomy and Physiology 2e, 19.3 |
-| the squeeze of the atria adds | 20 to 30% of the filling; drawn as a cavity 7.5% wider, which 20 to 30% of a 70 mL beat on 110 mL is, at one length | read: the same. The width is worked out |
-| the left ventricle's cavity narrows | 33%: 48.3 to 32.4 mm, in 159 healthy adults | read: Nemes and others, Quant Imaging Med Surg 2024, 10.21037/qims-24-630 |
-| the rings narrow | 32% for the mitral, 21% for the tricuspid; in `heart_left_side` 38%, which its leaflets need to meet | read: the same |
-| they narrow as the valves shut, before the squeeze | | read, for the mitral: Kwan and others, J Korean Med Sci 2009, 24(2), "generally accepted" that it narrows before systole. In their 13 healthy people its area then grows 19% by the end of it, which is not drawn. Judged for the tricuspid |
-| the shut leaflets meet near the ring, and hold there | 3.4 to 4.5 mm below it | read: 7 ± 2 mm at most in healthy men and 6 ± 2 in women, for the tricuspid, in 254 adults (Front Cardiovasc Med 2022, 10.3389/fcvm.2022.1011931). That it holds through the squeeze was seen only in a search's excerpt (Am J Physiol Heart 2018, PMC6459314), for the mitral |
-| what the narrower ring leaves spare of them lies face to face | 3.6 and 5.2 mm of them | the length is what our leaflets have left over. Read: 8 ± 2 mm in men and 7 ± 2 in women, the same 254 adults |
-| the ventricles round as their valves shut | by 13.5% on the left, 1.5% on the right | worked out: what the narrower rings take, the walls give back, since no blood can leave |
-| the mitral ring goes down | 14 mm | not opened: 14.3 mm in J Cardiovasc Magn Reson 2014, 16(S1):P22, as a search quoted it |
-| the tricuspid ring goes down, at the free wall | 22 mm | not opened: 22.1 mm, the same |
-| the heart's tip holds still | | read: Eur Heart J Cardiovasc Imaging 2023, 10.1093/ehjci/jead187, "relatively stationary" |
-| how much each wall thickens | by what keeps its muscle's volume as it shortens and its ring closes | worked out, not measured |
-| the right ventricle narrows | 30% | judged |
-| the atria narrow | 20% | judged |
-| the tip's end narrows less, and keeps its round | | judged |
+| what                                                          | how much                                                                                                            | from                                                                                                                                                                                                                                                                           |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| the order of events                                           | above                                                                                                               | read: OpenStax, Anatomy and Physiology 2e, 19.3                                                                                                                                                                                                                                |
+| the squeeze of the atria adds                                 | 20 to 30% of the filling; drawn as a cavity 7.5% wider, which 20 to 30% of a 70 mL beat on 110 mL is, at one length | read: the same. The width is worked out                                                                                                                                                                                                                                        |
+| the left ventricle's cavity narrows                           | 33%: 48.3 to 32.4 mm, in 159 healthy adults                                                                         | read: Nemes and others, Quant Imaging Med Surg 2024, 10.21037/qims-24-630                                                                                                                                                                                                      |
+| the rings narrow                                              | 32% for the mitral, 21% for the tricuspid; in `heart_left_side` 38%, which its leaflets need to meet                | read: the same                                                                                                                                                                                                                                                                 |
+| they narrow as the valves shut, before the squeeze            |                                                                                                                     | read, for the mitral: Kwan and others, J Korean Med Sci 2009, 24(2), "generally accepted" that it narrows before systole. In their 13 healthy people its area then grows 19% by the end of it, which is not drawn. Judged for the tricuspid                                    |
+| the shut leaflets meet near the ring, and hold there          | 3.4 to 4.5 mm below it                                                                                              | read: 7 ± 2 mm at most in healthy men and 6 ± 2 in women, for the tricuspid, in 254 adults (Front Cardiovasc Med 2022, 10.3389/fcvm.2022.1011931). That it holds through the squeeze was seen only in a search's excerpt (Am J Physiol Heart 2018, PMC6459314), for the mitral |
+| what the narrower ring leaves spare of them lies face to face | 3.6 and 5.2 mm of them                                                                                              | the length is what our leaflets have left over. Read: 8 ± 2 mm in men and 7 ± 2 in women, the same 254 adults                                                                                                                                                                  |
+| the ventricles round as their valves shut                     | by 13.5% on the left, 1.5% on the right                                                                             | worked out: what the narrower rings take, the walls give back, since no blood can leave                                                                                                                                                                                        |
+| the mitral ring goes down                                     | 14 mm                                                                                                               | not opened: 14.3 mm in J Cardiovasc Magn Reson 2014, 16(S1):P22, as a search quoted it                                                                                                                                                                                         |
+| the tricuspid ring goes down, at the free wall                | 22 mm                                                                                                               | not opened: 22.1 mm, the same                                                                                                                                                                                                                                                  |
+| the heart's tip holds still                                   |                                                                                                                     | read: Eur Heart J Cardiovasc Imaging 2023, 10.1093/ehjci/jead187, "relatively stationary"                                                                                                                                                                                      |
+| how much each wall thickens                                   | by what keeps its muscle's volume as it shortens and its ring closes                                                | worked out, not measured                                                                                                                                                                                                                                                       |
+| the right ventricle narrows                                   | 30%                                                                                                                 | judged                                                                                                                                                                                                                                                                         |
+| the atria narrow                                              | 20%                                                                                                                 | judged                                                                                                                                                                                                                                                                         |
+| the tip's end narrows less, and keeps its round               |                                                                                                                     | judged                                                                                                                                                                                                                                                                         |
 
 The counts are steps to tell it by, and not equally long: ventricles squeeze for about 270 ms and rest for about 430 at 75 beats a minute (OpenStax). The guide says so.
 
@@ -1926,16 +1926,16 @@ An act's words find a figure that does it, as a species': "beat", "beats", "pump
 
 **Nothing says where a lung goes but the ribs and the diaphragm.** In the body the lungs are drawn open by the chest, and the motion (`breath.ts`) is made the same way: the ribs turn, the diaphragm goes down, and each lung's edge is found on them again. It grows from 109 to 219 cm² on the right and from 140 to 255 on the left, in this cut. `figure-motion.test.ts` measures that both grow at every step, that they stay within the ribs and on the diaphragm, and that the two happen at once, on both sides.
 
-| what | how much | from |
-| --- | --- | --- |
-| the order: ribs up and out and diaphragm down together, the lungs following; breathing out is letting go | above | read: OpenStax, Anatomy and Physiology 2e, 22.3 |
-| the diaphragm goes down, deep breath | 54 mm | read: 5.54 cm right, 5.30 left, in 757 healthy adults, PMC9220962 |
-| and in a quiet one | 23 mm, at a count of about 0.45 | read: the same |
-| a rib turns, about the line from side to side and the one from front to back | 11° and 13° at the third, 7° and 10° at the seventh | abstract only: Wilson and others, J Appl Physiol 1987, two men, from rest to full |
-| the other ribs | by the same step; the first two as the third | judged |
-| the heart, and the middle of the diaphragm it lies on | 0.65 of the domes' way | read in a later paper: Wang's 0.6 to 0.7, as PMC2494710 gives it |
-| the windpipe stretches as far as the heart goes down | | judged |
-| where the lung's top goes | with the first rib | judged |
+| what                                                                                                     | how much                                            | from                                                                              |
+| -------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------- |
+| the order: ribs up and out and diaphragm down together, the lungs following; breathing out is letting go | above                                               | read: OpenStax, Anatomy and Physiology 2e, 22.3                                   |
+| the diaphragm goes down, deep breath                                                                     | 54 mm                                               | read: 5.54 cm right, 5.30 left, in 757 healthy adults, PMC9220962                 |
+| and in a quiet one                                                                                       | 23 mm, at a count of about 0.45                     | read: the same                                                                    |
+| a rib turns, about the line from side to side and the one from front to back                             | 11° and 13° at the third, 7° and 10° at the seventh | abstract only: Wilson and others, J Appl Physiol 1987, two men, from rest to full |
+| the other ribs                                                                                           | by the same step; the first two as the third        | judged                                                                            |
+| the heart, and the middle of the diaphragm it lies on                                                    | 0.65 of the domes' way                              | read in a later paper: Wang's 0.6 to 0.7, as PMC2494710 gives it                  |
+| the windpipe stretches as far as the heart goes down                                                     |                                                     | judged                                                                            |
+| where the lung's top goes                                                                                | with the first rib                                  | judged                                                                            |
 
 At 0.45 the ribs turn by the same share as the diaphragm. In a quiet breath they move less than that, about 3 to 5 mm upward (De Groote 1997, as a summary gives it, not opened), so a quiet breath drawn so has its ribs overdone. The guide says only how far the diaphragm goes.
 
@@ -1954,13 +1954,13 @@ At 0.45 the ribs turn by the same share as the diaphragm. In a quiet breath they
 
 **What moves.** The gullet keeps its course. Round the food it is wide, and a ring close behind it is tight. The first drawing had that and looked still, for two reasons. Its outline had no points along its straight sides for a warp to move, so a piece can be given them now (`bendable`). And nobody could see the food. `esophagus` has the food, a lump where it waits above the gullet, so it can be labeled and followed. Food is no part of a body, and no ontology of anatomy names it: FMA 5.1.0 has nothing for it. So it is no part of the figure either, but what the motion carries (`carries`), drawn, labeled, colored and hidden by its key as a part is. It draws the gullet laid bare over the edge of the diaphragm it passes behind.
 
-| what | how much | from |
-| --- | --- | --- |
-| the ring of muscle behind the food pinches, and the part ahead widens to take it | above | read: OpenStax, Anatomy and Physiology 2e, 23.3 |
-| how long it takes | 4 to 8 s for solid food, about 1 s for a drink | read: the same. The last part of the gullet squeezes about 6 s after a swallow begins, and its door shuts at about 9, in 75 people: PMC3049837 |
-| the gullet round the food | 28 mm, from 18 at rest | judged. A lower gullet is too wide past 20 mm inside (radiologykey.com, read), and this is 20 of food and its wall |
-| the ring behind | 0.42 of its width at rest, 44 mm long | judged. In life the squeeze is longer |
-| the food | 20 mm by 28 | judged |
+| what                                                                             | how much                                       | from                                                                                                                                           |
+| -------------------------------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| the ring of muscle behind the food pinches, and the part ahead widens to take it | above                                          | read: OpenStax, Anatomy and Physiology 2e, 23.3                                                                                                |
+| how long it takes                                                                | 4 to 8 s for solid food, about 1 s for a drink | read: the same. The last part of the gullet squeezes about 6 s after a swallow begins, and its door shuts at about 9, in 75 people: PMC3049837 |
+| the gullet round the food                                                        | 28 mm, from 18 at rest                         | judged. A lower gullet is too wide past 20 mm inside (radiologykey.com, read), and this is 20 of food and its wall                             |
+| the ring behind                                                                  | 0.42 of its width at rest, 44 mm long          | judged. In life the squeeze is longer                                                                                                          |
+| the food                                                                         | 20 mm by 28                                    | judged                                                                                                                                         |
 
 What happens before 1, in the mouth and throat, isn't here: the tongue, and the lid that folds over the windpipe. `throat_inside` has those parts and is still, and "how swallowing works" finds it first.
 
@@ -1970,7 +1970,7 @@ What happens before 1, in the mouth and throat, isn't here: the tongue, and the 
 
 | first answer                                        | before | after | held out, before | after |
 | --------------------------------------------------- | -----: | ----: | ---------------: | ----: |
-| found: the figure, with every part                  |   143 |  143 |               29 |    29 |
+| found: the figure, with every part                  |    143 |   143 |               29 |    29 |
 | found, but another figure came first                |     10 |    10 |               13 |    13 |
 | drawn, but without a part the explanation points at |      5 |     5 |                2 |     2 |
 | not drawn                                           |      7 |     7 |                1 |     1 |
@@ -1987,15 +1987,15 @@ What happens before 1, in the mouth and throat, isn't here: the tongue, and the 
 
 A bone cut by the frame swings its cut end's corner past where the cut was. So a figure can stop its bones short of its frame (`clip.inset`), and have room on the side it swings to (`clip.room`).
 
-| what | how much | from |
-| --- | --- | --- |
-| how far a knee bends | 140° | read: CDC's Joint Range of Motion Study, 138 to 142 at 20 to 44 |
-| how far an elbow bends | 148° | read: the same, 145 to 150 |
-| the thigh bone rolls back on the shin | 11.5 mm, the middle of its outer side's 21.07 and its inner side's 1.94 | a search's excerpt only, of a study of 10 knees (PubMed 15598450), whose page did not open. A view from the side shows both sides as one |
-| the kneecap turns less than the knee | 0.65 of it | read: PMC6451817, 0.60 to 0.70 |
-| the tendon | as long as the kneecap | read: PMC9577418, 1.02 ± 0.12 of it |
-| by when it is pulled straight | 40° | judged |
-| the elbow's axis, through the middles of the upper arm bone's two round ends | one point, from the side | read: PMC8258984. It isn't square to the arm, and that isn't shown |
+| what                                                                         | how much                                                                | from                                                                                                                                     |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| how far a knee bends                                                         | 140°                                                                    | read: CDC's Joint Range of Motion Study, 138 to 142 at 20 to 44                                                                          |
+| how far an elbow bends                                                       | 148°                                                                    | read: the same, 145 to 150                                                                                                               |
+| the thigh bone rolls back on the shin                                        | 11.5 mm, the middle of its outer side's 21.07 and its inner side's 1.94 | a search's excerpt only, of a study of 10 knees (PubMed 15598450), whose page did not open. A view from the side shows both sides as one |
+| the kneecap turns less than the knee                                         | 0.65 of it                                                              | read: PMC6451817, 0.60 to 0.70                                                                                                           |
+| the tendon                                                                   | as long as the kneecap                                                  | read: PMC9577418, 1.02 ± 0.12 of it                                                                                                      |
+| by when it is pulled straight                                                | 40°                                                                     | judged                                                                                                                                   |
+| the elbow's axis, through the middles of the upper arm bone's two round ends | one point, from the side                                                | read: PMC8258984. It isn't square to the arm, and that isn't shown                                                                       |
 
 The shin also turns a little on its own length as a knee bends, and the forearm swings out from the arm as an elbow straightens. Neither shows from the side, and neither is drawn.
 
@@ -2016,15 +2016,15 @@ The shin also turns a little on its own length as a knee bends, and the forearm 
 
 **What it holds stays the same.** A belly takes as much in depth, out of the picture, as in breadth, so one that is shorter by a share is broader by its square root. The ends are fixed and cannot thicken, so the middle takes their part too.
 
-| what | drawn | a source |
-| --- | --- | --- |
-| the biceps shortens, over the whole bend | 74 mm | its long head, 56% of 12.8 cm, which is 72: Murray and others 2000 (PubMed 10828324), ten cadavers, as a search quoted its abstract; not opened |
-| the triceps lengthens | 39 mm | its long head, 28% of 12.7 cm, which is 36: the same |
-| the brachialis shortens | 64 mm | none found that gives it |
-| the belly holds its volume | within 5%, on the outlines drawn | judged, as a muscle is mostly water |
-| where a belly ends and its tendon begins | where its lower end is under 0.4 of its broadest | judged, from the model's outline |
-| a belly goes down its own line as far as its middle | | judged |
-| biceps and brachialis bend the elbow, the triceps straightens it | | read: OpenStax, Anatomy and Physiology 2e, 11.1 |
+| what                                                             | drawn                                            | a source                                                                                                                                        |
+| ---------------------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| the biceps shortens, over the whole bend                         | 74 mm                                            | its long head, 56% of 12.8 cm, which is 72: Murray and others 2000 (PubMed 10828324), ten cadavers, as a search quoted its abstract; not opened |
+| the triceps lengthens                                            | 39 mm                                            | its long head, 28% of 12.7 cm, which is 36: the same                                                                                            |
+| the brachialis shortens                                          | 64 mm                                            | none found that gives it                                                                                                                        |
+| the belly holds its volume                                       | within 5%, on the outlines drawn                 | judged, as a muscle is mostly water                                                                                                             |
+| where a belly ends and its tendon begins                         | where its lower end is under 0.4 of its broadest | judged, from the model's outline                                                                                                                |
+| a belly goes down its own line as far as its middle              |                                                  | judged                                                                                                                                          |
+| biceps and brachialis bend the elbow, the triceps straightens it |                                                  | read: OpenStax, Anatomy and Physiology 2e, 11.1                                                                                                 |
 
 The first two were not aimed at. They follow from where the model fixes each muscle, and the cadavers were looked up to check them.
 
@@ -2049,18 +2049,18 @@ Two figures from the Human Reference Atlas's left eye. `eye_focus` is the front 
 
 **The muscle, the fibers and the lens had to be seen at once.** In `eye_front_inside` the far side of the ciliary body's ring fills the gap between muscle and lens, and the muscle seems to hold the lens itself, which is the very mistake. Here the muscle, the choroid and the retina are drawn by their cut faces alone. The gap shows, with the model's fibers across it, in a color of their own. Only the fibers seen at the cut move. Drawn with all the model has, those of the far half lay over the lens.
 
-| what | drawn | a source |
-| --- | --- | --- |
-| how near it focuses | 8 diopters, an eighth of a meter | judged: what a young eye can do |
-| the lens thickens | 0.064 mm a diopter, 3.8 to 4.3 mm | Richdale and others 2013, ages 30 to 50, as a search quoted it; not opened |
-| the lens holds its volume | within 2%, on the outlines, so it draws in from 7.9 to 7.4 mm across | read: Davies and others, CLEAR Presbyopia: Mechanism and optics, 2024, 10.1016/j.clae.2024.102185, "appears constant" |
-| the muscle's ring closes | 0.085 mm a diopter across, 9.6 to 8.9 mm | read: the same, 0.063 to 0.105 |
-| the muscle goes forward as it goes in | 0.6 mm for each | the direction read: the same; the share judged |
-| the lens thickens mostly by its front coming forward | four fifths of it | the direction read: the same; the share judged |
-| a fiber keeps its length, and sags evenly toward the jelly | | judged |
-| the iris closes the pupil in bright light and opens it in dim | | read: OpenStax, Anatomy and Physiology 2e, 14.1 |
-| a pupil in bright light | the model's own, 3.2 mm | 2 to 4: StatPearls NBK603732, as a search quoted it; not opened |
-| a pupil in the dark | 7 mm | 4 to 8: the same |
+| what                                                          | drawn                                                                | a source                                                                                                              |
+| ------------------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| how near it focuses                                           | 8 diopters, an eighth of a meter                                     | judged: what a young eye can do                                                                                       |
+| the lens thickens                                             | 0.064 mm a diopter, 3.8 to 4.3 mm                                    | Richdale and others 2013, ages 30 to 50, as a search quoted it; not opened                                            |
+| the lens holds its volume                                     | within 2%, on the outlines, so it draws in from 7.9 to 7.4 mm across | read: Davies and others, CLEAR Presbyopia: Mechanism and optics, 2024, 10.1016/j.clae.2024.102185, "appears constant" |
+| the muscle's ring closes                                      | 0.085 mm a diopter across, 9.6 to 8.9 mm                             | read: the same, 0.063 to 0.105                                                                                        |
+| the muscle goes forward as it goes in                         | 0.6 mm for each                                                      | the direction read: the same; the share judged                                                                        |
+| the lens thickens mostly by its front coming forward          | four fifths of it                                                    | the direction read: the same; the share judged                                                                        |
+| a fiber keeps its length, and sags evenly toward the jelly    |                                                                      | judged                                                                                                                |
+| the iris closes the pupil in bright light and opens it in dim |                                                                      | read: OpenStax, Anatomy and Physiology 2e, 14.1                                                                       |
+| a pupil in bright light                                       | the model's own, 3.2 mm                                              | 2 to 4: StatPearls NBK603732, as a search quoted it; not opened                                                       |
+| a pupil in the dark                                           | 7 mm                                                                 | 4 to 8: the same                                                                                                      |
 
 **What they don't show,** and say so in `lacks`: the pupil narrowing as an eye looks near, the iris's two muscles, and the eyelids.
 
@@ -2082,17 +2082,17 @@ People ask about a procedure as they ask about a condition, by its name, and mos
 
 **The terms are the NCI Thesaurus's,** which is CC BY 4.0 by its [terms of use](https://evs.nci.nih.gov/ftp1/NCI_Thesaurus/ThesaurusTermsofUse.htm); its name is a trademark, for NCI's own version. Each was read through EBI's lookup service, as the conditions are, and nothing was downloaded.
 
-| procedure | term | where | first figure |
-| --- | --- | --- | --- |
-| intubation, a breathing tube | C116648 | the throat, the vocal folds, the windpipe | `larynx` |
-| tracheostomy | C15341 | the windpipe | `larynx` |
-| a chest tube | C122599 | the pleura | `lungs_inside` |
-| lumbar puncture, spinal tap | C15327 | the lower back's spinal canal | `lumbar_vertebra` |
-| heart bypass | C51998 | the coronary arteries | `coronary_arteries` |
-| a stent in the heart | C100080 | the coronary arteries | `coronary_arteries` |
-| knee replacement | C157897 | the knee joint, and the thigh bone, shin bone and kneecap | `knee_joint` |
-| appendectomy | C51687 | the appendix | `intestines` |
-| C-section | C46088 | the uterus, which is drawn with no baby in it | `uterus_inside` |
+| procedure                    | term    | where                                                     | first figure        |
+| ---------------------------- | ------- | --------------------------------------------------------- | ------------------- |
+| intubation, a breathing tube | C116648 | the throat, the vocal folds, the windpipe                 | `larynx`            |
+| tracheostomy                 | C15341  | the windpipe                                              | `larynx`            |
+| a chest tube                 | C122599 | the pleura                                                | `lungs_inside`      |
+| lumbar puncture, spinal tap  | C15327  | the lower back's spinal canal                             | `lumbar_vertebra`   |
+| heart bypass                 | C51998  | the coronary arteries                                     | `coronary_arteries` |
+| a stent in the heart         | C100080 | the coronary arteries                                     | `coronary_arteries` |
+| knee replacement             | C157897 | the knee joint, and the thigh bone, shin bone and kneecap | `knee_joint`        |
+| appendectomy                 | C51687  | the appendix                                              | `intestines`        |
+| C-section                    | C46088  | the uterus, which is drawn with no baby in it             | `uterus_inside`     |
 
 Hip replacement, colonoscopy and vasectomy were there already. Two sites say more than their definition, and are marked so: the throat, for intubation, which the tube passes on its way from the mouth to the vocal folds, and the knee's three bones, whose surfaces are what is replaced ([MedlinePlus](https://medlineplus.gov/ency/article/002974.htm), read). "Intubation" and "breathing tube" are MedlinePlus's names for it ([one](https://medlineplus.gov/ency/article/003449.htm), [the other](https://medlineplus.gov/ency/article/000605.htm)), read there. So is "coronary stent" ([one of its names for it](https://medlineplus.gov/ency/article/002303.htm)). "Heart stent" is the plain form of its title, "Angioplasty and stent placement - heart" ([read](https://medlineplus.gov/ency/article/007473.htm)), and no page opened has those two words together: it is what people say, so it is filed all the same.
 
@@ -2134,19 +2134,19 @@ In their place are 48 new ones, in a file of their own, `packages/core/test/anat
 
 **One scale for the gas.** Every dot is 2.5 mL of gas in 100 mL, of air and of blood alike, so the picture can be counted and no number is drawn that isn't so.
 
-| what | drawn | a source |
-| --- | --- | --- |
-| an alveolus, across | 200 µm, which the wall's bend is to | 200 µm (OpenStax, _Anatomy and Physiology 2e_, 22.1, read) |
-| the wall, air to blood | 0.5 µm, in three layers | about 0.5 µm (the same); 0.2 to 0.6 (Wikipedia, "Pulmonary alveolus") |
-| a hair, beside it | not drawn; the guide says 12 units | 60 to 120 µm, by people's averages (Wikipedia, "Hair") |
-| a red cell | 6.8 µm tall, 2.5 thick at its rim, bent | 6.2 to 8.2 across, 2 to 2.5 thick (Wikipedia, "Red blood cell"); how far it bends is judged |
-| the capillary's bore | 8 µm | judged: it lets a red cell through bent, one at a time |
-| oxygen in the blood as it comes | 6 of 8 dots, 15 mL | 70 to 75% of what it can hold (Deranged Physiology, read), of 20 mL in 100 |
-| and as it leaves | 8 dots, 20 mL | about 20 mL in 100 (search excerpts of teaching notes only) |
-| carbon dioxide as it comes | 21 dots, 52 mL | about 520 mL to the liter (Deranged Physiology, read) |
-| and as it leaves | 19 dots, 48 mL | worked out: 4 mL given off for 5 of oxygen taken, the usual ratio of 0.8 |
-| the two in the air | 5.5 and 2.1 dots to as much space | 104 and 40 mmHg (OpenStax, 22.4, read), of 760 |
-| how long it takes | not drawn; the guide says | 0.75 s past the air, full within 0.25 (Binks, _Pulmonary Physiology_, read) |
+| what                            | drawn                                   | a source                                                                                    |
+| ------------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------- |
+| an alveolus, across             | 200 µm, which the wall's bend is to     | 200 µm (OpenStax, _Anatomy and Physiology 2e_, 22.1, read)                                  |
+| the wall, air to blood          | 0.5 µm, in three layers                 | about 0.5 µm (the same); 0.2 to 0.6 (Wikipedia, "Pulmonary alveolus")                       |
+| a hair, beside it               | not drawn; the guide says 12 units      | 60 to 120 µm, by people's averages (Wikipedia, "Hair")                                      |
+| a red cell                      | 6.8 µm tall, 2.5 thick at its rim, bent | 6.2 to 8.2 across, 2 to 2.5 thick (Wikipedia, "Red blood cell"); how far it bends is judged |
+| the capillary's bore            | 8 µm                                    | judged: it lets a red cell through bent, one at a time                                      |
+| oxygen in the blood as it comes | 6 of 8 dots, 15 mL                      | 70 to 75% of what it can hold (Deranged Physiology, read), of 20 mL in 100                  |
+| and as it leaves                | 8 dots, 20 mL                           | about 20 mL in 100 (search excerpts of teaching notes only)                                 |
+| carbon dioxide as it comes      | 21 dots, 52 mL                          | about 520 mL to the liter (Deranged Physiology, read)                                       |
+| and as it leaves                | 19 dots, 48 mL                          | worked out: 4 mL given off for 5 of oxygen taken, the usual ratio of 0.8                    |
+| the two in the air              | 5.5 and 2.1 dots to as much space       | 104 and 40 mmHg (OpenStax, 22.4, read), of 760                                              |
+| how long it takes               | not drawn; the guide says               | 0.75 s past the air, full within 0.25 (Binks, _Pulmonary Physiology_, read)                 |
 
 _Judged:_ how fast the crossing falls off along the stretch drawn, every color, and the blue. Blood low in oxygen is dark red, and the guide has a story say that the blue is how drawings tell it apart.
 
@@ -2167,15 +2167,15 @@ _Judged:_ how fast the crossing falls off along the stretch drawn, every color, 
 
 The search found 197 of the 238 open questions, with another figure first for 26, and 25 of the 48 held out. The 26 by cause:
 
-| cause | questions | now right |
-| --- | ---: | ---: |
-| what goes wrong, or is done, was never filed | 7 | 2 |
-| the question's list was older than the figure that answers it | 1 | 1 |
-| a word read in a sense the question doesn't have | 2 | 0 |
-| a drawing's own name, or a region's, not looked for | 2 | 0 |
-| the plain figure of a place after a finer one | 2 | 0 |
-| another drawing answers as well by the words | 4 | 0 |
-| the site is shown, and not as the question needs | 8 | 0 |
+| cause                                                         | questions | now right |
+| ------------------------------------------------------------- | --------: | --------: |
+| what goes wrong, or is done, was never filed                  |         7 |         2 |
+| the question's list was older than the figure that answers it |         1 |         1 |
+| a word read in a sense the question doesn't have              |         2 |         0 |
+| a drawing's own name, or a region's, not looked for           |         2 |         0 |
+| the plain figure of a place after a finer one                 |         2 |         0 |
+| another drawing answers as well by the words                  |         4 |         0 |
+| the site is shown, and not as the question needs              |         8 |         0 |
 
 **Conditions were filed as questions asked for them,** so the ones nobody had yet asked for weren't there: hiccups, hepatitis, an IUD. They are now filed from a list that isn't ours. MedlinePlus, the U.S. National Library of Medicine's site for patients, lists its health topics under each of the body's systems. Eleven of those lists were read (bones and muscles; blood and heart; lungs; digestion; kidneys; brain and nerves; eyes; ear, nose and throat; mouth; the female and the male reproductive systems). What they name or cover that happens in one structure or a few, and has a term in one of the four ontologies, is filed at that structure: 201 more, 310 in all. Each was then looked up in MedlinePlus's own search of its topics and in its encyclopedia's index, and 25 that neither names were taken out again, a heel spur among them, which is in the open questions; so was ovulation, which is neither a condition nor a procedure. Left out from the start are what is of the whole body, what is of no one place, and an infection by its germ. Each name was checked against its term (`conditions.ts`), and each site is the one the term's definition names, or is marked as ours (`t`). A site no figure draws is filed all the same: 23 wait for a figure, five of them for the thyroid and the parathyroids.
 
@@ -2207,24 +2207,24 @@ The held-out score was read three times, and only its counts: with the rules, wi
 
 `nephron` drew the tubes and nothing in them. What people miss is an amount: the kidneys filter about 180 liters a day, and one or two leave. So the motion, `urine`, is a count. One day's water goes in as 120 dots of 1.5 liters, and the salt as 20 squares, each a twentieth of it, and what is taken back stays beside the wall it went out through, where it can be counted.
 
-| `urine` | where | water left | liters | salt left |
-| --- | --- | ---: | ---: | ---: |
-| 1 | filtered, in the corpuscle and the first coils | 120 | 180 | 20 |
-| 2 | past the proximal tubule | 40 | 60 | 7 |
-| 3 | at the bottom of the loop | 22 | 33 | 7 |
-| 4 | up out of the loop | 22 | 33 | 2 |
-| 5 | in the collecting duct | 12 | 18 | 1 |
-| 6 | at the duct's foot | 1 | 1.5 | 0 |
+| `urine` | where                                          | water left | liters | salt left |
+| ------- | ---------------------------------------------- | ---------: | -----: | --------: |
+| 1       | filtered, in the corpuscle and the first coils |        120 |    180 |        20 |
+| 2       | past the proximal tubule                       |         40 |     60 |         7 |
+| 3       | at the bottom of the loop                      |         22 |     33 |         7 |
+| 4       | up out of the loop                             |         22 |     33 |         2 |
+| 5       | in the collecting duct                         |         12 |     18 |         1 |
+| 6       | at the duct's foot                             |          1 |    1.5 |         0 |
 
-**Sources.** All but the last line are OpenStax, *Anatomy and Physiology 2e*, read in full.
+**Sources.** All but the last line are OpenStax, _Anatomy and Physiology 2e_, read in full.
 
-| number | source |
-| --- | --- |
-| about 180 liters filtered a day in men, 150 in women; 99% is taken back, and 1 to 2 liters leave | 25.5 |
-| water: 67% taken back in the proximal tubule, 15% in the descending limb, none in the ascending limb, 8% in the distal tubule | 25.6 |
-| about 10%, 18 liters, reaches the collecting ducts | 25.6 |
-| salt (sodium): 65% in the proximal tubule, 25% in the ascending limb, 5% in the distal tubule, 5% in the collecting duct | 25.6 |
-| urine: 800 to 2,000 milliliters a day | MedlinePlus, "Urine 24-hour volume" |
+| number                                                                                                                        | source                              |
+| ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| about 180 liters filtered a day in men, 150 in women; 99% is taken back, and 1 to 2 liters leave                              | 25.5                                |
+| water: 67% taken back in the proximal tubule, 15% in the descending limb, none in the ascending limb, 8% in the distal tubule | 25.6                                |
+| about 10%, 18 liters, reaches the collecting ducts                                                                            | 25.6                                |
+| salt (sodium): 65% in the proximal tubule, 25% in the ascending limb, 5% in the distal tubule, 5% in the collecting duct      | 25.6                                |
+| urine: 800 to 2,000 milliliters a day                                                                                         | MedlinePlus, "Urine 24-hour volume" |
 
 In dots that is 80, 18, 0, 10 and 11 of 120, and one left. The salt's shares come to 100 in 100, so none of the 20 squares leaves. A little salt does leave in life, less than one square of it.
 
@@ -2238,24 +2238,24 @@ Four questions were written before it was drawn, and the search puts the nephron
 
 A swallow ended at the stomach's door, and nothing showed what happens next. `stomach` is a new figure, the stomach and the whole of the duodenum, BodyParts3D's, with its own motion, `digest`. It takes up where `swallow` ends. No figure had the two without the liver or the colon before them.
 
-| `digest` | what happens |
-| --- | --- |
-| 1 | a cupful of food is in, 80 dots of 3 milliliters |
-| 2, 3, 4 | a wave each: one dot goes through to the duodenum, and the rest is thrown back |
-| 5 | rings of the duodenum close, and what came through is shoved on |
-| 6 | those open and others close between them, and it is shoved back |
-| 7 | a wave behind it pushes it to the duodenum's end |
+| `digest` | what happens                                                                   |
+| -------- | ------------------------------------------------------------------------------ |
+| 1        | a cupful of food is in, 80 dots of 3 milliliters                               |
+| 2, 3, 4  | a wave each: one dot goes through to the duodenum, and the rest is thrown back |
+| 5        | rings of the duodenum close, and what came through is shoved on                |
+| 6        | those open and others close between them, and it is shoved back                |
+| 7        | a wave behind it pushes it to the duodenum's end                               |
 
 **What people miss** is in the sources: the stomach empties a spoonful at a time, and most of the small intestine's squeezing takes food nowhere. It mixes it.
 
-| number | source |
-| --- | --- |
-| waves about 20 seconds apart, starting in the stomach's body and growing stronger toward the pylorus | OpenStax, *Anatomy and Physiology 2e*, 23.4 |
-| about 3 milliliters let through to a wave, and the rest pushed back to be mixed | the same |
-| a meal has left the stomach in 2 to 4 hours | the same |
-| segmentation shoves the food back and forth and doesn't move it along: about 12 times a minute in the duodenum, 8 in the ileum | the same, 23.5 |
-| then a wave starts in the duodenum, pushes the food a short way and stops, and the next starts farther on | the same |
-| by the pylorus a wave takes 58% of the stomach's width | Kwiatek and others 2006, *Journal of Magnetic Resonance Imaging* 24:1101, from a search's excerpt of its abstract. The pages that could be opened don't give the number |
+| number                                                                                                                         | source                                                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| waves about 20 seconds apart, starting in the stomach's body and growing stronger toward the pylorus                           | OpenStax, _Anatomy and Physiology 2e_, 23.4                                                                                                                             |
+| about 3 milliliters let through to a wave, and the rest pushed back to be mixed                                                | the same                                                                                                                                                                |
+| a meal has left the stomach in 2 to 4 hours                                                                                    | the same                                                                                                                                                                |
+| segmentation shoves the food back and forth and doesn't move it along: about 12 times a minute in the duodenum, 8 in the ileum | the same, 23.5                                                                                                                                                          |
+| then a wave starts in the duodenum, pushes the food a short way and stops, and the next starts farther on                      | the same                                                                                                                                                                |
+| by the pylorus a wave takes 58% of the stomach's width                                                                         | Kwiatek and others 2006, _Journal of Magnetic Resonance Imaging_ 24:1101, from a search's excerpt of its abstract. The pages that could be opened don't give the number |
 
 **Judged:** how much a wave takes where it starts (18%), how long a stretch it and a ring squeeze, how far a wave pushes the food before it lets it by (24 millimeters), how far apart the rings are (42), and how much of its width a ring takes (72%). Each dot is 6 millimeters across, where a ball of 3 milliliters is 18, so that 80 can lie side by side. One wave is drawn at a time. The steps are in order, where in life the waves and the rings go on together.
 
@@ -2273,29 +2273,29 @@ A swallow ended at the stomach's door, and nothing showed what happens next. `st
 
 OpenEar, a library of scanned temporal bones, has all but the semicircular canals, but at 3.87 GB it is too large for what it would add. The Human Bony Labyrinth set (Zenodo 3355272, CC BY 4.0, one file of 20.9 MB) has the inner ear's true shape, which could take the place of this one's later. Neither was downloaded.
 
-| `sound` | what happens |
-| --- | --- |
-| 1 | the sound has come down the canal to the eardrum |
-| 2 | a push: the eardrum, the bones and the oval window go in, and the round window bulges out |
-| 3 | a pull: all of them back |
-| 4, 5 | a push and a pull, and the wave runs on along the basilar membrane |
-| 6 | it has come to the note's own place |
+| `sound` | what happens                                                                              |
+| ------- | ----------------------------------------------------------------------------------------- |
+| 1       | the sound has come down the canal to the eardrum                                          |
+| 2       | a push: the eardrum, the bones and the oval window go in, and the round window bulges out |
+| 3       | a pull: all of them back                                                                  |
+| 4, 5    | a push and a pull, and the wave runs on along the basilar membrane                        |
+| 6       | it has come to the note's own place                                                       |
 
 `note` is the note in hertz, and `uncoil` straightens the cochlea to show the membrane and the wave on it.
 
-| what | drawn | source |
-| --- | --- | --- |
-| the canal | 25 mm long, 7 wide, its outer third in cartilage | Wikipedia, "Ear canal". The University of Nebraska's page says about 35 mm |
-| the eardrum | 9.59 mm tall | Lenarz and others 2024, the middle of 41 ears |
-| its angle | 55 degrees | University of Nebraska Medical Center, "Normal anatomy" |
-| the stapes | 2.97 mm long, 2.19 from the malleus's handle | Lenarz, the middle of 89 ears |
-| the bones' lever | 1.3 to 1 | Wikipedia, "Middle ear" |
-| the cochlea | 35 mm, 2.75 turns | Wikipedia, "Greenwood function" and "Cochlea". The second says the canal is about 30 mm |
-| the membrane's width | 0.12 mm at the base, 0.5 at the tip | Wikipedia, "Basilar membrane", inside its ranges |
-| where each note is heard | f = 165.4 (10^(2.1 x) - 0.88) | Greenwood's map, from the same page |
-| the semicircular canals | 17.5, 20 and 13.5 mm | Wikipedia, the middle of each range |
-| the notes heard | 20 to 20,000 Hz | Wikipedia, "Hearing range" |
-| the stapes's footplate | 2.93 mm | Gong and others 2024, *Folia Morphologica* 83:401, the mean of 30 |
+| what                     | drawn                                            | source                                                                                  |
+| ------------------------ | ------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| the canal                | 25 mm long, 7 wide, its outer third in cartilage | Wikipedia, "Ear canal". The University of Nebraska's page says about 35 mm              |
+| the eardrum              | 9.59 mm tall                                     | Lenarz and others 2024, the middle of 41 ears                                           |
+| its angle                | 55 degrees                                       | University of Nebraska Medical Center, "Normal anatomy"                                 |
+| the stapes               | 2.97 mm long, 2.19 from the malleus's handle     | Lenarz, the middle of 89 ears                                                           |
+| the bones' lever         | 1.3 to 1                                         | Wikipedia, "Middle ear"                                                                 |
+| the cochlea              | 35 mm, 2.75 turns                                | Wikipedia, "Greenwood function" and "Cochlea". The second says the canal is about 30 mm |
+| the membrane's width     | 0.12 mm at the base, 0.5 at the tip              | Wikipedia, "Basilar membrane", inside its ranges                                        |
+| where each note is heard | f = 165.4 (10^(2.1 x) - 0.88)                    | Greenwood's map, from the same page                                                     |
+| the semicircular canals  | 17.5, 20 and 13.5 mm                             | Wikipedia, the middle of each range                                                     |
+| the notes heard          | 20 to 20,000 Hz                                  | Wikipedia, "Hearing range"                                                              |
+| the stapes's footplate   | 2.93 mm                                          | Gong and others 2024, _Folia Morphologica_ 83:401, the mean of 30                       |
 
 **Judged:** the eardrum's depth, 2 mm, for which no page that could be opened gave a number; the bones' outlines and thickness; the shape of the middle ear, the vestibule and the tube to the throat; how wide the cochlea's passages are; and the wave's form, which grows to its place, crowds together and dies soon after. The malleus and the incus turn about one point, set so that their arms are 1.3 to 1.
 
@@ -2315,12 +2315,12 @@ A drawing's part has a concept when it is a structure of the body: the cochlea h
 
 **What was filed.** 29 more conditions and procedures, 339 in all, each named by MedlinePlus, with its term and its site by the table's own rule:
 
-| where | what |
-| --- | --- |
-| the ear (17) | ear infection, swimmer's ear, impacted cerumen, myringotomy (ear tubes), cholesteatoma, mastoiditis, otosclerosis, labyrinthitis, Meniere disease, benign paroxysmal positional vertigo, hearing loss, conductive and sensorineural hearing loss, presbycusis, noise-induced hearing loss, tinnitus, cochlear implant |
-| the nephron (8) | nephrotic syndrome, glomerulosclerosis, IgA nephropathy, lupus nephritis, diabetic nephropathy, acute tubular necrosis, renal tubular acidosis, nephrogenic diabetes insipidus |
-| the stomach (2) | indigestion, pyloric stenosis |
-| the alveolus (2) | acute respiratory distress syndrome, respiratory failure |
+| where            | what                                                                                                                                                                                                                                                                                                                  |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| the ear (17)     | ear infection, swimmer's ear, impacted cerumen, myringotomy (ear tubes), cholesteatoma, mastoiditis, otosclerosis, labyrinthitis, Meniere disease, benign paroxysmal positional vertigo, hearing loss, conductive and sensorineural hearing loss, presbycusis, noise-induced hearing loss, tinnitus, cochlear implant |
+| the nephron (8)  | nephrotic syndrome, glomerulosclerosis, IgA nephropathy, lupus nephritis, diabetic nephropathy, acute tubular necrosis, renal tubular acidosis, nephrogenic diabetes insipidus                                                                                                                                        |
+| the stomach (2)  | indigestion, pyloric stenosis                                                                                                                                                                                                                                                                                         |
+| the alveolus (2) | acute respiratory distress syndrome, respiratory failure                                                                                                                                                                                                                                                              |
 
 The definition of five names no such structure, and their sites are marked as ours: positional vertigo, noise-induced hearing loss, lupus nephritis, nephrogenic diabetes insipidus and respiratory failure. That makes 74 so marked.
 
@@ -2334,25 +2334,25 @@ The definition of five names no such structure, and their sites are marked as ou
 
 `ear_inside` shows the three semicircular canals and nothing in them, so it said what hears and not what feels a turn. `ear_balance` opens one, by a new component, `Balance`: the right ear's lateral canal, seen from above, beside the head it is in. It is a view of its own because the jelly that bends is a little over a millimeter across, in an ear of 55.
 
-| `spin` | what happens |
-| --- | --- |
-| 0 | the head is still |
-| 1 | it has begun to turn to the right: the fluid lags, and bends the jelly toward the vestibule |
-| 2 | it is turning steadily: the fluid has caught up, and the jelly stands up again |
-| 3 | it has stopped: the fluid runs on, and the jelly bends the other way |
-| 4 | still, and the jelly stands up again |
+| `spin` | what happens                                                                                |
+| ------ | ------------------------------------------------------------------------------------------- |
+| 0      | the head is still                                                                           |
+| 1      | it has begun to turn to the right: the fluid lags, and bends the jelly toward the vestibule |
+| 2      | it is turning steadily: the fluid has caught up, and the jelly stands up again              |
+| 3      | it has stopped: the fluid runs on, and the jelly bends the other way                        |
+| 4      | still, and the jelly stands up again                                                        |
 
 **The motion is worked out, not posed.** The head gains speed for 2 seconds, turns at one speed for 14, stops in 2 and is still for 14: two whole turns. The jelly bends as fast as the head gains speed, and springs back by its measured time. Everything else follows from that bend: how far the fluid has gone, by the canal's width at each place, so what passes the narrow tube passes the wide; and how close the nerve's signals are.
 
-| what | drawn | source |
-| --- | --- | --- |
-| the canal's length | 13.5 mm, two thirds of a circle | Wikipedia, "Semicircular canals", the middle of its range |
-| its width | 0.45 mm | Rey-Martinez and others 2020, *Frontiers in Neurology*, a scanned bone |
-| the swelling | 1.32 mm across | Zhang and others 2024, *Frontiers in Bioengineering and Biotechnology* |
-| the jelly, and the mound under it | 0.4 mm thick; 0.2 high | the same |
-| the jelly's spring | 4 seconds | Curthoys and others 2025, *Frontiers in Neurology* |
-| which way speeds the nerve | toward the swelling | Ling and others 2020, *Frontiers in Neurology* |
-| which ear a turn to the right speeds | the right | Wikipedia, "Vestibular system" |
+| what                                 | drawn                           | source                                                                 |
+| ------------------------------------ | ------------------------------- | ---------------------------------------------------------------------- |
+| the canal's length                   | 13.5 mm, two thirds of a circle | Wikipedia, "Semicircular canals", the middle of its range              |
+| its width                            | 0.45 mm                         | Rey-Martinez and others 2020, _Frontiers in Neurology_, a scanned bone |
+| the swelling                         | 1.32 mm across                  | Zhang and others 2024, _Frontiers in Bioengineering and Biotechnology_ |
+| the jelly, and the mound under it    | 0.4 mm thick; 0.2 high          | the same                                                               |
+| the jelly's spring                   | 4 seconds                       | Curthoys and others 2025, _Frontiers in Neurology_                     |
+| which way speeds the nerve           | toward the swelling             | Ling and others 2020, _Frontiers in Neurology_                         |
+| which ear a turn to the right speeds | the right                       | Wikipedia, "Vestibular system"                                         |
 
 **Judged:** the head's speeds and times; the vestibule's shape and size; where round the loop the swelling is, and which wall the mound stands on; how many signals there are; and the nerve's way out of the bone. Wikipedia gives 20 seconds for the jelly's return, from older work. The newer figure is used, and the longer time is what the dizziness takes, which the brain keeps up after the jelly has settled.
 
@@ -2374,13 +2374,13 @@ The tests check the sizes, the lag at each count and how it dies away, that the 
 
 Two more that MedlinePlus names, and that need no new figure either, are filed: **toothache**, at the tooth, and **periodontitis**, at the gum and the bone that holds the teeth. That makes 341.
 
-| asked | finds first |
-| --- | --- |
-| atrial septal defect, patent foramen ovale | `heart_chambers` |
-| endometrial cancer | `uterus_inside` |
-| hay fever | `nose_walls` |
-| toothache | `teeth_lower` |
-| periodontitis | `throat_inside`, which names the gum |
+| asked                                      | finds first                          |
+| ------------------------------------------ | ------------------------------------ |
+| atrial septal defect, patent foramen ovale | `heart_chambers`                     |
+| endometrial cancer                         | `uterus_inside`                      |
+| hay fever                                  | `nose_walls`                         |
+| toothache                                  | `teeth_lower`                        |
+| periodontitis                              | `throat_inside`, which names the gum |
 
 **Still in no figure, 18:** tonsillitis, tonsillectomy and adenoidectomy; sinusitis; meningitis; pericarditis, pericardial effusion and cardiac tamponade; temporal arteritis; thyroid cancer, goiter, hypothyroidism, hyperthyroidism and hyperparathyroidism; mumps; Dupuytren contracture; vaginitis; and the root canal.
 
@@ -2390,20 +2390,20 @@ Two more that MedlinePlus names, and that need no new figure either, are filed: 
 
 **A tooth.** "What a root canal is" had been among the open questions since the first of them, with no figure that has a pulp. `tooth_inside`, by a new component, `Tooth`, is a lower first molar cut open in its jaw. `decay` takes a cavity from the groove on top to the infection past its roots, and `treat` is the root canal, step by step.
 
-| count | `decay` | `treat` |
-| --- | --- | --- |
-| 1 | through the enamel | the decay drilled out, the pulp's chamber opened |
-| 2 | spread in the softer dentin | the pulp out, the canals cleaned |
-| 3 | at the pulp, which swells | the canals filled, the opening closed |
-| 4 | the pulp dead, an abscess at the roots' tips | a crown over the tooth |
+| count | `decay`                                      | `treat`                                          |
+| ----- | -------------------------------------------- | ------------------------------------------------ |
+| 1     | through the enamel                           | the decay drilled out, the pulp's chamber opened |
+| 2     | spread in the softer dentin                  | the pulp out, the canals cleaned                 |
+| 3     | at the pulp, which swells                    | the canals filled, the opening closed            |
+| 4     | the pulp dead, an abscess at the roots' tips | a crown over the tooth                           |
 
-| what | drawn | source |
-| --- | --- | --- |
-| the crown | 7.6 mm tall, 12.6 wide | Nainggolan and others 2025, *Dentistry Journal*: the middle values in men, on X-rays. All had gum disease, which wears the bone and not the tooth |
-| the roots | 13.3 mm long | the same, the men's |
-| the enamel | 2.5 mm over the cusps, none at the neck | Wikipedia, "Human tooth" |
-| how a cavity spreads | narrow in the enamel, wide under it | Wikipedia, "Tooth decay" |
-| the treatment's steps | as above | Wikipedia, "Root canal treatment" |
+| what                  | drawn                                   | source                                                                                                                                            |
+| --------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| the crown             | 7.6 mm tall, 12.6 wide                  | Nainggolan and others 2025, _Dentistry Journal_: the middle values in men, on X-rays. All had gum disease, which wears the bone and not the tooth |
+| the roots             | 13.3 mm long                            | the same, the men's                                                                                                                               |
+| the enamel            | 2.5 mm over the cusps, none at the neck | Wikipedia, "Human tooth"                                                                                                                          |
+| how a cavity spreads  | narrow in the enamel, wide under it     | Wikipedia, "Tooth decay"                                                                                                                          |
+| the treatment's steps | as above                                | Wikipedia, "Root canal treatment"                                                                                                                 |
 
 **Judged:** every outline, the pulp's shape, the gum's and the bone's height, and how far a cavity has gone at each count. **Drawn wider than they are:** the canals and the cementum. The ligament is at the top of its range, 0.15 to 0.38 mm.
 
@@ -2417,25 +2417,25 @@ Two more that MedlinePlus names, and that need no new figure either, are filed: 
 
 **Which canal.** The first plan was a roll over in bed in `ear_balance`, since lying down, a roll turns the head in the plane that figure draws. But that is the lateral canal, and 80 to 95 percent of cases are in the posterior one, which lying down sets off. Seen from the right, with the head turned halfway toward us, the posterior canal lies flat on the page, and it is the canal `Balance` draws turned about half round. So it is drawn from the same code (`openCanal` in `balance.ts`), at its own size, and `ear_balance` is unchanged to the byte.
 
-| `lie` | what happens |
-| --- | --- |
-| 0 | sitting: the crystals rest at the canal's lowest place, beside the jelly |
-| 1 | the head has lain back, and they are left high on one side |
-| 2 | the head is still, they fall, and the jelly bends: the room spins |
-| 3 | they are at rest, and the jelly stands up |
-| 4, 5, 6 | sitting up, and the same the other way |
+| `lie`   | what happens                                                             |
+| ------- | ------------------------------------------------------------------------ |
+| 0       | sitting: the crystals rest at the canal's lowest place, beside the jelly |
+| 1       | the head has lain back, and they are left high on one side               |
+| 2       | the head is still, they fall, and the jelly bends: the room spins        |
+| 3       | they are at rest, and the jelly stands up                                |
+| 4, 5, 6 | sitting up, and the same the other way                                   |
 
 **The motion is worked out, not posed.** Down stays down as the head lies back. The crystals fall round the canal as steeply as it stands where they are, and push the fluid as hard; the jelly bends by that push and by the head's own turn, and springs back. The spinning comes out where it should: the turn's own bend is over as the head stops, and the fall's is greatest some 9 seconds later.
 
-| what | drawn | source |
-| --- | --- | --- |
-| the canal's size | its middle line a circle 3.4 mm round | Wimmer and others 2019: micro-CT of one right ear, CC BY 4.0 |
-| where the crystals rest, sitting | 30 degrees round from the jelly | the same ear: with the lateral canal level, its lowest place is 31 degrees round from the middle of the ampulla |
-| how fast a crystal falls | 0.2 mm a second | Squires and others 2003, arXiv, for one of average size |
-| how hard it pushes | as a turn of 2 degrees a second | the same |
-| how many | 20 | the same: what would account for an attack as strong as those measured |
-| where they rest, and which way they fall | beside the jelly; away from it | Michael and others 2016, *Frontiers in Neurology* |
-| which way speeds this canal's nerve | away from the vestibule | Wikipedia, "Semicircular canals" |
+| what                                     | drawn                                 | source                                                                                                          |
+| ---------------------------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| the canal's size                         | its middle line a circle 3.4 mm round | Wimmer and others 2019: micro-CT of one right ear, CC BY 4.0                                                    |
+| where the crystals rest, sitting         | 30 degrees round from the jelly       | the same ear: with the lateral canal level, its lowest place is 31 degrees round from the middle of the ampulla |
+| how fast a crystal falls                 | 0.2 mm a second                       | Squires and others 2003, arXiv, for one of average size                                                         |
+| how hard it pushes                       | as a turn of 2 degrees a second       | the same                                                                                                        |
+| how many                                 | 20                                    | the same: what would account for an attack as strong as those measured                                          |
+| where they rest, and which way they fall | beside the jelly; away from it        | Michael and others 2016, _Frontiers in Neurology_                                                               |
+| which way speeds this canal's nerve      | away from the vestibule               | Wikipedia, "Semicircular canals"                                                                                |
 
 **Judged:** how fast the head lies back, 90 degrees in 4 seconds; the head; that the loop is two thirds of a circle, as `Balance` draws it, where in the scan it is three quarters from the ampulla to the common crus; that sitting upright, which tips the lateral canal 30 degrees, is drawn as if it were level; and the jelly and the tube's width, which were measured in the lateral canal and are drawn the same here.
 
@@ -2457,12 +2457,12 @@ Positional vertigo is now filed at the duct as well as the canal, since the duct
 
 **Where it lies,** from sources that could be opened:
 
-| what | where | source |
-| --- | --- | --- |
-| the lobes' upper ends | the oblique line of the thyroid cartilage | Fagan, *Open Access Atlas of Otolaryngology, Head & Neck Operative Surgery*, "Thyroidectomy" (LibreTexts, CC BY-NC): the line "defines the anterosuperior limit of the thyroid" |
-| the lobes' lower ends | the 5th or 6th ring of the windpipe | Wikipedia, "Computed tomography of the thyroid" |
-| the isthmus | over the 2nd and 3rd rings, about 1.25 cm tall | Fagan, as above; Wikipedia, "Thyroid" |
-| a lobe | about 5 cm long, 3 wide | Wikipedia, "Thyroid" |
+| what                  | where                                          | source                                                                                                                                                                          |
+| --------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| the lobes' upper ends | the oblique line of the thyroid cartilage      | Fagan, _Open Access Atlas of Otolaryngology, Head & Neck Operative Surgery_, "Thyroidectomy" (LibreTexts, CC BY-NC): the line "defines the anterosuperior limit of the thyroid" |
+| the lobes' lower ends | the 5th or 6th ring of the windpipe            | Wikipedia, "Computed tomography of the thyroid"                                                                                                                                 |
+| the isthmus           | over the 2nd and 3rd rings, about 1.25 cm tall | Fagan, as above; Wikipedia, "Thyroid"                                                                                                                                           |
+| a lobe                | about 5 cm long, 3 wide                        | Wikipedia, "Thyroid"                                                                                                                                                            |
 
 BodyParts3D's sternothyroid (FJ1597) is attached along that oblique line, so its line is measured in the same body: 1396 to 1416 mm high, rising toward the back, where the lamina beside the lobe runs from 1394 to 1421. The rings are counted from the cricoid's lower edge, 1387 mm, at 5.7 mm a ring: BodyParts3D's windpipe, 102 mm long, over 18 rings, which is judged, from Wikipedia's 16 to 20 ("Trachea").
 
@@ -2504,13 +2504,13 @@ The generators changed, so every figure was drawn again (redraw.ts) with the mes
 
 **Where they run**, from Wikipedia and Teach Me Anatomy ("The Ribs", "Muscles of the Thoracic Cage"):
 
-| What | Source | How it is laid |
-| --- | --- | --- |
-| They arise from the anterior rami of T1 to T11, eleven of them, and the twelfth is the subcostal | "Intercostal nerves" | one course under each of the twelve ribs, out of the foramen under the vertebra of its number |
-| They run "below the intercostal vessels", and the bundle is vein, artery, nerve from top to bottom (VAN) | "Intercostal nerves", "Intercostal space", "Intercostal arteries", "The Ribs" | below the artery under the same rib, where BodyParts3D has it, 2 mm center to center below the artery's lowest point (judged) |
-| Each artery "travels along the bottom of the rib", with its vein and nerve; the groove is on the rib's inner face by its lower border, and "accommodates and protects the intercostal neurovascular bundle"; the bundle "runs high in the intercostal space" | "Intercostal arteries", "Costal groove", "The Ribs", "Intercostal space" | at the rib's lowest point on its inner face, and 2.5 mm below it (judged), whichever is lower |
-| Between the internal and the innermost intercostal muscles; at the front, between the pleura and the internal intercostals; near the breastbone, in front of the internal thoracic artery | "Intercostal nerves", "Intercostal space", "Muscles of the Thoracic Cage" | on the rib's inner face; the muscles are not drawn |
-| The lower five supply the walls of the chest and the belly; the seventh ends at the xiphoid, the tenth at the navel | "Intercostal nerves" | each ends where its rib, or its cartilage where BodyParts3D names it (the first seven), ends; the rest of the way is in `lacks` |
+| What                                                                                                                                                                                                                                                         | Source                                                                        | How it is laid                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| They arise from the anterior rami of T1 to T11, eleven of them, and the twelfth is the subcostal                                                                                                                                                             | "Intercostal nerves"                                                          | one course under each of the twelve ribs, out of the foramen under the vertebra of its number                                   |
+| They run "below the intercostal vessels", and the bundle is vein, artery, nerve from top to bottom (VAN)                                                                                                                                                     | "Intercostal nerves", "Intercostal space", "Intercostal arteries", "The Ribs" | below the artery under the same rib, where BodyParts3D has it, 2 mm center to center below the artery's lowest point (judged)   |
+| Each artery "travels along the bottom of the rib", with its vein and nerve; the groove is on the rib's inner face by its lower border, and "accommodates and protects the intercostal neurovascular bundle"; the bundle "runs high in the intercostal space" | "Intercostal arteries", "Costal groove", "The Ribs", "Intercostal space"      | at the rib's lowest point on its inner face, and 2.5 mm below it (judged), whichever is lower                                   |
+| Between the internal and the innermost intercostal muscles; at the front, between the pleura and the internal intercostals; near the breastbone, in front of the internal thoracic artery                                                                    | "Intercostal nerves", "Intercostal space", "Muscles of the Thoracic Cage"     | on the rib's inner face; the muscles are not drawn                                                                              |
+| The lower five supply the walls of the chest and the belly; the seventh ends at the xiphoid, the tenth at the navel                                                                                                                                          | "Intercostal nerves"                                                          | each ends where its rib, or its cartilage where BodyParts3D names it (the first seven), ends; the rest of the way is in `lacks` |
 
 **How each is laid.** Out of its foramen, under its vertebra's pedicle, behind the back of the disk below: the point is the middle of the gap's height there, 13 mm out from the middle and as near the disk's back as the gap allows, clear of the two vertebrae, its own rib and the next rib's head by 1.5 mm every way. Then 10 mm out of it, straight out where that is clear, or up over the next rib's head, or forward of it, as little as it must. Then round under its rib: in half-planes out from the chest's middle every 6°, the rib's lowest point at its inner face, and below that and the artery as the table says, from 5 mm past the tip of the vertebra's transverse process, where the rib's tubercle rests. A point with no rib straight above it, where the rib's end turns, is not under it and is left out. So is one that comes back more than 10 mm (judged) nearer the foramen than the farthest before it: a half-plane that meets the rib again elsewhere, as one met the short twelfth rib's head again, and turned the subcostal nerve back on itself in a loop behind the vertebrae, until this rule. The first seven cartilages, turning in to the breastbone, come back at most 5 mm. Past the rib's end, the same is done under its cartilage. The checks the other courses have hold: no course runs through a bone, and every point said to be below a rib is. Where the spinal cord is drawn, in `nervous_system`, each nerve starts on the cord: its root is laid to the foramen as the brachial plexus's are, as straight as the way is clear of the vertebrae and ribs beside it, and from as high up the cord, up to 12 mm above the foramen (judged), each 3 mm out on its own side of the cord's middle (judged), so that the two sides' roots meet the cord and not each other, and every nerve the figure draws reaches the cord. The first is the smaller of the first thoracic nerve's two branches, the larger of which "leaves the thorax in front of the neck of the first rib, and enters the brachial plexus" ("Intercostal nerves"), so it leaves the plexus's T1 root where that comes out of its foramen, and the plexus's root is not drawn twice. The chest's figure draws no cord, and its nerves start at the foramina, the first where the T1 root comes out.
 
@@ -2526,14 +2526,14 @@ The median and the ulnar nerves' palmar digital branches were laid; the back of 
 
 **Where they run:**
 
-| What | Source | How it is laid |
-| --- | --- | --- |
-| The radial nerve's superficial branch "quits the artery about 7 cm. above the wrist", passes under the brachioradialis's tendon, pierces the deep fascia, and "divides into two branches": a lateral to the thumb's radial side, and a medial whose four digital nerves go to the thumb's ulnar side, the index finger's radial side, the sides the index and middle fingers share, and those the middle and ring fingers share | "Superficial branch of radial nerve" | its forearm course as it was, divided where it ends on the back of the wrist's thumb side; the medial branch over the first space between the metacarpals, halfway up them, then over the second and the third near the knuckles, 15% of the way up from the metacarpals' heads, each dividing in two there (judged) |
-| The dorsal digital nerves "run with the dorsal digital arteries" | "Dorsal digital nerves of radial nerve" | in cuts square to each phalanx, the artery's section on that side, and 1.5 mm behind it (judged), so both show |
-| They supply the "index finger, middle finger and lateral side of ring finger except the nail beds, which are supplied by proper digital branches of median nerve"; "the dorsal surface of the lateral three and half digits" | "Radial nerve", Teach Me Anatomy "The Radial Nerve" | to the end of the middle phalanx, short of the nail bed; the thumb's, to the end of its first phalanx |
-| The ulnar nerve's dorsal branch "arises about 5 cm. proximal to the wrist", "passes backward beneath the Flexor carpi ulnaris", perforates the deep fascia, runs "along the ulnar side of the back of the wrist and hand" and "divides into two dorsal digital branches": to the little finger's ulnar side, and to the sides the little and ring fingers share | "Dorsal branch of ulnar nerve" | off the nerve 50 mm above the radius's lower end, which is taken as the wrist; round the ulna's inner side, 4 mm out, 25 mm above the wrist; over the back of the triquetral; over the fifth metacarpal, where it divides; the second over the fourth space near the knuckles, 15% of the way up (judged) |
-| It supplies "the dorsal surface of the medial one and a half fingers"; cut at the wrist, the palmar and superficial branches "are usually severed, but the dorsal branch is unaffected" | Teach Me Anatomy "The Ulnar Nerve" | its digital nerves reach as far as the radial's (judged, as no source says) |
-| The deep branch lies "in a fibrous tunnel formed between the hook of the hamate and the pisiform", "passes between the abductor digiti minimi and the flexor digiti minimi brevis", "perforates the opponens digiti minimi and follows the deep palmar arch beneath the flexor tendons", and "ends by innervating the adductor pollicis" | "Deep branch of ulnar nerve", Teach Me Anatomy "The Ulnar Nerve" | off the ulnar nerve's side in the canal, beside the pisiform, halfway up it (judged; from higher up, only a sliver of it shows before the bone hides it), above where the superficial branch divides at the canal's end: three runs leaving one point would widen the nerve past it with a step, so it leaves as a root leaves the cord; between the pisiform and the hamate; between those two muscles; through the opponens; then with the arch, 2.5 mm above it and 1.5 mm toward the palm (judged), from a quarter of the way along it to 0.65, where the adductor's heads lie |
+| What                                                                                                                                                                                                                                                                                                                                                                                                                            | Source                                                           | How it is laid                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The radial nerve's superficial branch "quits the artery about 7 cm. above the wrist", passes under the brachioradialis's tendon, pierces the deep fascia, and "divides into two branches": a lateral to the thumb's radial side, and a medial whose four digital nerves go to the thumb's ulnar side, the index finger's radial side, the sides the index and middle fingers share, and those the middle and ring fingers share | "Superficial branch of radial nerve"                             | its forearm course as it was, divided where it ends on the back of the wrist's thumb side; the medial branch over the first space between the metacarpals, halfway up them, then over the second and the third near the knuckles, 15% of the way up from the metacarpals' heads, each dividing in two there (judged)                                                                                                                                                                                                                                                               |
+| The dorsal digital nerves "run with the dorsal digital arteries"                                                                                                                                                                                                                                                                                                                                                                | "Dorsal digital nerves of radial nerve"                          | in cuts square to each phalanx, the artery's section on that side, and 1.5 mm behind it (judged), so both show                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| They supply the "index finger, middle finger and lateral side of ring finger except the nail beds, which are supplied by proper digital branches of median nerve"; "the dorsal surface of the lateral three and half digits"                                                                                                                                                                                                    | "Radial nerve", Teach Me Anatomy "The Radial Nerve"              | to the end of the middle phalanx, short of the nail bed; the thumb's, to the end of its first phalanx                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| The ulnar nerve's dorsal branch "arises about 5 cm. proximal to the wrist", "passes backward beneath the Flexor carpi ulnaris", perforates the deep fascia, runs "along the ulnar side of the back of the wrist and hand" and "divides into two dorsal digital branches": to the little finger's ulnar side, and to the sides the little and ring fingers share                                                                 | "Dorsal branch of ulnar nerve"                                   | off the nerve 50 mm above the radius's lower end, which is taken as the wrist; round the ulna's inner side, 4 mm out, 25 mm above the wrist; over the back of the triquetral; over the fifth metacarpal, where it divides; the second over the fourth space near the knuckles, 15% of the way up (judged)                                                                                                                                                                                                                                                                          |
+| It supplies "the dorsal surface of the medial one and a half fingers"; cut at the wrist, the palmar and superficial branches "are usually severed, but the dorsal branch is unaffected"                                                                                                                                                                                                                                         | Teach Me Anatomy "The Ulnar Nerve"                               | its digital nerves reach as far as the radial's (judged, as no source says)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| The deep branch lies "in a fibrous tunnel formed between the hook of the hamate and the pisiform", "passes between the abductor digiti minimi and the flexor digiti minimi brevis", "perforates the opponens digiti minimi and follows the deep palmar arch beneath the flexor tendons", and "ends by innervating the adductor pollicis"                                                                                        | "Deep branch of ulnar nerve", Teach Me Anatomy "The Ulnar Nerve" | off the ulnar nerve's side in the canal, beside the pisiform, halfway up it (judged; from higher up, only a sliver of it shows before the bone hides it), above where the superficial branch divides at the canal's end: three runs leaving one point would widen the nerve past it with a step, so it leaves as a root leaves the cord; between the pisiform and the hamate; between those two muscles; through the opponens; then with the arch, 2.5 mm above it and 1.5 mm toward the palm (judged), from a quarter of the way along it to 0.65, where the adductor's heads lie |
 
 Between the hand's bones the nerves cross in the fascia, 4 mm behind the metacarpals' backs (judged). Where the arteries lie on the four fingers, they were measured: 4 to 5 mm to the side of the bone's middle, 2 to 3 mm toward the back, one each side, the length of the finger. The thumb has one, on its ulnar side; its radial side's nerve is laid where the others' arteries lie, 4.5 mm to the side and 3 mm back (judged, their mean), and a point that falls in the bone moves out toward its back. The deep branch's points on the arch start a quarter of the way along it: from its inner end, where the arch rises to the hook of the hamate, the course went back up and through the hook.
 
@@ -2549,12 +2549,12 @@ Between the hand's bones the nerves cross in the fascia, 4 mm behind the metacar
 
 **What was measured.** Of the 279 open anatomy questions and the 692 of the species, one first answer moves:
 
-| Rule | The spinal cord's question | The clot in the leg | Open anatomy questions found |
-| --- | --- | --- | --- |
-| As it was | `nervous_system` | the leg's veins | 235 |
-| None counted against whatever is asked for by its name | `spinal_cord` | the clot | 235 |
-| A whole body's figure counted as of no region | `nervous_system` | the leg's veins | 235 |
-| None counted against what is asked for by its name and has a place | `spinal_cord` | the leg's veins | 236 |
+| Rule                                                               | The spinal cord's question | The clot in the leg | Open anatomy questions found |
+| ------------------------------------------------------------------ | -------------------------- | ------------------- | ---------------------------- |
+| As it was                                                          | `nervous_system`           | the leg's veins     | 235                          |
+| None counted against whatever is asked for by its name             | `spinal_cord`              | the clot            | 235                          |
+| A whole body's figure counted as of no region                      | `nervous_system`           | the leg's veins     | 235                          |
+| None counted against what is asked for by its name and has a place | `spinal_cord`              | the leg's veins     | 236                          |
 
 A whole body's figure, filed under every region, was the other suspect. Counting it as of none moved no first answer: `nervous_system` meets "arms" by its own words, the brachial plexus being "the arm's nerves". So that was not built.
 
@@ -2574,27 +2574,27 @@ Both are now laid with their artery, as the back of the hand's are. BodyParts3D 
 
 **Two scales.** The epidermis of an arm is 0.07 millimeters thick and its dermis 1.2. Beside one another at their true thickness, the first is a thin line, and that is the point most drawings lose; but a line can't show a cell. So there are two drawings of the same skin: a block from the surface to the fat at one scale, and beside it the epidermis alone, twenty times larger, with lines from where it is in the block. Each has its own bar.
 
-| What | Measured | Source | Drawn |
-| --- | --- | --- | --- |
-| The dead outer cells | 0.024 mm on the arm | Chirikhina and others, _Applied Sciences_ 2021, by ultrasound; the table gives no unit, and the text says millimeters | so, in some 15 rows |
-| The living epidermis under them | 0.047 mm | the same | so |
-| The dermis | 1.185 mm | the same | so |
-| The same, elsewhere | most skin's epidermis about 0.09 mm, the sole's 0.6 | Wikipedia, "Epidermis" | in the guide |
-| The fat | 9 to 18 mm on an adult's thigh, 17 to 22 on the belly | Derraik and others, _PLoS ONE_ 2014, by ultrasound | cut short at 1.1 mm, and said so |
-| The eccrine gland's coil and tube | 0.5 to 0.7 mm; 0.03 to 0.04 | Wikipedia, "Sweat gland" | 0.6; 0.035 |
-| The apocrine gland's | 0.8 mm; 0.08 to 0.1 | the same | 0.8; 0.09 |
-| A cell's way up | about two weeks to the top of the granular layer, about four more across the dead one | Wikipedia, "Epidermis" | `rise` 0, 1 and 2 |
-| Where a hair's oil gland and muscle meet its root | the oil duct above 1 mm deep, the muscle near 1.8, in the scalp | Wen and others, _Frontiers in Cell and Developmental Biology_ 2021 | in that order, shallower (judged: no measure of an arm's hair was found) |
+| What                                              | Measured                                                                              | Source                                                                                                                | Drawn                                                                    |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| The dead outer cells                              | 0.024 mm on the arm                                                                   | Chirikhina and others, _Applied Sciences_ 2021, by ultrasound; the table gives no unit, and the text says millimeters | so, in some 15 rows                                                      |
+| The living epidermis under them                   | 0.047 mm                                                                              | the same                                                                                                              | so                                                                       |
+| The dermis                                        | 1.185 mm                                                                              | the same                                                                                                              | so                                                                       |
+| The same, elsewhere                               | most skin's epidermis about 0.09 mm, the sole's 0.6                                   | Wikipedia, "Epidermis"                                                                                                | in the guide                                                             |
+| The fat                                           | 9 to 18 mm on an adult's thigh, 17 to 22 on the belly                                 | Derraik and others, _PLoS ONE_ 2014, by ultrasound                                                                    | cut short at 1.1 mm, and said so                                         |
+| The eccrine gland's coil and tube                 | 0.5 to 0.7 mm; 0.03 to 0.04                                                           | Wikipedia, "Sweat gland"                                                                                              | 0.6; 0.035                                                               |
+| The apocrine gland's                              | 0.8 mm; 0.08 to 0.1                                                                   | the same                                                                                                              | 0.8; 0.09                                                                |
+| A cell's way up                                   | about two weeks to the top of the granular layer, about four more across the dead one | Wikipedia, "Epidermis"                                                                                                | `rise` 0, 1 and 2                                                        |
+| Where a hair's oil gland and muscle meet its root | the oil duct above 1 mm deep, the muscle near 1.8, in the scalp                       | Wen and others, _Frontiers in Cell and Developmental Biology_ 2021                                                    | in that order, shallower (judged: no measure of an arm's hair was found) |
 
 The hair's depth and width, its muscle's, the ridges under the epidermis, the pigment cell's size and the number of its arms are judged. Both sweat glands are in one block, though the apocrine kind is in a few places only. It is hairy skin: Meissner's corpuscles are typical of hairless skin, so they aren't in it, and neither is the sole's clear layer.
 
 **Beside Healing and Fever.** Both already draw skin as a thin section, and `Skin` takes its names, its colors and its order from them: the epidermis, the dermis, the loops and the vessels they rise from, the hair's root, the sweat gland, the fat. A test holds them to it. Measured, theirs are not to scale:
 
-| | Epidermis to dermis | Under the dermis |
-| --- | --- | --- |
-| On an arm | 0.06 | the fat, then the muscle |
-| `Healing` | 0.13 | fat a fifth as deep as the dermis |
-| `Fever` | 0.23 | the muscle, with no fat between |
+|           | Epidermis to dermis | Under the dermis                  |
+| --------- | ------------------- | --------------------------------- |
+| On an arm | 0.06                | the fat, then the muscle          |
+| `Healing` | 0.13                | fat a fifth as deep as the dermis |
+| `Fever`   | 0.23                | the muscle, with no fat between   |
 
 They enlarge the epidermis to show what happens in it, a new layer creeping under a scab and a drop of sweat leaving its pore, and nothing said so. Now the guide to `Skin` does, for a story that goes from one to the other, and so do theirs and their assets' notes, for one that never does: the epidermis is drawn thicker than it is, so that what happens in it shows, and `skin_layers` has it true. The two drawings are as they were, since at its true thickness nothing in it could be seen; the versions without the note are kept.
 
@@ -2610,12 +2610,12 @@ No species' question moved. "How does oxygen get into cells" did at first, betwe
 
 A burn's degree is a depth, so it is a state of `Skin` and no new drawing: `burn`, 0 to 4, goes down through both the block and the enlarged epidermis.
 
-| `burn` | Degree | How deep | Drawn at | Looks, hurts and heals (Wikipedia, "Burn") |
-| --- | --- | --- | --- | --- |
-| 1 | first, superficial | the epidermis | its base, 0.07 mm | red, painful; 5 to 10 days |
-| 2 | second, superficial partial thickness | the papillary dermis | 0.3 mm, judged | red, a clear blister, very painful; 2 to 3 weeks, as a rule no scar |
-| 3 | second, deep partial thickness | the reticular dermis | 0.9 mm, judged | yellow or white, pressure and discomfort; 3 to 8 weeks, scars |
-| 4 | third, full thickness | all of the dermis | its base | stiff, white or brown, painless; months, scars |
+| `burn` | Degree                                | How deep             | Drawn at          | Looks, hurts and heals (Wikipedia, "Burn")                          |
+| ------ | ------------------------------------- | -------------------- | ----------------- | ------------------------------------------------------------------- |
+| 1      | first, superficial                    | the epidermis        | its base, 0.07 mm | red, painful; 5 to 10 days                                          |
+| 2      | second, superficial partial thickness | the papillary dermis | 0.3 mm, judged    | red, a clear blister, very painful; 2 to 3 weeks, as a rule no scar |
+| 3      | second, deep partial thickness        | the reticular dermis | 0.9 mm, judged    | yellow or white, pressure and discomfort; 3 to 8 weeks, scars       |
+| 4      | third, full thickness                 | all of the dermis    | its base          | stiff, white or brown, painless; months, scars                      |
 
 The source's fourth degree, into muscle and bone, is past the block's floor and isn't drawn. The color is the source's too: red, then pale, then brown.
 
@@ -2631,12 +2631,12 @@ The source's fourth degree, into muscle and bone, is past the block's floor and 
 
 A tattoo is permanent because of where its ink is, so it too is a state of `Skin`: `ink`, 0 to 3, just done, healed, and decades on.
 
-| What | Source | Drawn |
-| --- | --- | --- |
+| What                                                                                                                               | Source                                                      | Drawn                                                            |
+| ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------- |
 | Healed, the ink lies within cells of the dermis just under the epidermis, 0.070 to 0.095 mm down, seen in people with carbon black | Dobrowolska and others, _Journal of Clinical Medicine_ 2026 | the cells that hold it, in the enlarged drawing, at those depths |
-| Macrophages hold most of it, fibroblasts and mast cells some | the same | as one kind of cell, `inkCells` |
-| What is left in the epidermis is shed as it heals | Wikipedia, "Tattoo" | `looseInk`, gone by 2 |
-| Over decades the ink goes deeper, which blurs an old tattoo | the same | 3, deeper and spread, by how much judged |
+| Macrophages hold most of it, fibroblasts and mast cells some                                                                       | the same                                                    | as one kind of cell, `inkCells`                                  |
+| What is left in the epidermis is shed as it heals                                                                                  | Wikipedia, "Tattoo"                                         | `looseInk`, gone by 2                                            |
+| Over decades the ink goes deeper, which blurs an old tattoo                                                                        | the same                                                    | 3, deeper and spread, by how much judged                         |
 
 A cell that dies lets go of its ink and the next takes it up. That has been shown in mice only, and the guide says so. The needle's depth, 0.3 mm, is judged: the figures found for it were a tattooist's habit, not a measure. The grains are drawn far larger than they are, and the asset's notes say so.
 
@@ -2673,11 +2673,11 @@ Water on the knee is fluid in the knee joint, held by the joint's capsule, the s
 
 The capsule is a sheet drawn tight round the bones' ends and the menisci, from where it fastens on the thigh bone to where it fastens on the shin bone, and stood off them by what is in it.
 
-| What | Source | Drawn |
-| --- | --- | --- |
+| What                                                                                                                                                                                                                                                                                                                              | Source                                                                                          | Drawn                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | Where the capsule folds back onto the bones, filled with fluid in twenty cadaver knees: on the thigh bone 64.7, 29.2 and 20.7 mm above its end at the front, middle and back of the outer side, 52.1, 16.2 and 20.8 on the inner; on the shin bone 14.5, 9.1 and 9.6 mm below its top on the outer, 9.2, 9.4 and 9.8 on the inner | Zibis and others, "Knee Capsule Anatomy: An MR Imaging and Cadaveric Study", _Diagnostics_ 2021 | the capsule's upper and lower edges, between the six points of each side, eased round |
-| The front of it, highest, is the pouch above the kneecap, the bursa there, open to the joint in about 85% of people; swelling there is generally a sign of fluid in the joint | Wikipedia, "Suprapatellar bursa" | the pouch, swollen most |
-| Fluid pushed under the kneecap lifts it, and pressed, it taps the bone beneath: the patellar tap, a test for water on the knee | Wikipedia, "Patellar tap" | lifted 7 mm off its groove, by how much judged |
+| The front of it, highest, is the pouch above the kneecap, the bursa there, open to the joint in about 85% of people; swelling there is generally a sign of fluid in the joint                                                                                                                                                     | Wikipedia, "Suprapatellar bursa"                                                                | the pouch, swollen most                                                               |
+| Fluid pushed under the kneecap lifts it, and pressed, it taps the bone beneath: the patellar tap, a test for water on the knee                                                                                                                                                                                                    | Wikipedia, "Patellar tap"                                                                       | lifted 7 mm off its groove, by how much judged                                        |
 
 How far the capsule stands off the bones is judged: hardly at all when healthy, 16 mm in the pouch when full, and as it was at the sides and behind, where the recesses are smaller and the side ligaments lie outside it. Both figures are framed on the side ligament, which the fluid doesn't move; framed on the kneecap, as the other side views are, the lifted kneecap moved the frame and cut off the fibula.
 
@@ -2705,18 +2705,18 @@ What asthma and COPD do to an airway was among the questions asked most by someo
 
 It is composed from measurements, not drawn from a scan:
 
-| What | Source | Drawn |
-| --- | --- | --- |
-| The wall is normally 10 to 20% of a bronchus's width; its lining of ciliated and goblet cells, the muscle under it, the glands, and cartilage in plates round the smaller bronchi | Wikipedia, "Bronchus"; Jennings and Premanandan, _Veterinary Histology_, for the layers | a bronchus 2 mm in radius inside, its wall 12% of its width; its size and the share of each layer judged |
-| The membrane under the lining, 4.77 µm thick in people without asthma, 6.2 and 6.77 in two groups with it | Bazan-Socha and others, _Int. J. Mol. Sci._ 2021 | 4.77, and 6.5 in asthma |
-| Cilia 7 µm long in the upper airways to 4 in the narrower; the mucus on them 2 to 5 µm deep | Adivitiya and others, _Biology_ 2021 | 6 µm, under 4 of mucus |
-| In asthma the muscle contracts and in time thickens, the tissue under the lining swells, mucus is made in excess, and eosinophils gather | Wikipedia, "Asthma"; Merck Manual, "Asthma" | the counts below; how much is judged |
-| The Reid index, the glands' depth over the wall's from the lining to the cartilage: under 0.4 normally, over 0.5 in chronic bronchitis | Wikipedia, "Reid index" | 0.36, and 0.52 with bronchitis |
-| Emphysema breaks down the air sacs' walls; a sac is 200 to 500 µm across | Wikipedia, "Pulmonary alveolus", "Chronic obstructive pulmonary disease" | sacs 230 µm across, run together in eight places, with stubs of their walls left; the places and their size judged |
-| That damage is irreversible | Bentaher and others, _Biomedicines_ 2025; Merck Manual, "Chronic Obstructive Pulmonary Disease" | it is the same at every count after it |
-| A reliever, inhaled, relaxes the airway's muscle, typically within 15 minutes, for two to six hours | Wikipedia, "Salbutamol"; MedlinePlus, "Asthma: quick-relief drugs" | the muscle's ring back to its width between attacks; nothing else changed |
-| A preventer, an inhaled steroid, lowers the inflammation, eosinophils among it; symptoms improve in one or two weeks, and the full effect takes at least a month | Barnes, _Pharmaceuticals_ 2010; Wikipedia, "Asthma"; MedlinePlus, "Asthma: control drugs" | the swelling, the eosinophils and the mucus down by some nine tenths, judged |
-| In COPD the limit on airflow is not fully reversible: emphysema's share of it isn't, and the muscle's spasm is; inhaled steroids improve lung function little | Wikipedia, "Obstructive lung disease"; Merck Manual; Barnes | the open airway about 9% larger in area with a bronchodilator, judged; no preventer step |
+| What                                                                                                                                                                              | Source                                                                                          | Drawn                                                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| The wall is normally 10 to 20% of a bronchus's width; its lining of ciliated and goblet cells, the muscle under it, the glands, and cartilage in plates round the smaller bronchi | Wikipedia, "Bronchus"; Jennings and Premanandan, _Veterinary Histology_, for the layers         | a bronchus 2 mm in radius inside, its wall 12% of its width; its size and the share of each layer judged           |
+| The membrane under the lining, 4.77 µm thick in people without asthma, 6.2 and 6.77 in two groups with it                                                                         | Bazan-Socha and others, _Int. J. Mol. Sci._ 2021                                                | 4.77, and 6.5 in asthma                                                                                            |
+| Cilia 7 µm long in the upper airways to 4 in the narrower; the mucus on them 2 to 5 µm deep                                                                                       | Adivitiya and others, _Biology_ 2021                                                            | 6 µm, under 4 of mucus                                                                                             |
+| In asthma the muscle contracts and in time thickens, the tissue under the lining swells, mucus is made in excess, and eosinophils gather                                          | Wikipedia, "Asthma"; Merck Manual, "Asthma"                                                     | the counts below; how much is judged                                                                               |
+| The Reid index, the glands' depth over the wall's from the lining to the cartilage: under 0.4 normally, over 0.5 in chronic bronchitis                                            | Wikipedia, "Reid index"                                                                         | 0.36, and 0.52 with bronchitis                                                                                     |
+| Emphysema breaks down the air sacs' walls; a sac is 200 to 500 µm across                                                                                                          | Wikipedia, "Pulmonary alveolus", "Chronic obstructive pulmonary disease"                        | sacs 230 µm across, run together in eight places, with stubs of their walls left; the places and their size judged |
+| That damage is irreversible                                                                                                                                                       | Bentaher and others, _Biomedicines_ 2025; Merck Manual, "Chronic Obstructive Pulmonary Disease" | it is the same at every count after it                                                                             |
+| A reliever, inhaled, relaxes the airway's muscle, typically within 15 minutes, for two to six hours                                                                               | Wikipedia, "Salbutamol"; MedlinePlus, "Asthma: quick-relief drugs"                              | the muscle's ring back to its width between attacks; nothing else changed                                          |
+| A preventer, an inhaled steroid, lowers the inflammation, eosinophils among it; symptoms improve in one or two weeks, and the full effect takes at least a month                  | Barnes, _Pharmaceuticals_ 2010; Wikipedia, "Asthma"; MedlinePlus, "Asthma: control drugs"       | the swelling, the eosinophils and the mucus down by some nine tenths, judged                                       |
+| In COPD the limit on airflow is not fully reversible: emphysema's share of it isn't, and the muscle's spasm is; inhaled steroids improve lung function little                     | Wikipedia, "Obstructive lung disease"; Merck Manual; Barnes                                     | the open airway about 9% larger in area with a bronchodilator, judged; no preventer step                           |
 
 `asthma` goes from 0, healthy, through 1, the thickened wall between attacks, 2, an attack, and 3, a reliever, to 4, weeks of a preventer. `copd` goes from 0 through 1, chronic bronchitis, and 2, emphysema round it, to 3, a bronchodilator.
 
@@ -2748,21 +2748,20 @@ The enlarged piece was first thirty times larger, and an attack's swollen tissue
 
 Five of its questions are answered by another figure first: the airways' tree for an asthma attack, COPD and chronic bronchitis, and for "why an inhaler can't cure COPD" and what goblet cells do, the segmental bronchi and the gut's villus. For the first four the reason is one, and it is general. A figure that draws where a condition happens gains by how much of its drawing that place is, and a part's share of the drawing is measured for the body's figures and not for the components', so a component gains nothing for being about the place, however much of it it is. The words of this figure can't mend that. It is left as it is, since it would be a rule of the ranking, and one to judge over every component.
 
-
 ## 2026-12-19: the menstrual cycle (#240)
 
 How the menstrual cycle works was among the questions asked most by someone who hadn't seen the library, which had the organs but nothing that happens in them. Its questions were written before it was drawn. `MenstrualCycle` draws one uterus, one tube and one ovary from the front, beside a chart of the four hormones and the lining over 28 days, and `day` moves all of it at once: what the chart says and what the organs do are one state, so a story can't set them against each other.
 
-| What | Source | Drawn |
-| --- | --- | --- |
-| A cycle is 21 to 35 days, 28 in the median; bleeding lasts 2 to 6; the egg is let go about day 14, 10 to 12 hours after LH's peak; estrogen peaks about day 13; the egg lives 24 hours or less | Wikipedia, "Menstrual cycle" | 28 days, 5 of bleeding, day 14, 11 hours, a day |
-| The order of it: several follicles start and one goes on, the surge, the corpus luteum, and with no pregnancy the hormones fall and the lining's top layers are shed; cycles of 24 to 38 days, 4 to 8 of bleeding, 10 to 12 hours from surge to egg | Merck Manual, "Menstrual Cycle" | the same order; 5 days of bleeding and 11 hours are in both ranges |
-| Progesterone is at its peak 6 to 9 days after LH's | Castellanos-Mendoza and others, _Front. Sports Act. Living_ 2023 | day 21 |
-| The lining is 1 to 4 mm thick in the period, 4 to 8 as it grows, 7 to 14 after the egg is let go | a figure's caption in _Life_ 2025, 15(2), 256 | 2, 8 and 11.5 mm |
-| The leading follicle is 22.3 to 30.3 mm across the day before it opens, in four cycles | _Medicina_ 2024, 60(8), 1207 | 23 mm |
-| The corpus luteum is under 2 to 5 cm across | Wikipedia, "Corpus luteum" | 2 cm |
-| The uterus is 7.6 cm long and 4.5 broad, the ovary 3 by 1.5 | Wikipedia, "Uterus", "Ovary" | at one scale with the follicle and the lining |
-| Sex can lead to a pregnancy on the day the egg is let go and the five before it | Bouchard and others, _Front. Med._ 2017 | days 9 to 14, marked |
+| What                                                                                                                                                                                                                                                | Source                                                           | Drawn                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------ |
+| A cycle is 21 to 35 days, 28 in the median; bleeding lasts 2 to 6; the egg is let go about day 14, 10 to 12 hours after LH's peak; estrogen peaks about day 13; the egg lives 24 hours or less                                                      | Wikipedia, "Menstrual cycle"                                     | 28 days, 5 of bleeding, day 14, 11 hours, a day                    |
+| The order of it: several follicles start and one goes on, the surge, the corpus luteum, and with no pregnancy the hormones fall and the lining's top layers are shed; cycles of 24 to 38 days, 4 to 8 of bleeding, 10 to 12 hours from surge to egg | Merck Manual, "Menstrual Cycle"                                  | the same order; 5 days of bleeding and 11 hours are in both ranges |
+| Progesterone is at its peak 6 to 9 days after LH's                                                                                                                                                                                                  | Castellanos-Mendoza and others, _Front. Sports Act. Living_ 2023 | day 21                                                             |
+| The lining is 1 to 4 mm thick in the period, 4 to 8 as it grows, 7 to 14 after the egg is let go                                                                                                                                                    | a figure's caption in _Life_ 2025, 15(2), 256                    | 2, 8 and 11.5 mm                                                   |
+| The leading follicle is 22.3 to 30.3 mm across the day before it opens, in four cycles                                                                                                                                                              | _Medicina_ 2024, 60(8), 1207                                     | 23 mm                                                              |
+| The corpus luteum is under 2 to 5 cm across                                                                                                                                                                                                         | Wikipedia, "Corpus luteum"                                       | 2 cm                                                               |
+| The uterus is 7.6 cm long and 4.5 broad, the ovary 3 by 1.5                                                                                                                                                                                         | Wikipedia, "Uterus", "Ovary"                                     | at one scale with the follicle and the lining                      |
+| Sex can lead to a pregnancy on the day the egg is let go and the five before it                                                                                                                                                                     | Bouchard and others, _Front. Med._ 2017                          | days 9 to 14, marked                                               |
 
 When each hormone peaks is measured; the curves between, and how high the lesser rises stand, are judged, and each is a share of its own peak, as the four are measured in three units. FSH alone is a share of LH's peak, since those two share a unit: drawn to its own, its surge looked the equal of LH's, which is the one that opens the follicle.
 
@@ -2776,22 +2775,21 @@ The period ends one cycle and begins the next, so the last day is drawn going in
 
 **The measure** finds 273 of 321 questions (it was 265 of 314): seven are new, and all seven are found; "how ovulation works" takes this figure as well as the reproductive organs. "Why my period is late" is not among them, as said above.
 
-
 ## 2026-12-19: a baby growing in the womb (#240)
 
 How a baby grows, and what an ultrasound shows, were asked together by someone who hadn't seen the library. `Pregnancy` draws the mother from her left, cut down the middle, with everything in her at one scale from week 8 to week 40, and beside her the ultrasound's picture of the same baby. The questions were written before it was drawn. The scan is drawn from the same shapes as the baby, so what it measures is what was drawn.
 
-| What | Source | Drawn |
-| --- | --- | --- |
-| The head across and round, the belly round, the thighbone and the upper arm, week by week from 14 | Kiserud and others, the World Health Organization's fetal growth charts, _PLOS Medicine_ 2017, tables 6 to 10 | the medians |
-| Crown to rump, 7 to 14 weeks, from the days of the pregnancy | Wikipedia, "Crown-rump length", its dating formula | week 12, 55 mm; held to 2% |
-| The womb's top is level with the pubic bone at 12 to 14 weeks, the navel at 20 to 22, the tip of the breastbone at 36, then comes down | Wikipedia, "Fundal height"; Merck Manual, "Physical Changes During Pregnancy", for the navel at 20 and the rib cage at 36 | set by those landmarks |
-| The placenta is 22 cm across and 2 to 2.5 thick at the end; the cord has two arteries and one vein | Wikipedia, "Placenta" | 22 by 2.3; one red, two blue |
-| Oxygen and food cross the placenta from mother to baby and waste back, and the two bloods don't run together; the waters give the baby room and protect it | Wikipedia, "Placenta", "Amniotic fluid"; Merck Manual, "Stages of Development of the Fetus" | the cord between the baby and the placenta, the baby in the fluid |
-| 95% of babies are head down at term | Wikipedia, "Cephalic presentation" | head down from week 19 |
+| What                                                                                                                                                                                                    | Source                                                                                                                        | Drawn                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| The head across and round, the belly round, the thighbone and the upper arm, week by week from 14                                                                                                       | Kiserud and others, the World Health Organization's fetal growth charts, _PLOS Medicine_ 2017, tables 6 to 10                 | the medians                                                                |
+| Crown to rump, 7 to 14 weeks, from the days of the pregnancy                                                                                                                                            | Wikipedia, "Crown-rump length", its dating formula                                                                            | week 12, 55 mm; held to 2%                                                 |
+| The womb's top is level with the pubic bone at 12 to 14 weeks, the navel at 20 to 22, the tip of the breastbone at 36, then comes down                                                                  | Wikipedia, "Fundal height"; Merck Manual, "Physical Changes During Pregnancy", for the navel at 20 and the rib cage at 36     | set by those landmarks                                                     |
+| The placenta is 22 cm across and 2 to 2.5 thick at the end; the cord has two arteries and one vein                                                                                                      | Wikipedia, "Placenta"                                                                                                         | 22 by 2.3; one red, two blue                                               |
+| Oxygen and food cross the placenta from mother to baby and waste back, and the two bloods don't run together; the waters give the baby room and protect it                                              | Wikipedia, "Placenta", "Amniotic fluid"; Merck Manual, "Stages of Development of the Fetus"                                   | the cord between the baby and the placenta, the baby in the fluid          |
+| 95% of babies are head down at term                                                                                                                                                                     | Wikipedia, "Cephalic presentation"                                                                                            | head down from week 19                                                     |
 | The head engages, its widest part into the pelvis, which is the baby dropping: by 36 weeks in a first pregnancy, or later, or in labor; two to four weeks before birth; turned to the side as it enters | MedlinePlus, "Your baby in the birth canal"; Wikipedia, "Cephalic presentation", "Fundal height", "Presentation (obstetrics)" | dropping from 36 to 38 weeks; its head 5 mm (judged) from the cervix after |
-| The waters: 25 mL at 10 weeks, 400 at 20, 800 by 28; most at 34 weeks, 800, and 600 at 40 | Wikipedia, "Amniotic fluid"; MedlinePlus, "Amniotic fluid" | held from 34 weeks, below |
-| On a scan fluid is dark; the dating scan measures crown to rump, the later one the head | Wikipedia, "Obstetric ultrasonography" | to week 14 its length is read; `scan: "head"` reads its width |
+| The waters: 25 mL at 10 weeks, 400 at 20, 800 by 28; most at 34 weeks, 800, and 600 at 40                                                                                                               | Wikipedia, "Amniotic fluid"; MedlinePlus, "Amniotic fluid"                                                                    | held from 34 weeks, below                                                  |
+| On a scan fluid is dark; the dating scan measures crown to rump, the later one the head                                                                                                                 | Wikipedia, "Obstetric ultrasonography"                                                                                        | to week 14 its length is read; `scan: "head"` reads its width              |
 
 **The baby is held in the waters, and the womb between her bones.** The first draft checked only that the box round the baby was in the box round the womb, and near term its hands crossed her spine and its head the pubic bone. Now the womb's outline gives way to both bones, and the tests take every week and every point: the baby at most 2 mm outside the waters (8 while it turns crosswise, when it is as long as the womb is deep and is drawn foreshortened for lying partly across her), and the womb clear of the pubic bone and the spine.
 
@@ -2815,19 +2813,19 @@ Why we sleep and why we dream were among the questions asked most by someone who
 
 The night is one example, judged, and laid to what is measured; `sleep.test.ts` holds every row of this table:
 
-| What | Source | Drawn |
-| --- | --- | --- |
-| In a young adult N1 is 2 to 5% of sleep, N2 45 to 55%, N3 13 to 23% and REM 20 to 25% | Merck Manual, professional version; Lan and others, _Frontiers in Psychiatry_ 2026 (N3 15 to 20%) | 3.6%, 53.2%, 18.7% and 24.5% of 449 minutes asleep |
-| Asleep within 20 minutes | Wikipedia, "Polysomnography" | 16 minutes |
-| A cycle 70 to 120 minutes, about 90; five in seven or eight hours, the middle two longer than the first and the fourth | Wikipedia, "Sleep cycle", "Sleep"; Merck Manual | five, of 83, 91, 99, 87 and 89 minutes, judged within them |
-| The first REM about 70 minutes after falling asleep and about 15 long; REM lengthens to about 25 late in the night | Wikipedia, "Rapid eye movement sleep"; Merck Manual | the first at 70 minutes, 13 long; then 18, 23, 26 and 30 |
-| Deep sleep 70 to 90 minutes a night, mostly in the first two cycles | Wikipedia, "Slow-wave sleep"; Merck Manual | 84 minutes, 74 of them in the first two cycles and 10 in the third |
-| Awake with the eyes shut, alpha, 8 to 12 Hz | Wikipedia, "Alpha wave", "Electroencephalography"; Sandhu and others, arXiv 2611.18434 | 10 Hz, waxing and waning |
-| N1, theta, 4 to 7 Hz | the same | 5.5 Hz, with 3.6 and 7 |
-| N2, sleep spindles of 11 to 16 Hz for 0.5 to 1.5 s, and K-complexes, a negative peak over 100 µV, then a positive one at 350 to 550 ms and a negative at 900 | Wikipedia, "Sleep spindle", "K-complex"; Merck Manual | a spindle of 13 Hz for 1.1 s; a K-complex of 125 µV down, 62 up at 500 ms and 18 down at 900 |
-| N3, delta waves under 2 Hz and over 75 µV from peak to peak | Wikipedia, "Slow-wave sleep"; Sandhu and others | 0.9 Hz with 1.6 and 0.55, some 200 µV from peak to peak |
-| REM, low-voltage, fast and mixed, with sawtooth waves of 2 to 6 Hz | Merck Manual; Sandhu and others | small waves of 6.5 and 9.5 Hz, and a burst of sawtooth waves at 3 Hz |
-| A scalp EEG is 10 to 100 µV | Wikipedia, "Electroencephalography" | how large each wave is but N3's and the K-complex's, judged within it |
+| What                                                                                                                                                         | Source                                                                                            | Drawn                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| In a young adult N1 is 2 to 5% of sleep, N2 45 to 55%, N3 13 to 23% and REM 20 to 25%                                                                        | Merck Manual, professional version; Lan and others, _Frontiers in Psychiatry_ 2026 (N3 15 to 20%) | 3.6%, 53.2%, 18.7% and 24.5% of 449 minutes asleep                                           |
+| Asleep within 20 minutes                                                                                                                                     | Wikipedia, "Polysomnography"                                                                      | 16 minutes                                                                                   |
+| A cycle 70 to 120 minutes, about 90; five in seven or eight hours, the middle two longer than the first and the fourth                                       | Wikipedia, "Sleep cycle", "Sleep"; Merck Manual                                                   | five, of 83, 91, 99, 87 and 89 minutes, judged within them                                   |
+| The first REM about 70 minutes after falling asleep and about 15 long; REM lengthens to about 25 late in the night                                           | Wikipedia, "Rapid eye movement sleep"; Merck Manual                                               | the first at 70 minutes, 13 long; then 18, 23, 26 and 30                                     |
+| Deep sleep 70 to 90 minutes a night, mostly in the first two cycles                                                                                          | Wikipedia, "Slow-wave sleep"; Merck Manual                                                        | 84 minutes, 74 of them in the first two cycles and 10 in the third                           |
+| Awake with the eyes shut, alpha, 8 to 12 Hz                                                                                                                  | Wikipedia, "Alpha wave", "Electroencephalography"; Sandhu and others, arXiv 2611.18434            | 10 Hz, waxing and waning                                                                     |
+| N1, theta, 4 to 7 Hz                                                                                                                                         | the same                                                                                          | 5.5 Hz, with 3.6 and 7                                                                       |
+| N2, sleep spindles of 11 to 16 Hz for 0.5 to 1.5 s, and K-complexes, a negative peak over 100 µV, then a positive one at 350 to 550 ms and a negative at 900 | Wikipedia, "Sleep spindle", "K-complex"; Merck Manual                                             | a spindle of 13 Hz for 1.1 s; a K-complex of 125 µV down, 62 up at 500 ms and 18 down at 900 |
+| N3, delta waves under 2 Hz and over 75 µV from peak to peak                                                                                                  | Wikipedia, "Slow-wave sleep"; Sandhu and others                                                   | 0.9 Hz with 1.6 and 0.55, some 200 µV from peak to peak                                      |
+| REM, low-voltage, fast and mixed, with sawtooth waves of 2 to 6 Hz                                                                                           | Merck Manual; Sandhu and others                                                                   | small waves of 6.5 and 9.5 Hz, and a burst of sawtooth waves at 3 Hz                         |
+| A scalp EEG is 10 to 100 µV                                                                                                                                  | Wikipedia, "Electroencephalography"                                                               | how large each wave is but N3's and the K-complex's, judged within it                        |
 
 The traces are composed from those numbers, not recorded, and drawn negative up, as an EEG is: the K-complex's large negative peak rises. Each has a little fast activity under it, judged, as every real one has.
 
@@ -2843,14 +2841,14 @@ How CT differs from MRI, and how an MRI scan works, were each wanted by two kind
 
 What it draws, and where each is from; `scanner.test.ts` holds what can be held:
 
-| What | Source | Drawn |
-| --- | --- | --- |
-| CT: an X-ray tube and a row of detectors across from it turn round the body in a ring, the gantry; a computer makes slices from how much each ray was weakened | Merck Manual, both versions; MedlinePlus; Wikipedia, "CT scan", "Operation of computed tomography" | the tube and 28 detectors across from it, turning together; a reading for each, the ray's length through the body |
-| Bone weakens X-rays most: water 0 Hounsfield units, cancellous bone about +400, the skull up to +2000 | Wikipedia, "CT scan" | the ray through the spine read as 2.6 times as much soft tissue, judged within those |
-| An abdomen CT's dose is about 385 chest X-rays' | Merck Manual, professional version | said in the guide, not drawn |
-| MRI: in a strong field the body's protons line up; a radio pulse tips them out of line; as they go back they give off a signal a coil picks up; no X-rays | Merck Manual, both versions; MedlinePlus; Wikipedia, "Magnetic resonance imaging", "Physics of magnetic resonance imaging" | protons every way out of the field, lined up in it, tipped across it by the pulse, and a signal back to the coil as they relax |
-| Their going back is two things: back along the field (T1) and out of step across it (T2); in soft tissue T1 is about a second and T2 tens of milliseconds | Merck Manual, professional version; Wikipedia, "Physics of magnetic resonance imaging" | the signal gone, out of step, well before the arrows are back along the field; T1 drawn 2.5 times T2, judged |
-| Most magnets are superconducting, cooled by liquid helium to 4 K; most clinical fields are 1.5 T, from 0.2 to 7; hydrogen's protons turn at 42.58 MHz in a field of 1 T | Wikipedia, both | the magnet and its helium; the signal drawn slowed some ten million times |
+| What                                                                                                                                                                    | Source                                                                                                                     | Drawn                                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| CT: an X-ray tube and a row of detectors across from it turn round the body in a ring, the gantry; a computer makes slices from how much each ray was weakened          | Merck Manual, both versions; MedlinePlus; Wikipedia, "CT scan", "Operation of computed tomography"                         | the tube and 28 detectors across from it, turning together; a reading for each, the ray's length through the body              |
+| Bone weakens X-rays most: water 0 Hounsfield units, cancellous bone about +400, the skull up to +2000                                                                   | Wikipedia, "CT scan"                                                                                                       | the ray through the spine read as 2.6 times as much soft tissue, judged within those                                           |
+| An abdomen CT's dose is about 385 chest X-rays'                                                                                                                         | Merck Manual, professional version                                                                                         | said in the guide, not drawn                                                                                                   |
+| MRI: in a strong field the body's protons line up; a radio pulse tips them out of line; as they go back they give off a signal a coil picks up; no X-rays               | Merck Manual, both versions; MedlinePlus; Wikipedia, "Magnetic resonance imaging", "Physics of magnetic resonance imaging" | protons every way out of the field, lined up in it, tipped across it by the pulse, and a signal back to the coil as they relax |
+| Their going back is two things: back along the field (T1) and out of step across it (T2); in soft tissue T1 is about a second and T2 tens of milliseconds               | Merck Manual, professional version; Wikipedia, "Physics of magnetic resonance imaging"                                     | the signal gone, out of step, well before the arrows are back along the field; T1 drawn 2.5 times T2, judged                   |
+| Most magnets are superconducting, cooled by liquid helium to 4 K; most clinical fields are 1.5 T, from 0.2 to 7; hydrogen's protons turn at 42.58 MHz in a field of 1 T | Wikipedia, both                                                                                                            | the magnet and its helium; the signal drawn slowed some ten million times                                                      |
 
 Judged, and said so in the asset's notes: the machines' sizes; the body, an abdomen and its spine cut across in CT and lying along the bore in MRI; seven protons standing for billions, of which only a few per million more line up with the field than against it.
 
@@ -2864,14 +2862,14 @@ Judged, and said so in the asset's notes: the machines' sizes; the body, an abdo
 
 What acid reflux is doing in the esophagus was asked by someone who hadn't seen the library, and the digestive figures had the gullet and the stomach but not the ring of muscle between them, nor anything moving through it but food. `acid_reflux` is a figure of the same BodyParts3D meshes, no second stomach: the gullet's foot, the lower esophageal sphincter (`les`), and the stomach, from the front, with the skeleton behind. Its motion, `reflux`, takes six counts: 1 the ring has opened when it should be shut, and acid has come up the gullet; 2 it is down and the ring shut; 3 an antacid has neutralized the acid where it lies; 4 that has worn off and the stomach has made more; 5 a proton pump inhibitor has stopped most of what the stomach makes; 6 the ring opens again, and little acid comes up. The acid and what an antacid has made of it are dots, keyed `acid` and `antacid`, as the stomach's meal is.
 
-| What | Source | Drawn |
-| --- | --- | --- |
-| The lower esophageal sphincter is 2 to 4 centimeters long; measured on MRI, 2.78 | Lu and others, _Sensors_ 2014 (MDPI); Halder and others, _Frontiers in Physiology_ 2023 | the gullet's last 3 centimeters, cut from its mesh at that height (`parted`, with the two texts as its `after`; `body.test.ts` holds both) |
-| It is a ring of muscle, FMA's gastroesophageal sphincter (FMA14915, UBERON:0004550) | EBI OLS; Wikipedia, "Lower esophageal sphincter"; TeachMeAnatomy, "The Oesophagus" | its own part, in muscle's red |
-| In reflux it opens, or is weak, when it should be shut, and the stomach's acid comes up into the gullet | Merck Manual, both versions, "Gastroesophageal Reflux Disease"; MedlinePlus, "Gastroesophageal reflux disease" | the ring widens, and the gullet just above it, by half again; acid rises in two files |
-| Reflux is told by a pH probe 5 centimeters above the sphincter | Wikipedia, "Esophageal pH monitoring" | the acid reaches 5 centimeters above the ring |
-| An antacid neutralizes acid already made, and does not stop its making | Wikipedia, "Antacid" | the acid's dots turn to the antacid's, and the acid comes back |
-| A proton pump inhibitor blocks the stomach's H+/K+ ATPase, up to 99% of its acid, for a day or two | Wikipedia, "Proton-pump inhibitor" | four dots in five gone and not made again; judged, so that what is left shows |
+| What                                                                                                    | Source                                                                                                         | Drawn                                                                                                                                      |
+| ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| The lower esophageal sphincter is 2 to 4 centimeters long; measured on MRI, 2.78                        | Lu and others, _Sensors_ 2014 (MDPI); Halder and others, _Frontiers in Physiology_ 2023                        | the gullet's last 3 centimeters, cut from its mesh at that height (`parted`, with the two texts as its `after`; `body.test.ts` holds both) |
+| It is a ring of muscle, FMA's gastroesophageal sphincter (FMA14915, UBERON:0004550)                     | EBI OLS; Wikipedia, "Lower esophageal sphincter"; TeachMeAnatomy, "The Oesophagus"                             | its own part, in muscle's red                                                                                                              |
+| In reflux it opens, or is weak, when it should be shut, and the stomach's acid comes up into the gullet | Merck Manual, both versions, "Gastroesophageal Reflux Disease"; MedlinePlus, "Gastroesophageal reflux disease" | the ring widens, and the gullet just above it, by half again; acid rises in two files                                                      |
+| Reflux is told by a pH probe 5 centimeters above the sphincter                                          | Wikipedia, "Esophageal pH monitoring"                                                                          | the acid reaches 5 centimeters above the ring                                                                                              |
+| An antacid neutralizes acid already made, and does not stop its making                                  | Wikipedia, "Antacid"                                                                                           | the acid's dots turn to the antacid's, and the acid comes back                                                                             |
+| A proton pump inhibitor blocks the stomach's H+/K+ ATPase, up to 99% of its acid, for a day or two      | Wikipedia, "Proton-pump inhibitor"                                                                             | four dots in five gone and not made again; judged, so that what is left shows                                                              |
 
 Judged, as the stomach's meal is: how many dots, how wide the ring opens, and when each moves.
 
@@ -2914,18 +2912,18 @@ The hiccup is drawn since ("Why we hiccup", in `assets.md`): `hiccup` answers th
 - "Where" asks for the place: "where does chemotherapy go for liver cancer" finds the liver.
 - A condition is any name filed, or a name of a drawing of the kind "disease", so "chemotherapy for cancer" finds chemotherapy and then cancer.
 
-| Asked | First before | First now |
-| --- | --- | --- |
-| pneumonia vaccine | lungs | vaccination, then the lungs |
-| hepatitis B vaccine | the liver's segments | vaccination, then those |
-| shingles vaccine | the lower back's nerve roots | vaccination, then those |
-| how do antibiotics treat pneumonia | lungs (antibiotic fourth) | antibiotic, then the lungs |
-| do antibiotics work on an ear infection | the inside of the ear | antibiotic, then that |
-| chemotherapy for breast cancer | breast (chemotherapy fourth) | chemotherapy, then the breast |
-| immunotherapy for lung cancer | lungs | immunotherapy, then the lungs |
-| beta blockers for heart failure | the heart's chambers | beta blocker, then those |
-| antihistamine for hay fever | allergy | antihistamine, then allergy |
-| how does chemotherapy kill cancer | immunotherapy (chemotherapy third) | chemotherapy, then immunotherapy |
+| Asked                                   | First before                       | First now                        |
+| --------------------------------------- | ---------------------------------- | -------------------------------- |
+| pneumonia vaccine                       | lungs                              | vaccination, then the lungs      |
+| hepatitis B vaccine                     | the liver's segments               | vaccination, then those          |
+| shingles vaccine                        | the lower back's nerve roots       | vaccination, then those          |
+| how do antibiotics treat pneumonia      | lungs (antibiotic fourth)          | antibiotic, then the lungs       |
+| do antibiotics work on an ear infection | the inside of the ear              | antibiotic, then that            |
+| chemotherapy for breast cancer          | breast (chemotherapy fourth)       | chemotherapy, then the breast    |
+| immunotherapy for lung cancer           | lungs                              | immunotherapy, then the lungs    |
+| beta blockers for heart failure         | the heart's chambers               | beta blocker, then those         |
+| antihistamine for hay fever             | allergy                            | antihistamine, then allergy      |
+| how does chemotherapy kill cancer       | immunotherapy (chemotherapy third) | chemotherapy, then immunotherapy |
 
 "Insulin for diabetes", "flu vaccine", "measles vaccine", "can antibiotics cause C. diff", "lung cancer from smoking", "liver damage from alcohol", "where a chest tube goes", "what a hip replacement replaces", "what heart bypass surgery does" and "where a spinal tap goes in" find what they did.
 

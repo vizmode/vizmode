@@ -1937,7 +1937,7 @@ The featured row's posters were fetched again (`pnpm --filter @vizmode/site feat
 | scene_reset                                                    | false    | true        |                | The scene, its components and the record of what the user did are gone.                                                                                               |
 | Read sharing, Get the embed code, Open on the site             | true     |             |                | They read the story's sharing, and the site link is made at the person's click.                                                                                       |
 | Turn link sharing on or off                                    | false    | true        | idempotent     | Stopping breaks every link and embed of the story at once, and turning it on again does not mend those already given out.                                             |
-| Read the session, Read stored audio, Read fonts and MathJax | true     |             |                | The view reads.                                                                                                                                                       |
+| Read the session, Read stored audio, Read fonts and MathJax    | true     |             |                | The view reads.                                                                                                                                                       |
 | Report an interaction, Report diagnostics                      | false    | false       |                | The view adds an event or a log line.                                                                                                                                 |
 
 Every other `openWorldHint` is false: only a beat's and a check's pictures reach outside VizMode.
@@ -1978,11 +1978,12 @@ Not changed: scene_export's description, for the portal's suggestion to "referen
 
 ## The unvoiced endpoint, `/unvoiced`, for the Connectors Directory (2026-12-10)
 
-*Renamed `/sandbox` on 2026-12-11, with no alias, and made to fetch from no one but VizMode: see "The sandbox" below. What follows is as it was built.*
+_Renamed `/sandbox` on 2026-12-11, with no alias, and made to fetch from no one but VizMode: see "The sandbox" below. What follows is as it was built._
 
 **Why:** the Connectors Directory's policy 4(B)(b) excludes text-to-speech, and its compliance step asks the submitter to confirm "My MCP server does not use AI models to generate images, video, or audio." VizMode narrates with ElevenLabs. So the directory lists a version with narration off: that keeps VizMode where people look for connectors, with no exception to the policy, and leaves narration one step away. People who want narration add the full server as a custom connector, and the directory version's player says so, as ElevenLabs' own listing does.
 
 **Built:** a second MCP endpoint on the same Worker, `https://mcp.vizmode.ai/unvoiced`. It has the same core, accounts, sign-in and stories. It is a host option, not a copy.
+
 - **No speech is asked for, from anything it does.** A story is one Durable Object whichever endpoint reaches it, and its session is one in memory, so whether speech may be asked for belongs to the request, not to the story. The Worker marks a request to `/unvoiced` (`UNVOICED_HEADER`). The story runs it inside an AsyncLocalStorage (`story/story-unvoiced.ts`, workerd's `nodejs_als` flag). There, the story's host has `tts` null and no `meter` (`story-ops.ts`'s `hostOf`, as getters). Everything the request sets off sees the same, whether at once or later in its promises and timers:
   - a beat it commits or replaces asks for no speech;
   - a view it opens or plays voices nothing;
@@ -2007,12 +2008,14 @@ Not changed: scene_export's description, for the portal's suggestion to "referen
 - **The site's /mcp page** gains `#narration`. It says the full VizMode with narration is the custom connector at `https://mcp.vizmode.ai`, gives the three steps in Claude, the first of which removes the directory version so the tools don't appear twice, and says it is the same account and stories either way.
 
 **The OAuth resource:** `/unvoiced` is a protected resource of its own, `https://mcp.vizmode.ai/unvoiced`.
+
 - **Its metadata** is served at `/.well-known/oauth-protected-resource/unvoiced` (RFC 9728, the resource's path after the well-known path). A request with no token is answered 401, with `resource_metadata` pointing there.
 - **The Worker** has one `OAuthResourceServer` per endpoint (service.ts's `resourceServer(env, endpoint)`), and each checks tokens with vizmode-auth for its own resource.
 - **vizmode-auth** declares both resources (`mcpResources`), with the root as `defaultResource` and `legacyGrantResource`, so a client that names none, and every grant from before, stays the root's. `canonicalResource` takes the origin, with or without its slash, or the origin and `/unvoiced` exactly.
 - **Audiences:** a token's audience is the resource it was asked for, and the library compares audiences exactly, so each endpoint refuses the other's tokens.
 
 **Verified:**
+
 - **`mcp/test/unvoiced.test.ts`**, in workerd, with a speech service whose every use the network guard refuses and logs: a TTS that fails the test if called.
   - The metadata, the challenge, and both resources in the authorization server's metadata.
   - Tokens from each endpoint, accepted at their own and refused with `invalid_token` at the other.
@@ -2034,6 +2037,7 @@ Not changed: scene_export's description, for the portal's suggestion to "referen
 #210 found three races in the local window (notebooks/viewer.md). Fixes 1 and 2 are in the shared viewer. Fix 3 numbered the messages only on host-local's channel. So the question was which of the three the hosted path has.
 
 **The owner's page** (the site's player, or this Worker's `/s/:id` in development) uses the same `Connection` as the local window. It reads `/api/sessions/:id`: viewer-api.ts → StoryDomain.viewerState. Its socket is `/api/sessions/:id/live`: viewer-api.ts → StoryDomain.fetch → `ViewerOps.accept` → `acceptWebSocket`. The read and the socket are separate events to the story's object, and the object doesn't hold one off while the other runs. Input gates hold events back only while storage is awaited, and these paths await RPC:
+
 - **The word that a voice is on its way, before its turn: possible.** Core's commit tells `speaking` as it claims the lines (session.ts, `#claim` after `beats.push`). It tells `beat` only after `await this.host.store.save(...)` and `await this.#seriesAfter(...)`. Here `save` awaits `MediaOps.hold` (story-ops.ts's `storeOf`), an RPC to the asset shard (media-ops.ts's `AssetClient.holdAssets`) whenever the record names a key the story doesn't hold yet, such as a new picture or speech cached from another story. And `#seriesAfter` RPCs to the series when the beat names one. A socket accepted in that gap hears the turn without the word.
 - **A turn lost between the read and the socket: possible.** `viewerState` read the record from SQL and then awaited `#sessionOf` and `session.opened()`, which asks the usage meter by RPC. A commit, and its messages, could land between the read and the socket's accept. The shared viewer's fix 1 covers it.
 - **A catch-up against live messages: possible.** It is the same split as locally: the state comes by one route and the messages by another. Fix 2 in the shared viewer covers the turn taken away. Undoing a newer word needs the numbers.
@@ -2042,11 +2046,13 @@ Not changed: scene_export's description, for the portal's suggestion to "referen
 **Claude's in-chat views** (`McpSource`) don't listen: they look with `scene_view_state`, so no message can be missed or reordered. But that tool (core's tools.ts) read the lines on their way, then awaited the story's events, then sent the beats as they were by then. A beat committed in that wait was sent without its lines on their way, and the view played it at once, with captions. This is the same in a local MCP app. Now the beats and the lines on their way are read at one moment, after the last wait, and so is the stamp. host-local's `speaking.test.ts` holds `readEvents` and commits meanwhile: without the change the state's `speaking` is missing.
 
 **The remedy here, as on host-local:**
+
 - The viewer aspect numbers every message: viewer-ops.ts's `SocketChannel` and viewer-sql.ts's `ViewerSeq`, a new migration in `migrations/viewer`.
 - The count is kept in the story's SQLite, not in memory: the object leaves memory with its sockets open, and a count started again at 1 would have a view drop every message as already held.
 - `viewerState` reads the session's record, the lines on their way and the count at one moment, after its last wait (story-ops.ts's `viewerState` takes them from a function it calls then).
 
 **The test** (`mcp/test/live-numbers.test.ts`, the test voice taking 1.5 s a line, behind the network guard):
+
 - Messages are numbered one by one, on from the count the state held when it was read, and the word comes before its turn.
 - A state read at any moment holds the beat with its line on its way until the audio is in. One read once all is told says the last message's number.
 - After the object is evicted with its sockets hibernated, the next message is numbered on, for the socket kept and for a new one.
@@ -2056,12 +2062,14 @@ Without the numbering, the state has no count and the test fails at its first as
 ## The sandbox, `/sandbox`, for the Connectors Directory (2026-12-11)
 
 **Why:** the endpoint listed in Anthropic's Connectors Directory promises the directory that it calls no third-party API. `/unvoiced` kept ElevenLabs out, but its name said only that, and a beat there could still fetch a picture from any web address. So:
+
 - **Rename `/unvoiced` to `/sandbox`,** everywhere. Nothing used `/unvoiced` and nothing had been submitted, so there is no alias: `/unvoiced`, its metadata and tokens for its resource are gone, and the path is unknown like any other. An earlier brief asked to keep it as an alias; that was withdrawn before any of it was built.
 - **The sandbox fetches from no one but VizMode.** No ElevenLabs, as before, and no picture by address: a picture comes as data, stored as before.
 - **Recorded narration plays there; nothing is ever voiced from it,** directly or indirectly.
 - **Copy** says what the sandbox is: it never calls a third party, never generates speech, and plays narration already recorded with the full connector.
 
 **Built:**
+
 - **The rename.** `SANDBOX_PATH` (service.ts, and vizmode-auth's oauth-resource.ts), `sandboxResource`, the endpoint kinds `"full" | "sandbox"`, `SANDBOX_HEADER` (`x-vizmode-sandbox`), the view's `<meta name="vizmode-sandbox">`, the player's pill kind `"sandbox"`, and `src/sandbox/sandbox.ts` in place of `story/story-unvoiced.ts`. The metadata is at `/.well-known/oauth-protected-resource/sandbox`; the authorization server's `protected_resources` are the root and `/sandbox`. A browser at `/sandbox` goes to the site's /mcp, as at the root.
   - **Kept as `unvoiced`:** core's `ToolOptions.unvoiced`, `unvoicedText` and the `*_UNVOICED` texts. They name what the model is told (no voice), a host capability that any host could have, and not the endpoint; their comments now point at the sandbox. `unvoiced(record)`, `publishUnvoiced` and the session's `#unvoiced` are about lines without audio, which is another subject.
 - **Tokens:** each endpoint is a resource of its own, as before. A token for the sandbox is refused at the root, and the root's at the sandbox. The sandbox is the same service, but a token granted to a directory client (one the person trusted for a version that never speaks or calls out) should not drive the voiced endpoint, and the converse would let a client with the root's grant appear to be the directory's.
@@ -2080,20 +2088,21 @@ Without the numbering, the state has no count and the test fails at its first as
 
 **Every fetch an MCP call at the sandbox can reach:**
 
-| Where | What | At the sandbox |
-| --- | --- | --- |
-| story-ops.ts `ttsOf` → `ElevenLabs` (core), behind the gate DO | `api.elevenlabs.io` | never asked: `tts` is null in the mark; the guard would refuse it |
-| picture-ops.ts `HostedImages.fetch` (a beat's https `src`) | any https address | never asked: `images` is undefined in the mark, and the model is told to send data; the guard would refuse it |
-| service.ts, mcp-ops.ts, export-ops.ts, script-font-files.ts `env.ASSETS.fetch` | the Worker's static assets | allowed: a binding |
-| scene_new `from` (fork-ops.ts) | a vizmode.ai share or gallery link | allowed: never fetched. The link is parsed, and the story found in the read model (D1) and R2, and copied by RPC into the new story's object |
-| `env.AUTH` (token checks, admissions, site links), studio, story, PublicDomain, series, gate | other Workers and Durable Objects | allowed: service bindings and DO RPC |
-| engine, compiler and rasterizer isolates (`LOADER`) | nothing | `globalOutbound: null`: no network at all |
+| Where                                                                                                        | What                                                           | At the sandbox                                                                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| story-ops.ts `ttsOf` → `ElevenLabs` (core), behind the gate DO                                               | `api.elevenlabs.io`                                            | never asked: `tts` is null in the mark; the guard would refuse it                                                                                                                                                                                    |
+| picture-ops.ts `HostedImages.fetch` (a beat's https `src`)                                                   | any https address                                              | never asked: `images` is undefined in the mark, and the model is told to send data; the guard would refuse it                                                                                                                                        |
+| service.ts, mcp-ops.ts, export-ops.ts, script-font-files.ts `env.ASSETS.fetch`                               | the Worker's static assets                                     | allowed: a binding                                                                                                                                                                                                                                   |
+| scene_new `from` (fork-ops.ts)                                                                               | a vizmode.ai share or gallery link                             | allowed: never fetched. The link is parsed, and the story found in the read model (D1) and R2, and copied by RPC into the new story's object                                                                                                         |
+| `env.AUTH` (token checks, admissions, site links), studio, story, PublicDomain, series, gate                 | other Workers and Durable Objects                              | allowed: service bindings and DO RPC                                                                                                                                                                                                                 |
+| engine, compiler and rasterizer isolates (`LOADER`)                                                          | nothing                                                        | `globalOutbound: null`: no network at all                                                                                                                                                                                                            |
 | PublicDomain's mirror (`purge-ops.ts`) after a share, an unshare or a listing change a sandbox call sets off | `api.cloudflare.com`, purging cache tags of VizMode's own zone | allowed, and outside the mark: it runs in the PublicDomain's object. It is the hosting provider's API for VizMode's own cache, carrying tags, no content of a person's. Named here so the owner can decide whether the directory's promise counts it |
-| vizmode-auth `PersonDomain` auto top-up | Stripe | no longer from a sandbox call: only a report that spends voice starts one |
+| vizmode-auth `PersonDomain` auto top-up                                                                      | Stripe                                                         | no longer from a sandbox call: only a report that spends voice starts one                                                                                                                                                                            |
 
 Not reached from an MCP call: sign-in with Google or GitHub, and a work account's discovery (vizmode-auth, at authorization); the review agent (Anthropic, on a gallery submission from the site); billing's checkout (the site).
 
 **Verified** (local; nothing deployed or pushed):
+
 - **`mcp/test/sandbox.test.ts`**, in workerd, with a speech service whose every use the network guard refuses and logs, and the test web for pictures. `refused` now counts the sandbox's refusals too, so every hosted suite that reaches the sandbox fails if it reached another origin.
   - The metadata, the 401's challenge, and both resources in the authorization server's metadata.
   - Tokens for each endpoint, accepted at their own and refused with `invalid_token` at the other.
@@ -2109,7 +2118,7 @@ Not reached from an MCP call: sign-in with Google or GitHub, and a work account'
 
 ## Narration latency after the voice gate: no regression found (2026-12-10)
 
-*Measured and written on 2026-12-10 on its own branch, and landed here on 2026-12-11, when a cleanup found it had never been merged.*
+_Measured and written on 2026-12-10 on its own branch, and landed here on 2026-12-11, when a cleanup found it had never been merged._
 
 **The report:** a story made that evening twice played a beat before its narration had arrived, which hadn't been seen before. The question was whether the new way VizMode reaches ElevenLabs had slowed voicing.
 
@@ -2120,13 +2129,14 @@ Not reached from an MCP call: sign-in with Google or GitHub, and a work account'
 - **No line waited on minutes or on a view.** Every line's audio landed in its beat's batch, 2 to 5 s after that beat's lookups. None was held, paused or voiced later by an opening or a play.
 - **Voicing time per beat.** This is measured from the second a beat's lines are looked up (the AssetDomain holds `#speak` makes) to each line's audio in R2:
 
-  | | beats | lines | first line stored, mean | last line stored: median, mean, p90, max |
-  |---|---|---|---|---|
-  | evening, with the gate | 19 | 81 | 3.19 s | 3.59, 3.70, 4.16, 5.28 s |
-  | 12-10 morning, before the gate | 33 | 116 | 2.52 s | 3.46, 3.48, 4.10, 6.54 s |
-  | 12-09, before the gate | 87 | 665 | 2.66 s | 3.41, 4.96, 6.89, 53.8 s |
+  |                                | beats | lines | first line stored, mean | last line stored: median, mean, p90, max |
+  | ------------------------------ | ----- | ----- | ----------------------- | ---------------------------------------- |
+  | evening, with the gate         | 19    | 81    | 3.19 s                  | 3.59, 3.70, 4.16, 5.28 s                 |
+  | 12-10 morning, before the gate | 33    | 116   | 2.52 s                  | 3.46, 3.48, 4.10, 6.54 s                 |
+  | 12-09, before the gate         | 87    | 665   | 2.66 s                  | 3.41, 4.96, 6.89, 53.8 s                 |
 
   A beat waits for its last line, and that moved by 0.1 to 0.2 s, within the one-second resolution. The first line landing later is the concurrency change: at 3 at once (until 10:06), a beat's first lines came back before its fourth was asked for. At 5, they all come back together.
+
 - **Where a beat's time goes, evening.** From lookup to gate acquire took 1.3 s on average, and 2 to 3 s in the slowest beats: an AssetDomain hold, an R2 read in WNAM from the East, and the admission at the person's object in SJC (vizmode-auth's invocations took 95 to 140 ms). From acquire to the last line stored took about 2.3 s, nearly constant: ElevenLabs, then a hold and two R2 writes, one after the other. The slowest beats were slow before ElevenLabs was asked.
 - **ElevenLabs directly** (this computer, Elise on v4 Turbo, `stream/with-timestamps`): one 70-character line took 1.42 s, and five such lines at once took 1.39 to 1.52 s each. ElevenLabs is no slower with five open. The key on this computer is a Creator account, which answers `maximum-concurrent-requests: 5`, with `current-concurrent-requests` counting each request as it arrived (1 to 5). The service's key is a separate Pro account, whose header wasn't read. The gate's status after the evening said 10, but the object had restarted since, so that number tells nothing. 538 characters were spent, under $0.15.
 - **The unvoiced mark doesn't leak onto the root.** All 81 lines asked at the root were voiced at their commit.
@@ -2193,6 +2203,7 @@ The Circuit gate failed one test of 3,667: `votes.test.ts`'s "a view counts once
 **The mechanism.** `PublicDomain.alarm` works out its next time in one transaction (views to count, the day's end for the digests, the next snapshot to delete), then awaits the reviews' sweep, the preparing check and the read model's mirror. Those awaits let requests in. A view recorded then calls `alarmBy`, and inside a running handler `getAlarm()` is null until something sets one (developers.cloudflare.com/durable-objects/api/alarms), so it sets the alarm a tick out. The handler then ended with a bare `setAlarm` at the time it had worked out before the view, up to 30 minutes out for the next snapshot deletion or midnight for the digests, and set it over the view's. That view stayed uncounted until something else woke the object. The same overwrite applied to every `alarmBy(now)` a mirror asks for while the alarm runs. Under the full suite's load the window is wide enough to hit.
 
 **The fix: one helper, every path.** `packages/mcp/src/util/alarm.ts`'s `alarmBy(storage, at)` sets the alarm unless it is set sooner. Five hand-made copies of that check and seven bare `setAlarm` calls now all go through it:
+
 - the public object's handler end (the bug);
 - the studio's sweep, which an end-of-alarm drain had been covering;
 - its close retries;
@@ -2214,6 +2225,7 @@ On the fix, the suites these paths touch passed 88 of 88: `view-alarm`, `votes`,
 **How Copilot reaches VizMode** (learn.microsoft.com, plugin-mcp-apps and build-mcp-plugins): through a declarative agent with an MCP plugin, made with the Agents Toolkit, signing in by "OAuth (with dynamic registration)" against our `/oauth/register`, with the redirect `https://teams.microsoft.com/api/platform/v1.0/oAuthRedirect` (and `https://vscode.dev/redirect` for the toolkit's tool fetch). Microsoft's DCR registers a confidential client; workers-oauth-provider accepts `client_secret_basic` and `client_secret_post`. Views render under `{hash}.widget-renderer.usercontent.microsoft`; our chunk and font files are readable from any origin.
 
 **Its MCP Apps support differs from Claude's hosts** (Microsoft's table), and what was done:
+
 - No `availableDisplayModes`, yet fullscreen on request: a host that lists no modes is offered fullscreen until it answers a request with another mode (`hostOffersFullscreen`, fullscreen.ts).
 - Not documented to advertise the MCP Apps capability, but it sends the Apps SDK's `_meta["openai/userAgent"]` and `["openai/locale"]`: a request carrying them renders views (`appsSdkHost`, core tools.ts), and the log line says `apps-sdk "<user agent>"`. Not known: whether `tools/list` carries them too, without which `scene_show` isn't listed on the first list. The first real connection's log line settles it.
 - Unchanged, and why: `_meta.ui.permissions` ignored (copying already falls back to the selection, then to a hint); `onhostcontextchanged` not sent (the view keeps the theme it opened with); plain links don't open in its frame (the view already routes every `target=_blank` click through `openLink`); the consent page's "Unverified app" (any declarative agent returns through teams.microsoft.com, so the page can't name who made one).
@@ -2225,12 +2237,14 @@ On the fix, the suites these paths touch passed 88 of 88: `view-alarm`, `votes`,
 **Asked:** ease the sandbox's missing narration with careful UX. A button in the captions panel takes the owner to the site with the Narrate choice already open, so a second, deliberate press narrates. Two steps, not one.
 
 **How we read the directory's rules:**
+
 - The compliance step asks the submitter to confirm "My MCP server does not use AI models to generate images, video, or audio", and policy 4(B)(b) excludes text-to-speech. Both are about what the MCP server does.
 - The website narrating at a person's own press on our site is not the MCP server generating audio.
 - Playing back narration that already exists generates nothing, and the sandbox has always done so.
 - The reading is Anthropic's reviewer's to make. The owner's thread with mcp-review is where to describe this flow alongside playback.
 
 **Built:**
+
 - **The sandbox's captions popover:** its one button is now "Narrate on vizmode.ai" (was "Open on vizmode.ai"). It asks the service for the page opening on Narrate (`scene_view_site_link {"then": "narrate"}`): `/mine/<id>?narrate` for a personal account; for a work account, a sign-in link whose destination says so (vizmode-auth's `then: "narrate"`, refusing any other value).
 - **The site:** `/mine/<id>` keeps `?narrate` through sign-in and the redirect. The story page passes it to the owner's player (`&narrate`).
 - **The player:** it opens its captions popover by itself once it knows the person is the owner, through the same path as a press on the button, so on a phone the page opens its sheet. A visitor's player never opens it. Nothing is narrated until the owner presses "Narrate this story" there, with its cost shown.
@@ -2242,6 +2256,7 @@ On the fix, the suites these paths touch passed 88 of 88: `view-alarm`, `votes`,
 **Asked:** whether the categories are the right organization, with every published story the owner's, so any may be moved in place.
 
 **What the gallery held** (45 cards, read from `gallery.json`):
+
 - Science 11, four of them medical: the knee alignment story, the TKA series, scoliosis, the heart;
 - Computing 12;
 - Food, home and craft 5;
@@ -2254,6 +2269,7 @@ On the fix, the suites these paths touch passed 88 of 88: `view-alarm`, `votes`,
 - Music and art 0.
 
 **Decided:**
+
 - **"Health and medicine" (`health`) is the eleventh shelf.** Doctors make patient explainers, which is where the anatomy library and the Copilot work lead. A patient looks for "health", not "science". Medicine was already more than a third of Science.
 - **Science is relabeled "Science and nature",** for the animals and the Earth left on it.
 - **"Language and writing" is relabeled "Books and writing",** since book reports fill it.
@@ -2265,6 +2281,7 @@ On the fix, the suites these paths touch passed 88 of 88: `view-alarm`, `votes`,
 **The cause of the misfiled news story:** the model saw only the ids (`"world-and-society"`), in the primer and in the tool's schema, never the labels, so nothing told it that shelf holds the news. The tool's schema, always in the model's context, now shows each id with its label, as the reviewer's prompt already did. The primer keeps the bare ids: with the labels it ran 192 characters past its 45,000 budget.
 
 **Moving published stories:** `review shelve <gallery id | series page> <category> (--dry-run | --yes)` (review-shelve.ts).
+
 - A story moves as its owner would move it, submitted again under the license, credit and word on its pictures it last gave.
 - A shelf is no part of what review approves (publication.ts's `submitted`), so a story the same as the gallery shows moves at once.
 - One whose story changed since moves too, and its change waits in review, which the command reports.
@@ -2277,6 +2294,7 @@ On the fix, the suites these paths touch passed 88 of 88: `view-alarm`, `votes`,
 **Why:** the docs page was technical and linked from the footer only. People don't know VizMode is simple, and may think they must describe the animation. So the docs lead with how to ask, with examples (more detail, series, new stories in one thread), since that is what a newcomer needs first; the technical part sits further down or on a small docs site. Docs joins the header nav, without drowning new users.
 
 **Decided:**
+
 - **A small docs site, not one long page.**
   - Each part answers one question, and the sidebar splits them under two headings. Using VizMode: Start here, What to ask for, Stories and series, Sharing and publishing, Narration. Reference: Connecting and sign-in, Tools, Your data, Troubleshooting.
   - A long page would put the tools between a new user and troubleshooting. A sidebar keeps the reference one click away and out of the way.
@@ -2299,6 +2317,7 @@ Now the hashes on more than one page, and the 404 page's (it is served at any pa
 **What it is.** `pnpm --filter @vizmode/mcp docs-shots [name…]` (`packages/mcp/scripts/docs-shots.ts`, the shots in `docs-shots/shots.ts`) starts the hosted stack on this computer (`running()` in `e2e/minutes-stack.ts`), seeds it, and draws each shot dark and light into `packages/site/shots/` as `<name>.png` and `<name>-light.png`. A full run takes about three minutes. `--serve <file>` seeds once and keeps the stack up, writing what it seeded to the file, and `--against <file>` draws against it, which is how a shot is iterated in seconds. The site shows a shot with `<Shot name alt>` (`components/Shot.astro`, `src/shots.ts`), a `<picture>` whose light source follows `prefers-color-scheme`, as the posters do. `site/test/docs.test.ts` fails if a page shows a shot not drawn in both themes, a shot drawn is shown nowhere, the two themes differ in size, or a shot is wider than the column.
 
 **Decisions.**
+
 - **Real work, as a person has it.** The person (Sam Rivera, sam@example.com, a fake account in the stack) has copies of VizMode's own CC BY gallery stories, made as `scene_new` makes them from a gallery link, and one story of their own (sewing), its beats sent again from `fork.json` as their AI would. A story of their own is needed where a copy shows "Made from…": its menu and its Publish. The series is three lessons of "How VizMode works".
 - **Production's settings.** Billing off, production's free minutes (read from auth's `wrangler.deploy.jsonc`), so the Account page shows what a new account sees.
 - **Sharp at real size.** Drawn at twice the CSS pixel and shown at the CSS size, no wider than the 748 px docs column on a desktop, so the interface is the size it is on the reader's screen and never scaled down there.
@@ -2312,6 +2331,7 @@ Now the hashes on more than one page, and the 404 page's (it is served at any pa
 **Cut.** The captions menu (in this player it is one switch, which the text says plainly) and the player out of minutes (it needs the narration e2e's staged voice).
 
 **Found on the way.**
+
 - `running()` didn't set `VIZMODE_APP_ORIGIN`, so the owner's player in the stack was refused its live socket (403). Production sets it; the stack now does too.
 - In the 2026 protocol a beat names its story with `session`; a client that leaves it out starts a story per beat. The replay passes it on every beat.
 - A click on the scrubber lands at the start of the turn under it, so `pausedAt` steps by seconds from there and checks where it landed.
@@ -2334,6 +2354,7 @@ Now the hashes on more than one page, and the 404 page's (it is served at any pa
 The site moved from `@astrojs/cloudflare` 14.4.11 to 15.0.0, which runs `@cloudflare/vite-plugin` 2.0.3 and reads its Worker's config from `cloudflare.config.ts` (`cf/config`) instead of `wrangler.jsonc`. A `wrangler.jsonc` without a `cloudflare.config.ts` fails the build. vizmode-auth and vizmode-mcp stay on wrangler.
 
 **What 15 changed, read from the installed packages.**
+
 - The plugin writes a Build Output to `<project root>/.cloudflare/output/v1/`: `config.json` (it records the mode it was built in) and `workers/default/` (`worker.config.json`, `bundle/`, `assets/`). Its place can't be set, it is emptied at the start of every build, and Astro's `outDir` ends up unused.
 - Wrangler 4.173 refuses `deploy`, `versions upload` and `preview` wherever a Build Output exists ("run `cf deploy` instead"). So a Wrangler deploy of the built output is not supported, and the site must deploy through `cf` (npm `cf` 1.1.0, Cloudflare's new CLI).
 - `cf deploy --prebuilt` deploys an existing Build Output from the current directory, with no `cloudflare.config.ts` there. With `--mode production` it refuses a Build Output built in another mode. Its `--dry-run` needs no credentials, and reports the upload size and bindings as wrangler's does, on stderr.
@@ -2344,6 +2365,7 @@ The site moved from `@astrojs/cloudflare` 14.4.11 to 15.0.0, which runs `@cloudf
 - Both dev-registry variables are still read, `CLOUDFLARE_DEV_REGISTRY_PATH` and `WRANGLER_REGISTRY_PATH`, so the site README's local stack holds.
 
 **Decisions.**
+
 - **Two modes, production the default.** `cloudflare.config.ts` gives `development` (local: the fixtures, localhost's origins) and `production` (vizmode.ai's), and throws for any other mode. `cf migrate --dry-run` advised renaming the `production` env, since it collides with Vite's default mode. I kept the name on purpose: a build or deploy that names no mode gets production's config, never local development's under the production Worker's name. `pnpm build` builds with `--mode development`. A build in `production` that names no folder of its own (`VIZMODE_SITE_BUILD`) is refused before anything is written (`astro.config.ts`'s `productionBuildsElsewhere`, `build-dir.ts`'s `modeProblem`). That replaces the old `CLOUDFLARE_ENV` refusal. `pnpm run build:production` is the deploy's build.
 - **The deploy is `cf deploy --prebuilt`.** It is the one deploy the adapter supports. Everything else stays as it was: one command, a clean pushed HEAD, `ci.yml` passed, the dry run in CI. The deploy builds the site for production in its own temporary folder. Because the plugin always writes under the package, the deploy keeps the checkout's `.cloudflare/output` aside in `.cloudflare/output-kept` (in the checkout, so it outlives the temporary folder however the deploy ends). It then moves its own Build Output into `<folder>/site/.cloudflare/output` and puts the checkout's back, on exit too. A keep left by a killed run is put back first by the next (`checkout-builds.ts`'s `keepFolder`). Then `cf deploy --prebuilt --mode production` runs there: `--dry-run` in a dry run, and for real with `--no-provision` and `CLOUDFLARE_ACCOUNT_ID` set to wrangler's account. `--force` is never passed, so a traffic split or a remote change still makes `cf` ask.
 - **One account.** When wrangler is logged in, the deploy reads its account (`wrangler whoami --json`; `CLOUDFLARE_ACCOUNT_ID` names one when the login reaches several) and asks `cf accounts list` whether cf reaches it. A cf that is signed out, or signed in elsewhere, blocks the deploy with the command to fix it. That keeps `cf` from deploying to an account of its own choosing.
@@ -2355,6 +2377,7 @@ The site moved from `@astrojs/cloudflare` 14.4.11 to 15.0.0, which runs `@cloudf
 - The checkout's digest (#212) now covers `packages/site/.cloudflare/output` in place of the old `.wrangler/deploy` pointer, which the new plugin no longer writes.
 
 **The build compared.** Production builds of the same commit, 14 (`dist/`) against 15 (the Build Output):
+
 - **Static assets:** 816 files against 815. The one gone is `.assetsignore`, which 14 wrote to keep its `wrangler.json` and `.dev.vars` out of the assets. Same names otherwise, but for the player's digest folder (`/viewer/<digest>/frame.html`), which every build stamps anew. 24 files differ in bytes: 22 prerendered pages, `_headers` and `chunks.json`. The differences are the player's digest, the server islands' encrypted props and random ids, the CSP hashes that follow those inline scripts, and `chunks.json`'s date, all of which differ between any two builds. The same 23 prerendered pages.
 - **The server:** `entry.mjs`, `virtual_astro_middleware.mjs` and `chunks/`, 98 modules and 93 source maps in both. 3,547,717 bytes of JavaScript against 3,548,192: the adapter's own path in its module names, and chunk hashes.
 - **Bindings,** from wrangler's dry run of 14 and cf's of 15, the same: `AUTH` (vizmode-auth#AuthRpc), `VIEWER` (vizmode-mcp#ViewerRpc), `STORIES` (vizmode-mcp#SiteRpc), each with props `{caller: "vizmode"}`, `PAGE_LIMIT` (600/60 s, namespace 3001), `ASSETS`, and the five vars at production's values, the edge cache `off`. The custom domain `vizmode.ai`, `workers.dev` and previews off, observability at 100% with query strings redacted and invocation logs on: all the same.
@@ -2362,6 +2385,7 @@ The site moved from `@astrojs/cloudflare` 14.4.11 to 15.0.0, which runs `@cloudf
 - 14's `wrangler.json` also carried `no_bundle`, `rules` and `jsx` settings for wrangler. The Build Output's `manifest` (main module `entry.mjs`, its module list) does that job.
 
 **Verified on this Mac, without a browser.** Each passed:
+
 - the site's builds for development (`pnpm build`) and production (a folder of its own);
 - the refusal of a production build into the checkout;
 - `astro preview` of the local build, probed with curl: `/` and `/privacy` 200, `/api/explainers` 401 JSON, the CSP and cache headers present;
@@ -2371,6 +2395,7 @@ The site moved from `@astrojs/cloudflare` 14.4.11 to 15.0.0, which runs `@cloudf
 - `deploy:production --dry-run`. It read the account and bundled all three Workers (the site through `cf deploy --prebuilt --dry-run`), and left the checkout's Build Output in `development`, as `pnpm build` left it. On this Mac it blocks a real deploy, rightly: cf is not signed in here.
 
 **Not verified.**
+
 - A real `cf deploy`. The first one should be watched. It may ask about remote changes, since the Worker was last deployed by wrangler.
 - `cf`'s sign-in on the owner's machine.
 - That `cf` drops a var set by hand in the dashboard, as wrangler without `--keep-vars` did. I read that in its code; no deploy has shown it.
@@ -2391,6 +2416,7 @@ The first deploy through `cf` stopped before uploading anything, saying the `viz
 The brand kit is drawn with resvg, as story frames are, and only actual browser screenshots come from a browser: a script's render is reproducible from the SVG masters, so the kit is drawn again whenever a master changes. `packages/mcp/scripts/brand.ts` (`pnpm --filter @vizmode/mcp brand`) now renders all 101 made files in `brand/kit/` from the SVG masters in `brand/kit/svg/`, and removes any file there it doesn't make. Variants come by rule: light restated with the `onLight` colors, square tiles with the ground run to the edges, on-ground files with one disc of clear space, white mono. The 16 and 32 px pixel drawings moved into `kit/svg/` as `vizmode-icon-dark-{16,32}.svg`. The social card is drawn there with outlined type (`Typeface`, as the story cards are) around a real player frame from `docs/images/player.png`. `test/brand.test.ts` holds the kit to the plan by size, not by bytes (resvg's last bits can differ between machines, #168). It also checks each upload file against its place's limits, that the GitHub OAuth logo's corners and edges are transparent, that the ICO holds 16, 32 and 48 px PNGs, and that each light master is its dark one restated.
 
 What the run found: 81 of the 101 files came out byte-identical to the committed ones, so those were already resvg renders. The 20 that changed were wrong:
+
 - the 18 on-ground symbols and lockups had no clear space, and at 512 px showed a small ground box floating in a transparent strip, against the kit's own README;
 - the social card was a Chrome screenshot of `brand/applications/social-card.html`, now drawn with the same layout;
 - `favicon.ico` lacked the 48 px tile its README listed.

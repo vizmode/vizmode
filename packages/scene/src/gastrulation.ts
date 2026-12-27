@@ -279,7 +279,7 @@ const tag = (key: string, says: string, at: Vec, color: string): Element =>
   group({ key }, [
     dots([[...at, 0.18]], color, { key: "rim", ...BEHIND }),
     dots([[...at, 0.14]], INK, { key: "dot", ...BEHIND }),
-    word("number", says, [at[0], at[1] - 0.075], 0.21, "center", HUE.tag),
+    word("number", says, [at[0], at[1] - 0.075], 0.24, "center", HUE.tag),
   ]);
 
 function above(step: number, cells: readonly Cell[]): Element[] {
@@ -472,7 +472,7 @@ function across(step: number, cells: readonly Cell[]): Element[] {
       "under",
       "yolk sac below",
       [SIDE.x, Math.min(foot - 1.35, -0.42)],
-      0.22,
+      0.24,
       "center",
       HUE.said,
     ),

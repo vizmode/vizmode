@@ -660,7 +660,7 @@ function kindDrawn(key: "toEthanol" | "toLactate", x: number, t: number) {
             ...lit(
               "gasSays",
               (k - 0.8) * 5,
-              on("name", ["2 CO2"], [x + 1.69, y - 0.08], "left", 0.23),
+              on("name", ["2 CO2"], [x + 1.69, y - 0.08], "left", 0.24),
             ),
           ])),
       ...lit("says", (k - 0.8) * 5, says(i)),
@@ -680,7 +680,7 @@ function kindDrawn(key: "toEthanol" | "toLactate", x: number, t: number) {
         [x, from],
         [x, to],
       ]),
-      ...on("says", [words], [x + 0.22, to + 0.33], "left", 0.23),
+      ...on("says", [words], [x + 0.22, to + 0.33], "left", 0.24),
       // Electrons go across to the carriers, and back from them.
       ...(electrons === undefined
         ? []
@@ -758,7 +758,7 @@ function kindDrawn(key: "toEthanol" | "toLactate", x: number, t: number) {
         [k > 0.5 && k < 1.5 ? "2 NADH" : "2 NAD+"],
         [r - 0.2, low - 0.42],
         "center",
-        0.23,
+        0.24,
       ),
     ]),
     ...lit("sums", comes(t, 3), [
@@ -825,7 +825,7 @@ function route(y: number, ends: "pyruvate" | "oxygen" | "other"): Element[] {
         [-4.0, y + 0.1],
       ]),
       ...chains([{ at: [-3.6, y + 0.1], n: 3 }], 1.3),
-      ...small("end", ["pyruvate"], [-3.2, y + 0.02], "left", 0.23),
+      ...small("end", ["pyruvate"], [-3.2, y + 0.02], "left", 0.24),
     ];
   }
   const oval = (x: number, rx: number, ry: number, seed: number): Vec[] =>
@@ -890,7 +890,7 @@ function route(y: number, ends: "pyruvate" | "oxygen" | "other"): Element[] {
       [ends === "oxygen" ? "oxygen" : "such as nitrate"],
       [-3.2, y + 0.02],
       "left",
-      0.23,
+      0.24,
     ),
   ];
 }
@@ -1653,8 +1653,8 @@ function sugarToLactate(): Element[] {
       [-1.3, y],
       [1.9, y],
     ]),
-    ...small("first", ["glycolysis: 2 ATP"], [-4.0, y + 0.2], "center", 0.23),
-    ...small("then", ["NAD+ comes back"], [0.3, y + 0.2], "center", 0.23),
+    ...small("first", ["glycolysis: 2 ATP"], [-4.0, y + 0.2], "center", 0.24),
+    ...small("then", ["NAD+ comes back"], [0.3, y + 0.2], "center", 0.24),
     ...["glucose", "2 pyruvate", "2 lactate"].map((s, i) =>
       word(`name${i}`, s, [at[i]!, y - 0.62], 0.25, "center", HUE.said),
     ),
@@ -1739,7 +1739,7 @@ function muscle({ step: t }: FermentBuild): Element[] {
           ],
           HUE.acid,
         ),
-        ...small("says", says, [text, 1.8], "left", 0.23),
+        ...small("says", says, [text, 1.8], "left", 0.24),
       ]);
     }),
     ...small(
@@ -1927,10 +1927,10 @@ function yeastPanel(
         { key: "dots", ...BEHIND },
       ),
     ]),
-    ...small("airSays", ["oxygen"], [x + 0.85, 1.75], "left", 0.23),
+    ...small("airSays", ["oxygen"], [x + 0.85, 1.75], "left", 0.24),
     ...(sugar.length === 0
       ? []
-      : small("sugarSays", ["sugar"], [x - 2.9, -1.25], "center", 0.23)),
+      : small("sugarSays", ["sugar"], [x - 2.9, -1.25], "center", 0.24)),
     ...lit("sugarIn", 1 - eaten * 1.2, [
       arrow(
         "line",
@@ -1951,7 +1951,7 @@ function yeastPanel(
         HUE.gas,
         0.07,
       ),
-      ...small("says", ["CO2, water"], [x + 2.1, 0.3], "left", 0.23),
+      ...small("says", ["CO2, water"], [x + 2.1, 0.3], "left", 0.24),
       ...on("inside", ["respires"], [x - 0.6, 0.35], "center"),
     ]),
     ...(plenty
@@ -1986,7 +1986,7 @@ function yeastPanel(
             ["ethanol"],
             [x + 2.65, -1.45],
             "center",
-            0.23,
+            0.24,
           ),
         ])
       : []),

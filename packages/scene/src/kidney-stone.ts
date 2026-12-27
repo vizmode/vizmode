@@ -89,7 +89,7 @@ const small = (
   says: readonly string[],
   [x, y]: Vec,
   align: "left" | "center" | "right" = "left",
-  size = 0.23,
+  size = 0.24,
   fill: string = HUE.said,
 ): Element[] =>
   says.map((s, i) =>
@@ -101,7 +101,7 @@ const on = (
   says: readonly string[],
   at: Vec,
   align: "left" | "center" | "right" = "left",
-  size = 0.22,
+  size = 0.24,
 ): Element[] => small(key, says, at, align, size, INK);
 /** What is said while a step is on its way is what it is on its way to. */
 const saidAt = (step: number): number => Math.ceil(step - 1e-6);
@@ -1054,7 +1054,7 @@ function forms({ step: t }: StoneBuild): Element[] {
           `${key}Of`,
           String(count),
           [X + 3.05, 1.32 - i * 0.36],
-          0.23,
+          0.24,
           "right",
         ),
       ]),
@@ -1194,7 +1194,7 @@ function places({ step: t }: StoneBuild): Element[] {
             ["taught as narrow"],
             [X + 4.55, ROWS[i]! + 0.03],
             "left",
-            0.22,
+            0.24,
             "#c4505c",
           )
         : []),
@@ -1241,7 +1241,7 @@ function places({ step: t }: StoneBuild): Element[] {
           ],
       [-7.45, -2.88],
       "left",
-      0.22,
+      0.24,
     ),
     ...titles("Where a stone catches on its way down", PLACES_SAID[saidAt(t)]!),
   ];
@@ -1312,7 +1312,7 @@ function sizes({ step: t }: StoneBuild): Element[] {
           [`${w.passed} of ${w.n}`],
           [X + c * WIDE + 4 * GAP, -2.38],
           "center",
-          0.22,
+          0.24,
         ),
       ]),
       here,
@@ -1345,7 +1345,7 @@ function sizes({ step: t }: StoneBuild): Element[] {
           ],
       [-7.45, -2.84],
       "left",
-      0.22,
+      0.24,
     ),
     ...titles("Which stones pass by themselves", SIZES_SAID[saidAt(t)]!),
   ];
@@ -1580,7 +1580,7 @@ function water({ step: t }: StoneBuild): Element[] {
         ...T.arms.flatMap((a, j) => {
           const at = y - 0.45 - j * 0.78;
           return [
-            ...small(`arm${j}`, [a.says], [X, at], "left", 0.23),
+            ...small(`arm${j}`, [a.says], [X, at], "left", 0.24),
             facets([box(X, at - 0.46, X + LONG, at - 0.2)], "#d9dde2", {
               key: `track${j}`,
               ...BEHIND,
@@ -1599,7 +1599,7 @@ function water({ step: t }: StoneBuild): Element[] {
             ),
           ];
         }),
-        ...small("tail", [T.tail], [X, y - 2.02], "left", 0.23),
+        ...small("tail", [T.tail], [X, y - 2.02], "left", 0.24),
       ],
       comes(t, i + 2),
     );
@@ -1624,7 +1624,7 @@ function water({ step: t }: StoneBuild): Element[] {
             ],
       [-7.45, -2.9],
       "left",
-      0.22,
+      0.24,
     ),
     ...titles("What more water does", WATER_SAID[n]!),
   ];

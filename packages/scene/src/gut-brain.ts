@@ -116,7 +116,7 @@ const on = (
   says: readonly string[],
   at: Vec,
   align: "left" | "center" | "right" = "left",
-  size = 0.22,
+  size = 0.24,
 ): Element[] => small(key, says, at, align, size, INK);
 /** What is said while a step is on its way is what it is on its way to. */
 const saidAt = (step: number): number => Math.ceil(step - 1e-6);
@@ -649,7 +649,7 @@ function ways({ step: t }: GutBuild): Element[] {
             ...BEHIND,
           }),
           word("head", w.head, [-2.75, y], 0.32, "left"),
-          ...small("says", w.says, [-2.75, y - 0.42], "left", 0.26),
+          ...small("says", w.says, [-2.75, y - 0.42], "left", 0.24),
         ],
         comes(t, i),
       );
@@ -664,7 +664,7 @@ function ways({ step: t }: GutBuild): Element[] {
       ],
       [-7.45, -3.0],
       "left",
-      0.22,
+      0.24,
     ),
     ...titles("How the gut talks to the brain", WAYS_SAID[saidAt(t)]!),
   ];
@@ -860,7 +860,7 @@ function wall({ step: t }: GutBuild): Element[] {
         ],
         [X0, 1.6],
         "left",
-        0.27,
+        0.24,
       ),
       1 - eased(t, 0, 0.4),
     ),
@@ -879,7 +879,7 @@ function wall({ step: t }: GutBuild): Element[] {
           ["counted in samples, 2022"],
           [X0, 1.95],
           "left",
-          0.25,
+          0.24,
         ),
         ...bar("counted", [X0, 1.45], LONG, share(COUNTED), HUE.own),
         ...small(
@@ -887,7 +887,7 @@ function wall({ step: t }: GutBuild): Element[] {
           ["168 million"],
           [X0 + LONG * share(COUNTED) + 0.15, 1.5],
           "left",
-          0.25,
+          0.24,
           INK,
         ),
         ...small(
@@ -895,7 +895,7 @@ function wall({ step: t }: GutBuild): Element[] {
           ["given in a review, 2014"],
           [X0, 0.75],
           "left",
-          0.25,
+          0.24,
         ),
         ...bar("given", [X0, 0.25], LONG, 1, HUE.quiet),
         facets([box(X0, 0.25, X0 + LONG * share(GIVEN[0]), 0.53)], HUE.track, {
@@ -907,7 +907,7 @@ function wall({ step: t }: GutBuild): Element[] {
           ["200 to 600 million"],
           [X0 + LONG * share(400), 0.3],
           "center",
-          0.25,
+          0.24,
           INK,
         ),
         ...small(
@@ -920,7 +920,7 @@ function wall({ step: t }: GutBuild): Element[] {
           ],
           [X0, -0.45],
           "left",
-          0.25,
+          0.24,
         ),
       ],
       counts,
@@ -946,7 +946,7 @@ function wall({ step: t }: GutBuild): Element[] {
           ],
           [X0 - 0.1, Y + 1.1],
           "left",
-          0.27,
+          0.24,
         ),
         lines([trace], 0.04, { key: "trace", stroke: HUE.bar }),
         ...small(
@@ -954,7 +954,7 @@ function wall({ step: t }: GutBuild): Element[] {
           ["how hard it squeezes, over time"],
           [X0 - 0.1, -0.05],
           "left",
-          0.25,
+          0.24,
         ),
       ],
       alone,
@@ -971,7 +971,7 @@ function wall({ step: t }: GutBuild): Element[] {
           ],
       [-7.45, -2.72],
       "left",
-      0.22,
+      0.24,
     ),
     ...titles("The gut has nerves of its own", WALL_SAID[saidAt(t)]!),
   ];
@@ -1191,7 +1191,7 @@ function stretch({ step: t }: GutBuild): Element[] {
           ],
           [2.35, 2.27],
           "left",
-          0.25,
+          0.24,
         ),
         word("head1", "In mice", [2.35, 0.6], 0.3, "left"),
         ...small(
@@ -1204,7 +1204,7 @@ function stretch({ step: t }: GutBuild): Element[] {
           ],
           [2.35, 0.17],
           "left",
-          0.25,
+          0.24,
         ),
         word("head2", "Not known here", [2.35, -1.5], 0.3, "left"),
         ...small(
@@ -1215,7 +1215,7 @@ function stretch({ step: t }: GutBuild): Element[] {
           ],
           [2.35, -1.93],
           "left",
-          0.25,
+          0.24,
         ),
       ],
       comes(t, 5),
@@ -1227,7 +1227,7 @@ function stretch({ step: t }: GutBuild): Element[] {
       ],
       [-7.45, -2.95],
       "left",
-      0.22,
+      0.24,
     ),
     ...titles("One stretch, all the way up", STRETCH_SAID[saidAt(t)]!),
   ];
@@ -1247,7 +1247,7 @@ export const CCK = { before: 1, after: 6 } as const;
 /** The grains of hormone drawn, and how many take each way. */
 export const GRAINS = { blood: 8, nerve: 6 } as const;
 const CELL = { wide: 0.72, low: 0.75, high: 2.05 } as const;
-const VESSEL_Y = -1.65;
+const VESSEL_Y = -1.6;
 const NERVE_Y = -0.42;
 
 function hormone({ step: t }: GutBuild): Element[] {
@@ -1417,7 +1417,7 @@ function hormone({ step: t }: GutBuild): Element[] {
       ["a small blood vessel"],
       [x0 + 0.12, -2.13],
       "left",
-      0.2,
+      0.24,
     ),
     ...part(
       "evidence",
@@ -1428,7 +1428,7 @@ function hormone({ step: t }: GutBuild): Element[] {
           ["CCK before a meal: 1"],
           [1.6, 2.22],
           "left",
-          0.25,
+          0.24,
         ),
         ...bar("before", [1.6, 1.8], 5.4, CCK.before / 6, HUE.hormone),
         ...small(
@@ -1436,7 +1436,7 @@ function hormone({ step: t }: GutBuild): Element[] {
           ["within 15 minutes of one: 6"],
           [1.6, 1.42],
           "left",
-          0.25,
+          0.24,
         ),
         ...bar("after", [1.6, 1.0], 5.4, CCK.after / 6, HUE.hormone),
         ...small(
@@ -1447,7 +1447,7 @@ function hormone({ step: t }: GutBuild): Element[] {
           ],
           [1.6, 0.6],
           "left",
-          0.25,
+          0.24,
         ),
         word("head1", "In mice, a faster way", [1.6, -0.45], 0.3, "left"),
         ...small(
@@ -1460,7 +1460,7 @@ function hormone({ step: t }: GutBuild): Element[] {
           ],
           [1.6, -0.88],
           "left",
-          0.25,
+          0.24,
         ),
       ],
       comes(t, 4),
@@ -1472,7 +1472,7 @@ function hormone({ step: t }: GutBuild): Element[] {
       ],
       [-7.45, -2.95],
       "left",
-      0.22,
+      0.24,
     ),
     ...titles("One hormone, all the way up", HORMONE_SAID[saidAt(t)]!),
   ];
@@ -1565,7 +1565,7 @@ function meals({ step: t }: GutBuild): Element[] {
         ],
         [X, 1.7],
         "left",
-        0.25,
+        0.24,
       ),
     ]),
     group({ key: "fullness" }, [
@@ -1588,7 +1588,7 @@ function meals({ step: t }: GutBuild): Element[] {
         ],
         [X, -0.6],
         "left",
-        0.25,
+        0.24,
       ),
     ]),
     ...part(
@@ -1600,13 +1600,13 @@ function meals({ step: t }: GutBuild): Element[] {
           ["vagus nerve", "whole"],
           [4.6, 2.12],
           "center",
-          0.25,
+          0.24,
         ),
-        ...small("cut", ["vagus nerve", "cut"], [6.55, 2.12], "center", 0.25),
+        ...small("cut", ["vagus nerve", "cut"], [6.55, 2.12], "center", 0.24),
         ...PLATES.flatMap((p, i) => {
           const y = 0.9 - i * 1.9;
           return [
-            word(p.key, p.hormone, [2.35, y - 0.1], 0.29, "left"),
+            word(p.key, p.hormone, [2.35, y - 0.1], 0.24, "left"),
             group({ key: `${p.key}Whole` }, plate([4.6, y], p.whole)),
             group({ key: `${p.key}Cut` }, plate([6.55, y], p.cut)),
             ...small(
@@ -1614,14 +1614,14 @@ function meals({ step: t }: GutBuild): Element[] {
               [p.whole],
               [4.6, y - 0.87],
               "center",
-              0.25,
+              0.24,
             ),
             ...small(
               `${p.key}CutSaid`,
               ["no change"],
               [6.55, y - 0.87],
               "center",
-              0.25,
+              0.24,
             ),
           ];
         }),
@@ -1640,7 +1640,7 @@ function meals({ step: t }: GutBuild): Element[] {
           ],
       [-7.45, -2.9],
       "left",
-      0.22,
+      0.24,
     ),
     ...titles("Hormones around a meal", MEALS_SAID[saidAt(t)]!),
   ];
@@ -1688,7 +1688,7 @@ function down({ step: t }: GutBuild): Element[] {
     head: string,
     els: readonly Element[],
   ): Element[] =>
-    part(key, [word("head", head, [X, y], 0.29, "left"), ...els], comes(t, n));
+    part(key, [word("head", head, [X, y], 0.24, "left"), ...els], comes(t, n));
   return [
     ...person({
       lit: { vagus: 1 },
@@ -1715,7 +1715,7 @@ function down({ step: t }: GutBuild): Element[] {
       ["73 carry signals up"],
       [-3.45, -1.05],
       "left",
-      0.25,
+      0.24,
       HUE.vagus,
     ),
     ...small(
@@ -1723,7 +1723,7 @@ function down({ step: t }: GutBuild): Element[] {
       ["13 carry them down"],
       [-3.45, -1.42],
       "left",
-      0.25,
+      0.24,
       HUE.hormone,
     ),
     ...small(
@@ -1731,7 +1731,7 @@ function down({ step: t }: GutBuild): Element[] {
       ["14 belong to other nerves", "that share the way"],
       [-3.45, -1.79],
       "left",
-      0.25,
+      0.24,
       HUE.quiet,
     ),
     ...row("thought", 1, 2.6, "Half an hour of talk about food", [
@@ -1791,17 +1791,18 @@ function down({ step: t }: GutBuild): Element[] {
         ],
         [X, -1.7],
         "left",
-        0.25,
+        0.24,
       ),
     ]),
     ...small(
       "note",
       [
-        "Of every 100 fibers, in the necks of 8 people who gave their bodies (2024). They serve the heart, lungs and voice too, not only the gut.",
+        "Of every 100 fibers, in the necks of 8 people who gave their bodies (2024).",
+        "They serve the heart, lungs and voice too, not only the gut.",
       ],
       [-7.45, -2.95],
       "left",
-      0.22,
+      0.24,
     ),
     ...titles("And down again", DOWN_SAID[saidAt(t)]!),
   ];
@@ -1868,10 +1869,10 @@ function serotonin({ step: t }: GutBuild): Element[] {
         ["5 elsewhere,", "the brain", "included"],
         [-7.45, 1.38],
         "left",
-        0.23,
+        0.24,
       ),
     ]),
-    ...small("gutWord", ["95 in", "the gut"], [-7.45, -1.0], "left", 0.23),
+    ...small("gutWord", ["95 in", "the gut"], [-7.45, -1.0], "left", 0.24),
     ...part(
       "makers",
       [
@@ -2019,7 +2020,7 @@ function serotonin({ step: t }: GutBuild): Element[] {
           ["wall of one of its small blood vessels"],
           [x0 + 0.12, 0.72],
           "left",
-          0.22,
+          0.24,
         ),
         ...on(
           "bloodWord",
@@ -2106,9 +2107,9 @@ function serotonin({ step: t }: GutBuild): Element[] {
           ["tryptophan"],
           [x0 + 0.12, cross > 0.5 ? 1.62 : -1.72],
           "left",
-          0.22,
+          0.24,
         ),
-        ...on("cellWord", ["a nerve cell"], [x1 - 2.25, 2.0], "right", 0.22),
+        ...on("cellWord", ["a nerve cell"], [x1 - 2.25, 2.0], "right", 0.24),
       ],
       comes(t, 2),
     ),
@@ -2125,7 +2126,7 @@ function serotonin({ step: t }: GutBuild): Element[] {
           ],
           [2.0, 2.27],
           "left",
-          0.25,
+          0.24,
         ),
       ],
       lens,
@@ -2141,7 +2142,7 @@ function serotonin({ step: t }: GutBuild): Element[] {
         ],
         [2.0, 0.95],
         "left",
-        0.25,
+        0.24,
       ),
       comes(t, 2),
     ),
@@ -2158,7 +2159,7 @@ function serotonin({ step: t }: GutBuild): Element[] {
           ],
           [2.0, -0.88],
           "left",
-          0.25,
+          0.24,
         ),
       ],
       comes(t, 3),
@@ -2170,7 +2171,7 @@ function serotonin({ step: t }: GutBuild): Element[] {
       ],
       [-7.45, -2.95],
       "left",
-      0.22,
+      0.24,
     ),
     ...titles("The gut's serotonin", SEROTONIN_SAID[saidAt(t)]!),
   ];
@@ -2281,7 +2282,7 @@ function microbes({ step: t }: GutBuild): Element[] {
       key,
       [
         word("head", head, [X, y], 0.31, "left"),
-        ...small("says", says, [X, y - 0.42], "left", 0.25),
+        ...small("says", says, [X, y - 0.42], "left", 0.24),
       ],
       comes(t, n),
     );
@@ -2342,9 +2343,9 @@ function microbes({ step: t }: GutBuild): Element[] {
       ),
     ]),
     ...on("microbeSaid", ["microbes, inside the gut"], [x0 + 0.12, 2.75]),
-    ...on("mucusSaid", ["mucus"], [x0 + 0.12, 0.97], "left", 0.21),
-    ...on("nerveSaid", ["nerve"], [x0 + 0.12, -0.62], "left", 0.2),
-    ...on("bloodSaid", ["blood"], [x0 + 0.12, -2.05], "left", 0.2),
+    ...on("mucusSaid", ["mucus"], [x0 + 0.12, 0.97], "left", 0.24),
+    ...on("nerveSaid", ["nerve"], [x0 + 0.12, -0.62], "left", 0.24),
+    ...on("bloodSaid", ["blood"], [x0 + 0.12, -2.05], "left", 0.24),
     ...part("animalsMark", mouse([-2.74, 2.72]), 1),
     ...block("animals", 0, 2.7, "In mice", [
       "Mice raised with no microbes answered stress with more of a stress hormone.",
@@ -2368,7 +2369,7 @@ function microbes({ step: t }: GutBuild): Element[] {
       ["None of this says that a food or a product changes a mood."],
       [-7.45, -2.95],
       "left",
-      0.22,
+      0.24,
     ),
     ...titles("What microbes add", MICROBES_SAID[saidAt(t)]!),
   ];

@@ -12,15 +12,15 @@ Three shapes sit on one baseline: a word, a shape between a word and a thing, an
 
 The static symbol is the last frame of its own motion, with the frames before it left on the line. The in-between is the word and the picture mixed half and half in Oklab, which is how the renderer blends any two colors.
 
-| File | Use |
-|---|---|
-| `kit/svg/vizmode-lockup-{dark,light,mono}.svg` | The default: symbol and wordmark on one baseline. |
-| `kit/svg/vizmode-lockup-stacked-{dark,light,mono}.svg` | Square spaces too narrow for the lockup. |
-| `kit/svg/vizmode-symbol-{dark,light,mono}.svg` | Where the name is already present, or not needed. |
-| `kit/svg/vizmode-wordmark-{dark,light,mono}.svg` | Running text in a heading, where the symbol would crowd. |
-| `mark/motion-{dark,light}.svg` | The entrance, once. |
-| `mark/motion-loop-{dark,light}.svg` | The entrance on a loop with a rest, for waiting states. |
-| `mark/motion-beat.json` | The entrance as a VizMode beat, each part landing on its word. |
+| File                                                   | Use                                                            |
+| ------------------------------------------------------ | -------------------------------------------------------------- |
+| `kit/svg/vizmode-lockup-{dark,light,mono}.svg`         | The default: symbol and wordmark on one baseline.              |
+| `kit/svg/vizmode-lockup-stacked-{dark,light,mono}.svg` | Square spaces too narrow for the lockup.                       |
+| `kit/svg/vizmode-symbol-{dark,light,mono}.svg`         | Where the name is already present, or not needed.              |
+| `kit/svg/vizmode-wordmark-{dark,light,mono}.svg`       | Running text in a heading, where the symbol would crowd.       |
+| `mark/motion-{dark,light}.svg`                         | The entrance, once.                                            |
+| `mark/motion-loop-{dark,light}.svg`                    | The entrance on a loop with a rest, for waiting states.        |
+| `mark/motion-beat.json`                                | The entrance as a VizMode beat, each part landing on its word. |
 
 The symbol's geometry is in units of a 65 × 24 box: the word is 23.5 × 7, the in-between 11 × 19, the picture a disc of 24, with gaps of 3.5 and 3. The word reads as wide as the picture. It measures half a unit less, because a disc is only full width along its middle and so looks narrower than a bar of the same measure. The three parts then carry even weight, and the height does the growing. In the lockup the disc stands at 0.86 of the cap height, 13 units from the wordmark, on the same baseline. The wordmark is Inter Display SemiBold at −0.012 em, outlined.
 
@@ -58,13 +58,13 @@ The disc is cue blue by default. Next to one story, such as on its cover or in a
 
 The grounds are `#191919` and `#ffffff`, Claude's own conversation backgrounds, so nothing of VizMode's shows a seam in Claude. Text is ink on a ground. Secondary text, and the words a caption has not reached yet, are ink at 62%. The cue blue marks the one thing that is current: a link, the playhead, the chapter on screen. `tokens.css` has every value as a CSS variable.
 
-| Role | Dark | Light | Contrast on its ground |
-|---|---|---|---|
-| Ground | `#191919` | `#ffffff` | |
-| Ink | `#f1efe8` | `#24221d` | 15.3 and 15.9 : 1 |
-| Dim (ink at 62%) | `#9f9e99` | `#777673` | 6.5 and 4.5 : 1 |
-| Between | `#a7cbea` | `#4a6b87` | 10.4 and 5.6 : 1 |
-| Cue | `#58a6e8` | `#2577b6` | 6.7 and 4.8 : 1 |
+| Role             | Dark      | Light     | Contrast on its ground |
+| ---------------- | --------- | --------- | ---------------------- |
+| Ground           | `#191919` | `#ffffff` |                        |
+| Ink              | `#f1efe8` | `#24221d` | 15.3 and 15.9 : 1      |
+| Dim (ink at 62%) | `#9f9e99` | `#777673` | 6.5 and 4.5 : 1        |
+| Between          | `#a7cbea` | `#4a6b87` | 10.4 and 5.6 : 1       |
+| Cue              | `#58a6e8` | `#2577b6` | 6.7 and 4.8 : 1        |
 
 Every pair above passes WCAG AA for body text.
 
@@ -76,13 +76,13 @@ The scene's nine hues (blue, teal, green, yellow, gold, orange, red, pink, purpl
 
 The brand speaks in the scene's own type.
 
-| Face | Use |
-|---|---|
-| Inter Display SemiBold | Headlines from 28 px, and the wordmark. −0.012 em. |
-| Inter SemiBold | Headings to 24 px, buttons, labels. |
-| Inter Regular | Body at 16–17 px with a 1.55 line height, and captions. |
-| JetBrains Mono | Commands, beats, file names, at 13–14 px, ligatures off. |
-| New Computer Modern | Math only, as MathJax draws it. |
+| Face                   | Use                                                      |
+| ---------------------- | -------------------------------------------------------- |
+| Inter Display SemiBold | Headlines from 28 px, and the wordmark. −0.012 em.       |
+| Inter SemiBold         | Headings to 24 px, buttons, labels.                      |
+| Inter Regular          | Body at 16–17 px with a 1.55 line height, and captions.  |
+| JetBrains Mono         | Commands, beats, file names, at 13–14 px, ligatures off. |
+| New Computer Modern    | Math only, as MathJax draws it.                          |
 
 Inter and JetBrains Mono are already bundled in `packages/scene/fonts`. Inter Display is Inter's own cut for large sizes. It keeps headlines tight without bringing in a second family, and it ships inside Inter's variable font, so a site that loads Inter Variable gets it from `font-optical-sizing`. `fonts/InterDisplay-SemiBold.woff2` is a 21 KB Latin subset for these pages. Inter and JetBrains Mono are under the SIL Open Font License, and New Computer Modern under the GUST license, so all of them are free for a public MIT repository and a website.
 
@@ -118,14 +118,14 @@ VizMode speaks the way its README opens: what it does, in plain words, in the pr
 
 ## Applications
 
-| File | What it is |
-|---|---|
-| `kit/favicon/` | Favicons, the touch icon and the web app's icons, full bleed and maskable. |
-| `kit/png/icon/` | The app tile, dark and light, rounded and square, 16 to 1024 px. |
-| `kit/upload/` | Each file for a place it is uploaded: sign-in logos, the GitHub org avatar, the MCP server's icons. |
-| `kit/png/social/vizmode-social-card-1200x630.png` | The Open Graph card. |
-| `applications/landing-hero.png` | A mock of the vizmode.ai hero, from `landing-hero.html`. |
-| `applications/player.png` | The player with the mark, from `player.html`. |
+| File                                              | What it is                                                                                          |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `kit/favicon/`                                    | Favicons, the touch icon and the web app's icons, full bleed and maskable.                          |
+| `kit/png/icon/`                                   | The app tile, dark and light, rounded and square, 16 to 1024 px.                                    |
+| `kit/upload/`                                     | Each file for a place it is uploaded: sign-in logos, the GitHub org avatar, the MCP server's icons. |
+| `kit/png/social/vizmode-social-card-1200x630.png` | The Open Graph card.                                                                                |
+| `applications/landing-hero.png`                   | A mock of the vizmode.ai hero, from `landing-hero.html`.                                            |
+| `applications/player.png`                         | The player with the mark, from `player.html`.                                                       |
 
 In the player, the mark has two places and no others. It replaces the "waiting for the first turn" line in the browser window with the looping mark. An exported story's cover gets a quiet "Made with VizMode" credit, which goes with the cover when the story plays. The bar stays as it is, and the in-chat view carries nothing, because inside Claude the scene should look like part of the conversation.
 

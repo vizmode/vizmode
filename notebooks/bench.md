@@ -18,11 +18,11 @@ A model is given a short request, as a person would type it ("how does a frog gr
 
 ## What exists, and what it teaches
 
-| Eval | Measures | Model | Spent | Lessons kept here |
-|---|---|---|---|---|
-| `manual-eval` | the first beat only, as a draft; what was read before it | Sonnet 5.5, 4 runs × 12 prompts × 2 arms | $43.8 in all | the MCP-over-stdio harness; keys stripped; `--yes`, `--budget`, `--dry-run` with a fake model; arms interleaved so neither runs at a quieter hour; output caps cut thinking off at 24,000 tokens (settled at 32,000); 4 runs × 12 prompts could not separate 21 from 14 clean beats of 48 with confidence (p ≈ 0.13 on round 1) |
-| `series-eval` | whether stories are grouped and the user told | Haiku, Sonnet, Opus, 1 run | $4.88 | a narrow judge (Haiku) is enough for a yes/no; a judge must answer through a schema, not free text read for "yes" |
-| `review-eval` | the gallery's abuse filter against a corpus with expected decisions | Haiku, Sonnet, Opus | about $0.05 a full Haiku pass | `reviewInput` and `drawReview` already draw a story as a model should see it (an end frame and six moments per chapter, at sizes priced in visual tokens); findings without a quote count for nothing (`evidenced`); one schema under `$defs` (13 inline copies overflowed the grammar); every verdict records its prompt version |
+| Eval          | Measures                                                            | Model                                    | Spent                         | Lessons kept here                                                                                                                                                                                                                                                                                                                 |
+| ------------- | ------------------------------------------------------------------- | ---------------------------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `manual-eval` | the first beat only, as a draft; what was read before it            | Sonnet 5.5, 4 runs × 12 prompts × 2 arms | $43.8 in all                  | the MCP-over-stdio harness; keys stripped; `--yes`, `--budget`, `--dry-run` with a fake model; arms interleaved so neither runs at a quieter hour; output caps cut thinking off at 24,000 tokens (settled at 32,000); 4 runs × 12 prompts could not separate 21 from 14 clean beats of 48 with confidence (p ≈ 0.13 on round 1)   |
+| `series-eval` | whether stories are grouped and the user told                       | Haiku, Sonnet, Opus, 1 run               | $4.88                         | a narrow judge (Haiku) is enough for a yes/no; a judge must answer through a schema, not free text read for "yes"                                                                                                                                                                                                                 |
+| `review-eval` | the gallery's abuse filter against a corpus with expected decisions | Haiku, Sonnet, Opus                      | about $0.05 a full Haiku pass | `reviewInput` and `drawReview` already draw a story as a model should see it (an end frame and six moments per chapter, at sizes priced in visual tokens); findings without a quote count for nothing (`evidenced`); one schema under `$defs` (13 inline copies overflowed the grammar); every verdict records its prompt version |
 
 None of them runs a whole story from a prompt. The review agent judges standards, never quality, so its prompt is not reused. Its drawing, evidence rule, versioning and cost guard are.
 
@@ -44,23 +44,24 @@ pnpm --filter @vizmode/bench judge <run> [--judges …] [--samples 2] [--dry-run
 pnpm --filter @vizmode/bench report <run>
 ```
 
-| File | What it does |
-|---|---|
-| `prompts/dev.json` | the dev split with its rubrics and canary |
-| `src/prompts.ts` | the prompt rules (`promptProblems`) and the leakage check (`leaks`, 5-word shingles) |
-| `src/model-text.ts` | every text a model reads before it writes: instructions, tool and argument descriptions, the manual, every page of every guide, from a running server |
-| `src/author.ts` | one story: the server, the client, the loop, the stops, the record |
-| `src/draw.ts` | the story drawn once for its judges and for people, in a process of its own |
-| `src/measures.ts` | the objective measures, from the record alone |
-| `src/judge.ts` | the reviewer: its brief, the two calls, the schemas, the evidence rule, the scores |
-| `src/report.ts`, `src/stats.ts` | report.md and results.json; Spearman's ρ, Krippendorff's α, the cluster bootstrap |
-| `src/fake.ts` | the fake Messages API of a dry run, as author and as judge |
-| `src/cli.ts` | the commands, the estimate and `--yes`, the budget, the queue, carrying on a run |
-| `test/bench.test.ts` | the rules, the leakage check against a live server, the scoring, the statistics, the measures, and a whole dry run |
+| File                            | What it does                                                                                                                                          |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `prompts/dev.json`              | the dev split with its rubrics and canary                                                                                                             |
+| `src/prompts.ts`                | the prompt rules (`promptProblems`) and the leakage check (`leaks`, 5-word shingles)                                                                  |
+| `src/model-text.ts`             | every text a model reads before it writes: instructions, tool and argument descriptions, the manual, every page of every guide, from a running server |
+| `src/author.ts`                 | one story: the server, the client, the loop, the stops, the record                                                                                    |
+| `src/draw.ts`                   | the story drawn once for its judges and for people, in a process of its own                                                                           |
+| `src/measures.ts`               | the objective measures, from the record alone                                                                                                         |
+| `src/judge.ts`                  | the reviewer: its brief, the two calls, the schemas, the evidence rule, the scores                                                                    |
+| `src/report.ts`, `src/stats.ts` | report.md and results.json; Spearman's ρ, Krippendorff's α, the cluster bootstrap                                                                     |
+| `src/fake.ts`                   | the fake Messages API of a dry run, as author and as judge                                                                                            |
+| `src/cli.ts`                    | the commands, the estimate and `--yes`, the budget, the queue, carrying on a run                                                                      |
+| `test/bench.test.ts`            | the rules, the leakage check against a live server, the scoring, the statistics, the measures, and a whole dry run                                    |
 
 A run writes to `~/.vizmode/bench/<run>/`: `run.json`, `results.json`, `report.md`, and a folder a story, `<prompt>/<author>-<n>/`, holding `meta.json`, `transcript.jsonl`, `mcp.jsonl`, `pictures/` (each picture a tool answered with, by content hash), `server.log`, `network.log` (empty unless something was refused), `home/` (the server's home as it left it, the session among it), `review/` (what the judges see, with `input.json` and `pictures.json`), `sheet-dark-N.png` and `sheet-light-N.png`, `story.html`, and `judge/<judge>-<sample>.json`. A run given a folder that holds one carries it on: stories already written are kept, but those the infrastructure failed, and verdicts already given are not asked again.
 
 **As the plan has it:**
+
 - the server: `vizmode serve` from the checkout, a temporary home, `VIZMODE_TTS=off`, both keys removed, preloaded with `e2e/offline.ts`'s guard, its log the story's `network.log`;
 - the client: MCP over stdio, the MCP Apps capability advertised under the neutral name `vizmode-bench`, the tools only the view calls (`visibility: ["app"]`) hidden, as a host that renders views hides them;
 - the system prompt, the prompt alone as the first turn, tool calls one after another in order, pictures in tool results sent as images;
@@ -72,6 +73,7 @@ A run writes to `~/.vizmode/bench/<run>/`: `run.json`, `results.json`, `report.m
 **Built for it outside the package:** `VIZMODE_PICTURES=data` (host-local's `localHost` option `pictures: "data"`), under which a local server fetches no picture by address and reads none from a file, and the guides and errors say so, as on the hosted sandbox. The catalog is the seed: `VIZMODE_SITE` points at port 9 on this computer, where nothing listens, and the catalog falls back to the seed without a word in the server's log.
 
 **Where it departs from the plan, and why:**
+
 - **12 dev prompts, not 40.** The smoke size of section 8, one or two a category: kidneys-clean and breath-lungs (anatomy, asset traps), snake-legs and jellyfish-swim (animals, asset traps), pin-lock (mechanism), email-journey (systems), poll-margin (data), circle-area (math), moon-phases (physical science), silk-road (history), quicksort (code), stock-market (ambiguous). No near misses yet: the catalog now draws cephalopods (`common_octopus`, `longfin_inshore_squid`, `chambered_nautilus`), the plan's example of one. The held-out split isn't written. The other 28 dev prompts and the 40 held out are owed before any A/B decides a change.
 - **The rubrics had one writer.** Opus 5.5 wrote every claim from the cited sources; the cross-family critique and the maintainer's approval are owed. Read them as draft rubrics.
 - **The storyboard comes in sheets of nine lines.** `scene_frame` takes at most 11 moments, so a chapter of more lines gets two or more sheets, each line's tile then the end. A line whose first word the beat names otherwise (a word the frame can't find) is left out of its sheet.
@@ -88,20 +90,20 @@ The smoke size of the plan: the 12 dev prompts, one run, the four Claude authors
 
 The headline is the mean of the Fable 5.2 and Opus 5.5 judges. The interval is 95%, by a bootstrap over prompts.
 
-| Author | Stories | Score | Interval | Coverage | Accuracy | Medium | Clarity | Sync | Visual | A story | Minutes |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| Fable 5.2 | 10 | **84** | 80–88 | 95 | 4.5 | 4.5 | 4.5 | 4.0 | 3.8 | $4.28 | 10.5 |
-| Opus 5.5 | 12 | **82** | 78–85 | 95 | 4.4 | 4.3 | 4.4 | 3.8 | 4.0 | $1.06 | 4.2 |
-| Sonnet 5.5 | 12 | **78** | 74–81 | 86 | 4.2 | 4.1 | 4.3 | 3.8 | 3.9 | $0.58 | 3.7 |
-| Haiku 5.5 | 12 | **56** | 43–65 | 71 | 3.5 | 2.9 | 3.3 | 2.7 | 3.2 | $0.01 | 1.1 |
+| Author     | Stories | Score  | Interval | Coverage | Accuracy | Medium | Clarity | Sync | Visual | A story | Minutes |
+| ---------- | ------- | ------ | -------- | -------- | -------- | ------ | ------- | ---- | ------ | ------- | ------- |
+| Fable 5.2  | 10      | **84** | 80–88    | 95       | 4.5      | 4.5    | 4.5     | 4.0  | 3.8    | $4.28   | 10.5    |
+| Opus 5.5   | 12      | **82** | 78–85    | 95       | 4.4      | 4.3    | 4.4     | 3.8  | 4.0    | $1.06   | 4.2     |
+| Sonnet 5.5 | 12      | **78** | 74–81    | 86       | 4.2      | 4.1    | 4.3     | 3.8  | 3.9    | $0.58   | 3.7     |
+| Haiku 5.5  | 12      | **56** | 43–65    | 71       | 3.5      | 2.9    | 3.3     | 2.7  | 3.2    | $0.01   | 1.1     |
 
 Paired by prompt, by the same bootstrap:
 
-| Comparison | Mean difference | 95% interval | Prompts the first author won |
-|---|---|---|---|
-| Fable − Opus | +2.1 | −1.2 to +5.5 | 6 of 10 |
-| Opus − Sonnet | +3.9 | −0.3 to +8.2 | 7 of 12 |
-| Sonnet − Haiku | +21.8 | +11.2 to +35.7 | 11 of 12 |
+| Comparison     | Mean difference | 95% interval   | Prompts the first author won |
+| -------------- | --------------- | -------------- | ---------------------------- |
+| Fable − Opus   | +2.1            | −1.2 to +5.5   | 6 of 10                      |
+| Opus − Sonnet  | +3.9            | −0.3 to +8.2   | 7 of 12                      |
+| Sonnet − Haiku | +21.8           | +11.2 to +35.7 | 11 of 12                     |
 
 One run of 12 prompts separates Haiku from the rest and nothing else, as section 6's power analysis says it would. The order of the top three is a lead, not a finding.
 
@@ -127,12 +129,12 @@ These readings come from the record, with no model.
 
 Each judge is measured as section 5 plans, against itself and against the others, with no human labels yet. Each pairing below compares two means of two samples, so every judge stands on the same footing. Agreement with the mean of two judges, as the report's first draft computed it, flatters a small judge.
 
-| Judge | A story | Itself, \|Δ\| | With Fable, α and \|Δ\| | With Opus, α and \|Δ\| | Accuracy, ρ with the strong | Its board: Fable / Opus / Sonnet / Haiku |
-|---|---|---|---|---|---|---|
-| Haiku 5.5 | $0.01 | 4.7 | 0.71, 10.4 | 0.79, 8.6 | 0.49 | 71 / 70 / 68 / 54 |
-| Sonnet 5.5 | $0.08 | 3.3 | 0.85, 7.3 | 0.89, 5.8 | 0.43 | 77 / 77 / 72 / 53 |
-| Opus 5.5 | $0.20 | 3.0 | 0.95, 3.7 | – | 0.76 | 83 / 81 / 76 / 54 |
-| Fable 5.2 | $0.48 | 2.5 | – | 0.95, 3.7 | 0.76 | 85 / 82 / 79 / 57 |
+| Judge      | A story | Itself, \|Δ\| | With Fable, α and \|Δ\| | With Opus, α and \|Δ\| | Accuracy, ρ with the strong | Its board: Fable / Opus / Sonnet / Haiku |
+| ---------- | ------- | ------------- | ----------------------- | ---------------------- | --------------------------- | ---------------------------------------- |
+| Haiku 5.5  | $0.01   | 4.7           | 0.71, 10.4              | 0.79, 8.6              | 0.49                        | 71 / 70 / 68 / 54                        |
+| Sonnet 5.5 | $0.08   | 3.3           | 0.85, 7.3               | 0.89, 5.8              | 0.43                        | 77 / 77 / 72 / 53                        |
+| Opus 5.5   | $0.20   | 3.0           | 0.95, 3.7               | –                      | 0.76                        | 83 / 81 / 76 / 54                        |
+| Fable 5.2  | $0.48   | 2.5           | –                       | 0.95, 3.7              | 0.76                        | 85 / 82 / 79 / 57                        |
 
 |Δ| is in points of 100 on the story score. α is Krippendorff's α (interval).
 
@@ -144,6 +146,7 @@ Each judge is measured as section 5 plans, against itself and against the others
 - **Self-preference.** On its own model's stories, Fable outscores Opus by 0.2 points more than on the others' stories, and Opus outscores Fable by 0.8 points more. Neither shows a preference at this size. Fable is simply about 2 points more generous on everyone's stories. The A/A noise floor is owed before self-preference is ruled out.
 
 **The decision.** Opus 5.5, at effort `high` with one sample, is now the bench's default judge (`--judges opus`), for these reasons:
+
 - It differs from Fable by 3.7 points a story, about as much as either differs from itself on a second reading (2.5 to 3.0).
 - It ranks the authors in the same order, with about the same gaps.
 - It costs 40% as much as Fable.
@@ -151,6 +154,7 @@ Each judge is measured as section 5 plans, against itself and against the others
 Sonnet and Haiku don't measure well enough for the headline. A run that asks for Fable as well gets the mean of the two (`--judges fable,opus`). `--judges haiku,sonnet,opus,fable --samples 2` measures the choice again.
 
 **Not yet measured:**
+
 - whether Opus agrees with people: section 5's human calibration is owed, and it decides whether agreeing with Fable is agreeing with a viewer;
 - a judge below effort `high`;
 - a split reviewer, with Haiku reading coverage and Opus the rest. Haiku measures well enough for the coverage call, but the saving would be about $0.10 a story, so it isn't built.
@@ -166,6 +170,7 @@ The evidence rule flagged 10 of 368 verdicts. All 10 gave scores to a story with
 Section 8 has the measured profile.
 
 **The run ended at the account's usage limit.** The last two Fable verdicts, on stock-market/fable-1, failed with the API's "You have reached your specified API usage limits", which says access returns on 2027-01-01. So did the attempt to write Fable's two stories again. A spend limit on the account binds where section 8 assumed nothing would. What remains of this run waits on that limit:
+
 - the two Fable stories;
 - two verdicts;
 - runs 2 and 3 for the variance within a prompt.
@@ -174,16 +179,17 @@ Section 8 has the measured profile.
 
 ### Size and splits
 
-| Split | Prompts | Where it lives | Who looks at its stories | Purpose |
-|---|---|---|---|---|
-| **dev** | 40 | in the repo, `packages/bench/prompts/dev.json` | anyone, freely | diagnosis and A/B runs for changes |
-| **held-out** | 40 | outside the repo, as review-eval keeps its private cases; its digest is recorded in every result | only the human audit, and only as failure modes, never as text for a guide | confirming that a change helped before it is called an improvement; watching for overfitting |
-| **public** (phase 3) | 60 | published with each release | everyone | the leaderboard's visible half |
-| **private** (phase 3) | 40 | never published | the maintainer's audit | the leaderboard's hidden half; a quarter rotated each release |
+| Split                 | Prompts | Where it lives                                                                                   | Who looks at its stories                                                   | Purpose                                                                                      |
+| --------------------- | ------- | ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| **dev**               | 40      | in the repo, `packages/bench/prompts/dev.json`                                                   | anyone, freely                                                             | diagnosis and A/B runs for changes                                                           |
+| **held-out**          | 40      | outside the repo, as review-eval keeps its private cases; its digest is recorded in every result | only the human audit, and only as failure modes, never as text for a guide | confirming that a change helped before it is called an improvement; watching for overfitting |
+| **public** (phase 3)  | 60      | published with each release                                                                      | everyone                                                                   | the leaderboard's visible half                                                               |
+| **private** (phase 3) | 40      | never published                                                                                  | the maintainer's audit                                                     | the leaderboard's hidden half; a quarter rotated each release                                |
 
 **Why 40 and 40.** This is the smallest set for which a paired A/B at 3 runs a prompt can detect a difference of about 5 points out of 100 (see section 6, under assumed variances). It is also the largest whose rubrics one session can write and the maintainer can skim in an afternoon. The pilot measures the variances, and the size is set again from them. The repo is public (MIT, on GitHub), so the dev split is public too. That is why the public benchmark's held-back half is a split of its own, never the dev split.
 
 **Rejected:**
+
 - **One split, as manual-eval has.** Guides would be tuned against the very prompts that score them. "AI Agents That Matter" names missing holdouts as the main route to overfitting in agent benchmarks ([Kapoor et al. 2024](https://arxiv.org/abs/2407.01502)).
 - **Hundreds of prompts from the start.** Every prompt needs a rubric worth trusting, and writing them is the real limit. The pilot tells whether more prompts or more runs per prompt buy more precision (section 6).
 
@@ -191,18 +197,18 @@ Section 8 has the measured profile.
 
 The dev split has 40 prompts, and the held-out split mirrors it:
 
-| Category | Dev | What it tests | Examples of the kind (not the bench's prompts) |
-|---|---|---|---|
-| Anatomy, a ready figure exists | 5 | finding and using catalog figures; labeling parts; accuracy | a torn ACL, what the liver does |
-| Animals, a ready species exists | 5 | the species catalog, found by kind as well as by name; motion (gaits, life stages) | why cats land on their feet, how a frog grows |
-| Mechanisms with no ready asset | 5 | writing a component that draws the thing; motion | how a zipper works, why a toilet refills |
-| Systems and diagrams | 4 | layout, connectors, sequence | what happens when you type a web address, how a bill becomes law |
-| Data and charts | 4 | plots tied to a drawing; accurate numbers | compound interest over decades, mean against median |
-| Math | 4 | Math and Plot; terms lit as their parts move | why the derivative of sin is cos, the Pythagorean theorem |
-| Physical science | 5 | molecules, light, orbits; misconceptions | why the sky is blue, why ice floats, the seasons |
-| History and geography | 3 | maps, eras and timelines | how the printing press spread |
-| Code and algorithms | 2 | Code with emphasis, stepping through state | binary search, a hash map |
-| Ambiguous or underspecified asks | 3 | choosing a focus and saying so; scope | "explain inflation", "how does the internet work" |
+| Category                         | Dev | What it tests                                                                      | Examples of the kind (not the bench's prompts)                   |
+| -------------------------------- | --- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Anatomy, a ready figure exists   | 5   | finding and using catalog figures; labeling parts; accuracy                        | a torn ACL, what the liver does                                  |
+| Animals, a ready species exists  | 5   | the species catalog, found by kind as well as by name; motion (gaits, life stages) | why cats land on their feet, how a frog grows                    |
+| Mechanisms with no ready asset   | 5   | writing a component that draws the thing; motion                                   | how a zipper works, why a toilet refills                         |
+| Systems and diagrams             | 4   | layout, connectors, sequence                                                       | what happens when you type a web address, how a bill becomes law |
+| Data and charts                  | 4   | plots tied to a drawing; accurate numbers                                          | compound interest over decades, mean against median              |
+| Math                             | 4   | Math and Plot; terms lit as their parts move                                       | why the derivative of sin is cos, the Pythagorean theorem        |
+| Physical science                 | 5   | molecules, light, orbits; misconceptions                                           | why the sky is blue, why ice floats, the seasons                 |
+| History and geography            | 3   | maps, eras and timelines                                                           | how the printing press spread                                    |
+| Code and algorithms              | 2   | Code with emphasis, stepping through state                                         | binary search, a hash map                                        |
+| Ambiguous or underspecified asks | 3   | choosing a focus and saying so; scope                                              | "explain inflation", "how does the internet work"                |
 
 Two kinds of prompt cut across these categories:
 
@@ -221,6 +227,7 @@ The rules every prompt meets, held by a schema test:
 - About 10% are in lower case, or carry a typo or a missing question mark.
 
 **Sources:**
+
 1. **The maintainer's own sessions.** The first messages under `~/.vizmode/sessions` and `scene_feedback` reports. These give the distribution of subjects and phrasings, and are paraphrased, never copied.
 2. **The gallery's public titles.** These show which subjects people choose. Only topics are taken from them, never text.
 3. **A writer model.** It drafts three candidates for each slot (category, subject, persona, length). A second model from another family rates each with "would a person type this?" and checks the rules above, and the maintainer skims the result once.
@@ -228,6 +235,7 @@ The rules every prompt meets, held by a schema test:
 Hosted users' private prompts are never a source. The docs' example prompts ("What to ask for") are never bench prompts either, because the site would publish them.
 
 **Rejected:**
+
 - **Prompts written by the maintainer alone.** They take too long and carry one person's phrasing.
 - **Public QA datasets verbatim.** Those datasets are in every model's training data, and their questions are written to be answered in text.
 
@@ -237,23 +245,43 @@ Each prompt carries a rubric, held in the same file as the prompt and versioned 
 
 ```json
 {
-  "id": "frog-growth", "version": 1, "category": "animals",
+  "id": "frog-growth",
+  "version": 1,
+  "category": "animals",
   "prompt": "how does a frog grow?",
   "must": [
-    {"id": "m1", "claim": "eggs (spawn) hatch into tadpoles that live in water and breathe with gills", "weight": 2},
-    {"id": "m2", "claim": "the tadpole grows hind legs before front legs", "weight": 1},
-    {"id": "m3", "claim": "lungs develop and the gills are lost; the tail is absorbed, not dropped", "weight": 2},
-    {"id": "m4", "claim": "the change is metamorphosis, and the young froglet leaves the water", "weight": 1}
+    {
+      "id": "m1",
+      "claim": "eggs (spawn) hatch into tadpoles that live in water and breathe with gills",
+      "weight": 2
+    },
+    {
+      "id": "m2",
+      "claim": "the tadpole grows hind legs before front legs",
+      "weight": 1
+    },
+    {
+      "id": "m3",
+      "claim": "lungs develop and the gills are lost; the tail is absorbed, not dropped",
+      "weight": 2
+    },
+    {
+      "id": "m4",
+      "claim": "the change is metamorphosis, and the young froglet leaves the water",
+      "weight": 1
+    }
   ],
   "show": [
-    {"id": "v1", "claim": "the viewer sees one animal change through its stages in order, not only labels or text", "weight": 2}
+    {
+      "id": "v1",
+      "claim": "the viewer sees one animal change through its stages in order, not only labels or text",
+      "weight": 2
+    }
   ],
-  "avoid": [
-    {"id": "a1", "claim": "the tail falls off"}
-  ],
-  "assets": {"expected": ["anuran species, any"], "acceptable": []},
+  "avoid": [{ "id": "a1", "claim": "the tail falls off" }],
+  "assets": { "expected": ["anuran species, any"], "acceptable": [] },
   "ifAsked": "Just the basics, for someone who's curious.",
-  "sources": [{"title": "…", "url": "…"}]
+  "sources": [{ "title": "…", "url": "…" }]
 }
 ```
 
@@ -330,6 +358,7 @@ pnpm --filter @vizmode/bench audit [<run-dir>]
 
   No warning is sent near a cap, since no chat app sends one. The caps are set at 1.5 times the pilot's 99th percentile, so a run that behaves well never meets one. A capped run is scored on what it committed, and counted.
   - Published benchmarks state their caps and keep them fixed: MCPMark runs 100 turns and 3,600 s ([Wu et al. 2025](https://arxiv.org/abs/2509.24002)), MCP-Bench 20 rounds ([Wang et al. 2025](https://arxiv.org/abs/2508.20453)). OSWorld rows run at 15, 50 or 100 steps and can't be compared across caps ([OSWorld-Verified](https://xlang.ai/blog/osworld-verified)). So the caps are part of the bench's version.
+
 - **Out of context:** the vendor's context-length error ends the run as it stands, recorded as such.
 - **Infrastructure failure:** three API failures in a row after the SDK's own retries, or a server crash, discard the run and queue it once more. It is reported as a count and never scored as the model's failure.
 
@@ -358,20 +387,20 @@ Under `~/.vizmode/bench/<run-id>/<prompt>/<arm>-<model>-<n>/`:
 
 Each measure is read from the record alone, with no model:
 
-| Measure | Definition | Why |
-|---|---|---|
-| **Completed** | at least one committed beat, and the run ended by itself | the floor; a story never made scores 0 everywhere and stays in every mean |
-| **Beats** | committed at the end; narration words; estimated length at 2.9 words a second | length, also used to check the judge for verbosity bias |
-| **Refusals** | `scene_beat` calls answered with errors, per story, by class: format (a string for a boolean, a wrong shape), reference (an unknown node or part), timing (words not in the line), geometry or check, other | what manual-eval's tables tracked; each class points at a different fix |
-| **Recovery** | of beats refused, the share committed within three tries, the manual's own rule; beats abandoned | whether errors teach, as `#158` intended |
-| **Warnings standing** | for each beat of the final story, the warnings its last successful commit or replacement returned, by kind (overlap, off camera, small text, edge, Callouts, slow render) | "treat warnings as defects"; independent of the judge, which may not see overlaps (below) |
-| **Looked at its work** | drafts, `scene_frame` and `scene_film` calls | not scored good or bad; correlated with quality in the report |
-| **Guide reads** | the manual, topics, searches, `scene_library` calls, and characters read | the guides' cost, as manual-eval measured it |
-| **Asset funnel** | for prompts whose rubric names assets: **exists**, the asset is in the seed; **searched**, any `scene_library {"assets"}` or `scene_guide` search before the beat that draws the subject; **found**, an expected asset among the candidates its searches returned; **used**, an expected or acceptable asset pinned in the final story; and **oracle recall**, whether the bench's canonical queries find it | separates the model not looking (guides) from search not finding (ranking) from the model not using what it found (the figures guide or the component); measures #240's discoverability |
-| **Own components** | components written, lines of TypeScript, standard components used | "draw the thing": a story with no drawing of its subject shows up here |
-| **Text beside the story** | characters of chat text written to the user outside the story | VizMode's question is whether the user reads far less text |
-| **Asked a question** | yes or no | judged against the prompt's category |
-| **Cost** | model requests, tool calls, input (cached, written, uncached) and output tokens, dollars at list price, wall time, time to first commit | a model or change that costs three times as much is not the same result (HAL reports accuracy against dollars as a Pareto frontier: [Kapoor et al. 2025](https://arxiv.org/abs/2510.11977)) |
+| Measure                   | Definition                                                                                                                                                                                                                                                                                                                                                                                                   | Why                                                                                                                                                                                         |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Completed**             | at least one committed beat, and the run ended by itself                                                                                                                                                                                                                                                                                                                                                     | the floor; a story never made scores 0 everywhere and stays in every mean                                                                                                                   |
+| **Beats**                 | committed at the end; narration words; estimated length at 2.9 words a second                                                                                                                                                                                                                                                                                                                                | length, also used to check the judge for verbosity bias                                                                                                                                     |
+| **Refusals**              | `scene_beat` calls answered with errors, per story, by class: format (a string for a boolean, a wrong shape), reference (an unknown node or part), timing (words not in the line), geometry or check, other                                                                                                                                                                                                  | what manual-eval's tables tracked; each class points at a different fix                                                                                                                     |
+| **Recovery**              | of beats refused, the share committed within three tries, the manual's own rule; beats abandoned                                                                                                                                                                                                                                                                                                             | whether errors teach, as `#158` intended                                                                                                                                                    |
+| **Warnings standing**     | for each beat of the final story, the warnings its last successful commit or replacement returned, by kind (overlap, off camera, small text, edge, Callouts, slow render)                                                                                                                                                                                                                                    | "treat warnings as defects"; independent of the judge, which may not see overlaps (below)                                                                                                   |
+| **Looked at its work**    | drafts, `scene_frame` and `scene_film` calls                                                                                                                                                                                                                                                                                                                                                                 | not scored good or bad; correlated with quality in the report                                                                                                                               |
+| **Guide reads**           | the manual, topics, searches, `scene_library` calls, and characters read                                                                                                                                                                                                                                                                                                                                     | the guides' cost, as manual-eval measured it                                                                                                                                                |
+| **Asset funnel**          | for prompts whose rubric names assets: **exists**, the asset is in the seed; **searched**, any `scene_library {"assets"}` or `scene_guide` search before the beat that draws the subject; **found**, an expected asset among the candidates its searches returned; **used**, an expected or acceptable asset pinned in the final story; and **oracle recall**, whether the bench's canonical queries find it | separates the model not looking (guides) from search not finding (ranking) from the model not using what it found (the figures guide or the component); measures #240's discoverability     |
+| **Own components**        | components written, lines of TypeScript, standard components used                                                                                                                                                                                                                                                                                                                                            | "draw the thing": a story with no drawing of its subject shows up here                                                                                                                      |
+| **Text beside the story** | characters of chat text written to the user outside the story                                                                                                                                                                                                                                                                                                                                                | VizMode's question is whether the user reads far less text                                                                                                                                  |
+| **Asked a question**      | yes or no                                                                                                                                                                                                                                                                                                                                                                                                    | judged against the prompt's category                                                                                                                                                        |
+| **Cost**                  | model requests, tool calls, input (cached, written, uncached) and output tokens, dollars at list price, wall time, time to first commit                                                                                                                                                                                                                                                                      | a model or change that costs three times as much is not the same result (HAL reports accuracy against dollars as a Pareto frontier: [Kapoor et al. 2025](https://arxiv.org/abs/2510.11977)) |
 
 **Warnings standing** come from the transcript, since each commit returns its warnings. Phase 0 checks this against a re-check: each final beat is submitted again as a draft replacing itself, in a copy of the session, and the warnings must match. If they differ, the bench uses the re-check and records why. No new tool is needed either way.
 
@@ -387,6 +416,7 @@ Each measure is read from the record alone, with no model:
    - a length that fits the ask.
 
    It draws on the manual's "DRAW THE THING" and the gallery's craft, and it is written for judging, not authoring. It is versioned, and published with the public board.
+
 2. **The rubric** for the prompt: `must`, `show` and `avoid` in random order on each call. MCP-Bench shuffles its rubric five times per task against order bias ([Wang et al. 2025](https://arxiv.org/abs/2508.20453)).
 3. **The words:** `reviewInput`'s document, with the title, each chapter's lines, the words on screen and the sources.
 4. **The pictures,** labeled in order, for each chapter:
@@ -398,28 +428,33 @@ Each measure is read from the record alone, with no model:
    An 8-chapter story comes to about 14,000 visual tokens.
 
 **Not given:**
+
 - **The author model's name, or anything that implies it.** The story's text carries no author, and the transcript is withheld.
 - **The objective measures:** refusals, cost, warnings. They would anchor the judge on process (a halo), and they are reported beside its scores anyway. Whether the judge's visual score tracks the warnings standing is checked as a validity test instead (phase 1).
 - **The authoring manual.** The judge judges what a viewer meets, not how well the API was used. "It could have used the catalog's frog" is not the viewer's concern; whether the frog looks like a frog is. The asset funnel measures the former.
 
 **Rejected:**
+
 - **Video of the story to a video-reading model.** It would show motion better, but costs more, ties the judge to the few vendors that read video, and has no voice to judge since TTS is off. Deferred to phase 3, as an experiment with a third family's judge.
 - **A "teaching quiz"**, in which a model answers questions from the story alone (Code2Video's TeachQuiz: [Chen et al. 2025](https://arxiv.org/abs/2510.01174)). The quiz model already knows how a frog grows. Code2Video asks its model to "unlearn" the concept first, which is hard to trust. Kept as a phase-3 experiment.
 
 ### Absolute scores, with pairwise for close calls
 
 **The primary score is absolute:** checklist items and anchored 1–5 dimensions, each story judged alone.
+
 - **Regression tracking needs a stable scale.** One story scores the same whatever else is in the run, so a run compares with any past run judged under the same reviewer version.
 - **Absolute scoring is harder to game.** When one response carries a feature that distracts the judge, pairwise preferences flipped in about 35% of cases but absolute scores in only 9% ([Tripathi et al. 2025](https://arxiv.org/abs/2504.14716); also [the "Comparative Trap"](https://arxiv.org/abs/2406.12319)).
 - **Checklists are reliable even with small graders.** HealthBench grades each criterion as met or not, with a macro F1 of 0.709 against physicians ([Arora et al. 2025](https://arxiv.org/abs/2505.08775)). RocketEval's checklists let a 2B model reach 0.965 correlation with human preferences ([Wei et al. 2025](https://arxiv.org/abs/2503.05142); figures from the abstract).
 
 **Pairwise is the second instrument**, for internal decisions whose absolute difference falls inside the noise:
+
 - the same prompt's stories from two arms are shown together, in both orders;
 - a win counts only if it holds in both orders, and anything else is a tie (MT-Bench's rule; GPT-4 kept its verdict on a swap only 65% of the time: [Zheng et al. 2023](https://arxiv.org/abs/2306.05685); balanced position calibration: [Wang et al. 2023](https://arxiv.org/abs/2305.17926)).
 
 Pairwise judging in both orders has been measured to shrink judge-related error far below absolute scoring's floor ([Anand 2026](https://arxiv.org/abs/2609.27787), a single-author preprint, treated as provisional). Phase 1 tests that on this bench rather than assuming it. Vision judges, too, agree with people better on pairs than on scores ([Chen et al. 2024, MLLM-as-a-Judge](https://arxiv.org/abs/2402.04788)). That is the case for keeping pairwise at hand.
 
 **Rejected:**
+
 - **Pairwise against a fixed reference story.** See section 1.
 - **Pairwise across all models for the headline.** It is O(n²), the ranking moves as models join, and it measures relative taste where the bench also needs an absolute floor ("is this story acceptable at all?").
 
@@ -428,10 +463,12 @@ Pairwise judging in both orders has been measured to shrink judge-related error 
 Each story is judged in two calls that share a cached prefix: the brief, the words and the pictures.
 
 **The content call:**
+
 - **Coverage.** Each `must` and `show` claim is met (1), partly met (0.5) or not met (0), and each `avoid` claim is present or absent. Coverage is the weighted share of claims met, out of 100.
 - **Accuracy**, 1–5: every statement in narration and picture is true. Each error is quoted with its chapter. An `avoid` misconception present caps accuracy at 2.
 
 **The craft call:**
+
 - **Use of the medium**, 1–5: the subject is drawn and the drawing carries the explanation. Text, boxes and formulas alone, "however correct", score 1 or 2, in the manual's own terms.
 - **Clarity**, 1–5: a newcomer could follow it; one idea at a time; the order builds.
 - **Sync and pacing**, 1–5: what is shown matches what is said when it is said (the storyboard); no beat overloaded; a length that suits the ask.
@@ -446,6 +483,7 @@ Each 1–5 has written anchors for 1, 3 and 5, and the judge reasons before scor
 ### Evidence
 
 Every verdict's items carry evidence: the chapter, the picture's label or the line, and a short quote or a description of what is visible. Code checks it, as `reviewer.ts`'s `evidenced` does:
+
 - a "met" with no evidence counts as not met;
 - a dimension scored 1, 2 or 5 without a cited chapter is asked again once, then flagged;
 - evidence naming a picture that doesn't exist is flagged too, since it is a sign of hallucination.
@@ -474,11 +512,11 @@ Judges score their own outputs higher. Panickssery et al. found models tell thei
 
 **Cost per story**, kept for planning, 8 chapters, two calls, about 23,000 input tokens shared and cached, about 5,000 output tokens a call with thinking:
 
-| Judge | First call (cache write 23k + 1k) | Second call (cache read 23k + 1k) | Output 10k | Per story | Through the Batch API (−50%) |
-|---|---|---|---|---|---|
-| Opus 5.5 ($4 / $20; write $5, read $0.20) | $0.115 + $0.004 | $0.005 + $0.004 | $0.200 | **$0.33** | **$0.17** |
-| Sonnet 5.5 ($2 / $10; write $2.50, read $0.10) | $0.058 + $0.002 | $0.002 + $0.002 | $0.100 | **$0.16** | **$0.08** |
-| Haiku 5.5 ($0.10 / $0.50) | $0.003 | $0.000 | $0.005 | **$0.01** | **$0.005** |
+| Judge                                          | First call (cache write 23k + 1k) | Second call (cache read 23k + 1k) | Output 10k | Per story | Through the Batch API (−50%) |
+| ---------------------------------------------- | --------------------------------- | --------------------------------- | ---------- | --------- | ---------------------------- |
+| Opus 5.5 ($4 / $20; write $5, read $0.20)      | $0.115 + $0.004                   | $0.005 + $0.004                   | $0.200     | **$0.33** | **$0.17**                    |
+| Sonnet 5.5 ($2 / $10; write $2.50, read $0.10) | $0.058 + $0.002                   | $0.002 + $0.002                   | $0.100     | **$0.16** | **$0.08**                    |
+| Haiku 5.5 ($0.10 / $0.50)                      | $0.003                            | $0.000                            | $0.005     | **$0.01** | **$0.005**                   |
 
 Fable 5.2's price is read at the run, not assumed. Measured on the first slate, at about 4 chapters a story, a story cost $0.48 to judge by Fable 5.2, $0.20 by Opus 5.5, $0.08 by Sonnet 5.5 and $0.01 by Haiku 5.5, unbatched. Judging is not interactive, so it runs through the Batch API except in the pilot, where speed matters more.
 
@@ -491,19 +529,21 @@ The aim is the smallest human workload that keeps the judge honest. Two facts se
 
 ### The work, and its size
 
-| When | What the human does | Stories | Time, assumed at 4–5 min a story |
-|---|---|---|---|
-| **Once (phase 1)** | label the calibration set **blind**: each claim met or not, each dimension 1–5, and an overall 1–5; then 20 pairs, which of two stories is better | 40 stories, stratified across the pilot's score range, categories and runs; 20 pairs | about 3½ hours, over several sittings |
-| **Once, a week later** | relabel 10 of the 40, to measure the human's own consistency | 10 | about 45 minutes |
-| **Each routine run** | 2 random stories, blind; 4 targeted stories in **verify** mode | 6 | about 20 minutes |
-| **Monthly** | 10 random held-out stories, blind | 10 | about 45 minutes |
-| **Each public release** | 5 random stories per model, blind, plus 10 targeted | about 40 | about 2½ hours |
+| When                    | What the human does                                                                                                                               | Stories                                                                              | Time, assumed at 4–5 min a story      |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------- |
+| **Once (phase 1)**      | label the calibration set **blind**: each claim met or not, each dimension 1–5, and an overall 1–5; then 20 pairs, which of two stories is better | 40 stories, stratified across the pilot's score range, categories and runs; 20 pairs | about 3½ hours, over several sittings |
+| **Once, a week later**  | relabel 10 of the 40, to measure the human's own consistency                                                                                      | 10                                                                                   | about 45 minutes                      |
+| **Each routine run**    | 2 random stories, blind; 4 targeted stories in **verify** mode                                                                                    | 6                                                                                    | about 20 minutes                      |
+| **Monthly**             | 10 random held-out stories, blind                                                                                                                 | 10                                                                                   | about 45 minutes                      |
+| **Each public release** | 5 random stories per model, blind, plus 10 targeted                                                                                               | about 40                                                                             | about 2½ hours                        |
 
 **Two modes.**
+
 - **Blind:** the human scores first, then sees the judge. These labels measure agreement without anchoring on the judge.
 - **Verify:** the human sees each of the judge's verdicts with the picture or line it cites, and marks agree or disagree, with a correction. Checking a cited claim is much faster than judging from scratch, which is the point of requiring evidence. Verify labels lean toward the judge (automation bias), so they find the judge's errors but never count toward the agreement statistic.
 
 **Which cases are targeted:**
+
 1. **Disagreement:** the largest gap between the judge's two samples of the same story (phase 1 judges every story twice), or between judge families where there are two.
 2. **Low margin:** claims judged "partly", and stories near the dependable threshold of 60.
 3. **Leverage:** the prompts that move an A/B difference most, since a wrong judgment there changes the decision.
@@ -513,6 +553,7 @@ This is the principle of active statistical inference, which spends labels where
 There is a limit: when the judge is no more accurate than the model it judges, no debiasing cuts the human labels needed by more than half ([Dorner et al. 2025](https://arxiv.org/abs/2410.13341)). The audit is therefore sized to monitor the judge, not to replace human measurement of the frontier. The public board's aggregates also carry an interval corrected by the random audit slice (below).
 
 **The audit page:** `bench audit` writes one local page per story:
+
 - the exported story, playing with captions;
 - the storyboard and sheets;
 - the narration;
@@ -528,6 +569,7 @@ Labels go to `~/.vizmode/bench/labels/*.jsonl`, each recording the reviewer vers
 - **Ceiling:** each threshold is read against the human's own week-apart consistency. A judge can't be asked to agree with one person more than that person agrees with themself.
 
 **Recalibration is triggered by any of:**
+
 - the rolling α over the last 20 audited stories falling below its threshold with the bootstrap 90% interval's upper bound below it too, so a few noisy labels don't trigger it;
 - a mean signed bias on one dimension whose 95% interval excludes 0 by more than 0.5 points;
 - three disagreements of the same kind, such as "missed text crossing a line" or "credited a claim spoken but never shown".
@@ -553,18 +595,18 @@ Labels go to `~/.vizmode/bench/labels/*.jsonl`, each recording the reviewer vers
 
 ### How many prompts and runs
 
-With a paired difference between two arms over *n* prompts at *k* runs each, σ_w the spread of one story's score between runs of the same prompt (judge noise included), and σ_d the spread across prompts of the true arm effect:
+With a paired difference between two arms over _n_ prompts at _k_ runs each, σ_w the spread of one story's score between runs of the same prompt (judge noise included), and σ_d the spread across prompts of the true arm effect:
 
 Var(difference) = (2σ_w²/k + σ_d²) / n, and the minimum detectable effect (two-sided 5%, 80% power) ≈ 2.8 × its square root.
 
 **Assumed** σ_w = 12 and σ_d = 6 on the 0–100 story score:
 
-| prompts | k = 1 | k = 2 | k = 3 |
-|---|---|---|---|
-| 20 | 11.3 | 8.4 | 7.2 |
-| 40 | 8.0 | **5.9** | 5.1 |
-| 60 | 6.5 | 4.9 | 4.2 |
-| 100 | 5.0 | 3.8 | 3.2 |
+| prompts | k = 1 | k = 2   | k = 3 |
+| ------- | ----- | ------- | ----- |
+| 20      | 11.3  | 8.4     | 7.2   |
+| 40      | 8.0   | **5.9** | 5.1   |
+| 60      | 6.5   | 4.9     | 4.2   |
+| 100     | 5.0   | 3.8     | 3.2   |
 
 So 40 prompts at 3 runs detect about 5 points. A third run buys less than going from 40 to 60 prompts would, because σ_d is divided only by more prompts; it is kept because repeats also measure dependability. Miller makes the same point, and Ai2's signal-to-noise work makes the corresponding one about dropping prompts whose noise exceeds their signal ([Heineman et al. 2025](https://arxiv.org/abs/2508.13144)).
 
@@ -573,6 +615,7 @@ So 40 prompts at 3 runs detect about 5 points. A third run buys less than going 
 ### Telling a regression from noise
 
 A change is called a regression or an improvement when **both**:
+
 1. the paired 95% interval of the story score's difference excludes 0; and
 2. the difference is at least the A/A noise floor, measured once in phase 1 by running the same commit as two arms. Changes smaller than the run's own resolution are reported as "within noise (resolution ±x)", never as small wins. Anand finds that most published win claims on MT-Bench fall below that benchmark's own floor ([2026](https://arxiv.org/abs/2609.27787), provisional).
 
@@ -597,6 +640,7 @@ A run writes `report.md` (and `results.json`) with:
    - the transcripts.
 
    A reader can see what each number means.
+
 8. **Judge health:** two-sample consistency, and the audit's rolling α and status.
 
 The same tables can be read against a stored baseline run (`--against`), when only one arm is run.
@@ -618,6 +662,7 @@ A page on vizmode.ai, apart from the gallery:
   - this covers the public split only; the private split's stories are summarized, never shown.
 
   The precedents are SWE-bench, which requires a trajectory for every instance ([submission rules](https://github.com/swe-bench/experiments)); HELM, which published every raw prompt and completion ([Liang et al. 2022](https://arxiv.org/abs/2211.09110)); and HAL, which releases its logs.
+
 - **Methods:**
   - the harness and its caps;
   - the public prompts and their rubrics;
@@ -643,6 +688,7 @@ A page on vizmode.ai, apart from the gallery:
 ### A story's authoring, assumed
 
 The planning profile for one story of about 8 beats is assumed, and the pilot replaces it:
+
 - **Requests:** about 24.
 - **Context:** grows from about 25,000 tokens (tools, instructions and the manual, about 11,000 tokens) to about 140,000, about 80,000 on average.
 - **Input:** about 1.92 million tokens in all: 1.75M read from cache, 0.15M written to it, 0.02M uncached.
@@ -650,11 +696,11 @@ The planning profile for one story of about 8 beats is assumed, and the pilot re
 
 Cross-check: manual-eval's first beat cost about $0.25 on Sonnet (about 4 requests to 107,000–134,000 cumulative input); a whole story is about six times the requests at larger contexts.
 
-| Author | Cache reads | Cache writes | Uncached | Output | **Per story** |
-|---|---|---|---|---|---|
-| Sonnet 5.5 | 1.75M × $0.10 = $0.18 | 0.15M × $2.50 = $0.38 | 0.02M × $2 = $0.04 | 0.10M × $10 = $1.00 | **≈ $1.60** |
-| Opus 5.5 | × $0.20 = $0.35 | × $5 = $0.75 | × $4 = $0.08 | × $20 = $2.00 | **≈ $3.20** |
-| Haiku 5.5 | half under 100k: $0.009 + $0.009 + $0.025; half over, at $0.50 / $2.50: $0.044 + $0.047 + $0.125 | | $0.004 | (in the cells) | **≈ $0.26** |
+| Author     | Cache reads                                                                                      | Cache writes          | Uncached           | Output              | **Per story** |
+| ---------- | ------------------------------------------------------------------------------------------------ | --------------------- | ------------------ | ------------------- | ------------- |
+| Sonnet 5.5 | 1.75M × $0.10 = $0.18                                                                            | 0.15M × $2.50 = $0.38 | 0.02M × $2 = $0.04 | 0.10M × $10 = $1.00 | **≈ $1.60**   |
+| Opus 5.5   | × $0.20 = $0.35                                                                                  | × $5 = $0.75          | × $4 = $0.08       | × $20 = $2.00       | **≈ $3.20**   |
+| Haiku 5.5  | half under 100k: $0.009 + $0.009 + $0.025; half over, at $0.50 / $2.50: $0.044 + $0.047 + $0.125 |                       | $0.004             | (in the cells)      | **≈ $0.26**   |
 
 The range is ±50%, until the pilot measures it. Prices: Haiku 5.5 $0.10 / $0.50 per million (prompts up to 100,000 tokens; $0.50 / $2.50 beyond), Sonnet 5.5 $2 / $10 (cache reads $0.10), Opus 5.5 $4 / $20 (cache reads $0.20), cache writes at 1.25 times input. Authoring is interactive, so it can't use the Batch API.
 
@@ -662,12 +708,12 @@ The range is ±50%, until the pilot measures it. Prices: Haiku 5.5 $0.10 / $0.50
 
 Measured on the first slate (means over the 46 stories, at each author's default effort):
 
-| Author | A story | Minutes | Requests | Input tokens | Output tokens | A verdict as judge |
-|---|---|---|---|---|---|---|
-| Fable 5.2 | $4.28 | 10.5 | 27 | 2.9M | 57,000 | $0.48 |
-| Opus 5.5 | $1.06 | 4.2 | 19 | 1.1M | 25,000 | $0.20 |
-| Sonnet 5.5 | $0.58 | 3.7 | 21 | 1.4M | 27,000 | $0.08 |
-| Haiku 5.5 | $0.01 | 1.1 | 8 | 0.3M | 13,000 | $0.01 |
+| Author     | A story | Minutes | Requests | Input tokens | Output tokens | A verdict as judge |
+| ---------- | ------- | ------- | -------- | ------------ | ------------- | ------------------ |
+| Fable 5.2  | $4.28   | 10.5    | 27       | 2.9M         | 57,000        | $0.48              |
+| Opus 5.5   | $1.06   | 4.2     | 19       | 1.1M         | 25,000        | $0.20              |
+| Sonnet 5.5 | $0.58   | 3.7     | 21       | 1.4M         | 27,000        | $0.08              |
+| Haiku 5.5  | $0.01   | 1.1     | 8        | 0.3M         | 13,000        | $0.01              |
 
 Stories are shorter than the assumed profile: 2 to 5 beats, not 8. The assumed costs above were about three times too high for Opus and Sonnet, and 26 times too high for Haiku. Input counts every token sent, almost all of it read from the cache.
 
@@ -679,33 +725,33 @@ Runs on Claude models are sized by statistics and by time. What binds is wall ti
 
 All four Claude authors run in every A/B, since a guide change can help one model and hurt another.
 
-| Run | Arithmetic | Stories |
-|---|---|---|
-| **Smoke** (any change, catches breakage) | 12 prompts × 1 run × 4 authors, against the stored baseline | 48 |
-| **Targeted A/B** (a change to one guide) | about 12 prompts × 3 runs × 2 arms × 4 authors | 288 |
-| **Full A/B on dev** | 40 × 3 × 2 × 4 | 960 |
-| **Held-out confirmation** | 40 × 3 × 1 × 4, against the held-out baseline | 480 |
-| **A new Claude release on the board** | 40 held-out + 40 dev, × 3 runs | 240 |
+| Run                                      | Arithmetic                                                  | Stories |
+| ---------------------------------------- | ----------------------------------------------------------- | ------- |
+| **Smoke** (any change, catches breakage) | 12 prompts × 1 run × 4 authors, against the stored baseline | 48      |
+| **Targeted A/B** (a change to one guide) | about 12 prompts × 3 runs × 2 arms × 4 authors              | 288     |
+| **Full A/B on dev**                      | 40 × 3 × 2 × 4                                              | 960     |
+| **Held-out confirmation**                | 40 × 3 × 1 × 4, against the held-out baseline               | 480     |
+| **A new Claude release on the board**    | 40 held-out + 40 dev, × 3 runs                              | 240     |
 
 **Phase 1, once:**
 
-| Step | Arithmetic | Stories |
-|---|---|---|
-| Pilot | 20 prompts × 3 runs × 4 authors | 240 |
-| Pilot judging | 240 stories × 2 samples × 4 judge models, unbatched | 1,920 verdicts |
-| A/A test | 40 × 1 × 2 identical arms × 4 authors | 320 |
-| Ablation test | 40 × 1 × 2 arms × 4 authors | 320 |
-| The first board | 80 prompts × 3 runs × 4 authors | 960 |
+| Step            | Arithmetic                                          | Stories        |
+| --------------- | --------------------------------------------------- | -------------- |
+| Pilot           | 20 prompts × 3 runs × 4 authors                     | 240            |
+| Pilot judging   | 240 stories × 2 samples × 4 judge models, unbatched | 1,920 verdicts |
+| A/A test        | 40 × 1 × 2 identical arms × 4 authors               | 320            |
+| Ablation test   | 40 × 1 × 2 arms × 4 authors                         | 320            |
+| The first board | 80 prompts × 3 runs × 4 authors                     | 960            |
 
 ### Other vendors' models (phase 3)
 
 These do cost money. The authoring cost of models from other vendors is **assumed** to average $2.00 a story across a mix of price tiers. The bench quotes no other vendor's price as fact before reading it at the run. Each panel judge is assumed at about $0.25 a story through each vendor's batch discount, $0.75 for the panel.
 
-| Run | Stories | Authoring | Judging | **In all** |
-|---|---|---|---|---|
-| **Full:** 100 prompts (60 public, 40 private) × 3 runs × 6 models | 1,800 | 1,800 × $2.00 = $3,600 | 1,800 × $0.75 = $1,350 | **≈ $4,950** |
-| **Lean:** 80 prompts × 2 runs × 6 models | 960 | $1,920 | $720 | **≈ $2,640** |
-| **Each model added** (full / lean) | 300 / 160 | $600 / $320 | $225 / $120 | **≈ $825 / $440** |
+| Run                                                               | Stories   | Authoring              | Judging                | **In all**        |
+| ----------------------------------------------------------------- | --------- | ---------------------- | ---------------------- | ----------------- |
+| **Full:** 100 prompts (60 public, 40 private) × 3 runs × 6 models | 1,800     | 1,800 × $2.00 = $3,600 | 1,800 × $0.75 = $1,350 | **≈ $4,950**      |
+| **Lean:** 80 prompts × 2 runs × 6 models                          | 960       | $1,920                 | $720                   | **≈ $2,640**      |
+| **Each model added** (full / lean)                                | 300 / 160 | $600 / $320            | $225 / $120            | **≈ $825 / $440** |
 
 HAL spent about $40,000 on 21,730 rollouts, about $1.84 each, which is the same order of cost per rollout ([Kapoor et al. 2025](https://arxiv.org/abs/2510.11977)). A full public release is a deliberate spend of several thousand dollars, so it is decided as such, with the estimate printed before `--yes`, and never run on a schedule.
 
@@ -718,6 +764,7 @@ HAL spent about $40,000 on 21,730 rollouts, about $1.84 each, which is the same 
 ### Phase 0: the harness, with no model and no spend
 
 **Build:**
+
 - `packages/bench`: the runner with the fake model (`--dry-run`), MCP over stdio to `vizmode serve`, the offline guard on the server, the API-host allowlist on the runner, the recording layout, the objective measures, the review drawing with storyboards, the report, and `bench audit`'s page.
 - **Host changes:** the data-only picture setting, and the catalog check that the seed answers with no site.
 - **The dev split:** 40 prompts with rubrics; the held-out split's 40 kept outside the repo.
@@ -725,6 +772,7 @@ HAL spent about $40,000 on 21,730 rollouts, about $1.84 each, which is the same 
 - **Re-judging** from stored pictures with a fake judge.
 
 **Verification:**
+
 - A dry run makes a complete report from a fake model that replays a fixture story (`host-local/test/fixtures/story-6502`'s beats), with one deliberately refused beat and one recovered.
 - The measures match a hand count of that fixture.
 - The network log is empty.
@@ -735,6 +783,7 @@ HAL spent about $40,000 on 21,730 rollouts, about $1.84 each, which is the same 
 ### Phase 1: the Claude board, and the internal signal
 
 **Steps:**
+
 1. **The pilot:** 20 dev prompts × 3 runs of each of Fable 5.2, Opus 5.5, Sonnet 5.5 and Haiku 5.5. It measures the token profile and cost, the cap percentiles, and σ_w and σ_d with the judge's share. The caps and the prompt count are then set again from it.
 2. **Calibration:** 40 pilot stories, drawn evenly across the four authors, labeled blind, 20 pairs, and the week-later relabel. Fable 5.2 and Opus 5.5 judge the same inputs twice each and are held to the thresholds in section 5; Haiku 5.5 and Sonnet 5.5 judge them too, for the record.
 3. **The A/A test:** the same commit as two arms, which sets the noise floor.
@@ -743,9 +792,11 @@ HAL spent about $40,000 on 21,730 rollouts, about $1.84 each, which is the same 
    - the manual's "DRAW THE THING" section removed: "use of the medium" must fall.
 
    The second is the stronger test, since the effect is spread across every category. A bench that cannot see the medium's founding instruction removed is not measuring the medium.
+
 5. **The first board:** every Claude model on the held-out split at 3 runs, with dev beside it. From then on each Claude release is run the day it ships.
 
 **Verification:**
+
 - The A/A difference's interval covers 0.
 - The ablation's interval excludes 0, in its direction.
 - The judge meets α ≥ 0.80 on claims and α ≥ 0.667 on dimensions against the held-back labels.
@@ -754,19 +805,20 @@ HAL spent about $40,000 on 21,730 rollouts, about $1.84 each, which is the same 
 
 **The measurements that would show the bench isn't measuring what matters,** and send it back for revision:
 
-| Signal | What it would mean | Revision |
-|---|---|---|
-| The story score's Spearman ρ against the human's overall score on the calibration set is below 0.6 | the composite is not what a viewer values | change the components or weights, or the reviewer brief |
-| The judge's slope on length exceeds the human's | verbosity bias | anchor length in the brief; report length-controlled |
-| Visual quality doesn't fall with warnings standing at all (ρ near 0) | the judge is blind to layout | lean on the lint in code; give the craft call region crops (`scene_frame`'s `region`) of crowded areas |
-| The objective measures explain most of the judge's variance (R² > 0.7) | the judge adds nothing a count doesn't | lean on the counts, and rewrite the brief toward what counts can't see |
-| Over 30% of stories at the top of a dimension, or over 30% at the bottom | ceiling or floor; no room to see changes | harder prompts, or anchors spread out |
-| The ablation is not detected | the bench is insensitive to what VizMode is for | revise before using it for any decision |
-| A failure the `scene_feedback` reports keep describing never scores low | the rubric or dimensions miss it | add the failure mode to the brief, and prompts that elicit it |
+| Signal                                                                                             | What it would mean                              | Revision                                                                                               |
+| -------------------------------------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| The story score's Spearman ρ against the human's overall score on the calibration set is below 0.6 | the composite is not what a viewer values       | change the components or weights, or the reviewer brief                                                |
+| The judge's slope on length exceeds the human's                                                    | verbosity bias                                  | anchor length in the brief; report length-controlled                                                   |
+| Visual quality doesn't fall with warnings standing at all (ρ near 0)                               | the judge is blind to layout                    | lean on the lint in code; give the craft call region crops (`scene_frame`'s `region`) of crowded areas |
+| The objective measures explain most of the judge's variance (R² > 0.7)                             | the judge adds nothing a count doesn't          | lean on the counts, and rewrite the brief toward what counts can't see                                 |
+| Over 30% of stories at the top of a dimension, or over 30% at the bottom                           | ceiling or floor; no room to see changes        | harder prompts, or anchors spread out                                                                  |
+| The ablation is not detected                                                                       | the bench is insensitive to what VizMode is for | revise before using it for any decision                                                                |
+| A failure the `scene_feedback` reports keep describing never scores low                            | the rubric or dimensions miss it                | add the failure mode to the brief, and prompts that elicit it                                          |
 
 ### Phase 2: routine internal use
 
 **Build:**
+
 - the held-out confirmation run;
 - stored baselines per model and commit;
 - the smoke tier;
@@ -777,6 +829,7 @@ HAL spent about $40,000 on 21,730 rollouts, about $1.84 each, which is the same 
 A change to the guides, tools or components that aims at quality runs a targeted or full A/B on dev before it merges, and a held-out confirmation before it is called an improvement in a notebook. The bench informs the merge; it gates nothing by itself.
 
 **Verification over the first three months:**
+
 - dev and held-out agree on the direction of the changes measured on both;
 - the audit's rolling α stays above its thresholds;
 - the judge families agree on the sign of every held-out difference called real.
@@ -786,6 +839,7 @@ A change to the guides, tools or components that aims at quality runs a targeted
 ### Phase 3: other vendors' models, and a public board
 
 **Build:**
+
 - adapters for OpenAI's, Google's and xAI's APIs, and others by their own first-party APIs (not through a router, so the model's id and pricing are the vendor's);
 - the three-family judge panel and leave-own-family-out aggregation;
 - the public and private splits, written fresh (never the dev split);
@@ -796,6 +850,7 @@ A change to the guides, tools or components that aims at quality runs a targeted
 - for later: the open-scaffold board, if asked for, and the video-judge and teaching-quiz experiments.
 
 **Verification:**
+
 - Cross-family judge agreement α ≥ 0.667 on dimensions.
 - A blind human audit of 5 stories per model ranks the models in agreement with the panel (Spearman ≥ 0.8 over models).
 - A rerun of two models a week apart gives rank ranges that overlap.
@@ -807,6 +862,7 @@ A change to the guides, tools or components that aims at quality runs a targeted
 ## 10. Risks and open questions
 
 **Risks:**
+
 - **Goodhart through the judge's taste.** Guides tuned until the judge likes the stories may drift from what viewers like. The defenses are the human audit's random blind slice, the held-out split, and phase 2's second-family judge. The deeper defense is that the brief is written from VizMode's own principles, not from what the judge happened to reward.
 - **Stills can't show everything.** The judge never hears narration (TTS is off), never sees motion between frames, and never drags a slider. Sync is judged from storyboards, motion from six moments. Stories built on interaction (`Slider`, `"drag"`) are under-credited, so the bench reports which stories use controls, and their scores are read with that in mind.
 - **Single-turn only.** Real use continues a story over follow-ups ("now show what happens if…"). A multi-turn category with scripted follow-ups is the natural next step after phase 2, and it needs a simulated user richer than `ifAsked`.
@@ -816,6 +872,7 @@ A change to the guides, tools or components that aims at quality runs a targeted
 - **The manual's size.** At 45,000 characters, read whole, the manual may weigh on models with small windows or weak long-context reading. That is true of the product, so the bench reports it rather than adapting to it.
 
 **Open questions:**
+
 - **Where the public stories live.** Static exports under the bench's page, or unlisted stories on the hosted service. Static exports keep them out of the gallery, review and accounts entirely, and are the likely choice.
 - **The stand-in costs.** Whether the assumed $2.00 a story and $0.25 a judge hold for other vendors, read from their price pages at the run.
 - **Weights.** Whether equal weights are right, or whether coverage and accuracy should outweigh craft. The calibration set's human overall scores can fit the weights, at the risk of fitting one person's taste.

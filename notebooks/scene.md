@@ -20,11 +20,11 @@
 
 The fonts are bundled in `packages/scene/fonts` with their license files. The New Computer Modern files used (Book, BookItalic, Bold) are under the GUST license. The GPL'd NewCM10-Regular is deliberately not used. The machine's SF fonts can't be redistributed.
 
-| face | file |
-|---|---|
-| sans | Inter 4.1 (Regular, Italic, SemiBold, Bold), OFL |
+| face  | file                                                              |
+| ----- | ----------------------------------------------------------------- |
+| sans  | Inter 4.1 (Regular, Italic, SemiBold, Bold), OFL                  |
 | serif | New Computer Modern 10, Book weight, matching MathJax's math font |
-| mono | JetBrains Mono 2.304 (Regular, Bold), OFL |
+| mono  | JetBrains Mono 2.304 (Regular, Bold), OFL                         |
 
 ### MathJax
 
@@ -91,6 +91,7 @@ While designing the fold I replaced the brief's separate `patch` and `timeline` 
 ### Seen
 
 The film of the dev session's b2 (`vizmode film`):
+
 - the old Plot fades while the new LossBowl draws on;
 - the animated param rolls the ball along the curve through the line;
 - the equation is written glyph by glyph from the word "slope".
@@ -107,6 +108,7 @@ A pipeline diagram's arrows ran from `@a.right` to `@b.left`. Each arrow started
 ### Arrowheads ride the line as it draws (2026-12-05)
 
 In vizmode-test-8's school-refusal explainer, the arrowheads appeared at their destination and the line drew toward them, instead of each head moving with its line as it drew.
+
 - **The cause.** Marks enter one by one. The automatic style draws an unfilled shaft but fades a filled head, so the head sat at the end from the start.
 - **The fix.** `carryHeads` in `tween.ts`, run on every arriving and leaving node. Each `…/head` goes to the drawn shaft's tip, turned to its tangent there. A double arrow's `…/tail` rides the start. A head whose shaft hasn't begun isn't drawn. It covers Arrow and Connector and anything keyed the same way, and undraws symmetrically.
 - **Checked.** A filmed sheet shows the head riding a straight connector and a bent double arrow, and a unit test holds it.
@@ -114,6 +116,7 @@ In vizmode-test-8's school-refusal explainer, the arrowheads appeared at their d
 ### Agent J merged: mechanisms (2026-12-05)
 
 Merged `e4ec370` from agent J. What it adds:
+
 - `clip` on `group()`: a box, a polygon or a closed shape. It travels with marks, morphs, and counts in layout boxes and in every lint.
 - A timing kit in "vizmode": `window`, `remap`, `smoothstep`, `wrap`, `cycle`, `triangle` and the like.
 - `blob` and `scatter`, as helpers and as the standard components Blob and Scatter. Scatter fills "inside" a node or part and avoids other nodes.
@@ -124,6 +127,7 @@ Merged `e4ec370` from agent J. What it adds:
 A mark its clip hides wholly is left out of the SVG. That also spares resvg empty translucent layers, the class of input that panicked it.
 
 On merge:
+
 - A guide conflict: H's frame-label sentence and J's sweep sentence went into the same paragraph; both kept.
 - One test failed: J's kit test expected `window(..., "snap")` to stay shut through its window. That was the old snap; I had changed snap the same day to change at once where its span starts. The kit follows the new rule, so I corrected the test.
 
@@ -134,6 +138,7 @@ J also reported that the cell session `20261205-180131-6152` read as having 0 be
 ### Agent I merged: layouts and motion (2026-12-05)
 
 Merged `5cdea2d` from agent I. What it adds:
+
 - Group containers; Cycle, Quadrant and Staircase; Bands.
 - Recursive carry of layout items.
 - Connector routes ("route", "around").
@@ -144,18 +149,21 @@ Merged `5cdea2d` from agent I. What it adds:
 - The text-overlap lint compares per element.
 
 Conflicts on merge:
+
 - player.ts: H's per-item stagger progress against I's travel and reflow, in the same loop over live changes. I kept both, and travel and reflow read the per-item progress (`of(id)`), so a staggered set that moves a node moves it on its own item's clock.
 - foldBeat: H made the library optional, I defaulted it to the standard components. I took the default, which is better for H's word counting too: Row, Column and Grid are always known as layouts. H's test asserting the opposite was rewritten.
 - lint.ts: H's clipped `markBox` bounds together with I's per-element text boxes.
 - beat-shape tests: both kept.
 
 290 unit tests and 7 e2e passed. Backlog from it:
+
 - automatic L-routes cut through boxes in the same row (visible in its move film: VFS → drivers crosses "network");
 - `check` without `-o` writes check.png to the working directory.
 
 ### Three small fixes, and five more, merged (2026-12-05)
 
 Merged `fa6af66` and `6650d9b`, which add:
+
 - a scale on a layout, and per-item sizes inside one (offsets are now in the layout's units);
 - a node-level `"backdrop": true` that exempts texture from overlap lints;
 - close-ups that crop unfocused nodes without warning about each;
@@ -172,6 +180,7 @@ The WebKit audio e2e failed once in the full suite while two export agents ran b
 ### The third small-fixes batch merged (2026-12-05)
 
 Merged `1e2dbb0`: 21 items from the history, academic-paper, cults and narcissism reports. The full list is in its commit. What matters most:
+
 - **Overlaps.** Text overlap had required 15% of the smaller box's area, so a label touching a date by a sliver passed. It's now judged letter by letter, catching text over text, Callouts against everything, and crowding between texts of different nodes.
 - **Edges.** The shape a text sits in was chosen by bounding box, which made the "edge of 'gaul'" false positive. It's now chosen by outline, and messages name the element.
 - **Short arrows.** Arrowheads shrink to fit short arrows.
@@ -192,6 +201,7 @@ Replay of 155 beats in 29 sessions: no beat changed validity. Warnings changed i
 ### Staged structures merged (2026-12-06)
 
 Merged `d1acbe8`: five new components in `scene/src/stages.ts`, taught in a new "stages" guide (Bar is in the math guide):
+
 - Checklist (#5);
 - Scale, with the stage-tracker form (#4);
 - Timeline, with breaks, alternating labels and a current marker (#66);
@@ -199,6 +209,7 @@ Merged `d1acbe8`: five new components in `scene/src/stages.ts`, taught in a new 
 - Timer (#6).
 
 They share four rules:
+
 - one number drives the state, and in-between values draw correctly, so blends and animated params move them;
 - marks are never added or removed with the state;
 - each node's box is fixed;
@@ -211,6 +222,7 @@ I rendered a Checklist and a Timeline myself; the agent's renders were gone from
 ### Expressions that choose appearance and structure, merged (2026-12-06)
 
 Merged `856dec9`:
+
 - **#40:** any node's `opacity` takes an expression, clamped to 0..1, with a comparison counting as 1 or 0. `mix(a, b, t)` blends colors in Oklab. Object literals in expressions were chosen over a `when` key: a test session wrote that syntax unprompted, and it works for every prop.
 - **#54:** derived params, `"g": {"$": "…"}`, are computed before any node draws. Controls, animate and sweeps refuse them with the params to move instead, and reading `g` counts as reading what it derives from.
 - **#43:** every number and point in a relation takes an expression. Node ids stay literal, because they fix the order nodes are placed in.
@@ -218,6 +230,7 @@ Merged `856dec9`:
 - **#42:** `@code.line(pt)`, through a new component field `indexed`; Code `cursor`.
 
 On merge:
+
 - Conflicts with staged structures in `evaluate.ts` (the hoisted component lookup) and with audio in `mark.ts` (imports) were resolved by keeping both sides.
 - Two beat-shape tests sharing a scaffold were split back apart.
 - 545 unit tests passed, and a film of the program-counter example on the merged tree shows the pointer and the cursor moving.
@@ -227,6 +240,7 @@ Memory strip component for #9: not built (a Row of captioned Boxes covers it).
 ### Outlines, connectors and leaders merged (2026-12-06)
 
 Merged `0a88d53`:
+
 - **#65:** a Connector to a closed drawn shape ends on its outline and follows it as params reshape it. Only a node's body counts, shapes at least half its size; text, anchors and declared parts keep box ends. `edge(@node, point | degrees)` gives the outline point for Arrows.
 - **#56:** keyed elements are measured on their real paths in scene space, so they're right under rotation and pivots.
 - **#17:** Callouts stand off the drawn ink, keep off neighbors such as sliders, nudge leader starts and choose sides to stay clear. A new lint warns on leaders that cross, run through, or skim along parts.
@@ -239,6 +253,7 @@ On merge, the expressions branch had replaced separate parameters with one expre
 ### Check gaps, halos, labeled points and braces merged (2026-12-06)
 
 Merged `fd25e15`:
+
 - **#16, the check now lints the moments a beat shows,** not only its errors between steps:
   - every state the narration rests on for at least 0.7 s, named by its words. 0.7 s is a judgment from the replay: 6502 tokens pausing on cells rest under 0.6 s and are motion, while the Gaul siege ring rests 0.74 s and was a real defect;
   - nodes sampled along their travel, reported only when they run off the frame;
@@ -253,12 +268,14 @@ The replay added three warnings, two of them real defects the agent confirmed in
 ### Graph layout and layout gaps merged (2026-12-06)
 
 Merged `b57dbb4`:
+
 - **#25, Graph.** A layered layout from items and edges, Sugiyama style:
   - cycles broken, layers by longest path, crossings reduced by barycenter sweeps;
   - positions by exact weighted least squares; edges as S-curves, labels placed clear;
   - edges are keyed parts (`cfg.bb1->bb3`), and arrive with their later end.
-  
+
   A Code node can be a graph node, so control-flow graphs read like the real thing.
+
 - **#60:** `"into"` adds to a layout in one step, including a level of a Tiers.
 - **#76:** Grid `row`/`col` parts.
 - **#15:** beside `with` a part.
@@ -274,6 +291,7 @@ The agent rebased twice: once over expressions, where `with` and `fit` take no e
 ### People, bubbles, icons, images and dimensions merged (2026-12-06)
 
 Merged `8e69b34`, with a new "figures" guide:
+
 - **#58, Person and Dog.**
   - Person is a rig with named joints, 11 poses and 11 moods, its feet always on the ground and its box fixed.
   - Dog is driven by unease, alert and pant, with wag and lick counts and legs placed by inverse kinematics.
@@ -295,6 +313,7 @@ On merge, the image table was threaded through the check's new resting-state and
 ### Motion merged (2026-12-06)
 
 Merged `bc58998`, after three rebases as other work landed:
+
 - **#13:** `back` and `times` on animate. Without `over`, a gesture runs at its own pace, so "flick three times" on one word reads as three flicks.
 - **#52:** keyframes, `to: [...]` with one word each.
 - **#12:** `along`, riding another node's path in its frame.
@@ -313,6 +332,7 @@ Not built: #8's `then` sugar, a marker that draws its trail, automatic emphasis 
 ### Interaction merged (2026-12-06)
 
 Merged `df96572`:
+
 - **#73:** a param can `relax` toward a value at a rate. The player drains it on playback time, as it counts clocks, so a film or video shows the leak with no one clicking.
   - A user's value drains from when it was set and stops while paused.
   - Any node can take a `click` that adds to, sets, toggles or restarts a param. A click acts on pointer-down and never reaches play/pause, and the readout collapses runs of clicks.
@@ -326,6 +346,7 @@ Merging with motion: a clock now has both a `rate` and the user's restart, and `
 ### Effects merged (2026-12-06)
 
 Merged `bb45c7f`:
+
 - **#31:** `blur`, `glow` and `blend: "screen"`.
   - **Glow:** a wide and a near blur averaged, less the drawing, added back, so a pixel shows the brighter of the drawing and its glow. Two earlier versions failed when filmed: a hard edge on a ribbon fading to clear, and a dark seam along a line.
   - **Blends:** "add" is refused, because resvg 2.6.2 cannot draw `plus-lighter`. In the light theme, "screen" becomes "multiply".
@@ -339,6 +360,7 @@ Merged `bb45c7f`:
 One writer (`scene/src/effects.ts`) draws effect marks for server pictures, films, video and the viewer.
 
 **Checks:**
+
 - **Parity:** Chrome, WebKit and resvg agree to 0.12–0.17 levels on average.
 - **Hosted engine:** byte-identical SVG.
 - **Replay:** all 170 beats have the same verdicts and pixel-identical ends.
@@ -351,6 +373,7 @@ The export test both effects and interaction called flaky was fixed earlier, by 
 ### Documents and code merged (2026-12-06)
 
 Merged `6f9d82a`, a clean merge onto `a65b422`:
+
 - **#41 Spans:** lifetimes and live ranges as bars in columns beside a Code node.
   - Bars read their rows from the Code node's line parts, so they follow it when it is placed, scaled or scrolled.
   - Ends may be expressions or fractions, so a toggle shortens a loan smoothly.
@@ -374,6 +397,7 @@ I looked at the borrow-checker spans swept over the toggle, the abstract with No
 ### Plots, maps and music merged (2026-12-06)
 
 Merged `72a4795` and `e428aa1`:
+
 - **#45, Plot:**
   - **New curve kinds:** curves in t, data series, and step functions (formula jumps found by bisection, so `primepi` rises exactly at each prime).
   - **Log axes:** ticks at powers of ten labeled 10⁴.
@@ -386,6 +410,7 @@ Merged `72a4795` and `e428aa1`:
 - **#75, music:** Keyboard, Staff (both clefs, ledger lines, accidentals, chords), PitchClock (steps, fifths) and NumberLine (gaps in cents or ratios). A `play` step's pulse swells only the keys or heads that sound.
 
 **Sent back once.** Its screenshots showed a map with tribe names colliding, interval labels cut off by the frame, and a title nearly invisible in light. The review also found two lint gaps:
+
 - **Unreported overlap:** the text lint reported each pair of nodes once, for whichever fault came first, so a town crowding a tribe's name hid another town overlapping a second name. It now looks for every overlap before any crowding.
 - **A too-small edge fix:** the edge warning gave only half a label's height to move by, which led straight into the captions. It now names the text it cuts and the whole distance to clear the captions.
 
@@ -398,6 +423,7 @@ I looked at zeta along the critical line, the C major scale on the circle of fif
 ### Depth and 3D merged (2026-12-06)
 
 Merged `b18392a`:
+
 - **#50, Mesh:** faces in 3D, ordered by a binary space partition built once in world space and cached, so orbiting only reorders.
   - **Cut faces:** faces that interpenetrate are cut, and a cut face keeps its key, with its pieces beneath it (`f3/~1`), so a focus on `node.f3` reaches them all at every angle.
   - **Faces and shading:** faces are two-sided, shaded flat or smooth from a light that rides with the camera, and may be given by formulas in u and v. Several surfaces in one Mesh make interlocking solids exact.
@@ -409,6 +435,7 @@ Merged `b18392a`:
   - **Belt:** wraps pulleys on their tangent lines from one `turn`, each pulley turning as far as the belt moves across its rim, with crossed belts and idlers.
 
 **Two viewer costs fixed:**
+
 - color parsing per frame, now cached;
 - gradient marks rebuilt every frame, now kept in place.
 
@@ -417,6 +444,7 @@ Merged `b18392a`:
 **One defect reported, not fixed in the branch:** `controls.ts` reads `getBoundingClientRect` every frame after the renderer sets attributes, forcing a layout per frame (130–250 ms over a 120-step orbit) in every scene.
 
 **Results:**
+
 - **Replay:** identical.
 - **What I looked at:** the linked rings in both themes before and after orbiting, the belts' film, and the session's own origami crane, which Mesh fixes from behind (a flap had shown through at k = 10.5).
 - **Tests:** 913 unit tests passed.
@@ -424,6 +452,7 @@ Merged `b18392a`:
 ### Drill-down, counterfactuals, Dial and fill merged (2026-12-06)
 
 Merged `c146f1a`:
+
 - **#22, drill-down:** `"transition": {"zoom": "alu"}` dives into a node (or a part) of the scene being left, and `"out": true` plays it backward into a node of the new scene.
   - **The move:** the new scene first draws inside the node's box at the size it has there, then grows to fill the frame while the camera zooms evenly about the one point that stays put. The cut takes 1.8 s.
   - **Identity:** nodes in both scenes hold their place on screen, and one with the box's id morphs into the inside's frame.
@@ -444,6 +473,7 @@ I looked at the CPU-into-ALU film, the two learning rates in both themes, and th
 ### Raster, sources, code links and audience merged (2026-12-06)
 
 Merged `1e48f35`, `48ffd51` and `08b36e4`:
+
 - **#21, Raster and Colorbar:** a field `f(x, y)` or a grid of values through viridis, magma or a diverging map, with a Colorbar whose marker can follow a param.
   - **Drawing:** a raster is one mark, its cells encoded as a palette PNG with no zlib, so the viewer, resvg and the hosted engine get the same bytes. Rasters keep their true colors in light.
   - **Square cells:** resvg needs `image-rendering="optimizeSpeed"` and Chrome needs CSS `pixelated`, so each gets its own.
@@ -462,6 +492,7 @@ I looked at the heat field diffusing in both themes, the exported page's Sources
 ### Folding and growth merged (2026-12-06)
 
 Merged `43220c1`, after one round of review.
+
 - **#51, Sheet:** a sheet of paper folded the way a diagram gives the folds.
   - **Writing folds:** `line` or `bring` with `side`, `kind` (valley, mountain, reverse), `angle` and `layers` (all, a count, a flap, the stack); folds made together; turns. One `step` param plays the sequence.
   - **Tears refused:** the check refuses folds that would tear the paper, and it found the session's hand-built crane physically torn twice (its kite folds moved one layer of a two-layer flap, and its wing hinge ran through the body).
@@ -479,6 +510,7 @@ Merged `43220c1`, after one round of review.
 ### Playable music and theory merged (2026-12-06)
 
 Merged `3ebc9b4`:
+
 - **#78, playing by clicking.** A keyboard on screen invites a press, so where the session enables it, clicking a key plays it.
   - **Turning it on:** `"click": {"play": true}` on a Keyboard, PitchClock or Staff makes each key playable, and `{"play": {"notes": […]}}` on any node sounds a chord. Both use the `play` steps' synthesizer.
   - **In the viewer:** a key sounds on pointer-down, holds while pressed, and plays across a mouse sweep. Arrows walk the keys and Enter plays. A press never pauses the story, and the first press unlocks audio.
@@ -496,6 +528,7 @@ Merged `3ebc9b4`:
 **Replay:** one new warning, on the session that asked: its C major scale runs past its keyboard's range, which is what item 5 is for. All end pictures are identical.
 
 **Verified:**
+
 - I looked at the rebuilt circle of fifths in D major, both circle and keyboard correct, and at the C-to-G change mid-turn.
 - The agent clicked keys in real Chrome and heard the right notes.
 - 1111 unit tests and 23 browser tests passed.
@@ -503,6 +536,7 @@ Merged `3ebc9b4`:
 ### Owl report merged: keyframes, cutaways, the check, flows, bubbles (2026-12-06)
 
 Merged `ba9eb04`:
+
 - **#81, keyframes and explode:**
   - **Keyframes:** `keyframes(frames, t, {ease})` blends numbers, points and colors between poses over any object of props, which covers the 21-day Brood case too.
   - **Explode:** a group option, `group({explode})`, takes parts from where they sit to a grid, turning them flat.
@@ -517,6 +551,7 @@ Merged `ba9eb04`:
 - **#85:** Bubble searches beside its speaker, clear of all text on screen.
 
 **Replay:**
+
 - No verdicts changed, and the end pictures are identical.
 - Two false positives are gone (a sewing machine's hook ring, the egg's allantois), and one crossing is renamed correctly.
 - 19 true contrast warnings on the owl's bones over the gizzard, which is the defect the issue reported.
@@ -526,6 +561,7 @@ Merged `ba9eb04`:
 ### The sky, science icons, birds and rodents merged (2026-12-06)
 
 Merged `2ced3c8`:
+
 - **#91, the sky.**
   - **Sun:** brightest in the middle with a corona and glow; `shine` dims it to an ember.
   - **Planet:** a sphere lit from one side, as Earth with real Natural Earth coastlines that spin into night, or as the moon, Mars or plain. `light` is a direction or a node, `elevation` bends the terminator for phases, and `lit` turns it all to night.
@@ -539,6 +575,7 @@ Merged `2ced3c8`:
 **Replay:** identical across 199 beats.
 
 **Known weaknesses:**
+
 - a black bird nearly disappears on the dark ground, as Dog's black coat does;
 - resvg's blur steps by one to three levels in one channel on a very large globe.
 
@@ -547,6 +584,7 @@ Merged `2ced3c8`:
 ### Plot data and check gaps merged (2026-12-06)
 
 Merged `f672d16`:
+
 - **#89, Plot:**
   - **`interp`:** as `interp(points, x)` or numpy's `interp(x, xs, ys)`, with `{xLog}`/`{yLog}` so a readout agrees with a log axis as drawn.
   - **Points on curves:** `{"x": …, "on": "curve"}` puts a point on a named curve.
@@ -568,6 +606,7 @@ Merged `f672d16`:
 ### The egg report merged: computed names refused, show, add/drop, Duct, Layers, Magnifier (2026-12-06)
 
 Merged `16d5aa0`, after one round of review.
+
 - **#94, the bug:** Callouts with computed `labels` drew nothing and passed the check.
   - **The mechanism is general:** every prop through which a component names other nodes (its `nodeProps`, and a layout's `arranges`) is read before expressions are computed. A name that comes out of an expression got no node info and silently drew nothing.
   - **The fix:** the evaluator refuses an expression that may give a name on such a path, reading every branch of its syntax tree, with an error naming the node, prop and step.
@@ -585,6 +624,7 @@ Merged `16d5aa0`, after one round of review.
   - leaders to concentric parts warned through every band (a new `encloses`).
 
 **Sent back once.** The rebuilt egg story's labels overlapped, and a leader ran across the Scale.
+
 - The check had warned of the overlap; that was the example's fault.
 - It had not warned of the crossing, because leaders were only compared with other Callouts. Now a Callouts leader crossing any component's leader warns.
 - The long leader exposed a layout defect: Callouts kept labels off a labeling neighbor's whole box, which spans everything it labels. Now they keep off its words, leaders and elements separately.
@@ -594,6 +634,7 @@ Merged `16d5aa0`, after one round of review.
 ### Animal rigs replace Dog, Bird and Rodent; Pour and Heap become modes (2026-12-06)
 
 Merged `9b36eb8` and `151621f`, after one round of review, under PLAN.md's "What belongs in the standard library".
+
 - **Quadruped:** builds any four-legged animal from choices (legs, head, ears, tail, feet, mane, horns, markings, proportions including jaw, muzzle, neck width, boxy, hock, and an udder) and keeps Dog's moods, counts and poses.
 - **Avian:** builds any bird (beak, tail, face front or side, tufts, iris, talons, markings, plumage), and every bird keeps the gullet path.
 - **No species presets:** a cat, horse, cow, lion, mouse or crow is a set of parameters, taught in the figures guide.
@@ -612,6 +653,7 @@ Merged `9b36eb8` and `151621f`, after one round of review, under PLAN.md's "What
 Merged `b2baedb`, closing #108. Rigging is generic: one skeleton poses people, animals, robots and monsters alike, so the rig is the form, and a body plan is a layer on it. A specific animal is a subject, too specific for a standard component.
 
 **The skeleton (`packages/scene/src/skeleton.ts`)** is the one posing engine:
+
 - **Bones:** named, keyed bones with parents, lengths, rest angles, ranges and mirroring.
 - **Solving:** the feet settle on the ground, and reach is solved exactly for two bones and iteratively for longer chains.
 - **Blending:** pose changes mix joint angles, so limbs swing about their joints instead of morphing.
@@ -619,6 +661,7 @@ Merged `b2baedb`, closing #108. Rigging is generic: one skeleton poses people, a
 **`Rig`** dresses bones in shapes. Its body plans are biped, quadruped, winged, and legs with 1–12 pairs, each with poses and a walk gait. `reach`, `stride` and `flap` animate through params.
 
 **The existing figures:**
+
 - **Person** is the biped plan dressed. It gains `reach` and `stride`.
 - **Quadruped** moved partly onto the skeleton: its legs use the solver, and it gains reach, stride and amount.
 - **Avian** gains `amount` and blended poses only.
@@ -640,6 +683,7 @@ Merged `d95ea88`. Dimmed figures looked odd, because translucency applied to eac
 **The cause:** `evaluate.ts` multiplied a node's opacity, and focus's dim, into every primitive, and both renderers applied it per path. So joints showed through limbs, an Icon's strokes through each other, and a container's opacity reached nothing it held.
 
 **The fix:**
+
 - **Layers on marks:** every mark carries `layers`, the nodes holding it.
 - **One grouping plan** (`composite.ts`) for both renderers: each translucent layer is one `<g opacity>`, and single-shape groups are dropped, so solid nodes cost nothing.
 - **Layers reach what they hold:** layouts and `within` act as layers.
@@ -649,6 +693,7 @@ Merged `d95ea88`. Dimmed figures looked odd, because translucency applied to eac
 **A resvg crash guard:** resvg 2.6.2 crashes on a translucent group nested more than about twice the canvas size from its outer group's corner (the old film crash). `safeGroups` falls back to per-primitive drawing there.
 
 **Results:**
+
 - **Frame time:** within noise in Chrome with 16 to 24 figures. Evaluation costs up to +0.37 ms.
 - **No golden image changed.**
 - **Chrome and resvg agree** within 0.16% of pixels.
@@ -662,6 +707,7 @@ Merged `d95ea88`. Dimmed figures looked odd, because translucency applied to eac
 ## Figures for stories: #123–#126 (2026-12-06)
 
 Merged `5bce7d9`.
+
 - **#125, grounded poses:**
   - **What's new:** Person kneels, crouches, lies and rides, plus a `tilt` joint.
   - **How it stays grounded:** after placing the feet, the figure is raised until its torso, head and knees sit on the ground line, and a set re-grounds it each frame. That also fixed stand-to-sit sinking through the ground.
@@ -680,6 +726,7 @@ Merged `5bce7d9`.
 ## Icons for narrative stories: #128 (2026-12-06)
 
 Merged `19daea4`.
+
 - **The audit:** of 59 icons, 17 were kitchen or cleaning. There were no travel icons, no shelter beyond tent and fort, and people were only person and people. The description was 972 characters, over its 900 budget.
 - **What's new:** 34 forms drawn in the set's own style, the repo's own work under MIT: people, places, travel, tools and arms, writing and light, time, living things and land, and a chest.
   - **Readings:** the hourglass, clock, candle, footprints and chest take a `level`.
@@ -690,6 +737,7 @@ Merged `19daea4`.
 ## Maps that travel, and broadcast forms: #127, #140 (2026-12-07)
 
 Merged `538ff37` and `43e6215`.
+
 - **#127, maps that travel:**
   - **Riding a route:** a Map's lines were already keyed paths that `{"along": "map.leg", "param"}` rides; the guide now says so.
   - **New line options:** `"geodesic"` (great circles) and `"drawn"` (the share shown from the start, which keeps the whole course as an unseen path, so a rider sits at the tip).
@@ -706,6 +754,7 @@ Merged `538ff37` and `43e6215`.
 ## Morphs turn about pivots: #98 (2026-12-07)
 
 Merged `46713d5`.
+
 - **The cause:** each mark's whole matrix was blended on its own, so its origin moved in a straight line while it turned about that origin. Measured mid-morph:
   - a door 0.29 units off its hinge, and a chest lid 0.47;
   - a nested arm folding backward through itself, its forearm turning the short way round 210°;
@@ -724,6 +773,7 @@ Merged `46713d5`.
 ## A Bundle holds freely placed nodes as one layer: #142 (2026-12-07)
 
 Merged `95f2211`.
+
 - **The node:** `{"use": "Bundle", "props": {"items": [...]}}` draws nothing and holds its items as one layer. Opacity fades them as one picture, a focus lights them all, remove or carry takes them along, `into` adds, and its box is theirs. (`Group` was taken by the titled frame.)
 - **Why `items`, not `within`:** membership is declared on the Bundle because that's one list, and `items` is the word layouts use. Reusing `within` would change its meaning in stored stories.
 - **Refused:** a Bundle takes no place, rotate or z. Moving held nodes through it needs a transform others depend on, and the errors say to move what it holds.
@@ -833,6 +883,7 @@ After the flat figures shipped, outlines looked thin and reasonable on the conta
   - an unoutlined old person, cat, owl and crow at story size.
 
   At 3 units tall the two are the same. At 5 and 7 the outline is the weight the contact sheets showed. Whiskers and wing bars stay hairlines.
+
 - **Drawn small, the pen thins (change of plan, from what the first sheets showed):** a constant pen at scale 0.3, a herd, haloed an outlined figure, its line heavy against its small body. So a pen keeps its weight at node scale 1 and above and scales with the node below it (`pen × min(1, scale)`): a figure never wears a heavier line than it was designed with. Below 1 the figures draw exactly as before the pen; the tiny sheet matches main.
 - **Tests:**
   - an outline's silhouette and inside lines measure the same in the frame at node scales 1, 2 and 4, on every figure, and in proportion at 0.5 and 0.3, while a limb doubles at scale 2;
@@ -847,12 +898,14 @@ Two hosted reports. "From hen to egg to chick" (#166): a Magnifier far from a mo
 **Reproduced first.** A Duct tract, an egg riding it, a lens at zoom 6 far to the right, Callouts on the tract and on the lens: the check warned of both lines crossing labels and of the lens's leader "runs along the edge of zoom.tract". A tub whose eight dots a clock carries past its filter, labeled "auto": the sweep showed the label above at t = 2.8 and right elsewhere, and the film flapped at 5.75, 7.00 and 8.00 s.
 
 **#166, the Magnifier:**
+
 - **`lines`:** `"full"` (the default, unchanged), `"stub"` (each line leaves the ring toward the lens for half the lens's radius, so it points the way), or `"none"`. Keys stay `line1` and `line2`, so a set from full to stub shortens them.
 - **The lens's background is open** to a label on what the lens shows: copies a magnifier draws are marked `enlarged` (`Mark`, `InkMark`), and both the Callouts layout and the leader lint pass over the enlarged marks of the node a label points into, as they pass over its own part. No prop: a label in a lens always has to cross what surrounds its part to get out.
 - **A false warning found on the way:** with the lines gone, the check still said a line of the lens ran through the lens label's text. The enlarged wall is 4.2 wide, and the crossings lint padded its centerline samples by half that, past the lens's clip. A clipped stroke now reaches text only where the text's nearest point lies inside the clip.
 - **The check names the cure:** a magnifier line through text says `give it "lines": "stub" … or "none", or move the lens`.
 
 **#167, the rule chosen: an "auto" side is chosen from what holds still, and held while the clocks run.**
+
 - **Why not hysteresis:** it needs the frames before, and a VizMode picture is a function of its moment alone. A scrub, a frame at a word, a film, a video and each Desktop view draw moments independently, so a side with memory would differ between scrubbing to a moment and playing to it.
 - **Why not once per beat:** the evaluator has no beat in hand, and a slider, an animate or a set that moves the part should still move the label ("labels come and go with a slider"). What must not move it is only the clocks' counting.
 - **Why not simply ignore clock-moved nodes:** the dots are drawn by the same component as the tub's walls. Ignoring the node would drop the walls too. What a clock moves can only be told mark by mark.
@@ -870,11 +923,13 @@ Two hosted reports. "From hen to egg to chick" (#166): a Magnifier far from a mo
 From a hosted report on a session that built about 23 stories on one program's internals: "A built-in sequence diagram (two or more lifelines, messages revealed in order) would cover a lot of protocol explanations… I had to write one." The maintainer took it off probation the same day: a sequence diagram is a form, not a subject.
 
 **The breadth rule, met by three unrelated subjects,** each built as a real short story with the CLI and looked at in films and frames, desktop and phone width, light and dark:
+
 - **A software protocol:** signing in through an authorization server (browser, app, authorization server, API), three beats, eleven rows, the later beats adding rows.
 - **A biological signaling cascade:** a hormone's signal relayed to the nucleus (hormone, receptor, G protein, cAMP, kinase A, nucleus): asynchronous signals, a busy receptor from binding to letting go, a loop "while bound", a self-message.
 - **A human exchange:** a restaurant order whose ticket is lost and sent again (diner, waiter, kitchen): a lost message, a note over one lifeline, an `opt` group, nested busy bars, icons over the heads.
 
 **The form (`Sequence`, sequence.ts):**
+
 - **Lifelines:** a head (a label in a tinted box, an optional icon over it) over a dashed line. Given as strings or `{label, name, icon, color}`; messages name them by name or label. Each takes its own hue unless `color` sets one for all.
 - **Messages:** one row each, read down. `kind`: `call` (the default: solid, filled head), `async` (open head), `reply` (dashed, open head) and `lost` (stops 62% of the way at a red x). `from` and `to` alike loop back to the same lifeline, its label beside the loop.
 - **Busy bars:** a call starts a bar on its receiver, ended by the first reply from it back to the caller (a stack, so nested calls nest); unanswered, it runs on down. `activate` turns one off, or on for an `async`. A bar inside another stands over by 0.09. Arrows end at the edge of the bar, not the line.
@@ -883,11 +938,13 @@ From a hosted report on a session that built about 23 stories on one program's i
 - **`numbers`** prefixes the messages' labels 1., 2., …; **`rows`** holds room for that many rows (below).
 
 **Identity and step reveal.**
+
 - **Keys:** the lifelines sit in a group keyed `lifelines`, each keyed by name. Each row is a group keyed by its own `key`, or m1, m2, … for messages and n1, … for notes, counted apart, so appending never renumbers. A message's group holds its shaft, head, label and the bar it starts, so `{"focus": "s.m2"}` lights a call and the work it sets going, and a `flow` along `s.m2` travels its shaft. A group's frame is keyed by the group (g1, …) inside its first row's group, so it arrives with that row.
 - **Arrivals** are `lifelines`, then each row: a step that adds the diagram takes a word for the lifelines and one per row, and a set that adds rows takes a word per new row. Rows already there keep their keys and only move.
 - **A list edit keyed messages by their `to`.** `{"messages": {"add": [...]}}` would have put a new message in place of an older one to the same lifeline, since `itemKey` keys an item by its `to`, as labels are. A new optional hook, `itemKeys(props, prop)`, lets a component say how it keys a list's items, and `editList` uses it; Sequence keys messages by place, groups g1, … and lifelines by name. `itemKeys` joins the manifest's hooks, so a hosted fold asks the engine as it does for `arrivals`. A drop naming a key no item has now says "none of its items has a key" rather than "it is empty" when the list isn't empty.
 
 **Layout, with no coordinates.**
+
 - **Across:** neighbors stand at least 1.5 apart and clear of each other's heads. Each row then asks for room: a message's label plus margins and a bar across the lifelines it spans, a lost message's label over the 62% it draws, a self-message's loop and label before the next lifeline, a note's half width each side of its lifeline, a group's tab and condition. Narrow spans are served first, and a wide span's deficit is shared over its gaps.
 - **Too wide:** labels wrap narrower, 18% at a time, down to 2.5 times the text size. Past that it warns, naming the widest row: `it needs … across, more than the 15.5 the frame has, even with its labels wrapped; its widest row is the label "…" of messages[i], from "…" to "…"`.
 - **Down:** rows are evenly spaced (one-line rows alike), a wrapped label growing only its row. Groups add a header band above their first row and a foot below their last. Over 7.4 tall, the rows close up toward 0.1 apart.
@@ -895,6 +952,7 @@ From a hosted report on a session that built about 23 stories on one program's i
 - **Errors name the prop and the row:** an unknown lifeline (with a suggestion and the list), a row or group key unknown or used twice, a group running backward, a branch outside its group, overlapping groups, a lost message to itself.
 
 **What the films changed.**
+
 - **Fit rescaled every set.** The first restaurant film, placed with `{"fit": true}` under a title, rescaled the whole diagram at each set that added rows, so old rows slid while new ones arrived at their end places, and crossed mid-change. Card's `height` holds a panel still; `rows` does the same here, holding the room for that many one-line rows from the start, so fit sizes it once. The guide says to place it by its top and give `rows`.
 - **It slid sideways too.** A self-message's label past the last lifeline widened the box and re-centered everything. The drawing is now centered on its lifelines' middle, with bounds symmetric about it (falling back to its own box's middle where that would not fit the width). In the refilmed beat, nothing already drawn moves as rows arrive.
 - **The too-tall warning was dropped.** The component can't see its place, so it warned even when `fit` had shrunk it into the room; the framing check already reports a real overflow.
@@ -905,6 +963,7 @@ From a hosted report on a session that built about 23 stories on one program's i
 **Breadth, as seen:** all three read without hand placement. The protocol is the densest (eleven rows), the cascade the widest (six lifelines, mostly asynchronous), the restaurant the richest in kinds. About ten rows fit under a title at the default size.
 
 **Tests (sequence.test.ts, 16):**
+
 - **Layout:** order and keys; spacing from label widths, across a lifeline in between too; even rows; a wrapped row growing alone.
 - **Kinds and parts:** every kind's marks; bars from call to reply, unanswered and nested; notes over one and across; nested groups with a branch, the tab off the bar; a label moved off a bar, and the warning when it can't be; each label's knockout, holding its words, drawn over the lifelines.
 - **Reveal and identity:** the stagger items of an add; a later beat's list edit keeps every mark key and, with `rows`, moves nothing already there; a drop and an in-place replace by key.
@@ -916,6 +975,7 @@ From a hosted report on a session that built about 23 stories on one program's i
 Thirteen Claude agents each built a ten-beat expert story on the hosted service; their reports on the standard components came as one brief. Branch `components-1208`, from main at 8059a7c. Each item was reproduced in a frame in a scratch `VIZMODE_HOME` and looked at before and after; the frames are in the session's scratchpad, `components-1208/`.
 
 **axes() and Plot (2 agents).**
+
 - **Ticks carry their numbers by default.** `numbers` was false by default in both. Decided: on, with `numbers: false` for bare ticks. A tick with no number can't be read, and every Plot in the 43 sessions on disk that gave a step also set `numbers: true`, so the default was the exception everyone overrode. A function graph that wants bare ticks, as a sketch does, says so.
 - **The x label ran into the end tick's number** ("10time (s)", "3x"): axes() set the label just past the arrow's tip, where the number of a tick at the axis's end also reaches. Plot measured and pushed the label on past it, 0.12 off, where the two still read as one phrase; axes() did nothing. Now both move it, and never into the data: on an axis along the plot's foot, under the row of numbers, ending at the tip; on an axis across the middle, on past the number, an em (0.32) clear, out of the plot. axes() has no shaper, so it judges numbers' widths from their characters (0.62 em each); Plot measures afterward and moves the label the same way where the rough judgment missed. A y label whose numbers stand on its right (`yAxisAt: "right"`) takes the left.
 - **The x axis at y = 0 when the range holds 0: kept.** It is the convention of a graph of a function, it marks where values change sign, and every existing plot whose range crosses zero draws it there. A chart of data wants it along the foot, which `xAxisAt: "bottom"` has always done in both Plot and axes(). The reports came from component authors, and the helper's line in the components guide didn't name `xAxisAt`; it now does, saying which convention each serves.
@@ -923,11 +983,13 @@ Thirteen Claude agents each built a ten-beat expert story on the hosted service;
 **Checklist (2).** A finished list was all gray but its checks: steps done were set in `gray`, dimmer than the steps to come, and on a closing beat the list looked disabled. Steps done now read in ink. The checks were already in the list's done color (green by default, `done` to change it), which is its accent for done; the test holds both, and a done color of one's own.
 
 **Card, Quadrant, Table (3).**
+
 - **Card already had `size`** (0.5, the headline's; the kicker and deck in proportion), in its signature and its description. The three who asked used it at 0.36 to 0.38 and set the kicker at 0.18 to 0.19, under the check's legible 0.2. The kicker and deck are now set in proportion but never below 0.2, nor above the headline. The legibility check itself is another agent's. Noted for it: Card's `fixes` say the kicker scales with `size`, which no longer holds at the floor, so a suggested size for a Card shrunk by a fit undershoots.
 - **Quadrant had no size:** its cells were as large as its largest item. `width` and `height` now make the whole, axes and labels with it, at least that large, the cells growing round their items.
 - **Table `"width": "fill"`** spans the frame inside its edges, the columns sharing the room as a given width shares it.
 
 **Callouts inside the figure (3).** For a line chart, outside placement set each label past the axes, its leader crossing every curve on the way (the before frame: three leaders crossing each other and the curves). `"side": "inside"` sets a label within its figure beside its part:
+
 - **Where:** points along the part at shares of its length, the middle first; at each, eight ways off (beside, over, under, then the corners), the label's nearest edge 0.25 to 1.1 off. The first place, nearest first, that lies within the figure's drawing and the frame, overlaps no label set inside before it, and where the label (padded 0.06 and half a stroke) and its leader touch no line, letter or shape of the drawing. A filled shape the label lies wholly on does not count against it: a label may sit on a body's fill.
 - **Where the leader leaves:** a point along the part where nothing else of the drawing runs within 0.3, so the dot isn't read as on a curve crossing there; only where the whole part is crowded, from anywhere. The leader is tested from 0.12 off the part, so a part on another line (a joint on its struts, a post on a grid line) can still be labeled.
 - **Held while clocks run,** as an "auto" side is (`ctx.steady`, key `inside/<label>`), chosen from what holds still.
@@ -936,11 +998,13 @@ Thirteen Claude agents each built a ten-beat expert story on the hosted service;
 - **Description:** the clause is in, and a sentence on what the layout does on its own is out, so it is shorter than before (1965 to 1947), though still over the 900 budget, as it was.
 
 **Labels beside a diagonal (Arrow, Connector).** An Arrow's label was set out from the middle along the normal, far enough that its box cleared the shaft. A long label beside a diagonal then stood level with the tail, or the head, and read as labeling that end. `besideLine` (geometry.ts) moves a label straight across, level with the point, or straight up or down, over it, whichever leaves its near edge nearer, with its nearest corner the same gap clear. Level and upright lines come out as before. It serves the Arrow, and through `besideOffset` arrow()'s label and labelAlong, which had the same fault.
+
 - **Connector:** a diagonal run's label was set off as a level or upright run's is, and the line ran through it ("request"); it now stands beside the middle the same way. A Connector that turns labeled the segment after the middle one by count, for an L the short leg rising into the head ("fill" sat by the arrowhead); it now labels the run holding the route's halfway point by length, and its `mid` anchor reads there too.
 
 **Focus within a node (1): already there.** A focus on a part, by its path since this morning (`"m.body.valve"`), lights that part and dims the rest of its node, and every other node, to 0.22, drawn rather than hidden. The frame showed it; a test now holds it for a nested path. Nothing was added.
 
 **Sequence (new today).**
+
 - **Per-message color was there** (a row's `color`); it is now in the description.
 - **`"lag": n`** arrives n rows after it leaves: the arrow slants down to that row, its head turned along it, and a call's bar on its receiver begins where it arrives. A lag past the last row lands where that row will stand, the lifelines running down to it, so a diagram growing row by row can send ahead. A message to itself takes none. Its label stands level in its own row, as every label does. Set along the slant at its middle, as a timing diagram has it, it fell in the rows the arrow crossed, on their labels (seen on "200 OK" over "POST /orders").
 - **`"kind": "rejected"`** reaches its receiver and ends there at an x, red by default, starting no work: a refused request, beside "lost", which stops short.
@@ -949,6 +1013,7 @@ Thirteen Claude agents each built a ten-beat expert story on the hosted service;
 **Connector routing (to an issue, not built).** Learned on the way: the route's label and `mid` were chosen by segment count, not length, which is what put "fill" by the head; anything that spreads attach points or routes by paint should label by length too. And a route that goes around nodes, as `c2` did between three boxes in the frame, can still run through their text, which the lint reports but the route doesn't avoid.
 
 **Rendering changes to existing stories, measured.** The end of every beat of the 43 sessions on disk (238 beats) was drawn with main's scene source and with this branch's, and compared pixel by pixel (fuzz 2%). Eight differ:
+
 - **Three Checklists** (sessions a0cf, 980b, e6e0): steps done in ink, not gray. Wanted.
 - **One L-shaped Connector** (78ee, b4): "reflects me" moves from the short leg by the head to the middle of the long run. Wanted.
 - **One Plot's x label** (6002, b1, an axis across the middle): "real part" moves on from the "2" by an em instead of 0.12. Wanted.
@@ -963,10 +1028,12 @@ By rule, a story also changes where it has: a Plot or an axes() with ticks and n
 A second brief from the agents building stories on vizmode.ai. Branch `components-round2`, from main at 543da06. Each item was reproduced in a frame in a scratch `VIZMODE_HOME` with main's code and looked at before and after; the frames are in the session's scratchpad, `components-round2/frames/`.
 
 **Placement at a scene cut (2 agents).**
+
 - **Under the cut.** A set before the first line of a beat that opens a scene, on a node the scene starts with (carried, or its title), was played after the cut, so the node journeyed across the new scene, and the travel check warned it off the frame on the way. Such a set is now done under the cut (`Cue.cut`, eased "snap", so the travel check passes it by): the carried node crosses to its new place and look as the old scene goes, by the cut's own morph, and the scene opens with it there, played alone too. A set that places the node against one the opening adds, as a figure set beside a person added first, waits in the frame of finished changes until that one is there; the node is drawn from the scene with every change made.
 - **Travel and grow.** A node caught traveling was pinned at its center, lerped from where it was to where its place puts it at its blended size, so a box pinned to the top edge and growing as it moved rose past the edge mid-travel (0.24 past at a quarter of the way in the repro, and warned). It now travels by the point of its box that is the same in both boxes, the pinned edge (`pivotTravel`, evaluate.ts). Drawn at a straight blend's size this is where the center went anyway, so only a node whose size follows its blended props moves differently. The travel check, which draws the end state on its way, gains the same, so the repro's warning is gone. Found by the survey: a node whose props cannot blend (a Code panel given new emphasis) is drawn at its new size from the start and morphed from its old marks about its center, so it keeps traveling by its center; pinning its edge had moved it off its old place in the first frame.
 
 **Labeling dense or wide drawings (4 agents).** The repro: a board of 15 cells, each with a code written in it, five labeled. Every "auto" leader to an inner cell crossed another cell; `"side": "inside"`, added this morning, found no clear place near any and fell back outside, the same picture.
+
 - **`"numbered": true`** on Callouts sets a numbered badge on each part, where it covers none of the drawing's letters and no other badge (the part's middle, a corner within it, or one of its corners), and lists the labels by number in a legend beside the drawing: right, left, below or above, the first that fits the frame clear of other nodes, in as few columns or rows as fit. A board as wide as the frame takes its legend below in one row. Badge and line share the label's key, so a focus lights both; a hidden one keeps both, faded, so the legend never reflows as labels arrive. Exploded diagrams, floor plans, circuit boards and maps key their parts this way.
 - **A label's `"at"`:** "edge" ends the leader on the part's outline nearest the label, on it rather than inset; a box point ("top", "topLeft", "center", …) pins it there, the part still its own for what the leader may cross. Leaders already met a filled part near its edge on the line from its middle toward the knee; "edge" makes it the nearest point, which matters for a leader that turns.
 - **The warning** of a leader no side runs clear of now names `"side": "inside"`, `"numbered": true` and "open" (lint.ts, the message only); for a label already inside, it names numbered.
@@ -975,6 +1042,7 @@ A second brief from the agents building stories on vizmode.ai. Branch `component
 **Connectors into wide components (#180).** Repro: a Row of six Boxes above a bar 13.6 wide of six named segments, each Box to a segment. A part's end was met sideways, as a line of code is, and five of six ran along the bar through other segments' words (ten warnings). A part the other end lies above or below is now met on that side, straight in where the two overlap and otherwise out of the facing side, across halfway, and in, when the way in crosses no other part of its node, drawn or declared, nor anything it draws; a line of code with lines above it is still met from the side (enter.ts). All six now come straight down, with no warning. **`"enter"`** sets the side of "to" an automatic route comes in by. A whole node that paints only lines, a Cycle's ring of arrows, is met where the route reaches them when its box's edge lies off them, so a Connector from a Cycle no longer starts in the empty corner of its box. Noted on #180; routing a whole node by its paint, spreading shared sides and avoiding text stay open there.
 
 **Small items.**
+
 - **Person:** a name wider than the figure widens its box, so a Row of six named people keeps their names apart (five overlap warnings before) and a fit keeps them in the frame.
 - **Sequence:** a message to itself wraps its label to the gap the other rows set, 12 ems at least, and widens the gap only by what the wrapped label needs: a 44-character label had stood the next lifeline 6.6 from its own; now it takes two lines, and the two stand 3.9 apart.
 - **Group `"titleSide"`:** "bottom", or "left" and "right", turned to read up or down the side, each in a band inside the frame.
@@ -985,11 +1053,13 @@ A second brief from the agents building stories on vizmode.ai. Branch `component
 - **`animate` taking a list of params: not done.** It is script, not a component: the step's param is read as one name by the fold, the player's in-between values, the timeline's levels and clock rates, core's shape check, the validator's animated moments and the session's "@" targets, files others are changing today. Two animate steps with the same "at" and "over" already move together. For the owner of beat code.
 
 **Map.**
+
 - **`mapProjection(props)`** in the component kit gives a component drawing over a Map its projection: `project(lon, lat)` to the point the Map draws it at, in its own units, its middle 0,0, and `unproject(x, y)` back, so a drawing placed `{"origin": "map"}` lines up with it (seen: rings a session component drew in degrees sit exactly on the map's places). Its doc comment and a helpers line in the components guide say how each projection maps degrees: equirectangular, x is degrees east of the middle times the scale times the cosine of the middle's latitude and y degrees north times the scale; Mercator, the same x and the northing ln tan(45° + lat/2) in the same units.
 - **Across 180°:** a view whose west is greater than its east, [110, -50, -70, 62], crosses 180° and centers the Pacific, as it already could; the description and the maps guide now say so.
 - **Keyed edits:** a set changes a prop keyed by name, a Map's lines, places, territories and colors (and any other record prop), entry by entry, as Callouts' lists are: `{"lines": {"add": {"raid": {…}}, "drop": ["march"]}}` adds or changes one and takes one away, and a name not there is answered with the names there are. An object that is not such an edit, entries that happen to be named "add" or "drop", is set whole as before. `itemKeys` keys lists, so records take their names as keys in the fold itself. Map's description is shorter too, 1405 to 1300.
 
 **Rendering changes to existing stories, measured.** Every beat of the 43 sessions on disk (238 beats) was drawn with main's scene source and with this branch's, the end of each beat and an 8-frame film of it, and compared pixel by pixel (fuzz 2%). No end frame differs. Ten films differ:
+
 - **Seven scene openings** (2e37 b2 and b5, a53c b4 and b5, d5b0 b5, 2507 b4, 9caf b3): the carried nodes stand in their new places as the scene opens, where before they journeyed there after the cut (a hardware row sliding under a title, a figure crossing to stand beside a person, an equation gliding from the middle to the top). Wanted.
 - **Three by a pixel or two** (85d9 b2, a growing seed a pixel higher mid-move; 346e b3 and 8049 b2, antialiasing): no visible change.
 
@@ -1002,6 +1072,7 @@ By rule, a story also changes where it has: a node whose props blend while it tr
 Four reports asked for it. "Compound interest" showed its balance as "$43.2k" when "$43,219" was wanted, and its rate sliders as "0.050" for 5%. "Four chambers" showed a cycle slider's raw "3.00", and "Seasons" a time of year as "0.50" instead of a month. "Plate tectonics" had a slider on age that ran 0 to 200 left to right, against a time bar running 200 to 0. Branch `fix/195-number-format`, from main at 643d51e7.
 
 **One implementation, not Intl.** `format(x, options)` writes what `Intl.NumberFormat("en-US", …)` writes, through code of its own (`scene/src/format.ts`).
+
 - **Measured:** Node 26.8, Playwright's Chromium 159 and WebKit 27.2 agreed on all 21 lines of a probe: currencies, percentages, compact notation at every unit boundary, rounding, NaN and ±∞.
 - **Why not call Intl, then:** Intl's output follows the CLDR data each engine ships, and that changes between versions. A story is drawn by the viewer, by the server's checks, frames, posters and videos, and by an exported page in whatever browser opens it, years later. A label's width also decides layout and the checks' warnings, so a different string is a different picture.
 - **What it reads instead:** the number's shortest decimal form, `Number.prototype.toString`, which the language fixes. It rounds that decimal half away from zero, as ICU does, so 1.005 reads "$1.01" where `toFixed` gives "1.00".
@@ -1010,6 +1081,7 @@ Four reports asked for it. "Compound interest" showed its balance as "$43.2k" wh
 - **No `locale`:** its own implementation makes a locale anything but free, so one is refused with a sentence that says numbers are written in American English.
 
 **The options.**
+
 - `style` is "number", "currency" or "percent".
 - `digits` is the digits after the point, exactly.
 - `compact: true` writes K, M, B and T. It rounds as Intl does: whole numbers from 10 up, 2 significant digits below, 999,999 as "1M", and grouping only from five digits ("1200T").
@@ -1018,6 +1090,7 @@ Four reports asked for it. "Compound interest" showed its balance as "$43.2k" wh
 - **Refusals name what to write instead:** a style of "compact" or "decimal"; Intl's own `maximumFractionDigits` or `notation`; a currency beside a style that is not money; `digits` outside 0 to 20; options given as a string. In an expression they read `format(): …`. In a prop they read `prop "yFormat": …`.
 
 **Slider.**
+
 - **`format` as an object** writes the number in a style. Its digits default to those the step shows, scaled for a percentage: a rate stepped by 0.001 reads "5.0%", money stepped by 1000 "$43,000".
 - **`format` as a string** is the words for the value, usually an expression of the param (a month's name, "120 Ma"). It differs from `readout: {"text"}` only in being where an author looks for it. The two together warn, as does a format with `readout: "none"`. A format shows the value between poles too, where none shows by default.
 - **A style written as a word** (`"format": "percent"`) is refused: it would show the word, so the error gives the object to write.
@@ -1032,6 +1105,7 @@ Four reports asked for it. "Compound interest" showed its balance as "$43.2k" wh
 **Seen.** A temporary story in a scratch `VIZMODE_HOME`, never `~/.vizmode`, drawn by the CLI: a balance readout "Balance $43,219"; a Plot whose y ticks read $20K to $80K; a rate slider at "5.0%"; and an age slider reversed, from Pangaea at 200 on the left to now at 0 on the right. A sweep over the rate (0.012, 0.1) and the age (0, 200) read "1.2%" and "10.0%", "$14,303" and "$174,494", with the age's thumb at the right for 0 Ma and at the left for 200 Ma.
 
 **Tests.**
+
 - `scene/test/format.test.ts`, 20 tests:
   - the outputs: numbers, rounding of the decimal, money in six currencies, percentages, compact at the unit boundaries, negatives, NaN and ∞;
   - each refusal;
@@ -1042,6 +1116,7 @@ Four reports asked for it. "Compound interest" showed its balance as "$43.2k" wh
 - `host-local/e2e/export.e2e.ts`, in Playwright's Chromium and WebKit: an exported page's formatted slider says "5.0%", then "10.0%" after End. Its reversed slider is set to 150 ± 2 by a press a quarter of the way from its left end. ArrowRight lowers it by one, ArrowUp raises it, and it says "<n> Ma".
 
 **Checks:**
+
 - Build, check and lint are clean (lint exits 0).
 - `pnpm test` ran 3,238 tests: 3,235 passed, 1 was skipped, and 2 were cancelled. The cancelled two were in host-local's `cli.test.ts` (a session's deletion and a video export), stopped by its 120 s suite timeout under the full run's load. Run alone, the file passed 6 of 6.
 - In Playwright's browsers:
@@ -1268,6 +1343,7 @@ The one way it departs from the decision: when what lay across a straight run le
 **Reproduced** as a git push in two beats with `"rows": 7`: client, server and hooks; "ls-refs", answered by an async "refs"; then "send the pack of objects the server is missing", a note "verify every object" over the server, and "pre-receive" to the hooks.
 
 **(a) An unanswered call.** `busyBars` ended a bar only at a `reply` back to its caller, so "ls-refs" kept the server busy to the foot, and the next call nested inside it. Fixed in behavior rather than in the guide alone. A call no reply answers now ends:
+
 1. at the first message its receiver sends back to the caller that asks for no work in turn (an async answer, as "refs"; a call back to the caller is a new request, not an answer);
 2. failing that, at the receiver's last row, sending or receiving, before the caller calls it again;
 3. failing that, as a stub just under its arrow.
@@ -1277,6 +1353,7 @@ A bar ending at a message to oneself runs to the loop's foot. Depths are counted
 **(b) A note over a busy lifeline** was centered on the line, over the bar. A note over one lifeline now sits just right of the deepest bar running past its row (`noteBeside`), and asks for room before the next lifeline. A note across several lifelines still spans them.
 
 **(c) Rows that arrive moved the lifelines.** `rows` held room down, but across, each row's label still asked for room between its lifelines. A longer label in a later beat pushed them apart, and "server" moved about 2.3 to the right. With `rows` given, the diagram now holds its width as well:
+
 - the lifelines stand where their heads and the width put them: `"width"` spread evenly, or else up to `RESERVED_GAP` (4.5) apart, within the frame;
 - each row's label wraps to the room between its lifelines, and a self-message's and a single-lifeline note's to theirs;
 - a row taller than one line takes its extra height from the rows still to come, so the lifelines keep their length.
@@ -1286,6 +1363,7 @@ Without `rows`, nothing is promised, and the diagram is laid out from its words 
 **Looked at.** Both beats before and after, dark and light, and a film of the second beat. After: the lifelines stand at the same x and length in both beats; the long label wraps under its arrow; the note stands beside the server's bar; "ls-refs" ends at "refs", "send the pack" at "pre-receive", and the hooks' bar is a stub. The check's "m3.bar lies under its own text" warning is gone.
 
 **Tests.** `sequence.test.ts`: the old "a bar runs on down while no reply has come" becomes "a bar ends at its reply, and nests in another". Four more cover:
+
 - unanswered calls ending at an async answer, at the receiver's last work, and as a stub, with no false nesting;
 - a call carried through the calls it makes, a call back nesting in it;
 - a note beside a bar, and one at rest centered;
@@ -1328,6 +1406,7 @@ The generic Rig's winged plan rooted its beak at the middle of the head (`along:
 A whole giant kelp took 594 ms to evaluate, nearly all of it in `contains` (region.ts), called from the contrast lint's probes. Every beat runs the lint on the server, so this is latency the model writing a story waits through, not a modeled cost. The cause is the shape of the marks, not the number of comparisons the lint makes. A drawing that paints many like shapes as one mark (a kelp's 1,399 blades, a coral's polyps, a map's coastlines) gives that mark one region of hundreds or thousands of rings. The mark's bounding box covers the whole drawing, so it rejects nothing, and every point asked of the region walked every edge of every ring: four probes at each of up to 400 outline points, against the part's own region and each region under it.
 
 **The fix.** A region of 16 rings or more files its rings by their bounding boxes in a grid of at most 64 × 64 cells, built once per region and kept by the region's rings. A point is tested against only the rings whose boxes hold it. Leaving out the other rings changes no answer, in floating point as in exact arithmetic:
+
 - **A point above or below a ring** meets none of its edges, by the half-open test the winding count already uses.
 - **A point to a ring's right** finds every crossing edge on its left. The two terms of the cross product keep their order through rounding, so no edge is counted.
 - **A point to a ring's left** finds every crossing edge on its right. The ring's edges up and down then cancel, as they do across any closed ring. Here rounding could zero one cross product, for a point within about 1e-15 of the ring's width of its left side, which would break the cancelling. So a ring's box reaches 1e-9 of its width further left, a million times that bound.
@@ -1335,22 +1414,23 @@ A whole giant kelp took 594 ms to evaluate, nearly all of it in `contains` (regi
 Small regions still walk their rings, and so does a region with a point that is not finite, where a box means nothing.
 
 **Proof of the same results.**
+
 - **Unit test:** `region.test.ts` compares the indexed answer with the full walk at 24,000 points over 480 rings. The rings include self-crossing ones, reversed copies that cancel, long thin ones and one 1e-7 tall. The points include ring corners, points 1e-300 to 1e-6 either side of every box edge, and NaN and infinite points.
 - **Digest:** every species on every show and every standard component, 1,553 drawings with their warnings, is identical before and after.
 - **Callouts corpus:** 493 of 493 layouts are drawn identically, with the same 962 warnings.
 
 **Before and after.** Every species' default view and every standard component at its defaults, the base and the change loaded in one process and interleaved, median of 5:
 
-| Figure | Before | After |
-|---|---|---|
-| giant kelp | 594 ms | 22 ms |
-| Map (component) | 416 ms | 79 ms |
-| table coral | 381 ms | 44 ms |
-| chambered nautilus | 213 ms | 71 ms |
-| Coral (component) | 168 ms | 25 ms |
-| mountainous star coral | 164 ms | 26 ms |
-| ochre star | 126 ms | 45 ms |
-| all 262 together | 3,989 ms | 1,860 ms |
+| Figure                 | Before   | After    |
+| ---------------------- | -------- | -------- |
+| giant kelp             | 594 ms   | 22 ms    |
+| Map (component)        | 416 ms   | 79 ms    |
+| table coral            | 381 ms   | 44 ms    |
+| chambered nautilus     | 213 ms   | 71 ms    |
+| Coral (component)      | 168 ms   | 25 ms    |
+| mountainous star coral | 164 ms   | 26 ms    |
+| ochre star             | 126 ms   | 45 ms    |
+| all 262 together       | 3,989 ms | 1,860 ms |
 
 None is slower by more than 20% plus a millisecond. The highbush blueberry, 296 ms before and 250 ms after, is now the heaviest. Its time is elsewhere and is left for its own look.
 

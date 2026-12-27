@@ -813,7 +813,7 @@ function reefEdge(course: number): Element[] {
         "depth",
         `${LIT} m`,
         [WIDE - 0.05, metersDown(LIT) + 0.06],
-        0.22,
+        0.24,
         "right",
         HUES.foam,
       ),

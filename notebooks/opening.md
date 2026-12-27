@@ -19,7 +19,7 @@ Animated explainers in the style of 3Blue1Brown (script → beats → audio-sync
 
 - **Communication first.** The point is less text. Interactivity is valuable but secondary.
 - **Not a video.** A live scene in the browser that Claude edits turn by turn. Exporting video is a side feature.
-- **General purpose.** Not a domain DSL and not an ML DSL. A *substrate* on which Claude writes its own abstractions for whatever it's explaining (model architectures, economics, a proof, a codebase).
+- **General purpose.** Not a domain DSL and not an ML DSL. A _substrate_ on which Claude writes its own abstractions for whatever it's explaining (model architectures, economics, a proof, a codebase).
 
 ---
 
@@ -37,7 +37,7 @@ Log       DATA   Ordered list of committed beats. Scene = fold(beats).
 
 ### 2.2 Beat
 
-A *beat* is the unit of change (roughly one turn, though the mapping doesn't matter). Claude submits:
+A _beat_ is the unit of change (roughly one turn, though the mapping doesn't matter). Claude submits:
 
 1. **Library diff** (optional): new or changed component modules (TS source).
 2. **Scene patch**: add, remove or update nodes and props.
@@ -63,10 +63,10 @@ Everything else is a component built from these.
 ```ts
 interface Component<P> {
   name: string;
-  props: Schema<P>;                       // zod-like; used for validation and error messages
+  props: Schema<P>; // zod-like; used for validation and error messages
   render(props: P, ctx: RenderCtx): Prim; // pure, deterministic
   anchors?(props: P, ctx: RenderCtx): Record<string, Point>; // ports for layout and arrows
-  lod?(scale: number): "glyph" | "summary" | "detail";       // semantic zoom
+  lod?(scale: number): "glyph" | "summary" | "detail"; // semantic zoom
 }
 ```
 
@@ -103,7 +103,7 @@ Moving from scene S(n) to S(n+1):
 ```ts
 t.say("l1", "Robust fitting closes the gap under occlusion.");
 t.morph("ball", { during: line("l1") });
-t.enter("gap",  { at: line("l1").word("gap") });
+t.enter("gap", { at: line("l1").word("gap") });
 t.camera({ focus: "gap" }, { after: line("l1") });
 ```
 
@@ -121,6 +121,7 @@ Every user interaction (dragging a control, clicking a node, scrubbing, pausing,
 ## 3. What Claude sees and does each turn
 
 **Reads** (via MCP tools):
+
 - a **compact snapshot**: node IDs, components, key props, params, the library version. Never raw geometry;
 - **events** since the last beat;
 - optionally a **rendered frame** (PNG) of any state, to check its own work visually.
@@ -182,10 +183,10 @@ packages/
 
 ```ts
 interface Host {
-  store: SessionStore;        // load/append beats, libraries, events
-  transport: ViewerChannel;   // push committed patches to viewers; receive events
+  store: SessionStore; // load/append beats, libraries, events
+  transport: ViewerChannel; // push committed patches to viewers; receive events
   renderer: HeadlessRenderer; // dry-run + scene_frame PNGs (Playwright locally; CF browser rendering hosted)
-  tts: TTSProvider;           // ElevenLabs (key from env/config); null → captions only
+  tts: TTSProvider; // ElevenLabs (key from env/config); null → captions only
   openViewer?(url: string): Promise<void>; // local only: open/focus a browser window
 }
 ```
@@ -224,14 +225,14 @@ Several viewers may be attached to one session (an MCP App view and a browser wi
 
 ### 5.1 MCP tools (initial)
 
-| Tool | Purpose |
-|---|---|
-| `scene_beat({library?, patch, timeline})` | Validate and commit one beat. Returns `{ok, beatId}` or `{ok:false, errors[]}`. Opens or attaches the viewer UI. |
-| `scene_get({since?})` | Compact snapshot + events since a beat. |
-| `scene_frame({beatId?, at?})` | Rendered PNG of a state for self-checking. |
-| `scene_library({name?})` | List or read the current library components and their schemas. |
-| `scene_reset()` / `scene_branch({fromBeat})` | Start over or branch from an earlier beat. |
-| `scene_export({format:"mp4"})` | Later: deterministic headless playback of the log to video. |
+| Tool                                         | Purpose                                                                                                          |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `scene_beat({library?, patch, timeline})`    | Validate and commit one beat. Returns `{ok, beatId}` or `{ok:false, errors[]}`. Opens or attaches the viewer UI. |
+| `scene_get({since?})`                        | Compact snapshot + events since a beat.                                                                          |
+| `scene_frame({beatId?, at?})`                | Rendered PNG of a state for self-checking.                                                                       |
+| `scene_library({name?})`                     | List or read the current library components and their schemas.                                                   |
+| `scene_reset()` / `scene_branch({fromBeat})` | Start over or branch from an earlier beat.                                                                       |
+| `scene_export({format:"mp4"})`               | Later: deterministic headless playback of the log to video.                                                      |
 
 The tool descriptions are a big part of the product: they teach Claude the substrate. Include a compact primer of the primitives, the prop-expression syntax, timeline anchors, and one complete example beat.
 
@@ -240,12 +241,14 @@ The tool descriptions are a big part of the product: they teach Claude the subst
 Local mode in Claude Code doesn't depend on any of this: the browser window is the viewer. These points matter for Claude Desktop and the hosted connector.
 
 From Claude's MCP Apps docs:
+
 - Display modes are `inline`, `fullscreen` and `pip`, declared via `appCapabilities.availableDisplayModes` and switched via `ui/request-display-mode`. In fullscreen the Claude composer stays visible, which is the "side by side" experience.
 - External origins are blocked by default; declare them in `_meta.ui.csp` (`connectDomains`, `resourceDomains`).
 - On mobile the app runs in a native WebView, not an iframe. Design from 320px wide; respect `hostContext.safeAreaInsets`.
 - Use the host style variables for chrome; the scene can have its own visual identity.
 
 **Unknowns to check first** (they shape the UX):
+
 1. Does each `scene_beat` call render a **new** inline view, or can one long-lived view be reused? The design works either way: the single viewer holds a live connection to the session and receives patches no matter which tool call created it. Later calls can render small "beat committed" cards or nothing.
 2. Does Claude actually support `pip`, or only inline and fullscreen?
 3. Does fullscreen feel like a persistent companion view, or a modal the user keeps opening and closing? This is the main UX risk. Fallback: a standalone page at `vizmode.ai/s/<id>` linked to the same session.
@@ -257,6 +260,7 @@ From Claude's MCP Apps docs:
 ## 6. Proof-of-concept scope
 
 **In:**
+
 - Primitives: path, text, math (term-addressable), group, camera.
 - Reconciler with identity matching, default interpolation, enter/exit.
 - Expression props + params; one or two control types (slider, toggle) bound to params.

@@ -724,16 +724,23 @@ function pressure(b: GlaucomaBuild): Element[] {
     ),
     word(
       "highSaid",
-      "above here is high",
-      [GAUGE.x - 0.45, onGauge(HIGH) + 0.12],
-      0.21,
+      "above here",
+      [GAUGE.x - 0.45, onGauge(HIGH) + 0.18],
+      0.24,
       "right",
     ),
     word(
       "highToo",
-      "for most people",
-      [GAUGE.x - 0.45, onGauge(HIGH) - 0.18],
-      0.21,
+      "is high for",
+      [GAUGE.x - 0.45, onGauge(HIGH) - 0.14],
+      0.24,
+      "right",
+    ),
+    word(
+      "highLast",
+      "most people",
+      [GAUGE.x - 0.45, onGauge(HIGH) - 0.46],
+      0.24,
       "right",
     ),
     ...part("made", [dots(row(1.55, MADE), HUE.fluid, { key: "drops" })]),
@@ -763,19 +770,19 @@ function pressure(b: GlaucomaBuild): Element[] {
         ? "Too high for some nerves, not for all."
         : "How much a nerve can bear differs.",
       [3.12, -0.45],
-      0.235,
+      0.24,
       "left",
     ),
-    word("someToo", "Some people have glaucoma", [3.12, -0.95], 0.235, "left"),
+    word("someToo", "Some people have glaucoma", [3.12, -0.95], 0.24, "left"),
     word(
       "someMore",
       "at a usual pressure. Many with",
       [3.12, -1.27],
-      0.235,
+      0.24,
       "left",
     ),
-    word("someLast", "a high one never have it.", [3.12, -1.59], 0.235, "left"),
-    word("example", "The numbers are an example.", [3.12, -2.3], 0.23, "left"),
+    word("someLast", "a high one never have it.", [3.12, -1.59], 0.24, "left"),
+    word("example", "The numbers are an example.", [3.12, -2.3], 0.24, "left"),
   ];
 }
 
@@ -919,14 +926,14 @@ function angle(b: GlaucomaBuild): Element[] {
       "openToo",
       "The way is clear, but the drain lets less through.",
       [OPEN_AT.x - 2.6, -2.98],
-      0.235,
+      0.24,
       "left",
     ),
     word(
       "openMore",
       "It is slow, over years, and mostly not felt.",
       [OPEN_AT.x - 2.6, -3.28],
-      0.235,
+      0.24,
       "left",
     ),
     word(
@@ -942,14 +949,14 @@ function angle(b: GlaucomaBuild): Element[] {
       "closedToo",
       "The pressure can rise suddenly.",
       [SHUT_AT.x - 2.6, -2.98],
-      0.235,
+      0.24,
       "left",
     ),
     word(
       "closedMore",
       "Then it is an emergency.",
       [SHUT_AT.x - 2.6, -3.28],
-      0.235,
+      0.24,
       "left",
     ),
   ];
@@ -1098,7 +1105,7 @@ function nerve(b: GlaucomaBuild): Element[] {
       "countToo",
       "They stand for all of its fibers.",
       [-1.45, 2.2],
-      0.23,
+      0.24,
       "left",
     ),
     word(
@@ -1108,7 +1115,7 @@ function nerve(b: GlaucomaBuild): Element[] {
       0.34,
       "left",
     ),
-    word("wideToo", "The numbers are an example.", [3.35, 2.2], 0.23, "left"),
+    word("wideToo", "The numbers are an example.", [3.35, 2.2], 0.24, "left"),
   ];
 }
 
@@ -1405,7 +1412,7 @@ function sight(b: GlaucomaBuild): Element[] {
             "gapSaid",
             "dashed: where an eye test finds sight lost or weak",
             [there - half, y - tall - 0.36],
-            0.235,
+            0.24,
             "left",
             HUE.gap,
           ),
@@ -1417,7 +1424,7 @@ function sight(b: GlaucomaBuild): Element[] {
         ? "It seldom looks black. The brain may fill in the gaps."
         : "Looking at the friend in the middle.",
       [seen - half, y - tall - 0.36],
-      0.235,
+      0.24,
       "left",
     ),
     ...(b.gaps > 0.5
@@ -1426,7 +1433,7 @@ function sight(b: GlaucomaBuild): Element[] {
             "seenMore",
             "People mostly describe blurred or missing parts.",
             [seen - half, y - tall - 0.68],
-            0.235,
+            0.24,
             "left",
           ),
         ]

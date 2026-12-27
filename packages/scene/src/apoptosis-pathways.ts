@@ -702,7 +702,7 @@ function ways(b: DeathBuild): Element[] {
       ["the cell's", "own proteins"],
       [1.75, -1.98],
       "left",
-      0.22,
+      0.24,
     ),
     ...(b.way === "outside"
       ? []
@@ -968,7 +968,7 @@ function link(b: DeathBuild): Element[] {
           "left",
         )
       : []),
-    ...on("littleSaid", ["little of it on"], [R + 1.5, 0.52], "center", 0.22),
+    ...on("littleSaid", ["little of it on"], [R + 1.5, 0.52], "center", 0.24),
     ...on(
       "heldSaid",
       [b.step > 2.95 ? "caspase-3 and -7, on" : "held back by XIAP"],
@@ -990,9 +990,9 @@ function link(b: DeathBuild): Element[] {
       ? on(
           "outSaid",
           ["cytochrome c", "and SMAC"],
-          [R + 5.45, -0.38],
-          "left",
-          0.22,
+          [R + 6.92, -0.38],
+          "right",
+          0.24,
         )
       : []),
     ...small(
@@ -1182,21 +1182,21 @@ function balance(b: DeathBuild): Element[] {
       ["openers not switched on yet"],
       [B1 - 0.12, 2.17],
       "right",
-      0.22,
+      0.24,
     ).filter(() => whole < OPENERS),
     ...on(
       "betweenSaid",
       ["between its two membranes"],
       [B1 - 0.12, -1.65],
       "right",
-      0.22,
+      0.24,
     ),
     ...on(
       "matrixSaid",
       ["inside the mitochondrion"],
       [B1 - 0.12, -2.35],
       "right",
-      0.22,
+      0.24,
     ),
     ...part("scale", [
       lines([pan(l), pan(r)], 0.035, { key: "pans", stroke: HUE.said }),

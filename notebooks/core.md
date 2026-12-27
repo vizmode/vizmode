@@ -7,6 +7,7 @@
 ### The transaction
 
 `Session.submit`:
+
 1. checks the beat's JSON shape;
 2. compiles the changed components;
 3. loads the whole candidate library;
@@ -17,6 +18,7 @@
 Submissions are serialized. An error is attributed to the first step whose state shows it, for example `after step 1 (remove "a"): node "b": prop "at": reads @a, but there is no node "a"`. A test pins this behavior: it uses a beat whose end state is clean but whose middle state is broken.
 
 The shape check is hand-written rather than a zod union, because union failures are unreadable. It catches the predictable slips with a hint:
+
 - `patch` and `timeline` keys, from the brief's old format;
 - `duration` or `seconds`, since beats have no seconds;
 - `props` written beside a node instead of inside it;
@@ -25,6 +27,7 @@ The shape check is hand-written rather than a zod union, because union failures 
 ### Component isolation
 
 `VmLoader` runs compiled modules in their own `node:vm` context:
+
 - `Math.random` throws a message that points to `ctx.random(seed)`;
 - `Date` and timers are removed;
 - `require` resolves only `"vizmode"`;
@@ -35,6 +38,7 @@ esbuild drops unused imports, so a forbidden import that is never used never rea
 ### Narration
 
 Lines are spoken in parallel after commit, with these neighbors as context:
+
 - the previous line of the same beat, or for a beat's first line, the last line of the beat before;
 - the next line of the same beat.
 
@@ -59,6 +63,7 @@ Step 4 is now authored by a fresh agent that sees only the primer, the errors an
 A component that loops forever should simply be reported to Claude, like any other error in its code, and nothing prevented it but mechanics: a `render` that never returns blocks the thread that would report the error.
 
 **The fix.**
+
 - **Instrumented loops.** Core instruments compiled component code with acorn: a call to the loop budget at the top of every `while`, `do`, `for`, `for…in` and `for…of` body.
 - **A budget per render.** Each top-level render, anchors or bounds call gets 5,000,000 iterations. Nested components share their parent's budget.
 - **A readable rejection.** Overrunning throws, and the failure becomes an ordinary issue: `node "f": Forever threw while rendering: ran more than 5,000,000 loop iterations in one render…`.

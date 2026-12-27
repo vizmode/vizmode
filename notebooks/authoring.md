@@ -4475,6 +4475,7 @@ The asset search (`core/src/catalog.ts`, `parseQuery`) made a query's words by s
 "I" is the one asking where it follows a word that brings in a clause: an auxiliary ("do", "can", "would", "am") or a conjunction ("if", "when", "because"). There it says nothing of what to find. After a noun ("type I", "class I") or before one ("the I band") it names a thing and is kept. "Am" joined the question's own words, and "cannot" joined what a question says of any thing.
 
 **Measured.** Ten questions with contractions were added before the change, some in the corpora's own forms ("what's", "can't", "won't", "I'm", "I've", "how's"), with "the I band" and "a type I allergy" among them.
+
 - Before: nine found first.
 - After: all ten found first, and "why do I get a fever when I'm sick" too.
 - "What's the I band in a muscle" names the muscle fiber as well as the sarcomere, since both draw the I band; that was a slip in the question as first written.
@@ -4487,13 +4488,13 @@ figures/cells had reached 24,999 of its 25,000 characters, and the figures conte
 
 **What each page answers.** Cells, figures/cells, kept the page and lost what the body does. What the body does came to about 32,000 characters, more than a page may hold, so it is cut again by what calls for it:
 
-| page | the question | characters |
-| --- | --- | --- |
-| figures/cells | what a cell is, and what is in it | 17,628 |
-| figures/membranes | what crosses a membrane; an enzyme | 10,111 |
-| figures/responses | what the body does about a cut, hard work, sugar | 12,024 |
-| figures/immunity | how the body meets a germ, and an allergy | 13,025 |
-| figures/medicines | what a vaccine or an antibiotic does | 9,629 |
+| page              | the question                                     | characters |
+| ----------------- | ------------------------------------------------ | ---------- |
+| figures/cells     | what a cell is, and what is in it                | 17,628     |
+| figures/membranes | what crosses a membrane; an enzyme               | 10,111     |
+| figures/responses | what the body does about a cut, hard work, sugar | 12,024     |
+| figures/immunity  | how the body meets a germ, and an allergy        | 13,025     |
+| figures/medicines | what a vaccine or an antibiotic does             | 9,629      |
 
 The responses' name is their kind's, as the medicines' is (assets.md, "what the body does, filed under what it is"). Insulin moved from the membranes: people ask about it for diabetes, not for how a carrier works. The muscle's section has back what was cut from it to fit.
 
@@ -4508,6 +4509,7 @@ The figures contents had reached 2,999 characters of 3,000, with each new subjec
 **A name as printed is answered.** A reader may ask for the name it read, so `scene_guide {"topic": "birds"}` answers with figures/birds. A page's full name is that page's alone, and a whole guide's name is the guide's. A part's own name answers where one guide has a part of that name. Where two do, the answer is an error that names them both by their full names. A former name counts only where no page has it now. No two parts share a name today, and none has a guide's; `guide-pages.test.ts` fails if one comes to, since the contents would then print a name that isn't enough. The tool's schema still lists the full names alone, so it didn't grow.
 
 **Lines that left out a subject.** With the room, these lines say what their pages already held:
+
 - corals: how a reef is built;
 - responses: sleep;
 - hoofed: sloths, moles, beavers, hedgehogs and antlers, which are under "One thing an animal does";
@@ -4515,11 +4517,11 @@ The figures contents had reached 2,999 characters of 3,000, with each new subjec
 - insects: scorpions and millipedes;
 - amphibians: newts.
 
-| | before | after |
-| --- | ---: | ---: |
-| the figures contents | 2,999 | 2,789 |
-| the diagrams contents | 2,887 | 2,803 |
-| the components contents | 613 | 626 |
+|                            | before |  after |
+| -------------------------- | -----: | -----: |
+| the figures contents       |  2,999 |  2,789 |
+| the diagrams contents      |  2,887 |  2,803 |
+| the components contents    |    613 |    626 |
 | figures/insects, of 25,000 | 24,993 | 24,640 |
-| figures/birds, of 25,000 | 24,979 | 24,626 |
-| figures/plants, of 25,000 | 24,421 | 24,068 |
+| figures/birds, of 25,000   | 24,979 | 24,626 |
+| figures/plants, of 25,000  | 24,421 | 24,068 |

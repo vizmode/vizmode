@@ -48,14 +48,14 @@ The corpus script, `packages/scene/scripts/callouts-corpus.ts`, measures a chang
 - the four rigs;
 - a person, standing and walking.
 
-| | before | after |
-|---|---|---|
-| warnings | 682 | 632 |
-| leaders through a part (warned) | 523 | 479 |
-| total leader length | 3651 | 3562 |
-| leader length within other parts (geometric) | 549 | 494 |
-| leaders crossing a body (more than 0.5 within) | 373 | 316 |
-| sum of each layout's longest leader | 833 | 812 |
+|                                                | before | after |
+| ---------------------------------------------- | ------ | ----- |
+| warnings                                       | 682    | 632   |
+| leaders through a part (warned)                | 523    | 479   |
+| total leader length                            | 3651   | 3562  |
+| leader length within other parts (geometric)   | 549    | 494   |
+| leaders crossing a body (more than 0.5 within) | 373    | 316   |
+| sum of each layout's longest leader            | 833    | 812   |
 
 - **Fish:** the five species, at rest and fleeing, went from 21 warnings to 2. The two left are the great white's "eye": its leader runs 0.36 along the body's edge where it had run through the body. Plaice fleeing went from 4 to 0, and its longest leader from 5.5 to 2.8. Goldfish calm went from 3 to 0, salmon calm from 3 to 0.
 - **Anatomy** (172 layouts): 619 warnings to 582, and leaders crossing a body from 321 to 269.
@@ -150,26 +150,26 @@ The review of the short-way rule kept the rule and asked for two fixes:
 
 **Measured**, the same 210 layouts. Before is main as it stands, with the winged rig's new beak (aff0c75a, re-measured on main). After is this change on top of the short-way rule.
 
-| | before (main) | short way only | after |
-|---|---|---|---|
-| warnings | 682 | 632 | 478 |
-| leaders through a part (warned) | 523 | 479 | 423 |
-| labels off the camera or under the captions | 96 in 67 layouts | 94 in 68 | 0 |
-| total leader length | 3649 | 3562 | 2664 |
-| leader length within other parts | 548 | 494 | 461 |
-| leaders crossing a body (more than 0.5 within) | 373 | 316 | 302 |
-| sum of each layout's longest leader | 833 | 812 | 471 |
+|                                                | before (main)    | short way only | after |
+| ---------------------------------------------- | ---------------- | -------------- | ----- |
+| warnings                                       | 682              | 632            | 478   |
+| leaders through a part (warned)                | 523              | 479            | 423   |
+| labels off the camera or under the captions    | 96 in 67 layouts | 94 in 68       | 0     |
+| total leader length                            | 3649             | 3562           | 2664  |
+| leader length within other parts               | 548              | 494            | 461   |
+| leaders crossing a body (more than 0.5 within) | 373              | 316            | 302   |
+| sum of each layout's longest leader            | 833              | 812            | 471   |
 
 - **One camera warning remains,** in bald_eagle:rest, and it is no label. The figure's tail reaches into the captions band, where the corpus sized it, and the Callouts' dot sits on the tail. It warned the same before.
 - **By layout:** 100 layouts have fewer warnings than on main, and 15 have more. Against the short-way rule alone, 78 have fewer and 4 have more. Each of those 4 (brain_arteries, forearm, muscles_side, neck_muscles) had a label off the camera there.
 - **The four layouts the review named.** Each is measured against its old sides, given to its labels as `side` and drawn by this code and its check:
 
-| | main | old sides, this check | after | after, measured without the rule |
-|---|---|---|---|---|
-| jaw | 5 | 7 | 6 | inside 7.5 → 5.2, crossing 6 → 5, length 20.3 → 27.1 |
-| skull_side | 3 (1 off camera) | 6 | 4 | inside 8.1 → 4.6, length 25.4 → 19.6, longest 5.7 → 3.2 |
-| uterus_inside | 0 | 1 | 0 | inside 3.6 → 1.2, crossing 4 → 2, length 9.2 → 7.9 |
-| tear_system | 0 | 2 | 2 | inside 2.0 → 1.5, crossing 2 → 1, length 9.9 → 9.1 |
+|               | main             | old sides, this check | after | after, measured without the rule                        |
+| ------------- | ---------------- | --------------------- | ----- | ------------------------------------------------------- |
+| jaw           | 5                | 7                     | 6     | inside 7.5 → 5.2, crossing 6 → 5, length 20.3 → 27.1    |
+| skull_side    | 3 (1 off camera) | 6                     | 4     | inside 8.1 → 4.6, length 25.4 → 19.6, longest 5.7 → 3.2 |
+| uterus_inside | 0                | 1                     | 0     | inside 3.6 → 1.2, crossing 4 → 2, length 9.2 → 7.9      |
+| tear_system   | 0                | 2                     | 2     | inside 2.0 → 1.5, crossing 2 → 1, length 9.9 → 9.1      |
 
 - **What the old sides show.** Each old layout, checked by the rule, warns as much as the search's or more.
   - The jaw's old temporal leader ran up through the parietal and the frontal, the defect of #240. Above, it is now refused.
@@ -182,21 +182,21 @@ The review of the short-way rule kept the rule and asked for two fixes:
 
 **Time.** The full corpus run took 878 s on main and 760 s after. The machine's load average stayed between 60 and 120, so one layout's time varies up to fivefold from run to run: brain_arteries took 9 s in one full run and 56 s in the next, with the same layout. Summed over the two full runs:
 
-| | median | 90th percentile | 99th | slowest |
-|---|---|---|---|---|
-| main | 0.98 s | 9.4 s | 44 s | 88 s, renal_corpuscle (over the 60 s limit) |
-| after | 1.22 s | 8.7 s | 37 s | 56 s, brain_arteries |
+|       | median | 90th percentile | 99th | slowest                                     |
+| ----- | ------ | --------------- | ---- | ------------------------------------------- |
+| main  | 0.98 s | 9.4 s           | 44 s | 88 s, renal_corpuscle (over the 60 s limit) |
+| after | 1.22 s | 8.7 s           | 37 s | 56 s, brain_arteries                        |
 
 The slowest, run in turn on main and after, twice each:
 
-| | main | after |
-|---|---|---|
-| arteries | 3.4, 10.2 s | 8.7, 17.5 s |
-| back_muscles | 1.1, 4.6 s | 5.9, 8.1 s |
-| brain_arteries | 3.4, 9.3 s | 9.2, 15.4 s |
-| knee_joint | 0.7, 2.0 s | 2.6, 2.8 s |
+|                 | main         | after        |
+| --------------- | ------------ | ------------ |
+| arteries        | 3.4, 10.2 s  | 8.7, 17.5 s  |
+| back_muscles    | 1.1, 4.6 s   | 5.9, 8.1 s   |
+| brain_arteries  | 3.4, 9.3 s   | 9.2, 15.4 s  |
+| knee_joint      | 0.7, 2.0 s   | 2.6, 2.8 s   |
 | renal_corpuscle | 22.9, 25.3 s | 12.4, 13.2 s |
-| thorax_side | 3.8, 3.9 s | 10.3, 19.6 s |
+| thorax_side     | 3.8, 3.9 s   | 10.3, 19.6 s |
 
 - **Where the time goes.** The restart is most of what this change adds. Without it, back_muscles took 3.9 and 4.8 s against 7.2 and 24.6 s with it, and thorax_side 5.6 and 15.3 s against 7.5 and 10.0 s. Before this change, the short-way rule had already added its 40-way search.
 - **A camera that frames nodes** draws Callouts twice. knee_joint took 2.5 s with the camera still and 8.6 s with it framing the figure and labels; back_muscles 5.1 s against 13.4 s.
@@ -255,12 +255,12 @@ The review of the camera's view asked for three things:
 
 knee_joint, measured in turn on main and after, twice each, with Callouts' renders counted:
 
-| camera | main | after |
-|---|---|---|
-| still (`{}`) | 1 render; 2.1, 2.2 s | 1 render; 2.0, 2.4 s |
-| framing figure and labels, pad 1.2 | 2 renders; 3.9, 4.7 s | 1 render; 1.9, 2.2 s |
+| camera                                     | main                  | after                 |
+| ------------------------------------------ | --------------------- | --------------------- |
+| still (`{}`)                               | 1 render; 2.1, 2.2 s  | 1 render; 2.0, 2.4 s  |
+| framing figure and labels, pad 1.2         | 2 renders; 3.9, 4.7 s | 1 render; 1.9, 2.2 s  |
 | framing figure and labels, default pad 0.6 | 2 renders; 6.6, 6.4 s | 2 renders; 4.5, 5.0 s |
-| framing the figure alone | 2 renders; 3.8, 6.0 s | 2 renders; 3.2, 3.4 s |
+| framing the figure alone                   | 2 renders; 3.8, 6.0 s | 2 renders; 3.2, 3.4 s |
 
 Each camera's layout and warnings are the same on main and after.
 
@@ -270,12 +270,12 @@ Each camera's layout and warnings are the same on main and after.
 
 **The jaw's "Temporal bone".** Neither change moves it: after, the jaw has 6 warnings and leaders 27.1 long, the temporal leader 5.84, as before. Pinned to each side in turn:
 
-| side | jaw's warnings | total length | temporal leader | |
-|---|---|---|---|---|
-| left | 6 | 19.3 | 1.76 | runs through the occipital bone |
-| above | 6 | 20.3 | 2.66 | runs through the parietal bone |
-| below (the search's) | 6 | 27.1 | 5.84 | clear |
-| right | 7 | 27.1 | — | refused there; stands below |
+| side                 | jaw's warnings | total length | temporal leader |                                 |
+| -------------------- | -------------- | ------------ | --------------- | ------------------------------- |
+| left                 | 6              | 19.3         | 1.76            | runs through the occipital bone |
+| above                | 6              | 20.3         | 2.66            | runs through the parietal bone  |
+| below (the search's) | 6              | 27.1         | 5.84            | clear                           |
+| right                | 7              | 27.1         | —               | refused there; stands below     |
 
 - **Every shorter way crosses another bone.** The search ranks what misleads before length, so a long leader that runs clear beats a short one through the occipital. Length breaks ties only.
 - On the left the jaw would have the same 6 warnings and 8 less leader. One of those warnings would be the temporal leader pointing at the occipital too.
@@ -288,16 +288,16 @@ Each camera's layout and warnings are the same on main and after.
 
 **Measured**, the 244 layouts. Before is main (322e4661 and the species merged since: 5764af55, 20416fab); after is this change on it.
 
-| | before (main) | after |
-|---|---|---|
-| warnings | 552 | 536 |
-| leaders through a part (warned) | 470 | 468 |
-| a part that cannot be seen | 68 | 54 |
-| a leader through a label's words | 9 | 10 |
-| leaders crossing | 8 | 8 |
-| labels off the camera | 1 | 1 |
-| total leader length | 3118.8 | 3116.1 |
-| leader length within other parts | 494.8 | 496.4 |
+|                                  | before (main) | after  |
+| -------------------------------- | ------------- | ------ |
+| warnings                         | 552           | 536    |
+| leaders through a part (warned)  | 470           | 468    |
+| a part that cannot be seen       | 68            | 54     |
+| a leader through a label's words | 9             | 10     |
+| leaders crossing                 | 8             | 8      |
+| labels off the camera            | 1             | 1      |
+| total leader length              | 3118.8        | 3116.1 |
+| leader length within other parts | 494.8         | 496.4  |
 
 - **18 layouts changed:** 13 have fewer warnings, none more.
   - Eleven lose a "cannot be seen" each: back_muscles (two), brain_deep_top, eye_nerves, lower_leg_side, lower_limb, lower_limb_side, male_reproductive, muscles, muscles_back, prostate, shoulder_muscles_back, skeleton_side, the bold jumping spider at rest.
@@ -311,10 +311,10 @@ Each camera's layout and warnings are the same on main and after.
 
 **Time.** One full run each, with the machine's load average between 60 and 120:
 
-| | total | median | 90th percentile | 99th | slowest |
-|---|---|---|---|---|---|
-| main | 962 s | 1.69 s | 9.7 s | 37 s | 56 s, brain_arteries |
-| after | 829 s | 1.21 s | 9.9 s | 25 s | 31 s, pulmonary_alveolus |
+|       | total | median | 90th percentile | 99th | slowest                  |
+| ----- | ----- | ------ | --------------- | ---- | ------------------------ |
+| main  | 962 s | 1.69 s | 9.7 s           | 37 s | 56 s, brain_arteries     |
+| after | 829 s | 1.21 s | 9.9 s           | 25 s | 31 s, pulmonary_alveolus |
 
 The pricing reads each part's outline points once per layout, lazily, and caches what shows of each part and whether a dot always hides it.
 
@@ -345,18 +345,18 @@ The review settled the three points left open above.
 - **Now** the subject and its pad keep to the room `fit` leaves a Column, whatever the pad (evaluate.ts, `framing`):
   - `CAPTION_ROOM` at the bottom and `EDGE_ROOM` at the other edges, measured on screen;
   - `FIT_INSET` short of those, as strokes reach past a layout box.
-  The pad is room for the subject to breathe; the captions band is never the subject's.
+    The pad is room for the subject to breathe; the captions band is never the subject's.
   - The room's middle stands above the frame's, so a framed subject sits above the frame's middle, by half of what the captions take past the top margin.
   - A center the camera gives is kept, and its zoom is the closest at which the subject stays in the room on every side.
 - **The check measured the edge margin in scene units.** It took `EDGE_ROOM` whatever the zoom, while it took the captions band and Callouts took both margins on screen. Under a camera at zoom 3.6, a subject 0.25 from the top of the screen warned that it sat "0.07 from the top edge; leave at least 0.25". The check now measures the margin on screen as well: `EDGE_ROOM` divided by the zoom, the same as Callouts' room. At zoom 1, nothing changes.
 
 knee_joint, measured in turn on main and after, twice each. The machine's load average was over 100, so the times vary up to threefold:
 
-| camera | main | after |
-|---|---|---|
-| still (`{}`) | 1 render, 7 warnings; 3.1, 5.9 s | 1 render, 7 warnings; 4.8, 5.1 s |
-| framing the figure and labels, default pad | 2 renders, 8 warnings (captions cover the labels); 10.8, 14.5 s | 1 render, 7 warnings; 6.4, 3.7 s |
-| framing the figure alone | 2 renders, 8 warnings; 7.8, 3.6 s | 2 renders, 7 warnings; 9.7, 6.1 s |
+| camera                                     | main                                                            | after                             |
+| ------------------------------------------ | --------------------------------------------------------------- | --------------------------------- |
+| still (`{}`)                               | 1 render, 7 warnings; 3.1, 5.9 s                                | 1 render, 7 warnings; 4.8, 5.1 s  |
+| framing the figure and labels, default pad | 2 renders, 8 warnings (captions cover the labels); 10.8, 14.5 s | 1 render, 7 warnings; 6.4, 3.7 s  |
+| framing the figure alone                   | 2 renders, 8 warnings; 7.8, 3.6 s                               | 2 renders, 7 warnings; 9.7, 6.1 s |
 
 - Framed with its labels, the knee is now laid out once, the same layout as under the still camera, and no warning names the captions.
 - Framed alone, the labels must be laid out again in the view, which leaves them out the first time. That second layout warns once less than on main.
@@ -376,14 +376,14 @@ knee_joint, measured in turn on main and after, twice each. The machine's load a
 
 **Measured**, the 244 layouts. Before is main (97ff3b04), the run recorded in the entry above; after is this change. The corpus's camera is still, so the camera change moves none of them.
 
-| | before (main) | after |
-|---|---|---|
-| warnings | 536 | 526 |
-| a part that cannot be seen | 54 | 40 |
-| of them, hidden by Callouts | 28 | 17 |
-| leaders through a part (warned) | 468 | 471 |
-| a leader through a label's words | 10 | 11 |
-| total leader length | 3116.1 | 3116.4 |
+|                                  | before (main) | after  |
+| -------------------------------- | ------------- | ------ |
+| warnings                         | 536           | 526    |
+| a part that cannot be seen       | 54            | 40     |
+| of them, hidden by Callouts      | 28            | 17     |
+| leaders through a part (warned)  | 468           | 471    |
+| a leader through a label's words | 10            | 11     |
+| total leader length              | 3116.1        | 3116.4 |
 
 - **The toe, finger and other small bones** that Callouts hid went from 10 to 5. Freed: two in muscles_side (a ring finger's middle phalanx, a fourth toe's distal phalanx), a ring finger's distal phalanx in muscles, the scaphoid in muscles_back, and a little toe's distal phalanx in skeleton_side.
 - **Still hidden:** the pisiform in muscles, three in lower_limb (the sesamoid, a little toe's proximal phalanx, a fourth toe's middle phalanx) and the navicular in skeleton_back. Each is 0.012 to 0.037 wide at its narrowest, narrower than a dot at its floor (0.05 across), and narrower than two leaders side by side. At that size the part needs a closer camera or a magnifier, which the check's warning says.
@@ -443,14 +443,14 @@ The entry above found the search's starts the weak point. Pinned by hand, the cr
 
 **Measured**, the 244 layouts, one run at a time on a machine whose load average stayed between 50 and 120. Before is main (de265165): this run reproduces the entry above's layouts exactly.
 
-| | before (main) | after |
-|---|---|---|
-| warnings | 526 | 498 |
-| leaders through a part (warned) | 460 | 440 |
-| crossing leaders (warned) | 8 | 2 |
-| a leader through a label's words | 11 | 10 |
-| a part that cannot be seen | 40 | 40 |
-| total leader length | 3116.4 | 2920.4 |
+|                                  | before (main) | after  |
+| -------------------------------- | ------------- | ------ |
+| warnings                         | 526           | 498    |
+| leaders through a part (warned)  | 460           | 440    |
+| crossing leaders (warned)        | 8             | 2      |
+| a leader through a label's words | 11            | 10     |
+| a part that cannot be seen       | 40            | 40     |
+| total leader length              | 3116.4        | 2920.4 |
 
 - **118 layouts changed:** 21 have fewer warnings, 6 have one more, and 91 have as many. Of those 91, 87 are shorter, and 3 longer (arm_arteries, leg_muscles, portal_triad).
 - **The named cases:**
@@ -469,13 +469,13 @@ The entry above found the search's starts the weak point. Pinned by hand, the cr
 
 **Time.** The corpus now records each layout's processor time as well as its wall time (`cpu`, callouts-corpus.ts). On this machine, other sessions' work made the wall time say more about them than about the layout.
 
-| processor time | main | after |
-|---|---|---|
-| total | 366 s | 522 s |
-| median | 0.94 s | 1.00 s |
-| 90th percentile | 3.7 s | 5.4 s |
-| 99th percentile | 9.3 s | 16.1 s |
-| slowest | 13.0 s (renal_corpuscle) | 25.4 s (brain_arteries, 8.4 s on main) |
+| processor time  | main                     | after                                  |
+| --------------- | ------------------------ | -------------------------------------- |
+| total           | 366 s                    | 522 s                                  |
+| median          | 0.94 s                   | 1.00 s                                 |
+| 90th percentile | 3.7 s                    | 5.4 s                                  |
+| 99th percentile | 9.3 s                    | 16.1 s                                 |
+| slowest         | 13.0 s (renal_corpuscle) | 25.4 s (brain_arteries, 8.4 s on main) |
 
 - Per layout, after over main: median 1.29×, 90th percentile 1.68×, at most 3.0× (brain_arteries). Eight layouts take over 10 s of processor time, against one on main.
 - The bound, in layouts arranged:
@@ -517,26 +517,26 @@ The entry above left two things weak: the cost and the check counted differently
 
 **Measured,** the 244 layouts, before being main (de265165):
 
-| | main | this round |
-|---|---|---|
-| warnings | 526 | 467 |
-| a leader through a part | 460 | 420 |
-| two leaders crossing | 8 | 8 |
-| a leader through a label's words | 11 | 1 |
-| a part that cannot be seen | 40 | 35 |
-| a leader along an edge | 6 | 2 |
-| leader length in all | 3116 | 2969 |
+|                                  | main | this round |
+| -------------------------------- | ---- | ---------- |
+| warnings                         | 526  | 467        |
+| a leader through a part          | 460  | 420        |
+| two leaders crossing             | 8    | 8          |
+| a leader through a label's words | 11   | 1          |
+| a part that cannot be seen       | 40   | 35         |
+| a leader along an edge           | 6    | 2          |
+| leader length in all             | 3116 | 2969       |
 
 143 layouts changed: 39 have fewer warnings, 3 have one more. Warnings in the named cases, main then now: the crocodile at rest 8, 4; the iguana at rest 4, 3; the scorpion at rest 4, 2; lower_limb 10, 6; liver_vessels 4, 0; brain_arteries 14, 9; the darner alert 2, 1. The darner at rest 1, renal_corpuscle 4, eye_angle 5, skeleton_back 7 and skeleton_side 1 have as many as main.
 
 **Where layouts are computed, and how often.** Every host draws with the same evaluator, and Callouts lay out inside it.
 
-| host | where it lays out | limit |
-|---|---|---|
-| the viewer window beside Claude Code | on the reader's computer, on the page's main thread | none: the page holds still meanwhile |
-| the MCP app view in Claude | the same bundle, in the app's frame. The standard components run natively; only a session's own go through the interpreter (viewer library.ts) | none |
-| the hosted player, an embed, an exported page | the same bundle, on the reader's device | none |
-| the check, a frame, a film | the engine: a child process locally, a Dynamic Worker when hosted | 60 s a job locally; 30 s of processor time a call when hosted |
+| host                                          | where it lays out                                                                                                                              | limit                                                         |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| the viewer window beside Claude Code          | on the reader's computer, on the page's main thread                                                                                            | none: the page holds still meanwhile                          |
+| the MCP app view in Claude                    | the same bundle, in the app's frame. The standard components run natively; only a session's own go through the interpreter (viewer library.ts) | none                                                          |
+| the hosted player, an embed, an exported page | the same bundle, on the reader's device                                                                                                        | none                                                          |
+| the check, a frame, a film                    | the engine: a child process locally, a Dynamic Worker when hosted                                                                              | 60 s a job locally; 30 s of processor time a call when hosted |
 
 So a layout is computed at play time, on the reader's device, in every viewer. It is kept in memory only (evaluate.ts, `stills`: 32 scenes a library, by scene, params, pictures and assets). A replay in the same page finds it; a new page, or a new reader, lays out again.
 
@@ -545,12 +545,12 @@ So a layout is computed at play time, on the reader's device, in every viewer. I
 - **Now made at rest on both sides of a change,** and kept (evaluate.ts, `steadyFor`). The Player also passes the scene as it stood before the changes (`EvaluateOptions.before`). Mid-change, labels travel from the one layout to the other, as they already did for an animate. Labels follow the change of the node they name (`changeOf`), so they keep with a figure that moves while something else moves at its own pace.
 - **What it costs now,** measured with the Player:
 
-  | liver_vessels, 16 labels, processor ms a frame | main | now: first frame of a change | now: the rest |
-  |---|---|---|---|
-  | labels added | 1,300–1,500 | 1,447 | 19–100 |
-  | the figure moves | as above | 928 | 27–54 |
-  | the figure grows | as above | 839 | 29–95 |
-  | fewer labels | not measured | 172 | 13–88 |
+  | liver_vessels, 16 labels, processor ms a frame | main         | now: first frame of a change | now: the rest |
+  | ---------------------------------------------- | ------------ | ---------------------------- | ------------- |
+  | labels added                                   | 1,300–1,500  | 1,447                        | 19–100        |
+  | the figure moves                               | as above     | 928                          | 27–54         |
+  | the figure grows                               | as above     | 839                          | 29–95         |
+  | fewer labels                                   | not measured | 172                          | 13–88         |
 
 - **Still laid out for each value:** a param the reader drags, and a relaxing param as it drains. Each picture there has a value not drawn before, at rest. Neither was changed.
 
@@ -570,10 +570,10 @@ So a layout is computed at play time, on the reader's device, in every viewer. I
 
 **The time of a layout,** processor time on this computer, main and this round measured in turn under the same heavy load:
 
-| | median | 90th percentile | 99th | slowest | all 244 |
-|---|---|---|---|---|---|
-| main | 0.92 s | 4.2 s | 9.8 s | 14.0 s (renal_corpuscle) | 410 s |
-| this round | 0.30 s | 1.4 s | 3.4 s | 3.7 s (arteries) | 133 s |
+|            | median | 90th percentile | 99th  | slowest                  | all 244 |
+| ---------- | ------ | --------------- | ----- | ------------------------ | ------- |
+| main       | 0.92 s | 4.2 s           | 9.8 s | 14.0 s (renal_corpuscle) | 410 s   |
+| this round | 0.30 s | 1.4 s           | 3.4 s | 3.7 s (arteries)         | 133 s   |
 
 **Each host's worst case** in the corpus:
 
@@ -614,17 +614,17 @@ The entry above left each layout to be found on the reader's main thread, with t
 
 **Where a page lays out,** measured by playing stories through the Player and Playback under Node. Times are processor time on this computer under heavy load (load average 110–570), so they vary by a third between runs.
 
-| what | layouts | time held before |
-|---|---|---|
-| the seed story with Callouts (protein-dialog, 3 labels), the only one in the repository | 1 | 6 ms |
-| a story of three changes on heart, 6 labels | 3, each in the frame its change begins | 188, 196, 191 ms |
-| the same on eye_angle, 8 labels | 3 | 479, 303, 171 ms |
-| the same on liver_vessels, 11 labels | 3 | 761, 629, 457 ms |
-| dragging a param the figure or a label's part reads | 1 a value | 280–350 ms (heart, 8 labels) |
-| grabbing a node that drags a param (the viewer traces its path at 49 values) | 49 at once | 14.5 s (heart, 8 labels) |
-| a relaxing param, as it drains | 1 a frame | as a drag |
-| a running clock | 2 a layout, one of them for a later picture | twice one |
-| seeking, replaying | none, when the page has drawn that picture before | |
+| what                                                                                    | layouts                                           | time held before             |
+| --------------------------------------------------------------------------------------- | ------------------------------------------------- | ---------------------------- |
+| the seed story with Callouts (protein-dialog, 3 labels), the only one in the repository | 1                                                 | 6 ms                         |
+| a story of three changes on heart, 6 labels                                             | 3, each in the frame its change begins            | 188, 196, 191 ms             |
+| the same on eye_angle, 8 labels                                                         | 3                                                 | 479, 303, 171 ms             |
+| the same on liver_vessels, 11 labels                                                    | 3                                                 | 761, 629, 457 ms             |
+| dragging a param the figure or a label's part reads                                     | 1 a value                                         | 280–350 ms (heart, 8 labels) |
+| grabbing a node that drags a param (the viewer traces its path at 49 values)            | 49 at once                                        | 14.5 s (heart, 8 labels)     |
+| a relaxing param, as it drains                                                          | 1 a frame                                         | as a drag                    |
+| a running clock                                                                         | 2 a layout, one of them for a later picture       | twice one                    |
+| seeking, replaying                                                                      | none, when the page has drawn that picture before |                              |
 
 So a story of small figures is not held at all, and a figure with many labels holds the page at each change. The worst case was not the one named: taking hold of a node beside a labeled figure held the page for 14 s.
 
@@ -658,16 +658,16 @@ Two slips in the keys cost a second search of the same layout, and are mended: w
 
 **What it does to the page.** Two-beat stories played from the start, every stretch of work timed, with the clock run at this computer's speed and at a quarter of it, as a slow phone might:
 
-| | longest hold before | after | picture waited |
-|---|---|---|---|
-| heart, 8 labels | 0.51 s | 0.07 s | never |
-| liver_vessels, 16 | 0.97 s | 0.12 s | never |
-| arteries, 16 | 3.1 s | 0.17 s | twice, 2.4 s at longest |
-| heart, at a quarter of the speed | 1.3 s | 0.35 s | never |
-| liver_vessels, at a quarter | 3.9 s | 0.46 s | twice, 3.9 s at longest |
-| arteries, at a quarter | 11.8 s | 0.12 s | once, 9.1 s |
-| taking hold of a node by heart | 14.5 s | 0.43 s | never |
-| each value of that drag | 0.28–0.35 s | 0.02–0.03 s | the search's length |
+|                                  | longest hold before | after       | picture waited          |
+| -------------------------------- | ------------------- | ----------- | ----------------------- |
+| heart, 8 labels                  | 0.51 s              | 0.07 s      | never                   |
+| liver_vessels, 16                | 0.97 s              | 0.12 s      | never                   |
+| arteries, 16                     | 3.1 s               | 0.17 s      | twice, 2.4 s at longest |
+| heart, at a quarter of the speed | 1.3 s               | 0.35 s      | never                   |
+| liver_vessels, at a quarter      | 3.9 s               | 0.46 s      | twice, 3.9 s at longest |
+| arteries, at a quarter           | 11.8 s              | 0.12 s      | once, 9.1 s             |
+| taking hold of a node by heart   | 14.5 s              | 0.43 s      | never                   |
+| each value of that drag          | 0.28–0.35 s         | 0.02–0.03 s | the search's length     |
 
 What is left of the holds is the drawing itself, its outlines measured and its leaders drawn for the first time, and not the search.
 
@@ -712,6 +712,7 @@ It was not only crabs. Over the corpus, 349 leaders in 199 of 383 layouts ended 
   - layouts worse than before, 10 against 7.
 
   The deepest point sends a label above and a label below to the same spot. The nearest keeps the leader short, on the side it was leaving by.
+
 - **Found with the layout, at rest, and kept** (`Placement.seen`, `End.seen`). The point is kept as a share of the part's box, as a point set by `"at"` is, and read where the part is drawn in each frame. So the end does not jump as what lies over the part moves.
 - **Inside labels:** of the points along a part an inside label may stand beside, those under another part are tried last.
 - **The search and the check count the same thing.**
@@ -732,12 +733,12 @@ It was not only crabs. Over the corpus, 349 leaders in 199 of 383 layouts ended 
 
 **Over the corpus,** 383 layouts: the 346 of #240's last entry, the crabs in profile and every crustacean labeling `leg1` alone, facing right, the cnidarians merged since, and each anemone seen from above, withdrawn, with its mouth labeled. Main (3a55056b) against this change, both with `--steps`:
 
-| | main | this change |
-|---|---|---|
-| leaders ending on another part (the corpus's own measure, `endsOnOthers`) | 349 in 199 layouts | 147 in 106 |
-| the check's warnings | 672 | 718 |
-| warnings plus leaders ending on another part | 1021 | 855 |
-| layouts better by that count / worse | | 129 / 1 |
+|                                                                           | main               | this change |
+| ------------------------------------------------------------------------- | ------------------ | ----------- |
+| leaders ending on another part (the corpus's own measure, `endsOnOthers`) | 349 in 199 layouts | 147 in 106  |
+| the check's warnings                                                      | 672                | 718         |
+| warnings plus leaders ending on another part                              | 1021               | 855         |
+| layouts better by that count / worse                                      |                    | 129 / 1     |
 
 - **The crabs:** blue, Dungeness and fiddler `leg1` now end on the leg's tip, below the claw. The Dungeness crab's fourth leg no longer ends on its third, and the giant tiger prawn's third leg no longer ends on the antenna.
 - **The anemones from above, withdrawn,** are drawn the same on main and with this change. The mouth's leader ends on the mouth's slit, the topmost mark there, in both. "mouth" is the Cnidarian's anchor, kept as named. Here I could not reproduce a leader to the mouth ending on the column; from the side, withdrawn, the anchor lies under the tentacles' buds.
@@ -757,6 +758,7 @@ It was not only crabs. Over the corpus, 349 leaders in 199 of 383 layouts ended 
   - the ear is at 0.
 
   The cost is some of the gain. Over the 367 layouts both versions measured, the fresh search reached 755 and the started one 779 (main 941).
+
 - **Drawn differently:**
   - 163 of the 199 layouts that had a leader ending on another part;
   - 9 of the 184 that had none, down from 37 with the fresh search: the common octopus (twice), coronary_arteries, the hand, the hip muscles (front and side), leg_muscles_back, the pancreas and spine_side. In each, Callouts saw an end of main's first layout under another part that the corpus's measure missed, so the search went on from it. Their warnings are unchanged but for the pancreas.
@@ -766,6 +768,7 @@ It was not only crabs. Over the corpus, 349 leaders in 199 of 383 layouts ended 
   - the longest hold: median 41 ms and 38 ms, worst 140 ms (portal_triad) and 118 ms (abdominal_arteries). A single round's hold varies up to fourfold on this computer.
 
   Over the whole runs, made side by side and so slower: processor median 254 ms and 294 ms, worst 4.8 s and 6.1 s (renal_corpuscle).
+
 - **Searched in steps or at once,** the marks are the same (steps.test.ts).
 
 **Tests,** in callouts.test.ts. Four fail on main:
@@ -814,13 +817,13 @@ Sheets, drawn with resvg in dark and light (`*.light.png`), are in the session s
 
 **Measured like with like.** Each layout is judged by running the same short list on main (5b052a14) and on this change. The list is the 36 layouts whose drawings changed in an earlier full run of this change, less eight snakes. I first took those snakes to change with the order the corpus runs in. They did not: main's full run had kept their entries from older code (the next entry). Over the 36:
 
-| | main | this change |
-|---|---|---|
-| warnings | 71 | 82 |
-| leaders ending on another part (`on`) | 19 | 14 |
-| total leader length | 480.9 | 473.1 |
-| length inside other parts | 99.1 | 95.8 |
-| longest leader | 5.75 (alligator's mouth) | 4.23 (water lily) |
+|                                       | main                     | this change       |
+| ------------------------------------- | ------------------------ | ----------------- |
+| warnings                              | 71                       | 82                |
+| leaders ending on another part (`on`) | 19                       | 14                |
+| total leader length                   | 480.9                    | 473.1             |
+| length inside other parts             | 99.1                     | 95.8              |
+| longest leader                        | 5.75 (alligator's mouth) | 4.23 (water lily) |
 
 **Drawn differently, 19 of the 36:**
 
@@ -842,12 +845,12 @@ Sheets, drawn with resvg in dark and light (`*.light.png`), are in the session s
 
 **The whole corpus,** 507 layouts, main's full run against this change's, both with `--steps`. Main's was measured again from an empty file, so none of it is older code's:
 
-| | main | this change |
-|---|---|---|
-| warnings | 975 | 999 |
-| leaders ending on another part (`on`) | 217 | 209 |
-| total leader length | 6559.1 | 6546.2 |
-| leaders crossing a body | 580 | 587 |
+|                                       | main   | this change |
+| ------------------------------------- | ------ | ----------- |
+| warnings                              | 975    | 999         |
+| leaders ending on another part (`on`) | 217    | 209         |
+| total leader length                   | 6559.1 | 6546.2      |
+| leaders crossing a body               | 580    | 587         |
 
 45 layouts differ. They are the 27 above, 18 of which the corpus lays out twice, once at rest and once with no state named. No snake is among them.
 
@@ -879,9 +882,9 @@ Sheets of the 27 layouts that differ between the two short runs, main left and t
 **The proof.** The whole corpus, 507 layouts, with `--steps`, run three times with this change's code: forward, reversed and shuffled (`shuffle:7`). Every field but the timings was compared: the drawing's hash, each warning, each leader's length and the parts it ends on.
 
 | against the forward run | layouts that differ |
-|---|---|
-| reversed | 0 of 507 |
-| shuffled | 0 of 507 |
+| ----------------------- | ------------------- |
+| reversed                | 0 of 507            |
+| shuffled                | 0 of 507            |
 
 The fields left out are the time taken, the longest the page was held and the number of stretches the work was cut into. That number did differ, in 435 layouts reversed and 395 shuffled, since the work is cut by processor time. So the drawing does not depend on where the work is cut either.
 
@@ -927,15 +930,15 @@ Tried, and dropped:
 
 **What moved.** The corpus (`callouts-corpus.ts`), the new check reading both: 539 distinct layouts of drawings that were there before, 6,503 labels.
 
-| | before | after |
-|---|---|---|
-| labels ending over another part | 620 | 249 |
-| of these, warned of | 62 | 8 |
-| leaders running through other parts (warned) | 844 | 937 |
-| two leaders crossing | 43 | 17 |
-| leaders through another label's words | 25 | 2 |
-| all warnings | 1,084 | 1,081 |
-| length of every leader | 7,433 | 7,417 |
+|                                              | before | after |
+| -------------------------------------------- | ------ | ----- |
+| labels ending over another part              | 620    | 249   |
+| of these, warned of                          | 62     | 8     |
+| leaders running through other parts (warned) | 844    | 937   |
+| two leaders crossing                         | 43     | 17    |
+| leaders through another label's words        | 25     | 2     |
+| all warnings                                 | 1,084  | 1,081 |
+| length of every leader                       | 7,433  | 7,417 |
 
 Leaders through words are counted by geometry (`words` in the corpus's output), as the check warns of them once for each pair of nodes at most.
 
@@ -979,17 +982,17 @@ Choosing between the starts in the first search alone, before it sees what is dr
 
 **What moved.** The corpus is slow at this load, so a fixed sample was run: every sixth case by name, 150 of 898, plus 6 known to change, for 156 layouts and 1,803 labels. The code before was measured wherever a place or a count could differ. Nearly every figure has a group of named parts, so the nested ones could not be put first; every third of the 222 most nested of the rest was run apart, below.
 
-| | before | after |
-|---|---|---|
-| layouts changed | | 61 of 156 |
-| labels moved (leader length changed) | | 510 |
-| all warnings | 325 | 295 |
-| distinct warnings gained / lost | | 62 / 92 |
-| leaders through another label's words | 2 | 0 |
-| search's cost equal to the check's count | 139 | 144 |
-| leaders crossing a body (geometry) | 276 | 272 |
-| leaders ending on another part, unwarned (geometry) | 72 | 75 |
-| length of every leader | 2,104 | 2,048 |
+|                                                     | before | after     |
+| --------------------------------------------------- | ------ | --------- |
+| layouts changed                                     |        | 61 of 156 |
+| labels moved (leader length changed)                |        | 510       |
+| all warnings                                        | 325    | 295       |
+| distinct warnings gained / lost                     |        | 62 / 92   |
+| leaders through another label's words               | 2      | 0         |
+| search's cost equal to the check's count            | 139    | 144       |
+| leaders crossing a body (geometry)                  | 276    | 272       |
+| leaders ending on another part, unwarned (geometry) | 72     | 75        |
+| length of every leader                              | 2,104  | 2,048     |
 
 - **Better:** 16 figures have fewer warnings. The skin's layers went from 19 to 13, with no leader through words, the gray squirrel afraid from 4 to 0, the white water lily from 14 to 10, the intestinal epithelium from 13 to 10, and the cheetah afraid and the olive baboon from 4 to 2. The beaver went to 0 and the hedgehog stayed at 0.
 - **Worse:** only the shoulder muscles have more warnings, 4 to 5. The second start's layout ties the first at 4 by the search's count and is shorter, so it stands. There the check also warns that "disk_t1_t2" runs through "f.t2", which the search's measure of what a leader crosses does not count. More starts means more chances to pick a layout whose faults the search cannot see. In the common octopus and the bay scallop the warnings stay level, but a leader more ends over another part, which no check warns of.
@@ -1037,11 +1040,11 @@ The two starts left two figures worse where the search and the check agree: the 
 
 **Making room.** Where a misleading label has no move of its own that reads better, each other label on its side tries its places that run clear alone.
 
-| Variant | Sample warnings (295) | Most nested (178) | Mouse | Crab | Layouts searched |
-|---|---|---|---|---|---|
-| Room every round, and the search across starts | 299 | 180 | 0 | 4 | ×2.17, ×2.13 |
-| Room only once a round changes nothing | 291 | 185 | 1 | 4 | ×1.19, ×1.19 |
-| Room only while settling | not measured | 181 | 1 | 4 | ×1.05 (most nested) |
+| Variant                                        | Sample warnings (295) | Most nested (178) | Mouse | Crab | Layouts searched    |
+| ---------------------------------------------- | --------------------- | ----------------- | ----- | ---- | ------------------- |
+| Room every round, and the search across starts | 299                   | 180               | 0     | 4    | ×2.17, ×2.13        |
+| Room only once a round changes nothing         | 291                   | 185               | 1     | 4    | ×1.19, ×1.19        |
+| Room only while settling                       | not measured          | 181               | 1     | 4    | ×1.05 (most nested) |
 
 The second gains the pearl oyster (6 to 4), the Pacific sea nettle (11 to 9) and the sperm whale (1 to 0), but the Egyptian fruit bat goes from 7 to 9 and the little brown bat from 6 to 9. Those are figures whose search already spends its whole budget, so a new move takes work from the moves that mattered. Each variant only changes which figures win, so none is progress.
 
@@ -1082,11 +1085,11 @@ Now that the search's cost is the check's count, the next question was the budge
 - **Misleading first, with the saved work spent:** a round in which only the misleading labels moved does not count against `ROUNDS`, up to as many rounds again.
 - **Misleading first, nearest start only:** as the first, but only in the start from the side nearest each part.
 
-| Variant | Sample (319) | Most nested (191) | Held out (244) | Better / worse | Work |
-|---|---|---|---|---|---|
-| Misleading first | 317 | 186 | 248 | 17 / 14 | ×0.91 |
-| With the saved work spent | 316 | 189 | not measured | 9 / 5 (both samples) | ×1.02 (both samples) |
-| Nearest start only | 323 | 189 | not measured | 6 / 4 (both samples) | ×0.97 (both samples) |
+| Variant                   | Sample (319) | Most nested (191) | Held out (244) | Better / worse       | Work                 |
+| ------------------------- | ------------ | ----------------- | -------------- | -------------------- | -------------------- |
+| Misleading first          | 317          | 186               | 248            | 17 / 14              | ×0.91                |
+| With the saved work spent | 316          | 189               | not measured   | 9 / 5 (both samples) | ×1.02 (both samples) |
+| Nearest start only        | 323          | 189               | not measured   | 6 / 4 (both samples) | ×0.97 (both samples) |
 
 Misleading first looked like a gain on the two samples, 510 warnings to 503 at nine tenths of the work. It took the plant cell from 8 to 5, the common octopus from 3 to 2, the little brown bat from 10 to 9 and the southern black widow from 2 to 1. It left the olive baboon at 4 and the germ cell at 1, and sent the skin's layers from 13 to 16. On the held-out cases it went the other way, 244 to 248, with 2 figures better and 5 worse; DNA went from 1 to 3. Over all 350 it is 754 to 751, and in the 33 figures that spend their budget, 177 to 177. It moves which figures win more than it lowers the count. Its saving in work is real but is not what was sought. Why each figure lost was not traced.
 
@@ -1102,11 +1105,11 @@ The search moves one label at a time. Where a misleading label's clear places ar
 
 The bar was fixed before any code was written: warnings must fall on both samples and on 120 fresh held-out cases, no figure may be worse by more than one warning, and work may be at most 1.25 times today's. The held-out cases are one case of each of 120 figures in neither sample and not in the last held-out set, chosen at random before any variant ran. The held-out set ran first, since it was the likeliest to fail.
 
-| Set | Warnings | Better / worse | Work |
-|---|---|---|---|
-| Held out (120) | 267 to 265 | 3 / 1 | ×1.01 |
-| Sample (156) | 319 to 316 | 4 / 1 | ×1.04 |
-| Most nested (74) | 191 to 185 | 7 / 1 | ×1.05 |
+| Set              | Warnings   | Better / worse | Work  |
+| ---------------- | ---------- | -------------- | ----- |
+| Held out (120)   | 267 to 265 | 3 / 1          | ×1.01 |
+| Sample (156)     | 319 to 316 | 4 / 1          | ×1.04 |
+| Most nested (74) | 191 to 185 | 7 / 1          | ×1.05 |
 
 It passes on all three, by little: 777 warnings to 766 over the 350, about 1.4%. The fiddler crab, which neither making room nor a search across the two starts reached (above), goes from 4 to 3. So do the emperor scorpion, red deer and veiled chameleon (5 to 4, 4 to 3, 5 to 4), and the pearl oyster goes 7 to 6. Three figures are each worse by one: the little brown bat (10 to 11), the frightened eastern gray squirrel (0 to 1) and the aloe vera (1 to 2). The search's cost still equals the check's count in every layout that records one.
 
