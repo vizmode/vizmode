@@ -103,7 +103,7 @@ Each decision in the brief held against the numbers above; the measurements chos
 
 **Credit** stays per asset and per source. A pin carries its version's source ids, and `assetCredits(entries)` gives the sources a story owes by its pins, never by a list compiled into the build. The viewer's sources and every export read it.
 
-- An id must be one `SOURCES` knows (`scene/src/sources.ts`), and the contract check holds an asset's sources to `SOURCES`' entries. So a new source is a change to `scene` first, then its assets.
+- An id must be one `SOURCES` knows (`scene/src/sources.ts`), and the contract check holds an asset's sources to `SOURCES`' entries. So a new source is a change to `scene` first, then its assets. "The credits of the sources", at the end, says how to add one.
 - A story's pins are checked by their ids' form (`SOURCE_ID`), not against `SOURCES`. The table grows with every species, and vizmode-mcp's Worker, which reads pins when a story forks, doesn't hold it, so its startup doesn't grow with the catalog (notebooks/ci.md, "2026-12-16: the Worker's startup"). A credit lists only the sources known where it is shown.
 
 **Loading.** Each host says once how an asset version reaches it (`setAssetLoader`, `scene/src/catalog-load.ts`). A version asked for before it has come makes the picture wait (PendingError); one that failed is asked again at the next real need, as fonts are. Nothing of the library is in any bundle; `FIGURES` and `atlas-index.ts` are gone.
@@ -2389,7 +2389,7 @@ The design above stands, with the differences named here. Two forms, herb and tr
 | garden tulip     | 55 cm  | Horticultural Flora of SE Australia, Go Botany, Wikipedia "Tulip", UF/IFAS geophytes, van Doorn and van Meeteren 2003                           | tepals 38–82 mm, six in two whorls; three-chambered superior ovary, no style; the tunicate bulb and basal plate; opening in warmth, closing in cold                                                                                                                            |
 | common sunflower | 200 cm | Gibson and Prigge, Cornell weeds, Purdue crops, VicFlora, Wikipedia, Atamian 2016, Roig-Oliver 2020, Richardson 2020, Fambrini 2010, Ovuka 2025 | blade 50–240 mm, petiole 50–175% of it; 20–40 rays; florets in 34 and 55 spirals; leaf 193 µm (palisade 68, spongy 92, epidermis 14 and 10, 35% air); stomata 127 and 89 per mm²; 36 bundles; achene 8.4–11.3 mm, hull 144–298 µm                                              |
 | garden pea       | 90 cm  | NZFlora, Michigan climbers, Go Botany, Purdue crops, Wikipedia, Zablatzka 2021, a pea anatomy study (Mandalay), Sinjushin 2023                  | leaflets 20–60 mm in 1–3 pairs, stipules larger; standard 16–30 mm; pods 50–90 mm with up to 10 seeds; leaflet 120–290 µm, 3–4 palisade layers, stomata both faces; stem 1.6–2.9 mm, hollow, 10–13 bundles, 2 layers of collenchyma; seed coat 80–90 µm, no endosperm; nodules |
-| pedunculate oak  | 24 m   | Woodland Trust, Eaton 2016, NZFlora, VicFlora, Nature's Calendar, USDA seed manual, Valladares 2002, Popović 2020, wood anatomy references      | blade 4.5–18 cm, 3–7 lobes, auriculate, petiole 2–7 mm; catkins 3–9 cm; acorn 2–4 cm a quarter to a third in its cup, peduncle 3–13 cm; leaf 112–154 µm, palisade 37–52; ring-porous wood, broad rays, rings 6–11 mm; phenology in Britain                                     |
+| pedunculate oak  | 24 m   | Woodland Trust, Eaton 2016, NZFlora, VicFlora, Nature's Calendar, USDA seed manual, Valladares 2002, Vastag 2020, wood anatomy references      | blade 4.5–18 cm, 3–7 lobes, auriculate, petiole 2–7 mm; catkins 3–9 cm; acorn 2–4 cm a quarter to a third in its cup, peduncle 3–13 cm; leaf 112–154 µm, palisade 37–52; ring-porous wood, broad rays, rings 6–11 mm; phenology in Britain                                     |
 
 **Judged, and said so in the code.** A sapwood of 15 rings and a bark of 6% of the radius (at least 1.5 cm) where a species measures neither; the shape of the crown's leaf masses; the oak's root plate (laterals out to the measured spread, sinkers, a short taproot), drawn from the general account of oak roots rather than one measure; the colors where a source gives only a name. A section is drawn from the species' own measures or refused (the tulip's leaf and stem, the oak's catkin); the typical tissue measures in `TYPICAL` apply only to a plant of no species, and only to an organ given no measures at all, since an organ described is a particular plant's, its tissues unmeasured.
 
@@ -10621,3 +10621,27 @@ Drawing it between its steps found what the whole steps hid: the halves of a glu
 **What finds what.** "Lactic acid" goes to this drawing: it is asked by itself, and this draws it being made, by bacteria and by a muscle, and where it goes. `muscle_repair` has one line of it on a chart, and keeps every question about soreness, "does lactic acid make your muscles sore" and "lactate soreness" among them. "Anaerobic respiration" goes to this one too: it draws the chain with its other ending, and says that it isn't fermentation, which is the mistake behind most such questions. `cellular_respiration` draws the kind with oxygen alone. "Cellular respiration", "aerobic respiration", "electron transport chain", "pyruvate", "NADH", "glycolysis", "Cori cycle", "yeast", "budding yeast", "baker's yeast", "muscle soreness", "stomach acid" and "carbon dioxide" find what they found. Others that change: "lactate", from `gluconeogenesis`; "how does yeast make bread rise", from `budding_yeast`; "why does bread rise", from a mold; "fermented food", from `photosynthesis`; "sour", from `chemotherapy`; and "Crabtree effect", from an antihistamine. "Bread" by itself still finds the mold. "NAD+", "ethanol", "dough", "sourdough", "sauerkraut" and "yogurt" found nothing.
 
 **Measured cold.** No blind question asks for this one, so nothing is gained there: every count is what it was, 754 of the species' questions found first, 141 of 180 blind ones and 326 of anatomy's, and no question held out changes its class. "How yeast makes bread rise" was answered in the key by `budding_yeast`, a cell and its bud. The key now asks for this drawing, with its yeast and its bubbles. At first the drawing also took "why does bread go moldy", "what is the fuzzy stuff on old bread" and "how we keep our balance", by the words "bread" and "keeps" in its parts and names; those were reworded, and the three find what they found.
+
+## 2026-12-27: The credits of the sources (#240)
+
+A story credits its sources to its viewers by title and author. Nothing had checked those words against the papers they name, so `scene/scripts/check-sources.ts` now does. It is run by hand, since it needs the network.
+
+**To add a source:**
+
+1. Add its entry to `scene/src/sources.ts`. The title is the paper's or the page's own. `by` is the authors, the journal, the volume and pages, and the year: "Y. Forterre and others, Nature 433: 421-425, 2005". Link the DOI where there is one.
+2. Copy both from the registry's record or the page, never from memory.
+3. Run `node packages/scene/scripts/check-sources.ts <id>`. It compares the entry with the paper's record in Crossref, Europe PMC or the registry that holds its DOI, and prints the record beside whatever differs. A page that isn't a paper need only answer, under the title we give.
+4. If it says "not checked", open the link and compare it yourself.
+5. Add the source to the spec, with what was read in it (`cites`), and write the asset.
+
+Changing an entry changes every asset that lists it, so write those again with `scripts/species.ts`. An id stays as it is even when its name turns out to be wrong: `popovic_2020` is a paper by Vastag, and `fambrini_2010` is from 2006.
+
+**What the first check found,** of 1,179 sources. About 560 papers and 380 pages were right already. 138 entries were corrected:
+
+- 118 gave a journal, or a meeting, where the title goes. A test now refuses a journal's name with a volume or a year (`scene/test/sources.test.ts`).
+- 13 had another title than the paper's or the page's own.
+- 7 were otherwise wrong: an author, a year, or a link to another paper or to a page that had moved.
+
+`gergely_2018` and `butler_1999` linked another paper than the one they credit, and `popovic_2020` credited someone who didn't write its paper. In these, and wherever the title only described a paper, the facts cited were looked for in the paper again, and all were there.
+
+**What it can't settle.** It never reads what a paper says: a right credit can still stand beside a wrong fact. About 100 links can't be checked by a script: PDFs, pages closed to robots, sites that refuse. The PDFs' first pages were read by hand. Seven entries are still printed as differing. Six are right, and their records are abbreviated, garbled or in another language; `thyroid_shapes` leaves two words out of its dataset's title.
