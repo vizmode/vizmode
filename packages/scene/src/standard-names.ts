@@ -212,6 +212,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "BodyIron",
   "Fermentation",
   "Ketosis",
+  "AutoimmuneDisease",
   "MultipleSclerosis",
   "CysticFibrosis",
   "GutBrain",

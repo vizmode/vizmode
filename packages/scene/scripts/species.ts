@@ -939,6 +939,7 @@ const VIEWS: Readonly<
   BodyIron: ["section", "chart"],
   Fermentation: ["section", "chart"],
   Ketosis: ["section", "chart"],
+  AutoimmuneDisease: ["section", "chart"],
   MultipleSclerosis: ["section", "chart"],
   CysticFibrosis: ["section", "chart"],
   GutBrain: ["section", "chart"],

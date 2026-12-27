@@ -733,14 +733,15 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "immunity",
-    when: "how the body meets a germ: an antibody and what it binds; how B cells make antibodies at a first meeting with a germ or a vaccine, and why the second response is faster and larger; a killer T cell finding an infected cell and killing it; what an allergy is, a first meeting that arms the mast cells and a second that sets them off; why the body runs a fever, its set point turned up, and why it feels cold, shivers, and sweats when it breaks",
-    sections: ["IMMUNITY", "ALLERGY", "FEVER"],
+    when: "how the body meets a germ: an antibody and what it binds; how B cells make antibodies at a first meeting with a germ or a vaccine, and why the second response is faster and larger; a killer T cell finding an infected cell and killing it; what an allergy is, a first meeting that arms the mast cells and a second that sets them off; why the body runs a fever, its set point turned up, and why it feels cold, shivers, and sweats when it breaks; and what an autoimmune disease is, the immune system attacking the body itself: how T cells are sorted in the thymus and what gets through in everyone, the checks that hold those back, why the attack goes on, what is attacked in type 1 diabetes, Graves' and Hashimoto's disease, celiac disease, rheumatoid arthritis and lupus, why one person gets one and another doesn't, how common they are, and what treatments do",
+    sections: ["IMMUNITY", "ALLERGY", "FEVER", "AUTOIMMUNE DISEASE"],
     components: [
       "Antibody",
       "ImmuneResponse",
       "KillerTCell",
       "Allergy",
       "Fever",
+      "AutoimmuneDisease",
     ],
   },
   {
@@ -1886,6 +1887,7 @@ PITFALLS
       "Colonoscopy",
       "Ivf",
       "Migraine",
+      "AutoimmuneDisease",
       "MultipleSclerosis",
       "Sepsis",
       "Tick",
@@ -3238,6 +3240,20 @@ Of the pain, say what is agreed and what is still debated. Agreed: it involves t
 Nothing in it flickers, flashes or shimmers, since a flickering picture could set off a migraine in whoever watches: every part comes and goes once and slowly, and what moves stays close in brightness to what is under it. Keep it so: don't add a flashing or blinking shape, a fast animation or a striped pattern beside it.
 Whoever asks may have migraines. Keep it calm and plain: no agony, no advice, and no list of triggers, which reads as blame. Not drawn, and say so if asked: treatments and medicines, other headaches, and auras of touch or speech. A sudden, very severe headache, a first aura, an aura lasting over an hour, or weakness, trouble speaking or losing sight is for a doctor at once, or emergency services (NHS).
 Parts: "mg.head", "mg.brain", "mg.covering", "mg.vessels", "mg.visualCortex", "mg.hypothalamus", "mg.thalamus", "mg.brainstem", "mg.trigeminal", "mg.timeline"; from 0.1 "mg.now"; but for 5 "mg.sight", "mg.look"; as the count draws them "mg.wave", "mg.edge" and "mg.minutes" (2 to 4), "mg.closeUp", "mg.cgrp" and "mg.signals" (5).
+
+AUTOIMMUNE DISEASE
+AutoimmuneDisease draws what an autoimmune disease is. Say the idea first: the immune system can attack what it can grip, and some of what it can grip is the body itself; those cells are mostly removed or held back, and in an autoimmune disease they aren't. "shows" is "attack" (as it comes), "sorting", "checks", "places", "why", "common" or "treatment"; "step" goes through each, at rest on whole numbers.
+  {"add": {"id": "ai", "use": "AutoimmuneDisease", "props": {"asset": "autoimmune_disease", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 1, "to": 2, "over": "line"}
+"attack", 0 to 3: T cells against a germ beside T cells against the body's own cells, here ones that make insulin. Both multiply and kill; at 2 the germ is gone and its response dies down, while the other's target is still there; at 3 one tissue has mended and the other has lost more. An orange nucleus is a T cell that fits the body's own, in every view.
+"sorting", 0 to 3: receptors made by chance; most young T cells can't grip and die; of those that grip the body's own hard many are removed and some become regulatory; and some get out, in everyone. Don't call that a fault: healthy people have them too. The share that dies is from mice, and what gets out was counted in people.
+"checks", 0 to 3: no second signal, brakes on the T cell, regulatory T cells, and then each failing.
+"places", 0 to 4: type 1 diabetes; Graves' and Hashimoto's disease; celiac disease, the one whose trigger, gluten, is known; rheumatoid arthritis; lupus. For more on two of them, InsulinUptake with "diabetes": "type1" and RheumatoidArthritis. Multiple sclerosis has a drawing of its own, MultipleSclerosis.
+"why", 0 to 3: twins, in four diseases; of 100 people about 30 carry the genes celiac disease needs and about 1 has it; what else plays a part, from the best known down; and that for most the start isn't known. Never say that someone brought it on.
+"common", 0 to 2: in the UK from 2000 to 2019 about 10 in 100 people had at least one of 19 such diseases, 13 of 100 women and 7 of 100 men; then why, which isn't settled. Name the country and the years with the number.
+"treatment", 0 to 3: before; the response calmed, at the price of a weaker defense against germs; what is lost replaced, as insulin; the trigger taken away, as gluten. Name no medicine to take or stop, say of no one how it will go, and leave what to do to the person and their doctor.
+Scale: nothing is. A few cells stand for very many, and their counts are an example, but for the dots and bars in "why" and "common".
+Parts: in "attack" "ai.germ", "ai.own", "ai.germCourse", "ai.ownCourse"; in "sorting" "ai.thymus", "ai.blood", "ai.young", "ai.died" (from 1); in "checks" "ai.secondSignal", "ai.brakes" (from 1), "ai.regulatory" (from 2); in "places" "ai.person", "ai.diabetes", "ai.graves" (from 1), "ai.celiac" (from 2), "ai.arthritis" (from 3), "ai.lupus" (4); in "why" "ai.celiacTwins", "ai.gravesTwins", "ai.lupusTwins", "ai.arthritisTwins", "ai.carriers" (from 1), "ai.surroundings" (from 2); in "common" "ai.everyone", "ai.women", "ai.men" (from 1); in "treatment" "ai.calm", "ai.replace", "ai.withoutGluten". It names what matters itself: put no label of your own on those.
 
 MULTIPLE SCLEROSIS
 MultipleSclerosis draws what happens in multiple sclerosis (MS), for someone who may just have been told, or whose relative has. Say the idea first, in plain words: nerve fibers in the brain and spinal cord are wrapped in myelin, which makes their signals fast; in MS immune cells attack it, and the signals slow down or stop. "shows" is "signal" (as it comes), "attack", "cause", "places", "recovery" or "courses".

@@ -172,6 +172,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   BodyIron: "disease",
   Fermentation: "process",
   Ketosis: "process",
+  AutoimmuneDisease: "disease",
   MultipleSclerosis: "disease",
   CysticFibrosis: "disease",
   GutBrain: "process",
@@ -221,7 +222,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Endocytosis", "BodyIron", "CysticFibrosis" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -1073,6 +1074,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   BodyIron: [],
   Fermentation: [],
   Ketosis: [],
+  AutoimmuneDisease: [],
   MultipleSclerosis: [],
   CysticFibrosis: [],
   GutBrain: [],
@@ -4982,6 +4984,37 @@ export const PLAN_PARTS: Readonly<
     ["byFlow", "a mouse's, by a flow"],
     ["byCells", "a chick's, by its cells"],
   ],
+  AutoimmuneDisease: [
+    ["germ", "T cells against a germ"],
+    ["own", "T cells against the body's own cells"],
+    ["germCourse", "the number of T cells against a germ"],
+    ["ownCourse", "the number of T cells against the body's own cells"],
+    ["thymus", "where young T cells are tried"],
+    ["blood", "the T cells that got out, in the blood"],
+    ["young", "young T cells"],
+    ["died", "T cells that were removed"],
+    ["secondSignal", "the second signal"],
+    ["brakes", "the brakes on a T cell"],
+    ["regulatory", "a regulatory T cell"],
+    ["person", "the person"],
+    ["diabetes", "where type 1 diabetes is"],
+    ["graves", "where Graves' disease and Hashimoto's disease are"],
+    ["celiac", "where celiac disease is"],
+    ["arthritis", "where rheumatoid arthritis is"],
+    ["lupus", "where lupus is, systemic lupus erythematosus"],
+    ["celiacTwins", "how often a twin has celiac disease too"],
+    ["gravesTwins", "how often a twin has Graves' disease too"],
+    ["lupusTwins", "how often a twin has lupus too"],
+    ["arthritisTwins", "how often a twin has rheumatoid arthritis too"],
+    ["carriers", "how many carry what celiac disease needs"],
+    ["surroundings", "the surroundings that play a part"],
+    ["everyone", "how common they are"],
+    ["women", "how common they are in women"],
+    ["men", "how common they are in men"],
+    ["calm", "calming the immune response"],
+    ["replace", "replacing a hormone"],
+    ["withoutGluten", "taking gluten away"],
+  ],
   MultipleSclerosis: [
     ["wrapped", "a fiber still wrapped all along, and its signal"],
     ["slowed", "a fiber bare in part, its signal slowed"],
@@ -6776,6 +6809,15 @@ export const PLAN_SHOWS: Readonly<
     ...[0, 1, 2, 3].map((step) => ({ shows: "tube", step })),
     ...[0, 1, 2, 3].map((step) => ({ shows: "chance", step })),
     ...[0, 1, 2].map((step) => ({ shows: "others", step })),
+  ],
+  AutoimmuneDisease: [
+    ...[0, 1, 2, 3].map((step) => ({ step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "sorting", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "checks", step })),
+    ...[0, 1, 2, 3, 4].map((step) => ({ shows: "places", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "why", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "common", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "treatment", step })),
   ],
   MultipleSclerosis: [
     ...[0, 1, 2, 3].map((step) => ({ step })),

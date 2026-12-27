@@ -235,6 +235,7 @@ import { WesternBlot } from "./western-blot.ts";
 import { ApoptosisPathways } from "./apoptosis-pathways.ts";
 import { Fermentation } from "./fermentation.ts";
 import { Ketosis } from "./ketosis.ts";
+import { AutoimmuneDisease } from "./autoimmune.ts";
 import { MultipleSclerosis } from "./multiple-sclerosis.ts";
 import { CysticFibrosis } from "./cystic-fibrosis.ts";
 import { GutBrain } from "./gut-brain.ts";
@@ -5274,6 +5275,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["BodyIron", BodyIron],
   ["Fermentation", Fermentation],
   ["Ketosis", Ketosis],
+  ["AutoimmuneDisease", AutoimmuneDisease],
   ["MultipleSclerosis", MultipleSclerosis],
   ["CysticFibrosis", CysticFibrosis],
   ["GutBrain", GutBrain],

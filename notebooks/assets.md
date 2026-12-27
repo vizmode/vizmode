@@ -11088,3 +11088,71 @@ _Judged:_ how many doors, cells and chloride there are, and that a cell with a d
 **Measured cold.** Of 1,333 questions that may be read, none changes what it finds first. At first two did. A part was named "changes with which none is made", and another "over the years", which took "why the flu changes every year"; and "one parent" took "why do children get half their genes from each parent" from `inheritance`. The catalog's test found a third: "how is a baby made", by "none made" and "how many babies had widened airways". The kinds are now named by their class, the parents are "carriers", and the scans are named for what they show.
 
 What finds what. "Mucus", "sticky mucus", "asthma", "cilia", "sweat", "sweat gland", "salty sweat", "salt", "chloride channel", "lungs", "lung infection", "pancreas", "vas deferens", "carrier", "recessive", "genetic disease", "gene therapy" and "bronchiectasis" find what they found first. This is first for "cystic fibrosis", "fibrosis" and "cyst", from the fatty liver and the bile ducts, and for "CF", "CFTR", "F508del", "mucoviscidosis" and "modulators", which found nothing. "Pseudomonas" and "infertility" still find nothing.
+
+## 2026-12-27: What an autoimmune disease is (#240)
+
+"What is an autoimmune disease?" and "autoimmune" found nothing. "Why does the immune system attack the body?" found the cancer treatment that takes the brakes off T cells, "Graves' disease" a pearl oyster and "celiac disease" the digestive system.
+
+**What was there.** `rheumatoid_arthritis` is one such disease in full, `insulin_uptake` has type 1 diabetes at the cell that needs the insulin, `multiple_sclerosis` is drawn on its own, and `immunotherapy` has the brake PD-1. None says what these have in common. The new drawing keeps the T cell's green of `MultipleSclerosis` and the receptor and piece of `KillerTCell`, points to the first two in its guide, and only names multiple sclerosis.
+
+`AutoimmuneDisease`: `shows` picks the picture, and `step` goes through it.
+
+| `shows` | What is drawn | `step` |
+| --- | --- | --- |
+| "attack" | T cells against a germ, and against the body's own cells, with how many there are over time | 0 a target found, 1 cells killed, 2 the germ gone, 3 one tissue mended and the other not |
+| "sorting" | 24 young T cells in the thymus, and the blood | 0 receptors by chance, 1 most die, 2 many that grip hard are removed, 3 some get out |
+| "checks" | a missing second signal, brakes, a regulatory T cell | 0 to 2 a check each, 3 each fails |
+| "places" | a person, and what is attacked | 0 the pancreas, 1 the thyroid, 2 the gut, 3 joints, 4 lupus |
+| "why" | twins, 100 people and celiac disease's genes, and surroundings | 0 twins, 1 genes, 2 surroundings, 3 what isn't known |
+| "common" | 100 people, 100 women and 100 men | 0 everyone, 1 women and men, 2 why they differ |
+| "treatment" | three pictures, before and after | 0 before, 1 calm, 2 replace, 3 take the trigger away |
+
+**One color for each thing.** A T cell's nucleus says what it fits, in every view: green a germ, orange the body's own, blue one that holds others back. Red is what is harmed or lost, and a dashed ring is where a cell was.
+
+**Why it goes on.** The two attacks are drawn alike, and only the target differs. The cells are an example, and counted: the curve under each panel goes through the number of T cells drawn at each step. That the target is always there is said of autoimmune disease in a study of lymph nodes (Ramwadhdoebe and others 2016). It is shown in people by three with type 1 diabetes whose disease came back in a new pancreas years later (Vendrame and others 2010); the picture says that this happens in a minority. The spec's notes say that some germs stay as well.
+
+**What gets through, in everyone.** The older idea was that nearly all T cells that fit the body's own are removed. In healthy people's blood they were about as frequent as those that fit what isn't, and those for a piece that only men have were three times less frequent in men than in women (Yu and others 2015). So of the six that grip hard here, three are removed, one becomes regulatory and two get out. That more than 90 in 100 die for want of a grip is from mice (Klein and others 2014), and the picture says both that and that it draws more of the kept than there are.
+
+**The checks.** Two failures have been seen in people, a faulty copy of the gene for CTLA-4 (Kuehn and others 2014) and a faulty FOXP3 (Bennett and others 2001), and the line at the top says that it is those two. The first check's failure, an infection that gives the second signal, is given as one way it could happen.
+
+**How strongly it is known.** The surroundings are in one list, from the best known down: gluten, which is the trigger; Epstein-Barr virus, a risk 32 times as high in one large study; smoking, about twice as high; and enteroviruses, found more often, with no telling which comes first. The last line says that for most the start isn't known. The twins' bars come from four studies in four countries that count in their own ways, so the notes say to compare the two bars of a pair and not one disease with the next. For celiac disease a review gives 75 to 80 in 100 for identical twins (Caio and others 2019), and the study of all of Sweden's twins gives 49 (Kuja-Halkola and others 2016), which is drawn since who was counted is known.
+
+**How common.** 10.2 in 100 people in the UK, of 22 million, had at least one of 19 such diseases from 2000 to 2019, 13.1 of 100 women and 7.4 of 100 men (Conrad and others 2023). The dots are 10, 13 and 7, and each says so.
+
+**What was read, and in whom.**
+
+| Source | What it gives | Seen in |
+| --- | --- | --- |
+| Yu 2015 | T cells that get through | healthy people |
+| Wardemann 2003 (abstract) | B cells that fit the body's own | people |
+| Klein 2014, Rosenblum 2012, Pisetsky 2023, Theofilopoulos 2017 | the thymus, the checks, triggers, sex | reviews, much of them on mice |
+| Kuehn 2014, Bennett 2001 (abstract) | CTLA-4 and FOXP3 at fault | people of four families; people, with mice |
+| Ramos-Casals 2020 | brakes taken off in cancer treatment | a review of people |
+| Ramwadhdoebe 2016, Vendrame 2010 | the target that stays, and the disease come back | people; three people |
+| Katsarou 2017, Caturegli 2014, Kaul 2016 (abstracts), Caio 2019 | four of the diseases | reviews |
+| Chazenbalk 2002 (abstract) | antibodies that switch the thyroid on | human antibodies, in cells |
+| NIDDK (two pages), MedlinePlus | celiac disease's genes and healing; what these diseases are | pages for the public |
+| Kuja-Halkola 2016, Brix 2001, Deapen 1992, Silman 1993 (abstracts) | twins | Sweden, Denmark, the US, the UK |
+| Bjornevik 2022, Di Giuseppe 2014 (abstracts), Yeung 2011 | the virus, smoking, enteroviruses | people |
+| Conrad 2023 (abstract), Satoh 2012 | how common; antibodies to the nucleus | 22 million people; 4,754 |
+| Dou 2024 | Xist | male mice, and people's blood |
+
+Those not marked were searched in full for what is cited, and not read from end to end. `check-sources.ts` found the 28 new credits the same as their records: 25 papers and 3 pages.
+
+**A person.** `person` is set, as for `multiple_sclerosis`.
+
+_Judged:_ how many cells there are and which are lost; the shape of the curves; how many of the 24 grip; the places drawn for lupus; the order of the surroundings; how much each picture in "treatment" changes. **Left out:** how such diseases are found; germs that look like the body's own, and other ways an infection might start one; the microbes of the gut; pregnancy; the names of medicines; what each disease feels like.
+
+**Tested** (`scene/test/autoimmune.test.ts`). The cells drawn are the counts at every step, only cells that hold the germ are killed on its side, and only its response comes to rest. Those in the blood are those that weren't removed. A T cell stays off its target until its check fails. The bars and the dots are the numbers written, and 1 is 3 in 100 of the 30. What is lost stays lost in "treatment". No two words touch or lie over a shape, and none advises.
+
+**What it costs.** Its own code makes a new state's elements in 0.7 ms or less in the middle of 150, in every view. With the checks a commit makes, measured while the computer was very busy, "attack" took 117 ms in the middle, "sorting" 80 and the others 39 to 74, where `BloodSugarBalance` took 117, `Ketosis` 130 and the attack of `MultipleSclerosis` 163 in the same run.
+
+**The guide** is a section of the page "immunity", after a fever's.
+
+**Filed** as `autoimmune_disease`, a disease, by DOID:417 and MeSH D001327.
+
+**Measured cold.** Of 1,333 questions that may be read, blind ones and anatomy's among them, none changes what it finds first.
+
+What finds what. This is first for "autoimmune", "autoimmunity", "what is an autoimmune disease?", "autoantibodies", "gluten", "twins" and "Hashimoto's disease", which found nothing; for "why does the immune system attack the body?", "lupus" (a gray wolf before, which "wolf" and "Canis lupus" still find) and "Graves' disease"; and for "regulatory T cells", which found the killer T cell, since it draws one. The drawing is a disease by its name, so it is also first for "disease" alone, ahead of `fatty_liver`; the catalog's test lists it there, as it does each disease drawn. "Women", "men" and "person" alone find it too. "Type 1 diabetes", "rheumatoid arthritis", "multiple sclerosis", "thyroid", "hyperthyroidism", "thymus", "T cells", "antibodies", "immune system", "immune response", "immunotherapy", "molecular mimicry" and "small intestine" find what they found first. "Tregs", "HLA", "immunosuppressants" and "transplant rejection" still find nothing.
+
+**Names that took too much.** The first names of its parts said more than is drawn, and took questions that others answer. "The pancreas, attacked in type 1 diabetes" took "what does the pancreas do in diabetes?" from `pancreas`, and "the joints, attacked in rheumatoid arthritis" took "what happens in my joints with arthritis?" from `rheumatoid_arthritis`; each place is now named by its disease alone. "Who has the gene variants" took questions about genes from `dna` and `sickle_cell`. T cells that "attack" took "how do immune cells attack" from `lymphocyte`, a part named "trigger" the finger tendons', and one named "alarm" answered "how does a smoke alarm work?". And "celiac disease" was a name of the drawing, which the anatomy's test caught: it said that this is a drawing of celiac disease, where it has one place on a person and one small picture. So "celiac disease" finds the digestive system first, as before. The set of blind questions held out, which stays unread, showed only that something had been taken; what it was came from 146 questions written for this, asked with the drawing and without.

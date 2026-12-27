@@ -1060,6 +1060,30 @@ void suite("the catalog", () => {
       ["stomach acid", "stomach_acid"],
       ["brain", "brain_base"],
       ["neuron", "neuron"],
+      // Autoimmune disease takes the attack on the body itself, and leaves the
+      // immune system, its cells, and the diseases drawn on their own.
+      ["What is an autoimmune disease?", "autoimmune_disease"],
+      ["why does the immune system attack the body?", "autoimmune_disease"],
+      ["autoimmune", "autoimmune_disease"],
+      ["autoimmunity", "autoimmune_disease"],
+      ["autoantibodies", "autoimmune_disease"],
+      [
+        "why are autoimmune diseases more common in women",
+        "autoimmune_disease",
+      ],
+      ["lupus", "autoimmune_disease"],
+      ["gluten", "autoimmune_disease"],
+      ["Graves' disease", "autoimmune_disease"],
+      ["Hashimoto's disease", "autoimmune_disease"],
+      ["Canis lupus", "gray_wolf"],
+      ["immune system", "immune_response"],
+      ["regulatory T cells", "autoimmune_disease"],
+      ["killer T cell", "killer_t_cell"],
+      ["T cell", "lymphocyte"],
+      ["type 1 diabetes", "insulin_uptake"],
+      ["rheumatoid arthritis", "rheumatoid_arthritis"],
+      ["thyroid", "thyroid_gland"],
+      ["thymus", "thymus"],
       // Multiple sclerosis takes the disease and the loss of myelin, and leaves
       // the nerve cell, its myelin and its signal where they were.
       ["What happens in multiple sclerosis?", "multiple_sclerosis"],
@@ -1484,6 +1508,7 @@ void suite("the catalog", () => {
     assert.deepEqual(
       (await find("disease")).map((c) => c.name),
       [
+        "autoimmune_disease",
         "fatty_liver",
         "sickle_cell",
         "heartworm",
