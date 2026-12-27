@@ -1254,13 +1254,32 @@ if (site !== undefined) {
     if (!listed || !fresh) {
       process.exitCode = 1;
     }
-    for (const file of index.chunks) {
+    // A file just uploaded may not have reached the edge that answers,
+    // which says 404 for a moment (3 of 280 did, 20 seconds after a
+    // deploy). One that isn't whole is asked for again every 3 seconds,
+    // for up to 2 minutes over all of them.
+    let asksLeft = 40;
+    const askChunk = async (
+      file: string,
+    ): Promise<{ r: Response | undefined; whole: boolean }> => {
       const r = await fetch(`${site}/${CHUNK_PUBLIC}/${file}`).catch(
         () => undefined,
       );
       const bytes =
-        r?.ok === true ? new Uint8Array(await r.arrayBuffer()) : null;
-      const whole = bytes !== null && isChunk(file, bytes);
+        r?.ok === true
+          ? await r.arrayBuffer().then(
+              (b) => new Uint8Array(b),
+              () => null,
+            )
+          : null;
+      return { r, whole: bytes !== null && isChunk(file, bytes) };
+    };
+    for (const file of index.chunks) {
+      let { r, whole } = await askChunk(file);
+      for (; !whole && asksLeft > 0; asksLeft -= 1) {
+        await new Promise((resolve) => setTimeout(resolve, 3_000));
+        ({ r, whole } = await askChunk(file));
+      }
       const cache = r?.headers.get("cache-control") ?? "";
       const kept =
         /\bimmutable\b/.test(cache) && /max-age=31536000/.test(cache);
