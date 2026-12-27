@@ -24,6 +24,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import type {
@@ -89,20 +90,34 @@ export function assetFiles(): AssetFile[] {
   return [...files, ...kept];
 }
 
-/** What one call to Cloudflare's API answered, or an Error saying why not. */
-async function api(
+/**
+ * What one call to Cloudflare's API answered, or an Error saying why not.
+ * A read, and a write of a whole object, end the same however often they
+ * run, so when the API has trouble of its own they are tried up to three
+ * times more, `pause` ms apart and then twice as long each time.
+ */
+export async function api(
   token: string,
   url: string,
   init: RequestInit,
   what: string,
+  pause = 1000,
 ): Promise<Response> {
   const headers = new Headers(init.headers);
   headers.set("authorization", `Bearer ${token}`);
-  const r = await fetch(url, { ...init, headers });
-  if (!r.ok && r.status !== 404) {
-    throw new Error(`${what} failed (${r.status}): ${await r.text()}`);
+  const repeats = init.method === "POST" ? 0 : 3;
+  for (let tried = 0; ; tried++) {
+    const r = await fetch(url, { ...init, headers });
+    if (r.ok || r.status === 404) {
+      return r;
+    }
+    const why = `${what} failed (${r.status}): ${await r.text()}`;
+    if (tried === repeats || (r.status < 500 && r.status !== 429)) {
+      throw new Error(why);
+    }
+    console.error(`${why}; trying again`);
+    await sleep(pause * 2 ** tried);
   }
-  return r;
 }
 
 /** The production target: R2 and D1 through Cloudflare's API. */
