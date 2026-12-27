@@ -7144,6 +7144,208 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts only, nothing of it is copied",
     note: "that chicks and pigs lack what a flow needs, and that how they do it isn't known",
   },
+  mankar_2024: {
+    id: "mankar_2024",
+    title:
+      "Clinical Evaluation of the Effect of Nanohydroxyapatite Lozenge on the pH of Dental Plaque",
+    by: "Mankar S, Amaechi BT, Kanthaiah K, Iftikhar N, Obiefuna AC (2024). Clin Cosmet Investig Dent 16:285-293",
+    url: "https://doi.org/10.2147/CCIDE.S472427",
+    license: "facts only, nothing of it is copied",
+    note: "how acid the film on the teeth gets after sugar, minute by minute",
+  },
+  jensen_schachtele_1983: {
+    id: "jensen_schachtele_1983",
+    title:
+      "Plaque pH measurements by different methods on the buccal and approximal surfaces of human teeth after a sucrose rinse",
+    by: "Jensen ME, Schachtele CF (1983). J Dent Res 62:1058-1061",
+    url: "https://doi.org/10.1177/00220345830620101001",
+    license: "facts only, nothing of it is copied",
+    note: "that it gets more acid between two teeth, and for longer",
+  },
+  bowen_2013: {
+    id: "bowen_2013",
+    title: "The Stephan Curve revisited",
+    by: "Bowen WH (2013). Odontology 101:2-8",
+    url: "https://doi.org/10.1007/s10266-012-0092-z",
+    license: "facts only, nothing of it is copied",
+    note: "how far to trust one curve of pH",
+  },
+  dawes_2003: {
+    id: "dawes_2003",
+    title: "What is the critical pH and why does a tooth dissolve in acid?",
+    by: "Dawes C (2003). J Can Dent Assoc 69:722-724",
+    url: "https://pubmed.ncbi.nlm.nih.gov/14653937/",
+    license: "facts only, nothing of it is copied",
+    note: "why no one pH is where enamel starts to dissolve",
+  },
+  enax_2026: {
+    id: "enax_2026",
+    title:
+      "Tooth Enamel Demineralization: Caries and Erosion from the Viewpoint of Chemistry",
+    by: "Enax J, Schulze Zur Wiesche E, Epple M (2026). Dent J (Basel) 14:387",
+    url: "https://doi.org/10.3390/dj14060387",
+    license: "facts only, nothing of it is copied",
+    note: "what acid does to enamel, and what a white spot is",
+  },
+  hoppenbrouwers_1987: {
+    id: "hoppenbrouwers_1987",
+    title: "The mineral solubility of human tooth roots",
+    by: "Hoppenbrouwers PM, Driessens FC, Borggreven JM (1987). Arch Oral Biol 32:319-322",
+    url: "https://doi.org/10.1016/0003-9969(87)90085-9",
+    license: "facts only, nothing of it is copied",
+    note: "that the root starts to dissolve sooner than enamel",
+  },
+  lipsky_2026: {
+    id: "lipsky_2026",
+    title:
+      "Dental Caries in Older Adults: A Narrative Review for Non-Dental Providers",
+    by: "Lipsky MS, Romero L, Cohen O, Dhasi S, Overman L, Hung M (2026). Int J Environ Res Public Health 23:965",
+    url: "https://doi.org/10.3390/ijerph23080965",
+    license: "facts only, nothing of it is copied",
+    note: "the levels for enamel and root, the stages, and that early decay is often not felt",
+  },
+  yeh_2025: {
+    id: "yeh_2025",
+    title:
+      "Fluoride in Dental Caries Prevention and Treatment: Mechanisms, Clinical Evidence, and Public Health Perspectives",
+    by: "Yeh CH, Wang YL, Vo TTT, Lee YC, Lee IT (2025). Healthcare (Basel) 13:2246",
+    url: "https://doi.org/10.3390/healthcare13172246",
+    license: "facts only, nothing of it is copied",
+    note: "how far fluoride moves the level",
+  },
+  sutej_2026: {
+    id: "sutej_2026",
+    title: "The Cariostatic Mechanisms of Fluoride—An Updated Review",
+    by: "Šutej I, Bašić K, Peroš K (2026). Dent J (Basel) 14:390",
+    url: "https://doi.org/10.3390/dj14070390",
+    license: "facts only, nothing of it is copied",
+    note: "that fluoride works at the crystals' surface",
+  },
+  featherstone_1999: {
+    id: "featherstone_1999",
+    title:
+      "Prevention and reversal of dental caries: role of low level fluoride",
+    by: "Featherstone JD (1999). Community Dent Oral Epidemiol 27:31-40",
+    url: "https://doi.org/10.1111/j.1600-0528.1999.tb01989.x",
+    license: "facts only, nothing of it is copied",
+    note: "what fluoride does, in three ways",
+  },
+  walsh_2019: {
+    id: "walsh_2019",
+    title:
+      "Fluoride toothpastes of different concentrations for preventing dental caries",
+    by: "Walsh T, Worthington HV, Glenny AM, Marinho VC, Jeroncic A (2019). Cochrane Database Syst Rev 3:CD007868",
+    url: "https://doi.org/10.1002/14651858.CD007868.pub3",
+    license: "facts only, nothing of it is copied",
+    note: "that toothpaste with fluoride leaves less decay",
+  },
+  duggal_2001: {
+    id: "duggal_2001",
+    title:
+      "Enamel demineralization in situ with various frequencies of carbohydrate consumption with and without fluoride toothpaste",
+    by: "Duggal MS, Toumba KJ, Amaechi BT, Kowash MB, Higham SM (2001). J Dent Res 80:1721-1724",
+    url: "https://doi.org/10.1177/00220345010800080801",
+    license: "facts only, nothing of it is copied",
+    note: "the same sugar, taken once or many times a day",
+  },
+  moores_2022: {
+    id: "moores_2022",
+    title:
+      "Systematic Review of the Effect on Caries of Sugars Intake: Ten-Year Update",
+    by: "Moores CJ, Kelly SAM, Moynihan PJ (2022). J Dent Res 101:1034-1045",
+    url: "https://doi.org/10.1177/00220345221082918",
+    license: "facts only, nothing of it is copied",
+    note: "that how much sugar counts too",
+  },
+  takahashi_nyvad_2011: {
+    id: "takahashi_nyvad_2011",
+    title:
+      "The role of bacteria in the caries process: ecological perspectives",
+    by: "Takahashi N, Nyvad B (2011). J Dent Res 90:294-303",
+    url: "https://doi.org/10.1177/0022034510379602",
+    license: "facts only, nothing of it is copied",
+    note: "that many bacteria make the acid, and not one germ",
+  },
+  higham_edgar_1989: {
+    id: "higham_edgar_1989",
+    title:
+      "Human dental plaque pH, and the organic acid and free amino acid profiles in plaque fluid, after sucrose rinsing",
+    by: "Higham SM, Edgar WM (1989). Arch Oral Biol 34:329-334",
+    url: "https://doi.org/10.1016/0003-9969(89)90105-2",
+    license: "facts only, nothing of it is copied",
+    note: "that the acid is lactic acid above all",
+  },
+  dawes_2015: {
+    id: "dawes_2015",
+    title:
+      "The functions of human saliva: A review sponsored by the World Workshop on Oral Medicine VI",
+    by: "Dawes C, Pedersen AM, Villa A, and others (2015). Arch Oral Biol 60:863-874",
+    url: "https://doi.org/10.1016/j.archoralbio.2015.03.004",
+    license: "facts only, nothing of it is copied",
+    note: "what spit does for a tooth",
+  },
+  ferreira_zandona_2012: {
+    id: "ferreira_zandona_2012",
+    title:
+      "The natural history of dental caries lesions: a 4-year observational study",
+    by: "Ferreira Zandoná A, Santiago E, Eckert GJ, Katz BP, Pereira de Oliveira S, Capin OR, Mau M, Zero DT (2012). J Dent Res 91:841-846",
+    url: "https://doi.org/10.1177/0022034512455030",
+    license: "facts only, nothing of it is copied",
+    note: "how many early spots become holes",
+  },
+  gussy_2016: {
+    id: "gussy_2016",
+    title: "Natural history of dental caries in very young Australian children",
+    by: "Gussy M, Ashbolt R, Carpenter L, and others (2016). Int J Paediatr Dent 26:173-183",
+    url: "https://doi.org/10.1111/ipd.12169",
+    license: "facts only, nothing of it is copied",
+    note: "how many early spots heal in small children",
+  },
+  pacheco_quito_2025: {
+    id: "pacheco_quito_2025",
+    title:
+      "Cariostatic Agents: From Silver Diamine Fluoride to Emerging Bioactive Compounds",
+    by: "Pacheco-Quito EM, Avila-Cunalata D, Cuenca-León K (2025). Clin Cosmet Investig Dent 17:237-257",
+    url: "https://doi.org/10.2147/CCIDE.S502433",
+    license: "facts only, nothing of it is copied",
+    note: "that a hole can't be undone, and can be stopped",
+  },
+  mejare_1999: {
+    id: "mejare_1999",
+    title:
+      "Incidence and progression of approximal caries from 11 to 22 years of age in Sweden: A prospective radiographic study",
+    by: "Mejàre I, Källest l C, Stenlund H (1999). Caries Res 33:93-100",
+    url: "https://doi.org/10.1159/000016502",
+    license: "facts only, nothing of it is copied",
+    note: "that decay goes faster once it is through the enamel",
+  },
+  fernandez_2024: {
+    id: "fernandez_2024",
+    title:
+      "Dental pain in Brazilian preschool children: association with the severity of dental caries and impact on oral health-related quality of life",
+    by: "S Fernandez M, Pauli LA, Araújo ABG, Demarco GT, Azevedo MS, da Costa VPP, Goettems ML (2024). Eur Arch Paediatr Dent 25:481-490",
+    url: "https://doi.org/10.1007/s40368-024-00906-6",
+    license: "facts only, nothing of it is copied",
+    note: "that pain goes with deep decay",
+  },
+  ahlquist_1994: {
+    id: "ahlquist_1994",
+    title:
+      "Dental pain evoked by hydrostatic pressures applied to exposed dentin in man: a test of the hydrodynamic theory of dentin sensitivity",
+    by: "Ahlquist M, Franzén O, Coffey J, Pashley D (1994). J Endod 20:130-134",
+    url: "https://doi.org/10.1016/S0099-2399(06)80058-0",
+    license: "facts only, nothing of it is copied",
+    note: "why open dentin hurts",
+  },
+  schuh_2019: {
+    id: "schuh_2019",
+    title:
+      "Potential Novel Strategies for the Treatment of Dental Pulp-Derived Pain: Pharmacological Approaches and Beyond",
+    by: "Schuh CMAP, Benso B, Aguayo S (2019). Front Pharmacol 10:1068",
+    url: "https://doi.org/10.3389/fphar.2019.01068",
+    license: "facts only, nothing of it is copied",
+    note: "where a tooth's nerves are, and what sets them off",
+  },
   goldstein_brown_2009: {
     id: "goldstein_brown_2009",
     title: "The LDL receptor",

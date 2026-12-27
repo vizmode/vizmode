@@ -559,7 +559,7 @@ export const QUESTIONS: readonly Question[] = [
       "patient",
       "mouth",
       "how a cavity forms",
-      "tooth_inside",
+      "tooth_decay",
       "decay enamel dentin",
     ),
     condition: "drawn",

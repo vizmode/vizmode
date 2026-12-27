@@ -1,0 +1,188 @@
+{
+  "name": "tooth_decay",
+  "title": "How a tooth decays",
+  "plan": "ToothDecay",
+  "build": {},
+  "person": true,
+  "notes": [
+    "The molar is tooth_inside's own, enlarged, and its groove is where the hole grows. Many start between two teeth or by the gum",
+    "In \"acid\" the three dots are the averages that were measured. The straight lines between them, and the dashes after them, are drawn in",
+    "In \"often\" the minutes are worked out from those dots, as if each sip did what a rinse with 10% sugar does. The table under it was measured",
+    "In \"film\", \"turn\" and \"fluoride\" the dots stand for minerals, and how many there are isn't a count. A surface layer about 0.07 mm thick is drawn as one row",
+    "Gives no medical or dental advice, and names no product"
+  ],
+  "terms": {
+    "common": [
+      "tooth decay",
+      "dental caries",
+      "caries",
+      "cavity",
+      "cavities",
+      "how cavities form",
+      "how a cavity forms",
+      "why sugar rots teeth",
+      "fluoride",
+      "fluoride toothpaste",
+      "demineralization",
+      "remineralization",
+      "white spot lesion",
+      "dental plaque",
+      "dental biofilm",
+      "Stephan curve",
+      "Streptococcus mutans",
+      "fluorapatite",
+      "hydroxyapatite"
+    ],
+    "doid": ["DOID:216"],
+    "mesh": ["MESH:D003731", "MESH:D017001", "MESH:D003773", "MESH:D005459"]
+  },
+  "sources": [
+    "mankar_2024",
+    "jensen_schachtele_1983",
+    "bowen_2013",
+    "dawes_2003",
+    "enax_2026",
+    "hoppenbrouwers_1987",
+    "lipsky_2026",
+    "yeh_2025",
+    "sutej_2026",
+    "featherstone_1999",
+    "walsh_2019",
+    "duggal_2001",
+    "moores_2022",
+    "takahashi_nyvad_2011",
+    "higham_edgar_1989",
+    "dawes_2015",
+    "ferreira_zandona_2012",
+    "gussy_2016",
+    "pacheco_quito_2025",
+    "mejare_1999",
+    "fernandez_2024",
+    "ahlquist_1994",
+    "schuh_2019"
+  ],
+  "cites": [
+    {
+      "source": "mankar_2024",
+      "url": "https://doi.org/10.2147/CCIDE.S472427",
+      "facts": "in 16 adults a rinse with 10% sucrose took the plaque's pH from 7.0 to 5.1 on average at the 7th minute; it passed 5.5 again at the 12th, and wasn't back at 7.0 after 30"
+    },
+    {
+      "source": "jensen_schachtele_1983",
+      "url": "https://doi.org/10.1177/00220345830620101001",
+      "facts": "after a sucrose rinse the lowest pH between teeth was about 0.7 lower than on the cheek's side, and it was still below resting after 120 minutes"
+    },
+    {
+      "source": "bowen_2013",
+      "url": "https://doi.org/10.1007/s10266-012-0092-z",
+      "facts": "measurements of plaque pH may carry a false sense of accuracy, and there may be several pH values within one plaque"
+    },
+    {
+      "source": "dawes_2003",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/14653937/",
+      "facts": "the critical pH has no fixed value, and is higher the less calcium and phosphate the fluid holds; white spots can take minerals back"
+    },
+    {
+      "source": "enax_2026",
+      "url": "https://doi.org/10.3390/dj14060387",
+      "facts": "a critical pH between 5 and 5.5, depending on the person, was proposed, and no single value fits everyone; a white spot is porous enamel under a surface layer still whole; dentin dissolves much faster than enamel"
+    },
+    {
+      "source": "hoppenbrouwers_1987",
+      "url": "https://doi.org/10.1016/0003-9969(87)90085-9",
+      "facts": "root mineral is more soluble than enamel's, and the critical pH for the root appears to be about 6.7"
+    },
+    {
+      "source": "lipsky_2026",
+      "url": "https://doi.org/10.3390/ijerph23080965",
+      "facts": "enamel begins to lose minerals at a pH of about 5.5 and roots at 6.2 to 6.7; early lesions lie under the surface, may be reversible and often give no symptoms; then a hole forms, and bacteria reach the dentin and in the end the pulp"
+    },
+    {
+      "source": "yeh_2025",
+      "url": "https://doi.org/10.3390/healthcare13172246",
+      "facts": "fluorapatite brings the critical pH from about 5.5 to about 4.5, and low concentrations of fluoride help minerals go back"
+    },
+    {
+      "source": "sutej_2026",
+      "url": "https://doi.org/10.3390/dj14070390",
+      "facts": "protection comes mostly from fluoride at the surface of the crystals, and not from enamel turned wholly to fluorapatite; it lowers the level at which enamel and dentin dissolve"
+    },
+    {
+      "source": "featherstone_1999",
+      "url": "https://doi.org/10.1111/j.1600-0528.1999.tb01989.x",
+      "facts": "low levels of fluoride in spit and plaque, from water and products, slow the loss of minerals and help them go back, and what forms then is very resistant to acid"
+    },
+    {
+      "source": "walsh_2019",
+      "url": "https://doi.org/10.1002/14651858.CD007868.pub3",
+      "facts": "in the permanent teeth of children and adolescents, toothpaste with 1000 to 1250 ppm of fluoride reduced decay against toothpaste without, in 55 studies, with high certainty"
+    },
+    {
+      "source": "duggal_2001",
+      "url": "https://doi.org/10.1177/00220345010800080801",
+      "facts": "eight people wore slabs of enamel and drank the same amount of a sugar solution 1, 3, 5, 7 or 10 times a day for 5 days; without fluoride toothpaste enamel lost minerals above 3 times a day, and with it a net loss showed only at 7 and 10, which wasn't statistically significant"
+    },
+    {
+      "source": "moores_2022",
+      "url": "https://doi.org/10.1177/00220345221082918",
+      "facts": "64 of 78 studies found at least one link between more sugars and more decay, and decay was lower when sugars gave less than a tenth of the energy eaten"
+    },
+    {
+      "source": "takahashi_nyvad_2011",
+      "url": "https://doi.org/10.1177/0022034510379602",
+      "facts": "dental biofilms make acid from carbohydrates; many kinds of bacteria are involved, on sound enamel too, and frequent sugar shifts the balance toward loss of minerals"
+    },
+    {
+      "source": "higham_edgar_1989",
+      "url": "https://doi.org/10.1016/0003-9969(89)90105-2",
+      "facts": "after a sucrose rinse lactate in the plaque rises as the pH falls, and falls as the pH recovers"
+    },
+    {
+      "source": "dawes_2015",
+      "url": "https://doi.org/10.1016/j.archoralbio.2015.03.004",
+      "facts": "saliva holds more tooth mineral than stays dissolved, buffers acid with bicarbonate and washes it out of the mouth"
+    },
+    {
+      "source": "ferreira_zandona_2012",
+      "url": "https://doi.org/10.1177/0022034512455030",
+      "facts": "in 338 children followed for 4 years, 19% of the faintest visible lesions and 32% of the next grade went on to a hole, and about two thirds of the grades after"
+    },
+    {
+      "source": "gussy_2016",
+      "url": "https://doi.org/10.1111/ipd.12169",
+      "facts": "between 18 and 36 months of age, 23% of teeth with decay that had made no hole were sound again"
+    },
+    {
+      "source": "pacheco_quito_2025",
+      "url": "https://doi.org/10.2147/CCIDE.S502433",
+      "facts": "the damage becomes irreversible once a hole has formed; agents such as silver diamine fluoride can stop it from growing"
+    },
+    {
+      "source": "mejare_1999",
+      "url": "https://doi.org/10.1159/000016502",
+      "facts": "in 536 Swedish children followed from 11 to 22, a quarter of the lesions in the enamel had reached the outer dentin after 4.8 years, and a quarter of those at its border after 1.3"
+    },
+    {
+      "source": "fernandez_2024",
+      "url": "https://doi.org/10.1007/s40368-024-00906-6",
+      "facts": "among 199 small children, those with decay in the dentin, or an abscess, were more likely to have had toothache"
+    },
+    {
+      "source": "ahlquist_1994",
+      "url": "https://doi.org/10.1016/S0099-2399(06)80058-0",
+      "facts": "in people, moving the fluid in the tubules of exposed dentin either way evoked sharp pain, and none when the tubules were covered"
+    },
+    {
+      "source": "schuh_2019",
+      "url": "https://doi.org/10.3389/fphar.2019.01068",
+      "facts": "nerve fibers from the pulp enter the inner part of the dentin's tubules; decay inflames the pulp, and the pressure in it rises and activates the nerve endings"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-27",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

@@ -10771,3 +10771,57 @@ _Judged:_ how many of each bit there are; how far insulin falls, and how little 
 **Measured cold.** No blind question asks for this one, so nothing is gained there: 142 of 180 blind questions and 326 of anatomy's are found first, as before, and no question held out changes its class. At first it was also named "ketone bodies", which took "body" from `arteries_veins` and a blind question from the drawing that answers it. That name is gone, and "ketone bodies" still finds this first, by "ketone".
 
 What finds what. "Diabetes", "type 1 diabetes", "insulin", "blood sugar", "glucose", "glucagon", "fatty liver", "gluconeogenesis", "hunger", "brain", "liver", "muscle" and "fat" find what they found first. This is first for "ketosis", "ketones", "keto", "ketogenic diet", "ketoacidosis", "starvation" and "diet", which found nothing; for "diabetic ketoacidosis", from `insulin_uptake`; for "fasting", from `blood_sugar_balance`; for "fat burning", from the breast; for "body fat", from a frog; for "fatty acids", from `digestive_enzymes`; and for "what happens when you fast", from `spirometry`. That last needed the name "a fast" beside "fasting". "Weight loss" and "epilepsy" find what they found. A drawing of ketosis named for either would read as an answer to it.
+
+## 2026-12-27: How a tooth decays (#240)
+
+"Why does sugar rot teeth" found `turkey_tail`, a mushroom. "How do cavities form", "tooth decay" and "dental caries" found the lower jaw's teeth, and "fluoride" found nothing.
+
+**A new drawing, on the tooth that was there.** `Tooth` ("tooth_inside") has a hole that grows from its groove, and what a dentist does. It has no sugar, no acid and no white spot, and nothing in it goes back. `ToothDecay` draws those, on the same molar: `tooth.ts` now exports its lines, its colors and its hole, and draws exactly what it drew, checked over 153 states.
+
+`ToothDecay`: `shows` picks the picture.
+
+| `shows` | What is drawn | Goes by |
+| --- | --- | --- |
+| "stages" | the molar cut through | `step`: 0 sound, 1 a white spot, 2 a hole in the enamel, 3 into the dentin, 4 to the pulp |
+| "film" | the film on a tooth, enlarged | `step`: 0 the bacteria, 1 sugar becomes acid, 2 minerals leave, 3 they go back |
+| "acid" | pH by the minute after sugar | `step`: 0 pH, 1 what was measured, 2 where enamel and the root start to dissolve, 3 minerals out and back |
+| "often" | the same sugar over a day | `step`: 0 at once, 1 in six sips, 2 what was measured |
+| "fluoride" | a crystal's face without and with it | `step`: 0 both, 1 acid takes minerals, 2 they go back, 3 what is settled |
+| "turn" | enamel's surface: sound, a white spot, a hole | `step`: 0 sound, 1 the spot, 2 it can heal, 3 the hole |
+| "pain" | the layers, with the dentin's tubes and the nerves | `step`: 0 in the enamel, 1 open dentin, 2 at the pulp |
+
+**The curve.** Mankar and others (2024) followed the film of 16 adults after a rinse with 10% sucrose, and give three averages in their text: 7.0 at rest, 5.1 at the 7th minute, 5.5 at the 12th, and not yet back at 7.0 after 30. The rest is in a figure, which wasn't read off. So the drawing has three dots, straight lines between them and dashes after, and says which is which. Between two teeth the lowest pH was about 0.7 lower, and still under resting after two hours (Jensen and Schachtele 1983). Several pH values can stand in one film, and a curve can look more exact than it is (Bowen 2013).
+
+**The level is a range.** Dawes (2003) holds that there is no fixed critical pH: it is higher the less calcium and phosphate the fluid has. The drawing gives 5.0 to 5.5 for enamel (Enax and others 2026, who add that no one value fits everybody) and 6.2 to 6.7 for the root (Lipsky and others 2026; about 6.7 by Hoppenbrouwers and others 1987), and says what moves it.
+
+**Worked out, and said to be.** Straight from 7.0 to 5.1 in 7 minutes passes 5.5 after 5.5 minutes, and the film is back there at 12: about 6½ minutes. Six sips, if each does what the rinse did, make about 39. The heading over both rows says "Worked out from the measured fall in pH, not measured". A sip is not a rinse, and between two teeth it would be longer, so the comparison is what counts. What was measured stands under it: eight people wore enamel in the mouth and drank the same sugar in 1 to 10 parts a day (Duggal and others 2001). Without fluoride toothpaste enamel lost minerals above 3 times a day. With it a loss showed only at 7 and 10, and that may be chance.
+
+**How much counts too.** 64 of 78 studies found more decay with more sugars (Moores and others 2022). Amount and frequency go together in people's lives, so studies can hardly part them, and the guide says so.
+
+**Fluoride.** Settled, and said to be: in 55 studies of children and teenagers, toothpaste with fluoride left less decay (Walsh and others 2019, a Cochrane review, high certainty). It works at the surface of the crystals, by low amounts that are there when acid comes (Featherstone 1999; Šutej and others 2026). Fluorapatite starts to dissolve near pH 4.5 and enamel near 5.5 (Yeh and others 2025), and a tooth goes only a little of that way. How much fluoride in water adds today, and what too much does to teeth as they form, aren't drawn.
+
+**The turning point.** Under a white spot's surface layer, about 0.07 mm thick, the enamel is porous (Enax). Of 338 children followed for 4 years, 19% of the faintest spots and 32% of the next grade went on to a hole, against about two thirds of the grades after (Ferreira Zandoná and others 2012). In small children 23% of teeth with early decay were sound 18 months later (Gussy and others 2016). A hole is where it stops being reversible, though it can be stopped (Pacheco-Quito and others 2025). Past the enamel it goes faster: a quarter of lesions in the enamel had reached the outer dentin in 4.8 years, and of those at its border in 1.3 (Mejàre and others 1999).
+
+**Why it hurts.** Nerve fibers reach only the inner part of the dentin's tubes, and in an inflamed pulp the pressure rises (Schuh and others 2019). Moving the fluid in open tubes either way hurt people sharply, and with the tubes covered nothing did (Ahlquist and others 1994), so the arrows point both ways. Early decay often gives no sign (Lipsky).
+
+**One color, one thing.** Sugar is green and acid orange, as in `fermentation`; minerals are blue, fluoride purple, the tubes' fluid teal, and decay brown, as in `tooth_inside`. A test holds the first five to it in every view.
+
+**What was read.** Titles, authors, years and pages are from the registries' records. In full, or the passages used: Mankar 2024, Enax 2026, Lipsky 2026, Yeh 2025, Šutej 2026, Pacheco-Quito 2025 and Schuh 2019. The rest as abstracts.
+
+**A person.** `person` is set: the tooth, gum and bone are a person's.
+
+_Judged:_ how many minerals leave, which shows more and less and isn't a count; the pits' shapes; the size of the bacteria, all drawn as pairs of round cells. The hole is `Tooth`'s, in the groove; many start between two teeth. **Left out:** the bacteria's own ways to undo acid; wear by sour drinks, which starts at the surface and isn't decay; the abscess and what a dentist does, which `tooth_inside` has.
+
+**Tested** (`scene/test/tooth-decay.test.ts`). The dots lie where the axes put them, and the minutes said are those worked out from them. Minerals leave from under the first row and all come back. Less leaves with fluoride. A white spot's top row is whole and a hole's isn't, and only the spot has an arrow back. The hole is in the enamel, the dentin and the pulp at the steps that say so. The hedges are on the picture, and nothing in it is advice. No two labels touch.
+
+Looking found what the tests didn't at first: enamel as pale as the ground behind it in the light theme, which has a grayer ground now; minerals lying over each other in the spit; arrows for minerals placed by one level beside words that call it a range, which say now that they take 5.5; the word "pulp" dark on dark red; and arrows of fluid over the hole between two steps.
+
+**What it costs.** Drawn as played, a new state takes 0.5 to 1.0 ms in the middle of 150, by view, and 11 at the slowest. With the checks a commit makes, 2 to 8, and 35 at the slowest. This was with the computer busy.
+
+**The guide** is a section of the page "tooth", between the tooth and the baby teeth.
+
+**Filed** as `tooth_decay`, a disease, by DOID:216 (dental caries), with MeSH D003731 (dental caries), D017001 (tooth demineralization), D003773 (dental plaque) and D005459 (fluorides).
+
+**What finds what.** "Teeth", "tooth", "enamel", "dentin", "toothache", "why does a tooth hurt", "tooth abscess", "root canal", "gum disease", "baby teeth", "lactic acid", "acid" and "plaque" find what they found. "Cavity" was `tooth_inside`'s by name. It is this drawing's now: the name was taken off the tooth, whose version before is kept. This is first for "how do cavities form", "tooth decay" and "dental caries", from the lower jaw's teeth; for "why does sugar rot teeth"; for "dental plaque", from the arteries'; and for "fluoride", "demineralization", "Streptococcus mutans" and "toothpaste", which found nothing. "Mineral" finds it too, from a mushroom. At first it took "pH" too, by the name "critical pH", and "T tubules" from the muscle fiber, by a part called "tubules". The one was taken off and the other renamed.
+
+**Measured cold.** No count changes: 754 of the species' questions, 326 of anatomy's and 142 of the 180 blind ones are found first, as before, and the counts of the questions held out are what they were. One open question of anatomy's, "how a cavity forms", finds this first now and `tooth_inside` second, so it asks for this one.

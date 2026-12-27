@@ -163,6 +163,7 @@ void suite("what people ask of the anatomy figures", () => {
       insulin_uptake: ["type 1 diabetes"],
       kidney_stone: ["kidney stone", "kidney stones"],
       neck_pinched_nerve: ["herniated disk", "pinched nerve"],
+      tooth_decay: ["cavities", "dental caries", "tooth decay"],
       tooth_inside: ["root canal", "tooth abscess"],
     });
   });

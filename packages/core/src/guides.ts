@@ -515,9 +515,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "tooth",
-    when: "inside a tooth: the enamel, the dentin, the pulp with its nerve, the roots in the jaw; how a cavity forms and why it hurts, an abscess, what a root canal is, and a crown; why baby teeth wobble and fall out, their roots dissolving as adult teeth grow beneath, and how the adult teeth come in",
-    sections: ["TOOTH", "BABY TEETH"],
-    components: ["Tooth", "BabyTeeth"],
+    when: "inside a tooth: the enamel, the dentin, the pulp with its nerve, the roots in the jaw; how a tooth decays: bacteria that make acid from sugar, how acid the film on the teeth gets and for how long, minerals leaving the enamel and going back, what fluoride does, a white spot that can heal and a hole that can't; why it hurts, an abscess, what a root canal is, and a crown; why baby teeth wobble and fall out, their roots dissolving as adult teeth grow beneath, and how the adult teeth come in",
+    sections: ["TOOTH", "TOOTH DECAY", "BABY TEETH"],
+    components: ["Tooth", "ToothDecay", "BabyTeeth"],
   },
   {
     name: "skin",
@@ -1947,6 +1947,7 @@ PITFALLS
       "LooseCrystals",
       "Tooth",
       "BabyTeeth",
+      "ToothDecay",
       "Atp",
       "Skin",
       "Airway",
@@ -2703,9 +2704,23 @@ TOOTH
 Tooth draws a lower first molar cut open in its jaw. Two counts move it, each at rest on whole numbers. "decay", a cavity from the groove on top: 0 sound; 1 through the enamel; 2 spread in the softer dentin under it; 3 at the pulp, which swells; 4 the pulp dead and the infection out past the roots' tips. "treat", a root canal: 0 none; 1 the decay drilled out and the pulp's chamber opened; 2 the pulp out and its canals cleaned; 3 the canals filled with a rubber and the opening closed; 4 a crown over the tooth. Any "treat" works at any "decay"; a root canal is for 3 or 4.
   {"add": {"id": "t", "use": "Tooth", "props": {"asset": "tooth_inside", "decay": {"$": "d"}, "treat": {"$": "r"}}}}
   {"animate": "d", "from": 0, "to": 1, "over": "line", "ease": "linear"}
-Say what is missed. Enamel has no nerves, so a cavity in it is not felt; that is why a dentist looks for them. It is made by acid, from what bacteria make of sugar, and before there is a hole it can heal. A hole can't: it is filled. The pulp is alive, shut in hard walls, so when it swells it has nowhere to go, and it hurts; when it dies the pain may stop, and the infection doesn't. A root canal takes out the pulp and leaves the tooth, which feels nothing of its own after, and is fed from round its roots. It is "treat" from 1 to 4, not the canal in the root.
+Say what is missed. Enamel has no nerves, so a cavity in it is not felt; that is why a dentist looks for them. It is made by acid, from what bacteria make of sugar, and before there is a hole it can heal: "tooth_decay" draws how, and is where to go for sugar, acid and fluoride. A hole can't: it is filled. The pulp is alive, shut in hard walls, so when it swells it has nowhere to go, and it hurts; when it dies the pain may stop, and the infection doesn't. A root canal takes out the pulp and leaves the tooth, which feels nothing of its own after, and is fed from around its roots. It is "treat" from 1 to 4, not the canal in the root.
 The years between two counts aren't shown: decay is slow, and no two go alike. The sizes are measured, by the bar; the shapes are composed, from no scan, and the canals are drawn wider than they are. Nothing here is advice for anyone's tooth.
 Parts: "t.enamel", "t.dentin", "t.pulp", "t.cementum", "t.ligament", "t.gum", "t.bone", "t.nerve", "t.bloodVessels", "t.scaleBar" ("scaleBar": false leaves it out); with a cavity "t.decay", "t.abscess"; treated "t.opening", "t.cleanCanals", "t.filling", "t.plug", "t.crown". Anchors "groove", "chamber", "rootTip", "neck", "outside".
+
+TOOTH DECAY
+ToothDecay draws how a tooth decays, and how it can mend. The idea first: sugar doesn't rot a tooth, acid does. Bacteria in the film on a tooth ferment sugar and make the acid, the acid takes minerals out of the enamel, and between times spit puts them back. "shows" is "stages" (as it comes), "film", "acid", "often", "fluoride", "turn" or "pain".
+  {"add": {"id": "td", "use": "ToothDecay", "props": {"asset": "tooth_decay", "shows": "film", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"film", for "why does sugar rot teeth", "step" 0 the bacteria in their film; 1 sugar goes in and acid comes out; 2 calcium and phosphate leave the enamel, more from just under its surface; 3 the acid passes and they go back. Many kinds of bacteria do this, and not one germ, and they are on sound teeth too.
+"acid" is the same by the clock, "step" 0 pH; 1 what was measured after a rinse with 10% sugar, on average in 16 adults: 7.0, down to 5.1 at 7 minutes, 5.5 at 12, and not back at 7 after 30; 2 where enamel starts to dissolve, and the root; 3 minerals out and back under it. The level is a range, 5.0 to 5.5, that depends on the calcium and phosphate in the spit, is higher for the root (6.2 to 6.7) and lower with fluoride: never give it as one number. Only the dots are measured.
+"often" is the same sugar two ways, "step" 0 at once, some 6½ minutes below 5.5; 1 in six sips, some 39 minutes in all; 2 what was measured with enamel worn in the mouth. The minutes are worked out and the picture says so: say it too. How much sugar counts as well as how often, and the two are hard to tell apart in studies of people.
+"fluoride", "step" 0 a crystal's face with and without a little fluoride; 1 acid takes less where there is some; 2 as it passes more goes back; 3 the numbers. It works at the surface, a little at a time, more than by being built into teeth as they grow. That toothpaste with fluoride leaves less decay is settled. How much fluoride in water adds today is argued over and isn't drawn, nor is what too much does: don't guess at either.
+"turn" is the turning point close up, "step" 0 sound enamel; 1 a white spot, its surface still whole; 2 it can heal; 3 the surface breaks, and a hole can be stopped and can't close by itself. "stages" is the whole tooth, "step" 0 sound, 1 a white spot, 2 a hole in the enamel, 3 into the dentin, where it spreads faster, 4 at the pulp. It is the molar of "tooth_inside", so a story can go on there with "decay": 3 for the abscess and the root canal.
+"pain", "step" 0 decay in the enamel, not felt; 1 open dentin, where cold or sweet moves the fluid in its tubes: a short, sharp pain; 2 a swollen pulp, which aches by itself. That it doesn't hurt says nothing of whether there is decay.
+Nothing here is advice. Give no product, no number of times to brush and nothing to do about someone's own tooth: that is for their dentist.
+How bacteria make lactic acid from sugar: "fermentation".
+Parts: in "stages" "td.enamel", "td.dentin", "td.pulp", "td.gum", "td.bone", "td.spot", "td.decay", "td.turningPoint"; in "film" "td.spit", "td.biofilm", "td.minerals", "td.sugar", "td.acid"; in "acid" "td.plot", "td.acidity", "td.enamelLevel", "td.rootLevel", "td.trade"; in "often" "td.atOnce", "td.inSips", "td.tried"; in "fluoride" "td.without", "td.with"; in "turn" "td.sound", "td.whiteSpot", "td.spotForms", "td.heals", "td.openHole", "td.turningPoint"; in "pain" "td.dentinTubes", "td.nerves", "td.shift", "td.pressure". It names what matters itself: put no label over it.
 
 BABY TEETH
 BabyTeeth draws why baby teeth fall out, at one lower front tooth: a child's mouth from the front, and beside it the same tooth cut from front to back in the jaw, the adult tooth under and behind it. "course" is at rest on whole numbers: 0 the baby tooth held by its root, the adult tooth's crown formed in the bone; 1 the adult tooth growing a root and moving up, and cells dissolving the baby tooth's root; 2 little root left, and the tooth wobbles; 3 it is out, nearly all crown, and there is a gap; 4 the adult tooth comes through the gum; 5 it has come up to the bite, wider and a little taller than the baby teeth beside it, some of its crown still under the gum and its root still growing. The cells are named at 1 and 2, and the gum and bone at every count.
@@ -3489,7 +3504,7 @@ Fermentation draws how a cell goes on getting ATP from sugar without sending ele
 "dough", "step" 0 mixed, 1 gas, 2 risen, 3 baked: carbon dioxide goes into air bubbles that mixing left; baking sets them, ends the yeast and drives alcohol off, though not all of it. "jar", "step" 0 to 2, is cabbage turning into sauerkraut: lactic acid bacteria go from few to most, and their acid, with the salt and the lack of air, keeps most others from growing. It doesn't make food safe at once: say so if someone asks about making it. Give no recipe, nothing on how to make alcohol, and no claim that a fermented food is good for anyone.
 "muscle", "step" 0 to 2: lactate made with oxygen there too; used by the heart, by other muscles and by the liver, so it isn't waste; and two runs, of which the one that raised lactic acid left nobody sore. For soreness itself use "muscle_repair".
 "oxygen", "step" 0 to 2: yeast with a little sugar respires it all; with plenty it ferments too, with oxygen there; later it burns the ethanol. Why is debated.
-The ten steps of glycolysis, and lactate's way round by the liver: "gluconeogenesis". The chain itself: "cellular_respiration". A yeast cell: "budding_yeast".
+The ten steps of glycolysis, and lactate's way around by the liver: "gluconeogenesis". The chain itself: "cellular_respiration". A yeast cell: "budding_yeast". The same acid on teeth: "tooth_decay".
 Parts: in "loop" "fm.cell", "fm.carriers", "fm.split", "fm.handOver", "fm.atpMade"; in "kinds" "fm.toEthanol", "fm.toLactate"; in "beside" "fm.noChain", "fm.withOxygen", "fm.otherTaker"; in "dough" "fm.loaf", "fm.inDough", "fm.bubbles", "fm.yeasts", "fm.drivenOff"; in "jar" "fm.jar", "fm.makers", "fm.others", "fm.sourness"; in "muscle" "fm.workingMuscle", "fm.bloodstream", "fm.lactates", "fm.twoRuns"; in "oxygen" "fm.littleSugar", "fm.plentySugar". It names what matters itself: put no label of your own on those.
 
 FUNGI

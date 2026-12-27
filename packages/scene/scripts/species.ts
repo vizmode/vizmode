@@ -935,6 +935,7 @@ const VIEWS: Readonly<
   LoopOfHenle: ["section", "chart"],
   Gluconeogenesis: ["section", "chart"],
   LeftRight: ["section", "chart"],
+  ToothDecay: ["section", "chart"],
   Fermentation: ["section", "chart"],
   Ketosis: ["section", "chart"],
   GutBrain: ["section", "chart"],

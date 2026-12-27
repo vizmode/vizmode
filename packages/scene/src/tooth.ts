@@ -68,7 +68,7 @@ function through(pts: readonly Vec[], per = 6): Vec[] {
 
 const HALF = WIDE / 2;
 /** The crown's outside, from its neck on the left over both cusps. */
-const CROWN_LINE = through([
+export const CROWN_LINE = through([
   [-4.7, 0],
   [-5.8, 1.8],
   [-HALF, 3.8],
@@ -84,7 +84,7 @@ const CROWN_LINE = through([
   [4.7, 0],
 ]);
 /** The dentin's top, under the enamel: thickest over the cusps, none at the neck. */
-const DENTIN_LINE = through([
+export const DENTIN_LINE = through([
   [-4.7, 0],
   [-5.05, 1.7],
   [-4.9, 3.3],
@@ -113,7 +113,7 @@ const TIPS: readonly [Vec, Vec] = [
   [3.7, -ROOT + 0.5],
 ];
 /** The roots, from the neck on the right, round both and back. */
-const ROOTS_LINE = through([
+export const ROOTS_LINE = through([
   [4.7, 0],
   [4.75, -3],
   [4.7, -7],
@@ -140,12 +140,12 @@ const LIGAMENT: readonly Vec[] = ROOTS_LINE.slice(6, -6).map((p, i): Vec => {
   return [p[0] - dy * k, p[1] + dx * k];
 });
 /** The middle of each canal, from the chamber to its root's tip. */
-const CANALS: readonly Vec[][] = [
+export const CANALS: readonly Vec[][] = [
   through([[-2.5, 0], [-3.2, -4], [-3.7, -8.6], TIPS[0]]),
   through([[2.5, 0], [3.1, -4], [3.5, -8.4], TIPS[1]]),
 ];
 /** The pulp's chamber, with a horn toward each cusp. */
-const CHAMBER = through([
+export const CHAMBER = through([
   [-3.1, -0.6],
   [-3.3, 1],
   [-3.1, 2.7],
@@ -180,7 +180,7 @@ export const TREAT_STEPS: readonly string[] = [
   "a crown covers the tooth",
 ];
 
-const HUES = {
+export const HUES = {
   bone: "#e8dcc2",
   grain: "#cdbb97",
   gum: "#e08f8a",
@@ -243,12 +243,36 @@ function holeAt(decay: number): { deep: number; wide: number; gap: number } {
   };
 }
 
+/** The groove's floor, where the decay starts. */
+const TOP = 5.6;
+/** The decay at each count, in millimeters: narrow through the enamel, wide in the softer dentin. */
+export function decayedAt(decay: number): Vec[] {
+  const neck = 1.75;
+  const hole = holeAt(decay);
+  const floor = TOP - hole.deep;
+  if (hole.deep <= neck) {
+    return [
+      [-hole.gap, surfaceAt(-hole.gap)],
+      [0, TOP],
+      [hole.gap, surfaceAt(hole.gap)],
+      [0.12, floor],
+      [-0.12, floor],
+    ];
+  }
+  const side = (s: number): Vec[] => [
+    [s * hole.gap, surfaceAt(s * hole.gap)],
+    [s * hole.gap * 0.8, TOP - neck + 0.1],
+    [s * hole.wide, TOP - neck - 0.25],
+    [s * hole.wide * 0.8, lerp(TOP - neck, floor, 0.7)],
+    [s * 0.5, floor],
+  ];
+  return [[0, TOP], ...side(-1), ...side(1).toReversed()];
+}
+
 function drawing(b: ToothBuild): {
   els: Element[];
   anchors: Record<string, Vec>;
 } {
-  const TOP = 5.6;
-  const hole = holeAt(b.decay);
   const [drilled, emptied, filled, covered] = [0, 1, 2, 3].map((k) =>
     clamp(b.treat - k),
   ) as [number, number, number, number];
@@ -256,29 +280,6 @@ function drawing(b: ToothBuild): {
   const sore = ramp(b.decay, 2.2, 3) * (1 - ramp(b.decay, 3.1, 3.9));
   const dead = ramp(b.decay, 3.1, 3.9);
   const abscess = ramp(b.decay, 3.2, 4) * (1 - ramp(b.treat, 2.2, 4));
-
-  // The decay: narrow through the enamel, wide in the softer dentin.
-  const neck = 1.75;
-  const decayed = (): Vec[] => {
-    const floor = TOP - hole.deep;
-    if (hole.deep <= neck) {
-      return [
-        [-hole.gap, surfaceAt(-hole.gap)],
-        [0, TOP],
-        [hole.gap, surfaceAt(hole.gap)],
-        [0.12, floor],
-        [-0.12, floor],
-      ];
-    }
-    const side = (s: number): Vec[] => [
-      [s * hole.gap, surfaceAt(s * hole.gap)],
-      [s * hole.gap * 0.8, TOP - neck + 0.1],
-      [s * hole.wide, TOP - neck - 0.25],
-      [s * hole.wide * 0.8, lerp(TOP - neck, floor, 0.7)],
-      [s * 0.5, floor],
-    ];
-    return [[0, TOP], ...side(-1), ...side(1).toReversed()];
-  };
 
   // The opening drilled: as wide as the decay was, straight down to the pulp.
   const w = 2.15;
@@ -466,7 +467,7 @@ function drawing(b: ToothBuild): {
         "decay",
         b.decay <= 0.01 || drilled >= 0.99
           ? []
-          : [soft([all(decayed())], HUES.decay)],
+          : [soft([all(decayedAt(b.decay))], HUES.decay)],
         1 - drilled,
       ),
       ...part(
