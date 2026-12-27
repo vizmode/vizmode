@@ -10634,7 +10634,7 @@ A story credits its sources to its viewers by title and author. Nothing had chec
 4. If it says "not checked", open the link and compare it yourself.
 5. Add the source to the spec, with what was read in it (`cites`), and write the asset.
 
-Changing an entry changes every asset that lists it, so write those again with `scripts/species.ts`. An id stays as it is even when its name turns out to be wrong: `popovic_2020` is a paper by Vastag, and `fambrini_2010` is from 2006.
+Changing an entry's words changes every asset that lists it, so write those again with `scripts/species.ts`. Its address may change alone: the link shown is always the one in `sources.ts`, and the contract doesn't compare it. BodyParts3D's page had moved, and about 200 anatomy figures credit it; they stay as they are. A species' file is held to what its spec makes now, so the six that credit it were written again. An id stays as it is even when its name turns out to be wrong: `popovic_2020` is a paper by Vastag, and `fambrini_2010` is from 2006.
 
 **What the first check found,** of 1,179 sources. About 560 papers and 380 pages were right already. 138 entries were corrected:
 

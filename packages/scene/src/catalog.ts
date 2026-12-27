@@ -553,6 +553,14 @@ export function assetCredits(
 }
 
 /**
+ * What an asset must say of a source as SOURCES says it: all but the
+ * address. A page moves without a word of its credit changing, and the
+ * link shown is SOURCES' own, so one that moved is mended there alone.
+ */
+const creditOf = ({ url: _, ...credit }: Partial<AssetSource>): string =>
+  JSON.stringify(credit);
+
+/**
  * Why an asset object breaks the contract, in words, or [] when it
  * keeps it: what publishing and every host that reads one checks. A
  * `pinned` one may be a version since replaced: its bytes never change,
@@ -673,7 +681,7 @@ export function assetProblems(
         out.push(
           `the source "${String(s?.id)}" is not one of ${Object.keys(SOURCES).join(", ")}; a new source joins SOURCES once its license is checked`,
         );
-      } else if (!pinned && JSON.stringify(s) !== JSON.stringify(known)) {
+      } else if (!pinned && creditOf(s) !== creditOf(known)) {
         out.push(
           `the source "${known.id}" must be credited as SOURCES credits it`,
         );

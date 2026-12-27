@@ -1,8 +1,9 @@
 /**
  * The sources assets are made from, by id: what a story's sources list
  * shows for each. An asset names its sources in full, and publishing
- * checks that it names them as here (catalog.ts's assetProblems), so
- * the credit a viewer shows is the one the asset carries.
+ * checks that it credits them as here (catalog.ts's assetProblems), so
+ * the credit a viewer shows is the one the asset carries. The address
+ * may differ: a page moves, and the one here is the one shown.
  *
  * It grows with every species, so it is kept apart from the rest of the
  * catalog's contract: a host that only reads pins (vizmode-mcp's
@@ -19,7 +20,7 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     id: "bodyparts3d",
     title: "BodyParts3D",
     by: "The Database Center for Life Science",
-    url: "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/",
+    url: "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/desc.html",
     license: "CC BY 4.0",
     note: "the anatomy figures, adapted; CC BY 4.0",
   },

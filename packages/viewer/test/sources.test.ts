@@ -54,7 +54,7 @@ void suite("the sources list", () => {
         [
           "bodyparts3d",
           "BodyParts3D",
-          "dbarchive.biosciencedbc.jp/en/bodyparts3d",
+          "dbarchive.biosciencedbc.jp/en/bodyparts3d/desc.html",
         ],
       ],
     );

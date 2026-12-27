@@ -197,6 +197,9 @@ void suite("anatomy figures", () => {
       `the source "${source!.id}" must be credited as SOURCES credits it`,
     ]);
     assert.deepEqual(assetProblems(reworded, { pinned: true }), []);
+    // Its page may have moved since: the link shown is the one known now.
+    const moved = credited({ url: "https://example.org/where-it-was" });
+    assert.deepEqual(assetProblems(moved), []);
     // A source no one knows can't be credited, whichever version names it.
     const [unknown] = assetProblems(credited({ id: "nowhere" }), {
       pinned: true,
