@@ -283,3 +283,15 @@ Two entries for the deploy of `1247057e`, done at 11:15:53, so they share a time
 **Seen on the way:** a run of full blocks (`████`) in code shows a hairline seam between some cells, at 1600 wide in both themes: pieces that join across lines overlap their rows (JOIN_OVERLAP), but along a line a block is fitted exactly to its cell (`shape.ts`, "its advance fitted to the cell"), so neighbors only meet, and the antialiasing most likely shows where they meet off the pixel grid. Box-drawing lines show faint ticks where cells meet, too faint to see at the column's width. The first draft of the picture had a progress bar of blocks; it was taken out, the entry names blocks among the symbols drawn but claims no unbroken bar, and the seam is left for an issue rather than changed in a changelog branch, since the picture must show what production draws.
 
 **Seen as a reader sees it:** the site built and `dist/client` served statically, `/changelog` photographed at 1440 and 390 wide, dark and light, with Playwright's Chromium (scratchpad `cl1115/shoot-page.ts`, `page/`). The globe's first text ran to six lines at 1440, and the symbols' list broke between ↯ and ⏵; the text was cut to five lines each, and the list is held on one line with no-break spaces. The symbols in the entry's text are drawn by the reader's own fonts, not the player's.
+
+## A week of drawings, and a smaller player (2026-12-27)
+
+Thirteen entries for December 20 to 27, from `926a1fe36` to `3494a0078`: twelve for the drawings (#240) and one for players that load only the drawings a story uses (#244). Each is dated by the last thing in it to land on main.
+
+**Grouped by what a person would look for**, not by commit: animals, birds, the history of life, land and soil, the senses and the brain, breathing, the heart and blood, how a baby begins, conditions with tests and treatments, kidneys, food and sugar, and the cell. The complement system and the Western blot are in the cell's entry.
+
+**Left out:** changes to search, titles and guides, corrected labels, the credits' script, and changes to tests, CI and deploys. The player's compression (#243) is left out too: the size entry gives both sizes as sent, 1,976 KB and 647 KB (`viewer.md`, "Only the drawings a story uses").
+
+**How the pictures were made:** with no browser and no session. `evaluateScene` and `frameToSvg` draw one component at a step of its count, in `DARK`, and in `LIGHT` on white, and resvg's `renderAsync` makes each 1280×720 picture, one at a time under `capped.ts`. A story keeps the foot of its frame clear for captions, which a still doesn't need, so the SVG's `viewBox` is set to a 16:9 window round what was drawn, with a margin of 4.5%. Both themes share the window. The octopus's skin and the egg have Callouts, since those drawings carry no words of their own. The two sizes of the player are a `Bar`.
+
+**Tried and not kept:** the axolotl's leg, too dark on the dark ground to read; the eagle partway down a wingbeat, where its wing is edge-on and can't be seen, so it glides; and the four limbs a step earlier, before the line that joins them to one ancestor.
