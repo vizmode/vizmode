@@ -535,9 +535,23 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "airway",
-    when: "how breathing works, the diaphragm, the chest and the push of the air outside, and why air goes in and out; the wall of an airway, its lining, cilia, mucus cells, muscle, glands and cartilage; what asthma does to an airway, an attack, and what a reliever inhaler and a preventer inhaler each do; what COPD does, chronic bronchitis and emphysema, and what an inhaler can't mend; why we sneeze, from dust in the nose to the burst, and how fast a sneeze is; why we hiccup, and why we cough, with when to see a doctor about each",
-    sections: ["BREATH", "AIRWAY", "SNEEZE", "HICCUP", "COUGH"],
-    components: ["OneBreath", "Airway", "Sneeze", "Hiccup", "Cough"],
+    when: "how breathing works, the diaphragm, the chest and the push of the air outside, and why air goes in and out; the wall of an airway, its lining, cilia, mucus cells, muscle, glands and cartilage; what asthma does to an airway, an attack, and what a reliever inhaler and a preventer inhaler each do; what COPD does, chronic bronchitis and emphysema, and what an inhaler can't mend; why we sneeze, from dust in the nose to the burst, and how fast a sneeze is; why we hiccup, and why we cough, with when to see a doctor about each; and how cystic fibrosis (CF) works: CFTR, a channel for chloride, and what thick mucus does in the lungs, pancreas and gut; why the sweat is salty; how it is inherited; the kinds of gene change, F508del among them, and what modulators do; how long people live",
+    sections: [
+      "BREATH",
+      "AIRWAY",
+      "SNEEZE",
+      "HICCUP",
+      "COUGH",
+      "CYSTIC FIBROSIS",
+    ],
+    components: [
+      "OneBreath",
+      "Airway",
+      "Sneeze",
+      "Hiccup",
+      "Cough",
+      "CysticFibrosis",
+    ],
   },
   {
     name: "digestion",
@@ -1864,6 +1878,7 @@ PITFALLS
       "LeftRight",
       "Fermentation",
       "Ketosis",
+      "CysticFibrosis",
       "GutBrain",
       "KidneyStone",
       "Osteoporosis",
@@ -3237,6 +3252,21 @@ MultipleSclerosis draws what happens in multiple sclerosis (MS), for someone who
 Never say how it will go for someone, name no medicine to take or stop, and leave what to do to their medical team. New loss of sight, weakness or numbness needs a doctor soon, whatever its cause.
 A whole nerve cell and its signal, "neuron"; T cells at work, "killer_t_cell"; how immune cells answer a germ, "immune_response".
 Parts: in "signal" "ms.wrapped", "ms.slowed", "ms.stopped", "ms.speeds"; in "attack" "ms.vessel", "ms.tCells", "ms.clearingCells", "ms.bareFiber", "ms.cutFiber"; in "cause" "ms.without", "ms.after", "ms.thousand"; in "places" "ms.body", "ms.eyeNerve", "ms.brainstem", "ms.cerebellum", "ms.spinalCord", "ms.firstSigns"; in "recovery" "ms.swelling", "ms.mended", "ms.leftBare", "ms.cut", "ms.otherWay"; in "courses" "ms.comesAndGoes", "ms.laterSlow", "ms.slowFromStart", "ms.treated". It names what matters itself: put no label of your own on those.
+
+CYSTIC FIBROSIS
+CysticFibrosis draws how cystic fibrosis (CF) works, for someone whose child has just been found to have it, or who has it. Say the idea first: CFTR is a door in the surface of cells that lets chloride, half of salt, through; with too little of it working, mucus gets thick and sticky. "shows" is "channel" (as it comes), "debate", "lungs", "body", "sweat", "inherited", "kinds" or "years".
+  {"add": {"id": "cf", "use": "CysticFibrosis", "props": {"asset": "cystic_fibrosis", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"channel", "step" 0 to 3: an airway's cells with CFTR working and with too little; chloride out through the doors, and water after it; mucus on the liquid; mucus swept along, or stuck.
+"debate", 0 to 3: how the liquid goes wrong isn't settled. Too little of it, seen with human airway cells in a dish; mucus that won't come loose from its glands, seen in newborn pigs; or both; and whether it is too acid, which it was in newborn pigs and wasn't in children. Always say which animal, or people, a fact is from.
+"lungs", 0 to 3, one airway over time: mucus stays, germs stay with it, inflammation, and a widened, damaged airway.
+"body", 0 to 4: the lungs, the pancreas, the gut, the sweat glands, the vas deferens.
+"sweat", 0 to 3, is where explanations go wrong. A sweat gland's coil makes salty sweat, and on the way up its duct takes the salt back in, through CFTR. With too little CFTR the salt stays in the sweat. So chloride goes out by this door in an airway, and in by it in a sweat duct.
+"inherited", 0 to 3: two carriers, what each egg or sperm gets, four pairs each as likely, and what that doesn't tell. 1 in 4 is each child's chance when both parents are carriers. Never work out anybody's own odds: a genetic counselor can.
+"kinds", 0 to 5: CFTR working; none made; made and lost on the way, as with F508del; there but shut; too narrow, or too few; and what modulators can do for each. Modulators are medicines that act on CFTR itself; they don't suit every change, and don't undo old damage. Name no medicine.
+"years", 0 to 3: the age that half live past, 4 to 5 years in the US in 1954 and 66 in the UK for 2020 to 2024, by its CF registry; then what a median says and leaves out. It is a prediction for a whole group if death rates stay as they are, and never one person's.
+Say of no one how it will go, and leave what to do to their CF team. One airway's wall, or asthma, "airway_wall"; a cross of any gene, "inheritance"; a sweat gland in the skin, "skin_layers".
+Parts: in "channel" and "sweat" "cf.working", "cf.few"; in "sweat" "cf.twoWays"; in "debate" "cf.littleLiquid", "cf.tiedMucus", "cf.concentrated"; in "lungs" "cf.airway", "cf.scans"; in "body" "cf.person", "cf.lungs", "cf.pancreas", "cf.gut", "cf.sweatGlands", "cf.vasDeferens"; in "inherited" "cf.oneParent", "cf.otherParent", "cf.eggsAndSperm", "cf.children"; in "kinds" "cf.working", "cf.noneMade", "cf.lost", "cf.shut", "cf.narrow", "cf.tooFew"; in "years" "cf.inTheUs", "cf.inTheUk", "cf.hundred". It names what matters itself: put no label of your own on those.
 
 SEPSIS
 Sepsis draws what makes sepsis different from an infection: a person, the blood vessels one tree from the heart, and the lungs, the heart, the kidneys and the brain at their places. Beside it is one small vessel up close, its usual width dashed on each side, and under it the fluid in the blood vessels and the blood pressure, each a share of usual. "course", at rest on whole numbers: 0 an infection in one place, here a lung, a few plain generic germs; 1 there the response helps: the small vessels widen and let fluid and white cells out to the germs, the rest of the body as it was; 2 in sepsis the response spreads through the blood, and vessels far from any germ widen too, here one in a kidney, white cells sticking to its wall; 3 fluid leaks out through their opened walls, the tissue swells, and the blood pressure falls; 4 small clots block some small vessels; 5 the brain, the lungs, the heart and the kidneys get too little blood, named for signs a health service lists, the close-up left quiet. Each step names only what is new.

@@ -10998,7 +10998,7 @@ What finds what. "Neuron", "myelin", "nerve signal", "axon", "brain", "spinal co
 
 **Causes.** Half a liter of blood given takes 210 to 240 mg (Mantadakis and others 2022), 9 beads. The same review gives women before menopause 1.5 mg a day for 1, so periods take about 7 beads in a year, worked out and marked so. A pregnancy takes about 1,000 mg (Bothwell 2000), 40 beads, beside the 12 in store. In adults the cause is looked for (Pasricha and others 2021; Snook), as slow bleeding in the gut can go unnoticed.
 
-**Not one thing.** Too little iron is the commonest cause (GBD 2021). Beside it stand sickle cell disease, too little B12 or folate, with large cells (Nagao and Hirokawa 2017), and long illness, with iron held in the stores (Lanser and Weiss 2025). Too much iron does harm in the liver, the pancreas and the heart (Brissot and others 2018).
+**Not one thing.** Too little iron is the most common cause (GBD 2021). Beside it stand sickle cell disease, too little B12 or folate, with large cells (Nagao and Hirokawa 2017), and long illness, with iron held in the stores (Lanser and Weiss 2025). Too much iron does harm in the liver, the pancreas and the heart (Brissot and others 2018).
 
 **Reused.** `sickle-cell.ts`'s cell outline, usual and bent, and the liver and heart of `left-right.ts`. The heart there has no vessels, being small; here it has their stubs. Oxygen's yellow is `HemoglobinOxygen`'s, and transferrin's teal `Endocytosis`'s. That drawing's iron is a rust close to this one, and `HemoglobinOxygen`'s is pale. One hemoglobin is drawn anew, four round chains with an iron each: `HemoglobinOxygen`'s molecule turns between two forms, which this doesn't need.
 
@@ -11023,3 +11023,68 @@ Looking found what the tests didn't: a heart with no vessels, which read as a lu
 **What finds what.** "Anemia", "iron deficiency", "low iron", "ferritin", "hepcidin", "iron levels", "iron absorption" and "what does iron do in the body" find this first. `sickle_cell` is second for "anemia" and "what is anemia", and first for its own names. "Iron" finds this too, from `great_oxidation`, which found it by the term "banded iron formation". No rule moved it: this drawing's title starts with the word, and a title outweighs a term. `great_oxidation` is second for "iron" and first for "banded iron formation", and `endocytosis` third, and first for "transferrin" and "iron in blood". "Iron deficiency in plants" still finds the zucchini's leaves. "Hemoglobin", "red blood cell", "sickle cell", "spleen" and "bone marrow" find what they found. "B12", "folate", "microcytic anemia" and "pernicious anemia" find this as well, for its view of kinds, which draws the first three. "Hemolytic anemia" came here from `sickle_cell` by the one word they share; neither draws it by name. At first the title said "in the body", and four terms did, and "body" alone found this instead of the arteries and veins; "anemia of inflammation" took "inflammation" from the fatty liver, and "anemia of chronic disease" came up for "disease". None of them is a name people need for it, and all were taken off. A term "why low iron makes you tired" answered "why am I so tired", which nothing here should, and was taken off.
 
 **Measured cold.** 754 of the species' questions, 326 of anatomy's and 142 of the 180 blind ones are found first, as before, and no open question's first answer changes. Of the blind questions held out, 19 of 60 are found first, from 18, and 28 aren't drawn, from 29. The other counts held out are what they were.
+
+## 2026-12-27: Cystic fibrosis (#240)
+
+"What is cystic fibrosis?" found the fatty liver, by "fibrosis", and the bile ducts. "CF", "CFTR", "F508del" and "modulators" found nothing.
+
+**What was there.** `airway_wall` has the airway's lining with its cilia and mucus, and asthma and COPD, and no channel. `cell_membrane` has a channel for chloride, unnamed. `inheritance` has a cross of any gene, with cystic fibrosis as one of its examples, and `skin_layers` has a sweat gland. None says what goes wrong. The new drawing takes the airway's colors from `airway.ts` and chloride's from `stomach-acid.ts`.
+
+`CysticFibrosis`: `shows` picks the picture, and `step` goes through it.
+
+| `shows` | What is drawn | `step` |
+| --- | --- | --- |
+| "channel" | an airway's cells with CFTR working, and with too little | 0 the door, 1 chloride out and water after it, 2 mucus, 3 swept along or stuck |
+| "debate" | how the liquid goes wrong | 0 too little of it, 1 mucus that won't come loose, 2 both, 3 whether it is too acid |
+| "lungs" | one airway over time | 0 mucus stays, 1 germs, 2 inflammation, 3 a widened airway, and how many babies have one |
+| "body" | a person with five places | 0 to 4 a place each |
+| "sweat" | two sweat glands | 0 the coil, 1 with CFTR, 2 with too little, 3 the two directions side by side |
+| "inherited" | two carriers and the four pairs | 0 the carriers, 1 egg or sperm, 2 the pairs, 3 what it doesn't tell |
+| "kinds" | six cells, one working | 0 to 4 the kinds, 5 what modulators can do |
+| "years" | median survival, US and UK | 0 US, 1 UK, 2 what a median is, 3 what it leaves out |
+
+**One door, two directions.** In an airway chloride goes out through CFTR, and water follows. In a sweat gland's duct it goes in, from the sweat, and sodium with it, while water stays. So too little CFTR leaves an airway's mucus thick and the sweat salty. A person who has heard only that "salt can't get out" would expect sweat with less salt. "sweat" ends with the two walls beside each other and an arrow in each. That the duct is what lets little chloride through was found in ducts from people (Quinton 1983). Each dot there is 10 mmol/L in an example: 10 made, 8 or 2 taken back, 20 or 80 left. The test's limits, 60 and 30, are a review's (Ratjen and others 2015).
+
+**The debate, and in whom.** Too little liquid was seen with human airway cells in a dish (Matsui and others 1998). Newborn pigs with CF had liquid enough, and mucus tied to the ducts of its glands (Hoegger and others 2014). A later study, with pig airways and human ones, found mucus too concentrated in both places, and offers that as one mechanism (Kato and others 2022), so the picture says "could". The liquid was more acid in newborn pigs (Pezzulo and others 2012) and not in 30 children with CF beside 21 without (Schultz and others 2017). Each panel says over it what it was seen in. "channel" draws the liquid thinner, since that is the usual account, and says under it that how the liquid goes wrong is still debated.
+
+**Not anybody's odds.** The 1 in 4 is said for each child of two carriers, and the last step says that it is the rule and not the odds in any family. How many are carriers is given as people tested in one study (Zvereff and others 2014: 1 in 36 of 109,830), by the groups it names. `inheritance` says about 1 in 25 for people of Northern European descent, on another source. Both are right for whom they count.
+
+**The kinds** are the six usual classes, with V and VI drawn as one, since both leave too few doors. F508del is drawn as lost on the way, which is its main fault, and "many changes are of more than one kind" is said over it, since it is of three (Veit and others 2016). Modulators are told in general, with no names: some help the door fold, some hold it open, and where none is made there is nothing to act on. How many they don't suit is counted from the UK registry: 360 of 9,171 people aged 6 or over, 4 in 100. That many countries don't have them is from Guo and others (2022).
+
+**How long people live.** The US ages are a review's (McBennett and others 2022) and the UK's are its registry's own, with their 95% intervals. The two are worked out differently, and the picture says so and keeps them apart. The US registry's newest figure isn't there: its foundation's site refuses automated readers, so it couldn't be checked. The median is told as 50 of 100 dots, with what the registry says itself, that half may die before it, possibly decades earlier. What it leaves out is from Keogh and Stanojevic (2018).
+
+**What was read, and in whom.**
+
+| Source | What it gives | Seen in |
+| --- | --- | --- |
+| Ratjen 2015, Stoltz 2015, Veit 2016, McBennett 2022, Keogh and Stanojevic 2018 | the disease as a whole, animals, the classes, ages, the median | reviews |
+| Shteinberg 2021, Mall 2024 (abstracts) | what CFTR carries; modulators and who goes without | reviews |
+| Baker 2019, Gibson-Corley 2016 | the sweat gland; the pancreas | reviews |
+| Matsui 1998 (abstract) | too little liquid | human airway cells in a dish |
+| Hoegger 2014, Pezzulo 2012 (abstracts) | mucus tied to its glands; acid liquid | newborn pigs |
+| Kato 2022 (abstract) | mucus too concentrated | pig airways and human ones |
+| Schultz 2017 | liquid no more acid | 30 children with CF, 21 without |
+| Sly 2013 (abstract) | widened airways, 29.3% at 3 months and 61.5% at 3 years | 127 babies in Australia |
+| Quinton 1983 (abstract) | little chloride through the duct | human sweat ducts |
+| Cheng 1990 (abstract) | F508del stopped on its way | cells in a dish |
+| Heneghan 2023 (abstract) | modulators for F508del | 34 trials, 4,781 people |
+| Guo 2022, Zvereff 2014 (abstracts) | how many have CF and get treatment; carriers | 94 countries; 109,830 people |
+| UK Cystic Fibrosis Registry 2024 | ages, enzymes, F508del, who modulators are listed for | people with CF in the UK |
+
+Those not marked were searched in full for what is cited, and not read from end to end. `check-sources.ts` found the 20 papers' credits the same as their records. It can't check the registry's report, which is a PDF; its title, publisher and date were read from it.
+
+**A person.** `person` is set, as for `ketosis`.
+
+_Judged:_ how many doors, cells and chloride there are, and that a cell with a door lets out two of three; how deep the liquid and mucus are; the airway's shape and that it widens in one place; the example's 20 and 80 mmol/L; where each organ sits; how much each kind of door lets out. **Left out:** the sodium channel beside CFTR, whose part is argued about; bicarbonate is told and not drawn; the liver, sinuses and bones; the names of the germs; how CF is found in newborns; what is done each day for the lungs; transplants, pregnancy and gene therapy; changes that touch one organ only; the names of any medicine.
+
+**Tested** (`scene/test/cystic-fibrosis.test.ts`). In the airway chloride goes out by the doors drawn, in the duct it goes in by them, and none is made or lost in either. What is left in the sweat is the strength written, on the right side of the test's limits. Both small arrows point the way their words say. Each idea names what it was seen in. The four pairs are every pair of the parents' copies. No kind of change does better than working. The bars and dots are the numbers written. No two words touch or lie over a shape, and none advises or names a medicine.
+
+**What it costs.** Its own code makes a new state's elements in 0.3 ms or less in the middle of 150, in every view. With the checks a commit makes, measured while the computer was busy, "channel" took 46 ms in the middle, "kinds" 36, "debate" 35, and the others 11 to 21.
+
+**The guide** is a section of the page "airway", which is 20,209 characters with it.
+
+**Filed** as `cystic_fibrosis`, a disease, by DOID:1485, with MeSH D003550 (cystic fibrosis) and D019005 (cystic fibrosis transmembrane conductance regulator).
+
+**Measured cold.** Of 1,333 questions that may be read, none changes what it finds first. At first two did. A part was named "changes with which none is made", and another "over the years", which took "why the flu changes every year"; and "one parent" took "why do children get half their genes from each parent" from `inheritance`. The catalog's test found a third: "how is a baby made", by "none made" and "how many babies had widened airways". The kinds are now named by their class, the parents are "carriers", and the scans are named for what they show.
+
+What finds what. "Mucus", "sticky mucus", "asthma", "cilia", "sweat", "sweat gland", "salty sweat", "salt", "chloride channel", "lungs", "lung infection", "pancreas", "vas deferens", "carrier", "recessive", "genetic disease", "gene therapy" and "bronchiectasis" find what they found first. This is first for "cystic fibrosis", "fibrosis" and "cyst", from the fatty liver and the bile ducts, and for "CF", "CFTR", "F508del", "mucoviscidosis" and "modulators", which found nothing. "Pseudomonas" and "infertility" still find nothing.

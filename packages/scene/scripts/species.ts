@@ -940,6 +940,7 @@ const VIEWS: Readonly<
   Fermentation: ["section", "chart"],
   Ketosis: ["section", "chart"],
   MultipleSclerosis: ["section", "chart"],
+  CysticFibrosis: ["section", "chart"],
   GutBrain: ["section", "chart"],
   KidneyStone: ["section", "chart"],
   Endocytosis: ["section", "chart"],

@@ -236,6 +236,7 @@ import { ApoptosisPathways } from "./apoptosis-pathways.ts";
 import { Fermentation } from "./fermentation.ts";
 import { Ketosis } from "./ketosis.ts";
 import { MultipleSclerosis } from "./multiple-sclerosis.ts";
+import { CysticFibrosis } from "./cystic-fibrosis.ts";
 import { GutBrain } from "./gut-brain.ts";
 import { ToothDecay } from "./tooth-decay.ts";
 import { BodyIron } from "./body-iron.ts";
@@ -5274,6 +5275,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Fermentation", Fermentation],
   ["Ketosis", Ketosis],
   ["MultipleSclerosis", MultipleSclerosis],
+  ["CysticFibrosis", CysticFibrosis],
   ["GutBrain", GutBrain],
   ["KidneyStone", KidneyStone],
   ["Endocytosis", Endocytosis],

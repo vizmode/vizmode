@@ -1071,6 +1071,18 @@ void suite("the catalog", () => {
       ["why do MS symptoms come and go", "multiple_sclerosis"],
       ["myelin", "neuron"],
       ["nerve signal", "neuron"],
+      // Cystic fibrosis takes the disease, CFTR and its changes, and leaves
+      // mucus, the lungs, sweat, the pancreas and carriers where they were.
+      ["What is cystic fibrosis?", "cystic_fibrosis"],
+      ["cystic fibrosis", "cystic_fibrosis"],
+      ["CFTR", "cystic_fibrosis"],
+      ["F508del", "cystic_fibrosis"],
+      ["what do CFTR modulators do", "cystic_fibrosis"],
+      ["how is cystic fibrosis inherited", "cystic_fibrosis"],
+      ["mucus", "airway_wall"],
+      ["sweat gland", "skin_layers"],
+      ["genetic carrier", "inheritance"],
+      ["chloride channel", "cell_membrane"],
       // Ketosis takes fasting and the burning of fat, and leaves diabetes,
       // insulin, blood sugar, the liver and its fat, and hunger where they were.
       ["What is ketosis, and is it the same as ketoacidosis?", "ketosis"],

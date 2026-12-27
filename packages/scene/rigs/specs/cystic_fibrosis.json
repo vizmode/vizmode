@@ -1,0 +1,169 @@
+{
+  "name": "cystic_fibrosis",
+  "title": "How cystic fibrosis works",
+  "plan": "CysticFibrosis",
+  "build": {},
+  "person": true,
+  "notes": [
+    "The doors, cells and chloride are counted for the example, and stand for very many. In \"channel\" each cell with a door lets two of its three chloride out; in \"sweat\" each dot stands for 10 mmol/L, eight of ten are taken back with CFTR working and two without. Sodium and water aren't drawn on their own",
+    "Bicarbonate, which CFTR also carries, is told and not drawn. So is the sodium channel beside it, whose part in the airway is debated",
+    "In \"channel\" the liquid is drawn thinner with too little CFTR. Whether it is, at the start of the disease, is what \"debate\" is about",
+    "In \"debate\" each idea is marked with what it was seen in: human cells in a dish, newborn pigs, or both. No picture there is of a person's airway",
+    "The airway in \"lungs\" is one example, not to scale, and its steps aren't given in years, since they differ from person to person",
+    "The person in \"body\" is drawn plainly, with five places. The liver, the sinuses and the bones can be touched too. The vas deferens is dashed because it is missing",
+    "In \"inherited\" the four pairs are the rule for two carriers, and say nothing of any family",
+    "The six classes in \"kinds\" are the usual ones. Many changes belong to more than one, F508del to three",
+    "The ages in \"years\" are estimates for whole populations, worked out in different ways in the US and the UK. None is anyone's forecast",
+    "Names no medicine, gives no advice, and says of no one how it will go"
+  ],
+  "terms": {
+    "common": [
+      "cystic fibrosis",
+      "CF",
+      "mucoviscidosis",
+      "CFTR",
+      "CFTR gene",
+      "F508del",
+      "CFTR modulator"
+    ],
+    "mesh": ["MESH:D003550", "MESH:D019005"],
+    "doid": ["DOID:1485"]
+  },
+  "sources": [
+    "shteinberg_2021",
+    "ratjen_2015",
+    "mall_2024",
+    "matsui_1998",
+    "hoegger_2014",
+    "stoltz_2015",
+    "pezzulo_2012",
+    "schultz_2017",
+    "kato_2022",
+    "sly_2013",
+    "quinton_1983",
+    "baker_2019",
+    "gibson_corley_2016",
+    "veit_2016",
+    "cheng_1990",
+    "heneghan_2023",
+    "guo_2022",
+    "zvereff_2014",
+    "mcbennett_2022",
+    "keogh_stanojevic_2018",
+    "uk_cf_registry_2024"
+  ],
+  "cites": [
+    {
+      "source": "shteinberg_2021",
+      "url": "https://doi.org/10.1016/s0140-6736(20)32542-3",
+      "facts": "CFTR carries chloride and bicarbonate, and its lack leaves mucus short of water and hard to clear; lasting infection and inflammation of the lungs, too few digestive enzymes, infertility in men; inherited in an autosomal recessive way; gene variants that leave some function can touch one organ only"
+    },
+    {
+      "source": "ratjen_2015",
+      "url": "https://doi.org/10.1038/nrdp.2015.10",
+      "facts": "with too little CFTR less chloride, bicarbonate, water come out onto the airway, and whether its liquid is depleted first is not without controversy; bicarbonate is thought to help mucus expand and come loose; mucus blocks small and medium airways; whether infection must come before inflammation is debated; enzymes let go of by white cells add to the damage; widened airways don't go back, and lead to more infection; the lungs are the main cause of illness and death; bowels blocked by thick contents in some newborns, slow transit; the vas deferens is missing on both sides in 98% of males, who can father children with help; close to 2,000 changes, in classes, many with more than one defect; sweat chloride above 60 mmol/L is definitely abnormal, and 30 is the upper limit of normal in Europe"
+    },
+    {
+      "source": "mall_2024",
+      "url": "https://doi.org/10.1038/s41572-024-00538-6",
+      "facts": "most illness and death come from the lungs; modulators act on CFTR itself and have improved the outlook of those eligible by their genes; people who aren't, or who live where the medicines can't be had, still have a high unmet need"
+    },
+    {
+      "source": "matsui_1998",
+      "url": "https://doi.org/10.1016/s0092-8674(00)81724-9",
+      "facts": "in cultures of airway cells the liquid wasn't of another saltiness in CF; it was taken up too fast, the layer around the cilia was depleted, and mucus stopped moving"
+    },
+    {
+      "source": "hoegger_2014",
+      "url": "https://doi.org/10.1126/science.1255825",
+      "facts": "in newborn pigs with CF little was carried along the airways when mucus was let out, and not for want of liquid around the cilia: strands of mucus stayed tied to the ducts of the glands"
+    },
+    {
+      "source": "stoltz_2015",
+      "url": "https://doi.org/10.1056/nejmra1300109",
+      "facts": "newborn pigs with CF fail to clear germs within hours of birth, their airway liquid kills about half as many, and infection comes before inflammation; pigs, ferrets and rats didn't take up too much sodium; mice don't get the lung disease people get"
+    },
+    {
+      "source": "pezzulo_2012",
+      "url": "https://doi.org/10.1038/nature11130",
+      "facts": "in newborn pigs with CF the liquid was more acid and killed fewer bacteria; making it less acid brought the killing back"
+    },
+    {
+      "source": "schultz_2017",
+      "url": "https://doi.org/10.1038/s41467-017-00532-5",
+      "facts": "measured in the airways of 30 children with CF and 21 without, the pH was 6.98 and 7.00, which is no significant difference"
+    },
+    {
+      "source": "kato_2022",
+      "url": "https://doi.org/10.1126/sciadv.abm9718",
+      "facts": "in pig airways whose chloride secretion was blocked and in human CF airways, mucus was too concentrated, with forces predicted to hold it in the glands; offered as one mechanism for glands and surface alike"
+    },
+    {
+      "source": "sly_2013",
+      "url": "https://doi.org/10.1056/nejmoa1301725",
+      "facts": "127 infants found by newborn screening: widened airways on CT in 29.3% at 3 months and 61.5% at 3 years of age"
+    },
+    {
+      "source": "quinton_1983",
+      "url": "https://doi.org/10.1038/301421a0",
+      "facts": "in sweat ducts from people with CF little chloride got through, so salt was poorly taken back and stayed in the sweat"
+    },
+    {
+      "source": "baker_2019",
+      "url": "https://doi.org/10.1080/23328940.2019.1632145",
+      "facts": "the coil makes sweat nearly as salty as blood plasma; the duct takes sodium and chloride back, the chloride through CFTR; with less CFTR more of both is left in the sweat"
+    },
+    {
+      "source": "gibson_corley_2016",
+      "url": "https://doi.org/10.1002/path.4634",
+      "facts": "small ducts can be blocked as early as the seventeenth week of pregnancy, then the gland is destroyed, with inflammation, scarring and fat; about 85% need enzymes with food; diabetes in many adults"
+    },
+    {
+      "source": "veit_2016",
+      "url": "https://doi.org/10.1091/mbc.e14-04-0935",
+      "facts": "six classes: none made; folded wrong and broken down; rarely open; little let through; too few made; not lasting at the surface. F508del is of the second, third and sixth at once. Some medicines hold the channel open, others help it fold and get to the surface"
+    },
+    {
+      "source": "cheng_1990",
+      "url": "https://doi.org/10.1016/0092-8674(90)90148-8",
+      "facts": "CFTR with F508del, and with some other changes, isn't finished and doesn't get to where it works"
+    },
+    {
+      "source": "heneghan_2023",
+      "url": "https://doi.org/10.1002/14651858.cd010966.pub4",
+      "facts": "34 trials, 4,781 people: medicines used together, some helping CFTR fold and one holding it open, improve lung function and quality of life in people with F508del; F508del is broken down before it gets to the cell's surface"
+    },
+    {
+      "source": "guo_2022",
+      "url": "https://doi.org/10.1016/j.jcf.2022.01.009",
+      "facts": "an estimated 162,428 people with CF in 94 countries, 65% of them diagnosed and 12% taking three modulators together; many live where the medicines can't be had"
+    },
+    {
+      "source": "zvereff_2014",
+      "url": "https://doi.org/10.1038/gim.2013.188",
+      "facts": "of 109,830 people tested for 69 changes, 1 in 36 was a carrier: 1 in 27 white people, 1 in 48 Hispanic American and 1 in 79 African American"
+    },
+    {
+      "source": "mcbennett_2022",
+      "url": "https://doi.org/10.1002/ppul.25733",
+      "facts": "the median survival age was put at 4 to 5 years in 1954, 11 by about 1978, and 40 for 2010 to 2014; care by teams at centers, antibiotics, enzymes and food rich in fat came before modulators; damage to the airways that is already there doesn't go back with modulators"
+    },
+    {
+      "source": "keogh_stanojevic_2018",
+      "url": "https://doi.org/10.1016/j.jcf.2017.11.014",
+      "facts": "it is the age that half the babies born with CF today would live past if today's death rates at each age stayed as they are; it leaves out better care to come; it is about a population and not a person; for those already 30 it is higher, 55 against 47 in the UK for 2011 to 2015; registries work it out in different ways"
+    },
+    {
+      "source": "uk_cf_registry_2024",
+      "url": "https://www.cysticfibrosis.org.uk/sites/default/files/2025-10/CFT_2024_Annual_Data_Report_v7.pdf",
+      "facts": "median predicted survival age 43.5 years for 2007 to 2011 (95% interval 41.9 to 45.9), 47.0 for 2011 to 2015, 49.1 for 2015 to 2019, 56.1 for 2018 to 2022 and 66.2 for 2020 to 2024 (64.1 to 71.2); half may die before that age, possibly decades earlier; likely lower for those not eligible for modulators; 79.9% of 10,424 people took pancreatic enzymes; 47.5% had two copies of F508del and 41.6% one; 360 of 9,171 people aged 6 or over had no change that a modulator is listed for; 35 men became fathers and 111 women had babies in 2024"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-27",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}
