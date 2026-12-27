@@ -235,6 +235,7 @@ import { WesternBlot } from "./western-blot.ts";
 import { ApoptosisPathways } from "./apoptosis-pathways.ts";
 import { Fermentation } from "./fermentation.ts";
 import { Ketosis } from "./ketosis.ts";
+import { MultipleSclerosis } from "./multiple-sclerosis.ts";
 import { GutBrain } from "./gut-brain.ts";
 import { ToothDecay } from "./tooth-decay.ts";
 import { LeftRight } from "./left-right.ts";
@@ -5270,6 +5271,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["ToothDecay", ToothDecay],
   ["Fermentation", Fermentation],
   ["Ketosis", Ketosis],
+  ["MultipleSclerosis", MultipleSclerosis],
   ["GutBrain", GutBrain],
   ["KidneyStone", KidneyStone],
   ["Endocytosis", Endocytosis],

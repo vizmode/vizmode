@@ -1041,6 +1041,17 @@ void suite("the catalog", () => {
       ["stomach acid", "stomach_acid"],
       ["brain", "brain_base"],
       ["neuron", "neuron"],
+      // Multiple sclerosis takes the disease and the loss of myelin, and leaves
+      // the nerve cell, its myelin and its signal where they were.
+      ["What happens in multiple sclerosis?", "multiple_sclerosis"],
+      ["multiple sclerosis", "multiple_sclerosis"],
+      ["MS disease", "multiple_sclerosis"],
+      ["demyelination", "multiple_sclerosis"],
+      ["demyelinating disease", "multiple_sclerosis"],
+      ["relapsing-remitting MS", "multiple_sclerosis"],
+      ["why do MS symptoms come and go", "multiple_sclerosis"],
+      ["myelin", "neuron"],
+      ["nerve signal", "neuron"],
       // Ketosis takes fasting and the burning of fat, and leaves diabetes,
       // insulin, blood sugar, the liver and its fat, and hunger where they were.
       ["What is ketosis, and is it the same as ketoacidosis?", "ketosis"],

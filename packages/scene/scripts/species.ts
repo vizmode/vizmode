@@ -938,6 +938,7 @@ const VIEWS: Readonly<
   ToothDecay: ["section", "chart"],
   Fermentation: ["section", "chart"],
   Ketosis: ["section", "chart"],
+  MultipleSclerosis: ["section", "chart"],
   GutBrain: ["section", "chart"],
   KidneyStone: ["section", "chart"],
   Endocytosis: ["section", "chart"],

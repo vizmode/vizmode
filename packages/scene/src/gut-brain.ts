@@ -459,36 +459,42 @@ interface Person {
   /** How plain the glow is where signals arrive in the brain. */
   readonly felt?: number;
 }
-/** The person, cut open from the side, with the ways between gut and brain. */
+/** The middle of the head of the person drawn here. */
+export const HEAD: Vec = O;
+/** The person, cut open from the side, with the brain and the spinal cord. */
+export const headAndCord = (felt = 0): Element[] => [
+  group({ key: "person" }, [
+    facets([BODY], HUE.skin, { key: "body", ...BEHIND }),
+    facets([round(P([0.46, 0.0]), 0.035, 0.05)], INK, {
+      key: "eye",
+      ...BEHIND,
+    }),
+  ]),
+  group({ key: "brain" }, [
+    facets([LITTLE_BRAIN], HUE.stem, { key: "little", ...BEHIND }),
+    facets([CEREBRUM], HUE.brain, { key: "cerebrum", ...BEHIND }),
+    strokes(FOLDS, HUE.fold, 0.035, { key: "folds" }),
+    ...(felt > 0.01
+      ? [
+          group({ key: "glow", opacity: felt }, [
+            strokes([[...CEREBRUM, CEREBRUM[0]!]], "#f0b429", 0.09, {
+              key: "light",
+            }),
+          ]),
+        ]
+      : []),
+    facets([ribbon(STEM, (u) => lerp(0.12, 0.075, u))], HUE.stem, {
+      key: "stem",
+      ...BEHIND,
+    }),
+  ]),
+  group({ key: "cord" }, [strokes([CORD], HUE.cord, 0.13, { key: "line" })]),
+];
+/** The person, with the ways between gut and brain. */
 function person({ lit, full = 0, going = [], felt = 0 }: Person): Element[] {
   const inStomach = stomach(full);
   return [
-    group({ key: "person" }, [
-      facets([BODY], HUE.skin, { key: "body", ...BEHIND }),
-      facets([round(P([0.46, 0.0]), 0.035, 0.05)], INK, {
-        key: "eye",
-        ...BEHIND,
-      }),
-    ]),
-    group({ key: "brain" }, [
-      facets([LITTLE_BRAIN], HUE.stem, { key: "little", ...BEHIND }),
-      facets([CEREBRUM], HUE.brain, { key: "cerebrum", ...BEHIND }),
-      strokes(FOLDS, HUE.fold, 0.035, { key: "folds" }),
-      ...(felt > 0.01
-        ? [
-            group({ key: "glow", opacity: felt }, [
-              strokes([[...CEREBRUM, CEREBRUM[0]!]], "#f0b429", 0.09, {
-                key: "light",
-              }),
-            ]),
-          ]
-        : []),
-      facets([ribbon(STEM, (u) => lerp(0.12, 0.075, u))], HUE.stem, {
-        key: "stem",
-        ...BEHIND,
-      }),
-    ]),
-    group({ key: "cord" }, [strokes([CORD], HUE.cord, 0.13, { key: "line" })]),
+    ...headAndCord(felt),
     group({ key: "gut" }, [
       strokes([GULLET], HUE.gut, 0.11, { key: "gullet" }),
       strokes([LARGE], HUE.gutDeep, 0.2, { key: "large" }),

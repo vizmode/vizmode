@@ -10902,3 +10902,68 @@ A drawing fitted to the whole frame is as large as a story can make it without a
 **Eleven are fixed.** Words set at 0.2 to 0.235 are now 0.24 in the apoptosis pathways, coral reef, fermentation, gastrulation, glaucoma, gut and brain, kidney stone, loop of Henle, tooth, ventilation and perfusion, and Western blot drawings. Larger words needed room in four places that no warning saw: a label ran off its cell, one ran onto the optic nerve, one touched the note below it, and one lay against a vessel's wall. So each of the rest gets looked at as it is done. In at least four of them a line then runs through a word, or a word leaves its shape.
 
 **A test holds it now.** `scene/test/legible.test.ts` draws one species of each component alone in the frame, at rest and in each state of `PLAN_SHOWS`, and names the 27 left. A new drawing can't join the list, and one that is fixed has to come off it. It doesn't see the other species of a component, or states that `PLAN_SHOWS` leaves out.
+
+## 2026-12-27: Multiple sclerosis (#240)
+
+"Multiple sclerosis", "MS disease" and "demyelination" found nothing. They are asked by people who have just been told, and by their families.
+
+**What was there.** `neuron` is a whole nerve cell with its myelin and a signal, and with `"organelles": {"myelin": 0}` a bare one. It has no fiber that has lost some of it, and nothing goes wrong in it. The new drawing takes the neuron's color for myelin, the person cut open from `GutBrain`, and the blood and vessel wall of `BloodSugarBalance`. `gut-brain.ts` now shares its person; what it draws is unchanged.
+
+`MultipleSclerosis`: `shows` picks the picture, and `step` goes through it.
+
+| `shows` | What is drawn | `step` |
+| --- | --- | --- |
+| "signal" | three fibers and one clock, and how fast a signal goes with myelin and without | 0 at rest, 1 where the myelin is missing, 2 one there, 3 the second there late and the third stopped |
+| "attack" | a small vessel over two fibers, and immune cells | 0 the barrier, 1 cells cross, 2 myelin lost and a fiber cut, 3 what is known in people and in mice |
+| "cause" | a study of Epstein-Barr virus, and 1,000 adults | 0 the study, 1 the thousand, 2 what else raises the risk |
+| "places" | a person cut open from the side, with four places | 0 to 3 a place each, 4 what came first in 1,385 people |
+| "recovery" | three fibers through an inflamed place, and a way around | 0 a relapse, 1 the swelling down, 2 myelin put back, 3 other ways |
+| "courses" | three examples over 30 years | 0 to 2 a course each, 3 treatment |
+
+**One clock.** Where each signal is comes from the time and two speeds. Where rats' nerve fibers had lost their myelin a signal went at 1.1 to 2.3 m/s, "roughly 1/20th-1/40th" of what was expected of usual stretches (Bostock and Sears 1978). Both ends of that give about 45 m/s with myelin, which is marked as worked out. The example is 8 mm of fiber with 3 mm bare, taken at 1.5 m/s: 0.2 ms with myelin, and about 2 without. The first of these is over long before the second, so the steps can't all run at one pace. The clock is drawn, and the guide says to go by it. The rats' fibers were of the roots of the spinal cord. That fibers within the brain and spinal cord do it too, more slowly, was seen in animals (Felts and others 1997). In people a delay was measured in the answer to a pattern, in 49 of 51 with definite, probable or possible MS (Halliday and others 1973).
+
+**People and mice apart.** The cells, the leak and the cut fibers were seen in people. The disease made in mice by turning their immune cells on myelin is said to be another disease, mostly of the spinal cord and a poor guide to treatment (Ransohoff 2012). And T cells that answer to myelin are about as common in people without MS (Reich and others 2018), so what sets off the attack is said not to be known.
+
+**The virus.** The study's authors suggest that it is the leading cause (Bjornevik and others 2022), a review calls it likely needed (Soldan and Lieberman 2023), and another urges caution, since few in the study were free of it at first and some children with MS test negative (van de Waterweg Berends and others 2024). The picture gives the first and the last. Beside it are 1,000 adults, more than 900 of whom have had the virus, with one who gets MS. That one is a review's round 0.1%, for people in general.
+
+**The shares of what came first** are counted from the study's table (Hedström and others 2025): 539 feeling, 334 brainstem or cerebellum, 318 sight and 194 movement. Each person is in one group, movement before all others, so feeling is what was left; the note under the bar says that each is counted once.
+
+**No forecast.** Every line in "courses" is drawn from a made-up example, and "Each line is an example, and no one's forecast" is there from the first step. The space under each line is filled, so that an author's outline has a shape to go around. The names of the courses in the clinic aren't used, since the reviews call them parts of one spectrum (Lublin and others 2014). In two trials most lasting worsening came apart from relapses even in relapsing MS (Kappos and others 2020), which is said under the lines; everyone in them was treated, which is said too.
+
+**Treatments** have two lines and no names: fewer relapses, some more than others (Gonzalez-Lorenzo and others 2024); none fully prevents or reverses slow worsening, and how far they hold it back is debated (Reich and others 2018).
+
+**What was read, and in whom.**
+
+| Source | What it gives | Seen in |
+| --- | --- | --- |
+| Reich 2018, Lublin 2014, Soldan 2023, Ransohoff 2012, Seidl 2014 | places, cells, risks, courses, the virus, mice, jumps | reviews |
+| Dobson and Giovannoni 2019 (abstract) | that the cause isn't settled | a review |
+| Bjornevik 2022 (abstract), van de Waterweg Berends 2024 | the virus, and doubts | more than 10 million people, 955 with MS; a review |
+| Bostock and Sears 1978, Felts 1997 (abstracts) | bare fibers | rats; animals the abstract doesn't name |
+| Halliday 1973 (abstract) | late answers to a pattern | 51 people |
+| Trapp 1998 (abstract) | cut fibers | 11 people, after death |
+| Youl 1991 (abstract) | sight back as the leak stops | 18 people, 11 nerves looked at again |
+| Prineas and Connell 1979 (abstract) | new myelin, thin and in short lengths | 2 people |
+| Patrikios 2006 (abstract) | how much is put back | 51 people, after death |
+| Reddy 2000 (abstract) | more of the brain at work | 9 people |
+| Hedström 2025, Rotolo 2026 (abstract) | what came first; damage not noticed | 1,385 people; 1,637 |
+| Kappos 2020, Gonzalez-Lorenzo 2024 | worsening apart from relapses; treatments | 1,656 people; 36,541 |
+| Walton 2020 | how many have MS | an atlas |
+
+Those not marked were searched in full for what is cited, and not read from end to end. `check-sources.ts` found all 21 credits the same as their records.
+
+**A person.** `person` is set, as for `ketosis`: it is about a person's body.
+
+_Judged:_ the example's length and its bare part; that one fiber in three stops; how many cells there are and which cross; which way each fiber goes in "recovery"; the shape of every line in "courses"; which places are shown. **Left out:** tiredness, thinking and bladder trouble, which have no one place; heat, which can bring old signs back for a while; how MS is found, by MRI and the fluid around the cord; the brain's own immune cells and antibodies; children; pregnancy; the names of the courses and of any medicine.
+
+**Tested** (`scene/test/multiple-sclerosis.test.ts`). Each light is where the clock and the speeds put it, and the time written is the one worked out. A cell that has left the blood is in the tissue, and none is made or lost. The bars, the 1,000 dots and the shares are the numbers written. The cut fiber never carries a signal, and what is put back is thinner and shorter. Every relapse passes in part, and treatment means fewer and not none. Every place says "can". No two words touch or lie over a shape, and none advises.
+
+**What it costs.** Its own code makes a new state's elements in 0.6 ms or less in the middle of 150, in every view. With the checks a commit makes, measured while the computer was very busy, "attack" took 39 ms in the middle, "signal" and "recovery" 32, and the others 10 to 16, where `BloodSugarBalance` took 26 and `Ketosis` 26 in the same run.
+
+**The guide** is a section of the page "neuromuscular", whose subject is a nerve's signal and an illness that stops it. A page of its own was tried first. Its name is added to the list every page ends with, and that took "birds" to 25,002 characters, over the 25,000 a page may have.
+
+**Filed** as `multiple_sclerosis`, a disease, by DOID:2377 and DOID:3213, demyelinating disease, with MeSH D009103, D020529, D020528 and D003711.
+
+**Measured cold.** Of 1,333 questions that may be read, blind ones and anatomy's among them, none changes what it finds first, so nothing is gained or lost there. At first its parts' names said "myelin", "damage" and "Epstein-Barr virus", which took "myelin" and "what does myelin do" from `neuron` and "nerve damage" from `nervous_system`. "Optic neuritis" was one of its own names, and took that from the nerves of the eye. "MS disease" and "demyelinating disease" were too, and put it among the answers to "disease" alone. The parts are now named for what is drawn ("a fiber laid bare"), and those names are gone; "MS disease" still finds it, by "MS".
+
+What finds what. "Neuron", "myelin", "nerve signal", "axon", "brain", "spinal cord", "brainstem", "cerebellum", "optic nerve", "optic neuritis", "nerve damage", "immune system", "T cells" and "blood-brain barrier" find what they found first. "Autoimmune" finds nothing, as before, and "Epstein-Barr virus" still finds the flu virus. This is first for "multiple sclerosis", "MS", "MS disease", "demyelination", "demyelinating disease", "relapsing-remitting MS", "relapse", "sclerosis" and "progressive", which found nothing; for "primary progressive MS", from the western blot; and for "what happens to nerves in MS", from `neuron`. "Loss of myelin" finds osteoporosis, as it did.

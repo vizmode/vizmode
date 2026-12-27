@@ -247,6 +247,7 @@ void suite("species", () => {
             "LeftRight",
             "Fermentation",
             "Ketosis",
+            "MultipleSclerosis",
             "GutBrain",
             "Endocytosis",
             "Sepsis",

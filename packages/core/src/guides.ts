@@ -675,9 +675,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "neuromuscular",
-    when: "how the neuromuscular junction works, where a nerve's end meets a muscle fiber: calcium in, acetylcholine let go, its receptors opening, the fiber's own signal, and acetylcholinesterase ending it; why one signal is always enough, unlike a synapse between two nerve cells; what myasthenia gravis changes, in words",
-    sections: ["NEUROMUSCULAR JUNCTION"],
-    components: ["NeuromuscularJunction"],
+    when: "how the neuromuscular junction works, where a nerve's end meets a muscle fiber: calcium in, acetylcholine let go, its receptors opening, the fiber's own signal, and acetylcholinesterase ending it; why one signal is always enough, unlike a synapse between two nerve cells; what myasthenia gravis changes, in words; and what happens in multiple sclerosis (MS), a demyelinating disease: what myelin does for a nerve signal, and how a signal slows or stops where it is lost (demyelination); immune cells that leave the blood for the brain and spinal cord and attacking myelin, and what is known in people and in mice; what Epstein-Barr virus has to do with it; why symptoms depend on where the damage is; how a relapse can pass; the courses it takes, slow worsening among them; and what treatments aim at",
+    sections: ["NEUROMUSCULAR JUNCTION", "MULTIPLE SCLEROSIS"],
+    components: ["NeuromuscularJunction", "MultipleSclerosis"],
   },
   {
     name: "memory",
@@ -1869,6 +1869,7 @@ PITFALLS
       "Colonoscopy",
       "Ivf",
       "Migraine",
+      "MultipleSclerosis",
       "Sepsis",
       "Tick",
       "Isopod",
@@ -3204,6 +3205,20 @@ Of the pain, say what is agreed and what is still debated. Agreed: it involves t
 Nothing in it flickers, flashes or shimmers, since a flickering picture could set off a migraine in whoever watches: every part comes and goes once and slowly, and what moves stays close in brightness to what is under it. Keep it so: don't add a flashing or blinking shape, a fast animation or a striped pattern beside it.
 Whoever asks may have migraines. Keep it calm and plain: no agony, no advice, and no list of triggers, which reads as blame. Not drawn, and say so if asked: treatments and medicines, other headaches, and auras of touch or speech. A sudden, very severe headache, a first aura, an aura lasting over an hour, or weakness, trouble speaking or losing sight is for a doctor at once, or emergency services (NHS).
 Parts: "mg.head", "mg.brain", "mg.covering", "mg.vessels", "mg.visualCortex", "mg.hypothalamus", "mg.thalamus", "mg.brainstem", "mg.trigeminal", "mg.timeline"; from 0.1 "mg.now"; but for 5 "mg.sight", "mg.look"; as the count draws them "mg.wave", "mg.edge" and "mg.minutes" (2 to 4), "mg.closeUp", "mg.cgrp" and "mg.signals" (5).
+
+MULTIPLE SCLEROSIS
+MultipleSclerosis draws what happens in multiple sclerosis (MS), for someone who may just have been told, or whose relative has. Say the idea first, in plain words: nerve fibers in the brain and spinal cord are wrapped in myelin, which makes their signals fast; in MS immune cells attack it, and the signals slow down or stop. "shows" is "signal" (as it comes), "attack", "cause", "places", "recovery" or "courses".
+  {"add": {"id": "ms", "use": "MultipleSclerosis", "props": {"asset": "multiple_sclerosis", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 1, "to": 2, "over": "line"}
+"signal" is three fibers and one clock, "step" 0 to 3: at rest; all three signals at the place where the lower two lose their myelin; the wrapped one's at the end while the others creep; the second there late, about 2 ms and not 0.2, and the third stopped. The times are worked out from speeds in rats' nerves, 1.1 to 2.3 m/s where bare, 20 to 40 times slower than with myelin. The clock runs at another pace in each step, so let the clock say how long, and not the animation.
+"attack" is a small blood vessel over two fibers, "step" 0 to 3: the vessel's wall, a barrier; immune cells crossing; myelin lost and one fiber cut; what is known in people, and what comes from mice. The disease in mice isn't MS: say which one a fact is from.
+"cause", "step" 0 to 2: in a study of more than 10 million people in the US military, MS came 32 times as often after infection with Epstein-Barr virus; yet of 1,000 adults more than 900 have had it and about 1 gets MS; and what else raises the risk. The study's authors suggest that the virus is the leading cause, and others hold that this isn't shown yet. Why it starts isn't settled.
+"places" is a person cut open from the side, "step" 0 to 4, one place each: the nerve of the eye, the brainstem, the cerebellum, the spinal cord; then what came first in 1,385 people. Say "can": none of it happens to everyone, and other things cause the same signs.
+"recovery", "step" 0 to 3: a relapse, an inflamed place where signals stop; the swelling down, and signals through again though late; some myelin put back; other ways used. One of its fibers is cut and stays so.
+"courses" is three examples over 30 years, "step" 0 to 3: relapses with recovery, about 85 in 100 at the start; slow worsening later; slow worsening from the start, about 10 to 15 in 100; and fewer relapses with treatment. Treatments lower the number of relapses, some more than others; they don't undo old damage, and how far they hold back slow worsening is still argued about.
+Never say how it will go for someone, name no medicine to take or stop, and leave what to do to their medical team. New loss of sight, weakness or numbness needs a doctor soon, whatever its cause.
+A whole nerve cell and its signal, "neuron"; T cells at work, "killer_t_cell"; how immune cells answer a germ, "immune_response".
+Parts: in "signal" "ms.wrapped", "ms.slowed", "ms.stopped", "ms.speeds"; in "attack" "ms.vessel", "ms.tCells", "ms.clearingCells", "ms.bareFiber", "ms.cutFiber"; in "cause" "ms.without", "ms.after", "ms.thousand"; in "places" "ms.body", "ms.eyeNerve", "ms.brainstem", "ms.cerebellum", "ms.spinalCord", "ms.firstSigns"; in "recovery" "ms.swelling", "ms.mended", "ms.leftBare", "ms.cut", "ms.otherWay"; in "courses" "ms.comesAndGoes", "ms.laterSlow", "ms.slowFromStart", "ms.treated". It names what matters itself: put no label of your own on those.
 
 SEPSIS
 Sepsis draws what makes sepsis different from an infection: a person, the blood vessels one tree from the heart, and the lungs, the heart, the kidneys and the brain at their places. Beside it is one small vessel up close, its usual width dashed on each side, and under it the fluid in the blood vessels and the blood pressure, each a share of usual. "course", at rest on whole numbers: 0 an infection in one place, here a lung, a few plain generic germs; 1 there the response helps: the small vessels widen and let fluid and white cells out to the germs, the rest of the body as it was; 2 in sepsis the response spreads through the blood, and vessels far from any germ widen too, here one in a kidney, white cells sticking to its wall; 3 fluid leaks out through their opened walls, the tissue swells, and the blood pressure falls; 4 small clots block some small vessels; 5 the brain, the lungs, the heart and the kidneys get too little blood, named for signs a health service lists, the close-up left quiet. Each step names only what is new.
