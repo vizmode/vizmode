@@ -1597,3 +1597,64 @@ It wasn't tried on vizmode.ai itself, which sends the same file over HTTP/2.
 - Miniflare, asked as Chrome asks, turns Brotli into gzip on the way out, so a local run can't show what production sends. In the browser tests the proxies ask for no Brotli and get the whole file. Every deploy checks the live player instead: compressed, sandboxed, kept for good, with no beacon.
 
 **The check's first run failed, and the player was fine.** For a moment after a deploy the edge still runs the last Worker, which doesn't know the new address and sends it to its own build's player. The check followed, and judged that one. It now asks until this build's player answers, for up to 2 minutes, and fails if it never does. Before, it could as easily have passed on the last build's.
+
+## 2026-12-26: Only the drawings a story uses (#244)
+
+**The problem.** Every player carried every drawing. The player had grown to 6.84 MB, 1.98 MB as Brotli, and grew with each drawing added, though most stories use none of them.
+
+**Measured first,** in the built player:
+
+| part | raw | as Brotli |
+| --- | --- | --- |
+| the player before | 6,842 KB | 1,976 KB |
+| the scene's code in it | 5,284 KB | |
+| of that, modules only drawings use (about 336) | 4,140 KB | |
+| the sources' credits (`sources.ts`) | 379 KB | 114 KB |
+| npm's packages | 1,315 KB | |
+| the viewer's own code | 143 KB | |
+
+- **What a player never uses** is little: the credits, of which a story owes a handful, and the components' descriptions (199 KB raw), written for the model. Taking those out would not have been enough, and the drawings would have gone on growing, so the split is worth making. The credits are split the same way.
+- **What a story needs.** The home page's featured stories use no drawing but `Code`, 18 KB. Of 19 stories in the gallery, 11 use none and 8 use one.
+
+**What divides the library** is the build (`viewer/scripts/drawings.ts`), from the modules as they are. A new drawing is divided with nothing said about it.
+- A player carries every module that something besides a drawing needs, each component a beat is folded with, since a story is folded without waiting, and each component that adds little (under 16,000 characters).
+- Every other component is a drawing, 164 of them. It stands in the player's library by its name, props and all, as the engine's body plans do (`scene/src/lazy.ts`), and its picture waits for its code.
+
+**The grain.** Drawings share much of their code, so three divisions were measured:
+
+| division | requests for a drawing, mean | Brotli for a drawing, mean |
+| --- | --- | --- |
+| a chunk for each module | 19.5 | 82 KB |
+| modules grouped by the drawings that use them | 10 | 82 KB |
+| the same, small groups joined to the next larger | 5 | 86 KB |
+
+The last is built: 174 chunks, 1.53 MB as Brotli in all. A drawing takes 3 requests and 59 KB at the median, and at most 22 requests or 386 KB. The credits are 32 more chunks by a hash of the source's id, 4 KB each.
+
+**After:**
+
+| | before | after |
+| --- | --- | --- |
+| the site's player, as Brotli | 1,976 KB | 647 KB |
+| the in-chat view, as Brotli | 2,009 KB | 676 KB |
+| an exported page's player, raw | 10,069 KB | 5,812 KB |
+| an exported page of one `Dot`, raw | | 7,782 KB |
+| the same with an earthworm | | 7,978 KB |
+
+An exported page is still mostly MathJax and the fonts, which it carries whole or cut as it did.
+
+**Which drawings a story uses** is worked out in one place, `drawingsOf` in `scene/src/drawings.ts`: the components its beats name, those named in the code of its own components, and those its assets name. A drawing that draws another by name brings that one's chunks too. A name put together while the code runs can't be found that way. A player loads it when it is drawn; an exported page can't, and leaves it out and says so.
+
+**One loader, and where each host finds the chunks** (`viewer/src/chunks/get.ts`), each named by a digest of its bytes and checked against it:
+- **The local window** fetches them from its own server, `/viewer/lib/`.
+- **The site's player** gets them as it gets MathJax: the page fetches, and relays them into the sandboxed frame.
+- **The in-chat view** gets them from the site, or through the host where the host's policy refuses the site, as it gets the fonts.
+- **An exported page** has no network, so it carries its own story's.
+- **The video's frame** loads all of its story's before it draws the first frame, and a video whose drawing can't be loaded fails.
+
+**Never half drawn.** The chunks are asked for as a story opens or a beat arrives, not when a node first draws. A picture that still waits on one isn't drawn, and the last one stays. If a chunk fails, its node is left out and the view says so, until Play, a new turn or the connection's return asks again; no clock does.
+
+**Held by tests** (`viewer/test/drawings.test.ts`): each drawing is loaded alone, from the chunks as built, and draws what the whole library draws; and every component and every catalog entry gets the drawings it needs.
+
+**To know:**
+- A chunk's name comes from its own bytes, so a change to one drawing renames only the chunks its code is in, and the player, which names them all, is new with every such build.
+- `vite build --watch` doesn't divide the library again; it says to run the build when `std.ts` changes.

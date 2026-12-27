@@ -360,6 +360,8 @@ Decided on 2026-12-06.
 
 So the split is by weight instead. MathJax is a lazy chunk, loaded only for a story that typesets (8 of 36 stories measured), and the fonts are one stable chunk. The core fell from 2.26 MB to 0.79 MB brotli, and first frames on a throttled phone were about twice as fast. Hosted pages fetch chunks once and relay them into sandboxed frames, checked against their digest. Exports and the in-chat view stay single files. Next: ext-apps out of the site player, and in-chat chunks only with an MCP fallback.
 
+The drawings changed that balance. By 2026-12-26 they had brought the player back to 1.98 MB as Brotli, and most stories use none, so each drawing's code is now a few stable chunks, loaded for the stories that use it, and the player is 0.65 MB (#244, notebooks/viewer.md). It is still not a bundle for each story: the chunks are shared by every story and kept by the browser. An exported page carries those of its own story.
+
 **Downloads include video,** since a video plays wherever people already put explanations (a lesson, a slide deck, a message), where a web page can't. Hosted stories get an MP4 download beside the web page, with the voice, the sound and the captions, as the local export already makes.
 
 **The model sets a story's category,** as it sets a title and description, proactively, for every story, shared or not, so publishing is painless. The person can override it.
