@@ -167,6 +167,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   ApoptosisPathways: "process",
   LoopOfHenle: "process",
   Gluconeogenesis: "process",
+  LeftRight: "process",
   Fermentation: "process",
   GutBrain: "process",
   KidneyStone: "disease",
@@ -215,7 +216,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "Fermentation", "GutBrain", "KidneyStone", "Endocytosis" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "Fermentation", "GutBrain", "KidneyStone", "Endocytosis" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -1062,6 +1063,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   ApoptosisPathways: [],
   LoopOfHenle: [],
   Gluconeogenesis: [],
+  LeftRight: [],
   Fermentation: [],
   GutBrain: [],
   KidneyStone: [],
@@ -4936,6 +4938,40 @@ export const PLAN_PARTS: Readonly<
     ["remains", "what is left, in pieces"],
     ["week", "the days, and which it is given on (fractionation)"],
   ],
+  LeftRight: [
+    ["person", "someone from the front, both halves alike"],
+    ["heart", "near the middle, more of it left"],
+    ["lungs", "three lobes and two"],
+    ["liver", "mostly right"],
+    ["stomach", "on the left"],
+    ["spleen", "on the left"],
+    ["largeGut", "up on the right, across, down on the left"],
+    ["smallGut", "its coils between"],
+    ["embryo", "drawn flat, seen from the belly's side"],
+    ["place", "where the pit is"],
+    ["pit", "the same, enlarged"],
+    ["turning", "those that turn"],
+    ["edgeCells", "those that notice the flow"],
+    ["flow", "fluid going left"],
+    ["signal", "Nodal on the left, and Lefty in the middle"],
+    ["cilium", "one that turns, seen from the tail"],
+    ["cellFace", "the surface it stands on"],
+    ["strokeLeft", "its high stroke"],
+    ["strokeBack", "its low stroke"],
+    ["leaning", "the same one from the side"],
+    ["carried", "what goes each way in a turn"],
+    ["held", "fluid that the surface holds back"],
+    ["tube", "what becomes the chambers, as it bends"],
+    ["grownHeart", "the chambers in the end"],
+    ["usual", "the usual order"],
+    ["mirrored", "situs inversus"],
+    ["mixed", "heterotaxy, one kind"],
+    ["pcd", "how often each comes with primary ciliary dyskinesia"],
+    ["mice", "how often each comes in mice with no flow"],
+    ["fares", "how those with each fare"],
+    ["byFlow", "a mouse's, by a flow"],
+    ["byCells", "a chick's, by its cells"],
+  ],
   Fermentation: [
     ["cell", "a cell, with what it has to work with"],
     ["carriers", "NAD+ while empty, and the same full of electrons"],
@@ -6562,6 +6598,14 @@ export const PLAN_SHOWS: Readonly<
     { shows: "one side" },
     ...[0, 1, 2, 3, 4].map((after) => ({ shows: "cell", after })),
     ...[0, 1, 3, 5, 7].map((day) => ({ shows: "days", day })),
+  ],
+  LeftRight: [
+    ...[0, 1, 2, 3].map((step) => ({ step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "pit", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "cilium", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "tube", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "chance", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "others", step })),
   ],
   Fermentation: [
     ...[0, 1, 2, 3, 4].map((step) => ({ step })),

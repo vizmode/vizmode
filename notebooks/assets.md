@@ -6657,11 +6657,11 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | student (30) | 23 / 50 | 0 / 0 | 0 / 0 | 2 / 6 | 5 / 11 |
 | patient (30) | 26 / 72 | 0 / 0 | 0 / 0 | 1 / 3 | 3 / 9 |
 | outdoors (30) | 20 / 51 | 0 / 0 | 2 / 5 | 8 / 16 | 0 / 0 |
-| curious (30) | 22 / 56 | 0 / 0 | 1 / 2 | 1 / 3 | 6 / 13 |
-| all 180 | 141 / 355 | 4 / 9 | 5 / 13 | 16 / 36 | 14 / 33 |
+| curious (30) | 23 / 57 | 0 / 0 | 1 / 2 | 1 / 3 | 5 / 12 |
+| all 180 | 142 / 356 | 4 / 9 | 5 / 13 | 16 / 36 | 13 / 32 |
 | held out, 60 | 18 / 44 | 2 / 5 | 2 / 4 | 9 / 24 | 29 / 76 |
 
-So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over seven times in ten in the open set (78%, 80%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 26 of 30) and on the pathways a student learns (23 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over seven times in ten in the open set (79%, 80%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 26 of 30) and on the pathways a student learns (23 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 - _Cancer._ `cancer`, `chemotherapy` and `immunotherapy` answer four open questions: how oncogenes and tumor suppressors cause cancer, how cancer spreads (the cell that travels), what chemo does to my cells, and how immunotherapy fights cancer. All four are found first. Radiation therapy is not drawn. One held-out question names a drawing of a cancer of one organ, which none of the three is, and is marked so.
@@ -6738,6 +6738,7 @@ So a question nobody wrote for it is answered first three times in ten held out 
 - _Endocytosis._ `endocytosis` answers how receptor-mediated endocytosis works, found first, from the antihistamine. It was drawn for it, and flatters the count too ("Receptor-mediated endocytosis", below).
 - _Kidney stones._ `kidney_stone` answers how they form and pass, found first, from the kidney's inside, which has no stone. It was drawn for it, and flatters the count too ("Kidney stones", below).
 - _The gut and the brain._ `gut_brain_axis` answers how the one talks to the other, found first, from the digestive system, which shows no signals. It was drawn for it, and flatters the count too ("The gut and the brain", below).
+- _Why the heart is on the left._ `left_right_asymmetry` answers it, found first, from the beating heart, which shows none of it. It was drawn for it, and flatters the count too ("Left and right", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6782,7 +6783,7 @@ How often, 2, one question each:
 - _A drawing there is, lacking something:_ barn_owl + its fringed feathers; brown_bear + hibernation; cat + `purr`; emperor_penguin + blubber and a huddle; great_white_shark + its teeth replaced; horse + its gut, the cecum and colon; pea_aphid + `stage`; penny_bun + a second tree's root, the shared network; placenta_inside + the villi; skin_layers + goosebumps; tomato + minerals taken up.
 - _A drawing of its own:_ a gram-positive wall beside the gram-negative; the lac operon; a prion; RNA splicing; the stress hormones (the HPA axis).
 
-How often, 1: common_green_darner + `stage`; a gene drive; why the heart is on the left.
+How often, 1: common_green_darner + `stage`; a gene drive.
 
 **What the list says.** Most of it is not a species. Three things recur: a process inside the body over time, which `Atherosclerosis`, `Clot` and `InsulinUptake` show can be drawn as one count from health to harm and treatment; a cycle or a population over many years, which no component draws yet but `AntibioticResistance` and `HerdImmunity` come nearest; and an animal's act that its plan doesn't do, a purr, a huddle, a hibernation. The first heads what a patient and a student ask and is asked most.
 
@@ -10645,3 +10646,60 @@ Changing an entry's words changes every asset that lists it, so write those agai
 `gergely_2018` and `butler_1999` linked another paper than the one they credit, and `popovic_2020` credited someone who didn't write its paper. In these, and wherever the title only described a paper, the facts cited were looked for in the paper again, and all were there.
 
 **What it can't settle.** It never reads what a paper says: a right credit can still stand beside a wrong fact. About 100 links can't be checked by a script: PDFs, pages closed to robots, sites that refuse. The PDFs' first pages were read by hand. Seven entries are still printed as differing. Six are right, and their records are abbreviated, garbled or in another language; `thyroid_shapes` leaves two words out of its dataset's title.
+
+## 2026-12-27: Left and right (#240)
+
+"Why is the heart on the left and the body asymmetrical?" found `beating_heart`, and "situs inversus", "left-right asymmetry", "heterotaxy" and "dextrocardia" found nothing.
+
+**A new drawing, on figures that were there.** `gastrulation` ends where the body's axes are laid down and says nothing of left. The figures of the organs each show one organ, or one system. So `LeftRight` traces the organs from `digestive_system`, `chest_inside`, `lungs` and `heart` (BodyParts3D), smooths them and lays them in one frame, and points to the others.
+
+`LeftRight`: `shows` picks the picture.
+
+| `shows` | What is drawn | Goes by |
+| --- | --- | --- |
+| "body" | a person from the front, a line down the middle | `step`: 0 the outside, 1 heart and lungs, 2 liver, stomach and spleen, 3 the gut |
+| "pit" | an early mouse embryo and its node enlarged | `step`: 0 the pit, 1 the flow, 2 the left edge notices, 3 Nodal on the left |
+| "cilium" | one cilium from the tail and from the side, and what it carries each way | `step`: 0 upright, 1 leaning, 2 why the low stroke does less |
+| "tube" | the heart's tube | `step`: 0 straight, 1 bending, 2 a loop, 3 a grown heart |
+| "chance" | the usual order, all mirrored, one mixed order | `step`: 0 the three, 1 people whose cilia don't turn, 2 mice, 3 heart defects |
+| "others" | a mouse's node and a chick's | `step`: 0 a flow, 1 cells that move, 2 what they share |
+
+`turns` adds turns of the cilia to the two that each step brings.
+
+**One point of view.** Every picture is from the front, or from the embryo's belly side, so "their left" is on the right of the picture everywhere, and the first view says why.
+
+**The heart isn't far on the left.** In the frame the organs are traced in, 0.67 of its area from the front lies left of the middle. The drawing says "about two thirds", and "in the model this is traced from".
+
+**Why turning pushes one way.** It is the step that surprises, so it has a view of its own, and starts from the case that fails. An upright cilium sweeps a level circle and pushes as much back as forth. The drawing works it out by one rule: near a still surface, what a push carries goes with its height above that surface. Over a turn, height times speed to the left comes to the same both ways at no lean, and to 2.3 times as much left as right at 26.6 degrees, the mean lean of 225 cilia in six mouse embryos (Nonaka and others 2005). What is over is π times the sine squared of the swing times the sine of the lean, which a test holds it to. The rule is what is left of the theory far from the cilium, and the numbers are not a measurement; the guide says so. How wide it swings, 45 degrees, is chosen. The same paper turned tilted wires in silicone, 1,000 times larger, and got the flow.
+
+**What was seen where.** The flow, the calcium at the left edge and Nodal were seen in mice. None of the sources reports the flow in a human embryo. That we use one is inferred: from people whose cilia don't turn, and from 21 patients with changes in a gene that goes with node cilia that turn (Szenker-Ravi and others 2022). The drawing says so beside each step. When it happens in people isn't measured, so it says only that it must come before the tube bends, about four weeks after fertilization (Hikspoors and others 2022).
+
+**What is debated.**
+
+- _How the flow is sensed._ Still cilia on the left answer to being bent (Katoh and others 2023). An artificial node bent them unevenly and also spread particles unevenly, so both kinds of sensing stand (Islam and others 2026). A review of 2024 calls it a heated debate (Shi and others). The drawing says "is debated".
+- _Whether it falls to chance._ Of 337 people with primary ciliary dyskinesia, 46.0% had the usual order, 47.7% everything mirrored and 6.3% a mixed order (Kennedy and others 2007). But mice without CCDC40 have no flow, and 70% of them came out usual, 15% mirrored and 15% mixed (Ochandorena-Saa and others 2026). Its authors hold that the flow tips a choice that something else makes. The drawing puts the two rows one under the other, and says "may".
+- _Animals without a flow._ Birds and some reptiles have none, and a pig's node seems to lack the room (Hamada and Tam 2020; Pieper and Tsikolia 2025). In chicks cells move to the left around the node (Gros and others 2009), but what starts that isn't known.
+
+**The heart's tube.** It grows between two ends that stay put, and so it buckles (Le Garrec and others 2017, in mice; the ends' distance in people by Hikspoors). Without Nodal it still bends, to a side set by chance (Desgrange and others 2020). It bends to the _right_, and people then ask how the heart comes to be on the left. The bend sets which chamber lies on which side. How the point then swings left isn't drawn, and the guide says so. The bend is drawn flat; in life it goes forward as well.
+
+**How common, and how people fare.** Everything mirrored: about 1 in 10,000, with reports from 1 in 6,500 to 1 in 25,000, and by itself it gives no symptoms. Heart defects: 0.6% with the usual order, 3 to 9% with everything mirrored, almost 80% with a mixed order (Eitler and others 2022). The bar of the second is solid to 3 and pale to 9. Primary ciliary dyskinesia: about 13 in 100,000 by genes, and from 1 to 44 by counts in single regions (Wee and others 2024), so the guide says "by one estimate". Nothing here tells anyone what their own scan means.
+
+**What was read.** Titles, authors, years and pages are from the registries' records. In full, or the passages used: Forrest 2022, Nonaka 2005, Hikspoors 2022, Islam 2026, Shi 2024, Eitler 2022, Ochandorena-Saa 2026, Hamada and Tam 2020, and Pieper and Tsikolia 2025. The rest as abstracts, Smith, Blake and Gaffney 2008 among them, so the rule for the push is given as a simple one taken for the drawing and not as theirs.
+
+**A person.** `person` is set: a whole body is drawn, four times over.
+
+_Judged:_ the outline of the body; how the organs are smoothed; 22 turning cilia for 200 to 300; the embryo laid flat, where a mouse's is curled up; the pit's shape; the mixed order that is drawn, the chest as usual and the belly mirrored, one of many. **Left out:** how the gut turns as it grows; the brain's halves and which hand someone writes with, which this doesn't explain; the genes behind primary ciliary dyskinesia.
+
+**Tested** (`scene/test/left-right.test.ts`). Each organ's outline lies on the side that the words give it, and the heart's share left of the middle is about two thirds. The body's outside is its own mirror image, and the mirrored person's organs are the usual one's turned over. The push is equal both ways upright and more to the left leaning, by the closed sum, and bars and arrows go by it. The tube's ends don't move while it lengthens. The shares add up to 100, and each bar is as long as its number. The hedges are on the picture. No two labels touch.
+
+Looking at it between its steps found what the whole steps hid: the tube folded through itself on the inside of its bend, and the card stood empty between the loop and the grown heart. Looking at one view after another found that the chick's cells were in a green near Nodal's, on both sides, just after green had come to mean Nodal on the left alone. They have a color of their own now, and the last step draws Nodal in both cards, as its words say.
+
+**What it costs.** Drawn as played, a new state takes 0.6 to 1.2 ms in the middle of 150, by view, and 4 at the slowest. With the checks a commit makes, 4 to 8 in five of the views and 26 for the three bodies side by side, whose outlines are the most, and 41 at the slowest. This was with the computer very busy.
+
+**The guide** is a second section of the page "gastrulation".
+
+**Filed** as `left_right_asymmetry`, a process, by GO:0007368, with MeSH D012857 (situs inversus), D059446 (heterotaxy), D003914 (dextrocardia) and D007619 (Kartagener syndrome).
+
+**What finds what.** "Heart", "heart left side", "why is my heart on the left side", "beating heart", "heart defects", "cilia", "what do cilia do", "gastrulation", "primitive streak", "embryo", "how does an embryo develop", "lungs", "lung lobes", "liver", "stomach", "spleen" and "embryonic node" find what they found. This is first for the question, from `beating_heart`; for "why is the heart on the left" and "heart looping", from `heart`; for "nodal flow" and "Nodal", from `heart_conduction`, whose nodes are others; for "primary ciliary dyskinesia" and "body symmetry", from drawings of the eye; for "primary cilium", from `western_blot`; for "heart tube", from an earthworm; and for "how does an embryo tell left from right", from `western_blot`. "Situs inversus", "dextrocardia", "heterotaxy", "Kartagener syndrome", "left-right asymmetry", "bilateral symmetry", "asymmetry", "symmetry", "mirror image" and "cilium" found nothing. At first it also took "cilia", "organs", "embryonic node", "lymph node", "heart defects" and "embryonic heart", by its parts and names. Those were renamed, and they find what they found.
+
+**Measured cold.** The blind question on it goes from not drawn to found first, so 142 of 180 are found first, from 141. The other counts are what they were: 754 of the species' questions and 326 of anatomy's found first, and no count of the questions held out changes. At first the drawing took "why does milk upset some people's stomachs" from `lactase`, by a part called "people", and "body", asked alone, from the blood vessels, by the name "body asymmetry". Both were reworded.

@@ -1611,8 +1611,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "Why is the heart on the left and the body asymmetrical?",
     "Embryo with cilia flow creating left-right asymmetry and organs positioned.",
     "left_right_asymmetry",
-    "",
-    "",
+    "heart signal",
+    "shows=pit shows=tube",
   ),
   q(
     "curious",

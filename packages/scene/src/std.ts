@@ -235,6 +235,7 @@ import { WesternBlot } from "./western-blot.ts";
 import { ApoptosisPathways } from "./apoptosis-pathways.ts";
 import { Fermentation } from "./fermentation.ts";
 import { GutBrain } from "./gut-brain.ts";
+import { LeftRight } from "./left-right.ts";
 import { KidneyStone } from "./kidney-stone.ts";
 import { Endocytosis } from "./endocytosis.ts";
 import { Gluconeogenesis } from "./gluconeogenesis.ts";
@@ -5263,6 +5264,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["ApoptosisPathways", ApoptosisPathways],
   ["LoopOfHenle", LoopOfHenle],
   ["Gluconeogenesis", Gluconeogenesis],
+  ["LeftRight", LeftRight],
   ["Fermentation", Fermentation],
   ["GutBrain", GutBrain],
   ["KidneyStone", KidneyStone],

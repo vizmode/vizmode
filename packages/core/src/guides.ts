@@ -626,9 +626,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "gastrulation",
-    when: "gastrulation: how a flat embryo of two layers of cells becomes three, the ectoderm, mesoderm and endoderm (the germ layers), as cells move in through the primitive streak, from above and cut across; and what each layer goes on to make",
-    sections: ["GASTRULATION"],
-    components: ["Gastrulation"],
+    when: "gastrulation: how a flat embryo of two layers of cells becomes three, the ectoderm, mesoderm and endoderm (the germ layers), as cells move in through the primitive streak, from above and cut across; and what each layer goes on to make; and why the heart is on the left: where the organs lie, how an embryo tells left from right with cilia that turn (nodal flow, Nodal), the heart's tube as it bends, situs inversus and primary ciliary dyskinesia, and animals that do it another way",
+    sections: ["GASTRULATION", "LEFT AND RIGHT"],
+    components: ["Gastrulation", "LeftRight"],
   },
   {
     name: "ventilation",
@@ -1858,6 +1858,7 @@ PITFALLS
       "BloodSugarBalance",
       "GlycatedHemoglobin",
       "Dialysis",
+      "LeftRight",
       "Fermentation",
       "GutBrain",
       "KidneyStone",
@@ -3006,8 +3007,22 @@ Gastrulation draws how a flat embryo gets its three layers. Say the idea first: 
 What is known, and from what: in people it happens in the third week after fertilization, about the fifth week of a pregnancy as clinics count, from the first day of the last period. The flat disc, the streak and the layers have been seen in human embryos, few of them and most in old collections. How the cells move, and in what order, comes mostly from following labeled cells in chick and mouse embryos. In those animals some cells of the first lower layer stay among the new endoderm; here it is all moved aside. In pigs, whose disc is like ours, the endoderm's first cells don't come loose as the mesoderm's do. A cell's layer isn't quite fixed at the start: in mice, one cell's descendants can be in more than one layer.
 Not drawn, and say so if asked: cells dividing, which they do all the while; the signals that tell cells where to go; the node at the streak's front and the rod (notochord) it lays down; the streak shrinking back afterward; how the flat disc folds into a body; and other animals. In frogs and fish, sheets of cells turn in together at an opening, where in birds and mammals they go in one by one; a mouse's embryo is a cup and not a disc.
 Use plain, neutral words. If someone asks about their own pregnancy, that is for their care team: this picture can't tell them anything about it. Take no position on questions of ethics or law about embryos; if asked, say that people and countries differ, and go back to what the picture shows.
-For the days before this, "ivf" draws an embryo to day 5; for the weeks after, "baby_in_womb" begins at week 8.
+For how an embryo then tells its left from its right, "left_right_asymmetry". For the days before this, "ivf" draws an embryo to day 5; for the weeks after, "baby_in_womb" begins at week 8.
 Parts: in "disc" "ga.fromAbove", "ga.cut", "ga.cutLine", "ga.streak" (from 0.4), "ga.topLayer", "ga.lowerLayer", "ga.firstIn", "ga.laterIn", "ga.staysOn", and "ga.ectoderm", "ga.mesoderm", "ga.endoderm", the cells that make each, wherever they are by then; in "body" the three layers again, and "ga.skin", "ga.cord", "ga.muscle", "ga.backbone", "ga.kidneys", "ga.gutMuscle", "ga.gutLining". It names what matters itself: put no label of your own on those.
+
+LEFT AND RIGHT
+LeftRight draws why the heart is on the left: how a body that looks the same on both sides gets organs that don't. Say the idea first: an early embryo has a front and a back and a head and a tail, and works out its left from those, with cilia that lean and turn. "shows" is "body" (as it comes), "pit", "cilium", "tube", "chance" or "others". Every view is from the front, so the body's own left is on the right of the picture: say "their left".
+  {"add": {"id": "lr", "use": "LeftRight", "props": {"asset": "left_right_asymmetry", "shows": "pit", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"body", "step" 0 the outside; 1 heart and lungs; 2 liver, stomach and spleen; 3 the large and small intestine. The heart isn't far on the left: it is near the middle and leans there, with about two thirds of it left of the midline in the model it is traced from.
+"pit", "step" 0 the node, a pit on the belly side of a mouse embryo at about day 8; 1 its cilia turn and the fluid flows left; 2 still cilia at the left edge notice, and calcium rises there; 3 the signal Nodal stays on along the left, held there by Lefty, and Pitx2 with it. All this was seen in mice. In people it is inferred, chiefly from those whose cilia don't turn. It must come before the heart's tube bends, about four weeks after fertilization, which clinics count as week six of a pregnancy. How the flow is noticed is debated, by its push on the still cilia or by something it carries, or both: say so.
+"cilium" is the step people find surprising, so give it a line for each "step": 0 upright, it would push as much back as forth; 1 it leans toward the tail, by about 27° in mice, so that one stroke is high and the other low; 2 the surface holds back the fluid near it, so the low stroke carries less, and the difference is a flow to the left. "turns" adds turns to the two that each step brings: tween it from 0 to 3, say, to keep the cilia turning while you talk, here and in "pit" and "others". The bars are worked out from a simple rule, not measured.
+"tube", "step" 0 a straight tube at about day 26 after fertilization; 1 bending to their right at about day 28; 2 a loop at about day 30; 3 a grown heart, its point to the left. The tube bends to the right, and still the heart ends up leaning left: the bend sets which chamber lies on which side. How its point then comes to lie left isn't drawn.
+"chance", "step" 0 the usual order, all mirrored (situs inversus, about 1 person in 10,000) and one mixed order (heterotaxy) of many; 1 people with primary ciliary dyskinesia, whose cilia don't beat as they should: 46, 48 and 6 of 100, of 337. That is why the two go together, and the pair with long-lasting sinus and lung trouble is called Kartagener syndrome; 2 mice with no flow, of one kind: 70, 15 and 15, so the flow may only tip a choice made in another way; 3 heart defects from birth: 0.6%, 3 to 9%, almost 80%. Many people with everything mirrored are well. Primary ciliary dyskinesia is rare, about 1 in 7,600 by one estimate from genes. Speak of people, not cases, and give no advice: what someone's own scan or diagnosis means is for their care team.
+"others", "step" 0 a mouse's node, with rabbits, frogs, zebrafish and medaka like it; 1 a chick's, where cells and not fluid move to the left; 2 what they share, Nodal on the left, drawn in both in the green it has in "pit". Pigs seem to have no room for a flow and some reptiles no turning cilia there. What sets the side in them isn't known.
+Not drawn, and say so if asked: how the gut turns as it grows, and anything of the brain's two halves or of which hand someone writes with.
+For the weeks before, "gastrulation"; for the heart at work "beating_heart"; for cilia that clear the airways "airway_wall".
+Parts: in "body" "lr.person", "lr.heart", "lr.lungs", "lr.liver", "lr.stomach", "lr.spleen", "lr.largeGut", "lr.smallGut"; in "pit" "lr.embryo", "lr.place", "lr.pit", "lr.turning", "lr.edgeCells", "lr.flow", "lr.signal"; in "cilium" "lr.cilium", "lr.cellFace", "lr.strokeLeft", "lr.strokeBack", "lr.leaning", "lr.carried", "lr.held"; in "tube" "lr.tube", "lr.grownHeart"; in "chance" "lr.usual", "lr.mirrored", "lr.mixed", "lr.pcd", "lr.mice", "lr.fares"; in "others" "lr.byFlow", "lr.byCells". It names what matters itself: put no label of your own on those.
 
 VENTILATION AND PERFUSION
 VentilationPerfusion draws why blood can leave the lungs short of oxygen when air and blood don't go to the same places. Say the idea first: blood picks up oxygen only where air and blood meet, so every part of the lung needs both, air (ventilation, V) and blood (perfusion, Q). Mismatch is when some parts get air without enough blood, or blood without enough air. "shows" is "range" (as it comes), "mix", "oxygen" or "upright".

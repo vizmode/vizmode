@@ -207,6 +207,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "ApoptosisPathways",
   "LoopOfHenle",
   "Gluconeogenesis",
+  "LeftRight",
   "Fermentation",
   "GutBrain",
   "KidneyStone",

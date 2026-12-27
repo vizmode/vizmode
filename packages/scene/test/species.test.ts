@@ -244,6 +244,7 @@ void suite("species", () => {
             "ApoptosisPathways",
             "LoopOfHenle",
             "Gluconeogenesis",
+            "LeftRight",
             "Fermentation",
             "GutBrain",
             "Endocytosis",

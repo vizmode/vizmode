@@ -1166,6 +1166,7 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
   ApoptosisPathways: [],
   LoopOfHenle: [],
   Gluconeogenesis: [],
+  LeftRight: [],
   Fermentation: [],
   GutBrain: [],
   KidneyStone: [],

@@ -6950,6 +6950,200 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts only, nothing of it is copied",
     note: "what is thought to make muscles sore days later",
   },
+  forrest_2022: {
+    id: "forrest_2022",
+    title:
+      "Understanding laterality disorders and the left-right organizer: Insights from zebrafish",
+    by: "Forrest K, Barricella AC, Pohar SA, Hinman AM, Amack JD (2022). Front Cell Dev Biol 10:1035513",
+    url: "https://doi.org/10.3389/fcell.2022.1035513",
+    license: "facts only, nothing of it is copied",
+    note: "where a person's organs usually lie, and what Nodal, Lefty and Pitx2 do",
+  },
+  nonaka_1998: {
+    id: "nonaka_1998",
+    title:
+      "Randomization of left-right asymmetry due to loss of nodal cilia generating leftward flow of extraembryonic fluid in mice lacking KIF3B motor protein",
+    by: "Nonaka S, Tanaka Y, Okada Y, Takeda S, Harada A, Kanai Y, Kido M, Hirokawa N (1998). Cell 95:829-837",
+    url: "https://doi.org/10.1016/S0092-8674(00)81705-5",
+    license: "facts only, nothing of it is copied",
+    note: "that cilia in a mouse's node drive a flow to the left, and what happens without them",
+  },
+  nonaka_2002: {
+    id: "nonaka_2002",
+    title:
+      "Determination of left-right patterning of the mouse embryo by artificial nodal flow",
+    by: "Nonaka S, Shiratori H, Saijoh Y, Hamada H (2002). Nature 418:96-99",
+    url: "https://doi.org/10.1038/nature00849",
+    license: "facts only, nothing of it is copied",
+    note: "that a flow made to run the other way turns the order around",
+  },
+  nonaka_2005: {
+    id: "nonaka_2005",
+    title:
+      "De novo formation of left-right asymmetry by posterior tilt of nodal cilia",
+    by: "Nonaka S, Yoshiba S, Watanabe D, Ikeuchi S, Goto T, Marshall WF, Hamada H (2005). PLoS Biol 3:e268",
+    url: "https://doi.org/10.1371/journal.pbio.0030268",
+    license: "facts only, nothing of it is copied",
+    note: "how far the cilia lean, why that drives a flow, and the model with wires",
+  },
+  smith_blake_gaffney_2008: {
+    id: "smith_blake_gaffney_2008",
+    title: "Fluid mechanics of nodal flow due to embryonic primary cilia",
+    by: "Smith DJ, Blake JR, Gaffney EA (2008). J R Soc Interface 5:567-573",
+    url: "https://doi.org/10.1098/rsif.2007.1306",
+    license: "facts only, nothing of it is copied",
+    note: "how a leaning cilium's flow is worked out",
+  },
+  okada_2005: {
+    id: "okada_2005",
+    title:
+      "Mechanism of nodal flow: a conserved symmetry breaking event in left-right axis determination",
+    by: "Okada Y, Takeda S, Tanaka Y, Izpisua Belmonte JC, Hirokawa N (2005). Cell 121:633-644",
+    url: "https://doi.org/10.1016/j.cell.2005.04.008",
+    license: "facts only, nothing of it is copied",
+    note: "that rabbits and medaka have the flow too",
+  },
+  shinohara_2012: {
+    id: "shinohara_2012",
+    title:
+      "Two rotating cilia in the node cavity are sufficient to break left-right symmetry in the mouse embryo",
+    by: "Shinohara K, Kawasumi A, Takamatsu A, Yoshiba S, Botilde Y, Motoyama N, Reith W, Durand B, Shiratori H, Hamada H (2012). Nat Commun 3:622",
+    url: "https://doi.org/10.1038/ncomms1624",
+    license: "facts only, nothing of it is copied",
+    note: "how many cilia turn in a mouse's node, and how few are enough",
+  },
+  mcgrath_2003: {
+    id: "mcgrath_2003",
+    title:
+      "Two populations of node monocilia initiate left-right asymmetry in the mouse",
+    by: "McGrath J, Somlo S, Makova S, Tian X, Brueckner M (2003). Cell 114:61-73",
+    url: "https://doi.org/10.1016/S0092-8674(03)00511-7",
+    license: "facts only, nothing of it is copied",
+    note: "the cilia at the node's edge that stand still, and calcium on the left",
+  },
+  katoh_2023: {
+    id: "katoh_2023",
+    title:
+      "Immotile cilia mechanically sense the direction of fluid flow for left-right determination",
+    by: "Katoh TA, Omori T, Mizuno K, Sai X, Minegishi K, Ikawa Y, Nishimura H, Itabashi T, Kajikawa E, Hiver S, Iwane AH, Ishikawa T, Okada Y, Nishizaka T, Hamada H (2023). Science 379:66-71",
+    url: "https://doi.org/10.1126/science.abq8148",
+    license: "facts only, nothing of it is copied",
+    note: "that still cilia can feel being bent",
+  },
+  islam_2026: {
+    id: "islam_2026",
+    title:
+      "Artificial embryonic node elucidates the role of flow in left-right symmetry breaking in vertebrates",
+    by: "Islam TU, Aggarwal I, Bellouard Y, Onck PR, den Toonder JMJ (2026). Sci Adv 12:eaec2328",
+    url: "https://doi.org/10.1126/sciadv.aec2328",
+    license: "facts only, nothing of it is copied",
+    note: "that how the flow is noticed isn't settled",
+  },
+  shi_2024_left_right: {
+    id: "shi_2024_left_right",
+    title:
+      "Breaking Left-Right Symmetry by the Interplay of Planar Cell Polarity, Calcium Signaling and Cilia",
+    by: "Shi DL (2024). Cells 13:2116",
+    url: "https://doi.org/10.3390/cells13242116",
+    license: "facts only, nothing of it is copied",
+    note: "how sure we are of how the flow is noticed",
+  },
+  szenker_ravi_2022: {
+    id: "szenker_ravi_2022",
+    title:
+      "Discovery of a genetic module essential for assigning left-right asymmetry in humans and ancestral vertebrates",
+    by: "Szenker-Ravi E, Ott T, Khatoo M, and others (2022). Nat Genet 54:62-72",
+    url: "https://doi.org/10.1038/s41588-021-00970-4",
+    license: "facts only, nothing of it is copied",
+    note: "what is known of this in people",
+  },
+  hikspoors_2022: {
+    id: "hikspoors_2022",
+    title:
+      "A pictorial account of the human embryonic heart between 3.5 and 8 weeks of development",
+    by: "Hikspoors JPJM, Kruepunga N, Mommen GMC, Köhler SE, Anderson RH, Lamers WH (2022). Commun Biol 5:226",
+    url: "https://doi.org/10.1038/s42003-022-03153-x",
+    license: "facts only, nothing of it is copied",
+    note: "when a human embryo's heart appears and how its tube bends",
+  },
+  le_garrec_2017: {
+    id: "le_garrec_2017",
+    title:
+      "A predictive model of asymmetric morphogenesis from 3D reconstructions of mouse heart looping dynamics",
+    by: "Le Garrec JF, Domínguez JN, Desgrange A, Ivanovitch KD, Raphaël E, Bangham JA, Torres M, Coen E, Mohun TJ, Meilhac SM (2017). eLife 6:e28951",
+    url: "https://doi.org/10.7554/eLife.28951",
+    license: "facts only, nothing of it is copied",
+    note: "why the heart's tube bends",
+  },
+  desgrange_2020: {
+    id: "desgrange_2020",
+    title:
+      "Transient Nodal signaling in left precursors coordinates opposed asymmetries shaping the heart loop",
+    by: "Desgrange A, Le Garrec JF, Bernheim S, Bønnelykke TH, Meilhac SM (2020). Dev Cell 55:413-431.e6",
+    url: "https://doi.org/10.1016/j.devcel.2020.10.008",
+    license: "facts only, nothing of it is copied",
+    note: "what Nodal does for the heart's bend, and what happens without it",
+  },
+  kennedy_2007: {
+    id: "kennedy_2007",
+    title:
+      "Congenital heart disease and other heterotaxic defects in a large cohort of patients with primary ciliary dyskinesia",
+    by: "Kennedy MP, Omran H, Leigh MW, and others (2007). Circulation 115:2814-2821",
+    url: "https://doi.org/10.1161/CIRCULATIONAHA.106.649038",
+    license: "facts only, nothing of it is copied",
+    note: "how the organs lie in people with primary ciliary dyskinesia",
+  },
+  wee_2024: {
+    id: "wee_2024",
+    title:
+      "Estimates of primary ciliary dyskinesia prevalence: a scoping review",
+    by: "Wee WB, Gatt D, Seidl E, Santyr G, To T, Dell SD (2024). ERJ Open Res 10:00989-2023",
+    url: "https://doi.org/10.1183/23120541.00989-2023",
+    license: "facts only, nothing of it is copied",
+    note: "how common primary ciliary dyskinesia is",
+  },
+  ochandorena_saa_2026: {
+    id: "ochandorena_saa_2026",
+    title:
+      "Wnt and Nodal asymmetries stratify mouse laterality phenotypes in the absence of node flow",
+    by: "Ochandorena-Saa A, Perthame E, Oulerich Z, Chamolly A, Blisnick T, Lokmer J, Rouillon C, Bastin P, Meilhac SM (2026). Sci Adv 12:eadx6486",
+    url: "https://doi.org/10.1126/sciadv.adx6486",
+    license: "facts only, nothing of it is copied",
+    note: "mice with no flow, of which most have the usual order",
+  },
+  eitler_2022: {
+    id: "eitler_2022",
+    title: "Situs Inversus Totalis: A Clinical Review",
+    by: "Eitler K, Bibok A, Telkes G (2022). Int J Gen Med 15:2437-2449",
+    url: "https://doi.org/10.2147/IJGM.S295444",
+    license: "facts only, nothing of it is copied",
+    note: "how common mirrored organs are, and how often heart defects come with each order",
+  },
+  hamada_tam_2020: {
+    id: "hamada_tam_2020",
+    title: "Diversity of left-right symmetry breaking strategy in animals",
+    by: "Hamada H, Tam P (2020). F1000Res 9:123",
+    url: "https://doi.org/10.12688/f1000research.21670.1",
+    license: "facts only, nothing of it is copied",
+    note: "which animals use a flow, and what they all share",
+  },
+  gros_2009: {
+    id: "gros_2009",
+    title:
+      "Cell movements at Hensen's node establish left/right asymmetric gene expression in the chick",
+    by: "Gros J, Feistel K, Viebahn C, Blum M, Tabin CJ (2009). Science 324:941-944",
+    url: "https://doi.org/10.1126/science.1172478",
+    license: "facts only, nothing of it is copied",
+    note: "what chicks do instead",
+  },
+  pieper_tsikolia_2025: {
+    id: "pieper_tsikolia_2025",
+    title: "Left-right symmetry breaking: learning from the chicken",
+    by: "Pieper TK, Tsikolia N (2025). Front Cell Dev Biol 13:1672263",
+    url: "https://doi.org/10.3389/fcell.2025.1672263",
+    license: "facts only, nothing of it is copied",
+    note: "that chicks and pigs lack what a flow needs, and that how they do it isn't known",
+  },
   goldstein_brown_2009: {
     id: "goldstein_brown_2009",
     title: "The LDL receptor",

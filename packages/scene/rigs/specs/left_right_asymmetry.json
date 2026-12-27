@@ -1,0 +1,191 @@
+{
+  "name": "left_right_asymmetry",
+  "title": "Why the heart is on the left",
+  "plan": "LeftRight",
+  "build": {},
+  "person": true,
+  "notes": [
+    "Every view is from the front, or from the embryo's belly side, so the body's own left is on the right of the picture",
+    "The organs are the library's own figures, digestive_system, chest_inside, lungs and heart, from BodyParts3D, traced and smoothed into one frame. In that frame about two thirds of the heart, as seen from the front, is left of the middle. People differ",
+    "In \"pit\" 22 turning cilia stand for a mouse's 200 to 300, the embryo is drawn flat where a mouse's is curled up, and the pit's shape is simplified",
+    "In \"cilium\" the lean is as measured in mice, 26.6 degrees on average. How wide the cilium swings, 45 degrees, is chosen for the drawing. What is carried each way is worked out by one rule, that near a still surface a push carries fluid in line with its height above that surface",
+    "In \"tube\" the bend is a diagram in the plane of the picture. In life the tube bends forward as well as to the side",
+    "In \"chance\" one mixed order is drawn, the chest as usual and the belly mirrored. There are many",
+    "Gives no medical advice"
+  ],
+  "terms": {
+    "common": [
+      "situs inversus",
+      "situs inversus totalis",
+      "situs solitus",
+      "left-right asymmetry",
+      "why the body is asymmetrical inside",
+      "bilateral symmetry",
+      "heterotaxy",
+      "situs ambiguus",
+      "dextrocardia",
+      "primary ciliary dyskinesia",
+      "PCD",
+      "Kartagener syndrome",
+      "nodal flow",
+      "left-right organizer",
+      "heart looping",
+      "Nodal",
+      "Lefty",
+      "Pitx2",
+      "mirror image",
+      "how an embryo tells left from right"
+    ],
+    "go": ["GO:0007368"],
+    "mesh": ["MESH:D012857", "MESH:D007619", "MESH:D059446", "MESH:D003914"]
+  },
+  "sources": [
+    "bodyparts3d",
+    "forrest_2022",
+    "nonaka_1998",
+    "nonaka_2002",
+    "nonaka_2005",
+    "smith_blake_gaffney_2008",
+    "okada_2005",
+    "shinohara_2012",
+    "mcgrath_2003",
+    "katoh_2023",
+    "islam_2026",
+    "shi_2024_left_right",
+    "szenker_ravi_2022",
+    "hikspoors_2022",
+    "le_garrec_2017",
+    "desgrange_2020",
+    "kennedy_2007",
+    "wee_2024",
+    "ochandorena_saa_2026",
+    "eitler_2022",
+    "hamada_tam_2020",
+    "gros_2009",
+    "pieper_tsikolia_2025"
+  ],
+  "cites": [
+    {
+      "source": "bodyparts3d",
+      "url": "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/",
+      "facts": "the outlines of the organs, traced from the library's figures and smoothed"
+    },
+    {
+      "source": "forrest_2022",
+      "url": "https://doi.org/10.3389/fcell.2022.1035513",
+      "facts": "in people the heart, stomach and spleen lie toward the left and the liver on the right; the left lung has two lobes and the right one three; Lefty in the embryo's midline restricts Nodal to the left, and Pitx2 regulates the shaping of the heart and gut; many newborns with everything mirrored are healthy, and it can go undetected"
+    },
+    {
+      "source": "nonaka_1998",
+      "url": "https://doi.org/10.1016/S0092-8674(00)81705-5",
+      "facts": "node cilia of usual mice turn and make a leftward flow; mice without the protein KIF3B have no node cilia, and which way their heart bends is random"
+    },
+    {
+      "source": "nonaka_2002",
+      "url": "https://doi.org/10.1038/nature00849",
+      "facts": "a fast enough rightward flow, made artificially, reversed left and right in mouse embryos; a made flow could also set the sides in mutants whose cilia don't move"
+    },
+    {
+      "source": "nonaka_2005",
+      "url": "https://doi.org/10.1371/journal.pbio.0030268",
+      "facts": "225 cilia of six mouse embryos leaned toward the tail by 26.6 degrees on average; they turn clockwise and pass close to the surface on the way right, where they drag less fluid; tilted wires turned in silicone, a model 1,000 times larger, made a leftward flow"
+    },
+    {
+      "source": "smith_blake_gaffney_2008",
+      "url": "https://doi.org/10.1098/rsif.2007.1306",
+      "facts": "resistive force theory shows how tilted, whirling cilia make a flow, in agreement with measurements"
+    },
+    {
+      "source": "okada_2005",
+      "url": "https://doi.org/10.1016/j.cell.2005.04.008",
+      "facts": "rabbit and medaka embryos also have a leftward flow, and in all of them the cilia turn clockwise and lean toward the tail"
+    },
+    {
+      "source": "shinohara_2012",
+      "url": "https://doi.org/10.1038/ncomms1624",
+      "facts": "a mouse's node has 200 to 300 turning cilia, and as few as two are enough to set left and right"
+    },
+    {
+      "source": "mcgrath_2003",
+      "url": "https://doi.org/10.1016/S0092-8674(03)00511-7",
+      "facts": "cilia in the middle of the node can move and those around it can't; as the flow runs, calcium signals appear at the left edge"
+    },
+    {
+      "source": "katoh_2023",
+      "url": "https://doi.org/10.1126/science.abq8148",
+      "facts": "in mouse embryos, still cilia at the node's edge answer to being bent, on the left side"
+    },
+    {
+      "source": "islam_2026",
+      "url": "https://doi.org/10.1126/sciadv.aec2328",
+      "facts": "in an artificial node the flow bent cilia differently on the two sides and also spread particles unevenly, so that sensing by its push and by what it carries are both supported"
+    },
+    {
+      "source": "shi_2024_left_right",
+      "url": "https://doi.org/10.3390/cells13242116",
+      "facts": "how cilia sense the flow remains a topic of heated debate; Nodal, Lefty and Pitx2 then work on the left"
+    },
+    {
+      "source": "szenker_ravi_2022",
+      "url": "https://doi.org/10.1038/s41588-021-00970-4",
+      "facts": "genes that go with cilia that turn, and are missing in animals thought to have none in their node, are needed for left and right in people: 21 patients had changes in one of them"
+    },
+    {
+      "source": "hikspoors_2022",
+      "url": "https://doi.org/10.1038/s42003-022-03153-x",
+      "facts": "in human embryos the heart can be made out about 26 days after fertilization; at about 28 days it is first seen to beat and starts to bend, to the right and forward; at about 30 days it is a loop, while the distance between its two ends stays the same"
+    },
+    {
+      "source": "le_garrec_2017",
+      "url": "https://doi.org/10.7554/eLife.28951",
+      "facts": "in mice the tube grows longer between two fixed ends and buckles, and small differences between left and right at its ends give the loop its direction"
+    },
+    {
+      "source": "desgrange_2020",
+      "url": "https://doi.org/10.1016/j.devcel.2020.10.008",
+      "facts": "in mice Nodal isn't needed for the heart's tube to start to bend to a side; the heart has a random source of asymmetry of its own, which Nodal biases and strengthens"
+    },
+    {
+      "source": "kennedy_2007",
+      "url": "https://doi.org/10.1161/CIRCULATIONAHA.106.649038",
+      "facts": "of 337 people with primary ciliary dyskinesia, 46.0% had the usual order, 47.7% had everything mirrored and 6.3% a mixed order"
+    },
+    {
+      "source": "wee_2024",
+      "url": "https://doi.org/10.1183/23120541.00989-2023",
+      "facts": "counts in single regions range from about 1 to 44 in 100,000; the one estimate for the world, from genes, is about 13 in 100,000"
+    },
+    {
+      "source": "ochandorena_saa_2026",
+      "url": "https://doi.org/10.1126/sciadv.adx6486",
+      "facts": "of mice without the cilium protein CCDC40, and so without node flow, 70% had the usual order at birth, 15% everything mirrored and 15% a mixed order; the authors hold that the flow only tips a choice that something else makes"
+    },
+    {
+      "source": "eitler_2022",
+      "url": "https://doi.org/10.2147/IJGM.S295444",
+      "facts": "everything mirrored is found in about 1 in 10,000, reports range from 1 in 6,500 to 1 in 25,000, and by itself it gives no symptoms; heart defects in about 0.6% with the usual order, 3 to 9% with everything mirrored and almost 80% with a mixed order"
+    },
+    {
+      "source": "hamada_tam_2020",
+      "url": "https://doi.org/10.12688/f1000research.21670.1",
+      "facts": "fish, frogs and mice use a flow made by cilia; birds and reptiles don't, and a pig's node has been said to lack the room; Nodal marks the left in all vertebrates examined"
+    },
+    {
+      "source": "gros_2009",
+      "url": "https://doi.org/10.1126/science.1172478",
+      "facts": "in chick embryos cells move to the left around the node, and that sets different signals on its two sides"
+    },
+    {
+      "source": "pieper_tsikolia_2025",
+      "url": "https://doi.org/10.3389/fcell.2025.1672263",
+      "facts": "the structures a flow needs weren't found in chick and pig embryos, and how vertebrates without a flow break symmetry remains mysterious"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-27",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}
