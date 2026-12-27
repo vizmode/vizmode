@@ -1219,14 +1219,27 @@ if (site !== undefined) {
   // bytes its digest names, kept for good and readable from any
   // origin; and their index, never kept.
   const own = Object.values(chunkBuild() ?? {});
-  const index = await fetch(`${site}/${CHUNK_PUBLIC}/${CHUNK_INDEX}`)
-    .then(async (r) => ({
-      cache: r.headers.get("cache-control") ?? "",
-      chunks: Object.keys(
-        ((await r.json()) as { chunks?: Record<string, string> }).chunks ?? {},
-      ),
-    }))
-    .catch(() => null);
+  const askIndex = (): Promise<{ cache: string; chunks: string[] } | null> =>
+    fetch(`${site}/${CHUNK_PUBLIC}/${CHUNK_INDEX}`, { cache: "no-store" })
+      .then(async (r) => ({
+        cache: r.headers.get("cache-control") ?? "",
+        chunks: Object.keys(
+          ((await r.json()) as { chunks?: Record<string, string> }).chunks ??
+            {},
+        ),
+      }))
+      .catch(() => null);
+  const lists = (i: { chunks: string[] } | null): boolean =>
+    i !== null && own.every((f) => i.chunks.includes(f));
+  // The index keeps its address from build to build, so for a moment
+  // after the deploy the edge may still answer with the last build's.
+  // This asks again every 3 seconds for up to 2 minutes, as for the
+  // home page above.
+  let index = await askIndex();
+  for (let tries = 1; tries < 40 && !lists(index); tries += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 3_000));
+    index = await askIndex();
+  }
   if (own.length === 0 || index === null) {
     console.log(
       `  ${site}/${CHUNK_PUBLIC}/: ${own.length === 0 ? "NO CHUNKS BUILT" : `NO ${CHUNK_INDEX}`}`,
@@ -1234,7 +1247,7 @@ if (site !== undefined) {
     process.exitCode = 1;
   } else {
     const fresh = !/\bimmutable\b/.test(index.cache);
-    const listed = own.every((f) => index.chunks.includes(f));
+    const listed = lists(index);
     console.log(
       `  ${site}/${CHUNK_PUBLIC}/${CHUNK_INDEX}: ${listed ? `lists this build's ${own.length} chunks and ${index.chunks.length - own.length} kept of the last ${KEEP_DAYS} days` : "DOES NOT LIST THIS BUILD'S CHUNKS"}; ${fresh ? "not kept" : `KEPT: ${index.cache}`}`,
     );
