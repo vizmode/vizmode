@@ -22,7 +22,7 @@
  */
 
 import type { App } from "@modelcontextprotocol/ext-apps";
-import type { ChunkGetter } from "./chunks/loader.ts";
+import type { ChunkGetter } from "./chunks/get.ts";
 import { isChunk } from "./chunks/parts.ts";
 import { chunkPath } from "./relay.ts";
 

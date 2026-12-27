@@ -12,7 +12,7 @@ import type { ScriptFontsBinding } from "./script-fonts.ts";
 
 /** What the binding serves: the scripts' fonts, and the player's chunks. */
 const SERVED =
-  /^\/(?:fonts\/Noto[A-Za-z]*-Regular\.(?:ttf|otf)|viewer\/lib\/[a-z][a-z0-9]*-[0-9a-f]{16}\.bin)$/;
+  /^\/(?:fonts\/Noto[A-Za-z]*-Regular\.(?:ttf|otf)|viewer\/lib\/[a-z][a-z0-9]*-[0-9a-f]{16}\.(?:bin|js))$/;
 
 /**
  * The service's side of the binding, given to the engine and exporter

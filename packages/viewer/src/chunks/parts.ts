@@ -75,6 +75,13 @@ export function chunkGlobal(family: string): string {
 }
 
 /**
+ * The global in which a drawing's chunk finds the scene's modules it
+ * takes from, by file: the player's own, and those of the chunks run
+ * before it (scripts/drawings.ts).
+ */
+export const SCENE_MODULES = "__vizmodeScene";
+
+/**
  * Whether `bytes` are the file `file` names, by the digest in its name,
  * where the browser can say (crypto.subtle needs a secure context);
  * true where it can't.

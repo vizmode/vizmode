@@ -15,7 +15,13 @@ import type { BeatEntry, LibraryVersion } from "@vizmode/core";
 import { playerOf } from "@vizmode/core/engine";
 import { storyFileName } from "@vizmode/core/story";
 import type { ImageTable } from "@vizmode/scene";
-import { Searches, createShaper } from "@vizmode/scene";
+import {
+  Searches,
+  createShaper,
+  drawingsOf,
+  lazyNames,
+  loadComponents,
+} from "@vizmode/scene";
 import { libraryFor } from "../library.ts";
 import { pictureDataUrl } from "../pictures.ts";
 import type { Source } from "../source.ts";
@@ -90,6 +96,10 @@ export async function serveVideo(
     table,
   );
   player.searches = new Searches(pageTurns());
+  // The code of every drawing it uses, at once. One that fails to load
+  // is asked for again by the frame that draws it, which waits for it,
+  // and fails, saying so, if it fails again.
+  await loadComponents(drawingsOf(story, lazyNames())).catch(() => undefined);
   const { source } = o;
   // Each picture as a data: URL of its bytes: a frame is drawn as an
   // SVG image, which loads nothing from outside itself, a blob: URL

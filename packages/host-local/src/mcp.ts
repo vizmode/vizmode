@@ -33,7 +33,7 @@ import {
   registerViewTools,
 } from "@vizmode/core";
 import type { Sessions } from "@vizmode/core";
-import { writePage } from "./export.ts";
+import { VIEWER_CHUNKS, writePage } from "./export.ts";
 import { findLocal } from "./find.ts";
 import { DEFAULT_SITE, forkInto, siteOrigin } from "./fork.ts";
 import { loadShaper } from "./fonts.ts";
@@ -59,9 +59,6 @@ const SHELL_HTML = path.join(
   "shell.html",
 );
 
-/** The viewer's chunks, its fonts and MathJax, which the shell does not carry. */
-const CHUNKS = path.join(path.dirname(VIEWER_DIST), "dist-chunks");
-
 /**
  * One of the viewer's chunks, for the view through scene_view_chunk, by
  * the file name core's CHUNK_FILE allows, or an asset version a story
@@ -82,7 +79,7 @@ function viewerChunks(
     if (!CHUNK_FILE.test(file)) {
       return null;
     }
-    return fs.readFile(path.join(CHUNKS, file)).catch(() => null);
+    return fs.readFile(path.join(VIEWER_CHUNKS, file)).catch(() => null);
   };
 }
 

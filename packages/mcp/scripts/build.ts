@@ -18,7 +18,11 @@ import fs from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { chunkDefines, engineModules, isolateCode } from "./isolate-options.ts";
+import {
+  engineModules,
+  isolateCode,
+  pageChunkDefines,
+} from "./isolate-options.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const dist = path.join(root, "dist");
@@ -51,7 +55,12 @@ await isolate("raster", "src/raster/entry.ts");
 await isolate("compiler", "src/compiler/entry.ts");
 // The exporter carries the figures a story draws in its page, fetched
 // from the player's chunks by name, as the engine fetches them.
-await isolate("exporter", "src/exporter/entry.ts", [], await chunkDefines());
+await isolate(
+  "exporter",
+  "src/exporter/entry.ts",
+  [],
+  await pageChunkDefines(),
+);
 await isolate("card", "src/card/entry.ts");
 await isolate("reviewer", "src/reviewer/entry.ts");
 await isolate("core-probe", "src/probe/core.ts");
@@ -92,7 +101,7 @@ await fs.copyFile(
   path.join(viewer, "dist-shell", "shell.html"),
   path.join(pub, "viewer", "shell.html"),
 );
-// The shell's fonts and MathJax, which it does not carry: a story's
+// The shell's fonts, MathJax and drawings, which it does not carry: a story's
 // object reads them to hand to a view through scene_view_chunk, and
 // where this Worker is its own site, as in local development, the view
 // fetches them as the site serves them (packages/site's security.ts),

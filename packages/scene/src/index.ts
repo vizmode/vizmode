@@ -12,6 +12,7 @@ export * from "./color.ts";
 export * from "./colormaps.ts";
 export * from "./component.ts";
 export * from "./composite.ts";
+export * from "./drawings.ts";
 export * from "./effects.ts";
 export * from "./held.ts";
 export * from "./element.ts";

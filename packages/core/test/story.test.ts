@@ -9,6 +9,7 @@ import {
   UNTITLED,
   openingOf,
   storyAssets,
+  storyChunks,
   storyFileName,
   storyPage,
   storyScriptFaces,
@@ -334,5 +335,60 @@ void suite("an exported story's anatomy figures", () => {
     assert.deepEqual(carried(page).assets, {
       "heart/0123456789abcdef.json": heart,
     });
+  });
+});
+
+void suite("the player's chunks an exported page carries", () => {
+  const files = {
+    drawingcommon: "drawingcommon-0123456789abcdef.js",
+    drawingcell: "drawingcell-0123456789abcdef.js",
+    drawingfox: "drawingfox-0123456789abcdef.js",
+    sources0: "sources0-0123456789abcdef.js",
+  };
+  const table = {
+    drawings: {
+      Cell: ["drawingcommon", "drawingcell"],
+      Fox: ["drawingcommon", "drawingfox"],
+    },
+    sources: 1,
+  };
+  const drawing = (use: string): BeatEntry => ({
+    ...entry("b1"),
+    beat: { script: [{ add: { id: "n", use, props: {} } }] },
+  });
+
+  void test("are those of the drawings it uses, in the order they run, and the credits it owes", () => {
+    assert.deepEqual(storyChunks(bundle(), files, table), []);
+    assert.deepEqual(
+      storyChunks(
+        bundle({ beats: [drawing("Text"), drawing("Fox")] }),
+        files,
+        table,
+      ),
+      [files.drawingcommon, files.drawingfox],
+    );
+    const owing = {
+      ...drawing("Cell"),
+      assets: { cell: { version: "0123456789abcdef", sources: ["atlas"] } },
+      beat: {
+        script: [{ add: { id: "n", use: "Cell", props: { asset: "cell" } } }],
+      },
+    };
+    assert.deepEqual(storyChunks(bundle({ beats: [owing] }), files, table), [
+      files.drawingcommon,
+      files.drawingcell,
+      files.sources0,
+    ]);
+    assert.throws(
+      () => storyChunks(bundle({ beats: [drawing("Fox")] }), {}, table),
+      /no chunk drawingcommon; build the viewer again/,
+    );
+  });
+
+  void test("ride in the page as scripts, by file, only when it needs one", () => {
+    assert.equal(carried(storyPage(TEMPLATE, bundle(), {})).chunks, undefined);
+    const chunks = { [files.drawingfox]: 'var x="</script><!--";' };
+    const page = storyPage(TEMPLATE, bundle(), {}, {}, {}, chunks);
+    assert.deepEqual(carried(page).chunks, chunks);
   });
 });

@@ -23,6 +23,8 @@ import {
   scriptsIn,
 } from "@vizmode/scene/font-files";
 import { assetFile, storyPins } from "@vizmode/scene/catalog";
+import type { DrawingTable } from "@vizmode/scene/drawings";
+import { storyFamilies } from "@vizmode/scene/drawings";
 import { runnable } from "./data.ts";
 import type { BeatEntry, LibraryVersion, Session } from "./session.ts";
 
@@ -77,6 +79,34 @@ export interface StoryPageData extends StoryBundle {
    * reaches nothing outside itself. Absent when it draws none.
    */
   readonly assets?: Readonly<Record<string, unknown>>;
+  /**
+   * The player's chunks the story needs (storyChunks), each a script by
+   * its file, so the page holds the code of its own drawings and of no
+   * others. Absent when it needs none.
+   */
+  readonly chunks?: Readonly<Record<string, string>>;
+}
+
+/**
+ * The files of the player's chunks a story's page carries: the code of
+ * the drawings it uses, and the credits it owes for its assets. `chunks`
+ * and `drawings` are of the viewer's build that made the page's template
+ * (packages/viewer's dist-chunks/, manifest.json and drawings.json).
+ */
+export function storyChunks(
+  bundle: Pick<StoryBundle, "beats" | "libraries">,
+  chunks: Readonly<Record<string, string>>,
+  drawings: DrawingTable,
+): string[] {
+  return storyFamilies(bundle, drawings).map((family) => {
+    const file = chunks[family];
+    if (file === undefined) {
+      throw new Error(
+        `the viewer's build has no chunk ${family}; build the viewer again (pnpm build)`,
+      );
+    }
+    return file;
+  });
 }
 
 /**
@@ -311,6 +341,7 @@ export function storyPage(
   fonts: Readonly<Record<string, Uint8Array>>,
   scriptFaces: Readonly<Record<string, Uint8Array>> = {},
   assets: Readonly<Record<string, unknown>> = {},
+  chunks: Readonly<Record<string, string>> = {},
 ): string {
   // Each place is there exactly once, or the template is not the one
   // this code fills: a mark inside the viewer's own script would
@@ -358,6 +389,7 @@ export function storyPage(
           ),
         }),
     ...(Object.keys(assets).length === 0 ? {} : { assets }),
+    ...(Object.keys(chunks).length === 0 ? {} : { chunks }),
   };
   // In a script element, "</script>" or "<!--" would end or confuse
   // it; JSON may write "<" as an escape instead, which reads the same.

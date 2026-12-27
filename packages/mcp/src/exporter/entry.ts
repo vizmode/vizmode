@@ -18,10 +18,12 @@ import { WorkerEntrypoint } from "cloudflare:workers";
 import type { StoryBundle } from "@vizmode/core/story";
 import {
   storyAssets,
+  storyChunks,
   storyPage,
   storyScriptFaces,
   storyText,
 } from "@vizmode/core/story";
+import type { DrawingTable } from "@vizmode/scene/drawings";
 import { FONT_FILES } from "@vizmode/scene/font-files";
 import interBold from "./fonts/Inter-Bold.ttf";
 import interItalic from "./fonts/Inter-Italic.ttf";
@@ -36,6 +38,10 @@ import wasm from "./harfbuzz.wasm";
 import type { Harfbuzz } from "./subset.ts";
 import { harfbuzz, subsetFont } from "./subset.ts";
 import type { ScriptFontsBinding } from "../engine/script-fonts.ts";
+
+/** This build of the viewer's chunks, by family, and its drawings'. */
+declare const __VIZMODE_CHUNKS__: Readonly<Record<string, string>>;
+declare const __VIZMODE_DRAWINGS__: DrawingTable;
 
 const FONTS: Readonly<Record<string, ArrayBuffer>> = {
   "Inter-Regular.ttf": interRegular,
@@ -121,6 +127,32 @@ async function assetsOf(
   return out;
 }
 
+/**
+ * The player's chunks a page carries, each a script by its file, from
+ * the service's static assets, where the viewer's build put them with
+ * the page's template.
+ */
+async function chunksOf(
+  bundle: StoryBundle,
+  files: ScriptFontsBinding | undefined,
+): Promise<Record<string, string>> {
+  return Object.fromEntries(
+    await Promise.all(
+      storyChunks(bundle, __VIZMODE_CHUNKS__, __VIZMODE_DRAWINGS__).map(
+        async (file) => {
+          const bytes = await files?.file(`/viewer/lib/${file}`);
+          if (bytes === undefined || bytes === null) {
+            throw new Error(
+              `the player's part ${file} is not among this service's files, so the page would lack a drawing`,
+            );
+          }
+          return [file, new TextDecoder().decode(bytes)] as const;
+        },
+      ),
+    ),
+  );
+}
+
 export default class Exporter extends WorkerEntrypoint<{
   readonly FONTS?: ScriptFontsBinding;
 }> {
@@ -134,6 +166,7 @@ export default class Exporter extends WorkerEntrypoint<{
       fonts,
       await subsetScripts(text, this.env.FONTS),
       await assetsOf(bundle, this.env.FONTS),
+      await chunksOf(bundle, this.env.FONTS),
     );
     return new TextEncoder().encode(html);
   }

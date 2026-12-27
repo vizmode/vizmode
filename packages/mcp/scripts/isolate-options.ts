@@ -166,18 +166,38 @@ export async function isolateCode(
   return asciiOnly(r.outputFiles[0]!.text);
 }
 
+/** A list the viewer's build left beside its chunks. */
+async function viewerChunks<T>(file: string): Promise<T> {
+  return JSON.parse(
+    await fs.readFile(path.join(root, "../viewer/dist-chunks", file), "utf8"),
+  ) as T;
+}
+
 /**
- * The defines an isolate that draws a script's figures is built with:
- * this build of the viewer's chunks, which it fetches them from by
- * name (src/engine/script-fonts.ts).
+ * The defines the engine is built with: this build of the viewer's font
+ * chunks, which it fetches them from by name
+ * (src/engine/script-fonts.ts). Not the drawings' code, which it holds
+ * itself, so that a drawing changed changes nothing here.
  */
-export async function chunkDefines(): Promise<Record<string, string>> {
-  const manifest = await fs.readFile(
-    path.join(root, "../viewer/dist-chunks/manifest.json"),
-    "utf8",
-  );
+export async function fontChunkDefines(): Promise<Record<string, string>> {
+  const manifest = await viewerChunks<Record<string, string>>("manifest.json");
   return {
-    __VIZMODE_SCRIPT_CHUNKS__: JSON.stringify(JSON.parse(manifest)),
+    __VIZMODE_SCRIPT_CHUNKS__: JSON.stringify(
+      Object.fromEntries(
+        Object.entries(manifest).filter(([, file]) => file.endsWith(".bin")),
+      ),
+    ),
+  };
+}
+
+/**
+ * The defines the exporter is built with: this build of the viewer's
+ * chunks, and which of them each drawing needs, for the pages it makes.
+ */
+export async function pageChunkDefines(): Promise<Record<string, string>> {
+  return {
+    __VIZMODE_CHUNKS__: JSON.stringify(await viewerChunks("manifest.json")),
+    __VIZMODE_DRAWINGS__: JSON.stringify(await viewerChunks("drawings.json")),
   };
 }
 
@@ -189,7 +209,7 @@ export async function chunkDefines(): Promise<Record<string, string>> {
  */
 export async function engineModules(): Promise<Uint8Array> {
   const out = path.join(root, "dist", "engine.modules");
-  const r = await build(await engineOptions(out, await chunkDefines()));
+  const r = await build(await engineOptions(out, await fontChunkDefines()));
   const files = r.outputFiles
     .filter((f) => f.path.endsWith(".js"))
     .map((f) => ({ name: path.relative(out, f.path), code: asciiOnly(f.text) }))

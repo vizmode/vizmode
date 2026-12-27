@@ -2,16 +2,13 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
+import { playerDrawings } from "./scripts/drawings.ts";
 
 // The site's player (src/player.ts): the view as the site frames it, in
 // one HTML file, without the MCP App the view in Claude carries
 // (vite.shell.config.ts), and with its fonts and MathJax kept apart, in
 // the chunks scripts/build-chunks.ts builds first, which the page around
 // the player's frame fetches for it (src/chunks/loader.ts).
-const manifest: unknown = JSON.parse(
-  readFileSync(new URL("./dist-chunks/manifest.json", import.meta.url), "utf8"),
-);
-
 export default defineConfig({
   esbuild: { jsx: "automatic" },
   define: {
@@ -19,8 +16,6 @@ export default defineConfig({
     __VIZMODE_BUILD__: JSON.stringify(
       readFileSync(new URL("./.build-id", import.meta.url), "utf8").trim(),
     ),
-    // This build's chunks, by family.
-    __VIZMODE_CHUNKS__: JSON.stringify(manifest),
   },
   resolve: {
     alias: [
@@ -33,7 +28,7 @@ export default defineConfig({
       },
     ],
   },
-  plugins: [viteSingleFile()],
+  plugins: [await playerDrawings(), viteSingleFile()],
   build: {
     outDir: "dist-player",
     emptyOutDir: true,

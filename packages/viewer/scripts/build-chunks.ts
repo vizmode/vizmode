@@ -13,11 +13,19 @@
  *   file (src/chunks/fonts.ts);
  * - `<script>-<digest>.bin`: each face of each script's fonts (scene's
  *   SCRIPT_FONTS), cut to what it draws (cut-fonts.ts), one font file
- *   each, which a player loads only once a story draws from it.
+ *   each, which a player loads only once a story draws from it;
+ * - `drawing<name>-<digest>.js`: the code of the library's drawings,
+ *   divided by which drawings use it (scripts/drawings.ts), as scripts
+ *   run like MathJax's, only for a story that draws them;
+ * - `sources<n>-<digest>.js`: the credits of the sources the catalog's
+ *   assets come from, divided by id, only for a story that owes one.
  *
- * `manifest.json` names them, for the player's build
- * (vite.player.config.ts) and the site, which serves them beside the
- * player (packages/site's scripts/assets.ts).
+ * `manifest.json` names them, for the players' builds
+ * (scripts/drawings.ts's playerDrawings) and the site, which serves
+ * them beside the player (packages/site's scripts/assets.ts).
+ * `drawings.json` says which chunks each drawing needs, for a player
+ * and for an export, which carries them; `player.json` is what the
+ * players' builds take in place of the whole library.
  *
  *     node scripts/build-chunks.ts
  */
@@ -31,11 +39,19 @@ import {
   SCRIPT_FONTS,
   scriptChunkName,
 } from "@vizmode/scene/font-files";
+import type { DrawingTable } from "@vizmode/scene";
+import { SOURCES } from "@vizmode/scene";
 import { build } from "vite";
 import { packFonts } from "../src/chunks/fonts.ts";
 import type { ChunkManifest } from "../src/chunks/parts.ts";
 import { chunkGlobal, scriptChunkKey } from "../src/chunks/parts.ts";
 import { cutScriptFace } from "./cut-fonts.ts";
+import {
+  buildCredits,
+  buildDrawings,
+  planDrawings,
+  playerModules,
+} from "./drawings.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const out = path.join(root, "dist-chunks");
@@ -106,6 +122,30 @@ for (const s of SCRIPT_FONTS) {
 // fetched by name and version from /catalog/ as a story draws them
 // (scene's catalog.ts, notebooks/assets.md).
 
+// The drawings' code, and the sources' credits.
+const plan = await planDrawings();
+const credits = buildCredits(SOURCES);
+const parts: Record<string, string> = {};
+let partBytes = 0;
+for (const [family, code] of [
+  ...(await buildDrawings(plan)),
+  ...credits.chunks,
+]) {
+  const bytes = new TextEncoder().encode(code);
+  parts[family] = named(family, bytes, "js");
+  await fs.writeFile(path.join(out, parts[family]), bytes);
+  partBytes += bytes.length;
+}
+const table: DrawingTable = {
+  drawings: plan.drawings,
+  sources: credits.count,
+};
+await fs.writeFile(path.join(out, "drawings.json"), JSON.stringify(table));
+await fs.writeFile(
+  path.join(out, "player.json"),
+  JSON.stringify(await playerModules(plan)),
+);
+
 const manifest: ChunkManifest = {
   math: named("math", math, "js"),
   fonts: named("fonts", fonts, "bin"),
@@ -114,6 +154,7 @@ const manifest: ChunkManifest = {
       .sort()
       .map((key) => [key, scripts[key]!]),
   ),
+  ...parts,
 };
 await fs.writeFile(path.join(out, manifest.math), math);
 await fs.writeFile(path.join(out, manifest.fonts), fonts);
@@ -122,5 +163,5 @@ await fs.writeFile(
   `${JSON.stringify(manifest, null, 2)}\n`,
 );
 console.log(
-  `chunks: ${manifest.math} (${math.length} bytes), ${manifest.fonts} (${fonts.length} bytes), ${Object.keys(scripts).length} faces of scripts' fonts (${scriptBytes} bytes)`,
+  `chunks: ${manifest.math} (${math.length} bytes), ${manifest.fonts} (${fonts.length} bytes), ${Object.keys(scripts).length} faces of scripts' fonts (${scriptBytes} bytes), ${Object.keys(plan.drawings).length} drawings and their credits in ${Object.keys(parts).length} parts (${partBytes} bytes)`,
 );

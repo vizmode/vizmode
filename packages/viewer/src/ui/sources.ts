@@ -19,8 +19,8 @@ import {
   shortAddress,
   sourceByline,
 } from "@vizmode/core/sources";
-import type { Citation, Confidence } from "@vizmode/scene";
-import { assetCredits, captionOf, citationOf } from "@vizmode/scene";
+import type { AssetSource, Citation, Confidence } from "@vizmode/scene";
+import { captionOf, citationOf, owedSources } from "@vizmode/scene";
 
 /** A claim the story makes, as the sources list names it. */
 export interface Claim {
@@ -111,18 +111,29 @@ function nodeText(node: Json): string {
   return typeof node.id === "string" ? node.id : "a node";
 }
 
-/** The story's sources and the claims that cite them, from its beats. */
-export function storySources(entries: readonly BeatEntry[]): StorySources {
+/** The credits of the sources its assets come from, by source id. */
+export type Credits = Readonly<Record<string, AssetSource>>;
+
+/**
+ * The story's sources and the claims that cite them, from its beats,
+ * and what is known of the sources its assets come from: `credits`
+ * holds those that have loaded (chunks/drawings.ts), and one that
+ * hasn't is left out until it does.
+ */
+export function storySources(
+  entries: readonly BeatEntry[],
+  credits: Credits = {},
+): StorySources {
   const { numbers, table: declared } = footnotes(entries);
   // A story that draws an asset, as an anatomy figure, credits where
   // each version it pinned came from, as their license asks, unless it
   // already names that source itself.
-  const owed = assetCredits(entries)
-    .filter(([id]) => !(id in declared))
-    .map(([id, s]): [string, SourceEntry] => [
-      id,
-      { title: s.title, by: s.by, url: s.url, note: s.note },
-    ]);
+  const owed = owedSources(entries)
+    .filter((id) => !(id in declared) && Object.hasOwn(credits, id))
+    .map((id): [string, SourceEntry] => {
+      const s = credits[id]!;
+      return [id, { title: s.title, by: s.by, url: s.url, note: s.note }];
+    });
   const table: Readonly<Record<string, SourceEntry>> =
     owed.length === 0 ? declared : { ...declared, ...Object.fromEntries(owed) };
   // The whole story closes one way, which every beat carries as it

@@ -6,8 +6,10 @@
 import type { Asset } from "@vizmode/scene";
 import { FONT_FILES, assetFile, setAssetLoader } from "@vizmode/scene";
 import { CATALOG_PATH } from "@vizmode/scene/catalog";
+import { chunksFrom, credits } from "./chunks/get.ts";
 import { Connection } from "./connection.ts";
 import { pageFullscreen } from "./fullscreen.ts";
+import { chunkPath } from "./relay.ts";
 import { startViewer } from "./viewer.ts";
 import "./fonts.css";
 import "./ui/style.ts";
@@ -27,6 +29,16 @@ const pinned = query.get("beat");
 // Only the server that served this page: a story is code, and this
 // window runs it unsandboxed, so a link may not name another server's.
 const connection = new Connection(location.origin, session);
+
+// The code of the drawings a story uses, and the credits it owes, from
+// the server that served this page.
+chunksFrom(async (file) => {
+  const res = await fetch(chunkPath(file));
+  if (!res.ok) {
+    throw new Error(`this computer's VizMode answered ${res.status}`);
+  }
+  return res.arrayBuffer();
+});
 
 // The assets a story draws, as the anatomy figures, each version from
 // the server that served this page, the first time it is drawn.
@@ -133,6 +145,7 @@ startViewer({
       ? Promise.reject(new Error(`no font module ${name}`))
       : mathFonts[key]!();
   },
+  credits,
   // MathJax is a file of its own, loaded once the story first typesets.
   loadMathEngine: () => import("@vizmode/scene/math-engine"),
 });

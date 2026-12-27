@@ -24,6 +24,7 @@ import type {
   ViewerMessage,
 } from "@vizmode/core";
 import {
+  CHUNK_FILE,
   Session,
   beatsStamp,
   playedBeats,
@@ -36,7 +37,7 @@ import type { Shaper } from "@vizmode/scene";
 import { WebSocketServer } from "ws";
 import type { WebSocket } from "ws";
 import { viewerBuild } from "./build.ts";
-import { exportPage } from "./export.ts";
+import { VIEWER_CHUNKS, exportPage } from "./export.ts";
 import { FONT_DIR, loadShaper } from "./fonts.ts";
 import { localObject } from "./figures.ts";
 import { CATALOG_PATH, parseAssetFile } from "@vizmode/scene/catalog";
@@ -262,6 +263,22 @@ export class LocalServer {
     }
     if ((m = /^\/s\/([\w-]+)\/?$/.exec(p)) !== null) {
       await this.#file(res, path.join(VIEWER_DIST, "index.html"));
+      return;
+    }
+    if (p.startsWith("/viewer/lib/")) {
+      // A chunk of the viewer's: the code of a drawing its story uses.
+      // Never changing, since its name is a digest, so kept for good.
+      const file = p.slice("/viewer/lib/".length);
+      if (!CHUNK_FILE.test(file)) {
+        res.writeHead(404, { "content-type": "text/plain" });
+        res.end("not found");
+        return;
+      }
+      await this.#file(
+        res,
+        path.join(VIEWER_CHUNKS, file),
+        "public, max-age=31536000, immutable",
+      );
       return;
     }
     if (p.startsWith("/viewer/")) {

@@ -15,6 +15,7 @@ import type { StoryPageData } from "@vizmode/core/story";
 import type { ScriptFonts } from "@vizmode/scene/font-files";
 import type { Asset } from "@vizmode/scene";
 import { assetFile, setAssetLoader } from "@vizmode/scene";
+import { chunksFrom, credits } from "./chunks/get.ts";
 import type { Prefs } from "./prefs.ts";
 import { prefsMessage, readPrefsMessage } from "./prefs.ts";
 import { StaticSource, decode } from "./static-source.ts";
@@ -62,6 +63,14 @@ if (story === null) {
       (story.assets?.[assetFile(name, version)] as Asset | undefined) ??
       undefined,
   );
+  // The code of the drawings the story uses and the credits it owes,
+  // carried in the page too (core's storyChunks).
+  chunksFrom((file) => {
+    const code = story.chunks?.[file];
+    return code === undefined
+      ? Promise.reject(new Error(`this page does not carry ${file}`))
+      : Promise.resolve(new TextEncoder().encode(code).buffer);
+  });
   // The faces of scripts' fonts the story draws from, cut to what it
   // draws (core's storyPage): from a face it does not carry, it draws
   // nothing.
@@ -131,6 +140,7 @@ if (story === null) {
       scriptFace,
       loadMathModule,
       loadMathEngine: math,
+      credits,
       // The browser's own fullscreen; where it has none, as on an
       // iPhone, the page shows the player alone, but only opened alone:
       // framed, the page around it is not this page's to take over.

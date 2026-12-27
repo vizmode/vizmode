@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { suite, test } from "node:test";
 import type { BeatEntry } from "@vizmode/core";
+import { assetCredits } from "@vizmode/scene";
 import {
   SWIPE,
   captionCite,
@@ -37,12 +38,16 @@ const DAWSON = {
   url: "https://example.org/dawson",
 };
 
+/** The list once the credits the story owes have loaded. */
+const credited = (entries: readonly BeatEntry[]) =>
+  storySources(entries, Object.fromEntries(assetCredits(entries)));
+
 void suite("the sources list", () => {
   void test("a story that draws anatomy credits BodyParts3D, cited or not", () => {
     const heart = {
       add: { id: "h", use: "Anatomy", props: { figure: "heart" } },
     };
-    const alone = storySources([entry("b1", [{ say: "Your heart." }, heart])]);
+    const alone = credited([entry("b1", [{ say: "Your heart." }, heart])]);
     assert.deepEqual(
       alone.items.map((i) => [i.id, i.title, i.address]),
       [
@@ -58,7 +63,12 @@ void suite("the sources list", () => {
       /The Database Center for Life Science/,
     );
     assert.match(alone.items[0]!.byline, /CC BY 4\.0/);
-    const cited = storySources([
+    assert.deepEqual(
+      storySources([entry("b1", [heart])]).items,
+      [],
+      "not before the credit has loaded",
+    );
+    const cited = credited([
       entry("b1", [{ say: "Your heart.", cite: "festinger" }, heart], {
         festinger: FESTINGER,
       }),
@@ -70,12 +80,12 @@ void suite("the sources list", () => {
         ["bodyparts3d", undefined],
       ],
     );
-    const none = storySources([entry("b1", [{ say: "No heart." }])]);
+    const none = credited([entry("b1", [{ say: "No heart." }])]);
     assert.deepEqual(none.items, []);
   });
 
   void test("lists cited sources in the order first cited, each with its claims and how sure", () => {
-    const s = storySources([
+    const s = credited([
       entry(
         "b1",
         [
@@ -129,13 +139,13 @@ void suite("the sources list", () => {
   });
 
   void test("a story that cites nothing lists nothing", () => {
-    const s = storySources([entry("b1", [{ say: "Plain." }])]);
+    const s = credited([entry("b1", [{ say: "Plain." }])]);
     assert.deepEqual(s.items, []);
     assert.deepEqual(s.firsthand, []);
   });
 
   void test("a source declared and never cited comes last, with no number", () => {
-    const s = storySources([
+    const s = credited([
       entry("b1", [{ say: "A flood was due.", cite: "dawson" }], {
         festinger: FESTINGER,
         dawson: DAWSON,
@@ -155,15 +165,15 @@ void suite("the sources list", () => {
       ...entry("b1", [{ say: "A.", cite: "dawson" }], { dawson: DAWSON }),
       sourcesCard: true as const,
     };
-    assert.equal(storySources([on]).card, true);
+    assert.equal(credited([on]).card, true);
     assert.equal(
-      storySources([on, entry("b2", [{ say: "B." }], { dawson: DAWSON })]).card,
+      credited([on, entry("b2", [{ say: "B." }], { dawson: DAWSON })]).card,
       false,
     );
   });
 
   void test("a caption marks each source by its number, once, linked where it is online", () => {
-    const s = storySources([
+    const s = credited([
       entry(
         "b1",
         [
@@ -200,9 +210,7 @@ void suite("the sources list", () => {
 
   void test("only a web address becomes a link", () => {
     const sly = { title: "Sly", url: "javascript:alert(1)" };
-    const s = storySources([
-      entry("b1", [{ say: "One.", cite: "sly" }], { sly }),
-    ]);
+    const s = credited([entry("b1", [{ say: "One.", cite: "sly" }], { sly })]);
     assert.equal(s.items[0]!.url, undefined);
     assert.equal(
       captionCite({ sources: ["sly"], confidence: "reported" }, s).refs[0]!.url,

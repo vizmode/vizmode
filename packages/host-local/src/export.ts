@@ -9,15 +9,17 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Session } from "@vizmode/core";
+import type { Session, StoryBundle } from "@vizmode/core";
 import {
   storyBundle,
+  storyChunks,
   storyAssets,
   storyFileName,
   storyPage,
   storyScriptFaces,
   storyText,
 } from "@vizmode/core";
+import type { DrawingTable } from "@vizmode/scene";
 import { FONT_FILES } from "@vizmode/scene";
 import subsetFont from "subset-font";
 import { LocalCatalog } from "./catalog.ts";
@@ -25,14 +27,15 @@ import { localObject } from "./figures.ts";
 import { FONT_DIR } from "./fonts.ts";
 import { sessionTemp } from "./store.ts";
 
-/** The viewer's build of the exported page, with places for a story. */
-export const EXPORT_TEMPLATE = path.join(
-  path.dirname(
-    fileURLToPath(import.meta.resolve("@vizmode/viewer/package.json")),
-  ),
-  "dist-export",
-  "export.html",
+const VIEWER = path.dirname(
+  fileURLToPath(import.meta.resolve("@vizmode/viewer/package.json")),
 );
+
+/** The viewer's build of the exported page, with places for a story. */
+export const EXPORT_TEMPLATE = path.join(VIEWER, "dist-export", "export.html");
+
+/** The viewer's chunks, built with it. */
+export const VIEWER_CHUNKS = path.join(VIEWER, "dist-chunks");
 
 /** A story's page, and the name it is saved under. */
 export interface StoryPage {
@@ -62,6 +65,22 @@ async function pageAssets(session: Session): Promise<Record<string, unknown>> {
   return out;
 }
 
+/** The player's chunks a page carries, each a script by its file. */
+async function pageChunks(
+  bundle: StoryBundle,
+): Promise<Record<string, string>> {
+  const read = (file: string) =>
+    fs.readFile(path.join(VIEWER_CHUNKS, file), "utf8");
+  const files = storyChunks(
+    bundle,
+    JSON.parse(await read("manifest.json")) as Record<string, string>,
+    JSON.parse(await read("drawings.json")) as DrawingTable,
+  );
+  return Object.fromEntries(
+    await Promise.all(files.map(async (f) => [f, await read(f)] as const)),
+  );
+}
+
 /** The session's whole story as one standalone page. */
 export async function exportPage(session: Session): Promise<StoryPage> {
   // An export narrates nothing (notebooks/costs.md, 2026-12-11): it
@@ -84,6 +103,7 @@ export async function exportPage(session: Session): Promise<StoryPage> {
       await subsetFonts(text),
       await subsetScriptFaces(text),
       await pageAssets(session),
+      await pageChunks(bundle),
     ),
     name: storyFileName(session.record.title, session.record.id, "html"),
   };

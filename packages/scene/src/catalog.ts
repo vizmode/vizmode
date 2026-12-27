@@ -515,9 +515,29 @@ export function storyPins(
 }
 
 /**
- * The credits a story's beats owe, by source id: one for each source
- * of an asset they draw, as its pin names them. A name with no asset
+ * The sources a story's beats owe a credit, by id, sorted: those of
+ * each asset they draw, as its pin names them. A name with no asset
  * owes nothing.
+ */
+export function owedSources(
+  entries: readonly {
+    readonly beat: unknown;
+    readonly assets?: AssetTable;
+  }[],
+): string[] {
+  const owed = new Set<string>();
+  for (const pin of Object.values(storyPins(entries))) {
+    for (const id of pin.sources) {
+      owed.add(id);
+    }
+  }
+  return [...owed].sort();
+}
+
+/**
+ * The credits a story's beats owe, by source id: one for each source
+ * known here. A player, which doesn't hold SOURCES, loads the ones it
+ * owes instead (packages/viewer's chunks/drawings.ts).
  */
 export function assetCredits(
   entries: readonly {
@@ -525,15 +545,8 @@ export function assetCredits(
     readonly assets?: AssetTable;
   }[],
 ): [string, AssetSource][] {
-  const owed = new Set<string>();
-  for (const pin of Object.values(storyPins(entries))) {
-    for (const id of pin.sources) {
-      owed.add(id);
-    }
-  }
-  return [...owed]
+  return owedSources(entries)
     .filter((id) => Object.hasOwn(SOURCES, id))
-    .sort()
     .map((id) => [id, SOURCES[id]!]);
 }
 

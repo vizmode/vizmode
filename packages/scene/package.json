@@ -11,6 +11,7 @@
     "./math-engine": "./src/math-engine.ts",
     "./font-files": "./src/font-files.ts",
     "./catalog": "./src/catalog.ts",
+    "./drawings": "./src/drawings.ts",
     "./conditions": "./src/conditions.ts",
     "./fma-classes": "./src/fma-classes.ts",
     "./fma-filed": "./src/fma-filed.ts",

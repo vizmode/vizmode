@@ -30,6 +30,10 @@ import {
   fadeNode,
   isClock,
   lerp,
+  drawingsOf,
+  lazyNames,
+  loadComponents,
+  loadedNames,
   preloadAsset,
   relaxOf,
   relaxed,
@@ -593,6 +597,7 @@ export class Playback {
     this.#timeline = null;
     this.entries.push(entry);
     this.#pictures(entry);
+    this.#drawings(entry, library);
     this.player.push({
       id: entry.id,
       beat: entry.beat,
@@ -624,7 +629,29 @@ export class Playback {
     }
   }
 
-  /** Says what of chapter `index` this build can't draw, if anything. */
+  /**
+   * Starts loading the code of the drawings a turn needs, so it comes
+   * while the story loads rather than when each is first drawn. A
+   * failure is no one's to hear yet: the picture that draws one asks
+   * for it again, and waits.
+   */
+  #drawings(entry: BeatEntry, library: LibraryVersion | undefined): void {
+    loadComponents(
+      drawingsOf(
+        {
+          beats: [entry.beat],
+          libraries: library === undefined ? [] : [library],
+        },
+        lazyNames(),
+      ),
+    ).catch(() => undefined);
+  }
+
+  /**
+   * Says what of chapter `index` this build can't draw, if anything.
+   * What props a drawing takes is known once its code has loaded, so
+   * then it is said again, whole.
+   */
   #check(index: number): void {
     const entry = this.entries[index];
     if (entry === undefined) {
@@ -632,14 +659,36 @@ export class Playback {
     }
     const { folded, library } = this.player.folded(index);
     const unlinked = this.#unlinked.get(entry.id);
+    const waiting = new Set(lazyNames());
+    for (const name of loadedNames()) {
+      waiting.delete(name);
+    }
+    const uses = Object.entries(entry.standardProps ?? {});
+    const unread = uses.flatMap(([name]) => (waiting.has(name) ? [name] : []));
     this.#view.unable?.(
       entry.id,
       [
         ...(unlinked === undefined ? [] : [unlinked]),
-        ...cannotDraw(folded, library, entry.standardProps),
+        ...cannotDraw(
+          folded,
+          library,
+          Object.fromEntries(uses.filter(([name]) => !waiting.has(name))),
+        ),
       ],
       true,
     );
+    if (unread.length > 0) {
+      loadComponents(unread).then(
+        () => {
+          // Of the turn as it is then, if it is still the story's.
+          if (this.entries.includes(entry)) {
+            this.#check(this.entries.indexOf(entry));
+          }
+        },
+        // The picture that draws one says that it did not load.
+        () => undefined,
+      );
+    }
   }
 
   /**
@@ -787,6 +836,7 @@ export class Playback {
       }
       this.entries[i] = entry;
       this.#pictures(entry);
+      this.#drawings(entry, library);
       chapters.push({
         id: entry.id,
         beat: entry.beat,

@@ -21,11 +21,19 @@ import type {
 import type { TurnTimes } from "@vizmode/core/order";
 import { holdForTurnAbove, replyTimes } from "@vizmode/core/order";
 import type { Audience, PlayFrame, ScriptFonts } from "@vizmode/scene";
-import { Player, Searches, createShaper, isUnloaded } from "@vizmode/scene";
+import {
+  Player,
+  Searches,
+  createShaper,
+  isUnloaded,
+  owedSources,
+} from "@vizmode/scene";
 import { Narration } from "./audio.ts";
 import type { Prefs } from "./prefs.ts";
 import { loadPrefs, savePrefs } from "./prefs.ts";
 import { mayTypeset } from "./chunks/parts.ts";
+import type { CreditLoader } from "./credits.ts";
+import { Credits } from "./credits.ts";
 import { Needs, untilLoaded } from "./needs.ts";
 import { executionMode } from "./library.ts";
 import { Playback } from "./playback.ts";
@@ -102,6 +110,11 @@ export interface ViewerOptions {
   readonly loadMathEngine: () => Promise<
     Pick<typeof import("@vizmode/scene/math-engine"), "mathEngine">
   >;
+  /**
+   * The credits of the sources the story's assets come from, by id,
+   * loaded once it owes them, for those known.
+   */
+  readonly credits: CreditLoader;
   /** Where "Open in a window" goes, when there is a window to open. */
   readonly windowUrl?: string;
   /**
@@ -425,6 +438,15 @@ export function startViewer(o: ViewerOptions): void {
   let heardUpTo: number | undefined;
   /** What waits for the next real need of a part that failed to load. */
   const needs = new Needs();
+  /** The credits the story owes for its assets. */
+  const credits = new Credits(o.credits, () => {
+    if (playback !== undefined) {
+      store.set({
+        ...turnsOf(playback),
+        ...(credits.failed ? { status: PART_FAILED } : {}),
+      });
+    }
+  });
   /**
    * A real need for every part of the player that failed to load: a
    * press of Play, or the connection's return. A new turn is one too
@@ -435,6 +457,7 @@ export function startViewer(o: ViewerOptions): void {
    */
   const retryFailed = (): void => {
     needs.now();
+    credits.retry();
     playback?.player.retryFailed();
   };
   addEventListener("online", retryFailed);
@@ -1059,6 +1082,7 @@ export function startViewer(o: ViewerOptions): void {
         // Drawn whole again after a part failed: it came after all.
         if (
           store.get().status === PART_FAILED &&
+          !credits.failed &&
           !f.issues.some((i) => isUnloaded(i.message))
         ) {
           store.set({ status: null });
@@ -1789,7 +1813,8 @@ export function startViewer(o: ViewerOptions): void {
     sources: StorySources;
     audience: Audience | null;
   } {
-    sources = storySources(p.entries);
+    credits.owe(owedSources(p.entries));
+    sources = storySources(p.entries, credits.held);
     const table = sources.table;
     controls.sourceOf = (cite) => citedLink(cite, table);
     return {

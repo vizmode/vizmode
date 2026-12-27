@@ -21,7 +21,8 @@ import { pageFill, pageFullscreen } from "./fullscreen.ts";
 import { startViewer } from "./viewer.ts";
 import type { ViewerOptions } from "./viewer.ts";
 import type { ScriptFonts } from "@vizmode/scene";
-import { chunksFrom, relayChunks, shellParts } from "./chunks/loader.ts";
+import { chunksFrom, credits } from "./chunks/get.ts";
+import { relayChunks, shellParts } from "./chunks/loader.ts";
 import { serveVideo } from "./video/frame.ts";
 import type { VideoReply } from "./video/protocol.ts";
 import { VIDEO_FRAGMENT } from "./video/protocol.ts";
@@ -37,6 +38,7 @@ export const parts = {
   loadMathEngine: () => shellParts.loadMathEngine(),
   scriptFace: (fonts: ScriptFonts, face: string) =>
     shellParts.scriptFace(fonts, face),
+  credits,
 };
 
 /**

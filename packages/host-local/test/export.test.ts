@@ -6,9 +6,9 @@ import { suite, test } from "node:test";
 import { promisify } from "node:util";
 import type { Speech, StoryPageData, TTSProvider } from "@vizmode/core";
 import { STORY_ELEMENT, Session, UNDATED, storyText } from "@vizmode/core";
-import type { TextOptions } from "@vizmode/scene";
+import type { DrawingTable, TextOptions } from "@vizmode/scene";
 import { FONT_FILES, createShaper } from "@vizmode/scene";
-import { exportPage } from "../src/export.ts";
+import { VIEWER_CHUNKS, exportPage } from "../src/export.ts";
 import { FONT_DIR, loadShaper } from "../src/fonts.ts";
 import { localHost } from "../src/host.ts";
 import { LocalServer } from "../src/server.ts";
@@ -123,6 +123,81 @@ void suite("exporting a story as a web page", () => {
     );
     for (const key of ["id", "events", "played", "eventsSeen", "edits"]) {
       assert.equal(key in data, false, `no ${key}`);
+    }
+  });
+
+  void test("carries the code of the drawings it uses, as built, and of no others", async () => {
+    // Its own component draws a form every player has: no drawing.
+    const plain = await exportPage(await story("no-drawing"));
+    assert.equal(carried(plain.html).chunks, undefined);
+    const s = await Session.open(
+      "drawing",
+      localHost({ session: "drawing", shaper, tts: null, root }),
+    );
+    const r = await s.submit({
+      library: {
+        Pair: `
+import { component, z, use } from "vizmode";
+export default component({
+  props: z.object({}),
+  render: () => [use("Annelid", {}, { key: "worm" })],
+});`,
+      },
+      script: [
+        { say: "A cell, and a worm." },
+        { add: { id: "c", use: "Cell", place: { at: "left" } } },
+        { add: { id: "p", use: "Pair", place: { at: "right" } } },
+      ],
+    });
+    assert.ok(r.ok, JSON.stringify(r));
+    const chunks = carried((await exportPage(s)).html).chunks ?? {};
+    const read = async <T>(file: string) =>
+      JSON.parse(
+        await fs.readFile(path.join(VIEWER_CHUNKS, file), "utf8"),
+      ) as T;
+    const files = await read<Record<string, string>>("manifest.json");
+    const table = await read<DrawingTable>("drawings.json");
+    const wanted = new Set(
+      [...table.drawings["Cell"]!, ...table.drawings["Annelid"]!].map(
+        (f) => files[f]!,
+      ),
+    );
+    assert.deepEqual(
+      Object.keys(chunks)
+        .filter((f) => !f.startsWith("sources"))
+        .sort(),
+      [...wanted].sort(),
+    );
+    for (const [file, code] of Object.entries(chunks)) {
+      assert.equal(
+        code,
+        await fs.readFile(path.join(VIEWER_CHUNKS, file), "utf8"),
+      );
+    }
+  });
+
+  void test("the local server hands its window a chunk by its name, kept for good, and nothing else", async () => {
+    const server = new LocalServer({ port: 0, root });
+    const base = await server.start();
+    try {
+      const files = JSON.parse(
+        await fs.readFile(path.join(VIEWER_CHUNKS, "manifest.json"), "utf8"),
+      ) as Record<string, string>;
+      const file = files["drawingcommon"]!;
+      const res = await fetch(`${base}/viewer/lib/${file}`);
+      assert.equal(res.status, 200);
+      assert.match(res.headers.get("cache-control") ?? "", /immutable/);
+      assert.equal(
+        await res.text(),
+        await fs.readFile(path.join(VIEWER_CHUNKS, file), "utf8"),
+      );
+      for (const bad of ["manifest.json", "none-0123456789abcdef.js"]) {
+        const refused = await fetch(`${base}/viewer/lib/${bad}`);
+        assert.equal(refused.status, 404, bad);
+        await refused.body?.cancel();
+      }
+    } finally {
+      await server.stop();
     }
   });
 

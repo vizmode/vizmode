@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { defineConfig } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
+import { playerDrawings } from "./scripts/drawings.ts";
 
 // The exported page's template: the whole viewer in one HTML file, with
 // empty places for a story's head tags and data (core's storyPage).
@@ -13,7 +14,7 @@ export default defineConfig({
       readFileSync(new URL("./.build-id", import.meta.url), "utf8").trim(),
     ),
   },
-  plugins: [viteSingleFile()],
+  plugins: [await playerDrawings(), viteSingleFile()],
   build: {
     outDir: "dist-export",
     emptyOutDir: true,

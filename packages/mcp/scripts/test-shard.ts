@@ -29,7 +29,8 @@ export const PATTERN = "packages/*/test/**/*.test.ts";
  * file run on both kinds of machine counts for the longer. Each run ends
  * its shares with these times, and test-seconds.ts makes this table of a
  * run's log. The five of species.test.ts, split since, share out the
- * time of the tests each took.
+ * time of the tests each took, and the viewer's drawings.test.ts, newer,
+ * has a Mac's time, until a run measures them.
  */
 export const SECONDS: Readonly<Record<string, number>> = {
   "packages/scene/test/plant.test.ts": 231,
@@ -58,6 +59,7 @@ export const SECONDS: Readonly<Record<string, number>> = {
   "packages/scene/test/eye-evolution.test.ts": 67,
   "packages/scene/test/cephalopod.test.ts": 63,
   "packages/scene/test/body.test.ts": 55,
+  "packages/viewer/test/drawings.test.ts": 55,
   "packages/scene/test/dinosaur.test.ts": 53,
   "packages/core/test/anatomy.test.ts": 48,
   "packages/core/test/unseen-questions.test.ts": 47,

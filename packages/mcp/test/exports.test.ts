@@ -69,8 +69,8 @@ const EQUATION = (tex: string) => ({
 
 /**
  * A story of three turns with a component of its own, math, words past
- * ASCII, a poster at a word of its second turn, and then that turn
- * replaced. The steps run in this order wherever they run, so that each
+ * ASCII, a drawing, a poster at a word of its second turn, and then
+ * that turn replaced. The steps run in this order wherever they run, so that each
  * line's narration has the same neighbors, and the same cache key.
  */
 const STEPS: readonly Record<string, unknown>[] = [
@@ -93,6 +93,8 @@ const STEPS: readonly Record<string, unknown>[] = [
     script: [
       { say: "And a dot to finish." },
       { add: { id: "d", use: "Dot", props: { at: [3, 1] } } },
+      // A drawing, whose code the page carries (scene's drawings.ts).
+      { add: { id: "w", use: "Annelid", place: { at: "bottomLeft" } } },
     ],
   },
   { ...EQUATION("x^2 + y^2 = 1"), replace: "b2" },
@@ -228,6 +230,11 @@ void suite(
           await (await ada.browser.request(link)).arrayBuffer(),
         );
         assert.ok(again.equals(hosted), "the same page, served again");
+        assert.match(
+          hosted.toString(),
+          /"chunks":\{"drawing\w+-[0-9a-f]{16}\.js":/,
+          "it carries its drawing's code",
+        );
 
         // The same story, exported by the local server: the hosted
         // record as a session on disk, with the same narration.
