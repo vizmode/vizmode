@@ -138,6 +138,8 @@ async function story(root: string): Promise<Session> {
           at: "steady",
         },
         { say: "And the end." },
+        // A drawing, whose code the frame that makes the video loads.
+        { add: { id: "worm", use: "Annelid", place: { at: "bottomRight" } } },
       ],
     },
   ]) {
@@ -276,7 +278,7 @@ void suite(
       const chunks = path.join(here, "../../viewer/dist-chunks");
       const lib = new Map<string, Buffer>();
       for (const f of await fs.readdir(chunks)) {
-        if (f !== "manifest.json") {
+        if (/\.(?:js|bin)$/.test(f)) {
           lib.set(f, await fs.readFile(path.join(chunks, f)));
         }
       }
@@ -379,6 +381,10 @@ void suite(
                   p.startsWith("/viewer/lib/") ||
                   p.startsWith("/mine/video/assets/"),
               ),
+            requests.join(" "),
+          );
+          assert.ok(
+            requests.some((p) => p.startsWith("/viewer/lib/drawingannelid-")),
             requests.join(" "),
           );
           const statuses = await tab.evaluate(

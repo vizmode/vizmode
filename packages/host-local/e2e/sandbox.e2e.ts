@@ -169,6 +169,8 @@ void suite("the viewer in vizmode.ai's sandbox", () => {
   const away: string[] = [];
   /** Every chunk asked for that the server did not have. */
   const chunkMisses: string[] = [];
+  /** Every chunk the server sent, in order. */
+  const chunkHits: string[] = [];
   /** The families of chunks `/broken-lib/` does not serve, while down. */
   const down = new Set<string>();
   const out = process.env["VIZMODE_E2E_OUT"] ?? tempDirSync("vizmode-shots-");
@@ -226,11 +228,33 @@ void suite("the viewer in vizmode.ai's sandbox", () => {
     const formulaContent = JSON.stringify(
       storyContent(formula.record, undefined),
     );
+    // A story that uses a drawing: the player loads its code for it.
+    const drawing = await Session.open(
+      "worm",
+      localHost({
+        session: "worm",
+        shaper: await loadShaper(),
+        tts: null,
+        root,
+      }),
+    );
+    const worm = await drawing.submit({
+      script: [
+        { say: "An earthworm, beside a dot." },
+        { add: { id: "dot", use: "Dot", props: { at: [5, 3] } } },
+        { add: { id: "worm", use: "Annelid" } },
+      ],
+    });
+    assert.ok(worm.ok, JSON.stringify(worm));
+    const galleries: Readonly<Record<string, string>> = {
+      formula: formulaContent,
+      worm: JSON.stringify(storyContent(drawing.record, undefined)),
+    };
     // The site's player and its chunks, as the site serves them.
     const chunks = path.join(viewer, "dist-chunks");
     const lib = new Map<string, Buffer>();
     for (const f of await fs.readdir(chunks)) {
-      if (f !== "manifest.json") {
+      if (/\.(?:js|bin)$/.test(f)) {
         lib.set(f, await fs.readFile(path.join(chunks, f)));
       }
     }
@@ -284,8 +308,8 @@ void suite("the viewer in vizmode.ai's sandbox", () => {
 <script type="module" src="/story.js"></script>`,
           { "set-cookie": "vizmode-session=secret; Path=/; SameSite=Lax" },
         );
-      } else if (url.pathname === "/gallery/formula") {
-        // A story that typesets; `?broken` serves the page's player its
+      } else if (/^\/gallery\/(?:formula|worm)$/.test(url.pathname)) {
+        // A story that typesets, or uses a drawing; `?broken` serves the page's player its
         // chunks from /broken-lib/, which lacks the families in `down`,
         // as chunks that never arrive.
         const chunksAt = url.searchParams.has("broken")
@@ -295,11 +319,13 @@ void suite("the viewer in vizmode.ai's sandbox", () => {
           200,
           "text/html",
           `<!doctype html><meta charset="utf-8"><title>The gallery</title><style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%}</style>
-<iframe id="viewer" sandbox="${STORY_SANDBOX}" data-story="/gallery/formula"${chunksAt} data-src="/viewer/frame.html#relay&story&theme=dark"></iframe>
+<iframe id="viewer" sandbox="${STORY_SANDBOX}" data-story="${url.pathname}"${chunksAt} data-src="/viewer/frame.html#relay&story&theme=dark"></iframe>
 <script type="module" src="/story.js"></script>`,
         );
-      } else if (url.pathname === "/gallery/formula/story.json") {
-        send(200, "application/json", formulaContent);
+      } else if (
+        /^\/gallery\/(?:formula|worm)\/story\.json$/.test(url.pathname)
+      ) {
+        send(200, "application/json", galleries[url.pathname.split("/")[2]!]!);
       } else if (/^\/(viewer\/lib|broken-lib)\/[\w.-]+$/.test(url.pathname)) {
         const file = url.pathname.split("/").pop()!;
         const bytes = lib.get(file);
@@ -311,6 +337,7 @@ void suite("the viewer in vizmode.ai's sandbox", () => {
           chunkMisses.push(file);
           send(404, "text/plain", "no such chunk");
         } else {
+          chunkHits.push(file);
           send(200, "application/octet-stream", bytes, {
             "cache-control": "public, max-age=31536000, immutable",
           });
@@ -615,6 +642,94 @@ setTimeout(() => fetch("/away-asked"), 300);
       );
       await status.waitFor({ state: "detached", timeout: 10_000 });
       assert.equal(misses().length, asked, "fetched this time");
+    } finally {
+      down.clear();
+      await tab.close();
+    }
+  });
+
+  /** The drawings' chunks among `files`, by family, sorted. */
+  const drawingsAmong = (files: readonly string[]): string[] =>
+    [...new Set(files.map((f) => f.split("-")[0]!))]
+      .filter((f) => f.startsWith("drawing"))
+      .sort();
+
+  void test("a story loads the code of the drawings it uses, and a story that uses none loads none (#244)", async () => {
+    const table = JSON.parse(
+      await fs.readFile(path.join(viewer, "dist-chunks/drawings.json"), "utf8"),
+    ) as { drawings: Record<string, string[]> };
+    for (const [story, wanted] of [
+      ["formula", []],
+      ["worm", table.drawings["Annelid"]!],
+    ] as const) {
+      const tab: Page = await browser.newPage({
+        viewport: { width: 960, height: 600 },
+      });
+      const errors: string[] = [];
+      tab.on("pageerror", (e) => errors.push(e.message));
+      chunkMisses.length = 0;
+      chunkHits.length = 0;
+      down.clear();
+      try {
+        await tab.goto(`${origin}/gallery/${story}`);
+        const frame = await playerOf(tab);
+        await tab.waitForFunction(
+          () => (window as { painted?: boolean }).painted === true,
+          undefined,
+          { timeout: 30_000 },
+        );
+        await settled(tab);
+        assert.deepEqual(drawingsAmong(chunkHits), [...wanted].sort(), story);
+        assert.deepEqual(chunkMisses, []);
+        assert.equal(await frame.locator(".status").count(), 0);
+        assert.deepEqual(errors, []);
+        await tab.screenshot({
+          path: path.join(out, `sandboxed-${story}.png`),
+        });
+      } finally {
+        await tab.close();
+      }
+    }
+  });
+
+  void test("a drawing whose code never arrives is left out, the view says so, and only a press of Play tries again (#244)", async () => {
+    const tab: Page = await browser.newPage({
+      viewport: { width: 960, height: 600 },
+    });
+    chunkMisses.length = 0;
+    down.clear();
+    down.add("drawingannelid");
+    // The page's clock is the test's to move, as above.
+    await tab.clock.install();
+    try {
+      await tab.goto(`${origin}/gallery/worm?broken`);
+      const frame = await playerOf(tab);
+      const status = frame.locator(".status", {
+        hasText: "could not be loaded",
+      });
+      await status.waitFor({ timeout: 30_000 });
+      await settled(tab);
+      // The rest of the picture is drawn: the dot.
+      const without = await frame.locator("svg.stage path").count();
+      assert.ok(without >= 1, "the dot is drawn");
+      const asked = chunkMisses.length;
+      assert.ok(asked >= 2, "tried past the cache");
+      await tab.screenshot({
+        path: path.join(out, "sandboxed-drawing-failed.png"),
+      });
+      await tab.clock.fastForward(11_000);
+      await settled(tab);
+      assert.equal(chunkMisses.length, asked, "no try of its own");
+      assert.equal(await status.count(), 1, "still said");
+      down.clear();
+      await frame.locator('.transport button[aria-label^="Play"]').click();
+      await frame.waitForFunction(
+        (n) => document.querySelectorAll("svg.stage path").length > n,
+        without,
+        { timeout: 30_000 },
+      );
+      await status.waitFor({ state: "detached", timeout: 10_000 });
+      assert.equal(chunkMisses.length, asked, "fetched this time");
     } finally {
       down.clear();
       await tab.close();

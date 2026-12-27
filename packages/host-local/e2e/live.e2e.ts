@@ -1299,6 +1299,55 @@ export default component({
     }
   });
 
+  // A beat that brings in a drawing waits for its code, and what is on
+  // screen stays meanwhile (#244): here the server's answer is held.
+  void test("a beat committed with a new drawing keeps the last picture until its code has come, then draws it whole", async () => {
+    const live = await liveSession("drawing");
+    const browser = await borrow("autoplay");
+    try {
+      const page = await browser.newPage();
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      const asked = Promise.withResolvers<void>();
+      const answer = Promise.withResolvers<void>();
+      await page.route(/\/viewer\/lib\/drawingannelid-/, async (route) => {
+        asked.resolve();
+        await answer.promise;
+        await route.continue();
+      });
+      await page.goto(live.url);
+      await live.beat({
+        script: [{ say: "A dot." }, { add: { id: "d", use: "Dot" } }],
+      });
+      const paths = () => page.locator("svg.stage path").count();
+      await live.until("b1 never ended", (l) =>
+        l.some((e) => e.kind === "ended" && e.beat === "b1"),
+      );
+      const before = await paths();
+      assert.ok(before >= 1, "the dot is drawn");
+      await live.beat({
+        script: [
+          { add: { id: "worm", use: "Annelid", place: { at: "bottom" } } },
+          { say: "And a worm." },
+        ],
+      });
+      await asked.promise;
+      await settled(page);
+      assert.equal(await paths(), before, "the last picture stays");
+      answer.resolve();
+      await page.waitForFunction(
+        (n) => document.querySelectorAll("svg.stage path").length > n,
+        before,
+        { timeout: STATE_MS },
+      );
+      assert.equal(await page.locator(".status").count(), 0);
+      assert.deepEqual(errors, []);
+    } finally {
+      await browser.close();
+      await stop(live.client);
+    }
+  });
+
   // Catching up, a window reads the story while its socket brings what
   // happens meanwhile. The server may read the story before a turn and
   // send the turn before the page has the story: applied as it came,

@@ -2266,6 +2266,20 @@ async function hostedBackend(refusing = false): Promise<Backend> {
 const pressPlay = (view: Frame) =>
   view.click('.transport button[aria-label$="(space)"]');
 
+/** Plays the view, wherever it waits for Play, until it draws more than `n` paths. */
+async function playUntil(view: Frame, n: number): Promise<void> {
+  const deadline = Date.now() + STATE_MS;
+  while ((await view.locator("svg.stage path").count()) <= n) {
+    assert.ok(Date.now() < deadline, `never more than ${n} paths drawn`);
+    if (
+      (await view.locator('.transport button[aria-label^="Play"]').count()) > 0
+    ) {
+      await pressPlay(view);
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+}
+
 for (const [where, open] of [
   ["the local server", localBackend],
   ["the hosted service", hostedBackend],
@@ -2368,6 +2382,34 @@ for (const [where, open] of [
             ),
             after.join("\n"),
           );
+          assert.ok(
+            !after.some((l) => l.includes("chunk drawing")),
+            after.join("\n"),
+          );
+
+          // A beat that brings in a drawing has its code come the same
+          // way, and is drawn once it has (#244).
+          const before2 = await view.locator("svg.stage path").count();
+          await b.beat({
+            script: [
+              { say: "And an earthworm." },
+              {
+                add: { id: "worm", use: "Annelid", place: { at: "bottom" } },
+              },
+            ],
+          });
+          while (
+            !after.some((l) =>
+              new RegExp(
+                `^chunk drawingannelid-[0-9a-f]{16}\\.js ${way} in \\d+ ms`,
+              ).test(l),
+            )
+          ) {
+            assert.ok(Date.now() < deadline + STATE_MS, after.join("\n"));
+            await new Promise((r) => setTimeout(r, 250));
+            after = await b.chunks();
+          }
+          await playUntil(view, before2);
           assert.ok(!after.some((l) => / did not /.test(l)), after.join("\n"));
           assert.deepEqual(b.host.errors, []);
           assert.deepEqual(b.host.violations, []);
