@@ -35,7 +35,8 @@ import { drawnKeys } from "./unseen.ts";
 
 export const LAST = 5;
 
-const HUE = {
+/** The colors of the organs, and of sugar and the hormones, wherever they are drawn. */
+export const HUE = {
   sugar: "#e58a0b",
   rim: "#fff1d2",
   insulin: "#a92f80",
@@ -606,7 +607,7 @@ export const messengersAt = (
   });
 };
 /** Each hormone has a shape of its own: insulin four sides, glucagon three. */
-const markOf = (hormone: Hormone, [x, y]: Vec, r: number): Vec[] =>
+export const markOf = (hormone: Hormone, [x, y]: Vec, r: number): Vec[] =>
   hormone === "insulin"
     ? box(x - 0.88 * r, y - 0.88 * r, x + 0.88 * r, y + 0.88 * r)
     : [
@@ -746,7 +747,7 @@ const ISLETS: readonly Vec[] = [
   [-2.65, 0.05],
   [-1.85, 0.4],
 ].map(([x, y]) => put(-3.885, -1.805, 0.7, 0.75)([x!, y!]));
-const pancreas = (): Element =>
+export const pancreas = (): Element =>
   group({ key: "pancreas" }, [
     facets([PANCREAS], HUE.pancreas, { key: "body" }),
     facets(
@@ -779,29 +780,34 @@ const pits = (at: readonly Vec[], fill: string): Element =>
     fill,
     { key: "pits" },
   );
+/** The liver itself, with none of what it holds. */
+export const liverAlone = (): Element[] => [
+  facets([oval([0.3, -2.42], 0.15, 0.27, 24, -0.7)], "#6f9a4c", {
+    key: "gallbladder",
+  }),
+  facets([LIVER], HUE.liver, { key: "body" }),
+  strokes(
+    [
+      [
+        [0.86, -0.82],
+        [0.8, -1.3],
+        [0.7, -1.74],
+      ],
+    ],
+    HUE.liverPit,
+    0.05,
+    { key: "fold" },
+  ),
+];
 const liver = (): Element =>
   group({ key: "liver" }, [
-    facets([oval([0.3, -2.42], 0.15, 0.27, 24, -0.7)], "#6f9a4c", {
-      key: "gallbladder",
-    }),
-    facets([LIVER], HUE.liver, { key: "body" }),
-    strokes(
-      [
-        [
-          [0.86, -0.82],
-          [0.8, -1.3],
-          [0.7, -1.74],
-        ],
-      ],
-      HUE.liverPit,
-      0.05,
-      { key: "fold" },
-    ),
+    ...liverAlone(),
     pits(PITS.liver, HUE.liverPit),
     docks("insulin", INSULIN_DOCKS.liver, "insulinDocks"),
     docks("glucagon", GLUCAGON_DOCKS, "glucagonDocks"),
   ]);
-const muscle = (): Element => {
+/** A muscle itself, with none of what it holds. */
+export const muscleAlone = (): Element[] => {
   const M = put(0.436, 1.335, 0.664, 0.7);
   const strand = (u: number): Vec[] =>
     through(
@@ -814,7 +820,7 @@ const muscle = (): Element => {
         ] as Vec[]
       ).map(M),
     );
-  return group({ key: "muscle" }, [
+  return [
     facets(
       [
         through(
@@ -846,11 +852,15 @@ const muscle = (): Element => {
     strokes([0.12, 0.37, 0.62, 0.87].map(strand), HUE.musclePit, 0.035, {
       key: "fibers",
     }),
+  ];
+};
+const muscle = (): Element =>
+  group({ key: "muscle" }, [
+    ...muscleAlone(),
     pits(PITS.muscle, HUE.musclePit),
     docks("insulin", INSULIN_DOCKS.muscle, "insulinDocks"),
   ]);
-};
-const brain = (): Element => {
+export const brain = (): Element => {
   const B = put(2.84, -1.814, 0.71, 0.68);
   const on = (line: readonly Vec[]): Vec[] => line.map(B);
   return group({ key: "brain" }, [

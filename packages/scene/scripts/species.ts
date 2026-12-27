@@ -936,6 +936,7 @@ const VIEWS: Readonly<
   Gluconeogenesis: ["section", "chart"],
   LeftRight: ["section", "chart"],
   Fermentation: ["section", "chart"],
+  Ketosis: ["section", "chart"],
   GutBrain: ["section", "chart"],
   KidneyStone: ["section", "chart"],
   Endocytosis: ["section", "chart"],

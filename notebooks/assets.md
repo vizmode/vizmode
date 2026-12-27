@@ -10703,3 +10703,71 @@ Looking at it between its steps found what the whole steps hid: the tube folded 
 **What finds what.** "Heart", "heart left side", "why is my heart on the left side", "beating heart", "heart defects", "cilia", "what do cilia do", "gastrulation", "primitive streak", "embryo", "how does an embryo develop", "lungs", "lung lobes", "liver", "stomach", "spleen" and "embryonic node" find what they found. This is first for the question, from `beating_heart`; for "why is the heart on the left" and "heart looping", from `heart`; for "nodal flow" and "Nodal", from `heart_conduction`, whose nodes are others; for "primary ciliary dyskinesia" and "body symmetry", from drawings of the eye; for "primary cilium", from `western_blot`; for "heart tube", from an earthworm; and for "how does an embryo tell left from right", from `western_blot`. "Situs inversus", "dextrocardia", "heterotaxy", "Kartagener syndrome", "left-right asymmetry", "bilateral symmetry", "asymmetry", "symmetry", "mirror image" and "cilium" found nothing. At first it also took "cilia", "organs", "embryonic node", "lymph node", "heart defects" and "embryonic heart", by its parts and names. Those were renamed, and they find what they found.
 
 **Measured cold.** The blind question on it goes from not drawn to found first, so 142 of 180 are found first, from 141. The other counts are what they were: 754 of the species' questions and 326 of anatomy's found first, and no count of the questions held out changes. At first the drawing took "why does milk upset some people's stomachs" from `lactase`, by a part called "people", and "body", asked alone, from the blood vessels, by the name "body asymmetry". Both were reworded.
+
+## 2026-12-27: Ketosis (#240)
+
+"Ketosis" found nothing, and neither did "ketones", "ketogenic diet" or "ketoacidosis". It is asked by people on a diet, by students, and by people with diabetes.
+
+**A new drawing, from parts that are there.** `BloodSugarBalance` has the pancreas, liver, muscle and brain hanging from one vessel, and that is the way ketones go. So "made" uses the same vessel and organs, with fat cells where the gut was. `blood-sugar-balance.ts` now shares its organs; what it draws is unchanged.
+
+`Ketosis`: `shows` picks the picture.
+
+| `shows` | What is drawn | Goes by |
+| --- | --- | --- |
+| "made" | fat let out, ketones made in the liver, and where they go | `step`: 0 after a meal, 1 fat let out, 2 ketones made, 3 to the brain and muscle, 4 new glucose |
+| "levels" | beta-hydroxybutyrate in the blood, five ranges on one scale | `step`: 0 an ordinary day, 1 to 2 days, 2 to 3 weeks, a ketogenic diet, 4 ketoacidosis |
+| "brain" | the share of its fuel that is ketones, in 20 marks and a bar each | `step`: 0 a night, 1 3.5 days, 2 5 to 6 weeks, 3 a ketogenic diet |
+| "acid" | ketosis beside ketoacidosis | `step`: 0 the same start, 1 ketosis settles, 2 the other climbs, 3 the blood turns acid |
+| "weight" | what was lost in 10 days, and the difference after a year | `step`: 0 and 1 |
+| "epilepsy" | a trial in children, then a review and a disorder in which it is the first choice | `step`: 0 and 1 |
+
+**A log scale, and it says so.** From 0.1 to 25 mmol/L is 250-fold, and on an even scale the first bar would be too short to see. The note under the axis says what a log scale does, and that the ranges aren't targets.
+
+**The ranges overlap, and that is left to be seen.** A review gives 5 to 7 mmol/L after 2 to 3 weeks without food, and ketoacidosis from 3 (Kolb and others 2021). So no number alone tells them apart, and the line above says what does: the blood has turned acid. For 1 to 2 days without food that review gives 1 to 2, and another says 0.5 is usually reached by 24 to 48 hours (Cunnane and others 2016). The bar takes in both, and says that they differ.
+
+**The acid view is an example.** 5 and 20 mmol/L are within the ranges, each dot is 1 mmol/L, and it is labeled an example. Its blood turns acid past 12 mmol/L, which someone with diabetes could take to mean that 10 is fine. So from there on it says that in others the blood turns acid at far lower levels, from about 3. Insulin is a row of five places that a meal fills. One is filled in ketosis, about as "made" has it, and a quarter of one in ketoacidosis: the sources speak of a severe deficiency, and one of an absolute lack. What is from the sources is the shape: ketones slow the letting out of fat and call for insulin, so they level off; without enough insulin a little more made than used is enough for them to climb (Balasse and Féry 1989). pH is held at 7.4 on the left, which is simpler than life. The way ketones slow fat cells is marked as shown in mice. Hormones of stress push the same way as too little insulin (Umpierrez and others 2024), and are in the notes and not the picture.
+
+**Who it happens to, as the consensus says it.** Any type of diabetes, most often type 1; before it is found, in an infection, or when insulin is missed. Without diabetes it is rare, and the two cases named are reported ones. SGLT2 inhibitors are in the guide. The guide also says that someone with its signs is to be told to get emergency care before any drawing.
+
+**Where the glucose comes from** agrees with `Gluconeogenesis`, by the same sources: about half new at 14 hours and 93% at 42 (Landau and others 1996), from lactate, amino acids and glycerol, and none from most fatty acids.
+
+**Two reviews of nearly the same number.** After a year or more, 0.91 kg and 0.93 kg more was lost with less carbohydrate. One calls that greater weight loss (Bueno and others 2013), and the other probably little to no difference (Naude and others 2022). Both are said. In 42 of the second's 61 trials the diet allowed more than 50 g of carbohydrate a day, and that is said too.
+
+**What was read, and in whom.**
+
+| Source | What it gives | Seen in |
+| --- | --- | --- |
+| Kolb 2021, Cunnane 2016, Jensen 2020 | levels, and the brain's share | reviews |
+| Moser 2021 | from what level it is called ketosis | the introduction to a trial in type 1 diabetes |
+| Hasselbalch 1994 (abstract) | a quarter of the brain's energy after 3.5 days | 9 people |
+| Owen 1967 and 1969 (abstracts) | weeks without food; 86 g of glucose a day | 3 patients; 11, of whom 5 for the glucose |
+| Courchesne-Loyer 2017 (abstract) | 33% after 4 days of the diet | 10 people |
+| Garber 1974, Miles 1983 (abstracts) | how much is made, and what sets it | people |
+| McGarry and Foster 1977 (abstract) | glucagon's part | mainly rats |
+| Taggart 2005 (abstract) | how a ketone slows fat cells | cells of mice |
+| Balasse and Féry 1989 (abstract) | how ketones hold themselves back | a review |
+| Umpierrez 2024 | ketoacidosis | a consensus report |
+| Al Alawi 2020 (abstract) | ketoacidosis in breastfeeding | 18 reported cases |
+| Yang and Van Itallie 1976 (abstract) | what is lost in 10 days | 6 people |
+| Bueno 2013 (abstract), Naude 2022 (its results) | a year or more | 1,415 and 1,805 people |
+| Neal 2008, Martin-McGill 2020 (abstracts), Kossoff 2018 | epilepsy | 145 children; 13 studies; a guideline |
+
+The rest was read in full. `check-sources.ts` found all 21 credits the same as their records.
+
+**It advises nothing.** Nothing drawn says what to eat, whether to go without food, or what level to reach, and a test looks for such words.
+
+**A person.** `person` is set, as for `kidney_stone`: it is a part of a person's body.
+
+_Judged:_ how many of each bit there are; how far insulin falls, and how little is left in ketoacidosis; that two of the six fatty acids in the liver become ketones; both courses in "acid". **Left out:** exercise; drinks and oils that raise ketones; the diet in type 2 diabetes; meters, strips and any way to measure; how ketoacidosis is treated; the heart, which burns ketones too.
+
+**Tested** (`scene/test/ketosis.test.ts`). What leaves the fat comes to the liver or to muscle, 16 carbons make four ketones of 4, and what is drawn is what the table counts. No fatty acid gets to the brain, and the liver keeps no ketone. Each bar lies where the scale puts its numbers, and each share, weight and percent is as long as what is written. Ketosis settles while ketoacidosis climbs, and only the last step says emergency. No two words touch or lie over a shape, and none advises.
+
+**What it costs.** Its own code makes a new state's elements in 0.3 ms or less in the middle of 150, in every view. With the checks a commit makes, measured while the computer was very busy, "made" took 36 ms in the middle, where `BloodSugarBalance` took 39 and the jar of `Fermentation` 53 in the same run; the other views took 11 to 32. Fermentation's notes give 21 for that jar, so these are about two and a half times what a quieter computer would show.
+
+**The guide** is a section of the page "blood-sugar", after gluconeogenesis.
+
+**Filed** as `ketosis`, a process, by GO:0046951, the making of ketone bodies, with DOID:1837, diabetic ketoacidosis, and MeSH D007662, D007657, D055423 and D016883.
+
+**Measured cold.** No blind question asks for this one, so nothing is gained there: 142 of 180 blind questions and 326 of anatomy's are found first, as before, and no question held out changes its class. At first it was also named "ketone bodies", which took "body" from `arteries_veins` and a blind question from the drawing that answers it. That name is gone, and "ketone bodies" still finds this first, by "ketone".
+
+What finds what. "Diabetes", "type 1 diabetes", "insulin", "blood sugar", "glucose", "glucagon", "fatty liver", "gluconeogenesis", "hunger", "brain", "liver", "muscle" and "fat" find what they found first. This is first for "ketosis", "ketones", "keto", "ketogenic diet", "ketoacidosis", "starvation" and "diet", which found nothing; for "diabetic ketoacidosis", from `insulin_uptake`; for "fasting", from `blood_sugar_balance`; for "fat burning", from the breast; for "body fat", from a frog; for "fatty acids", from `digestive_enzymes`; and for "what happens when you fast", from `spirometry`. That last needed the name "a fast" beside "fasting". "Weight loss" and "epilepsy" find what they found. A drawing of ketosis named for either would read as an answer to it.

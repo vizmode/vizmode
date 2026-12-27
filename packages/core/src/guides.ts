@@ -579,13 +579,14 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "blood-sugar",
-    when: "how blood sugar is controlled: the level after a meal and between meals and its usual range, insulin and glucagon from the pancreas, the liver storing sugar and letting it out, negative feedback and homeostasis, and what a very low level looks like; what an A1C or HbA1c number means, sugar on hemoglobin over about three months, and the scale it is read on; how insulin lets sugar into a cell, its receptor and carriers, and what goes wrong in type 1 and type 2 diabetes; and glycolysis and gluconeogenesis, how glucose is split into pyruvate and built again, step by step, what each costs in ATP, and the Cori cycle",
-    sections: ["BLOOD SUGAR", "A1C", "INSULIN", "GLUCONEOGENESIS"],
+    when: "how blood sugar is controlled: the level after a meal and between meals and its usual range, insulin and glucagon from the pancreas, the liver storing sugar and letting it out, negative feedback and homeostasis, and what a very low level looks like; what an A1C or HbA1c number means, sugar on hemoglobin over about three months, and the scale it is read on; how insulin lets sugar into a cell, its receptor and carriers, and what goes wrong in type 1 and type 2 diabetes; and glycolysis and gluconeogenesis, how glucose is split into pyruvate and built again, step by step, what each costs in ATP, and the Cori cycle; and ketosis: why the liver makes ketones from fat when little sugar comes in, in a fast or on a ketogenic (keto) diet, how high they go in the blood, what the brain runs on, how diabetic ketoacidosis differs, what the weight lost is, and the diet in epilepsy",
+    sections: ["BLOOD SUGAR", "A1C", "INSULIN", "GLUCONEOGENESIS", "KETOSIS"],
     components: [
       "BloodSugarBalance",
       "GlycatedHemoglobin",
       "InsulinUptake",
       "Gluconeogenesis",
+      "Ketosis",
     ],
   },
   {
@@ -1860,6 +1861,7 @@ PITFALLS
       "Dialysis",
       "LeftRight",
       "Fermentation",
+      "Ketosis",
       "GutBrain",
       "KidneyStone",
       "Osteoporosis",
@@ -2910,6 +2912,20 @@ Where: glycolysis in nearly every cell; gluconeogenesis mostly in the liver, and
 Keep to how the body does this: no advice on eating or on going without food, no verdict on anyone's blood sugar, and nothing on medicines.
 For what becomes of pyruvate with oxygen, "cellular_respiration"; for insulin and glucagon over a day, "blood_sugar_balance"; for ATP itself, "atp"; for how one enzyme works, "lactase".
 Parts: in "paths" "gg.places", "gg.molecules", "gg.glycolysis", and once there "gg.energy", "gg.sharedSteps", "gg.gluconeogenesis", "gg.mitochondrion"; in "switch" "gg.glycolysis", "gg.gluconeogenesis", "gg.signal", "gg.roundTrip"; in "cori" "gg.muscle", "gg.liver", "gg.blood", "gg.sixCarbons"; in "from" "gg.lactate", "gg.aminoAcids", "gg.glycerol", "gg.fattyAcids", "gg.gluconeogenesis". It names what matters itself: put no label of your own on those.
+
+KETOSIS
+Ketosis draws why the body makes ketones, and how that differs from ketoacidosis, for someone who has heard of a keto diet, a student, or someone with diabetes. The answer in one line: when little sugar comes in, insulin falls, fat is let out of its cells, and the liver turns part of it into ketones, which can feed the brain when fatty acids hardly can. "shows" is "made" (as it comes), "levels", "brain", "acid", "weight" or "epilepsy".
+  {"add": {"id": "kt", "use": "Ketosis", "props": {"asset": "ketosis", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 1, "to": 2, "over": "line"}
+"made" goes from place to place along one vessel, "step" 0 to 4: after a meal, with insulin high; insulin down and fatty acids out; the liver burning some and turning some into ketones, four from one of 16 carbons; ketones out to brain and muscle; and new glucose, which the brain still takes. For "what happens when you fast" start here, then "brain".
+"levels" is one scale of beta-hydroxybutyrate in mmol/L, "step" 0 to 4: 0.1 to 0.4 on an ordinary day; 0.5 to 2 after 1 to 2 days without food, where reviews differ; 5 to 7 after 2 to 3 weeks; 0.5 to 5 on a ketogenic diet; 3 to 25 in diabetic ketoacidosis. It is a log scale: say so. The ranges overlap, so never tell someone from a number that they are safe.
+"brain" is the share of its fuel that is ketones, "step" 0 to 3: less than 5% after a night, about 25% after 3.5 days, almost 60% after 5 to 6 weeks, and about 33% on 4 days of a diet very high in fat. The rest is mostly glucose, made new. It never does without glucose altogether.
+"acid" is the part to get right, "step" 0 to 3: the same start; with some insulin, ketones hold back their own making, and settle; with far too little nothing does, and they climb; the blood turns acid. Ketoacidosis is an emergency, mostly in type 1 diabetes, sometimes before anyone knows of it, and in type 2 as well. Medicines called SGLT2 inhibitors raise the risk, and with them blood sugar may be nearly normal. Rarely it comes without diabetes: in breastfeeding on little carbohydrate, or with heavy drinking. Someone who has diabetes or may have it, with vomiting, belly pain, deep or fast breathing, fruity breath or confusion, should be told to get emergency care now, before any drawing.
+"weight", "step" 0 and 1: over 10 days six people lost 467 g a day on a ketogenic diet and 278 g on a mixed one of the same 800 kcal, and nearly all the difference was water; after a year or more two reviews found about 0.9 kg more lost with less carbohydrate. One calls that greater weight loss, and the other probably little to no difference. Give both.
+"epilepsy", "step" 0 and 1: a trial in children whose seizures medicines had not stopped, 62% of before on the diet and 137% waiting for it; then what a review found, and a rare disorder in which the diet is the first choice. It is given by a medical team: never suggest trying it, or changing a medicine.
+Keep to what happens and what was found. Give no advice on eating or on going without food, no level to aim for, and no way to reach one.
+How blood sugar is held between meals, "blood_sugar_balance"; how glucose is made new, "gluconeogenesis"; what goes wrong in diabetes, "insulin_uptake"; fat in the liver, "fatty_liver".
+Parts: in "made" "kt.pancreas", "kt.insulinLevel", "kt.fatCells", "kt.liver", "kt.muscle", "kt.brain", "kt.fattyAcids", "kt.ketones", "kt.carbons"; in "levels" "kt.ordinary", "kt.days", "kt.weeks", "kt.diet", "kt.ketoacidosis"; in "brain" "kt.bigBrain", "kt.nightShare", "kt.daysShare", "kt.weeksShare", "kt.dietShare"; in "acid" "kt.ketosis", "kt.ketoacidosis", "kt.brake", "kt.whoItHappensTo"; in "weight" "kt.ketogenic", "kt.mixed", "kt.aYearOn"; in "epilepsy" "kt.onDiet", "kt.waiting", "kt.reviewed", "kt.rareDisorder". It names what matters itself: put no label of your own on those.
 
 GUT AND BRAIN
 GutBrain draws how the gut and the brain send each other word, for anyone who has felt full, hungry or nervous in the stomach. The answer in one line: by nerves, most of all the vagus nerve, and by hormones in the blood, and most of it goes up. "shows" is "ways" (as it comes), "wall", "stretch", "hormone", "meals", "down", "serotonin" or "microbes".

@@ -234,6 +234,7 @@ import { Complement } from "./complement.ts";
 import { WesternBlot } from "./western-blot.ts";
 import { ApoptosisPathways } from "./apoptosis-pathways.ts";
 import { Fermentation } from "./fermentation.ts";
+import { Ketosis } from "./ketosis.ts";
 import { GutBrain } from "./gut-brain.ts";
 import { LeftRight } from "./left-right.ts";
 import { KidneyStone } from "./kidney-stone.ts";
@@ -5266,6 +5267,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Gluconeogenesis", Gluconeogenesis],
   ["LeftRight", LeftRight],
   ["Fermentation", Fermentation],
+  ["Ketosis", Ketosis],
   ["GutBrain", GutBrain],
   ["KidneyStone", KidneyStone],
   ["Endocytosis", Endocytosis],

@@ -169,6 +169,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Gluconeogenesis: "process",
   LeftRight: "process",
   Fermentation: "process",
+  Ketosis: "process",
   GutBrain: "process",
   KidneyStone: "disease",
   Endocytosis: "process",
@@ -216,7 +217,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "Fermentation", "GutBrain", "KidneyStone", "Endocytosis" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "Fermentation", "Ketosis", "GutBrain", "KidneyStone", "Endocytosis" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -1065,6 +1066,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Gluconeogenesis: [],
   LeftRight: [],
   Fermentation: [],
+  Ketosis: [],
   GutBrain: [],
   KidneyStone: [],
   Endocytosis: [],
@@ -4972,6 +4974,40 @@ export const PLAN_PARTS: Readonly<
     ["byFlow", "a mouse's, by a flow"],
     ["byCells", "a chick's, by its cells"],
   ],
+  Ketosis: [
+    ["vessel", "the blood, by which it all goes from place to place"],
+    ["pancreas", "where insulin comes from"],
+    ["insulinLevel", "how much insulin there is"],
+    ["insulinInBlood", "insulin in the blood"],
+    ["fatCells", "fat cells, which let fat out when insulin is low"],
+    ["liver", "the liver, where ketones are made"],
+    ["muscle", "muscle, which burns fatty acids and ketones"],
+    ["brain", "the brain, which takes ketones and glucose"],
+    ["sugar", "glucose"],
+    ["fattyAcids", "fatty acids let out of fat"],
+    ["ketones", "ketones, made in the liver and sent out"],
+    ["carbons", "a fatty acid's carbons, and the ketones they make"],
+    ["ordinary", "ketones on an ordinary day"],
+    ["days", "after 1 to 2 days without food"],
+    ["weeks", "after 2 to 3 weeks without food"],
+    ["diet", "on a ketogenic diet"],
+    ["ketosis", "ketosis, held at a level"],
+    ["ketoacidosis", "ketoacidosis, an emergency"],
+    ["brake", "ketones holding back their own making"],
+    ["whoItHappensTo", "who ketoacidosis happens to, and its signs"],
+    ["bigBrain", "the brain's fuel, in twenty marks"],
+    ["nightShare", "its fuel after a night"],
+    ["daysShare", "after 3.5 days without food"],
+    ["weeksShare", "after 5 to 6 weeks without food"],
+    ["dietShare", "on a ketogenic diet"],
+    ["ketogenic", "what is lost on a ketogenic diet"],
+    ["mixed", "what is lost on a mixed diet"],
+    ["aYearOn", "the difference after a year or more"],
+    ["onDiet", "children on the diet"],
+    ["waiting", "children waiting for it"],
+    ["reviewed", "what a review of the trials found"],
+    ["rareDisorder", "a disorder in which it is the first choice"],
+  ],
   Fermentation: [
     ["cell", "a cell, with what it has to work with"],
     ["carriers", "NAD+ while empty, and the same full of electrons"],
@@ -6606,6 +6642,14 @@ export const PLAN_SHOWS: Readonly<
     ...[0, 1, 2, 3].map((step) => ({ shows: "tube", step })),
     ...[0, 1, 2, 3].map((step) => ({ shows: "chance", step })),
     ...[0, 1, 2].map((step) => ({ shows: "others", step })),
+  ],
+  Ketosis: [
+    ...[0, 1, 2, 3, 4].map((step) => ({ step })),
+    ...[0, 1, 2, 3, 4].map((step) => ({ shows: "levels", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "brain", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "acid", step })),
+    ...[0, 1].map((step) => ({ shows: "weight", step })),
+    ...[0, 1].map((step) => ({ shows: "epilepsy", step })),
   ],
   Fermentation: [
     ...[0, 1, 2, 3, 4].map((step) => ({ step })),

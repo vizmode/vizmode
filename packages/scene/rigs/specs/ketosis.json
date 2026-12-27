@@ -1,0 +1,197 @@
+{
+  "name": "ketosis",
+  "title": "Ketosis, and how ketoacidosis differs",
+  "plan": "Ketosis",
+  "build": {},
+  "person": true,
+  "notes": [
+    "In \"made\" a few bits stand for very many, and the sizes are nothing like true. The counts are kept: a fatty acid that leaves the fat gets to the liver or to muscle, and one of 16 carbons turned into ketones makes four of 4. How many go where is an example. The heart, which burns ketones too, isn't drawn",
+    "\"levels\" gives beta-hydroxybutyrate alone, on a log scale. For 1 to 2 days without food one review gives 1 to 2 mmol/L and another says that 0.5 is usually reached by then, and the bar takes in both",
+    "The ranges of a long fast and of ketoacidosis overlap. What tells them apart is whether the blood has turned acid, and that is found in a clinic",
+    "In \"brain\" the share after a night is less than 5% and is drawn as 5, and the share after 5 to 6 weeks is almost 60% and is drawn as 60. What isn't ketones is glucose, and a little of other fuels. The numbers come from different people and methods",
+    "Both courses in \"acid\" are examples, in round numbers. The hormones of stress, which add to ketoacidosis, aren't drawn. That ketones slow the letting out of fat was seen in people, and the way they do it in fat cells of mice",
+    "What was lost in 10 days was measured in six people. The grams of water, fat and protein are worked out from the totals and shares in the paper",
+    "Gives no advice on eating, on going without food or on treatment, and no level to aim for"
+  ],
+  "terms": {
+    "common": [
+      "ketosis",
+      "ketone",
+      "ketones",
+      "ketogenesis",
+      "ketogenic diet",
+      "keto diet",
+      "keto",
+      "ketoacidosis",
+      "diabetic ketoacidosis",
+      "DKA",
+      "beta-hydroxybutyrate",
+      "acetoacetate",
+      "a fast",
+      "fasting",
+      "starvation",
+      "fat burning",
+      "burning fat",
+      "low-carb diet",
+      "fatty acids"
+    ],
+    "go": ["GO:0046951"],
+    "mesh": ["MESH:D007662", "MESH:D007657", "MESH:D055423", "MESH:D016883"],
+    "doid": ["DOID:1837"]
+  },
+  "sources": [
+    "kolb_2021",
+    "cunnane_2016",
+    "jensen_2020",
+    "moser_2021",
+    "hasselbalch_1994",
+    "owen_1967",
+    "owen_1969",
+    "courchesne_loyer_2017",
+    "garber_1974",
+    "miles_1983",
+    "mcgarry_foster_1977",
+    "balasse_fery_1989",
+    "taggart_2005",
+    "umpierrez_2024",
+    "al_alawi_2020",
+    "yang_van_itallie_1976",
+    "bueno_2013",
+    "naude_2022",
+    "neal_2008",
+    "martin_mcgill_2020",
+    "kossoff_2018",
+    "landau_1996",
+    "kaleta_2011",
+    "reichard_1979"
+  ],
+  "cites": [
+    {
+      "source": "kolb_2021",
+      "url": "https://doi.org/10.1186/s12916-021-02185-0",
+      "facts": "beta-hydroxybutyrate in plasma, in mmol/L: 0.1 to 0.4 over an ordinary day, 1 to 2 after 1 to 2 days of fasting, 5 to 7 after 2 to 3 weeks, 0.5 to 5 after 1 to 3 weeks of a ketogenic diet, 3 to 25 in diabetic ketoacidosis; higher between meals; low insulin lets fat be broken down; the blood is usually near pH 7.4 and may fall below 7.30 or 7.10; ketoacidosis can come in type 2 diabetes, with alcohol abuse and with SGLT2 inhibitors"
+    },
+    {
+      "source": "cunnane_2016",
+      "url": "https://doi.org/10.3389/fnmol.2016.00053",
+      "facts": "0.1 to 0.3 mmol/L of the two ketones after 12 to 16 hours without food and 2.5 after 3 days; 0.5 of beta-hydroxybutyrate is usually reached only after 24 to 48 hours; glucose gives more than 95% of the brain's energy with three meals a day; the brain has no other fuel in place of glucose, and other organs use free fatty acids; it takes ketones up in proportion to their level; the liver can't use ketones; ketones raised to 3 to 5 mmol/L call for insulin, which lowers them; ketoacidosis is an emergency of severe insulin deficiency, with a pH that may fall to 7"
+    },
+    {
+      "source": "jensen_2020",
+      "url": "https://doi.org/10.3390/ijms21228767",
+      "facts": "ketones under 0.5 mmol/L after a night without food, and less than 5% of the brain's metabolism; almost 60% of its energy after 5 to 6 weeks"
+    },
+    {
+      "source": "moser_2021",
+      "url": "https://doi.org/10.3389/fendo.2021.656346",
+      "facts": "a usual level under 0.3 mmol/L; nutritional ketosis from 0.5; 5 to 7 after several weeks without food; ketoacidosis has a pH below 7.3 or bicarbonate below 18 mmol/L"
+    },
+    {
+      "source": "hasselbalch_1994",
+      "url": "https://doi.org/10.1038/jcbfm.1994.17",
+      "facts": "9 healthy volunteers after 3.5 days without food: the brain used 24 to 26% less glucose, and ketones gave about one fourth of its energy"
+    },
+    {
+      "source": "owen_1967",
+      "url": "https://doi.org/10.1172/jci105650",
+      "facts": "3 patients with obesity, 5 to 6 weeks without food: the two ketones replaced glucose as the brain's main fuel"
+    },
+    {
+      "source": "owen_1969",
+      "url": "https://doi.org/10.1172/jci106016",
+      "facts": "11 subjects with obesity: glucose and insulin fell in the first 3 days, and ketones and fatty acids leveled off after 17; at 5 to 6 weeks about 86 g of glucose was made in 24 hours, about half by the liver and the rest by the kidneys, from lactate, pyruvate, glycerol and amino acids"
+    },
+    {
+      "source": "courchesne_loyer_2017",
+      "url": "https://doi.org/10.1177/0271678x16669366",
+      "facts": "10 healthy adults on a diet very high in fat for 4 days: the brain took 20% less glucose, and ketones were estimated to give about 33% of its energy"
+    },
+    {
+      "source": "garber_1974",
+      "url": "https://doi.org/10.1172/jci107839",
+      "facts": "5 patients after 3 days without food: the liver and gut let out 115 g of ketones and 123 g of glucose in 24 hours; ketones in the blood were about three times as high after 5 to 6 weeks, with no more made"
+    },
+    {
+      "source": "miles_1983",
+      "url": "https://doi.org/10.1172/jci110911",
+      "facts": "in people, the supply of free fatty acids is a major determinant of how fast ketones are made; more glucagon adds to it only when insulin is lacking"
+    },
+    {
+      "source": "mcgarry_foster_1977",
+      "url": "https://doi.org/10.1001/archinte.1977.03630160061013",
+      "facts": "low insulin lets fatty acids out of fat, and glucagon turns the liver toward making ketones of them: a model drawn mainly from studies of rats"
+    },
+    {
+      "source": "balasse_fery_1989",
+      "url": "https://doi.org/10.1002/dmr.5610050304",
+      "facts": "without food ketones level off, since they slow the letting out of fat and call for insulin; in diabetes without insulin only a little more made than in a long fast is enough for the level to climb"
+    },
+    {
+      "source": "taggart_2005",
+      "url": "https://doi.org/10.1074/jbc.c500213200",
+      "facts": "beta-hydroxybutyrate, at the levels of a fast, slowed the letting out of fat by mouse fat cells through a receptor that people have too"
+    },
+    {
+      "source": "umpierrez_2024",
+      "url": "https://doi.org/10.2337/dci24-0032",
+      "facts": "an acute and life-threatening emergency; too little insulin and more of the hormones against it let fat out unrestrained; possible in any type of diabetes, more common in young people with type 1, 70.6% of events; 6 to 21% of adults with type 1 learn of it this way; infection and missed insulin are the most frequent causes, and SGLT2 inhibitors raise the risk; nausea, vomiting and belly pain in more than half, deep breathing, fruity breath, changes in thinking when severe; beta-hydroxybutyrate of 3 mmol/L or more, pH below 7.3 or bicarbonate below 18; under 1% die when it is treated"
+    },
+    {
+      "source": "al_alawi_2020",
+      "url": "https://doi.org/10.3390/medicina56060299",
+      "facts": "18 reported cases in breastfeeding women without diabetes, most of them dieting or exercising to lose weight; all recovered"
+    },
+    {
+      "source": "yang_van_itallie_1976",
+      "url": "https://doi.org/10.1172/jci108519",
+      "facts": "6 subjects with obesity, 10 days on each diet of 800 kcal: 466.6 g a day lost on the ketogenic one, 61.2% water, 35.0% fat and 3.8% protein; 277.9 g on the mixed one, 37.1% water, 59.5% fat and 3.4% protein"
+    },
+    {
+      "source": "bueno_2013",
+      "url": "https://doi.org/10.1017/s0007114513000548",
+      "facts": "13 trials of 12 months or more; 1,415 people: 0.91 kg more lost with no more than 50 g of carbohydrate a day than with little fat (95% interval 0.17 to 1.65), which the authors call greater weight loss"
+    },
+    {
+      "source": "naude_2022",
+      "url": "https://doi.org/10.1002/14651858.cd013334.pub2",
+      "facts": "61 trials, 42 of them of more than 50 g of carbohydrate a day; without type 2 diabetes, over 1 to 2 years, 0.93 kg more lost with less carbohydrate (95% interval 0.04 to 1.81; 14 trials, 1,805 people), which the authors call probably little to no difference"
+    },
+    {
+      "source": "neal_2008",
+      "url": "https://doi.org/10.1016/s1474-4422(08)70092-9",
+      "facts": "145 children ages 2 to 16 whose seizures at least two medicines had not stopped, not blinded; data from 103; after 3 months seizures were at 62.0% of before in 54 on the diet and at 136.9% in 49 still to start it"
+    },
+    {
+      "source": "martin_mcgill_2020",
+      "url": "https://doi.org/10.1002/14651858.cd001903.pub5",
+      "facts": "13 studies, 932 people: the diet could be effective in children whose epilepsy resists medicines, and in adults that is uncertain; small studies, and evidence of low to very low certainty"
+    },
+    {
+      "source": "kossoff_2018",
+      "url": "https://doi.org/10.1002/epi4.12225",
+      "facts": "established and effective for childhood epilepsy that medicines don't stop, begun and followed by a clinic; the first choice in two rare disorders, GLUT1 deficiency, where glucose doesn't cross well into the brain, and pyruvate dehydrogenase deficiency; it likely works in several ways at once, and there are many hypotheses"
+    },
+    {
+      "source": "landau_1996",
+      "url": "https://doi.org/10.1172/jci118803",
+      "facts": "new glucose was 47% of what was let out after 14 hours, 67% after 22 and 93% after 42"
+    },
+    {
+      "source": "kaleta_2011",
+      "url": "https://doi.org/10.1371/journal.pcbi.1002116",
+      "facts": "even-chain fatty acids bring two carbons to the citric acid cycle and two leave as CO2; animals lack the glyoxylate shunt; other routes are possible on paper, held back by their cost"
+    },
+    {
+      "source": "reichard_1979",
+      "url": "https://doi.org/10.1172/jci109344",
+      "facts": "if glucose is made from acetone, it could be 11% of the glucose made after 21 days without food"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-27",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

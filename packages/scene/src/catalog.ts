@@ -415,6 +415,7 @@ export const ASSET_PROPS: Readonly<Record<string, string>> = {
   Gluconeogenesis: "asset",
   LeftRight: "asset",
   Fermentation: "asset",
+  Ketosis: "asset",
   GutBrain: "asset",
   KidneyStone: "asset",
   Endocytosis: "asset",
