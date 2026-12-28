@@ -245,6 +245,7 @@ void suite("species", () => {
             "LoopOfHenle",
             "Gluconeogenesis",
             "LeftRight",
+            "Pneumonia",
             "Fermentation",
             "Ketosis",
             "AutoimmuneDisease",

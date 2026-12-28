@@ -950,6 +950,29 @@ void suite("the catalog", () => {
       ["lactic acid", "fermentation"],
       ["acid", "stomach_acid"],
       ["plaque", "atherosclerosis"],
+      // Pneumonia takes its own names, and leaves the lungs, breathing and the
+      // air sacs, what treats and prevents it, and infection by itself.
+      ["what is pneumonia?", "pneumonia"],
+      ["pneumonia", "pneumonia"],
+      ["what does pneumonia do to the lungs?", "pneumonia"],
+      ["why does pneumonia make it hard to breathe?", "pneumonia"],
+      ["what causes pneumonia", "pneumonia"],
+      ["pneumonia x-ray", "pneumonia"],
+      ["chest x-ray", "pneumonia"],
+      ["x-ray", "mri_scanner"],
+      ["lobar pneumonia", "pneumonia"],
+      ["viral pneumonia", "pneumonia"],
+      ["lung infection", "pneumonia"],
+      ["lungs", "lungs"],
+      ["breathing", "chest_inside"],
+      ["hard to breathe", "throat_inside"],
+      ["alveoli", "gas_exchange"],
+      ["air sacs", "airway_wall"],
+      ["oxygen", "great_oxidation"],
+      ["cough", "cough"],
+      ["antibiotics", "antibiotic"],
+      ["bronchitis", "airway_wall"],
+      ["infection", "herd_immunity"],
       // Iron in the body takes "iron" by its title, and leaves the rocks
       // that oxygen rusted, how a cell takes iron in, and the blood's own.
       ["What is anemia?", "iron_deficiency"],
@@ -3439,10 +3462,10 @@ void suite("the catalog", () => {
   void test("puts a treatment asked for first, and where its condition is after it", async () => {
     const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
     for (const [query, ...first] of [
-      ["pneumonia vaccine", "vaccination", "lungs"],
+      ["pneumonia vaccine", "vaccination", "pneumonia"],
       ["whooping cough vaccine", "vaccination", "segmental_bronchi"],
-      ["how do antibiotics treat pneumonia", "antibiotic", "lungs"],
-      ["how is pneumonia treated with antibiotics", "antibiotic", "lungs"],
+      ["how do antibiotics treat pneumonia", "antibiotic", "pneumonia"],
+      ["how is pneumonia treated with antibiotics", "antibiotic", "pneumonia"],
       ["chemotherapy for breast cancer", "chemotherapy", "breast"],
       ["chemotherapy for cancer", "chemotherapy", "cancer"],
       [
@@ -3455,7 +3478,7 @@ void suite("the catalog", () => {
       ["can antibiotics cause hives", "allergy"],
       ["does chemotherapy cause cancer", "cancer", "chemotherapy"],
       ["hepatitis B from a blood transfusion", "liver_segments_back"],
-      ["pneumonia after chemotherapy", "lungs"],
+      ["pneumonia after chemotherapy", "pneumonia"],
       // The place asked for.
       ["where does chemotherapy go for liver cancer", "liver_segments_back"],
       ["what a hip replacement replaces", "hip"],

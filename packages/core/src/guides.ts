@@ -649,9 +649,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "ventilation",
-    when: "ventilation-perfusion (V/Q) mismatch: parts of the lung with air but too little blood, or blood but too little air, from a shunt to alveolar dead space; why well-aired parts can't make up for poorly aired ones; why extra oxygen helps low V/Q more than a shunt; the lung's arteries narrowing where oxygen is low; the top and bottom of an upright lung",
-    sections: ["VENTILATION AND PERFUSION"],
-    components: ["VentilationPerfusion"],
+    when: "ventilation-perfusion (V/Q) mismatch: parts of the lung with air but too little blood, or blood but too little air, from a shunt to alveolar dead space; why well-aired parts can't make up for poorly aired ones; why extra oxygen helps low V/Q more than a shunt; the lung's arteries narrowing where oxygen is low; the top and bottom of an upright lung; and what pneumonia is: the air sacs filled, why it is hard to breathe, how it comes and clears, a lobe or patches and a chest X-ray, its causes, the ages it is hardest on, antibiotics, oxygen and vaccines",
+    sections: ["VENTILATION AND PERFUSION", "PNEUMONIA"],
+    components: ["VentilationPerfusion", "Pneumonia"],
   },
   {
     name: "spirometry",
@@ -1922,6 +1922,7 @@ PITFALLS
       "Biopsy",
       "Spirometry",
       "VentilationPerfusion",
+      "Pneumonia",
       "Gastrulation",
       "Complement",
       "WesternBlot",
@@ -3105,6 +3106,20 @@ Causes, if asked, as a 2017 review (Sarkar and others) gives them: mismatch in a
 Give no verdict on anyone's own oxygen reading, and no advice on using oxygen: that is for their care team. If someone is short of breath, the NHS says to call 999 or go to A&E immediately (elsewhere, the emergency number) for severe difficulty breathing, gasping, choking or not being able to get words out, or if lips or skin are turning very pale, blue or grey, which on brown or black skin may be easier to see on the palms of the hands; and for difficulty breathing that comes on suddenly.
 Not drawn, and say so if asked: carbon dioxide; a shunt through the heart; the windpipe's own dead space, air that never reaches the air sacs; the V/Q scan, two scans that MedlinePlus says measure breathing and circulation in all areas of the lungs. For oxygen crossing the wall, "gas_exchange"; for how breathing works, "air_in_and_out"; for narrowed airways, "airway_wall"; for the curve and what shifts it, "oxygen_dissociation_curve".
 Parts: in "range" "vq.shunt", "vq.littleAir", "vq.matched", "vq.littleBlood", "vq.deadSpace"; in "mix" "vq.wellAired", "vq.poorlyAired", "vq.joined", "vq.chart", "vq.wellAiredPoint", and with "air" under 1 "vq.poorlyAiredPoint", "vq.togetherPoint"; in "oxygen" "vq.partlyAired", "vq.notAired"; in "upright" "vq.uprightLungs", "vq.airBars", "vq.bloodBars", "vq.vqBars". It names what matters itself: put no label of your own on those.
+
+PNEUMONIA
+Pneumonia draws what pneumonia is, for someone who has it, has had it, or cares for a person who does. Say the idea first: it is an infection in which some of the lungs' air sacs fill with fluid and cells, so less oxygen gets into the blood. "shows" is "filled" (as it comes), "days", "places", "causes", "ages" or "helps"; "step" goes through each, at rest on whole numbers, and is the last unless given.
+  {"add": {"id": "pn", "use": "Pneumonia", "props": {"asset": "pneumonia", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"filled", 0 to 3: two open air sacs, each giving its blood oxygen; one filled, so that its blood goes on as it came; the blood of all of them together, by how much passed filled ones in 23 people; why it is hard to breathe. How full the blood ends is worked out, and the picture says so.
+"days", 0 to 4, one air sac: a few germs arrive; fluid seeps in; white cells crowd in and it is full; macrophages clear up; it is open again. The red days and then the gray ones were seen in monkeys, so say that. In people, 41 of 81 had a clear X-ray after two weeks, and most feel better sooner.
+"places", 0 to 3: one lobe; patches in both lungs; a chest X-ray, which is a drawing; what X-rays showed in 100 adults. An X-ray hardly tells which germ it is.
+"causes", 0 to 3: adults in US hospitals from 2010 to 2012, where no germ was found in 62 of 100; children, where a virus was found in most; the germs found most; what such counts can't say. Give the country and the years with them, and say that it was before COVID-19.
+"ages", 0 to 2: hospital stays by age, in US cities; deaths by age in the world in 2021, bronchiolitis counted with pneumonia; why. Never turn these into someone's own chances.
+"helps", 0 to 4: before; what the body does itself; antibiotics, which act on bacteria and not on viruses; oxygen, which helps sacs that still have some air; vaccines, with one trial in people 65 and older, where its own types caused fewer cases and those from any cause hardly differed. Name no medicine to take or stop and give no dose.
+Say of no one that they have it, or how it will go. For a cough with shortness of breath or chest pain the NHS says to ask for an urgent GP appointment or call 111 (elsewhere, a doctor the same day). It says to call 999 for struggling to breathe, blue or blotchy lips or skin, coughing up blood, sudden confusion, or a baby who can't be woken.
+Scale: germs and cells are drawn far too large. Not drawn: pneumonia caught in a hospital, or from food or vomit breathed in; fluid around the lung, only counted; COVID-19, which has "sars_cov_2". For a healthy air sac's wall, "gas_exchange"; how an antibiotic works, "antibiotic"; the lobes themselves, "lungs"; when an infection harms the whole body, "sepsis".
+Parts: in "filled" "pn.openSac", "pn.filledSac", "pn.mixed" (from 2), "pn.harder" (3); in "days" "pn.sacOverDays", "pn.monkeys" (from 1), "pn.cleared" (4); in "places" "pn.oneLobe", "pn.patches" (from 1), "pn.film" (from 2); in "causes" "pn.adults", "pn.children" (from 1); in "ages" "pn.stays", "pn.deaths" (from 1); in "helps" "pn.ownWork", "pn.antibiotics", "pn.richerAir", "pn.prevented". It names what matters itself: put no label of your own on those.
 
 A SPIROMETRY TEST
 Spirometry draws what a spirometry test measures, for someone who may be about to have one. Say the idea first: you breathe in as far as you can, then blow out as hard and as long as you can, and a machine measures how much air comes out and how fast. "shows" is "test" (as it comes), "amounts", "shapes", "flow", "inhaler" or "stays".

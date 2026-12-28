@@ -404,10 +404,10 @@ export const QUESTIONS: readonly Question[] = [
       "patient",
       "chest",
       "what pneumonia is",
-      "lungs lungs_inside pulmonary_alveolus",
-      "right_lower_lobe|alveolar_wall",
+      "pneumonia",
+      "filledSac oneLobe",
     ),
-    condition: "place",
+    condition: "drawn",
   },
   {
     ...q(

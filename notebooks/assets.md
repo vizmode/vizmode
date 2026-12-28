@@ -11221,3 +11221,48 @@ Looking found what the tests didn't. The person's arms ran past the card, and on
 "Stroke volume", "heat stroke" and "swimming stroke" found `atherosclerosis`, wrongly, and now find this, as wrongly: a name met whole outweighs everything. `frank_starling` has "stroke volume" among its names and is third. Its title and a part's name were tried with the words in them, and neither was enough, so it is unchanged. What would settle it is in the search, where a phrase that is one entry's whole name should come before a word that is another's.
 
 **Measured cold.** 754 of the species' questions, 326 of anatomy's and 142 of the 180 blind ones are found first, as before, and none of the counts held out moves. Two questions that may be read now find this first: "how does a blood clot cause a stroke" and "what a stroke is", which list it beside `atherosclerosis`. At first the parts' names said "the left half" and "the other half", which took "why each half of the brain sees the opposite side" from `visual_pathway`; they are named otherwise now.
+
+## 2026-12-27: What pneumonia is (#240)
+
+"What is pneumonia?", "what does pneumonia do to the lungs?" and "why does pneumonia make it hard to breathe?" found the plain lungs, which are where it happens and not what it is. `Pneumonia` ("pneumonia") is six drawings, by `shows`, each a few whole steps.
+
+| `shows`  | steps                                                                      | what it shows                             |
+| -------- | -------------------------------------------------------------------------- | ----------------------------------------- |
+| `filled` | two open sacs; one filled; the blood together; why it is hard to breathe   | what fills the sacs, and the oxygen lost  |
+| `days`   | germs arrive; fluid; white cells; clearing up; open again                  | one air sac from start to end             |
+| `places` | one lobe; patches; a chest X-ray, drawn; what X-rays showed                | where it is, and what an X-ray can't tell |
+| `causes` | adults; children; the germs found most; what the counts can't say          | which germs, and how often none is found  |
+| `ages`   | hospital stays; deaths; why                                                | whom it is hardest on                     |
+| `helps`  | before; the body; antibiotics; oxygen; vaccines                            | what each does, and doesn't               |
+
+**The oxygen.** A dot is 2.5 mL of oxygen in 100 mL of blood: 6 come and 8 leave an open sac, and 6 leave a filled one. In 23 people in the hospital with severe pneumonia, 7 of 100 parts of the blood went past parts of the lung with no air in those breathing unaided, and 22 in those on a ventilator (Gea and others 1991). How full the blood ends is worked out from those shares, with blood that comes 75% full, and the picture says so, and that partly filled sacs lower it more. Vessels narrow where there is no air, which sends blood elsewhere; early in pneumonia from pneumococci they do it less (Light 1999).
+
+**The days.** The order is told of bacteria, and the picture says that other germs can go another way. The germs, cells and fluid in the sac are an example, and no day is put on the sac itself. Days are given only where they were seen: red and then gray lungs in monkeys given pneumococci, up to day 5 and from day 6 (Blake and Cecil 1920); in people, a trace put in the nose that reached the lungs of 5 of 10 men asleep (Gleeson and others 1997), and X-rays clear in 41 of 81 after two weeks and in 50 of 75 after four (Bruns and others 2007). Older accounts give four stages with a length in days for each; the monkeys don't bear out sharp ones, since red and gray were seen together on days 6 and 7.
+
+**The X-ray** is drawn from the first picture's own lobe, turned pale, so the two can be compared. Under it is written that it is a drawing and not a photograph.
+
+**The causes** are from two studies in US hospitals from 2010 to 2012 (Jain and others 2015): 2,259 adults and 2,222 children tested. No germ was found in 62 of 100 adults. The view ends on what this can't say: tests miss some; rhinovirus was in 17 of 100 well children too, against 22 of those with pneumonia; and it was before COVID-19.
+
+**The ages.** Stays are those two studies' rates. Deaths are the Global Burden of Disease's for lower respiratory infections in 2021, which are pneumonia and bronchiolitis, with COVID-19 left out, and the picture says so. The two have different units and different ages, so each has its own scale and heading.
+
+**What helps.** 99 of 100 adults in the US study were given antibiotics, though bacteria were found in few: which germ it is often isn't known at first (Metlay and others 2019). In a trial of 84,496 people a vaccine against pneumococci lowered the cases its own types caused, 90 to 49, and those from any cause hardly, 787 to 747 (Bonten and others 2015). Both are drawn, since either alone would mislead.
+
+**One color, one thing.** Bacteria are purple, viruses teal, and filled lung green in every view; the blood goes from blue to red as in `VentilationPerfusion`, whose curve and arriving blood are used.
+
+**What was read.** Titles, authors, years and pages are from the registries' records. In full, or the passages used: both papers by Jain, Loughran 2019, DiStasio 2016, Levy 2014, the Global Burden of Disease's of 2024, Blake and Cecil 1920, Metlay 2019, and the pages of the NHLBI, MedlinePlus and the World Health Organization. As abstracts: Gea 1991, Light 1999, Gleeson 1997, Mittl 1994, Bruns 2007, Boersma 2006 and Bonten 2015, with the trial's counts of people from its register.
+
+**A person.** `person` is set: these are a person's lungs.
+
+_Judged:_ how many germs and cells are in the sac at each step, and where the patches lie. **Left out:** pneumonia caught in a hospital or from food breathed in; how it is told from other illnesses; scores of how bad it is; names of medicines; how long someone will take to feel well.
+
+**Tested** (`scene/test/pneumonia.test.ts`). The dots, cells and people are counted against the numbers, bars are as long as theirs, and the mixed blood is what the shares give. The X-ray's shadow is where the lobe is filled, on the picture's left, and is said to be a drawing. Antibiotics leave as many viruses as before. Nothing reads as advice, and no word touches another.
+
+**What it costs.** Drawing a new state takes 0.6 ms or less in the middle of 150, by view, and 28 at the slowest. Drawn as a whole scene and measured, 6 to 21 in the middle, and 162 at the slowest. This was with the computer very busy.
+
+**The guide** is a section of the page "ventilation", after ventilation and perfusion, since "birds" is at its limit.
+
+**Filed** as `pneumonia`, a disease, by DOID:552, with MeSH D011014.
+
+**What finds what.** "Pneumonia" with "what is", "what causes" and "what does it do to the lungs", its X-ray, and lobar, viral and bacterial pneumonia find this first. "Why does pneumonia make it hard to breathe" does by the name of the part that says why, while "hard to breathe" still finds the throat, and "shortness of breath" the chest. "Lung infection" finds it by its title, "What pneumonia is, an infection of the lungs"; as a term of its own that took "infection" from `herd_immunity`. "Pneumonia vaccine" finds `vaccination` and "how do antibiotics treat pneumonia" `antibiotic`, with this second where the lungs were. The names of parts settled the rest. "What kills bacteria" took that question from `antibiotic`; "oxygen treatment" took "what happens to oxygen in the lungs" from `gas_exchange`; a part keyed "vaccines", in a drawing of a disease, took "how do vaccines prevent diseases" from `vaccination`; "what the body does" took "can your body get used to antibiotics"; and "hospital stays" answered "hospital". Each now says what is drawn: bacteria gone and viruses still there, richer air for a partly filled sac, cases with vaccination and without, white cells clearing an air sac. "Chest X-ray" found the manta ray, and finds this by the name of its drawn X-ray; "X-ray" still finds the MRI scanner, and "chest" the chest. "Chest infection" finds this too, which is what people often mean by it.
+
+**Measured cold.** 754 of the species' questions and 142 of the 180 blind ones are found first, as before. Of all 1,333 open questions one changes its first answer, "what pneumonia is", which found the lungs and now finds this; it counts among anatomy's as drawn now, 40 conditions for 39. The counts held out are what they were.

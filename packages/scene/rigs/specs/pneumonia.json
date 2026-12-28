@@ -1,0 +1,174 @@
+{
+  "name": "pneumonia",
+  "title": "What pneumonia is, an infection of the lungs",
+  "plan": "Pneumonia",
+  "build": {},
+  "person": true,
+  "notes": [
+    "In \"filled\" a dot is 2.5 mL of oxygen in 100 mL of blood, as in the gas exchange drawing. Blood low in oxygen is drawn blue to tell it apart; it is a dark red",
+    "In \"filled\" how full the blood is once it runs together is worked out from the shares of blood in the study, with blood that comes 75% full; it wasn't measured. In people with a fever or a weak heart the blood comes back emptier, and it ends lower",
+    "In \"days\" one air sac stands for very many, and its cells are counted as an example. The order is that of pneumonia from pneumococci, in lungs of monkeys and mice, and in people at autopsy; how many days each part takes in people isn't known as well",
+    "In \"days\" the germs are drawn far too large, and the cells large for the sac. The monkeys were given no treatment",
+    "In \"places\" the lungs are plain outlines. The X-ray is a drawing: a real one is grayer, its edges are softer, and it can look usual early on",
+    "In \"causes\" a germ was found in the nose, the throat, the blood or elsewhere, and is taken as a likely cause. The studies were in the US before COVID-19 and left out people with a very weak immune system. The children's paper counts bacteria and viruses only",
+    "In \"ages\" the stays of children and of adults come from two studies in different cities. The deaths are estimates, and count bronchiolitis with pneumonia",
+    "In \"helps\" the first three pictures are examples, and the fourth is a trial's counts. Antibiotics can also harm, and are chosen by a doctor",
+    "Names no medicine to take, gives no advice, and says of no one how it will go"
+  ],
+  "terms": {
+    "common": [
+      "pneumonia",
+      "lobar pneumonia",
+      "bronchopneumonia",
+      "bacterial pneumonia",
+      "viral pneumonia",
+      "community-acquired pneumonia",
+      "lung consolidation"
+    ],
+    "mesh": ["MESH:D011014"],
+    "doid": ["DOID:552"]
+  },
+  "sources": [
+    "jain_2015_adults",
+    "jain_2015_children",
+    "gea_1991",
+    "light_1999",
+    "gleeson_1997",
+    "blake_1920",
+    "loughran_2019",
+    "distasio_2016",
+    "levy_2014",
+    "mittl_1994",
+    "bruns_2007",
+    "boersma_2006",
+    "gbd_2021_lri",
+    "bonten_2015",
+    "metlay_2019",
+    "nhlbi_2022_pneumonia",
+    "nhlbi_2022_pneumonia_causes",
+    "nhlbi_2022_pneumonia_treatment",
+    "medlineplus_enc_pneumonia",
+    "who_pneumonia_children",
+    "deranged_physiology",
+    "severinghaus_1979"
+  ],
+  "cites": [
+    {
+      "source": "jain_2015_adults",
+      "url": "https://doi.org/10.1056/nejmoa1500245",
+      "facts": "2,320 adults with pneumonia on X-ray in five hospitals in Chicago and Nashville, January 2010 to June 2012. Of 2,259 tested for bacteria and viruses, 530 had only viruses, 247 only bacteria, 59 both and 17 a fungus or a mycobacterium; none was found in 62%; rhinovirus in 9%, influenza virus in 6%, Streptococcus pneumoniae in 5%. On X-ray 62% had consolidation, 40% another infiltrate and 31% pleural effusion. For each 10,000 adults a year 6.7 stays at 18 to 49 years, 26.3 at 50 to 64, 63.0 at 65 to 79 and 164.3 at 80 and older. 1,817 had an underlying condition, 2,287 were given antibiotics in the hospital, and 52 died"
+    },
+    {
+      "source": "jain_2015_children",
+      "url": "https://doi.org/10.1056/nejmoa1405870",
+      "facts": "2,222 children tested, in Memphis, Nashville and Salt Lake City, January 2010 to June 2012: 1,472 had only viruses, 175 only bacteria and 155 both; RSV in 28%, rhinovirus in 27%, human metapneumovirus in 13%. For each 10,000 children a year 62.2 stays under 2 years, 23.8 at 2 to 4, 10.1 at 5 to 9 and 4.2 at 10 to 17. Rhinovirus was in 17% of children without symptoms and 22% of those with pneumonia in the same months"
+    },
+    {
+      "source": "gea_1991",
+      "url": "https://doi.org/10.1097/00000542-199111000-00009",
+      "facts": "of the blood through the lungs 7% was shunt in 13 people breathing on their own and 22% in 10 on a ventilator, on average, with some more going to poorly aired parts; breathing pure oxygen left the shunt as it was"
+    },
+    {
+      "source": "light_1999",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/10501309/",
+      "facts": "filled air spaces don't inflate easily, which makes the lung less compliant and breathing more work; low oxygen comes early mainly from blood that still flows to filled lung, since its vessels narrow less than they usually do where oxygen is low"
+    },
+    {
+      "source": "gleeson_1997",
+      "url": "https://doi.org/10.1378/chest.111.5.1266",
+      "facts": "10 healthy men aged 22 to 55, over two nights: a tracer put in the back of the nose was in the lungs of 5 of them in the morning"
+    },
+    {
+      "source": "blake_1920",
+      "url": "https://doi.org/10.1084/jem.31.4.445",
+      "facts": "40 monkeys given pneumococci: the lungs of those that died within 5 days were engorged or red, and gray appeared only after that; the red part held serum, red cells, fibrin and white cells, and the gray one was packed with white cells; one stage merges into the next; in recovery the exudate broke down and the air sacs emptied"
+    },
+    {
+      "source": "loughran_2019",
+      "url": "https://doi.org/10.1128/microbiolspec.gpp3-0004-2018",
+      "facts": "fluid and red cells gather in the air sacs in a mesh of fibrin; then white cells enter and macrophages take up the bacteria; it resolves over several days"
+    },
+    {
+      "source": "distasio_2016",
+      "url": "https://doi.org/10.1016/j.idcr.2016.09.006",
+      "facts": "one person: a lower lobe filled from edge to edge and red, its air sacs full of fibrin with neutrophils among it, and pneumococci in them"
+    },
+    {
+      "source": "levy_2014",
+      "url": "https://doi.org/10.1146/annurev-physiol-021113-170408",
+      "facts": "fluid comes within minutes to hours and neutrophils within hours to days; the neutrophils then die and macrophages take them up, and the wall's barrier is restored"
+    },
+    {
+      "source": "mittl_1994",
+      "url": "https://doi.org/10.1164/ajrccm.149.3.8118630",
+      "facts": "41 of 81 people had a clear chest X-ray after 2 weeks, and 50 of the 75 followed to 4 weeks; slower with age and when more than one lobe was involved"
+    },
+    {
+      "source": "bruns_2007",
+      "url": "https://doi.org/10.1086/521893",
+      "facts": "adults with severe pneumonia, after 28 days: 53% had a clear X-ray and 78% were cured"
+    },
+    {
+      "source": "boersma_2006",
+      "url": "https://doi.org/10.1016/j.rmed.2005.06.018",
+      "facts": "192 people's X-rays, read by three doctors: they agreed on how much was involved and on which lobes, and hardly any sign went with one germ"
+    },
+    {
+      "source": "gbd_2021_lri",
+      "url": "https://doi.org/10.1016/s1473-3099(24)00176-2",
+      "facts": "pneumonia and bronchiolitis, without COVID-19, in 2021: 2.18 million deaths in the world, 76.2 for each 100,000 children under 5, 3.2 at 5 to 14 years, 4.1 at 15 to 49, 25.5 at 50 to 69 and 224.6 at 70 and older; these are estimates"
+    },
+    {
+      "source": "bonten_2015",
+      "url": "https://doi.org/10.1056/nejmoa1408544",
+      "facts": "84,496 people of 65 and older, about half given the vaccine: first cases of pneumonia from its types in 49 people against 90 who were given a placebo, and of pneumonia from any cause in 747 against 787, a difference that could be chance. The two pairs come from two ways of counting, the first of those who kept to the plan and the second of nearly all"
+    },
+    {
+      "source": "metlay_2019",
+      "url": "https://doi.org/10.1164/rccm.201908-1581st",
+      "facts": "bacteria often come along with viruses, and no test tells soon enough that it is a virus alone"
+    },
+    {
+      "source": "nhlbi_2022_pneumonia",
+      "url": "https://www.nhlbi.nih.gov/health/pneumonia",
+      "facts": "an infection of one or both lungs in which the air sacs fill with fluid or pus; bacteria, viruses or fungi may cause it; some kinds can be prevented by vaccines"
+    },
+    {
+      "source": "nhlbi_2022_pneumonia_causes",
+      "url": "https://www.nhlbi.nih.gov/health/pneumonia/causes",
+      "facts": "most of the time the body filters germs out of the air; babies' immune systems are still developing and older people's generally weaken; smoking, polluted air, crowded places, trouble swallowing, a weakened immune system and other illnesses raise the risk"
+    },
+    {
+      "source": "nhlbi_2022_pneumonia_treatment",
+      "url": "https://www.nhlbi.nih.gov/health/pneumonia/treatment",
+      "facts": "antibiotics for bacteria, antivirals for some viruses, antifungals for fungi; oxygen to raise the oxygen in the blood; a ventilator if it is very serious"
+    },
+    {
+      "source": "medlineplus_enc_pneumonia",
+      "url": "https://medlineplus.gov/ency/article/000145.htm",
+      "facts": "germs that live in the nose, sinuses or mouth may spread to the lungs, or are breathed in; antibiotics do not kill viruses; chest pain can come with a deep breath; it may take many weeks for the X-ray to clear, and people feel better before that"
+    },
+    {
+      "source": "who_pneumonia_children",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/pneumonia",
+      "facts": "the air sacs fill with pus and fluid, which makes breathing painful and limits oxygen; vaccines against Hib, pneumococcus, measles and whooping cough prevent pneumonia"
+    },
+    {
+      "source": "deranged_physiology",
+      "url": "https://derangedphysiology.com/main/cicm-primary-exam/cardiovascular-system/Chapter-039/mixed-venous-oxygen-and-carbon-dioxide-content",
+      "facts": "blood that comes back to the lungs has 70 to 75% of the oxygen it can hold"
+    },
+    {
+      "source": "severinghaus_1979",
+      "url": "https://doi.org/10.1152/jappl.1979.46.3.599",
+      "facts": "the hemoglobin curve, from which blood that leaves an open air sac is worked out to be 97% full"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-27",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}
