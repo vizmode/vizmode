@@ -11266,3 +11266,50 @@ _Judged:_ how many germs and cells are in the sac at each step, and where the pa
 **What finds what.** "Pneumonia" with "what is", "what causes" and "what does it do to the lungs", its X-ray, and lobar, viral and bacterial pneumonia find this first. "Why does pneumonia make it hard to breathe" does by the name of the part that says why, while "hard to breathe" still finds the throat, and "shortness of breath" the chest. "Lung infection" finds it by its title, "What pneumonia is, an infection of the lungs"; as a term of its own that took "infection" from `herd_immunity`. "Pneumonia vaccine" finds `vaccination` and "how do antibiotics treat pneumonia" `antibiotic`, with this second where the lungs were. The names of parts settled the rest. "What kills bacteria" took that question from `antibiotic`; "oxygen treatment" took "what happens to oxygen in the lungs" from `gas_exchange`; a part keyed "vaccines", in a drawing of a disease, took "how do vaccines prevent diseases" from `vaccination`; "what the body does" took "can your body get used to antibiotics"; and "hospital stays" answered "hospital". Each now says what is drawn: bacteria gone and viruses still there, richer air for a partly filled sac, cases with vaccination and without, white cells clearing an air sac. "Chest X-ray" found the manta ray, and finds this by the name of its drawn X-ray; "X-ray" still finds the MRI scanner, and "chest" the chest. "Chest infection" finds this too, which is what people often mean by it.
 
 **Measured cold.** 754 of the species' questions and 142 of the 180 blind ones are found first, as before. Of all 1,333 open questions one changes its first answer, "what pneumonia is", which found the lungs and now finds this; it counts among anatomy's as drawn now, 40 conditions for 39. The counts held out are what they were.
+
+## 2026-12-27: What gallstones are (#240)
+
+"What are gallstones?", "why do gallstones hurt?" and "what does the gallbladder do?" found the bile ducts, which are where it happens and not what it is. `Gallstones` ("gallstones") is six drawings, by `shows`, each a few whole steps.
+
+| `shows`   | steps                                                                                      | what it shows                                |
+| --------- | ------------------------------------------------------------------------------------------ | -------------------------------------------- |
+| `forms`   | bile; crystals; they gather; a stone, and the two kinds; how many are of each              | how a stone forms, and of what               |
+| `job`     | bile is made; stored; squeezed out; fat broken up                                          | what the gallbladder is for                  |
+| `hurts`   | a loose stone; in the neck; the pain; it ebbs; people who don't feel theirs                | why it hurts, and how often it doesn't       |
+| `stuck`   | the places; the gallbladder; the bile duct; the pancreas; all three                        | what follows when a stone stays, and where   |
+| `who`     | Copenhagen by age; a US survey; American Indians; what raises the chance                   | who has them                                 |
+| `treated` | left alone; the gallbladder out; digesting without it; a stone out of the duct; a trial    | what treatments do                           |
+
+**The balance.** Cholesterol is drawn as a dot with bile salts around it, and pigment as a dark dot. With too much cholesterol some of it comes out as crystals, which gather in mucus. What tips it is given as a list, and the picture says that why it happens isn't fully understood. Lecithin, which also holds cholesterol, isn't drawn, and the notes say so.
+
+**The kinds depend on the place.** In northern Germany 846 of 1,025 stones, one from each person, were cholesterol and 19 pigment (Schafmayer and others 2006). In Guangzhou it was 297 and 217 of 807 people (Qiao and others 2013). "Most gallstones are cholesterol" is true of the first and not of the second, so both are drawn, as 100 people each. The two sorted mixed stones a little differently, which the notes say.
+
+**What the gallbladder is for.** The emptied one is smaller by its volume: 20.3 mL and 5.1 mL on average in 70 people in Italy (Portincasa and others 2004), so its length is 0.63 of the full one's. How many times bile is concentrated is left out, since no source read gave a figure. A large drop of fat and 27 small ones that hold as much are an example, with three times the surface worked out.
+
+**The pain.** The line is a sketch with no numbers on it, and says so. Its shape is what 90% of 220 patients in Norway told: low, then steady, then easing (Berhane and others 2006). That most people never feel theirs is from 595 people in Copenhagen, scanned between 1982 and 1994, who hadn't known of their stones: in 17.5 years at the median 7.2% had a complication and 9.4% other trouble (Shabanzadeh and others 2017). The counts, 43, 56 and 496, are worked out from those shares. Trouble that reached no register isn't counted, so the label is "no trouble recorded".
+
+**Where it stays.** One stone is drawn at each of three places, and what it harms turns red. The last step draws all three together and says that they aren't one person's. That step also carries the one call for help: severe belly pain, a high fever or yellow skin. The NHS and the NIDDK list each by itself as a reason to get help at once, so the words don't ask for two together, which could reassure someone who has one.
+
+**Who has them.** Three studies on one scale: 3,608 people in Copenhagen by age (Jørgensen 1987), more than 14,000 in a US survey (Everhart and others 1999), and 3,296 American Indians aged 47 and older (Everhart and others 2002). All three counted a gallbladder already taken out as gallstones, and the picture says that. The last were older than the people in the survey, and the picture says the two can't be compared directly.
+
+**The treatments.** In a UK trial 434 people with pain and no complication were offered surgery, or pain relief first (Ahmed and others 2023). Pain over 18 months was about the same. The score for symptoms at 18 months fell further with surgery, 45 to 17 against 43 to 23, and 25 of 100 in the other half had surgery anyway. Both results are drawn, since either alone would mislead. No medicine is named.
+
+**One color, one thing.** Yellow is cholesterol, dissolved or in a stone, and brown is pigment. Bile is light green as the liver makes it and dark once water is taken out. Red is what is inflamed or a complication.
+
+**What was read.** Titles, authors, years and pages are from the registries' records. In full, or the passages used: Schafmayer 2006, Qiao 2013, Di Ciaula 2018, Stinton 2012, Boyer 2013, the trial's report, and the pages of the NIDDK, the NHS and MedlinePlus. The others as abstracts.
+
+**A person.** `person` is set: these are a person's organs.
+
+_Judged:_ how many crystals and packets there are, the stones' sizes, how much the gallbladder swells, and the organs' outlines. **Left out:** gallstones in children and in pregnancy, stones left in the liver, cancer of the gallbladder, how stones are found, and the names of medicines.
+
+**Tested** (`scene/test/gallstones.test.ts`). The dots and people are counted against the studies' numbers, bars are as long as theirs, and the emptied gallbladder is smaller by its volume. Each stuck stone lies in the organ its number names and harms that one only. Nothing reads as advice but the one call for help, and no word touches another.
+
+**What it costs.** Drawing a new state takes 0.8 ms or less in the middle of 150, by view. Drawn as a whole scene and measured, 8 to 40 ms in the middle of 30. The slowest were 196 and 704 ms, with the computer very busy.
+
+**The guide** is a section of the page "digestion", after the gut and the brain, since "birds" is at its limit.
+
+**Filed** as `gallstones`, a disease, by DOID:10211, with MeSH D042882 and D002769.
+
+**What finds what.** Gallstones by any name, their kinds, pain and causes, "gallbladder attack", "biliary colic", "inflamed gallbladder", "blocked bile duct", and gallbladder surgery and removal, which found a colonoscopy, find this first. The title is "What the gallbladder does, and what gallstones are". Its first clause asks "what does the gallbladder do?", so it answers that, while "gallbladder" alone and "where is the gallbladder" still find `bile_ducts`, which draws the organ as it is. With "what the gallbladder is for" second in the title it took both of those, and "liver and gallbladder" too; with "why they hurt" in it, it took "why my calf hurts". "Bile duct", "liver", "pancreas", "bile", "kidney stone" and "cholesterol" find what they found. "Cholesterol crystals" now finds this before `atherosclerosis`, since here they are what a stone starts as. "Bilirubin" and "surgery" found nothing, and find this. Still elsewhere: "living without a gallbladder" finds `digestive`, with this second; "cholecystitis" and "cholecystectomy" find `liver_vessels`, and "gallbladder function" `bile_ducts`. The first two names are of an inflamed gallbladder and of its removal, not of gallstones, so they aren't given as this drawing's names.
+
+**Measured cold.** Of all 1,333 open questions one changes its first answer, "what gallstones are", which found the bile ducts and now finds this; it counts among anatomy's as drawn now, 41 conditions for 40. "Where the gallbladder is" lists this second. The counts held out are what they were.

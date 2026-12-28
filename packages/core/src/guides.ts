@@ -555,9 +555,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "digestion",
-    when: "where food goes after you eat it: one bite chewed, swallowed past the flap over the windpipe, squeezed down the food pipe, churned in the stomach, joined by the juices of the liver, gallbladder and pancreas, taken into the blood in the small intestine, dried in the large intestine and out as poop, and how long each part takes; and, for a student, how enzymes break food down on the way: amylase on starch, pepsin on protein in the stomach's acid, the pancreas's enzymes, bile, which is no enzyme, and the wall's own enzymes; how the gut talks to the brain, the gut-brain axis: the gut's own nerves (the enteric nervous system), signals up the vagus nerve and the spinal nerves, gut hormones in the blood, hunger and fullness, what the brain sends down, why the gut's serotonin stays out of the brain, and what is known about microbes in people and only in animals",
-    sections: ["DIGESTION", "GUT AND BRAIN"],
-    components: ["Digestion", "GutBrain"],
+    when: "where food goes after you eat it: one bite chewed, swallowed past the flap over the windpipe, squeezed down the food pipe, churned in the stomach, joined by the juices of the liver, gallbladder and pancreas, taken into the blood in the small intestine, dried in the large intestine and out as poop, and how long each part takes; and, for a student, how enzymes break food down on the way: amylase on starch, pepsin on protein in the stomach's acid, the pancreas's enzymes, bile, which is no enzyme, and the wall's own enzymes; how the gut talks to the brain, the gut-brain axis: the gut's own nerves (the enteric nervous system), signals up the vagus nerve and the spinal nerves, gut hormones in the blood, hunger and fullness, what the brain sends down, why the gut's serotonin stays out of the brain, and what is known about microbes in people and only in animals; and what the gallbladder does and what gallstones are: how they form in bile, cholesterol and pigment stones, why they hurt, an inflamed gallbladder, a blocked bile duct and pancreatitis, who gets them, and living without a gallbladder",
+    sections: ["DIGESTION", "GUT AND BRAIN", "GALLSTONES"],
+    components: ["Digestion", "GutBrain", "Gallstones"],
   },
   {
     name: "genes",
@@ -1882,6 +1882,7 @@ PITFALLS
       "CysticFibrosis",
       "GutBrain",
       "KidneyStone",
+      "Gallstones",
       "Osteoporosis",
       "FattyLiver",
       "Colonoscopy",
@@ -2872,6 +2873,20 @@ Parts: "dg.child", "dg.mouth", "dg.foodPipe", "dg.stomach", "dg.liver", "dg.gall
   {"animate": "c", "from": 0, "to": 5, "over": "line"}
 Use the real names. Say what students miss: an enzyme isn't used up, and goes on cutting; each fits its own food only; and bile is no enzyme, it only breaks fat into drops, as soap does, so lipase reaches more of it. Not drawn: fatty acids are made back into fat in the wall's cells and reach the blood by the lymph; the wall's other enzymes, sucrase and lactase; and lipase from the mouth and stomach, which matters most in babies. How many pieces and cuts there are is judged.
 Parts with "enzymes": "dz.closeUp", "dz.starch", "dz.protein", "dz.fat", as the trip's but for the close-ups; as the count draws them "dz.amylase", "dz.pepsin", "dz.lipase", "dz.bileClose".
+
+GALLSTONES
+Gallstones draws what gallstones are and what the gallbladder is for, for someone who has them, may have the gallbladder taken out, or cares for a person who does. Say the idea first: bile holds more cholesterol than its bile salts keep dissolved, crystals come out and grow into a stone, and it hurts when the gallbladder squeezes against a stone stuck in its neck. "shows" is "forms" (as it comes), "job", "hurts", "stuck", "who" or "treated"; "step" goes through each, at rest on whole numbers, and is the last unless given.
+  {"add": {"id": "gs", "use": "Gallstones", "props": {"asset": "gallstones", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"forms", 0 to 4, a gallbladder cut open: cholesterol held by bile salts; crystals come out; they gather in mucus; a stone, and the two main kinds, cholesterol and pigment; how many of 100 people had each, in northern Germany and in Guangzhou, China. The shares differ by place, so give the place with them. Why one person's bile tips over isn't fully understood.
+"job", 0 to 3: the liver makes bile, and a ring of muscle holds it back; the gallbladder stores it and takes water out; a meal with fat makes it squeeze, from 20 mL to 5 mL on average in 70 people in Italy; bile salts break fat into small drops.
+"hurts", 0 to 4: a loose stone, not felt; one pushed into the neck; the pressure rises, an attack; it moves and the pain ebbs; 595 people in Copenhagen who hadn't known of theirs, of whom 496 had no trouble recorded in 17.5 years at the median. The line of pain is a sketch of what patients told.
+"stuck", 0 to 4: the places; an inflamed gallbladder; a blocked bile duct; an inflamed pancreas; the three together, and when to get help.
+"who", 0 to 3: Copenhagen by age; a US survey; a study of American Indians; what raises the chance. The three were made of different people, so don't set one against another, and never turn them into someone's own chances.
+"treated", 0 to 4: stones left alone; the gallbladder taken out; bile running straight from the liver, so fat is still digested; a stone taken from the duct through a tube; a UK trial of surgery against pain relief first, with about the same pain overall. Name no medicine to take and give no dose, and don't say which treatment someone needs.
+Say of no one that they have gallstones, and give no way to judge their pain. Severe belly pain, a high fever, or yellow skin or eyes needs a doctor at once, each by itself: say so if someone tells of one.
+Scale: stones, crystals and drops are drawn far too large. Not drawn: lecithin, which helps hold cholesterol; stones left in the liver; cancer of the gallbladder. For the organs as they are, "bile_ducts" and "digestive_system"; for how fat is digested, "digestive_enzymes"; for stones in the kidney, "kidney_stone"; for cholesterol in an artery, "atherosclerosis".
+Parts: in "forms" and "hurts" "gs.cutOpen"; in "forms" "gs.tips" (from 1), "gs.crystals" (1 and 2), "gs.grownStone", "gs.cholesterolStone" and "gs.pigmentStones" (from 3), "gs.shares" (4); in "job", "stuck" and "treated" "gs.liver", "gs.pancreas", "gs.duodenum", and "gs.gallbladder" until it is taken out; in "job" "gs.emptied" (from 2), "gs.smallDrops" (3); in "hurts" "gs.attack", "gs.carriers" (4); in "stuck" "gs.gallbladderSore" (from 1), "gs.ductBlocked" (from 2), "gs.pancreasInflamed" (from 3); in "who" "gs.age60", "gs.mexicanAmerican" (from 1), "gs.americanIndian" (from 2); in "treated" "gs.without" (from 2), "gs.trial" (4). It names what matters itself: put no label of your own on those.
 
 AIRWAY
 Airway draws a small bronchus of the lung cut across, in the air sacs round it, its wall's layers at their true thickness beside one another, and beside it a piece of the wall twenty times larger, cell by cell. "asthma" goes through asthma, at rest on whole numbers: 0 a healthy airway; 1 asthma between attacks, the wall thickened, its muscle and the membrane under the lining thicker, more mucus cells, some swelling, and eosinophils in it; 2 an attack, the muscle tightened round the airway, the lining swollen and folded, mucus in it; 3 a reliever inhaler, in minutes, the muscle relaxed and the airway open, the swelling and the mucus still there; 4 weeks of a preventer inhaler, the swelling, the eosinophils and the mucus down, the thickened muscle and membrane as they were. "copd" goes through COPD: 0 healthy; 1 chronic bronchitis, the mucus glands larger, more mucus cells and fewer cilia, the wall scarred, mucus in the airway; 2 emphysema round it as well, the walls between the air sacs destroyed, leaving larger spaces; 3 a bronchodilator inhaler, the muscle relaxed and the airway a little wider, the mucus, the scar and the destroyed walls as they were. Give one of them at a time.

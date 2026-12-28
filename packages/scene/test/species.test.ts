@@ -246,6 +246,7 @@ void suite("species", () => {
             "Gluconeogenesis",
             "LeftRight",
             "Pneumonia",
+            "Gallstones",
             "Fermentation",
             "Ketosis",
             "AutoimmuneDisease",

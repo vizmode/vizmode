@@ -853,6 +853,9 @@ export const SPECIES_WITHIN: Readonly<
     scutes: ["carapace"],
     vertebral: ["carapace", "scutes"],
   },
+  gallstones: {
+    grownStone: ["cutOpen"],
+  },
   garden_pea: {
     auxin: ["shootTip"],
     calyx: ["flower", "flowers", "fruit"],

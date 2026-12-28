@@ -1192,7 +1192,25 @@ void suite("the catalog", () => {
       ["how does urine get to the bladder", "urinary_tract_side"],
       ["nephron", "nephron"],
       ["dialysis", "dialysis"],
-      ["gallstones", "bile_ducts"],
+      // Gallstones take their own names, and what the gallbladder does, and
+      // leave the gallbladder, the ducts, the organs beside it, bile and
+      // cholesterol, and the other stones, where they were.
+      ["what are gallstones?", "gallstones"],
+      ["gallstones", "gallstones"],
+      ["why do gallstones hurt?", "gallstones"],
+      ["what does the gallbladder do?", "gallstones"],
+      ["gallbladder attack", "gallstones"],
+      ["gallbladder removal", "gallstones"],
+      ["inflamed gallbladder", "gallstones"],
+      ["blocked bile duct", "gallstones"],
+      ["gallbladder", "bile_ducts"],
+      ["where is the gallbladder", "bile_ducts"],
+      ["bile duct", "bile_ducts"],
+      ["liver", "liver"],
+      ["pancreas", "pancreas"],
+      ["bile", "digestive_enzymes"],
+      ["kidney stone", "kidney_stone"],
+      ["cholesterol", "atherosclerosis"],
       ["calcium", "synapse"],
       // Endocytosis takes the vesicles and the receptor's trip, and leaves
       // cholesterol, eating, letting go and the cell's parts where they were.

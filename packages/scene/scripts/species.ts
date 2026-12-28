@@ -946,6 +946,7 @@ const VIEWS: Readonly<
   Stroke: ["section", "chart"],
   GutBrain: ["section", "chart"],
   KidneyStone: ["section", "chart"],
+  Gallstones: ["section", "chart"],
   Endocytosis: ["section", "chart"],
   // The trip shows the child's insides from the front, and its throat
   // from the side; the food up close (enzymes) is drawn as neither, and

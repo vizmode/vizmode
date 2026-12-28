@@ -1389,10 +1389,10 @@ export const QUESTIONS: readonly Question[] = [
       "patient",
       "abdomen",
       "what gallstones are",
-      "bile_ducts",
-      "gallbladder cystic_duct",
+      "gallstones",
+      "grownStone cutOpen",
     ),
-    condition: "place",
+    condition: "drawn",
   },
   {
     ...q(

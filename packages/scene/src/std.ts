@@ -245,6 +245,7 @@ import { BodyIron } from "./body-iron.ts";
 import { Pneumonia } from "./pneumonia.ts";
 import { LeftRight } from "./left-right.ts";
 import { KidneyStone } from "./kidney-stone.ts";
+import { Gallstones } from "./gallstones.ts";
 import { Endocytosis } from "./endocytosis.ts";
 import { Gluconeogenesis } from "./gluconeogenesis.ts";
 import { LoopOfHenle } from "./loop-of-henle.ts";
@@ -5284,6 +5285,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Stroke", Stroke],
   ["GutBrain", GutBrain],
   ["KidneyStone", KidneyStone],
+  ["Gallstones", Gallstones],
   ["Endocytosis", Endocytosis],
   ["Digestion", Digestion],
   ["Virus", Virus],
