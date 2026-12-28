@@ -3995,7 +3995,7 @@ export const PLAN_PARTS: Readonly<
     ["water", "water"],
     ["carbonDioxide", "carbon dioxide"],
     ["oxygen", "oxygen (the water's)"],
-    ["hydrogen", "hydrogen from the water"],
+    ["hydrogen", "hydrogen from the water (photolysis)"],
     ["sugar", "sugar (of three carbons)"],
     ["newWater", "new water"],
     ["chloroplasts", "chloroplasts"],
