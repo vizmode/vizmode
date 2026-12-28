@@ -973,6 +973,28 @@ void suite("the catalog", () => {
       ["lactic acid", "fermentation"],
       ["acid", "stomach_acid"],
       ["plaque", "atherosclerosis"],
+      // Eczema takes its own names, and the skin's barrier, and leaves the
+      // skin and its layers, itch, allergy, and other rashes to what they find.
+      ["what is eczema?", "eczema"],
+      ["eczema", "eczema"],
+      ["atopic dermatitis", "eczema"],
+      ["why does eczema itch?", "eczema"],
+      ["is eczema contagious?", "eczema"],
+      ["eczema on dark skin", "eczema"],
+      ["eczema in babies", "eczema"],
+      ["filaggrin", "eczema"],
+      ["skin barrier", "eczema"],
+      ["skin", "skin_layers"],
+      ["layers of the skin", "skin_layers"],
+      ["skin rash", "skin_layers"],
+      ["dermatitis herpetiformis", "celiac_disease"],
+      ["itchy skin", "skin_layers"],
+      ["psoriasis", "skin_layers"],
+      ["acne", "skin_layers"],
+      ["itch", "allergy"],
+      ["why do I itch", "allergy"],
+      ["hives", "allergy"],
+      ["allergy", "allergy"],
       // Pneumonia takes its own names, and leaves the lungs, breathing and the
       // air sacs, what treats and prevents it, and infection by itself.
       ["what is pneumonia?", "pneumonia"],

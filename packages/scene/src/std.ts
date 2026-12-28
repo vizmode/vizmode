@@ -246,6 +246,7 @@ import { GutBrain } from "./gut-brain.ts";
 import { ToothDecay } from "./tooth-decay.ts";
 import { BodyIron } from "./body-iron.ts";
 import { Pneumonia } from "./pneumonia.ts";
+import { Eczema } from "./eczema.ts";
 import { LeftRight } from "./left-right.ts";
 import { KidneyStone } from "./kidney-stone.ts";
 import { Gallstones } from "./gallstones.ts";
@@ -5285,6 +5286,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["ToothDecay", ToothDecay],
   ["BodyIron", BodyIron],
   ["Pneumonia", Pneumonia],
+  ["Eczema", Eczema],
   ["Fermentation", Fermentation],
   ["Ketosis", Ketosis],
   ["AutoimmuneDisease", AutoimmuneDisease],

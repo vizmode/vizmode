@@ -252,6 +252,7 @@ void suite("species", () => {
             "Splicing",
             "LacOperon",
             "SleepApnea",
+            "Eczema",
             "Fermentation",
             "Ketosis",
             "AutoimmuneDisease",

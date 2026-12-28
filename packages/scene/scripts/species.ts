@@ -939,6 +939,7 @@ const VIEWS: Readonly<
   ToothDecay: ["section", "chart"],
   BodyIron: ["section", "chart"],
   Pneumonia: ["section", "chart"],
+  Eczema: ["section", "chart"],
   Fermentation: ["section", "chart"],
   Ketosis: ["section", "chart"],
   AutoimmuneDisease: ["section", "chart"],

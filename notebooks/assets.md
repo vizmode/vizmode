@@ -11656,3 +11656,56 @@ _Judged:_ the organs' outlines, which spots have patches, how large they are, ho
 **What finds what.** Every question about endometriosis finds this first, and so do "endometrioma", "retrograde menstruation" and "adhesions"; the first and the last found nothing. "Uterus", "womb", "ovary", "fallopian tube", "menstrual cycle", "period", "period cramps", "why do periods hurt", "lining of the uterus", "pregnancy", "belly pain" and "pain" find what they found. "Infertility" still finds nothing, since no drawing of it is here. A part was first named "how many had given birth" and took "giving birth", which this doesn't show, so it is now how many had children. "Cells that change where they are" with "how many years" took "why the flu changes every year", so those are now cells that turn into it in place, and how long until it was named.
 
 **Measured cold.** Of all 1,363 open questions one changes its first answer, "what endometriosis is", which found the female organs and now finds this; it counts among anatomy's as drawn now, 58 conditions for 57, and 75 are placed. 754 of the species' questions, 357 of anatomy's and 149 of the 180 blind ones are found first, as before. Of the blind questions held out, 21 of 60 are found first, from 20, and 26 aren't drawn, from 27; which, and why, wasn't looked into.
+
+**Measured cold.** 754 of the species' questions and 142 of the 180 blind ones are found first, as before. Of anatomy's, 326 are, as before, and "what atrial fibrillation is" now asks for a drawing of it where it asked for the place, so 41 conditions are drawn, not 40, and 80 are placed. Of the 1,333 questions that may be read, that is the only one that finds something else first. Of the blind questions held out, one more is found first; which, and why, wasn't looked into.
+
+## 2026-12-28: What eczema is (#240)
+
+"Eczema" found the skin's layers, which are where it happens, and "atopic dermatitis" found celiac disease, for a rash of its own. `Eczema` ("eczema") is ten drawings, by `shows`, each a few whole steps. It draws atopic dermatitis, the most common eczema.
+
+| `shows`      | steps                                                                  | what it shows                                      |
+| ------------ | ---------------------------------------------------------------------- | -------------------------------------------------- |
+| `barrier`    | the wall; the water it loses; what gets in; babies, before any eczema  | the top of the skin, usual and with eczema         |
+| `messages`   | a lookout cell; helper T cells and messages; what the messages do      | the immune system's part                           |
+| `itch`       | it itches; scratching; the wall breaks; more messages                  | how it goes on, each card saying in whom           |
+| `where`      | babies; children; teenagers and adults                                 | where it often shows                               |
+| `looks`      | clear; a flare; after long scratching; what going by redness hid       | dark brown and white skin, side by side            |
+| `who`        | by country; 8 and 20 years later; by age                               | how common it is, and how often it eases           |
+| `gene`       | who has the change; babies with it; the share it explains              | the filaggrin gene, and how little it settles      |
+| `treatment`  | the wall; the messages; the scratching                                 | three aims, with a trial of each                   |
+| `prevention` | one                                                                    | a moisturizer from birth, which didn't prevent it  |
+| `help`       | one                                                                    | the NHS's list of when to get help                 |
+
+**The wall.** Every drawing of skin, in four of the views, comes from one function and one list of gaps. The bricks are cut where a gap is, and the way out for the water, and in for what lands, runs along the same gap, so nothing can pass where the wall is whole. The gaps are the idea of a leak, not cracks: in skin with eczema that looked clear, the fats were packed differently and the barrier was weaker (Janssens and others 2012).
+
+**Which comes first.** In 1,903 babies in Cork, those whose skin lost the most water at two days old more often had eczema at a year, and those whose skin lost least, less often (Kelleher and others 2015). The abstract gives no count for either quarter, so the picture says "more often" and "less often", and no number.
+
+**People and mice.** That scratching stirs up mast cells was seen in mice (Liu and others 2025), and the card says so. That scraping makes skin lose water was seen on the forearms of 40 healthy people, with a blade in place of nails (Fei and others 2021). That the messages act on nerves was seen in mice and in nerve cells from people (Oetjen and others 2017), and that they weaken the wall, in human skin kept alive in a lab (D'Avino and others 2026).
+
+**Two skins.** The two arms are one drawing in two sets of colors, side by side at one size, and neither is called the usual one. In 137 children in the UK, Black children's odds of severe eczema were 0.84 times white children's by a score that counts redness, no clear difference, and 5.93 times once redness was allowed for (Ben-Gashir and Hay 2002). The second has a wide range, 1.94 to 18.12.
+
+**Easing, and the other half of it.** 80 of 100 children no longer had it 8 years later, and more than 95 after 20 (Kim and others 2016, 45 studies). By itself that reads as a promise. Counted by age instead, the share of people who have it hardly falls after 12 (Abuabara and others 2018, 7 studies), since it comes back, or starts later. Both are drawn, and the guide asks that both be said.
+
+**The gene.** 20 to 30 of 100 people with eczema have a filaggrin change, and 8 to 10 of 100 without. 70 of 100 babies in Cork who had a change had no eczema by a year. The share of cases it accounts for, 13.5 of 100, is of children in Germany (Weidinger and others 2008); in 262 African American children nine changes were found, each rare (Margolis and others 2018), so the share wouldn't be the same elsewhere.
+
+**Treatment** is three aims. The trials differ in who took part and what was measured, and the guide says they can't be set against each other. The trial of blocking two messages was paid for by the makers of the medicine, and the card says so. "3 without, about 1 with" is a risk ratio of 0.33 (van Zuuren and others 2017).
+
+**One color, one thing.** Water is blue, what lands on the skin purple, messages orange, eczema pink, the filaggrin change indigo, and what got better teal, in every view. The bodies in `where` are a color no one's skin is.
+
+**What was read.** The papers as abstracts and records from Europe PMC, with titles, authors, years and pages from there. In full: the pages of the NHS, the MedlinePlus encyclopedia and MedlinePlus Genetics. The pages of the NIAMS refused the reader, and weren't used.
+
+**A person.** `person` is set: these are people's bodies and skin.
+
+_Judged:_ how many bricks, gaps, drops and grains there are; the size and shape of the patches; the two skins' colors. **Left out:** other kinds of eczema; food allergy, asthma and hay fever, which often come with it; what sets off a flare; names of medicines; how it is told from other rashes; what it is like to live with.
+
+**Tested** (`scene/test/eczema.test.ts`). Water leaves and grains get in only at a gap; the two arms are alike in all but color; each patch is on its body; beads and bars are as many and as long as their numbers; a color means one thing; what was seen in mice says so; nothing reads as advice, and no word touches another.
+
+**What it costs.** Drawn as played, a new state takes 0.5 to 1.0 ms in the middle of 150, by view, and 21 at the slowest. With the checks a commit makes, 2.6 to 8.9, and 141 at the slowest. The computer was very busy: `Pneumonia`'s "filled" took 1.3 and 19.3 in the middle in the same run, and 199 at the slowest.
+
+**The guide** is a section of the page "skin", after the skin itself.
+
+**Filed** as `eczema`, a disease, by DOID:3310, with MeSH D003876.
+
+**What finds what.** Eczema by any name, what causes it, whether it is contagious, in babies and on dark skin, filaggrin, and "skin barrier", which found a coral reef, find this first. "Skin" and its layers, "skin rash", "itchy skin", psoriasis, acne and scabies still find the skin's layers, and "itch", "why do I itch", hives and "allergy" still find `allergy`. "Itch-scratch cycle" was among its names at first and took "itch", so it was left out; a part named for "dark brown skin" took "dark skin", and is named for the arm it is drawn on. "Every day" and "change" in parts' names took "why the flu changes every year", "how do antlers grow back every year" and "does a vaccine give you the disease"; they say "daily" and "variant" now. "Contact dermatitis", which is another kind, finds this, weakly, where it found `herd_immunity`: nothing draws it. "Dermatitis herpetiformis", celiac disease's rash, still finds `celiac_disease`, and "rash" and "itchy rash" find nothing, as before.
+
+**Measured cold.** Of all 1,333 open questions none changes its first answer: none of them asks about eczema. The counts are what they were, the ones held out too.

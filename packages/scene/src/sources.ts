@@ -12032,6 +12032,190 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "CC BY-NC-ND; facts only, nothing of it is copied",
     note: "why adults with pneumonia are first given antibiotics even when it may be a virus",
   },
+  janssens_2012_eczema_fats: {
+    id: "janssens_2012_eczema_fats",
+    title:
+      "Increase in short-chain ceramides correlates with an altered lipid organization and decreased barrier function in atopic eczema patients",
+    by: "Janssens M, van Smeden J, Gooris GS, and others (2012). J Lipid Res 53:2755-2766",
+    url: "https://doi.org/10.1194/jlr.p030338",
+    license: "facts only, nothing of it is copied",
+    note: "how the fats at the top of the skin are packed in eczema, and that it leaks",
+  },
+  kelleher_2015_eczema_babies: {
+    id: "kelleher_2015_eczema_babies",
+    title:
+      "Skin barrier dysfunction measured by transepidermal water loss at 2 days and 2 months predates and predicts atopic dermatitis at 1 year",
+    by: "Kelleher M, Dunn-Galvin A, Hourihane JO, and others (2015). J Allergy Clin Immunol 135:930-935",
+    url: "https://doi.org/10.1016/j.jaci.2014.12.013",
+    license: "facts only, nothing of it is copied",
+    note: "that babies whose skin loses most water at 2 days old have eczema more often at 1 year, and how many with a filaggrin change do",
+  },
+  pan_2025_lookouts: {
+    id: "pan_2025_lookouts",
+    title:
+      "Langerhans cells: Central players in the pathophysiology of atopic dermatitis",
+    by: "Pan Y, Hochgerner M, Cichoń MA, and others (2025). J Eur Acad Dermatol Venereol 39:278-289",
+    url: "https://doi.org/10.1111/jdv.20291",
+    license: "facts only, nothing of it is copied",
+    note: "what the immune cells that live in the epidermis do in eczema",
+  },
+  davino_2026_messages: {
+    id: "davino_2026_messages",
+    title:
+      "Distinct Roles of IL-4, IL-13, and IL-22 in Human Skin Barrier Dysfunction and Atopic Dermatitis",
+    by: "D'Avino P, Kim J, Li M, and others (2026). Allergy 81:480-497",
+    url: "https://doi.org/10.1111/all.70060",
+    license: "facts only, nothing of it is copied",
+    note: "that the immune system's messages weaken the skin's barrier",
+  },
+  oetjen_2017_itch: {
+    id: "oetjen_2017_itch",
+    title:
+      "Sensory Neurons Co-opt Classical Immune Signaling Pathways to Mediate Chronic Itch",
+    by: "Oetjen LK, Mack MR, Feng J, and others (2017). Cell 171:217-228",
+    url: "https://doi.org/10.1016/j.cell.2017.08.006",
+    license: "facts only, nothing of it is copied",
+    note: "that the immune system's messages act on nerve cells themselves",
+  },
+  yang_2025_night_scratching: {
+    id: "yang_2025_night_scratching",
+    title:
+      "Artificial Intelligence-Enabled Wearable Devices and Nocturnal Scratching in Mild Atopic Dermatitis",
+    by: "Yang AF, Patel S, Chun KS, and others (2025). JAMA Dermatol 161:406-410",
+    url: "https://doi.org/10.1001/jamadermatol.2024.5697",
+    license: "facts only, nothing of it is copied",
+    note: "how often people with eczema scratch at night",
+  },
+  fei_2021_scratching: {
+    id: "fei_2021_scratching",
+    title: "Effect of scratching and friction on human skin in vivo",
+    by: "Fei C, Xu Y, Cao T, and others (2021). Skin Res Technol 27:1049-1056",
+    url: "https://doi.org/10.1111/srt.13057",
+    license: "facts only, nothing of it is copied",
+    note: "that scraping healthy skin makes it lose more water",
+  },
+  liu_2025_scratching: {
+    id: "liu_2025_scratching",
+    title:
+      "Scratching promotes allergic inflammation and host defense via neurogenic mast cell activation",
+    by: "Liu AW, Zhang YR, Chen CS, and others (2025). Science 387:eadn9390",
+    url: "https://doi.org/10.1126/science.adn9390",
+    license: "facts only, nothing of it is copied",
+    note: "how scratching stirs up immune cells, in mice",
+  },
+  ben_gashir_2002_redness: {
+    id: "ben_gashir_2002_redness",
+    title:
+      "Reliance on erythema scores may mask severe atopic dermatitis in black children compared with their white counterparts",
+    by: "Ben-Gashir MA, Hay RJ (2002). Br J Dermatol 147:920-925",
+    url: "https://doi.org/10.1046/j.1365-2133.2002.04965.x",
+    license: "facts only, nothing of it is copied",
+    note: "how scoring redness can hide severe eczema on darker skin",
+  },
+  odhiambo_2009_eczema: {
+    id: "odhiambo_2009_eczema",
+    title:
+      "Global variations in prevalence of eczema symptoms in children from ISAAC Phase Three",
+    by: "Odhiambo JA, Williams HC, Clayton TO, and others (2009). J Allergy Clin Immunol 124:1251-1258",
+    url: "https://doi.org/10.1016/j.jaci.2009.10.009",
+    license: "facts only, nothing of it is copied",
+    note: "how many children have eczema, by country",
+  },
+  kim_2016_eczema_persistence: {
+    id: "kim_2016_eczema_persistence",
+    title:
+      "Persistence of atopic dermatitis (AD): A systematic review and meta-analysis",
+    by: "Kim JP, Chao LX, Simpson EL, Silverberg JI (2016). J Am Acad Dermatol 75:681-687",
+    url: "https://doi.org/10.1016/j.jaad.2016.05.028",
+    license: "facts only, nothing of it is copied",
+    note: "how many children still have eczema years later",
+  },
+  abuabara_2018_eczema_ages: {
+    id: "abuabara_2018_eczema_ages",
+    title:
+      "The prevalence of atopic dermatitis beyond childhood: A systematic review and meta-analysis of longitudinal studies",
+    by: "Abuabara K, Yu AM, Okhovat JP, and others (2018). Allergy 73:696-704",
+    url: "https://doi.org/10.1111/all.13320",
+    license: "facts only, nothing of it is copied",
+    note: "how the share of people with eczema changes after childhood",
+  },
+  weidinger_2008_filaggrin: {
+    id: "weidinger_2008_filaggrin",
+    title:
+      "Filaggrin mutations, atopic eczema, hay fever, and asthma in children",
+    by: "Weidinger S, O'Sullivan M, Illig T, and others (2008). J Allergy Clin Immunol 121:1203-1209",
+    url: "https://doi.org/10.1016/j.jaci.2008.02.014",
+    license: "facts only, nothing of it is copied",
+    note: "the share of eczema that filaggrin changes account for",
+  },
+  margolis_2018_filaggrin: {
+    id: "margolis_2018_filaggrin",
+    title:
+      "Uncommon Filaggrin Variants Are Associated with Persistent Atopic Dermatitis in African Americans",
+    by: "Margolis DJ, Mitra N, Gochnauer H, and others (2018). J Invest Dermatol 138:1501-1506",
+    url: "https://doi.org/10.1016/j.jid.2018.01.029",
+    license: "facts only, nothing of it is copied",
+    note: "which filaggrin changes African American children with eczema have",
+  },
+  van_zuuren_2017_moisturizers: {
+    id: "van_zuuren_2017_moisturizers",
+    title: "Emollients and moisturisers for eczema",
+    by: "van Zuuren EJ, Fedorowicz Z, Christensen R, and others (2017). Cochrane Database Syst Rev 2:CD012119",
+    url: "https://doi.org/10.1002/14651858.cd012119.pub2",
+    license: "facts only, nothing of it is copied",
+    note: "what moisturizers do for eczema",
+  },
+  simpson_2016_eczema_trial: {
+    id: "simpson_2016_eczema_trial",
+    title:
+      "Two Phase 3 Trials of Dupilumab versus Placebo in Atopic Dermatitis",
+    by: "Simpson EL, Bieber T, Guttman-Yassky E, and others (2016). N Engl J Med 375:2335-2348",
+    url: "https://doi.org/10.1056/nejmoa1610020",
+    license: "facts only, nothing of it is copied",
+    note: "how many people's skin cleared when two of the immune system's messages were blocked",
+  },
+  noren_2018_scratching_habit: {
+    id: "noren_2018_scratching_habit",
+    title:
+      "The positive effects of habit reversal treatment of scratching in children with atopic dermatitis: a randomized controlled study",
+    by: "Norén P, Hagströmer L, Alimohammadi M, Melin L (2018). Br J Dermatol 178:665-673",
+    url: "https://doi.org/10.1111/bjd.16009",
+    license: "facts only, nothing of it is copied",
+    note: "what learning to do something other than scratch does for children's eczema",
+  },
+  chalmers_2020_prevention: {
+    id: "chalmers_2020_prevention",
+    title:
+      "Daily emollient during infancy for prevention of eczema: the BEEP randomised controlled trial",
+    by: "Chalmers JR, Haines RH, Bradshaw LE, and others (2020). Lancet 395:962-972",
+    url: "https://doi.org/10.1016/s0140-6736(19)32984-8",
+    license: "facts only, nothing of it is copied",
+    note: "whether a moisturizer from birth prevents eczema",
+  },
+  medlineplus_atopic_dermatitis_genetics: {
+    id: "medlineplus_atopic_dermatitis_genetics",
+    title: "Atopic dermatitis",
+    by: "MedlinePlus Genetics, US National Library of Medicine (read 2026)",
+    url: "https://medlineplus.gov/genetics/condition/atopic-dermatitis/",
+    license: "facts only, nothing of it is copied",
+    note: "where eczema shows by age, what the skin's barrier does, and how many people have a filaggrin change",
+  },
+  medlineplus_atopic_dermatitis: {
+    id: "medlineplus_atopic_dermatitis",
+    title: "Atopic dermatitis",
+    by: "MedlinePlus Medical Encyclopedia, US National Library of Medicine (read 2026)",
+    url: "https://medlineplus.gov/ency/article/000853.htm",
+    license: "facts only, nothing of it is copied",
+    note: "that the itch can come before the rash, and what long scratching does to the skin",
+  },
+  nhs_atopic_eczema: {
+    id: "nhs_atopic_eczema",
+    title: "Atopic eczema",
+    by: "NHS (read 2026)",
+    url: "https://www.nhs.uk/conditions/atopic-eczema/",
+    license: "facts only, nothing of it is copied",
+    note: "how eczema looks on different skins, that it isn't caught, and when to get help",
+  },
   nhlbi_2022_pneumonia: {
     id: "nhlbi_2022_pneumonia",
     title: "What Is Pneumonia?",

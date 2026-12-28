@@ -529,9 +529,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "skin",
-    when: "the layers of the skin and how thick they are; a hair, its oil gland and the muscle that makes goosebumps; sweat glands; what gives skin its color; how the skin renews itself; how deep a burn goes, by degrees, and why a deep one may not hurt; where a tattoo's ink sits, and why it lasts",
-    sections: ["SKIN"],
-    components: ["Skin"],
+    when: "the layers of the skin and how thick they are; a hair, its oil gland and the muscle that makes goosebumps; sweat glands; what gives skin its color; how the skin renews itself; how deep a burn goes, by degrees, and why a deep one may not hurt; where a tattoo's ink sits, and why it lasts; what eczema (atopic dermatitis) is, why it itches and how scratching keeps it going, where it shows by age, how it looks on dark brown and on white skin, who has it and how often it eases, the filaggrin gene, what treatment aims at, and when to get help",
+    sections: ["SKIN", "ECZEMA"],
+    components: ["Skin", "Eczema"],
   },
   {
     name: "womb",
@@ -2029,6 +2029,7 @@ PITFALLS
       "ToothDecay",
       "Atp",
       "Skin",
+      "Eczema",
       "Airway",
       "Pregnancy",
       "MenstrualCycle",
@@ -2855,6 +2856,23 @@ Why a tattoo lasts is where the ink is. What is left in the epidermis goes up wi
 Scale: each half by its own bar. The hair's depth, the glands' places and the pigment cell's size are judged. The fat is cut short; on a thigh or a belly it is several times deeper than the skin. Both sweat glands are in one block, though few places have both. It is an arm's skin, so a fingertip's touch endings, and a sole's thick horny layer, aren't here.
 Healing cuts this same skin (figures/responses) and Fever warms it (figures/immunity), with the names and colors "epidermis", "dermis", "fat", "skinVessels", "hairFollicle" and "sweatGland" have here, so a story can go from one to another. They draw the epidermis thicker than it is, to show what happens in it: say so when one follows the other.
 Parts: in the block "sk.epidermis", "sk.dermis", "sk.fat", "sk.skinVessels", "sk.hairFollicle", "sk.oilGland", "sk.hairMuscle", "sk.sweatGland", "sk.apocrineGland", "sk.nerveEndings"; enlarged "sk.hornyLayer", "sk.grainyLayer", "sk.spinyLayer", "sk.basalLayer", "sk.melanocyte", "sk.melanin", "sk.immuneCell", "sk.papilla", "sk.risingCell"; burned "sk.burned", "sk.burnedCells" and, from 1.4 to 2.9, "sk.blister"; tattooed "sk.ink", "sk.looseInk" (to 2) and "sk.inkCells" (from 1); "sk.enlargement" (the lines between), "sk.scaleBar" ("scaleBar": false leaves it out). To look closer at either, focus "sk.block" or "sk.enlarged". Anchors "pore", "hairBulb", "freeEndings", "surface", "bed".
+
+ECZEMA
+Eczema draws what atopic dermatitis, the most common eczema, is. Say the idea first: the top of the skin is a wall that holds water in and keeps things out; in eczema it leaks, the immune system answers what gets in, and that makes the skin itch. "shows" picks the picture and "step" goes through it, at rest on whole numbers; left out, it is all there.
+  {"add": {"id": "ec", "use": "Eczema", "props": {"asset": "eczema", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "at": "water", "over": "line"}
+"barrier" (as it comes), 0 the wall, usual and with eczema; 1 the water each loses; 2 what gets in; 3 babies whose skin leaked before they had any eczema.
+"messages", 0 a lookout cell picks up what got in; 1 helper T cells send messages (cytokines); 2 the messages weaken the wall and act on nerves that feel itch.
+"itch", 0 it itches; 1 scratching; 2 the wall breaks; 3 more messages, and so on again. Each card says whether it was seen in people or in mice. Keep that apart when you speak: that scratching rouses mast cells is known from mice.
+"where", 0 babies, 1 children, 2 teenagers and adults: where it often shows. It can show anywhere, and nobody catches it from anyone.
+"looks", dark brown and white skin side by side, neither the usual one: 0 clear, 1 a flare, 2 after long scratching, 3 how going by redness hid severe eczema in a UK study. Never describe eczema as red without saying on which skin.
+"who", 0 how common it is in children, from under 1 to about 25 in 100 by country; 1 of 20 children, 4 still have it 8 years later and fewer than 1 after 20; 2 counted by age, about as many young adults have it as children, since it can come back or start later. Say both, or the first sounds like a promise.
+"gene", 0 who has a filaggrin change; 1 most babies with it had no eczema by 1 year; 2 the share it explains, about 14 in 100 cases in one German study. Most people with eczema don't have the change.
+"treatment", an aim and a trial of it at each step: 0 the wall, 1 the messages, 2 the scratching. The trials can't be set against each other. "prevention": a daily moisturizer from birth didn't prevent it. "help": the NHS's list of when to get help. These last two have one state.
+Who is asking may be a parent short of sleep, or someone who has been stared at. It is nobody's fault, and "just stop scratching" helps no one. Say nothing on whether a rash is eczema, name no cream or medicine to use or stop, and give no dose. Any one sign on the "help" list is enough to ask quickly.
+Simplified: the gaps are the idea of a leak. In life the fats pack differently, and there are no open cracks. The two skins are examples of many.
+The skin's own layers are Skin's, above; an allergy to pollen or food is Allergy's; how a cut heals, Healing's.
+Parts: "barrier" "ec.usual", "ec.leaky", "ec.water" (from 1), "ec.germs" (2), "ec.babies" (3); "messages" "ec.lookout", "ec.senders", "ec.sent" (from 1), "ec.weaker", "ec.nerve" (2); "itch" "ec.onNerves", "ec.aScratch", "ec.aBreak", "ec.moreMessages"; "where" "ec.baby", "ec.child", "ec.adult"; "looks" "ec.brownArm", "ec.whiteArm", "ec.misled" (3); "who" "ec.survey", "ec.eases", "ec.byAge"; "gene" "ec.carry", "ec.carriers", "ec.share"; "treatment" "ec.mend", "ec.calm", "ec.break"; "prevention" "ec.moisturized", "ec.notMoisturized"; "help" "ec.weeping", "ec.sore", "ec.growing", "ec.feverish". It labels itself.
 
 MENSTRUAL CYCLE
 MenstrualCycle draws the menstrual cycle day by day: the uterus cut open from the front, the tube and the ovary of one side, and beside them a chart of the four hormones that run it over 28 days, with the lining's thickness under it. "day" moves all of it together: 1 is the first day of bleeding, the lining shed until day 5; from there the lining grows again and one follicle outgrows the rest; on day 14 it opens and lets the egg go, into the tube; what is left of it becomes the corpus luteum, at its largest about day 21; and by day 28 it has faded, and the next period starts. Past 29 it goes round again.

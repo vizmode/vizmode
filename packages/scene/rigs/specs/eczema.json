@@ -1,0 +1,172 @@
+{
+  "name": "eczema",
+  "title": "What eczema is",
+  "plan": "Eczema",
+  "build": {},
+  "person": true,
+  "notes": [
+    "The wall is a drawing of the idea, not to scale: true skin has some fifteen rows of flat cells, the fats between them are far thinner, and what differs in eczema is how they pack, not open cracks. How many drops, grains and gaps there are means nothing",
+    "In \"messages\" the lookout's call is drawn as one arrow. In life it carries what it took up to a lymph node, and the T cells come from there. The messages are IL-4 and IL-13 among others",
+    "In \"itch\" each card says whether it was seen in people or in mice. The forearms were scraped with a blade, to stand for scratching, and the people were healthy",
+    "In \"where\" the bodies are not to one scale, and are a color no one's skin is. The patches are at places the sources name, their size and shape judged",
+    "In \"looks\" the two arms are the same drawing in two sets of colors, each an example. Skin has many more colors than two, and eczema doesn't look alike on any two people",
+    "In \"who\" the survey counted an itchy rash in the skin's folds in the past year. Four of 20 is 20 in 100 after 8 years, and some of the studies missed eczema that came back later",
+    "In \"gene\" the share is worked out for the changes common in Europe, and wouldn't be the same elsewhere",
+    "In \"treatment\" the three trials differ in who took part and in what was measured, so they can't be set against each other. The 3 and 1 are a risk ratio of 0.33",
+    "Gives no advice and no dose, names no medicine or product, and gives no way to tell what a rash is"
+  ],
+  "terms": {
+    "common": [
+      "eczema",
+      "atopic dermatitis",
+      "atopic eczema",
+      "infantile eczema",
+      "childhood eczema",
+      "dermatitis",
+      "flexural eczema",
+      "filaggrin",
+      "filaggrin gene",
+      "eczema flare",
+      "leaky skin barrier"
+    ],
+    "doid": ["DOID:3310"],
+    "mesh": ["MESH:D003876"]
+  },
+  "sources": [
+    "janssens_2012_eczema_fats",
+    "kelleher_2015_eczema_babies",
+    "pan_2025_lookouts",
+    "davino_2026_messages",
+    "oetjen_2017_itch",
+    "yang_2025_night_scratching",
+    "fei_2021_scratching",
+    "liu_2025_scratching",
+    "ben_gashir_2002_redness",
+    "odhiambo_2009_eczema",
+    "kim_2016_eczema_persistence",
+    "abuabara_2018_eczema_ages",
+    "weidinger_2008_filaggrin",
+    "margolis_2018_filaggrin",
+    "van_zuuren_2017_moisturizers",
+    "simpson_2016_eczema_trial",
+    "noren_2018_scratching_habit",
+    "chalmers_2020_prevention",
+    "medlineplus_atopic_dermatitis_genetics",
+    "medlineplus_atopic_dermatitis",
+    "nhs_atopic_eczema"
+  ],
+  "cites": [
+    {
+      "source": "janssens_2012_eczema_fats",
+      "url": "https://doi.org/10.1194/jlr.p030338",
+      "facts": "abstract: in people with atopic eczema, in skin with no rash, the fats between the dead cells were packed differently and the barrier was weaker, whether or not they had a filaggrin change"
+    },
+    {
+      "source": "kelleher_2015_eczema_babies",
+      "url": "https://doi.org/10.1016/j.jaci.2014.12.013",
+      "facts": "1,903 babies enrolled in Cork, Ireland; the quarter that lost most water at day 2 more often had atopic dermatitis at 12 months, and the quarter that lost least, less often; of those with a filaggrin change 30% had it by 12 months and 70% did not"
+    },
+    {
+      "source": "pan_2025_lookouts",
+      "url": "https://doi.org/10.1111/jdv.20291",
+      "facts": "abstract: Langerhans cells, in the epidermis, are sentinels that show what they take up to T cells and draw in other immune cells"
+    },
+    {
+      "source": "davino_2026_messages",
+      "url": "https://doi.org/10.1111/all.70060",
+      "facts": "abstract: in human skin kept alive in a lab, IL-4, IL-13 and IL-22 disrupted the barrier and lowered filaggrin; skin with eczema made less filaggrin"
+    },
+    {
+      "source": "oetjen_2017_itch",
+      "url": "https://doi.org/10.1016/j.cell.2017.08.006",
+      "facts": "abstract: type 2 cytokines directly activate sensory neurons of mice and of people, and lasting itch in mice depends on it"
+    },
+    {
+      "source": "yang_2025_night_scratching",
+      "url": "https://doi.org/10.1001/jamadermatol.2024.5697",
+      "facts": "abstract: 10 adults with mild atopic dermatitis who said they scratched a lot; 45.6 scratch events a night on average before the device answered them"
+    },
+    {
+      "source": "fei_2021_scratching",
+      "url": "https://doi.org/10.1111/srt.13057",
+      "facts": "abstract: 40 healthy volunteers; the forearm was scraped with a scalpel 80 times to stand for scratching, and water loss rose"
+    },
+    {
+      "source": "liu_2025_scratching",
+      "url": "https://doi.org/10.1126/science.adn9390",
+      "facts": "abstract: in mice, scratching was needed for the inflammation; it set off pain-sensing nerves, whose substance P roused mast cells"
+    },
+    {
+      "source": "ben_gashir_2002_redness",
+      "url": "https://doi.org/10.1046/j.1365-2133.2002.04965.x",
+      "facts": "abstract: 137 children in the UK; Black children's odds of severe eczema against white children's were 0.84 (0.4 to 1.76), and 5.93 (1.94 to 18.12) after adjusting for the redness score"
+    },
+    {
+      "source": "odhiambo_2009_eczema",
+      "url": "https://doi.org/10.1016/j.jaci.2009.10.009",
+      "facts": "abstract: an itchy rash in the skin's folds in the past year; ages 6 to 7, 385,853 children, 0.9% in India to 22.5% in Ecuador; ages 13 to 14, 663,256, 0.2% in China to 24.6% in Colombia"
+    },
+    {
+      "source": "kim_2016_eczema_persistence",
+      "url": "https://doi.org/10.1016/j.jaad.2016.05.028",
+      "facts": "abstract: 45 studies, 110,651 people; 80% of childhood atopic dermatitis did not persist by 8 years and less than 5% did by 20; some studies missed its coming back"
+    },
+    {
+      "source": "abuabara_2018_eczema_ages",
+      "url": "https://doi.org/10.1111/all.13320",
+      "facts": "abstract: 7 studies, 13,515 people, from 3 months to 26 years old; after age 12 the share fell by 1%, not clearly different from none (a rise of 2 to a fall of 5)"
+    },
+    {
+      "source": "weidinger_2008_filaggrin",
+      "url": "https://doi.org/10.1016/j.jaci.2008.02.014",
+      "facts": "abstract: 3,099 children in Germany; population-attributable risk of eczema 13.5%"
+    },
+    {
+      "source": "margolis_2018_filaggrin",
+      "url": "https://doi.org/10.1016/j.jid.2018.01.029",
+      "facts": "abstract: 262 African American children with atopic dermatitis; nine different changes, the most common in 1.72%, and none predominant as in Europeans"
+    },
+    {
+      "source": "van_zuuren_2017_moisturizers",
+      "url": "https://doi.org/10.1002/14651858.cd012119.pub2",
+      "facts": "abstract: fewer flares with a moisturizer (6 studies, 607 people, risk ratio 0.33, 0.17 to 0.62, moderate-quality evidence); no reliable evidence that one is better than another"
+    },
+    {
+      "source": "simpson_2016_eczema_trial",
+      "url": "https://doi.org/10.1056/nejmoa1610020",
+      "facts": "abstract: 671 adults in the first of two trials, with moderate to severe eczema; clear or almost clear at 16 weeks in 38% with the medicine every other week, 37% weekly and 10% with placebo; paid for by its makers"
+    },
+    {
+      "source": "noren_2018_scratching_habit",
+      "url": "https://doi.org/10.1111/bjd.16009",
+      "facts": "abstract: 39 children, all with the same cream; at the last check a doctor's score had fallen by 31.7 in those who also learned a new habit and 19.7 in the others"
+    },
+    {
+      "source": "chalmers_2020_prevention",
+      "url": "https://doi.org/10.1016/s0140-6736(19)32984-8",
+      "facts": "abstract: 1,394 babies in the UK with a parent, brother or sister who had eczema, asthma or hay fever; at 2 years 23% (139 of 598) with a daily moisturizer and 25% (150 of 612) without had eczema, p 0.61; more skin infections with it"
+    },
+    {
+      "source": "medlineplus_atopic_dermatitis_genetics",
+      "url": "https://medlineplus.gov/genetics/condition/atopic-dermatitis/",
+      "facts": "babies: face, scalp, hands and feet; children: bends of the elbows and knees, front of the neck; teenagers and adults: also wrists, ankles and eyelids; anywhere on the body; the FLG gene is altered in 20 to 30% of people with it and 8 to 10% without; other genes and surroundings"
+    },
+    {
+      "source": "medlineplus_atopic_dermatitis",
+      "url": "https://medlineplus.gov/ency/article/000853.htm",
+      "facts": "the itching starts and the rash follows from scratching; thickened or leathery areas after long scratching; more or less color than usual"
+    },
+    {
+      "source": "nhs_atopic_eczema",
+      "url": "https://www.nhs.uk/conditions/atopic-eczema/",
+      "facts": "pink and red on white skin; darker, lighter, gray, dry, cracked and thickened on dark brown skin; can't be cured, but treated; not contagious; when to see a doctor, and which signs need one urgently"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-28",
+      "how": "drawn in each view, at each step and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

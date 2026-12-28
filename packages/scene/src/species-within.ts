@@ -721,6 +721,10 @@ export const SPECIES_WITHIN: Readonly<
     legBackFar: ["legsFar"],
     legFrontFar: ["legsFar"],
   },
+  eczema: {
+    sore: ["babies"],
+    water: ["leaky"],
+  },
   egyptian_fruit_bat: {
     claws: ["leftWing", "rightWing"],
     dactylopatagium: ["leftWing", "rightWing"],
