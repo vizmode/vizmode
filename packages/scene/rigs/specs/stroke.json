@@ -1,0 +1,194 @@
+{
+  "name": "stroke",
+  "title": "What happens in a stroke",
+  "plan": "Stroke",
+  "build": {},
+  "person": true,
+  "notes": [
+    "In \"kinds\" of 100 new strokes in the world 65 are drawn as blocked arteries and 35 as bleeds, from 65.3, 28.8 and 5.8 percent. It differs by country",
+    "Which artery is blocked, how much it feeds and where the bleed is are examples. In true strokes the areas have no such clean edge",
+    "In \"source\" the shares are of strokes from a blocked artery. Each was pooled from the studies by itself, so they don't add up to 100. The plaque drawn is in the neck; the share takes in those in the brain's own large arteries too",
+    "In \"minutes\" the count of nerve cells is an estimate worked out for a typical large stroke that goes on for 10 hours. How fast the lost part grows was measured in 65 people. The areas are drawn in step with the estimate, and are an example",
+    "In \"signs\" each area is where one of the parts that do it lies. Speech, sight and balance need others besides, and an arm is felt behind where it is moved",
+    "In \"sides\" the brain is drawn on the head as if seen through it, and its fibers are two of very many",
+    "In \"recovery\" the curve is the usual shape with no units, and the busier places are examples",
+    "Gives one piece of advice, to call the emergency number at once, as health bodies do. Gives no dose, no rule for who gets which care, and no time that is safe to wait"
+  ],
+  "terms": {
+    "common": [
+      "stroke",
+      "ischemic stroke",
+      "ischaemic stroke",
+      "hemorrhagic stroke",
+      "haemorrhagic stroke",
+      "brain bleed",
+      "brain attack",
+      "cerebrovascular accident",
+      "CVA",
+      "transient ischemic attack",
+      "TIA",
+      "mini-stroke",
+      "ministroke",
+      "signs of a stroke",
+      "stroke symptoms",
+      "BE FAST",
+      "ischemic penumbra",
+      "penumbra",
+      "thrombectomy",
+      "clot-busting drug",
+      "tPA",
+      "recovery after a stroke",
+      "stroke rehabilitation"
+    ],
+    "doid": ["DOID:0051061", "DOID:0051062", "DOID:0051063", "DOID:224"],
+    "mesh": [
+      "MESH:D020521",
+      "MESH:D000083242",
+      "MESH:D000083302",
+      "MESH:D002546"
+    ]
+  },
+  "sources": [
+    "feigin_2025",
+    "ornello_2018",
+    "saver_2006",
+    "desai_2019",
+    "wheeler_2015",
+    "baron_2018",
+    "astrup_1981",
+    "aroor_2017",
+    "roze_2025",
+    "knecht_2000",
+    "shahjouei_2021",
+    "easton_2009",
+    "saver_2016",
+    "emberson_2014",
+    "greenberg_2022",
+    "chalela_2007",
+    "blackshear_odell_1996",
+    "grefkes_fink_2020",
+    "french_2016",
+    "nhlbi_stroke",
+    "who_stroke",
+    "nhs_stroke"
+  ],
+  "cites": [
+    {
+      "source": "feigin_2025",
+      "url": "https://doi.org/10.1177/17474930241308142",
+      "facts": "of new strokes in the world in 2021, 65.3% were ischemic, 28.8% were bleeding within the brain and 5.8% were bleeding over its surface"
+    },
+    {
+      "source": "ornello_2018",
+      "url": "https://doi.org/10.1161/strokeaha.117.020031",
+      "facts": "abstract: 65 studies; 22% from the heart, 23% from plaque in a large artery, 22% from a small artery closing, 3% from other causes and 26% undetermined, with differences by place and over time"
+    },
+    {
+      "source": "saver_2006",
+      "url": "https://doi.org/10.1161/01.str.0000196957.55928.ab",
+      "facts": "abstract: an estimate, from the size of such strokes and how long they go on: 54 mL lost over 10 hours, 120 million neurons an hour and 1.9 million a minute"
+    },
+    {
+      "source": "desai_2019",
+      "url": "https://doi.org/10.1161/strokeaha.118.023499",
+      "facts": "abstract: the loss of neurons a minute differs very widely among people with a blocked large artery, from under 35,000 to over 27 million"
+    },
+    {
+      "source": "wheeler_2015",
+      "url": "https://doi.org/10.1111/ijs.12436",
+      "facts": "abstract: in 65 people the lost part had grown by a median of 3.1 mL an hour, with the middle half of them between 0.7 and 10.7"
+    },
+    {
+      "source": "baron_2018",
+      "url": "https://doi.org/10.1038/s41582-018-0002-2",
+      "facts": "abstract: around a core already lost, the penumbra has too little blood to work and is saved if blood comes back in time, and otherwise joins the core"
+    },
+    {
+      "source": "astrup_1981",
+      "url": "https://doi.org/10.1161/01.str.12.6.723",
+      "facts": "cells fall silent at a flow of blood higher than the one at which they are lost, so some brain is silent and still alive"
+    },
+    {
+      "source": "aroor_2017",
+      "url": "https://doi.org/10.1161/strokeaha.116.015169",
+      "facts": "abstract: of 736 people with ischemic stroke 14.1% had no sign in the face, arm or speech, and 4.4% had none once balance and eyes were looked at too"
+    },
+    {
+      "source": "roze_2025",
+      "url": "https://doi.org/10.1002/mds.30199",
+      "facts": "most fibers of the corticospinal tract cross at the junction of the brainstem and the spinal cord, so each half of the brain moves the other side"
+    },
+    {
+      "source": "knecht_2000",
+      "url": "https://doi.org/10.1093/brain/123.12.2512",
+      "facts": "abstract: language was mostly in the right half in 4% of strongly right-handed people and in 27% of strongly left-handed ones; 96 and 73 in 100 on the left are worked out from these"
+    },
+    {
+      "source": "shahjouei_2021",
+      "url": "https://doi.org/10.1001/jamaneurol.2020.3627",
+      "facts": "abstract: across studies 2.4% had an ischemic stroke within 2 days of a TIA and 4.7% within 90 days"
+    },
+    {
+      "source": "easton_2009",
+      "url": "https://doi.org/10.1161/strokeaha.108.192218",
+      "facts": "abstract: a short spell of signs caused by too little blood to part of the brain, spinal cord or retina, without lasting damage"
+    },
+    {
+      "source": "saver_2016",
+      "url": "https://doi.org/10.1001/jama.2016.13647",
+      "facts": "abstract: among people whose artery was opened again, each hour more before that went with 5.2 fewer in 100 who were independent at 3 months"
+    },
+    {
+      "source": "emberson_2014",
+      "url": "https://doi.org/10.1016/s0140-6736(14)60584-5",
+      "facts": "in trials of alteplase more people recovered well, the more so the sooner it was given, and more had bleeding in the brain"
+    },
+    {
+      "source": "greenberg_2022",
+      "url": "https://doi.org/10.1161/str.0000000000000407",
+      "facts": "blood pressure is lowered with care, a blood thinner is stopped and its effect reversed, and surgery is for some"
+    },
+    {
+      "source": "chalela_2007",
+      "url": "https://doi.org/10.1016/s0140-6736(07)60151-2",
+      "facts": "abstract: CT showed acute ischemic stroke in 10% of the people scanned and MRI in 46%; the two did alike for fresh bleeding"
+    },
+    {
+      "source": "blackshear_odell_1996",
+      "url": "https://doi.org/10.1016/0003-4975(95)00887-x",
+      "facts": "abstract: in atrial fibrillation without rheumatic valve disease most clots found in the left atrium were in its appendage, a pouch"
+    },
+    {
+      "source": "grefkes_fink_2020",
+      "url": "https://doi.org/10.1186/s42466-020-00060-6",
+      "facts": "most improvement comes in the first weeks and slows after about 3 months; places in both halves are busier early on; in people who recover well the activity goes back toward the damaged half; what the other half does for or against it isn't settled"
+    },
+    {
+      "source": "french_2016",
+      "url": "https://doi.org/10.1002/14651858.cd006073.pub3",
+      "facts": "abstract: practicing tasks over and over improved the use of the arm and leg, by a small amount"
+    },
+    {
+      "source": "nhlbi_stroke",
+      "url": "https://www.nhlbi.nih.gov/health/stroke",
+      "facts": "just under 90% of strokes in the United States are ischemic; a clot can form on plaque in the neck or in the heart in atrial fibrillation; any sign means a call at once; a CT scan is often first; a drug breaks up the clot, or a wire mesh on a thin tube pulls it out; a sudden, severe headache is a sign too"
+    },
+    {
+      "source": "who_stroke",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/stroke",
+      "facts": "sudden trouble with balance, eyes, face, arm or speech means calling for emergency care; the signs of a TIA usually last a few minutes; rehabilitation helps people to recover"
+    },
+    {
+      "source": "nhs_stroke",
+      "url": "https://www.nhs.uk/conditions/stroke/symptoms/",
+      "facts": "call for an ambulance if a sign comes, even if it stops; at the start nobody can tell a TIA from a stroke"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-27",
+      "how": "drawn in each view, at each step and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

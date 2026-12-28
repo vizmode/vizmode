@@ -238,6 +238,7 @@ import { Ketosis } from "./ketosis.ts";
 import { AutoimmuneDisease } from "./autoimmune.ts";
 import { MultipleSclerosis } from "./multiple-sclerosis.ts";
 import { CysticFibrosis } from "./cystic-fibrosis.ts";
+import { Stroke } from "./stroke.ts";
 import { GutBrain } from "./gut-brain.ts";
 import { ToothDecay } from "./tooth-decay.ts";
 import { BodyIron } from "./body-iron.ts";
@@ -5278,6 +5279,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["AutoimmuneDisease", AutoimmuneDisease],
   ["MultipleSclerosis", MultipleSclerosis],
   ["CysticFibrosis", CysticFibrosis],
+  ["Stroke", Stroke],
   ["GutBrain", GutBrain],
   ["KidneyStone", KidneyStone],
   ["Endocytosis", Endocytosis],

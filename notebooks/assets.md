@@ -11156,3 +11156,68 @@ _Judged:_ how many cells there are and which are lost; the shape of the curves; 
 What finds what. This is first for "autoimmune", "autoimmunity", "what is an autoimmune disease?", "autoantibodies", "gluten", "twins" and "Hashimoto's disease", which found nothing; for "why does the immune system attack the body?", "lupus" (a gray wolf before, which "wolf" and "Canis lupus" still find) and "Graves' disease"; and for "regulatory T cells", which found the killer T cell, since it draws one. The drawing is a disease by its name, so it is also first for "disease" alone, ahead of `fatty_liver`; the catalog's test lists it there, as it does each disease drawn. "Women", "men" and "person" alone find it too. "Type 1 diabetes", "rheumatoid arthritis", "multiple sclerosis", "thyroid", "hyperthyroidism", "thymus", "T cells", "antibodies", "immune system", "immune response", "immunotherapy", "molecular mimicry" and "small intestine" find what they found first. "Tregs", "HLA", "immunosuppressants" and "transplant rejection" still find nothing.
 
 **Names that took too much.** The first names of its parts said more than is drawn, and took questions that others answer. "The pancreas, attacked in type 1 diabetes" took "what does the pancreas do in diabetes?" from `pancreas`, and "the joints, attacked in rheumatoid arthritis" took "what happens in my joints with arthritis?" from `rheumatoid_arthritis`; each place is now named by its disease alone. "Who has the gene variants" took questions about genes from `dna` and `sickle_cell`. T cells that "attack" took "how do immune cells attack" from `lymphocyte`, a part named "trigger" the finger tendons', and one named "alarm" answered "how does a smoke alarm work?". And "celiac disease" was a name of the drawing, which the anatomy's test caught: it said that this is a drawing of celiac disease, where it has one place on a person and one small picture. So "celiac disease" finds the digestive system first, as before. The set of blind questions held out, which stays unread, showed only that something had been taken; what it was came from 146 questions written for this, asked with the drawing and without.
+
+## 2026-12-27: What happens in a stroke (#240)
+
+"What happens in a stroke" found the arteries' plaque and the anatomy figures, and none of them shows it.
+
+**What was there.** `atherosclerosis` ends at a stroke with `"feeds": "brain"`, for the plaque's sake: it has one cause, no bleed, no signs and no care. `brain_arteries` and `neck_arteries` are where the vessels run. The new drawing takes the brain from the left of `Memory`, its areas from the figure `brain_areas` and the brain from above from `brain_top`, and the body, its outline and its heart from `left-right.ts`. The figures' shapes are in `stroke-shapes.ts`, with only the areas it needs.
+
+`Stroke`: `shows` picks the picture, and `step` goes through it.
+
+| `shows` | What is drawn | `step` |
+| --- | --- | --- |
+| "kinds" | one brain, twice | 0 blood reaches it all, 1 a blocked artery, 2 a bleed, 3 of 100 new strokes |
+| "source" | from the heart to the brain, and three places a clot forms | 0 the way up, 1 a plaque in the neck, 2 the heart, 3 a small artery |
+| "minutes" | what is starved and what is lost, with the nerve cells lost | 0 just closed, 1 an hour, 2 three, 3 ten, 4 the blood back after an hour instead |
+| "signs" | the parts of the brain, and the sign each gives | 0 face, 1 arm, 2 speech, 3 balance and eyes, 4 call |
+| "sides" | a person facing you, and the fibers that cross | 0 the crossing, 1 a stroke in the left half, 2 in the right |
+| "tia" | a blockage that clears | 0 before, 1 blocked, 2 gone, 3 what can follow |
+| "hospital" | a scan of each kind, and its care | 0 the scan, 1 the drug, 2 the tube, 3 care for a bleed |
+| "recovery" | the brain from above, and a curve | 0 the first days, 1 the first weeks, 2 later |
+
+**Two kinds.** Of new strokes in the world in 2021, 65.3% were ischemic, 28.8% were bleeding in the brain and 5.8% over its surface (Feigin and others 2025), drawn as 65 dots and 35. In the United States just under 90 in 100 are ischemic (NHLBI). Both are on the picture, since a reader may have heard either.
+
+**Where the clot comes from.** 65 studies pooled give 23 in 100 from plaque in a large artery, 22 from the heart, 22 from a small artery, 3 from other causes and 26 not settled (Ornello and others 2018). Each was pooled by itself, so they add up to 96, and the picture says why. A large artery may be in the neck or in the brain, so the words are "in a large artery, as here in the neck". In the heart the clot is mostly in the left atrium's appendage (Blackshear and Odell 1996), here "a pouch".
+
+**Measured, worked out, and an example.** Three things stand together in "minutes", and each says which it is.
+
+- Worked out: 1.9 million nerve cells a minute and 120 million an hour, over 10 hours (Saver 2006). "That is an estimate … Nobody counted the cells."
+- Measured: how much brain was lost in an hour, on scans of 65 people, 3.1 mL in the middle and from 0.7 to 10.7 for the middle half (Wheeler and others 2015). Desai and others (2019) found the same wide spread in nerve cells.
+- An example: the areas on the brain. What is lost covers a tenth, three tenths and all of what is starved, as the bar does.
+
+It then says that nobody can tell from outside how fast it is going, so there is no safe time to wait. The last step goes back to one hour and lets the blood in.
+
+**Signs.** Each comes with the part of the brain behind it, in one color: face, arm, speech, balance and eyes, as the WHO lists them. Of 736 people with a blocked artery, 14 in 100 had no sign in the face, arm or speech, and 4 had none once balance and eyes were looked at too (Aroor and others 2017). The last step says to call the emergency number at once, even if the signs go away (NHLBI, WHO, NHS). It is the only advice in the drawing.
+
+**Sides.** Most fibers that move the body cross where the brain meets the spinal cord (Roze and others 2025). The person faces you, so "their right" and "their left" are on the card. Speech was mostly in the right half in 4% of strongly right-handed people and 27% of strongly left-handed ones (Knecht and others 2000), which makes 96 and 73 in 100 on the left.
+
+**A TIA** has the definition of 2009, without lasting damage (Easton and others). Of 1,000 people 24 had a stroke within 2 days and 47 within 90 (Shahjouei and others 2021), as dots.
+
+**In the hospital.** A CT scan shows fresh blood at once. It showed a new blocked artery's harm in only 10% of the people scanned (Chalela and others 2007), so the scan drawn for that kind looks almost as usual, and says so. The drug helps more the sooner it is given and can cause bleeding (Emberson and others 2014). Of 100 people whose artery was opened by a tube, about 5 fewer lived independently for each hour it had taken (Saver and others 2016). The care for a bleed is from the 2022 guideline (Greenberg and others). No drug is named, no dose is given, and nothing says who can have which.
+
+**Recovery.** Most improvement is in the first weeks, and it slows after about 3 months (Grefkes and Fink 2020). Places near what was lost, and in the other half, are busier; in people who recover well the work goes back toward the damaged half. What the other half does for or against it isn't settled, and the picture says that. Practicing tasks helps, by a small amount (French and others 2016). The curve has no units and says that it is no one person's.
+
+**One color, one thing.** Amber is starved, dark gray is lost, violet is a clot, dark red is leaked blood, green dots are the drug and blue is busier. A test holds the colors to it in every view.
+
+**What was read.** Titles, authors, years and pages are from the registries' records. In full, or the passages used: Feigin 2025, Emberson 2014, Grefkes 2020, Roze 2025, and the pages of the NHLBI, the WHO and the NHS. The rest as abstracts. The CDC and the NINDS refuse automated readers and were left alone.
+
+**A person.** `person` is set, as for `multiple_sclerosis`: it is about a person's body.
+
+_Judged:_ which artery is blocked, what it feeds, and its clean edge; where the bleed is and how large; the areas for speech, sight and balance, which need others besides; how far an arm sinks; the recovery curve, and which places are busier. **Left out:** bleeding over the brain's surface as a picture of its own, though it is counted; what raises the risk and how to lower it; strokes in children; how severe a stroke is on a scale; the rules for who can have which care.
+
+**Tested** (`scene/test/stroke.test.ts`). The dots are as many as the shares and the counts. What is lost covers the share of the starved part that the bar shows, at each step. Each clot's way goes up into the brain. Each half's fibers end at the other side's hand and mouth, and only that side sinks. A TIA leaves nothing starved and nothing lost. The call for help is there, with no dose and no safe time. No two words touch at any step.
+
+Looking found what the tests didn't. The person's arms ran past the card, and one lay over the brain beside it. Icons in round frames touched each other. A leader ran under the next area. The areas of the TIA's dots had the colors for starved and lost, which they aren't. In two places words that were leaving lay under what came in their place, between steps. "Starved" was still in the key when nothing was.
+
+**What it costs.** Drawn as played, a new state takes 0.7 to 1.6 ms in the middle of 150, by view, and 19 at the slowest. With the checks a commit makes, 9 to 15 in six of the views, 23 in "signs" and 31 in "kinds", and 139 at the slowest. This was with the computer busy.
+
+**The guide** is a section of the page "migraine", the other sudden trouble of the brain. A page of its own was tried first: its name is added to the list every page ends with, and that took "insects" over the 25,000 characters a page may have.
+
+**Filed** as `stroke`, a disease, by DOID:0051061, with ischemic stroke (DOID:0051062), hemorrhagic stroke (DOID:0051063) and transient cerebral ischemia (DOID:224), and MeSH D020521, D000083242, D000083302 and D002546.
+
+**What finds what.** "Stroke", "what causes a stroke", "ischemic stroke", "stroke symptoms", "stroke recovery" and "how does a blood clot cause a stroke" find this first, from `atherosclerosis`, which is second. "Hemorrhagic stroke" came from `brain_arteries`, and "brain bleed" and "brain scan" from `brain_base`. "TIA", "ministroke", "CVA", "penumbra", "thrombectomy", "tPA" and "rehabilitation" found nothing. "Brain arteries", "circle of Willis", "plaque", "blood clot", "headache", "migraine", "heart attack", "carotid artery stenosis", "atherosclerosis", "brain", "speech", "balance", "CT scan", "atrial fibrillation" and "neuron" find what they found first, and "aneurysm" still finds nothing. "FAST" was one of its own names, and took "fast" from `ketosis`, which it is about; "BE FAST" stays, and finds this.
+
+"Stroke volume", "heat stroke" and "swimming stroke" found `atherosclerosis`, wrongly, and now find this, as wrongly: a name met whole outweighs everything. `frank_starling` has "stroke volume" among its names and is third. Its title and a part's name were tried with the words in them, and neither was enough, so it is unchanged. What would settle it is in the search, where a phrase that is one entry's whole name should come before a word that is another's.
+
+**Measured cold.** 754 of the species' questions, 326 of anatomy's and 142 of the 180 blind ones are found first, as before, and none of the counts held out moves. Two questions that may be read now find this first: "how does a blood clot cause a stroke" and "what a stroke is", which list it beside `atherosclerosis`. At first the parts' names said "the left half" and "the other half", which took "why each half of the brain sees the opposite side" from `visual_pathway`; they are named otherwise now.

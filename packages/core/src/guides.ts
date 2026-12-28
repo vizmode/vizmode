@@ -721,9 +721,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "migraine",
-    when: "what happens in the brain during a migraine: its stages over hours or days, first signs, an aura, the headache and after; the aura's slow wave across the back of the brain, the visual cortex, and the zigzag lines and blind patch it makes in sight; the trigeminal nerve, the brain's covering and its vessels, CGRP and the pain's signals; what is agreed and what is still debated",
-    sections: ["MIGRAINE"],
-    components: ["Migraine"],
+    when: "what happens in the brain during a migraine: its stages over hours or days, first signs, an aura, the headache and after; the aura's slow wave across the back of the brain, the visual cortex, and the zigzag lines and blind patch it makes in sight; the trigeminal nerve, the brain's covering and its vessels, CGRP and the pain's signals; what is agreed and what is still debated; what happens in a stroke: a blocked artery (ischemic) or a bleed (hemorrhagic); where the clot comes from, a plaque in the neck, the heart or a small artery; why minutes matter, the part that is lost and the part that can still be saved (the penumbra); the signs, face, arm, speech, balance and eyes, and the part of the brain behind each; why they are on one side; a TIA, or mini-stroke; the scan, the drug that dissolves the clot and the tube that pulls it out; and how the brain recovers",
+    sections: ["MIGRAINE", "STROKE"],
+    components: ["Migraine", "Stroke"],
   },
   {
     name: "heart",
@@ -1909,6 +1909,7 @@ PITFALLS
       "Transfusion",
       "RhPregnancy",
       "Atherosclerosis",
+      "Stroke",
       "Cancer",
       "Chemotherapy",
       "RadiationTherapy",
@@ -2584,7 +2585,7 @@ Atherosclerosis draws how an artery clogs, and what comes of it: the artery cut 
   {"add": {"id": "art", "use": "Atherosclerosis", "props": {"asset": "atherosclerosis", "clog": {"$": "c"}}}}
   {"animate": "c", "from": 0, "to": 1, "at": "cholesterol", "over": "line"}
 Say what people get wrong as you go. The fat isn't grease stuck to the inside of a pipe: it is in the wall, under the lining, with a cap grown over it. The wall swells outward, so the channel is nearly as wide and nothing is felt for decades. Most heart attacks don't come of the channel slowly closing: the cap breaks, often where the artery was hardly narrowed, and a clot forms on it in minutes. And a heart attack isn't the heart stopping, which is cardiac arrest: here the heart beats on while a part of it dies, though a heart attack can bring on an arrest. What has died doesn't grow back, so treatment within minutes to an hour or two saves muscle; say to call for help at once.
-"feeds": "brain" draws one of the neck's two arteries up to the brain: at 5 the clot doesn't fill it, but a piece breaks off, and by 6 it has stuck in an artery of the brain and what that fed is dying, a stroke. It is one way of several: most clots that reach the brain come from the heart, and some strokes are a burst vessel.
+"feeds": "brain" draws one of the neck's two arteries up to the brain: at 5 the clot doesn't fill it, but a piece breaks off, and by 6 it has stuck in an artery of the brain and what that fed is dying, a stroke. It is one way of several. For a stroke itself, its other causes, its signs and its care, use "stroke".
 "narrow": true is the other kind of plaque, steady, its cap thick, which does narrow the channel. "clog" goes no further than 3, and "effort", 0 to 1, works the heart harder: the muscle past it is short of blood only then, which is angina, and eases with rest. Set it beside one without, on one param, to show that the plaque that hurts isn't always the one that breaks.
 "statin": true has less LDL in the blood from the start, so a smaller core and a thicker cap, and goes no further than 3. A statin doesn't scrub arteries clean: it lowers the LDL the liver leaves in the blood, and makes a break less likely, not impossible.
 "stent" puts one in at any "clog": 1 threaded along a wire, folded on a balloon; 2 the balloon filled; 3 the balloon gone, the mesh left. It holds the channel open and takes nothing out: the plaque is pressed into the wall and still there. At 6 it lets the blood back, and what has died stays dead.
@@ -3254,6 +3255,22 @@ AutoimmuneDisease draws what an autoimmune disease is. Say the idea first: the i
 "treatment", 0 to 3: before; the response calmed, at the price of a weaker defense against germs; what is lost replaced, as insulin; the trigger taken away, as gluten. Name no medicine to take or stop, say of no one how it will go, and leave what to do to the person and their doctor.
 Scale: nothing is. A few cells stand for very many, and their counts are an example, but for the dots and bars in "why" and "common".
 Parts: in "attack" "ai.germ", "ai.own", "ai.germCourse", "ai.ownCourse"; in "sorting" "ai.thymus", "ai.blood", "ai.young", "ai.died" (from 1); in "checks" "ai.secondSignal", "ai.brakes" (from 1), "ai.regulatory" (from 2); in "places" "ai.person", "ai.diabetes", "ai.graves" (from 1), "ai.celiac" (from 2), "ai.arthritis" (from 3), "ai.lupus" (4); in "why" "ai.celiacTwins", "ai.gravesTwins", "ai.lupusTwins", "ai.arthritisTwins", "ai.carriers" (from 1), "ai.surroundings" (from 2); in "common" "ai.everyone", "ai.women", "ai.men" (from 1); in "treatment" "ai.calm", "ai.replace", "ai.withoutGluten". It names what matters itself: put no label of your own on those.
+
+STROKE
+Stroke draws what happens in a stroke. "shows" picks the picture, and "step" brings its parts on in order; left out, it is all there.
+  {"add": {"id": "st", "use": "Stroke", "props": {"asset": "stroke", "shows": "minutes", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+Say the one piece of advice whenever a real person may be having these signs, and say it first: call the emergency number at once, even if they go away. It is on the picture at the last step of "signs".
+"kinds" is two brains side by side, "step" 0 blood reaches it all; 1 a clot blocks an artery, and what is past it is starved; 2 an artery breaks, and blood presses on the brain; 3 of 100 new strokes in the world, about 65 blocked and 35 bleeds.
+"source" is where the clot comes from, on a person cut open, "step" 0 the way from the heart to the brain; 1 a plaque in the neck; 2 a pouch of the heart, as in atrial fibrillation; 3 a small artery deep in the brain, which closes where it is. The clot goes up between steps.
+"minutes" is why time matters, "step" 0 just closed; 1 an hour; 2 three hours; 3 ten hours; 4 the blood back after one hour instead. The nerve cells, 1.9 million a minute, are an estimate for a typical large stroke, and the bars were measured in 65 people. How fast it goes differs widely, and nobody can tell from outside. Never say that some time is safe to wait.
+"signs" is the left half of the brain beside the signs, "step" 0 face; 1 arm; 2 speech; 3 balance and eyes; 4 call.
+"sides" is why they are on one side, a person facing you, "step" 0 the fibers cross; 1 a stroke in the left half, the right side weak; 2 the other way. Left and right are the person's own.
+"tia" is a blockage that clears, "step" 0 before; 1 blocked; 2 gone, often within minutes; 3 what can follow: of 1,000 people 24 had a stroke within 2 days and 23 more within 90. Not a small matter but a warning.
+"hospital" is the care, "step" 0 the scan, since the two kinds need opposite care; 1 a drug that helps to dissolve the clot; 2 a tube that pulls it out; 3 care for a bleed. Give no dose, and don't say who can have which: that is for the people treating them.
+"recovery" is the brain from above and a curve of the usual shape, "step" 0 the first days; 1 the first weeks, places near and in the other half busier; 2 after about 3 months, slower. Say how much comes back differs from person to person, and forecast it for no one.
+Heat stroke is something else, and isn't drawn here. How a plaque grows and breaks, "atherosclerosis"; the arteries themselves, the figures "neck_arteries" and "brain_arteries".
+Parts: in "kinds" "st.blocked", "st.bleed", "st.hundred", and from its step "st.clot", "st.starved", "st.lost", "st.leaked"; in "source" "st.person", "st.neck", "st.heartRoom", "st.smallArtery"; in "minutes" "st.timed", "st.cells", "st.speeds"; in "signs" "st.map", "st.faceSign", "st.armSign", "st.speechSign", "st.balanceSign", "st.eyesSign", "st.call"; in "sides" "st.facing", "st.leftStroke", "st.rightStroke"; in "tia" "st.brief", "st.signsNow", "st.after"; in "hospital" "st.scanBlocked", "st.scanBleed", "st.dissolves", "st.pullsOut", "st.bleedCare"; in "recovery" "st.fromAbove", "st.scar", "st.near", "st.far", "st.way".
 
 MULTIPLE SCLEROSIS
 MultipleSclerosis draws what happens in multiple sclerosis (MS), for someone who may just have been told, or whose relative has. Say the idea first, in plain words: nerve fibers in the brain and spinal cord are wrapped in myelin, which makes their signals fast; in MS immune cells attack it, and the signals slow down or stop. "shows" is "signal" (as it comes), "attack", "cause", "places", "recovery" or "courses".

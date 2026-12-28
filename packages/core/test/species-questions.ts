@@ -5275,9 +5275,9 @@ export const QUESTIONS: readonly Question[] = [
     "school",
     "arteries",
     "how does a blood clot cause a stroke",
-    "atherosclerosis",
-    "brain",
-    "feeds=brain",
+    "stroke atherosclerosis",
+    "neck|brain",
+    "shows=source|feeds=brain",
   ),
   q(
     "school",

@@ -654,7 +654,7 @@ export const ORGANS = {
 export type Organ = keyof typeof ORGANS;
 
 /** The body's own left half of its outline, from the crown to where the frame cuts the thighs. */
-const HALF: readonly Vec[] = [
+export const HALF: readonly Vec[] = [
   [0, -470],
   [90, -455],
   [160, -400],

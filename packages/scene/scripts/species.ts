@@ -942,6 +942,7 @@ const VIEWS: Readonly<
   AutoimmuneDisease: ["section", "chart"],
   MultipleSclerosis: ["section", "chart"],
   CysticFibrosis: ["section", "chart"],
+  Stroke: ["section", "chart"],
   GutBrain: ["section", "chart"],
   KidneyStone: ["section", "chart"],
   Endocytosis: ["section", "chart"],

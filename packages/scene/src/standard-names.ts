@@ -215,6 +215,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "AutoimmuneDisease",
   "MultipleSclerosis",
   "CysticFibrosis",
+  "Stroke",
   "GutBrain",
   "KidneyStone",
   "Endocytosis",

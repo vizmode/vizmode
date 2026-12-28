@@ -1779,6 +1779,12 @@ export const SPECIES_WITHIN: Readonly<
     legBackFar: ["legsFar"],
     legFrontFar: ["legsFar"],
   },
+  stroke: {
+    clot: ["blocked"],
+    leaked: ["bleed"],
+    lost: ["blocked"],
+    starved: ["blocked"],
+  },
   synapse: {
     activeZone: ["terminals"],
     cristae: ["mitochondria"],
