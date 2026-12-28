@@ -1441,3 +1441,13 @@ Run 51749167315 failed once in host-local's #219 test, on WebKit: "the playhead 
 **Not the story going on.** The story's clock moved 5 ms while the page's moved 116. Taking hold stops the clock at that moment, between two frames, and the next frame draws it there. The test's `look` runs before the player in each frame, so it reads every position a frame late: in the first frame after the press, the one the story last ran at, and in the second, the one it was held at. It took the time of the press from the page without waiting for a frame. When frames come promptly, both are read before that. Here the page drew nothing between the press and the reading of the clock, so both came after.
 
 **The test now lets the page draw three frames before it takes that time.** What it asks is as it was: one position at most in the second and a half after, where a story going on would show dozens.
+
+## 2026-12-28: a checkout that stood still
+
+**What happened.** Run 52253497125 was cancelled with nothing failed. "Test 1 of 6" ran out of its 15 minutes 2 minutes into its tests. The other five shares passed in 6 to 11 minutes.
+
+**Why.** Its log has nothing for 674 s after `git fetch` began. The checkout then finished, and the build and the tests ran at their usual pace. The other jobs fetched the same commit in seconds, so it was that one connection.
+
+**Now** the workflow sets git's own limit: a download under 1,000 bytes a second for 30 s is an error. `actions/checkout` tries a failed fetch three times, so a stall costs about half a minute. A longer time for the job would only have hidden it, and made every stuck run longer.
+
+**The table of seconds is new too**, from run 52235177687. The files of 2 s or more come to 5,949 s, against 4,752 on 2026-12-24, and `legible.test.ts` and the viewer's `drawings.test.ts` are measured for the first time. The unit shares are about 1,018 s each and the drawings' 976, and by the old table they had ended between 6.2 and 9.5 minutes. That is 400 s more a day over all files, or about half a minute more for each share, so six shares have about a week before they come near 15 minutes. Then there should be more shares, not a longer limit.
