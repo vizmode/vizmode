@@ -2228,6 +2228,29 @@ function isCalled(e: CatalogEntry, q: Query): boolean {
 }
 
 /**
+ * Whether what is asked is a plain name of an entry with a condition's name
+ * only a part of it: "stroke volume", what a heartbeat sends out, is no
+ * stroke. In a question too: "What is stroke volume?".
+ */
+function namesOver(e: CatalogEntry, q: Query): boolean {
+  const said = q.said.join("_");
+  const told = (name: string) => wordsOf(name).filter((w) => !STOP.has(w));
+  return (
+    e.terms.some((t) => told(t).join("_") === said) &&
+    CONDITION_NAMES.some((alts) =>
+      alts.some((n) => {
+        const words = told(n);
+        return (
+          words.length > 0 &&
+          words.length < q.said.length &&
+          words.every((w) => q.said.includes(w))
+        );
+      }),
+    )
+  );
+}
+
+/**
  * The proper names of a query an entry doesn't write as names, and the
  * words said after them (Query.proper), but for the words of conditions
  * it meets.
@@ -2585,6 +2608,10 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
     // met here and there: "T cells" are lymphocytes, and no muscle's cell
     // with its T tubules.
     score += NAMED;
+  }
+  if (!conditions.drawn && conditions.parts.length === 0 && namesOver(e, q)) {
+    // What a drawing of the condition gains by the word it only shares.
+    score += SUBJECT + SITE + ABOUT;
   }
   // A side or view that is a word of a name asks for neither: "lower back
   // pain", "left anterior descending artery".

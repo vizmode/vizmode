@@ -914,7 +914,10 @@ void suite("the catalog", () => {
       ["how does the heart beat", "beating_heart"],
       ["heart failure", "heart_chambers"],
       ["stroke", "stroke"],
-      ["stroke volume", "stroke"],
+      // What a heartbeat sends out is named with a condition's word, and is
+      // no stroke.
+      ["stroke volume", "frank_starling"],
+      ["What is stroke volume?", "frank_starling"],
       ["blood pressure", "high_blood_pressure"],
       ["why does taking more medicine make it work more", "antihistamine"],
       // How a tooth decays takes decay, cavities, fluoride and the film on
