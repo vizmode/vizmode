@@ -1379,10 +1379,10 @@ export const QUESTIONS: readonly Question[] = [
       "patient",
       "abdomen",
       "what appendicitis is",
-      "digestive_system digestive intestines",
-      "appendix",
+      "appendicitis",
+      "appendixCut cecumCut",
     ),
-    condition: "place",
+    condition: "drawn",
   },
   {
     ...q(
@@ -2045,8 +2045,8 @@ export const QUESTIONS: readonly Question[] = [
     "patient",
     "belly",
     "what an appendectomy removes",
-    "intestines digestive digestive_system",
-    "appendix",
+    "appendicitis intestines digestive digestive_system",
+    "appendix|takenOut",
   ),
   q(
     "patient",

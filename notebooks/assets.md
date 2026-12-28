@@ -11377,4 +11377,54 @@ _Judged:_ the times of the signals and how long the node recovers; the paths the
 
 Two of its parts were first named "signals reaching the AV node" and "the AV node recovering", which took "AV node" from `heart_conduction`; "pulmonary vein isolation" was one of its names, and took "pulmonary vein" from `pulmonary_vessels`. A part called "the wait after one is let through" then took "wait" from `cell_cycle`. The parts are named otherwise now, and that name is gone.
 
-**Measured cold.** 754 of the species' questions and 142 of the 180 blind ones are found first, as before. Of anatomy's, 326 are, as before, and "what atrial fibrillation is" now asks for a drawing of it where it asked for the place, so 41 conditions are drawn, not 40, and 80 are placed. Of the 1,333 questions that may be read, that is the only one that finds something else first. Of the blind questions held out, one more is found first; which, and why, wasn't looked into.
+**Measured cold.** 754 of the species' questions and 142 of the 180 blind ones are found first, as before. Of anatomy's, 326 are, as before, and "what atrial fibrillation is" now asks for a drawing of it where it asked for the place, so 42 conditions are drawn, not 41, and 79 are placed. Of the 1,333 questions that may be read, that is the only one that finds something else first. Of the blind questions held out, one more is found first; which, and why, wasn't looked into.
+
+## 2026-12-28: What appendicitis is (#240)
+
+"What is appendicitis?" found the plain intestines, "burst appendix" a sneeze, and "why does appendix pain move?" a knee's reflex. `Appendicitis` ("appendicitis") is seven drawings, by `shows`, each a few whole steps.
+
+| `shows`    | steps                                                                                        | what it shows                                     |
+| ---------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `inflamed` | healthy; blocked; swollen; swollen with no block; what isn't understood                      | how an appendix gets inflamed                     |
+| `place`    | the belly; how long; the ways 200 lay; what it does                                          | what the appendix is, and where                   |
+| `pain`     | two sets of nerves; by the belly button; at the lower right; how many don't have it so; help | why the pain often moves                          |
+| `bursts`   | inflamed; a hole; an abscess; peritonitis; how often; when to get help                       | what follows a burst                              |
+| `who`      | by age in Taiwan; new cases a year; in a lifetime in the US; over the years                  | who gets it                                       |
+| `treated`  | inflamed; taken out; antibiotics first; after a burst                                        | what treatments do                                |
+| `trials`   | US adults; Finnish adults; children                                                          | antibiotics first against surgery, both sides     |
+
+**Blocked or not.** The usual account is that a block starts it. The picture draws that, and then the same swollen appendix with nothing in its mouth. In a US trial a scan showed hard stool in 414 of 1,552 adults, 27 of 100 (CODA 2020). In 1983 surgeons measured the pressure in the appendixes of 33 patients: all 6 gangrenous ones and 2 others had signs of a block, and 19 inflamed ones had none (Arnbjörnsson and Bengmark). They thought a block may follow from the swelling. A review of 2015 calls the cause poorly understood (Bhangu and others). So the last step says what isn't known.
+
+**Where it lies.** 200 bodies in Zanjan province, Iran, from 2010 to 2011 (Ghorbani and others 2014). The paper's counts add up to 200, and its percentages are a little off them, so the counts are drawn. Shares differ by place: in 48 bodies in Kenya, behind the cecum was the most common in men (Mwachaka and others 2014). That is in the notes and the guide, since the view is full. The often quoted 10,000 of Wakeley (1933) couldn't be read, and isn't cited.
+
+**What it does** is said to be debated: immune tissue is seen, the shelter for gut bacteria is a proposal, and people live healthily without one.
+
+**Why the pain moves.** Two nerves and two pains, each pair in one color. The organ's own nerves are few, spread widely in the spinal cord and sense stretching, and the skin by the belly button signals to the same part (Sikandar and Dickenson 2012; the Merck Manual). The belly wall's lining has the wall's own nerves, whose pain is sharp and well placed. The NHS says that the pain moves after a few hours and MedlinePlus that it does after 12 to 24 hours. The picture gives the second, with "often".
+
+**Who doesn't have it so** is in the same view, as large as the account. It moved in 41 of 69 adults with appendicitis at a hospital in Omura, Japan (Mori and others 2025). That study was about the tongue, and counted this at the door for everyone. It didn't move in half of the children with appendicitis in Boston (Becker and others 2007); "about 270" of them is worked out from 36% of 755.
+
+**How often it bursts.** Adults in Washington State, 15.8 of 100 (Drake and others 2014); everyone in Taiwan, 25 for every 100 operations (Lin and others 2015); and children in Sweden, 53, 23 and 17 of 100 by age (Almström and others 2018). They counted in different ways, and the picture says so. Drake and others also found that the hours spent waiting in the hospital made no difference. That is left out, since it could be read as a reason to wait at home.
+
+**When to get help** is the NHS's own list, in two levels: the same day, and an emergency. It is wider than severe pain alone. The NIDDK calls appendicitis a medical emergency, and the line above the list says that. The view of the pain ends on both, the emergency first, since someone may see that view alone. The NHS also says how the pain feels with a cough or a touch. That is left out, since it works as a test.
+
+**The trials** have a view of their own, since one alone would mislead. In the US, health after 30 days was alike, 29 of 100 given antibiotics had the appendix out within 90 days, and they had more complications, 8.1 against 3.5 of 100. In Finland 44 of 100 had it out within 10 years, and surgery had more complications, 27.4 against 8.5, but the surgery was open (Salminen and others 2018 and 2026). In children treatment failed in 34 of 100 with antibiotics and 7 with surgery, and all but one of those 28 children had a healthy appendix taken out (St Peter and others 2025). The papers name the antibiotics; the picture doesn't.
+
+**One color, one thing.** Red is what is inflamed, green is bacteria, yellow is pus, brown is stool. Orange is the appendix's own nerves in the view of the pain, and blue the belly wall's.
+
+**What was read.** Titles, authors, years and pages are from the registries' records. In full, or the passages used: Ghorbani 2014, Sikandar 2012, Mori 2025, Drake 2014, Lin 2015, Almström 2018, and the pages of the NHS, the NIDDK, MedlinePlus and the Merck Manual. The others as abstracts. When the US trial ran is from a later paper of its group (Monsell and others 2022). StatPearls and ClinicalTrials.gov asked for a browser check, so neither is cited.
+
+**A person.** `person` is set: these are a person's organs.
+
+_Judged:_ the organs' outlines, how much the appendix swells, how many bacteria and cells there are, the nerves' paths, and how far an infection spreads. **Left out:** appendicitis in pregnancy, how it is found, a tumor of the appendix, a lump around it, and the names of medicines.
+
+**Tested** (`scene/test/appendicitis.test.ts`). Dots and bars are counted and measured against the studies' numbers, the 200 bodies add up, and all of an abscess's bacteria are inside it. The pain is felt at the belly button and then at the appendix, in the color of its nerves. Each study is named with its place and years where it is used. Nothing reads as advice but when to get help, and no word touches another.
+
+**What it costs.** Drawing a new state takes 0.5 ms or less in the middle of 150, by view. Drawn as a whole scene and measured, 17 to 116 ms in the middle of its runs, the trials the longest. The slowest were 204 to 685 ms, with the computer very busy.
+
+**The guide** is a section of the page "digestion".
+
+**Filed** as `appendicitis`, a disease, by DOID:8337, with MeSH D001064.
+
+**What finds what.** Appendicitis by any name, an inflamed, burst or ruptured appendix, "appendix pain" and why it moves, "what happens if your appendix bursts", and an appendix's surgery and removal, which found a colonoscopy, find this first. "Appendicectomy" found nothing, and finds this. "Appendix", "where is the appendix", "what does the appendix do" and "do you need your appendix" still find `digestive`, which draws the organ among the others, though this has a step about what it does. "Large intestine", "cecum", "belly pain", "why my belly hurts", "stomach pain", "referred pain" and "antibiotics" find what they found. With parts named "belly pain", "referred pain" and "appendix" it took each of those, so its parts are named for what they are here: how often appendix pain moves, where it is felt first, a burst, or ruptured, appendix. "The nerves of the body wall" and "how it lay in 200 bodies" took "how does the body use antibiotics" from `antibiotic`; they are now the nerves of the wall around it, and the ways it can lie. "Antibiotics for appendicitis" finds `antibiotic`, "abscess" `tooth_inside` and "rupture" `atherosclerosis`, with this second.
+
+**Measured cold.** Of all 1,333 open questions two change their first answer, "what appendicitis is" and "what an appendectomy removes". Both found the intestines and now find this, which draws the illness and the operation. The first counts among anatomy's as drawn now, 43 conditions for 42. 754 of the species' questions, 326 of anatomy's and 142 of the 180 blind ones are found first, as before. The counts held out are what they were.

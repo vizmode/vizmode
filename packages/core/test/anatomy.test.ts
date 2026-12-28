@@ -134,7 +134,7 @@ void suite("what people ask of the anatomy figures", () => {
         found[x.condition] += 1;
       }
     }
-    assert.deepEqual(found, { drawn: 42, place: 79 });
+    assert.deepEqual(found, { drawn: 43, place: 78 });
   });
 
   // A title is read by its words, so what each is taken to be of is held
@@ -163,6 +163,7 @@ void suite("what people ask of the anatomy figures", () => {
       hiccup: ["hiccup", "hiccups"],
       insulin_uptake: ["type 1 diabetes"],
       gallstones: ["cholelithiasis", "gallstones"],
+      appendicitis: ["appendectomy", "appendicitis"],
       kidney_stone: ["kidney stone", "kidney stones"],
       neck_pinched_nerve: ["herniated disk", "pinched nerve"],
       stroke: ["hemorrhagic stroke", "ischemic stroke", "stroke"],

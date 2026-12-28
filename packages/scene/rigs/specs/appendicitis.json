@@ -1,0 +1,184 @@
+{
+  "name": "appendicitis",
+  "title": "What appendicitis is, and what follows",
+  "plan": "Appendicitis",
+  "build": {},
+  "person": true,
+  "notes": [
+    "The belly is a plain outline from the front, with the person's right on the left. The appendix is drawn thicker than it is, and the coils of the small intestine are far fewer",
+    "In \"inflamed\" bacteria, immune cells and immune tissue are drawn far too large, as examples. The two studies beside it looked at different people: hard stool seen on a scan, and pressure measured in an operation",
+    "In \"place\" the 200 bodies are from one province of Iran. Shares differ by place: in 48 bodies in Kenya, behind the cecum was the most common in men. The 9 elsewhere aren't drawn",
+    "In \"pain\" the nerves and the spinal cord beside the person are a diagram, and not their true paths. That the skin by the belly button and the appendix share a part of the cord is the usual account of why the pain is felt there",
+    "In \"pain\" 59 of 100 is 41 of 69 adults, and about 270 is 36 of 100 of 755 children, both worked out",
+    "In \"bursts\" the abscess and the spread are drawn one after the other to compare them, and one doesn't have to follow the other. Washington State and Sweden counted people operated on, and Taiwan burst ones for every 100 operations",
+    "In \"who\" the US rates were given for 10,000 people, and are worked out here for 100,000",
+    "In \"trials\" people weren't all treated as first offered. \"Failed\" is the children's trial's own count. Every operation, and every medicine, has risks",
+    "Names no medicine to take, gives no advice and no way to judge or test one's own pain. When to get help is the UK health service's list"
+  ],
+  "terms": {
+    "common": ["appendicitis", "appendectomy", "appendicectomy"],
+    "mesh": ["MESH:D001064"],
+    "doid": ["DOID:8337"]
+  },
+  "sources": [
+    "coda_2020",
+    "coda_factors_2022",
+    "arnbjornsson_1983",
+    "bhangu_2015",
+    "ghorbani_2014",
+    "mwachaka_2014",
+    "girard_madoux_2018",
+    "bollinger_2007",
+    "sikandar_2012",
+    "merck_abdominal_pain",
+    "mori_2025",
+    "becker_2007",
+    "drake_2014",
+    "lin_2015",
+    "almstrom_2018",
+    "addiss_1990",
+    "buckius_2012",
+    "appac_2018",
+    "appac_2026",
+    "st_peter_2025",
+    "nhs_appendicitis",
+    "niddk_2021_appendicitis",
+    "niddk_2021_appendicitis_causes",
+    "niddk_2021_appendicitis_treatment",
+    "medlineplus_enc_appendicitis"
+  ],
+  "cites": [
+    {
+      "source": "coda_2020",
+      "url": "https://doi.org/10.1056/nejmoa2014320",
+      "facts": "1,552 adults at 25 US centers, 776 in each group, 414 with an appendicolith; health scores at 30 days alike (0.01 apart on a scale of 0 to 1); 29% of the antibiotics group had an appendectomy by 90 days; complications 8.1 against 3.5 per 100 people"
+    },
+    {
+      "source": "coda_factors_2022",
+      "url": "https://doi.org/10.1001/jamasurg.2021.6900",
+      "facts": "people joined the trial between May 3, 2016 and February 5, 2020, at 25 US medical centers"
+    },
+    {
+      "source": "arnbjornsson_1983",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/6666496/",
+      "facts": "of 33 patients operated on, all 6 with a gangrenous appendix and 2 with a phlegmonous one had signs of a block, and 19 with a phlegmonous one had none; a block may follow from the inflammation"
+    },
+    {
+      "source": "bhangu_2015",
+      "url": "https://doi.org/10.1016/s0140-6736(15)00275-5",
+      "facts": "the cause remains poorly understood, with few advances in the past few decades"
+    },
+    {
+      "source": "ghorbani_2014",
+      "url": "https://doi.org/10.1155/2014/313575",
+      "facts": "200 bodies in Zanjan province, Iran, March 2010 to March 2011: 111 pelvic, 38 subcecal, 25 retroileal, 14 retrocecal, 9 ectopic, 3 preileal; 91.2 mm long on average in men and 80.3 mm in women; it starts from the cecum about 2 cm below the ileocecal valve"
+    },
+    {
+      "source": "mwachaka_2014",
+      "url": "https://doi.org/10.1155/2014/871048",
+      "facts": "48 bodies in Nairobi, Kenya: behind the cecum was the most common in men (10, 27%)"
+    },
+    {
+      "source": "girard_madoux_2018",
+      "url": "https://doi.org/10.1016/j.smim.2018.02.005",
+      "facts": "it is rich in lymphoid tissue; it could hold gut bacteria and replenish the large intestine after diarrhea; people live healthy without it; effects of losing it may be subtle"
+    },
+    {
+      "source": "bollinger_2007",
+      "url": "https://doi.org/10.1016/j.jtbi.2007.08.032",
+      "facts": "the function of the appendix has long been debated; it is proposed as a safe house for gut bacteria"
+    },
+    {
+      "source": "sikandar_2012",
+      "url": "https://doi.org/10.1097/spc.0b013e32834f6ec9",
+      "facts": "pain from organs is diffuse, with few nerve fibers that spread widely in the spinal cord, where they meet those of the skin and body wall; it is felt in the parts whose nerves come in at the same level"
+    },
+    {
+      "source": "merck_abdominal_pain",
+      "url": "https://www.merckmanuals.com/professional/gastrointestinal-disorders/acute-abdomen-and-surgical-gastroenterology/acute-abdominal-pain",
+      "facts": "organs' own nerves respond mainly to stretching, and their pain is vague and dull; the appendix's is felt around the navel; the lining of the belly wall has body-wall nerves, whose pain is sharp and well placed"
+    },
+    {
+      "source": "mori_2025",
+      "url": "https://doi.org/10.1136/emermed-2024-214210",
+      "facts": "145 adults at one hospital in Omura, Japan, September 2018 to December 2020; 69 had appendicitis, and in 41 of them (59%) the pain had moved"
+    },
+    {
+      "source": "becker_2007",
+      "url": "https://doi.org/10.1197/j.aem.2006.08.009",
+      "facts": "755 children and teens in Boston, enrolled over 20 months; 36% had appendicitis, and in half of those the pain hadn't moved"
+    },
+    {
+      "source": "drake_2014",
+      "url": "https://doi.org/10.1001/jamasurg.2014.77",
+      "facts": "9,048 adults operated on in 52 hospitals in Washington State, 2010 to 2011: 15.8% had a perforated appendix"
+    },
+    {
+      "source": "lin_2015",
+      "url": "https://doi.org/10.1186/s13017-015-0036-3",
+      "facts": "294,544 people, 2000 to 2011: 38,222 aged 0 to 14, 91,965 aged 15 to 29, 78,384 aged 30 to 44, 48,590 aged 45 to 59 and 37,383 aged 60 and up; a year, of 100,000, 114.38 males and 100.96 females, from 16.62 and 12.90 under 5 to 152.92 in males aged 15 to 19 and 137.20 in females aged 20 to 24; 25.23 with a burst appendix for every 100 operations"
+    },
+    {
+      "source": "almstrom_2018",
+      "url": "https://doi.org/10.1002/bjs5.52",
+      "facts": "operated on from 1987 to 2009, it had burst in 1,161 of 2,180 aged 0 to 4, 3,300 of 14,212 aged 5 to 9 and 5,329 of 31,285 aged 10 to 14; new cases fell from 177.7 to 100.1 a year in 100,000 children under 15 between 1987 and 2013, and why is unclear"
+    },
+    {
+      "source": "addiss_1990",
+      "url": "https://doi.org/10.1093/oxfordjournals.aje.a115734",
+      "facts": "from US hospital records of 1979 to 1984, a lifetime risk of 8.6% for males and 6.7% for females; the rate fell from 1970 to 1984, for reasons unknown"
+    },
+    {
+      "source": "buckius_2012",
+      "url": "https://doi.org/10.1016/j.jss.2011.07.017",
+      "facts": "7.62 new cases a year in 10,000 people in 1993, and 9.38 in 2008"
+    },
+    {
+      "source": "appac_2018",
+      "url": "https://doi.org/10.1001/jama.2018.13201",
+      "facts": "530 people aged 18 to 60, 273 given surgery and 257 antibiotics, November 2009 to June 2012; 70 of 256 had the appendix out within a year, and 100 of 256 within 5 years"
+    },
+    {
+      "source": "appac_2026",
+      "url": "https://doi.org/10.1001/jama.2025.25921",
+      "facts": "6 Finnish hospitals; 112 of 253 given antibiotics had the appendix out within 10 years (44.3%); complications in 27.4% after surgery, which was open, and 8.5% after antibiotics; no difference seen in quality of life"
+    },
+    {
+      "source": "st_peter_2025",
+      "url": "https://doi.org/10.1016/s0140-6736(24)02420-6",
+      "facts": "936 children aged 5 to 16, 11 children's hospitals in Canada, the US, Finland, Sweden and Singapore, 2016 to 2021; within a year treatment had failed in 153 of 452 given antibiotics and 28 of 394 given surgery, all but one of the 28 for a healthy appendix taken out"
+    },
+    {
+      "source": "nhs_appendicitis",
+      "url": "https://www.nhs.uk/conditions/appendicitis/",
+      "facts": "pain usually starts by the belly button and moves to the lower right after a few hours, though some people, more often in pregnancy, young children and older people, don't have it so; a burst appendix may ease the pain for a short time before severe pain spreads; you don't need your appendix; help the same day for belly pain that is getting worse, doesn't go away or moves to the lower right, and an emergency for severe belly pain, or confusion, blotchy or paler skin or difficulty breathing"
+    },
+    {
+      "source": "niddk_2021_appendicitis",
+      "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/appendicitis/definition-facts",
+      "facts": "the appendix is a finger-like pouch on the large intestine, in the lower right of the belly; a burst one can lead to peritonitis, a serious infection that can spread in the belly, or an abscess"
+    },
+    {
+      "source": "niddk_2021_appendicitis_causes",
+      "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/appendicitis/symptoms-causes",
+      "facts": "more than one cause, and in many cases it isn't clear: hardened stool or growths that block the opening, swollen tissue in the wall from an infection; it is a medical emergency"
+    },
+    {
+      "source": "niddk_2021_appendicitis_treatment",
+      "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/appendicitis/treatment",
+      "facts": "surgery is the standard of care; some mild cases may be treated with antibiotics alone; peritonitis, which can threaten life, usually needs surgery at once, to clean the belly; an abscess is typically drained"
+    },
+    {
+      "source": "medlineplus_enc_appendicitis",
+      "url": "https://medlineplus.gov/ency/article/000256.htm",
+      "facts": "it most often happens when the appendix is blocked by feces, a foreign object, a growth or, rarely, a parasite; the pain most often moves to the lower right 12 to 24 hours after the illness starts"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-28",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

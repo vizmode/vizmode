@@ -1230,6 +1230,24 @@ void suite("the catalog", () => {
       ["bile", "digestive_enzymes"],
       ["kidney stone", "kidney_stone"],
       ["cholesterol", "atherosclerosis"],
+      // Appendicitis takes its own names, a burst appendix and the pain that
+      // moves, and leaves the appendix, the bowel, belly pain, pain and
+      // antibiotics where they were.
+      ["what is appendicitis?", "appendicitis"],
+      ["why does appendix pain move?", "appendicitis"],
+      ["burst appendix", "appendicitis"],
+      ["ruptured appendix", "appendicitis"],
+      ["appendectomy", "appendicitis"],
+      ["appendix removal", "appendicitis"],
+      ["can appendicitis be treated without surgery", "appendicitis"],
+      ["what is the appendix", "digestive"],
+      ["where is the appendix", "digestive"],
+      ["belly pain", "abdominal_muscles"],
+      ["why my belly hurts", "abdominal_muscles"],
+      ["stomach pain", "stomach"],
+      ["referred pain", "reflex_arc"],
+      ["abscess", "tooth_inside"],
+      ["how does the body use antibiotics", "antibiotic"],
       ["calcium", "synapse"],
       // Endocytosis takes the vesicles and the receptor's trip, and leaves
       // cholesterol, eating, letting go and the cell's parts where they were.

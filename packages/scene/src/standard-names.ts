@@ -221,6 +221,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "GutBrain",
   "KidneyStone",
   "Gallstones",
+  "Appendicitis",
   "Endocytosis",
   "Digestion",
   "Virus",
