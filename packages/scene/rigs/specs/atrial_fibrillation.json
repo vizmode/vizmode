@@ -1,0 +1,159 @@
+{
+  "name": "atrial_fibrillation",
+  "title": "What atrial fibrillation is",
+  "plan": "AtrialFibrillation",
+  "build": {},
+  "person": true,
+  "notes": [
+    "The traces are drawn, not recorded: a P wave, a spike and the bump after it for each usual beat, and for atrial fibrillation spikes at uneven times over small ripples. Each spike comes just after a signal the AV node let through",
+    "The times of the signals are an example, near the 345 to 440 a minute worked out from what was measured in 25 people. The node here must recover for a set time after each signal it lets through, and a signal that comes late in that time makes it longer. A true node is less tidy",
+    "The signals wander far slower than in life, and are a few of the paths they take",
+    "The heart is the one the pacemaker drawing uses, cut through its four chambers, with the valves left out and the two great arteries behind. The person's left is on the viewer's right, but in \"starts\", which is from behind",
+    "In \"filling\" the 100 parts are the squeeze's share measured in healthy people. The blood pumped was measured in others, 16 people with atrial fibrillation, at one average rate, and shows only what the unevenness does",
+    "In \"pouch\" both speeds are from people who have atrial fibrillation, some of them in the usual rhythm at the time. The clot is an example",
+    "In \"starts\" the 45 people had it often and medicines had not stopped it. Each spot is in the vein or chamber where it was found, and its place within that is judged",
+    "In \"changes\" what is from goats says so. In \"stays\" the bouts are examples, and the beads are 755 people in Canada, out of 100",
+    "In \"who\" the numbers are of people found at a hospital in Denmark to have it by 2018, so people who don't know that they have it aren't in them",
+    "Gives no advice, no dose, no score and no way to judge one's own pulse, and names no medicine"
+  ],
+  "terms": {
+    "common": [
+      "atrial fibrillation",
+      "AFib",
+      "A-fib",
+      "AF",
+      "irregular heartbeat",
+      "irregularly irregular",
+      "uneven heartbeat",
+      "heart flutters",
+      "auricular fibrillation",
+      "paroxysmal atrial fibrillation",
+      "persistent atrial fibrillation",
+      "P wave",
+      "left atrial appendage",
+      "catheter ablation",
+      "cardioversion"
+    ],
+    "doid": ["DOID:0060224"],
+    "mesh": ["MESH:D001281"]
+  },
+  "sources": [
+    "haissaguerre_1998",
+    "wijffels_1995",
+    "konings_1994",
+    "toivonen_1990",
+    "clark_1997",
+    "kuo_1987",
+    "goldman_1999",
+    "blackshear_odell_1996",
+    "franz_1997",
+    "frustaci_1997",
+    "padfield_2017",
+    "hegelund_2022",
+    "siontis_2016",
+    "ramkumar_2018",
+    "nhlbi_atrial_fibrillation",
+    "nhlbi_atrial_fibrillation_types",
+    "nhlbi_atrial_fibrillation_treatment",
+    "nhs_atrial_fibrillation"
+  ],
+  "cites": [
+    {
+      "source": "haissaguerre_1998",
+      "url": "https://doi.org/10.1056/nejm199809033391003",
+      "facts": "abstract: 45 people with frequent episodes that medicines had not stopped; 69 places, 65 of them in the pulmonary veins (31 left upper, 17 right upper, 11 left lower, 6 right lower), 3 in the right atrium and 1 in the left; 2 to 4 cm inside the veins; a burst of about 340 a minute"
+    },
+    {
+      "source": "wijffels_1995",
+      "url": "https://doi.org/10.1161/01.cir.92.7.1954",
+      "facts": "abstract: in goats an episode lasted 6 seconds at first and more than a day after about a week of it in 10 of 11; the atrium's refractory period fell from 146 to 95 ms; in 5 goats all of it went back within a week of the usual rhythm"
+    },
+    {
+      "source": "konings_1994",
+      "url": "https://doi.org/10.1161/01.cir.89.4.1665",
+      "facts": "abstract: in 25 people one or several wandering waves, with 174, 150 and 136 ms between them at one place in the three types; 345 to 440 a minute is worked out from these"
+    },
+    {
+      "source": "toivonen_1990",
+      "url": "https://doi.org/10.1016/0735-1097(90)90552-z",
+      "facts": "abstract: in 52 people how long the AV node takes to recover told the most about how fast the ventricles beat; signals that die within the node matter less"
+    },
+    {
+      "source": "clark_1997",
+      "url": "https://doi.org/10.1016/s0735-1097(97)00254-4",
+      "facts": "abstract: 16 people with atrial fibrillation; at the same average rate 5.2 liters a minute with even beats and 4.4 with uneven ones"
+    },
+    {
+      "source": "kuo_1987",
+      "url": "https://doi.org/10.1016/0002-9149(87)90870-8",
+      "facts": "abstract: among 41 healthy people from 12% in a man of 20 to 46% in a woman of 80"
+    },
+    {
+      "source": "goldman_1999",
+      "url": "https://doi.org/10.1016/s0894-7317(99)70105-7",
+      "facts": "abstract: in 721 people who have atrial fibrillation, 33 cm/s in those who were in it at the time and 61 in those in the usual rhythm"
+    },
+    {
+      "source": "blackshear_odell_1996",
+      "url": "https://doi.org/10.1016/0003-4975(95)00887-x",
+      "facts": "abstract: in atrial fibrillation without rheumatic valve disease 91% of the clots found in the left atrium were in its appendage, a pouch"
+    },
+    {
+      "source": "franz_1997",
+      "url": "https://doi.org/10.1016/s0735-1097(97)00385-9",
+      "facts": "abstract: at one pace the atrium's action potential lasted 325 ms in 9 people without it and 245 ms in 7 just out of long atrial fibrillation"
+    },
+    {
+      "source": "frustaci_1997",
+      "url": "https://doi.org/10.1161/01.cir.96.4.1180",
+      "facts": "abstract: all 12 people had changes, 7 of them scar, of unknown cause in most; samples from 11 others were normal"
+    },
+    {
+      "source": "padfield_2017",
+      "url": "https://doi.org/10.1016/j.hrthm.2017.01.038",
+      "facts": "abstract: of 755 people in Canada, 8.6% after 1 year, 24.3% after 5 and 36.3% after 10"
+    },
+    {
+      "source": "hegelund_2022",
+      "url": "https://doi.org/10.2147/clep.s374468",
+      "facts": "Denmark in 2018, from hospital diagnoses, by age and by sex"
+    },
+    {
+      "source": "siontis_2016",
+      "url": "https://doi.org/10.1016/j.hrthm.2016.03.003",
+      "facts": "abstract: 476 people in Olmsted County, Minnesota, 2000 to 2010; 193 felt palpitations, 122 something else and 161 nothing"
+    },
+    {
+      "source": "ramkumar_2018",
+      "url": "https://doi.org/10.1136/bmjopen-2018-024178",
+      "facts": "an irregular rhythm with no P waves on the trace"
+    },
+    {
+      "source": "nhlbi_atrial_fibrillation",
+      "url": "https://www.nhlbi.nih.gov/health/atrial-fibrillation",
+      "facts": "the upper chambers' signals are disorganized, so they quiver, and the lower chambers beat unevenly and often fast; blood can pool in the upper chambers and clot, and a clot can cause a stroke"
+    },
+    {
+      "source": "nhlbi_atrial_fibrillation_types",
+      "url": "https://www.nhlbi.nih.gov/health/atrial-fibrillation/types",
+      "facts": "one kind usually stops in under a day and may last up to a week; another goes on for more than a week; another for more than a year"
+    },
+    {
+      "source": "nhlbi_atrial_fibrillation_treatment",
+      "url": "https://www.nhlbi.nih.gov/health/atrial-fibrillation/treatment",
+      "facts": "medicines slow the heartbeat, restore the rhythm or prevent clots; those against clots make bleeding more likely; a shock or small scars bring the rhythm back, and it can return; for some who can't take those medicines the appendage is closed off"
+    },
+    {
+      "source": "nhs_atrial_fibrillation",
+      "url": "https://www.nhs.uk/conditions/atrial-fibrillation/",
+      "facts": "an irregular and often fast heartbeat; it may come and go or last, some people have no symptoms, and it is more common in older people"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-27",
+      "how": "drawn in each view, at each step and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

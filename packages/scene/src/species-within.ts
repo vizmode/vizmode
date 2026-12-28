@@ -191,6 +191,12 @@ export const SPECIES_WITHIN: Readonly<
   atp: {
     energy: ["smallAtp"],
   },
+  atrial_fibrillation: {
+    avNode: ["afib", "usual"],
+    lowerChambers: ["afib", "usual"],
+    sinusNode: ["afib", "usual"],
+    upperChambers: ["afib", "usual"],
+  },
   axolotl: {
     belly: ["body", "head", "tail"],
     pattern: ["body", "tail"],

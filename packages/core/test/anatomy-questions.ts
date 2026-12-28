@@ -134,10 +134,10 @@ export const QUESTIONS: readonly Question[] = [
       "patient",
       "heart",
       "what atrial fibrillation is",
-      "heart_inside heart_chambers heart_conduction",
-      "left_atrium right_atrium sinoatrial_node",
+      "atrial_fibrillation",
+      "upperChambers sinusNode avNode",
     ),
-    condition: "place",
+    condition: "drawn",
   },
   q(
     "medical",

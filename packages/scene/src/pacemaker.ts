@@ -250,16 +250,16 @@ const LEFT_UPPER: readonly Vec[] = [
   [1.74, 0.12],
 ];
 /** What the signal goes along: from where it starts to between the chambers, and down to both sides. */
-const START: Vec = [-1.98, 1.42];
-const BETWEEN: Vec = [-0.06, 0.24];
-const ACROSS: readonly Vec[] = through([
+export const START: Vec = [-1.98, 1.42];
+export const BETWEEN: Vec = [-0.06, 0.24];
+export const ACROSS: readonly Vec[] = through([
   START,
   [-1.45, 1.2],
   [-0.72, 0.78],
   BETWEEN,
 ]);
 const FORK: Vec = [0.05, -0.8];
-const DOWN: readonly (readonly Vec[])[] = [
+export const DOWN: readonly (readonly Vec[])[] = [
   through([
     BETWEEN,
     [-0.04, -0.3],
@@ -309,7 +309,7 @@ const SPREAD: readonly (readonly Vec[])[] = [
 ];
 
 /** How the heart is, squeezed below by `s` and above by `u`. */
-interface Pose {
+export interface Pose {
   readonly s: number;
   readonly u: number;
 }
@@ -337,7 +337,7 @@ const lowerAt = (p: Vec, pose: Pose): Vec =>
     ],
     pose.s,
   );
-const outerAt = (p: Vec, pose: Pose): Vec =>
+export const outerAt = (p: Vec, pose: Pose): Vec =>
   lowered(
     [toward(p[0], 0.2, 0.09 * pose.s * eased(-p[1], -0.12, 1.5)), p[1]],
     pose.s,
@@ -348,15 +348,15 @@ const upperOf =
     const by = 0.17 * pose.u * eased(p[1], 0.2, 0.9);
     return lowered([toward(p[0], c[0], by), toward(p[1], c[1], by)], pose.s);
   };
-const rightUpperAt = upperOf([-1.25, 0.85]);
-const leftUpperAt = upperOf([1.1, 0.75]);
+export const rightUpperAt = upperOf([-1.25, 0.85]);
+export const leftUpperAt = upperOf([1.1, 0.75]);
 
 /** Where the heart is drawn, and how large. */
-interface Place {
+export interface Place {
   readonly at: Vec;
   readonly size: number;
 }
-const placed =
+export const placed =
   ({ at, size }: Place) =>
   (l: readonly Vec[]): Vec[] =>
     l.map(([x, y]): Vec => [at[0] + x * size, at[1] + y * size]);
@@ -383,7 +383,7 @@ const tube = (l: readonly Vec[], color: string, width: number): Element =>
     join: "round",
   });
 /** The heart, its great arteries behind it. */
-function heart(
+export function heart(
   place: Place,
   pose: Pose,
   top: number,

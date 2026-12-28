@@ -727,9 +727,19 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "heart",
-    when: "how a heart beats and how blood flows through it: both sides filling and squeezing together, the four chambers and four valves, oxygen-poor blood to the lungs and oxygen-rich blood to the body, one drop followed all the way, and why it goes lub-dub or thump thump; what blood pressure is and what its two numbers mean, what makes it high, and what years of high blood pressure (hypertension) do to the arteries, heart, brain, kidneys and eyes; how a pacemaker works, and what a slow or blocked heart signal is",
-    sections: ["A HEARTBEAT", "BLOOD PRESSURE", "A PACEMAKER"],
-    components: ["BeatingHeart", "HighBloodPressure", "Pacemaker"],
+    when: "how a heart beats and how blood flows through it: both sides filling and squeezing together, the four chambers and four valves, oxygen-poor blood to the lungs and oxygen-rich blood to the body, one drop followed all the way, and why it goes lub-dub or thump thump; what blood pressure is and what its two numbers mean, what makes it high, and what years of high blood pressure (hypertension) do to the arteries, heart, brain, kidneys and eyes; how a pacemaker works, and what a slow or blocked heart signal is; what atrial fibrillation (AFib) is and why the beat is uneven, its ECG trace without P waves, why a clot can form, how it starts and goes on, who has it, and what treatment aims at",
+    sections: [
+      "A HEARTBEAT",
+      "BLOOD PRESSURE",
+      "A PACEMAKER",
+      "ATRIAL FIBRILLATION",
+    ],
+    components: [
+      "BeatingHeart",
+      "HighBloodPressure",
+      "Pacemaker",
+      "AtrialFibrillation",
+    ],
   },
   {
     name: "immunity",
@@ -1871,6 +1881,7 @@ PITFALLS
       "BeatingHeart",
       "HighBloodPressure",
       "Pacemaker",
+      "AtrialFibrillation",
       "OneBreath",
       "Digestion",
       "BloodSugarBalance",
@@ -2555,6 +2566,25 @@ It is a pacemaker with one wire, to the right lower chamber (the right ventricle
 Who is asking: often someone about to have one, or their family. Keep it calm and plain. Give no advice on phones, magnets, travel, exercise or the battery beyond asking whoever looks after it, and don't say what theirs is set to.
 Simplified: the pulse and the signal go far slower than in life, the valves are left out, and the line is simpler than an ECG. Only "device" is to scale. For the heart's own wiring as it lies, use Anatomy's "heart_conduction"; for how a beat moves blood, BeatingHeart.
 Parts: "pm.sinusNode", "pm.junction" (the AV node), "pm.route", "pm.upperChambers", "pm.lowerChambers", "pm.arteries", "pm.vein", "pm.trace"; with the pacemaker "pm.case", "pm.wire", "pm.tip", "pm.wait", and from 3.6 "pm.pulses"; in "device" "pm.person", "pm.collarbone", "pm.heart", "pm.closeUp" and in it "pm.battery", "pm.circuit" and "pm.wireOut".
+
+ATRIAL FIBRILLATION
+AtrialFibrillation draws what atrial fibrillation (AFib) is, for "why does the heart beat unevenly?" too. Say the idea first: one signal usually starts each beat; in AFib many wander through the upper chambers at once, those quiver instead of squeezing, and the lower ones beat when a signal happens to get through. "shows" picks the picture. "beats", 0 to 6, moves the first two, a count being the usual time between beats, about a second, so animate it evenly; "step" goes through the others, at rest on whole numbers, and left out it is all there.
+  {"add": {"id": "af", "use": "AtrialFibrillation", "props": {"asset": "atrial_fibrillation", "beats": {"$": "b"}}}}
+  {"animate": "b", "from": 0, "to": 6, "at": "beats", "over": "line"}
+"both" (as it comes): the usual beat beside AFib, each heart over its own trace. By 6 one has beaten 6 times and the other 10, unevenly. AFib is often faster, not always.
+"node": why it is uneven. Each gold line is a signal reaching the AV node, and gray is the node recovering after one it let through; what comes then stops there. By 6, 39 have come and 10 got through, and each of the 10 is a spike below.
+"trace", 0 the usual one, 1 AFib below it, no P waves; 2 the time from beat to beat as bars.
+"filling", 0 the upper chambers' push tops the lower ones up; 1 without it; 2 uneven beats pump less than even ones at the same average rate. The push is 12 parts in 100 in a healthy man of 20 and 46 in a healthy woman of 80, and 20 to 30 is usual.
+"pouch", 0 a pouch of the left upper chamber (its appendage) emptying; 1 more slowly in AFib; 2 a clot. What a clot does in the brain is Stroke's to draw: use "stroke" next, with "shows": "source".
+"starts", seen from behind, so the person's left is on the left: 0 the veins from the lungs; 1 where 69 early signals started in 45 people, 65 in those veins; 2 a burst from one.
+"changes", 0 goats at first; 1 after about a week of it; 2 the signals in people's muscle; 3 scar in it. Say which is goats and which is people.
+"stays", 0 it comes and goes, lasts, or lasts very long; 1 to 3 of 100 people whose came and went, how many it had come to stay in after 1, 5 and 10 years: about 9, 24 and 36. That is Canada, and a forecast for no one.
+"who", 0 by age, in Denmark in 2018; 1 men and women; 2 what people felt when it was found, 34 in 100 nothing.
+"treatment", 0 slow the beat; 1 bring the usual one back; 2 make a clot less likely, which also makes bleeding more likely.
+Who is asking: often someone who has just been told, or who has felt their heart flutter. Speak in general and calmly. Name no medicine to take or stop, and give no dose, no score of risk, no view on which treatment is theirs and no way to tell AFib by feeling a pulse: it is found on an ECG that someone trained reads. An uneven beat has other causes too, and atrial flutter and ventricular fibrillation, an emergency, are others again: neither is drawn. Chest pain, fainting, trouble breathing, or a face, arm or speech that suddenly fails is for the emergency number at once.
+Simplified: the traces are drawn, not recorded, and the signals wander far slower than in life. How much a heart pumps in AFib depends on more than the lost push.
+The heart's own wiring is Anatomy's "heart_conduction"; how a beat moves blood, BeatingHeart; a beat too slow, Pacemaker.
+Parts: in "both" "af.usual", "af.afib", "af.usualTrace", "af.afibTrace"; in "node" "af.arrivals", "af.passed", "af.notReady", "af.afibTrace"; in both "af.sinusNode", "af.avNode", "af.upperChambers", "af.lowerChambers"; in "trace" "af.pWave", "af.spike", "af.evenGaps", "af.unevenGaps"; in "filling" "af.flow", "af.atTwenty", "af.atEighty", "af.pumped"; in "pouch" "af.usualRoom", "af.afibRoom", "af.usualSpeed", "af.afibSpeed", "af.clot"; in "starts" "af.leftChamber", "af.rightChamber", "af.veins", "af.spots", "af.burst"; in "changes" "af.goats", "af.people", "af.scarred", "af.scar"; in "stays" "af.goes", "af.lasts", "af.longer", "af.stayed"; in "who" "af.ages", "af.felt"; in "treatment" "af.slower", "af.usualAgain", "af.noClot". It labels itself.
 
 CLOTTING
 Clot draws how a cut in a small blood vessel stops bleeding, the vessel cut along its length. "clot" goes through it, at rest on whole numbers: 0 a whole vessel, its platelets smooth and loose, 1 its wall opened and blood leaking out, 2 platelets stuck in the gap, spiky, as a plug, 3 fibrin threads netting the plug and red cells, the bleeding stopped, 4 the wall healed, 5 the clot dissolved.

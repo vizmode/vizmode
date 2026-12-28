@@ -236,6 +236,7 @@ import { ApoptosisPathways } from "./apoptosis-pathways.ts";
 import { Fermentation } from "./fermentation.ts";
 import { Ketosis } from "./ketosis.ts";
 import { AutoimmuneDisease } from "./autoimmune.ts";
+import { AtrialFibrillation } from "./atrial-fibrillation.ts";
 import { MultipleSclerosis } from "./multiple-sclerosis.ts";
 import { CysticFibrosis } from "./cystic-fibrosis.ts";
 import { Stroke } from "./stroke.ts";
@@ -5280,6 +5281,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Fermentation", Fermentation],
   ["Ketosis", Ketosis],
   ["AutoimmuneDisease", AutoimmuneDisease],
+  ["AtrialFibrillation", AtrialFibrillation],
   ["MultipleSclerosis", MultipleSclerosis],
   ["CysticFibrosis", CysticFibrosis],
   ["Stroke", Stroke],

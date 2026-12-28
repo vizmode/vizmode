@@ -1086,6 +1086,25 @@ void suite("the catalog", () => {
       ["stomach acid", "stomach_acid"],
       ["brain", "brain_base"],
       ["neuron", "neuron"],
+      // Atrial fibrillation takes the uneven beat, and leaves the heart, its
+      // usual beat, its wiring, the pacemaker, the lungs' veins and the clot.
+      ["What is atrial fibrillation?", "atrial_fibrillation"],
+      ["what is AFib?", "atrial_fibrillation"],
+      ["AF", "atrial_fibrillation"],
+      ["why does my heart beat irregularly?", "atrial_fibrillation"],
+      ["why does my heart beat unevenly?", "atrial_fibrillation"],
+      ["irregular heartbeat", "atrial_fibrillation"],
+      ["what causes atrial fibrillation", "atrial_fibrillation"],
+      ["P wave", "atrial_fibrillation"],
+      ["left atrial appendage", "atrial_fibrillation"],
+      ["heart", "heart"],
+      ["heartbeat", "beating_heart"],
+      ["pacemaker", "pacemaker"],
+      ["sinus node", "heart_conduction"],
+      ["AV node", "heart_conduction"],
+      ["arrhythmia", "heart_conduction"],
+      ["pulmonary vein", "pulmonary_vessels"],
+      ["blood clot", "blood_clot"],
       // Autoimmune disease takes the attack on the body itself, and leaves the
       // immune system, its cells, and the diseases drawn on their own.
       ["What is an autoimmune disease?", "autoimmune_disease"],

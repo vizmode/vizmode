@@ -65,11 +65,11 @@ void suite("what people ask who haven't seen the library", () => {
     );
     // Only the counts, so that the set stays unread by whoever works here.
     assert.deepEqual(counts(await measure(UNSEEN_HELD_OUT)), [
-      [19, 46],
+      [20, 49],
       [2, 5],
       [2, 4],
       [9, 24],
-      [28, 74],
+      [27, 71],
     ]);
   });
 

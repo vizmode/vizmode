@@ -9523,6 +9523,154 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts only, nothing of it is copied",
     note: "how wide each part of the colon is, from Quirini and others (2008)",
   },
+  haissaguerre_1998: {
+    id: "haissaguerre_1998",
+    title:
+      "Spontaneous initiation of atrial fibrillation by ectopic beats originating in the pulmonary veins",
+    by: "Haïssaguerre M, Jaïs P, Shah DC, and others (1998). N Engl J Med 339:659-666",
+    url: "https://doi.org/10.1056/nejm199809033391003",
+    license: "facts only, nothing of it is copied",
+    note: "where the early beats that set off atrial fibrillation came from",
+  },
+  wijffels_1995: {
+    id: "wijffels_1995",
+    title:
+      "Atrial fibrillation begets atrial fibrillation. A study in awake chronically instrumented goats",
+    by: "Wijffels MC, Kirchhof CJ, Dorland R, Allessie MA (1995). Circulation 92:1954-1968",
+    url: "https://doi.org/10.1161/01.cir.92.7.1954",
+    license: "facts only, nothing of it is copied",
+    note: "how atrial fibrillation changes the atrium so that it lasts longer, in goats",
+  },
+  konings_1994: {
+    id: "konings_1994",
+    title:
+      "High-density mapping of electrically induced atrial fibrillation in humans",
+    by: "Konings KT, Kirchhof CJ, Smeets JR, and others (1994). Circulation 89:1665-1680",
+    url: "https://doi.org/10.1161/01.cir.89.4.1665",
+    license: "facts only, nothing of it is copied",
+    note: "how the signals wander in people's atria, and how often one passes",
+  },
+  toivonen_1990: {
+    id: "toivonen_1990",
+    title: "Determinants of the ventricular rate during atrial fibrillation",
+    by: "Toivonen L, Kadish A, Kou W, Morady F (1990). J Am Coll Cardiol 16:1194-1200",
+    url: "https://doi.org/10.1016/0735-1097(90)90552-z",
+    license: "facts only, nothing of it is copied",
+    note: "what sets how fast the ventricles beat in atrial fibrillation",
+  },
+  clark_1997: {
+    id: "clark_1997",
+    title:
+      "Hemodynamic effects of an irregular sequence of ventricular cycle lengths during atrial fibrillation",
+    by: "Clark DM, Plumb VJ, Epstein AE, Kay GN (1997). J Am Coll Cardiol 30:1039-1045",
+    url: "https://doi.org/10.1016/s0735-1097(97)00254-4",
+    license: "facts only, nothing of it is copied",
+    note: "how much blood is pumped when beats come unevenly, and evenly at the same average rate",
+  },
+  kuo_1987: {
+    id: "kuo_1987",
+    title:
+      "Quantification of atrial contribution to left ventricular filling by pulsed Doppler echocardiography and the effect of age in normal and diseased hearts",
+    by: "Kuo LC, Quinones MA, Rokey R, and others (1987). Am J Cardiol 59:1174-1178",
+    url: "https://doi.org/10.1016/0002-9149(87)90870-8",
+    license: "facts only, nothing of it is copied",
+    note: "how much of the left ventricle's filling is the atrium's squeeze, by age",
+  },
+  goldman_1999: {
+    id: "goldman_1999",
+    title:
+      "Pathophysiologic correlates of thromboembolism in nonvalvular atrial fibrillation: I. Reduced flow velocity in the left atrial appendage",
+    by: "Goldman ME, Pearce LA, Hart RG, and others (1999). J Am Soc Echocardiogr 12:1080-1087",
+    url: "https://doi.org/10.1016/s0894-7317(99)70105-7",
+    license: "facts only, nothing of it is copied",
+    note: "how fast blood leaves the left atrium's pouch, in atrial fibrillation and in the usual rhythm",
+  },
+  franz_1997: {
+    id: "franz_1997",
+    title:
+      "Electrical remodeling of the human atrium: similar effects in patients with chronic atrial fibrillation and atrial flutter",
+    by: "Franz MR, Karasik PL, Li C, and others (1997). J Am Coll Cardiol 30:1785-1792",
+    url: "https://doi.org/10.1016/s0735-1097(97)00385-9",
+    license: "facts only, nothing of it is copied",
+    note: "how much shorter each signal of the atrium's muscle is after long atrial fibrillation, in people",
+  },
+  frustaci_1997: {
+    id: "frustaci_1997",
+    title:
+      "Histological substrate of atrial biopsies in patients with lone atrial fibrillation",
+    by: "Frustaci A, Chimenti C, Bellocci F, and others (1997). Circulation 96:1180-1184",
+    url: "https://doi.org/10.1161/01.cir.96.4.1180",
+    license: "facts only, nothing of it is copied",
+    note: "what the atrium's muscle looked like in people with atrial fibrillation and no other heart disease found",
+  },
+  padfield_2017: {
+    id: "padfield_2017",
+    title:
+      "Progression of paroxysmal to persistent atrial fibrillation: 10-year follow-up in the Canadian Registry of Atrial Fibrillation",
+    by: "Padfield GJ, Steinberg C, Swampillai J, and others (2017). Heart Rhythm 14:801-807",
+    url: "https://doi.org/10.1016/j.hrthm.2017.01.038",
+    license: "facts only, nothing of it is copied",
+    note: "in how many people atrial fibrillation that came and went had come to stay, by the year",
+  },
+  hegelund_2022: {
+    id: "hegelund_2022",
+    title:
+      "Prevalence and Incidence Rates of Atrial Fibrillation in Denmark 2004-2018",
+    by: "Hegelund ER, Kjerpeseth LJ, Mortensen LH, and others (2022). Clin Epidemiol 14:1193-1204",
+    url: "https://doi.org/10.2147/clep.s374468",
+    license: "facts only, nothing of it is copied",
+    note: "how many people had been found to have atrial fibrillation, by age and sex",
+  },
+  siontis_2016: {
+    id: "siontis_2016",
+    title:
+      "Typical, atypical, and asymptomatic presentations of new-onset atrial fibrillation in the community: Characteristics and prognostic implications",
+    by: "Siontis KC, Gersh BJ, Killian JM, and others (2016). Heart Rhythm 13:1418-1424",
+    url: "https://doi.org/10.1016/j.hrthm.2016.03.003",
+    license: "facts only, nothing of it is copied",
+    note: "what people felt when their atrial fibrillation was first found",
+  },
+  ramkumar_2018: {
+    id: "ramkumar_2018",
+    title:
+      "Atrial fibrillation detection using single lead portable electrocardiographic monitoring: a systematic review and meta-analysis",
+    by: "Ramkumar S, Nerlekar N, D'Souza D, and others (2018). BMJ Open 8:e024178",
+    url: "https://doi.org/10.1136/bmjopen-2018-024178",
+    license: "facts only, nothing of it is copied",
+    note: "what atrial fibrillation is on an ECG",
+  },
+  nhlbi_atrial_fibrillation: {
+    id: "nhlbi_atrial_fibrillation",
+    title: "Atrial Fibrillation",
+    by: "National Heart, Lung, and Blood Institute (read 2026)",
+    url: "https://www.nhlbi.nih.gov/health/atrial-fibrillation",
+    license: "facts only, nothing of it is copied",
+    note: "what atrial fibrillation is, and how it can lead to a stroke",
+  },
+  nhlbi_atrial_fibrillation_types: {
+    id: "nhlbi_atrial_fibrillation_types",
+    title: "Atrial Fibrillation: Types",
+    by: "National Heart, Lung, and Blood Institute (read 2026)",
+    url: "https://www.nhlbi.nih.gov/health/atrial-fibrillation/types",
+    license: "facts only, nothing of it is copied",
+    note: "how long atrial fibrillation lasts, by kind",
+  },
+  nhlbi_atrial_fibrillation_treatment: {
+    id: "nhlbi_atrial_fibrillation_treatment",
+    title: "Atrial Fibrillation: Treatment",
+    by: "National Heart, Lung, and Blood Institute (read 2026)",
+    url: "https://www.nhlbi.nih.gov/health/atrial-fibrillation/treatment",
+    license: "facts only, nothing of it is copied",
+    note: "what treatment of atrial fibrillation aims at",
+  },
+  nhs_atrial_fibrillation: {
+    id: "nhs_atrial_fibrillation",
+    title: "Atrial fibrillation",
+    by: "NHS (read 2026)",
+    url: "https://www.nhs.uk/conditions/atrial-fibrillation/",
+    license: "facts only, nothing of it is copied",
+    note: "what atrial fibrillation is, what it can feel like, and what is done",
+  },
   nhlbi_2022_pacemakers: {
     id: "nhlbi_2022_pacemakers",
     title: "Pacemakers: How They Work",

@@ -11313,3 +11313,68 @@ _Judged:_ how many crystals and packets there are, the stones' sizes, how much t
 **What finds what.** Gallstones by any name, their kinds, pain and causes, "gallbladder attack", "biliary colic", "inflamed gallbladder", "blocked bile duct", and gallbladder surgery and removal, which found a colonoscopy, find this first. The title is "What the gallbladder does, and what gallstones are". Its first clause asks "what does the gallbladder do?", so it answers that, while "gallbladder" alone and "where is the gallbladder" still find `bile_ducts`, which draws the organ as it is. With "what the gallbladder is for" second in the title it took both of those, and "liver and gallbladder" too; with "why they hurt" in it, it took "why my calf hurts". "Bile duct", "liver", "pancreas", "bile", "kidney stone" and "cholesterol" find what they found. "Cholesterol crystals" now finds this before `atherosclerosis`, since here they are what a stone starts as. "Bilirubin" and "surgery" found nothing, and find this. Still elsewhere: "living without a gallbladder" finds `digestive`, with this second; "cholecystitis" and "cholecystectomy" find `liver_vessels`, and "gallbladder function" `bile_ducts`. The first two names are of an inflamed gallbladder and of its removal, not of gallstones, so they aren't given as this drawing's names.
 
 **Measured cold.** Of all 1,333 open questions one changes its first answer, "what gallstones are", which found the bile ducts and now finds this; it counts among anatomy's as drawn now, 41 conditions for 40. "Where the gallbladder is" lists this second. The counts held out are what they were.
+
+## 2026-12-27: Atrial fibrillation (#240)
+
+"What is atrial fibrillation?", "what is AFib?" and "why does my heart beat irregularly?" found only the heart's anatomy, or nothing.
+
+**Design.** `AtrialFibrillation` ("atrial_fibrillation"; `shows`, `beats`, `step`) draws the answer that carries the rest first: one signal against many, and a node that lets some through. Two pictures run on a clock, `beats`, as the pacemaker's does, since what they show is time. The other eight go by `step`.
+
+| `shows` | What is drawn | Moved by |
+| --- | --- | --- |
+| "both" | the usual beat beside AFib, each heart over its own trace | `beats` 0 to 6 |
+| "node" | each signal that reaches the AV node, what is stopped and what gets through | `beats` 0 to 6 |
+| "trace" | the two traces, one over the other | `step` 0 the usual one, 1 AFib, 2 the time from beat to beat |
+| "filling" | what fills the left ventricle, and what is pumped | 0 with the atria's push, 1 without, 2 uneven beats |
+| "pouch" | the left atrium and its appendage | 0 the usual beat, 1 AFib, 2 a clot |
+| "starts" | the left atrium and its four veins, from behind | 0 the veins, 1 where 69 early signals started, 2 a burst |
+| "changes" | three cards: goats, people's signals, people's muscle | 0 and 1 the goats, 2 and 3 the others |
+| "stays" | three examples of how long it lasts, and 100 people | 0 the examples, 1 to 3 after 1, 5 and 10 years |
+| "who" | by age in Denmark, and what people felt | 0 by age, 1 men and women, 2 what they felt |
+| "treatment" | three aims | 0 slow the beat, 1 bring the usual one back, 2 a clot less likely |
+
+**One set of beats.** The signals that reach the AV node are a list of times. A rule goes through it: a signal is let through if the node has recovered, and one that comes late in the recovery makes it longer. What it lets through is when the ventricles beat, and the heart, its trace, the count in words and the bars between beats all read that one list, so they can't disagree. The rule is a simple one, and the notes say so. That the time to recover is what matters most was measured in 52 people (Toivonen and others 1990). "Slow the beat" is the same signals through a node that recovers for longer.
+
+**The heart** is `Pacemaker`'s, with its wiring: that file now exports it, and nothing it draws has changed. Upper and lower chambers are the words on the picture; atria and ventricles are in the guide and the search.
+
+**One color for each thing.** Teal is the usual beat, rose AFib, gold a signal, gray the node recovering and purple a clot, in every view.
+
+**What is measured, worked out, or an example.** Measured: the push, 12 parts in 100 in a man of 20 and 46 in a woman of 80; the blood pumped, 5.2 and 4.4 liters a minute; the pouch, 61 and 33 centimeters a second; the 69 places; the milliseconds; the shares by age and by year. Worked out, and said so on the picture: 345 to 440 signals a minute, from 174 and 136 thousandths of a second between them. Examples, and said so: the traces, the times of the signals, the three stretches of time and the clot.
+
+**Where the sources hedge.** The 45 people whose early signals were mapped had AFib often, and medicines had not stopped it; the picture says so, and that for others the start may be different. What was lost with the push is written as what "would be missing", since it was measured in healthy people. The scarred muscle is of 12 people with no other heart disease found, and what had caused it wasn't known in most. Goats are named on their card. Denmark's numbers are of people found at a hospital to have it, so those who don't know aren't in them.
+
+**What was read.**
+
+| Source | What it gives | Seen in |
+| --- | --- | --- |
+| Haïssaguerre 1998 (abstract) | where the early signals start | 45 people |
+| Wijffels 1995 (abstract) | a bout that gets longer, and a muscle ready sooner | goats |
+| Konings 1994, Toivonen 1990 (abstracts) | how often a signal passes; what sets the beat | 25 and 52 people |
+| Kuo 1987, Clark 1997 (abstracts) | the push, by age; even and uneven beats | 41 healthy people; 16 with AFib |
+| Goldman 1999, Blackshear and Odell 1996 (abstracts) | blood in the pouch, and clots in it | 721 people; many studies |
+| Franz 1997, Frustaci 1997 (abstracts) | a shorter signal; scar | 16 people; 23 people |
+| Padfield 2017 (abstract) | coming to stay, by the year | 755 people in Canada |
+| Hegelund 2022 | who has it, by age and sex | Denmark, 2018 |
+| Siontis 2016 (abstract) | what people felt | 476 people in Minnesota |
+| Ramkumar 2018 | what it is on an ECG | a review |
+| NHLBI (three pages), NHS | what it is, its kinds, and treatment | pages for the public |
+
+`check-sources.ts` found the credits the same as their records.
+
+**A person.** `person` is set, as for `pacemaker` and `stroke`.
+
+_Judged:_ the times of the signals and how long the node recovers; the paths they wander; how far the chambers quiver; the traces' shapes; where in its vein each early signal lies; the pouch's shape and the clot; where scar lies in the muscle; when the three examples begin and end. **Left out:** atrial flutter and other uneven beats; what raises the chance of AFib; the names of medicines, doses and scores of risk; any way to judge one's own pulse; what a clot does in the brain, which is `Stroke`'s.
+
+**Tested** (`scene/test/atrial-fibrillation.test.ts`). At 61 moments each trace has a spike for every beat, in its place, and the words count as many; the ventricles squeeze after a spike and at no other time. No two uneven gaps in a row are alike. A P wave comes before each usual spike, and the AFib trace has only ripples. Every signal stopped falls in the gray, and every one let through ends at its spike. Dots, bars and arrows are as many and as long as what was measured. No two words touch, or lie on a line or a shape, and nothing advises, names a medicine or mentions a pulse.
+
+**What it costs.** Drawn as played, a new state takes 0.4 to 1.2 ms in the middle of 150, by view, and 2.7 at the slowest. With the checks a commit makes, 1.5 to 8.6, "both" the most, and 21 at the slowest. `Pacemaker` took 0.6 and 5.1 in the same run, and `Stroke`'s "minutes" 0.8 and 6.5.
+
+**The guide** is a section of the page "heart", after the pacemaker's. It sends "what does the clot do?" to `Stroke`, and says that AFib is found on an ECG that someone trained reads.
+
+**Filed** as `atrial_fibrillation`, a disease, by DOID:0060224 and MeSH D001281.
+
+**What finds what.** "What is atrial fibrillation?", "AFib" and "who gets atrial fibrillation" find this first, from `heart_conduction`, which is second. "Why does my heart beat irregularly?", "irregular heartbeat" and "fast heartbeat" came from `beating_heart`, and "heart flutters" from `heart`. "AF", "cardioversion", "ablation" and "flutter" found nothing, and "P wave" found `sleep_stages`. "Heart", "heartbeat", "pacemaker", "sinus node", "AV node", "arrhythmia", "heart block", "pulmonary vein", "blood clot" and "stroke" find what they found first, and "ECG" and "palpitations" still find nothing. "Atrial flutter" and "ventricular fibrillation" find this too, where they found a thymus and the coronary arteries: they are other rhythms, not drawn, and the guide says so. "Appendage" alone finds this rather than a leafy seadragon's.
+
+Two of its parts were first named "signals reaching the AV node" and "the AV node recovering", which took "AV node" from `heart_conduction`; "pulmonary vein isolation" was one of its names, and took "pulmonary vein" from `pulmonary_vessels`. A part called "the wait after one is let through" then took "wait" from `cell_cycle`. The parts are named otherwise now, and that name is gone.
+
+**Measured cold.** 754 of the species' questions and 142 of the 180 blind ones are found first, as before. Of anatomy's, 326 are, as before, and "what atrial fibrillation is" now asks for a drawing of it where it asked for the place, so 41 conditions are drawn, not 40, and 80 are placed. Of the 1,333 questions that may be read, that is the only one that finds something else first. Of the blind questions held out, one more is found first; which, and why, wasn't looked into.

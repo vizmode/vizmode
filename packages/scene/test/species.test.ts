@@ -250,6 +250,7 @@ void suite("species", () => {
             "Fermentation",
             "Ketosis",
             "AutoimmuneDisease",
+            "AtrialFibrillation",
             "MultipleSclerosis",
             "CysticFibrosis",
             "GutBrain",

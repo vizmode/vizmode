@@ -134,7 +134,7 @@ void suite("what people ask of the anatomy figures", () => {
         found[x.condition] += 1;
       }
     }
-    assert.deepEqual(found, { drawn: 41, place: 80 });
+    assert.deepEqual(found, { drawn: 42, place: 79 });
   });
 
   // A title is read by its words, so what each is taken to be of is held
@@ -148,6 +148,7 @@ void suite("what people ask of the anatomy figures", () => {
     assert.deepEqual(Object.fromEntries(of), {
       acid_reflux: ["acid reflux"],
       allergy: ["hay fever"],
+      atrial_fibrillation: ["AFib", "atrial fibrillation"],
       atherosclerosis: [
         "angina",
         "carotid artery stenosis",
