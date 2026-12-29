@@ -1608,6 +1608,24 @@ void suite("the catalog", () => {
       ["E. coli", "e_coli"],
       ["lambda repressor", "bacteriophage_lambda"],
       ["mushroom cap", "field_mushroom"],
+      // The two kinds of bacterial wall take the Gram stain by any asking,
+      // and leave a stain, a bacterium, a cell wall, which plants have
+      // too, and antibiotics where they were.
+      [
+        "Gram positive vs gram negative bacteria cell walls?",
+        "gram_positive_negative",
+      ],
+      ["gram stain", "gram_positive_negative"],
+      ["how does a gram stain work", "gram_positive_negative"],
+      [
+        "difference between gram positive and gram negative",
+        "gram_positive_negative",
+      ],
+      ["peptidoglycan", "gram_positive_negative"],
+      ["stain", "hard_clam"],
+      ["staining", "biopsy"],
+      ["bacterial cell wall", "e_coli"],
+      ["antibiotics", "antibiotic"],
       // Nor is sickle cell disease what hemoglobin, a mutation or malaria is.
       ["sickle cell disease", "sickle_cell"],
       ["sickle cell anemia", "sickle_cell"],

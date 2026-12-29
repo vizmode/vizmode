@@ -255,6 +255,7 @@ import { Splicing } from "./splicing.ts";
 import { LacOperon } from "./lac-operon.ts";
 import { SleepApnea } from "./sleep-apnea.ts";
 import { Cataract } from "./cataract.ts";
+import { GramStain } from "./gram-stain.ts";
 import { Endocytosis } from "./endocytosis.ts";
 import { Gluconeogenesis } from "./gluconeogenesis.ts";
 import { LoopOfHenle } from "./loop-of-henle.ts";
@@ -5304,6 +5305,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["LacOperon", LacOperon],
   ["SleepApnea", SleepApnea],
   ["Cataract", Cataract],
+  ["GramStain", GramStain],
   ["Endocytosis", Endocytosis],
   ["Digestion", Digestion],
   ["Virus", Virus],

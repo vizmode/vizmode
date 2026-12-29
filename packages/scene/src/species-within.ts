@@ -1004,6 +1004,11 @@ export const SPECIES_WITHIN: Readonly<
     gillCover: ["head"],
     mouth: ["head"],
   },
+  gram_positive_negative: {
+    lipopolysaccharide: ["negative"],
+    outerMembrane: ["negative"],
+    teichoicAcids: ["positive"],
+  },
   gray_wolf: {
     haunch: ["legBack"],
   },

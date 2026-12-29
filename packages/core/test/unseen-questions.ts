@@ -861,9 +861,9 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     2,
     "Gram positive vs gram negative bacteria cell walls?",
     "Thick peptidoglycan versus thin layer plus outer membrane and how gram stain looks.",
-    "gram_stain",
-    "",
-    "",
+    "gram_positive_negative",
+    "positive negative outerMembrane violetRound pinkRod",
+    "shows=stain step",
   ),
   q(
     "student",

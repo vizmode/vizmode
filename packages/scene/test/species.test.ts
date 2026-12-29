@@ -254,6 +254,7 @@ void suite("species", () => {
             "SleepApnea",
             "Eczema",
             "Cataract",
+            "GramStain",
             "Fermentation",
             "Ketosis",
             "AutoimmuneDisease",

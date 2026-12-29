@@ -6683,14 +6683,14 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | ------------- | ----------: | ---------------: | ---------------: | --------------------------: | --------: |
 | child (30)    |     23 / 54 |            2 / 5 |            1 / 3 |                       4 / 8 |     0 / 0 |
 | school (30)   |     27 / 72 |            2 / 4 |            1 / 3 |                       0 / 0 |     0 / 0 |
-| student (30)  |     26 / 56 |            0 / 0 |            0 / 0 |                       2 / 6 |     2 / 5 |
+| student (30)  |     27 / 58 |            0 / 0 |            0 / 0 |                       2 / 6 |     1 / 3 |
 | patient (30)  |     29 / 81 |            0 / 0 |            0 / 0 |                       1 / 3 |     0 / 0 |
 | outdoors (30) |     20 / 51 |            0 / 0 |            2 / 5 |                      8 / 16 |     0 / 0 |
 | curious (30)  |     24 / 60 |            0 / 0 |            1 / 2 |                       1 / 3 |     4 / 9 |
-| all 180       |   149 / 374 |            4 / 9 |           5 / 13 |                     16 / 36 |    6 / 14 |
+| all 180       |   150 / 376 |            4 / 9 |           5 / 13 |                     16 / 36 |    5 / 12 |
 | held out, 60  |     20 / 49 |            2 / 5 |            2 / 4 |                      9 / 24 |   27 / 71 |
 
-So a question nobody wrote for it is answered first one time in three held out (33%, 32% asked by weight), and eight times in ten in the open set (83%, 84%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak at first on how the body goes wrong and is treated and on the pathways a student learns, most of which have since been drawn for these very questions (a patient's 29 of 30, a student's 26 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first one time in three held out (33%, 32% asked by weight), and eight times in ten in the open set (83%, 84%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak at first on how the body goes wrong and is treated and on the pathways a student learns, most of which have since been drawn for these very questions (a patient's 29 of 30, a student's 27 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 
@@ -11564,7 +11564,7 @@ _Judged:_ how many strands, enzymes and permeases are drawn; the shapes; how hig
 
 **"Turn on" is "switch on".** "How do bacteria turn genes on and off" found fermentation, where cabbage is "turning into sauerkraut". The search now reads "turn" and "switch" as one word where "on" or "off" goes with them (`switched`, `catalog.ts`), and "on and off" together as no more than "on", since a drawing of either half answers. "Turn" without them is as it was, so a caterpillar still turns into a butterfly. That question finds this now, and "what turns a gene off", "how are genes turned on and off" and "how is a gene switched on" find `euchromatin_and_heterochromatin`, which says more of a person's genes. The last found `dna` before. None of the 1,363 open questions finds anything else for it, in its first three. Two askings outside them are no better: "how is a muscle turned off" finds the eye's muscles, which turn the eye, where it found all the muscles, and "what turns off pain" the chromatin, where it found allergy. Neither was an answer.
 
-**Measured cold.** 754 of the species' questions and 326 of anatomy's are found first, as before, and 148 of the 180 blind ones, from 147: the lac operon's own, the only first answer it changes. The counts held out are what they were.
+**Measured cold.** 754 of the species' questions and 355 of anatomy's are found first, as before, and 148 of the 180 blind ones, from 147: the lac operon's own, the only first answer it changes. The counts held out are what they were.
 
 ## 2026-12-28: Sleep apnea (#240)
 
@@ -11747,3 +11747,44 @@ _Judged:_ every shape but the eye's own, which is `eye_inside`'s as `Glaucoma` h
 **What finds what.** "Cataract", "what is a cataract", "cataract surgery", "cloudy eye", "cloudy lens", "artificial lens" and "intraocular lens" found a healthy eye, and find this. "Eye", "lens", "blurry vision", "glaucoma", "color blindness", "blindness", "vision", "sight", "retina", "nearsighted" and "how the eye focuses" find what they found, and "waterfall" nothing. Its title first had "a lens of the eye" in it, and it was filed under five names with "lens" in them. That took "lens" from `eye_evolution` and "how the lens changes shape to see up close" from `eye_focus`. "Cloudy", "artificial" and "intraocular" are now in the names of its parts alone. "With age" in the title and "its new cells over its old" in a part took "old age" from `osteoporosis`. Both say it in other words now. The catalog's test that two eyes answer "what is a cataract" alike holds them to it with this drawing left out.
 
 **Measured cold.** Of the 1,333 questions that may be read, two change their first answer, the two of cataract, and two more list this third. Anatomy finds as many as before; its condition questions that find a drawing of the condition go from 58 to 59, and those that find only where it happens from 75 to 74. The blind counts and those held out are what they were.
+
+## 2026-12-29: The two kinds of bacterial wall, and the Gram stain (#240)
+
+"Gram positive vs gram negative bacteria cell walls?" found a whole E. coli, and "gram stain" a molecule of ATP. `GramStain` ("gram_positive_negative") is the textbook lesson from the structure to what is seen, in four views, by `shows`.
+
+| `shows` | steps | what it shows |
+| --- | --- | --- |
+| `walls` | the two; three kinds | the envelopes side by side, measured and named, and that walls differ |
+| `stain` | before; violet; iodine; the rinse; pink | why one keeps the violet, and the other loses it and shows the pink |
+| `seen` | a color and a shape; the four they make | what is under the microscope, with color and shape two things |
+| `use` | what it tells and doesn't; those unclear | a first look, and four sorts that don't stain clearly |
+
+**To one scale.** One function draws every envelope from its thicknesses, so none can be drawn at another's scale, and a test measures them back. B. subtilis's wall is 33 nanometers thick over a space of 22, and S. aureus's 19 over 16 (Matias and Beveridge 2005 and 2006). E. coli has 24 ± 5 between its membranes, with peptidoglycan 3 to 7 thick about 15 over the inner one (Birtles and others 2026); it is drawn 6, which is twice the 3.0 it has dry (Yao and others 1999). Across, nothing is to scale, and the picture says so under the envelopes, as it says of the stain's dots that they are a sketch. Many books draw a gram-positive wall straight on its membrane; the space was seen in frozen cells, and is drawn.
+
+**The stain.** Beveridge and Davies (1983) followed each step in B. subtilis and E. coli under an electron microscope, and the picture is what they saw: the dye with its iodine forms in both, alcohol takes the outer membrane off E. coli and the dye with it, and the thick wall holds the rest. A cell's color is worked out from the dye its envelope holds. The pink goes into both, which is often missed.
+
+**Still studied:** where the violet is held. The usual account has it reach the cell's inside; one study found it stays in the peptidoglycan (Wilhelm and others 2015). The dots are drawn in the wall and the space, and the words say it isn't settled.
+
+**Color and shape** are kept apart: all four pairs are in the field, and one kind of each is named, S. aureus, B. subtilis, N. meningitidis and E. coli. That some are curved or coiled is said and not drawn.
+
+**What it is for** is told in general, from MedlinePlus: whether bacteria can be seen, which wall, what shape, how they sit together; and not exactly which kind, nor that there are none. Those that don't stain clearly are mycoplasmas, mycobacteria, gram-positive kinds with some pink cells (10 to 30 of 100 as they grew, in one study: Beveridge 1990) and archaea.
+
+**A principle and not a procedure.** No amounts, times or handling are given, nothing on growing bacteria, and nothing on what is given for an illness; a test holds the words to it.
+
+**One color, one thing.** The membranes, wall and inside have `Cell`'s colors for a bacterium. Violet and pink are the two dyes in every view.
+
+**What was read.** The passages used of Birtles 2026, and the pages of MedlinePlus and _Cell Biology by the Numbers_. The rest as abstracts. The full texts of three were behind a check for browsers and weren't read. `check-sources.ts` found the credits the same as their records.
+
+_Judged:_ how many lipids, strands and dots there are; where the dye's dots lie; how much of the outer membrane is left after the rinse; the shapes of the four cards; and how the kinds are mixed in the field. **Left out:** capsules, the wall's proteins, flagella, spores, other stains by name, and what the difference means for medicines.
+
+**Tested** (`scene/test/gram-stain.test.ts`). The layers are measured against their numbers; the violet is counted at each step in both; each cell's color and its word follow; all four pairs of color and shape are drawn, by the shape of their outlines. At every eighth of a step no word touches another and no shape lies on one. Four faults put in by hand, a wall drawn higher, violet that stays, a color that ignores the rinse and rods drawn round, each failed the test meant for it.
+
+**What it costs.** Drawing a new state takes 0.35 ms or less of the processor's time in the middle of 150, by view. Drawn as a whole scene and measured, 5 to 10 ms in the middle of 30, where `LacOperon` took 10 in the same run, and 38 at the slowest, with the computer very busy.
+
+**The guide** is a section of the page "cells".
+
+**Filed** as `gram_positive_negative`, a process, by GO:0009274, a cell wall of peptidoglycan, and GO:0030313, a cell envelope, with MeSH D006094, D006090 and D010457.
+
+**What finds what.** "Gram stain", by any asking, "gram positive", "gram negative" and the difference between them find this, and "peptidoglycan", which is drawn here close up, from `e_coli`. "Cocci" found a ladybird, and "violet" a clam's shell. "Bacteria", "E. coli", "bacterium" and "bacterial cell wall" find `e_coli`, "cell wall" the yeast, "antibiotics" `antibiotic`, "stain" the clam and "staining" `biopsy`, as before. Two things settled that, both of them names. The drawing isn't called `gram_stain`, a name that would answer "stain" alone. And its term is "Gram stain test", as MedlinePlus has it: with "Gram stain" the bare word found this, and with "gram-positive bacteria" the word "bacteria" did.
+
+**Measured cold.** 754 of the species' questions and 357 of anatomy's are found first, as before, and 150 of the 180 blind ones, from 149: its own. Of the 1,363 that may be read, measured before sleep apnea, endometriosis and eczema were drawn, that was the only first answer it changed. The counts held out are what they were.
