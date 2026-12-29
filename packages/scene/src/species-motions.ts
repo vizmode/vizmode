@@ -298,12 +298,15 @@ export const MOTION_WORDS: Readonly<
   Cell: [
     [
       "divide",
-      "divide dividing cell division cycle mitosis mitotic prophase prometaphase metaphase anaphase telophase cytokinesis",
+      "divide dividing multiply multiplies cell division cycle mitosis mitotic prophase prometaphase metaphase anaphase telophase cytokinesis",
     ],
-    ["divide", "divide dividing cell division cycle binary fission"],
     [
       "divide",
-      "divide dividing cell division cycle budding mitosis mitotic cytokinesis",
+      "divide dividing multiply multiplies cell division cycle binary fission",
+    ],
+    [
+      "divide",
+      "divide dividing multiply multiplies cell division cycle budding mitosis mitotic cytokinesis",
     ],
     [
       "divide",

@@ -12568,4 +12568,30 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "public domain; facts only, nothing of it is copied",
     note: "what an underactive thyroid is, its most common cause, and that the missing hormone is replaced",
   },
+  sender_2016: {
+    id: "sender_2016",
+    title:
+      "Revised Estimates for the Number of Human and Bacteria Cells in the Body",
+    by: "Sender R, Fuchs S, Milo R (2016). PLoS Biol 14:e1002533",
+    url: "https://doi.org/10.1371/journal.pbio.1002533",
+    license: "facts only, nothing of it is copied",
+    note: "how many bacteria a body holds, and how crowded they are in the colon and in the small intestine",
+  },
+  den_besten_2013: {
+    id: "den_besten_2013",
+    title:
+      "The role of short-chain fatty acids in the interplay between diet, gut microbiota, and host energy metabolism",
+    by: "den Besten G, van Eunen K, Groen AK, and others (2013). J Lipid Res 54:2325-2340",
+    url: "https://doi.org/10.1194/jlr.R036012",
+    license: "facts only, nothing of it is copied",
+    note: "that the gut's microbes ferment fiber into short-chain fatty acids, which the body takes up",
+  },
+  hill_1997: {
+    id: "hill_1997",
+    title: "Intestinal flora and endogenous vitamin synthesis",
+    by: "Hill MJ (1997). Eur J Cancer Prev 6 Suppl 1:S43-S45",
+    url: "https://doi.org/10.1097/00008469-199703001-00009",
+    license: "facts only, nothing of it is copied",
+    note: "that the gut's bacteria make vitamins, of the B group and vitamin K",
+  },
 };

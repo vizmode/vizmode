@@ -2999,3 +2999,28 @@ _Judged:_ how many dots, their size, colors and times, how far out what goes up 
 The kidneys, the windpipe and the skeleton are only there to show where the glands lie, and each figure says so (`subject`), so a tracheostomy still finds the larynx. Where the adrenal glands are finds `stress_hormones` first now, which draws them true, on the kidneys. What Hashimoto's does to my thyroid asks where it happens, and either figure of the gland answers it.
 
 **Measured.** The measure finds 339 of 369, from 326 of 355. Of the condition questions found, 45 find a drawing of the condition, from 43, and 79 only where it happens, from 78. Of the blind questions 145 are found first, from 143.
+
+## 2026-12-28: what the gut's microbes do (#240)
+
+What the gut's microbes do was a blind question no drawing answered. `gut_microbiome` draws the bowel, the stomach, the vagus nerves as `vagus_nerves` lays them, and the brain. Its motion, `microbes`, takes six counts: 1 the microbes, nearly all in the colon; 2 fiber, which our own enzymes leave, comes into it; 3 they ferment the fiber into short-chain fatty acids, and make vitamins; 4 both go out through the colon's wall; 5 signals go up the vagus nerve to the brainstem; 6 signals come down.
+
+**Beside `GutBrain`.** `gut_brain_axis` was drawn after this figure and is live. It shows the ways between the gut and the brain, their hormones, and what was found in mice and in people. It draws no fiber, no fermenting, no fatty acids or vitamins, and not where in the gut the microbes are, and those are this figure's first four counts. The last two are drawn by both, and there `GutBrain` says more, so the guide sends a story to it for them, and every question of the gut and the brain still finds it first.
+
+| What | Source | Drawn |
+| --- | --- | --- |
+| Some 38 trillion bacteria in a man of 70 kg; about 10^11 to a gram in the colon, and 10^3 to 10^4 to a milliliter in the stomach and the first two thirds of the small intestine | Sender, Fuchs and Milo 2016, an estimate from others' measurements | a colon full of dots, and four in the small intestine |
+| They ferment fiber into short-chain fatty acids, which the body takes up | den Besten and others 2013 (abstract), a review | `fiber` used, `fatty_acids` made |
+| They make vitamins, of the B group and K | Hill 1997 (abstract), a review of people and animals | `vitamins` |
+| Most of the vagus nerve's fibers carry signals up, and fewer down | Kronsteiner and others 2024, counted in the necks of body donors | `gut_signals` up, `brain_signals` down |
+
+**Judged:** how many dots, their sizes and colors, and when each moves. A microbe is far too small to see at this scale. One dot in the small intestine to forty in the colon says "far fewer", not how many: by the numbers above it is ten million to a hundred million times fewer.
+
+**What it can't show.** The vagus's branches to the bowel, which no mesh draws and no course is laid for. The blood that carries what the microbes make, and how much of their vitamins the body gets.
+
+**Nothing is drawn over what hides the colon.** The descending colon lies behind the small intestine, and microbes laid in all of it were drawn over the small intestine's loops, which then looked full of them. A microbe, and what it makes, is put only where the colon shows, and what goes out through the wall goes out where there is room past it.
+
+**Questions.** Eight were written before any drawing. The five on the microbes find this first. The three on the gut and the brain find `gut_brain_axis` first, which is now among their answers. "What Crohn's disease is" had found this a hair ahead of `intestines`, by the same disease on both, though this draws the small intestine whole and not its last part, where the disease often is. The figure now says what it is of, the colon, the vagus nerves and the brain (`subject`), with the small intestine and the rest its setting, and the bowel's own figure is first again.
+
+"How bacteria multiply" found it ahead of `e_coli` by "bacteria". A cell dividing in two is what "multiply" means of cells, so the word is now on every cell's division.
+
+**Measured.** The measure finds 347 of 377, from 339 of 369. Of the blind questions 146 are found first, from 145. The condition questions stay as they were.

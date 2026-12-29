@@ -48,7 +48,8 @@ export type MotionProp =
   | "digest"
   | "reflux"
   | "stress"
-  | "thyroid";
+  | "thyroid"
+  | "microbes";
 
 /**
  * How each motion is asked for, and the words that find it, each in its
@@ -98,6 +99,10 @@ export const FIGURE_MOTIONS: Readonly<
     "thyroid",
     "TSH TRH T4 thyroxine release releases released releasing hypothyroidism underactive feedback",
   ],
+  microbes: [
+    "microbes",
+    "microbes microbiome bacteria flora ferment fermentation fiber short-chain fatty acids vitamins gut-brain signals",
+  ],
 };
 
 /** What to search for, to find the figures each moves. */
@@ -113,6 +118,7 @@ export const MOTION_SEARCH: Readonly<Record<MotionProp, string>> = {
   reflux: "acid reflux",
   stress: "stress hormones",
   thyroid: "thyroid hormones",
+  microbes: "gut microbes",
 };
 
 /** What moves a figure, if anything does: every side of it alike. */

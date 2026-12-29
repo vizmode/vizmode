@@ -6686,11 +6686,11 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | student (30)  |     25 / 54 |            0 / 0 |            0 / 0 |                       2 / 6 |     3 / 7 |
 | patient (30)  |     27 / 75 |            0 / 0 |            0 / 0 |                       1 / 3 |     2 / 6 |
 | outdoors (30) |     20 / 51 |            0 / 0 |            2 / 5 |                      8 / 16 |     0 / 0 |
-| curious (30)  |     23 / 57 |            0 / 0 |            1 / 2 |                       1 / 3 |    5 / 12 |
-| all 180       |   145 / 363 |            4 / 9 |           5 / 13 |                     16 / 36 |   10 / 25 |
+| curious (30)  |     24 / 60 |            0 / 0 |            1 / 2 |                       1 / 3 |     4 / 9 |
+| all 180       |   146 / 366 |            4 / 9 |           5 / 13 |                     16 / 36 |    9 / 22 |
 | held out, 60  |     18 / 44 |            2 / 5 |            2 / 4 |                      9 / 24 |   29 / 76 |
 
-So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and eight times in ten in the open set (81%, 81%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 27 of 30) and on the pathways a student learns (25 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and eight times in ten in the open set (81%, 82%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 27 of 30) and on the pathways a student learns (25 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 
@@ -6770,6 +6770,7 @@ So a question nobody wrote for it is answered first three times in ten held out 
 - _The gut and the brain._ `gut_brain_axis` answers how the one talks to the other, found first, from the digestive system, which shows no signals. It was drawn for it, and flatters the count too ("The gut and the brain", below).
 - _Why the heart is on the left._ `left_right_asymmetry` answers it, found first, from the beating heart, which shows none of it. It was drawn for it, and flatters the count too ("Left and right", below).
 - _Hormones the brain calls for._ `stress_hormones` answers how the HPA axis responds to stress, and `thyroid_hormones` what the thyroid does and why it is underactive, both found first. They were drawn for them, and flatter the count too (`anatomy.md`, "Hormones the brain calls for").
+- _What the gut's microbes do._ `gut_microbiome` answers it, found first, from the digestive system. It was drawn for it, and flatters the count too (`anatomy.md`, "What the gut's microbes do").
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6809,7 +6810,7 @@ Wanted by one, most often first.
 How often, 3, one question each:
 
 - _A drawing there is, lacking something:_ atherosclerosis + the liver, for how a statin works; bald_eagle + lift, the air over a wing; blood_clot + the clotting factors; cat_flea + `stage`; skin_layers + sunlight, tanning and burning; western_diamondback_rattlesnake + what venom does.
-- _A drawing of its own:_ adenosine's receptors, and the caffeine that blocks them; blood pressure kept by the kidney's hormones (renin to aldosterone); the menstrual cycle; a baby growing in the womb; a pregnancy ultrasound; a pulmonary embolism; sleep apnea; a virus crossing from animals to people; what the gut's microbes do.
+- _A drawing of its own:_ adenosine's receptors, and the caffeine that blocks them; blood pressure kept by the kidney's hormones (renin to aldosterone); the menstrual cycle; a baby growing in the womb; a pregnancy ultrasound; a pulmonary embolism; sleep apnea; a virus crossing from animals to people.
 
 How often, 2, one question each:
 

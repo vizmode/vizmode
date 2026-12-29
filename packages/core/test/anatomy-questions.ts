@@ -1659,6 +1659,63 @@ export const QUESTIONS: readonly Question[] = [
     ),
     condition: "place",
   },
+  // ----- The gut's microbes
+  q(
+    "patient",
+    "abdomen",
+    "what my gut bacteria do for me",
+    "gut_microbiome",
+    "transverse_colon",
+  ),
+  q(
+    "patient",
+    "abdomen",
+    "why fiber feeds the bacteria in my gut",
+    "gut_microbiome",
+    "transverse_colon",
+  ),
+  q(
+    "student",
+    "abdomen",
+    "where in the gut most of the microbes live",
+    "gut_microbiome",
+    "transverse_colon",
+  ),
+  q(
+    "student",
+    "abdomen",
+    "how the vagus nerve carries signals from the gut to the brain",
+    "gut_microbiome gut_brain_axis",
+    "left_vagus_nerve|vagus brain",
+  ),
+  q(
+    "medical",
+    "abdomen",
+    "short-chain fatty acids from fermentation in the colon",
+    "gut_microbiome",
+    "transverse_colon",
+  ),
+  q(
+    "patient",
+    "brain",
+    "what the gut-brain axis is",
+    "gut_microbiome gut_brain_axis",
+    "brain left_vagus_nerve|vagus",
+  ),
+  q(
+    "student",
+    "abdomen",
+    "which vitamins gut bacteria make",
+    "gut_microbiome",
+    "transverse_colon",
+  ),
+  q(
+    "patient",
+    "abdomen",
+    "why the brain feels it when my stomach is upset",
+    "gut_microbiome gut_brain_axis",
+    "brain left_vagus_nerve|vagus",
+  ),
   // ----- Reproductive
   q(
     "student",

@@ -4193,18 +4193,25 @@ void suite("the catalog", () => {
       const motions = (c.motions ?? []).map(([name]) => name);
       assert.ok(!motions.includes("flap"), c.name);
     }
-    // The single-celled, by what English calls them all.
+    // The single-celled, by what English calls them all, beside the
+    // figure of the gut's microbes, which draws them where most of ours live.
     const microbes = ["amoeba", "budding_yeast", "e_coli", "paramecium"];
-    await best("microbe", microbes);
-    await best("microbes", microbes);
+    const withGut = [...microbes, "gut_microbiome"].toSorted();
+    await best("microbe", withGut);
+    await best("microbes", withGut);
     const germs = await found("germs", 5);
     for (const name of microbes) {
       assert.ok(germs.includes(name), `germs: ${germs.join(", ")}`);
     }
     await best("protozoa", ["amoeba", "paramecium"]);
-    // So are a malaria parasite, and euglena, which makes nobody ill.
-    for (const query of ["microbes", "microorganisms", "protists"]) {
-      const all = await found(query, 6);
+    // So are a malaria parasite, and euglena, which makes nobody ill; one
+    // more of "microbes", which finds the gut's first.
+    for (const [query, limit] of [
+      ["microbes", 7],
+      ["microorganisms", 6],
+      ["protists", 6],
+    ] as const) {
+      const all = await found(query, limit);
       for (const name of ["euglena_gracilis", "plasmodium_falciparum"]) {
         assert.ok(all.includes(name), `${query}: ${all.join(", ")}`);
       }

@@ -1520,6 +1520,66 @@ async function figuresOf(ctx: Context): Promise<Figure[]> {
         "the nerves' course inside the skull",
       ],
     },
+    gut_microbiome: {
+      title:
+        "What the gut's microbes do: the bowel, where they live and ferment fiber, and the vagus nerves to the brain, from the front",
+      view: "front",
+      width: 800,
+      regions: regions("head", "neck", "thorax", "abdomen"),
+      systems: ["digestive", "nervous"],
+      motion: "gut_microbiome",
+      // The small intestine is there to show how few live in it, whole:
+      // its last part, where some of its diseases are, isn't told apart.
+      subject: [
+        "ascending_colon",
+        "transverse_colon",
+        "descending_colon",
+        "right_vagus_nerve",
+        "left_vagus_nerve",
+        "brain",
+        "brainstem",
+      ],
+      cites: [
+        "sender_2016",
+        "den_besten_2013",
+        "hill_1997",
+        "kronsteiner_2024",
+      ],
+      // Room for what goes out through the colon's wall.
+      clip: { margin: 14 },
+      parts: [
+        of("ascending_colon", "Colon, going up (ascending)", "colon", [
+          "ascending colon",
+        ]),
+        of("transverse_colon", "Colon, going across (transverse)", "colon", [
+          "transverse colon",
+        ]),
+        of("descending_colon", "Colon, going down (descending)", "colon", [
+          "descending colon",
+        ]),
+        of("rectum", "Rectum", "colon", ["rectum"]),
+        of("small_intestine", "Small intestine", "gut", ["small intestine"]),
+        nerve("right_vagus_nerve"),
+        nerve("left_vagus_nerve"),
+        of("brain", "Brain", "organ", [
+          ...brain("frontal lobe", "parietal lobe", "temporal lobe"),
+          ...brain("occipital lobe"),
+          "cerebellum",
+        ]),
+        of("brainstem", "Brainstem", "brainstem", [
+          "midbrain",
+          "pons",
+          "medulla oblongata",
+        ]),
+        of("stomach", "Stomach", "context", ["stomach"]),
+        of("esophagus", "Gullet (esophagus)", "context", ["esophagus"]),
+      ],
+      lacks: [
+        "the vagus nerves' branches to the bowel, so what goes between it and the stomach is drawn straight",
+        "the blood that carries what the microbes make, and the gut's own nerves",
+        "the liver, the heart and the lungs, taken away",
+      ],
+    },
   };
   return Object.entries(specs).map(([name, spec]) => ({ name, spec }));
 }

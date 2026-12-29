@@ -1487,3 +1487,54 @@ void suite("hormones the brain calls for", () => {
     assert.ok(first.every(({ at }) => at[1] > gland.y1));
   });
 });
+
+/** A flow's dots at a count, by their middles. */
+const dotsAt = (name: string, key: string, count: number): Vec[] => {
+  const motion = figure(name).body.motion!;
+  const flow = motion.flows!.find((f) => f.key === key)!;
+  return flowed(motion, flow, count).map((loop): Vec => [
+    loop.reduce((s, [x]) => s + x, 0) / loop.length,
+    loop.reduce((s, [, y]) => s + y, 0) / loop.length,
+  ]);
+};
+
+/** How many of a flow's dots are drawn at each count. */
+const drawn = (name: string, key: string, counts: readonly number[]) =>
+  counts.map((c) => dotsAt(name, key, c).length);
+
+void suite("the gut's microbes", () => {
+  const counts = [0, 1, 2, 3, 4, 5, 6];
+  const at = (key: string) => drawn("gut_microbiome", key, counts);
+
+  void test("ferment the fiber that comes, and what they make of it goes out", () => {
+    assert.deepEqual(at("fiber"), [0, 0, 14, 0, 0, 0, 0]);
+    for (const key of ["fatty_acids", "vitamins"]) {
+      const [none, one, two, made, out, ...after] = at(key);
+      assert.deepEqual([none, one, two, ...after], [0, 0, 0, 0, 0], key);
+      assert.ok(made! > 5 && made === out, key);
+    }
+    assert.deepEqual(at("gut_signals"), [0, 0, 0, 0, 0, 12, 0]);
+    assert.deepEqual(at("brain_signals"), [0, 0, 0, 0, 0, 0, 12]);
+  });
+
+  void test("live in the colon, but for a few", () => {
+    const { body } = figure("gut_microbiome");
+    const within = (p: Vec, key: string) =>
+      body.parts
+        .find((part) => part.key === key)!
+        .d.reduce((inside, enc) => {
+          const loop = decodeLoop(enc);
+          return loop.reduce((is, [ax, ay], i) => {
+            const [bx, by] = loop[(i + 1) % loop.length]!;
+            return ay > p[1] !== by > p[1] &&
+              p[0] < ax + ((bx - ax) * (p[1] - ay)) / (by - ay)
+              ? !is
+              : is;
+          }, inside);
+        }, false);
+    const microbes = dotsAt("gut_microbiome", "gut_microbes", 1);
+    const few = microbes.filter((p) => within(p, "small_intestine"));
+    assert.equal(few.length, 4);
+    assert.ok(microbes.length > 100);
+  });
+});

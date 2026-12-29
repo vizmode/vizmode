@@ -79,7 +79,10 @@ export interface Sent {
   readonly at: number;
   /** How far along the k-th row of n stops, of dots `r` round. */
   readonly stop: (k: number, n: number, r: number) => number;
+  /** When they are used, where they act: at the course's end. */
   readonly used?: number;
+  /** Used where they stopped, and not at the end. */
+  readonly there?: boolean;
 }
 
 /** Spread along it from one place to another, the first sent the farthest. */
@@ -153,7 +156,7 @@ export function sending(s: Sending): FigureFlow {
   );
   return dots(
     s,
-    all.map(({ n, at, stop, used, k }, i): Dot => {
+    all.map(({ n, at, stop, used, there: stays, k }, i): Dot => {
       // The last of any number is where it stops a count after `at`.
       const later = (0.2 * k) / Math.max(5, n);
       const comes = at + later;
@@ -161,10 +164,11 @@ export function sending(s: Sending): FigureFlow {
         from,
         stop(Math.floor(k / lanes.length), Math.ceil(n / lanes.length), r),
       );
+      const end = stays === true ? there : course.length;
       return {
         seat: s.seats[i % s.seats.length]!,
         lane: lanes[k % lanes.length]!,
-        used: course.length,
+        used: end,
         where: (t) => {
           if (t < comes + 0.2) {
             return GONE * (1 - ease(t, comes, comes + 0.2));
@@ -173,8 +177,7 @@ export function sending(s: Sending): FigureFlow {
           return used === undefined
             ? on
             : on +
-                (course.length - GONE - on) *
-                  ease(t, used + later, used + later + 0.5);
+                (end - GONE - on) * ease(t, used + later, used + later + 0.5);
         },
       };
     }),
@@ -199,4 +202,45 @@ export const sends = (
 export function straight(a: Pt, b: Pt, by: number): Pt[] {
   const n = Math.max(1, Math.round(dist(a, b) / by));
   return Array.from({ length: n }, (_, i) => mid(a, b, (i + 1) / n));
+}
+
+/** How far a dot that goes straight from its seat is along when it is there. */
+const OUT = 100;
+
+/** One that comes in at a place, and may go straight from it to another. */
+export interface Dart {
+  readonly seat: Pt;
+  readonly comes: number;
+  readonly to?: Pt;
+  readonly goes?: number;
+  /** When it is used, there. */
+  readonly used?: number;
+}
+
+/** Dots that come in where they are, and go straight out from there. */
+export function darting(
+  s: Pick<Sending, "key" | "r" | "counts"> & { readonly each: readonly Dart[] },
+): FigureFlow {
+  const course = courseOf([s.each[0]!.seat, add(s.each[0]!.seat, [0, OUT])], 1);
+  const flow = dots(
+    { ...s, course },
+    s.each.map(({ seat, comes, goes = Infinity, used = Infinity }): Dot => ({
+      seat,
+      lane: 0.5,
+      used: OUT,
+      where: (t) =>
+        t < comes + 0.25
+          ? GONE * (1 - ease(t, comes, comes + 0.25))
+          : (goes === Infinity ? 0 : OUT * ease(t, goes, goes + 0.6)) +
+            (used === Infinity ? 0 : -GONE * ease(t, used, used + 0.5)),
+    })),
+  );
+  return {
+    ...flow,
+    goes: OUT,
+    each: flow.each.map((dot, i) => {
+      const [x, y] = s.each[i]!.to ?? s.each[i]!.seat;
+      return { ...dot, at: 0, to: [Math.round(x), Math.round(y)] };
+    }),
+  };
 }

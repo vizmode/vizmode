@@ -495,7 +495,8 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     ...(Object.keys(DIVISION) as CellForm[]).map((form) => ({
       set: { divide: 2 },
       when: { form, division: undefined },
-      words: `divide dividing cell division cycle ${DIVISION[form]!.called}`,
+      // One cell become two is what "multiply" means of cells.
+      words: `divide dividing multiply multiplies cell division cycle ${DIVISION[form]!.called}`,
     })),
     {
       set: { divide: 2 },

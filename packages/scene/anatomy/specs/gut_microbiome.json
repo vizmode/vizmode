@@ -1,0 +1,474 @@
+{
+  "title": "What the gut's microbes do: the bowel, where they live and ferment fiber, and the vagus nerves to the brain, from the front",
+  "view": "front",
+  "width": 800,
+  "regions": ["head", "neck", "thorax", "abdomen"],
+  "systems": ["digestive", "nervous"],
+  "motion": "gut_microbiome",
+  "subject": [
+    "ascending_colon",
+    "transverse_colon",
+    "descending_colon",
+    "right_vagus_nerve",
+    "left_vagus_nerve",
+    "brain",
+    "brainstem"
+  ],
+  "cites": ["sender_2016", "den_besten_2013", "hill_1997", "kronsteiner_2024"],
+  "clip": {
+    "margin": 14
+  },
+  "parts": [
+    {
+      "key": "ascending_colon",
+      "name": "Colon, going up (ascending)",
+      "system": "colon",
+      "elements": ["FJ2566"],
+      "fma": ["FMA14545"]
+    },
+    {
+      "key": "transverse_colon",
+      "name": "Colon, going across (transverse)",
+      "system": "colon",
+      "elements": ["FJ2572"],
+      "fma": ["FMA14546"]
+    },
+    {
+      "key": "descending_colon",
+      "name": "Colon, going down (descending)",
+      "system": "colon",
+      "elements": ["FJ2567"],
+      "fma": ["FMA14547"]
+    },
+    {
+      "key": "rectum",
+      "name": "Rectum",
+      "system": "colon",
+      "elements": ["FJ2571"],
+      "fma": ["FMA14544"]
+    },
+    {
+      "key": "small_intestine",
+      "name": "Small intestine",
+      "system": "gut",
+      "elements": [
+        "FJ2573",
+        "FJ2574",
+        "FJ2575",
+        "FJ2585",
+        "FJ2596",
+        "FJ2600",
+        "FJ2601",
+        "FJ2602",
+        "FJ2603",
+        "FJ2604",
+        "FJ2605",
+        "FJ2576",
+        "FJ2577",
+        "FJ2578",
+        "FJ2579",
+        "FJ2580",
+        "FJ2581",
+        "FJ2582",
+        "FJ2583",
+        "FJ2584",
+        "FJ2586",
+        "FJ2587",
+        "FJ2588",
+        "FJ2589",
+        "FJ2590",
+        "FJ2591",
+        "FJ2592",
+        "FJ2593",
+        "FJ2594",
+        "FJ2595",
+        "FJ2597",
+        "FJ2598",
+        "FJ2599",
+        "FJ2606",
+        "FJ2617",
+        "FJ2622",
+        "FJ2623",
+        "FJ2624",
+        "FJ2625",
+        "FJ2626",
+        "FJ2627",
+        "FJ2607",
+        "FJ2608",
+        "FJ2609",
+        "FJ2610",
+        "FJ2628",
+        "FJ2611",
+        "FJ2612",
+        "FJ2613",
+        "FJ2614",
+        "FJ2615",
+        "FJ2616",
+        "FJ2618",
+        "FJ2619",
+        "FJ2620",
+        "FJ2621"
+      ],
+      "fma": [
+        "FMA7206",
+        "FMA14964",
+        "FMA14965",
+        "FMA14966",
+        "FMA11338",
+        "FMA16981",
+        "FMA16982",
+        "FMA16983"
+      ]
+    },
+    {
+      "key": "right_vagus_nerve",
+      "name": "Right vagus nerve",
+      "system": "nerve",
+      "fma": ["FMA6219"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Vagus_nerve",
+          "https://teachmeanatomy.info/head/cranial-nerves/vagus-nerve-cn-x/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "out through the jugular foramen",
+                "at": [-31.4, -73.5, 1497]
+              },
+              {
+                "is": "down the neck, behind the internal carotid artery",
+                "at": [-34.6, -100.5, 1446.9],
+                "lies": {
+                  "behind": ["right internal carotid artery"]
+                }
+              },
+              {
+                "is": "in the neck, between the common carotid artery and the jugular vein, behind both",
+                "at": [-21.4, -109.1, 1369]
+              },
+              {
+                "is": "across the front of the subclavian artery",
+                "at": [-25, -105.2, 1347],
+                "lies": {
+                  "before": ["right subclavian artery"]
+                }
+              },
+              {
+                "is": "down the side of the windpipe, behind the great vein",
+                "at": [-15.3, -82, 1299.3],
+                "lies": {
+                  "lateral": ["trachea"]
+                }
+              },
+              {
+                "is": "behind the root of the right lung",
+                "at": [-21.4, -70, 1268],
+                "lies": {
+                  "behind": ["right main bronchus proper"]
+                }
+              },
+              {
+                "is": "down the back of the gullet",
+                "at": [0.8, -67, 1225],
+                "lies": {
+                  "behind": ["esophagus"]
+                }
+              },
+              {
+                "is": "down the back of the gullet",
+                "at": [2, -74.5, 1190],
+                "lies": {
+                  "behind": ["esophagus"]
+                }
+              },
+              {
+                "is": "down the back of the gullet",
+                "at": [5, -86.1, 1160],
+                "lies": {
+                  "behind": ["esophagus"]
+                }
+              },
+              {
+                "is": "through the diaphragm's opening for the gullet, to the stomach's back",
+                "at": [13.6, -104.1, 1130]
+              },
+              {
+                "is": "onto the back of the stomach",
+                "at": [60.1, -80.6, 1112]
+              }
+            ],
+            "width": 4,
+            "end": 2.2
+          },
+          {
+            "through": [
+              {
+                "is": "across the front of the subclavian artery",
+                "at": [-25, -105.2, 1347],
+                "lies": {
+                  "before": ["right subclavian artery"]
+                }
+              },
+              {
+                "is": "its recurrent branch, under the subclavian artery",
+                "at": [-22, -99.8, 1335.6],
+                "lies": {
+                  "below": ["right subclavian artery"]
+                }
+              },
+              {
+                "is": "up the groove between the windpipe and the gullet",
+                "at": [-10.3, -90.8, 1362]
+              },
+              {
+                "is": "up the groove between the windpipe and the gullet",
+                "at": [-10.2, -94.6, 1388]
+              }
+            ],
+            "width": 2.2,
+            "end": 1.8
+          }
+        ]
+      }
+    },
+    {
+      "key": "left_vagus_nerve",
+      "name": "Left vagus nerve",
+      "system": "nerve",
+      "fma": ["FMA6220"],
+      "course": {
+        "after": [
+          "https://en.wikipedia.org/wiki/Vagus_nerve",
+          "https://teachmeanatomy.info/head/cranial-nerves/vagus-nerve-cn-x/"
+        ],
+        "runs": [
+          {
+            "through": [
+              {
+                "is": "out through the jugular foramen",
+                "at": [29.9, -73.5, 1497]
+              },
+              {
+                "is": "down the neck, behind the internal carotid artery",
+                "at": [34.6, -100.5, 1446.9],
+                "lies": {
+                  "behind": ["left internal carotid artery"]
+                }
+              },
+              {
+                "is": "in the neck, between the common carotid artery and the jugular vein, behind both",
+                "at": [22.6, -107.3, 1367.1]
+              },
+              {
+                "is": "down between the left common carotid and subclavian arteries",
+                "at": [22, -97.6, 1330.6]
+              },
+              {
+                "is": "over the left side of the aorta's arch",
+                "at": [37.5, -76, 1301.3],
+                "lies": {
+                  "lateral": ["arch of aorta"]
+                }
+              },
+              {
+                "is": "behind the root of the left lung, in front of the aorta",
+                "at": [25.9, -68.1, 1262],
+                "lies": {
+                  "behind": ["left main bronchus"]
+                }
+              },
+              {
+                "is": "down the front of the gullet",
+                "at": [0.8, -79.8, 1225],
+                "lies": {
+                  "before": ["esophagus"]
+                }
+              },
+              {
+                "is": "down the front of the gullet",
+                "at": [2, -87.9, 1190],
+                "lies": {
+                  "before": ["esophagus"]
+                }
+              },
+              {
+                "is": "down the front of the gullet",
+                "at": [5, -101.2, 1160],
+                "lies": {
+                  "before": ["esophagus"]
+                }
+              },
+              {
+                "is": "through the diaphragm's opening for the gullet, to the stomach's front",
+                "at": [13.6, -121.9, 1130]
+              },
+              {
+                "is": "onto the front of the stomach",
+                "at": [60.1, -183.9, 1112]
+              }
+            ],
+            "width": 4,
+            "end": 2.2
+          },
+          {
+            "through": [
+              {
+                "is": "over the left side of the aorta's arch",
+                "at": [37.5, -76, 1301.3],
+                "lies": {
+                  "lateral": ["arch of aorta"]
+                }
+              },
+              {
+                "is": "its recurrent branch, under the aorta's arch",
+                "at": [14.9, -94.7, 1292.1],
+                "lies": {
+                  "below": ["arch of aorta"]
+                }
+              },
+              {
+                "is": "up the groove between the windpipe and the gullet",
+                "at": [10.7, -83.1, 1318]
+              },
+              {
+                "is": "up the groove between the windpipe and the gullet",
+                "at": [10.5, -90.2, 1355]
+              },
+              {
+                "is": "up the groove between the windpipe and the gullet",
+                "at": [10.1, -94.6, 1388]
+              }
+            ],
+            "width": 2.2,
+            "end": 1.8
+          }
+        ]
+      }
+    },
+    {
+      "key": "brain",
+      "name": "Brain",
+      "system": "organ",
+      "elements": [
+        "FJ1732",
+        "FJ1733",
+        "FJ1744",
+        "FJ1745",
+        "FJ1746",
+        "FJ1747",
+        "FJ1781",
+        "FJ1783",
+        "FJ1784",
+        "FJ1785",
+        "FJ1786",
+        "FJ1787",
+        "FJ1788",
+        "FJ1789",
+        "FJ1790",
+        "FJ1791",
+        "FJ1792",
+        "FJ1797",
+        "FJ1798",
+        "FJ1800",
+        "FJ1801",
+        "FJ1830",
+        "FJ1833",
+        "FJ1834",
+        "FJ1835",
+        "FJ1836",
+        "FJ1841",
+        "FJ1842"
+      ],
+      "fma": [
+        "FMA72670",
+        "FMA72669",
+        "FMA72658",
+        "FMA72657",
+        "FMA72688",
+        "FMA72687",
+        "FMA67944",
+        "FMA72690",
+        "FMA72689",
+        "FMA72706",
+        "FMA72705",
+        "FMA72656",
+        "FMA72655",
+        "FMA72686",
+        "FMA72685",
+        "FMA72976",
+        "FMA72975",
+        "FMA72666",
+        "FMA72665",
+        "FMA72662",
+        "FMA72661",
+        "FMA72654",
+        "FMA72653",
+        "FMA72672",
+        "FMA72671",
+        "FMA72668",
+        "FMA72667"
+      ]
+    },
+    {
+      "key": "brainstem",
+      "name": "Brainstem",
+      "system": "brainstem",
+      "elements": [
+        "FJ1738",
+        "FJ1762",
+        "FJ1769",
+        "FJ1770",
+        "FJ1775",
+        "FJ1779",
+        "FJ1810",
+        "FJ1817",
+        "FJ1822",
+        "FJ1826",
+        "FJ1831"
+      ],
+      "fma": [
+        "FMA78467",
+        "FMA73435",
+        "FMA62004",
+        "FMA61993",
+        "FMA67943",
+        "FMA73423",
+        "FMA73434",
+        "FMA73422"
+      ]
+    },
+    {
+      "key": "stomach",
+      "name": "Stomach",
+      "system": "context",
+      "elements": ["FJ2564"],
+      "fma": ["FMA7148"]
+    },
+    {
+      "key": "esophagus",
+      "name": "Gullet (esophagus)",
+      "system": "context",
+      "elements": ["FJ2563"],
+      "fma": ["FMA7131"]
+    }
+  ],
+  "lacks": [
+    "the vagus nerves' branches to the bowel, so what goes between it and the stomach is drawn straight",
+    "the blood that carries what the microbes make, and the gut's own nerves",
+    "the liver, the heart and the lungs, taken away"
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-21",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    },
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-28",
+      "how": "seen as a scene in both themes, labeled (notebooks/anatomy.md)"
+    }
+  ]
+}
