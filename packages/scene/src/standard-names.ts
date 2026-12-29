@@ -225,6 +225,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "Appendicitis",
   "Splicing",
   "LacOperon",
+  "SleepApnea",
   "Endocytosis",
   "Digestion",
   "Virus",

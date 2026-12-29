@@ -6684,13 +6684,13 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | child (30)    |     23 / 54 |            2 / 5 |            1 / 3 |                       4 / 8 |     0 / 0 |
 | school (30)   |     27 / 72 |            2 / 4 |            1 / 3 |                       0 / 0 |     0 / 0 |
 | student (30)  |     26 / 56 |            0 / 0 |            0 / 0 |                       2 / 6 |     2 / 5 |
-| patient (30)  |     28 / 78 |            0 / 0 |            0 / 0 |                       1 / 3 |     1 / 3 |
+| patient (30)  |     29 / 81 |            0 / 0 |            0 / 0 |                       1 / 3 |     0 / 0 |
 | outdoors (30) |     20 / 51 |            0 / 0 |            2 / 5 |                      8 / 16 |     0 / 0 |
 | curious (30)  |     24 / 60 |            0 / 0 |            1 / 2 |                       1 / 3 |     4 / 9 |
-| all 180       |   148 / 371 |            4 / 9 |           5 / 13 |                     16 / 36 |    7 / 17 |
-| held out, 60  |     18 / 44 |            2 / 5 |            2 / 4 |                      9 / 24 |   29 / 76 |
+| all 180       |   149 / 374 |            4 / 9 |           5 / 13 |                     16 / 36 |    6 / 14 |
+| held out, 60  |     20 / 49 |            2 / 5 |            2 / 4 |                      9 / 24 |   27 / 71 |
 
-So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and eight times in ten in the open set (82%, 83%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 28 of 30) and on the pathways a student learns (26 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first one time in three held out (33%, 32% asked by weight), and eight times in ten in the open set (83%, 84%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak at first on how the body goes wrong and is treated and on the pathways a student learns, most of which have since been drawn for these very questions (a patient's 29 of 30, a student's 26 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 
@@ -6772,6 +6772,7 @@ So a question nobody wrote for it is answered first three times in ten held out 
 - _Hormones the brain calls for._ `stress_hormones` answers how the HPA axis responds to stress, and `thyroid_hormones` what the thyroid does and why it is underactive, both found first. They were drawn for them, and flatter the count too (`anatomy.md`, "Hormones the brain calls for").
 - _What the gut's microbes do._ `gut_microbiome` answers it, found first, from the digestive system. It was drawn for it, and flatters the count too (`anatomy.md`, "What the gut's microbes do").
 - _A clot from the leg to the lung._ `pulmonary_embolism` answers how a blood clot in the leg becomes dangerous, found first, from the leg's veins. It was drawn for it, and flatters the count too (`anatomy.md`, "A clot from the leg to the lung").
+- _Sleep apnea._ `sleep_apnea` answers what happens in it, found first, which had found the healthy throat. It was drawn for it, so it flatters the count too ("Sleep apnea", below).
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6811,12 +6812,12 @@ Wanted by one, most often first.
 How often, 3, one question each:
 
 - _A drawing there is, lacking something:_ atherosclerosis + the liver, for how a statin works; bald_eagle + lift, the air over a wing; blood_clot + the clotting factors; cat_flea + `stage`; skin_layers + sunlight, tanning and burning; western_diamondback_rattlesnake + what venom does.
-- _A drawing of its own:_ adenosine's receptors, and the caffeine that blocks them; blood pressure kept by the kidney's hormones (renin to aldosterone); the menstrual cycle; a baby growing in the womb; a pregnancy ultrasound; sleep apnea; a virus crossing from animals to people.
+- _A drawing of its own:_ adenosine's receptors, and the caffeine that blocks them; blood pressure kept by the kidney's hormones (renin to aldosterone); the menstrual cycle; a baby growing in the womb; a pregnancy ultrasound; a virus crossing from animals to people.
 
 How often, 2, one question each:
 
 - _A drawing there is, lacking something:_ barn_owl + its fringed feathers; brown_bear + hibernation; cat + `purr`; emperor_penguin + blubber and a huddle; great_white_shark + its teeth replaced; horse + its gut, the cecum and colon; pea_aphid + `stage`; penny_bun + a second tree's root, the shared network; placenta_inside + the villi; skin_layers + goosebumps; tomato + minerals taken up.
-- _A drawing of its own:_ a gram-positive wall beside the gram-negative; the lac operon; a prion; RNA splicing.
+- _A drawing of its own:_ a gram-positive wall beside the gram-negative; the lac operon; a prion.
 
 How often, 1: common_green_darner + `stage`; a gene drive.
 
@@ -7254,7 +7255,7 @@ The rest are owed something else.
 **Drawings owed:**
 
 - "how does DNA make a protein": the ribosome begins at messenger RNA, and nothing draws a gene transcribed. The viruses come first for having both DNA and protein.
-- The anatomy's `place` questions: a collapsed lung, sleep apnea, an ear infection, knee osteoarthritis, snoring and a heel spur. Each finds a healthy figure of the place, and which one comes first is no matter while none draws the condition.
+- The anatomy's `place` questions: a collapsed lung, an ear infection, knee osteoarthritis and a heel spur. Each finds a healthy figure of the place, and which one comes first is no matter while none draws the condition.
 - "where a subcutaneous injection goes", "what intubation is", "why a needle into the chest goes in just above a rib": a procedure, and nothing draws the needle or the tube.
 
 **Left as they are,** with no word missing that a person would give:
@@ -11564,3 +11565,40 @@ _Judged:_ how many strands, enzymes and permeases are drawn; the shapes; how hig
 **"Turn on" is "switch on".** "How do bacteria turn genes on and off" found fermentation, where cabbage is "turning into sauerkraut". The search now reads "turn" and "switch" as one word where "on" or "off" goes with them (`switched`, `catalog.ts`), and "on and off" together as no more than "on", since a drawing of either half answers. "Turn" without them is as it was, so a caterpillar still turns into a butterfly. That question finds this now, and "what turns a gene off", "how are genes turned on and off" and "how is a gene switched on" find `euchromatin_and_heterochromatin`, which says more of a person's genes. The last found `dna` before. None of the 1,363 open questions finds anything else for it, in its first three. Two askings outside them are no better: "how is a muscle turned off" finds the eye's muscles, which turn the eye, where it found all the muscles, and "what turns off pain" the chromatin, where it found allergy. Neither was an answer.
 
 **Measured cold.** 754 of the species' questions and 326 of anatomy's are found first, as before, and 148 of the 180 blind ones, from 147: the lac operon's own, the only first answer it changes. The counts held out are what they were.
+
+## 2026-12-28: Sleep apnea (#240)
+
+"What happens in sleep apnea?", which a patient asks often (3), wants "The airway collapsing during sleep, oxygen dropping and waking, and how CPAP holds it open", and found the healthy throat from the side. `SleepApnea` ("sleep_apnea"; `shows`, `step`) draws it in four views.
+
+| `shows` | What is drawn | `step` |
+| --- | --- | --- |
+| "night" | someone asleep on their back, their throat up close, and a line each for breath and oxygen | 0 awake and open, 1 narrowed and snoring, 2 closed, 3 the oxygen falling, 4 the brain rousing and a gasp, 5 to 8 again, with central sleep apnea told at 8 |
+| "hour" | an hour of sleep as a strip, a mark for each time | 0 fewer than 5, 1 mild, 2 moderate, 3 severe |
+| "cpap" | the same throat and lines, a mask, a hose and a pump | 0 without it, 1 the throat held open, 2 breath and oxygen steady |
+| "who" | bars and dots of 100 | 0 the US, 1 Lausanne, 2 how many hadn't been told |
+
+**One clock.** How open the throat is, at any moment, is one number, and everything reads it: the throat in the head and up close, the words beside them, the arrows, the breath's line and the oxygen's. The oxygen falls while that number is 0 and rises toward 97% while it isn't. The first version pressed the tongue and the palate into the wall, so they touched it a moment before the clock said closed, and for that moment a closed throat was drawn over steady oxygen. The test found it, and they now just touch.
+
+**What is an example.** Fifteen seconds to a step, a throat closed for 30 seconds, and oxygen from 97% to 86%. A pause that counts lasts 10 seconds or more (Punjabi 2008), and how far the oxygen falls differs widely. How fast it falls was found measured only in baboons, so the picture gives no rate, and says that it is one example. A clip on a finger reads the fall some seconds late, which isn't drawn.
+
+**The brain "often" rouses.** Most pages say that waking opens the throat. Younes 2004 measured it in 82 people: the brain roused in 83 of 100 trials, but the throat often opened first or without it. So the picture says "often the brain rouses" and the guide says that a throat can open without it.
+
+**Who has it.** Two studies found very different shares of the same thing, 15 times an hour or more: 10 and 17 of 100 men in the US, 50 of 100 in Lausanne. Lausanne's people were older, and its sensors and rules caught more. The picture says so beside the bars, so that it isn't read as two countries. "Hadn't been told" is Young and others 1997, 82 of 100 men and 93 of 100 women with moderate or severe sleep apnea; it is old, and dated on the picture.
+
+**From the library's own head.** The nose, palate, tongue and the throat's back wall are traced from `throat_inside`, laid on its back. The way through is a little wider than it is there, to be seen in the head at all. The side walls close in too, which a cut from the side can't show.
+
+**What was read.** Peppard and others 2013, Heinzer and others 2015, Young and others 1997, Sullivan and others 1981, Kuna and others 1988, Mezzanotte and others 1992, Dempsey and others 2010, Vroegop and others 2014, Younes 2004 and Punjabi 2008, each by its abstract, as most of the papers are closed or their site refused the reader. In full, the pages of the NHS, the National Heart, Lung, and Blood Institute (two), MedlinePlus and the Cleveland Clinic. `check-sources.ts` found all 15 credits the same as their records.
+
+_Judged:_ every shape and color; how far the tongue and the palate go; that both close at once; the breath's line, taller after a gasp; when the marks of "hour" fall; and the pump drawn over the person, where there is room, and named as by the bed. **Left out:** other treatments, any pressure to set, what it does to the heart over years, children, and any way to tell who has it. When to see a doctor is in the guide, from the NHS, whose page names nothing more urgent than a GP.
+
+**Tested** (`scene/test/sleep-apnea.test.ts`). At every twentieth of a step of the night the way through is measured on the drawing, and the oxygen's line falls where there is none and never falls where there is one; the breath is flat, the arrow gone and the words "closed" and "stopped" in the same moments and no others. The percent written is the height of the line. The head and the close-up are one shape at two sizes. Marks are counted and as wide as 30 seconds of the hour, bars and dots are the studies' numbers, and no word touches another or a shape it isn't written on.
+
+**The guide** is a section of the page "ventilation". A page of its own would put its name in every page's list, and "insects" is 4 characters from its limit.
+
+**Filed** as `sleep_apnea`, a disease, by DOID:0050847 and DOID:0050848, with MeSH D012891 and D020181.
+
+**What finds what.** "Sleep apnea" by either spelling, "central sleep apnea", "why people snore" and "snoring" found the throat, and find this; "CPAP", "apnea" and "AHI" found nothing; "how does a CPAP machine work" found `dialysis`, and "why do I stop breathing in my sleep" how air goes in and out. "Sleep", "why do we sleep", "deep sleep", "throat", "soft palate", "tongue", "airway", "breathing" and "low oxygen" find what they found. The lines were first named "the breath, and the oxygen in the blood", and that took "breath" from the chest's inside; "obstructive sleep apnea" as a name of its own came up for spirometry's obstructive disease, and is found as well without it.
+
+**Measured cold.** The blind question was marked not drawn and is found first. The blind questions go from 147 to 148 found first of 180, by weight from 369 to 372 of 446, and those not drawn from 8 to 7, by weight from 19 to 16. Of anatomy's questions 357 of 385 are found, from 355: "what sleep apnea is" and "why people snore", which had found another view of the throat than the one marked. Conditions found drawn go from 55 to 57. The species' questions and the counts held out are what they were.
+
+The table of what the library answers had fallen behind the test in its row held out, 18 found first where the test holds 20, and is corrected here, with the shares under it.

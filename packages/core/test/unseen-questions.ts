@@ -1116,8 +1116,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "What happens in sleep apnea?",
     "The airway collapsing during sleep, oxygen dropping and waking, and how CPAP holds it open.",
     "sleep_apnea",
-    "",
-    "",
+    "tongue softPalate brain traces mask",
+    "step",
   ),
   q(
     "patient",

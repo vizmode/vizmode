@@ -1706,6 +1706,10 @@ export const SPECIES_WITHIN: Readonly<
     glutamicAcid: ["usualHemoglobin"],
     valine: ["sickleHemoglobin"],
   },
+  sleep_apnea: {
+    softPalate: ["closeUp"],
+    tongue: ["closeUp"],
+  },
   sleep_stages: {
     alphaWaves: ["brainWaves"],
     awake: ["hypnogram"],

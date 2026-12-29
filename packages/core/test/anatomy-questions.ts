@@ -480,10 +480,10 @@ export const QUESTIONS: readonly Question[] = [
       "patient",
       "throat",
       "what sleep apnea is",
-      "throat_inside",
-      "tongue soft_palate pharynx",
+      "sleep_apnea",
+      "tongue softPalate",
     ),
-    condition: "place",
+    condition: "drawn",
   },
   q(
     "patient",
@@ -2396,8 +2396,8 @@ export const QUESTIONS: readonly Question[] = [
     "epiglottis",
   ),
   {
-    ...q("patient", "mouth", "why people snore", "throat_inside", ""),
-    condition: "place",
+    ...q("patient", "mouth", "why people snore", "sleep_apnea", "softPalate"),
+    condition: "drawn",
   },
   q("medical", "neck", "the muscles of the neck", "neck_muscles", ""),
   {

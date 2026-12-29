@@ -663,9 +663,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "ventilation",
-    when: "ventilation-perfusion (V/Q) mismatch: parts of the lung with air but too little blood, or blood but too little air, from a shunt to alveolar dead space; why well-aired parts can't make up for poorly aired ones; why extra oxygen helps low V/Q more than a shunt; the lung's arteries narrowing where oxygen is low; the top and bottom of an upright lung; and what pneumonia is: the air sacs filled, why it is hard to breathe, how it comes and clears, a lobe or patches and a chest X-ray, its causes, the ages it is hardest on, antibiotics, oxygen and vaccines",
-    sections: ["VENTILATION AND PERFUSION", "PNEUMONIA"],
-    components: ["VentilationPerfusion", "Pneumonia"],
+    when: "ventilation-perfusion (V/Q) mismatch: parts of the lung with air but too little blood, or blood but too little air, from a shunt to alveolar dead space; why well-aired parts can't make up for poorly aired ones; why extra oxygen helps low V/Q more than a shunt; the lung's arteries narrowing where oxygen is low; the top and bottom of an upright lung; and what pneumonia is: the air sacs filled, why it is hard to breathe, how it comes and clears, a lobe or patches and a chest X-ray, its causes, the ages it is hardest on, antibiotics, oxygen and vaccines; and what sleep apnea is: snoring, a throat that closes in sleep, the oxygen falling, how many times an hour is mild or severe, CPAP, who has it, and central sleep apnea",
+    sections: ["VENTILATION AND PERFUSION", "PNEUMONIA", "SLEEP APNEA"],
+    components: ["VentilationPerfusion", "Pneumonia", "SleepApnea"],
   },
   {
     name: "spirometry",
@@ -1964,6 +1964,7 @@ PITFALLS
       "Spirometry",
       "VentilationPerfusion",
       "Pneumonia",
+      "SleepApnea",
       "Gastrulation",
       "Complement",
       "WesternBlot",
@@ -3210,6 +3211,18 @@ Pneumonia draws what pneumonia is, for someone who has it, has had it, or cares 
 Say of no one that they have it, or how it will go. For a cough with shortness of breath or chest pain the NHS says to ask for an urgent GP appointment or call 111 (elsewhere, a doctor the same day). It says to call 999 for struggling to breathe, blue or blotchy lips or skin, coughing up blood, sudden confusion, or a baby who can't be woken.
 Scale: germs and cells are drawn far too large. Not drawn: pneumonia caught in a hospital, or from food or vomit breathed in; fluid around the lung, only counted; COVID-19, which has "sars_cov_2". For a healthy air sac's wall, "gas_exchange"; how an antibiotic works, "antibiotic"; the lobes themselves, "lungs"; when an infection harms the whole body, "sepsis".
 Parts: in "filled" "pn.openSac", "pn.filledSac", "pn.mixed" (from 2), "pn.harder" (3); in "days" "pn.sacOverDays", "pn.monkeys" (from 1), "pn.cleared" (4); in "places" "pn.oneLobe", "pn.patches" (from 1), "pn.film" (from 2); in "causes" "pn.adults", "pn.children" (from 1); in "ages" "pn.stays", "pn.deaths" (from 1); in "helps" "pn.ownWork", "pn.antibiotics", "pn.richerAir", "pn.prevented". It names what matters itself: put no label of your own on those.
+
+SLEEP APNEA
+SleepApnea draws obstructive sleep apnea, for someone who has it, may have it, or sleeps beside a person who does. Say the idea first: in sleep the throat goes slack and closes, breathing stops until it opens again, and this comes back over and over. "shows" is "night" (as it comes), "hour", "cpap" or "who"; "step" goes through each, at rest on whole numbers, and is the last unless given, but for "night", which starts at 0.
+  {"add": {"id": "sa", "use": "SleepApnea", "props": {"asset": "sleep_apnea", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"night", 0 to 8, someone on their back, their throat up close, and a line each for breath and oxygen, all on one clock: awake and open; narrowed, and snoring; closed, and no breath; the oxygen falling; the brain rousing, the throat open and a gasp; then narrowed, closed, falling and open again. At 8 it says how central sleep apnea differs: the throat is open, but the brain doesn't send the signal to breathe. Go through it in order, a line to a step. How long it stays closed and how far the oxygen falls are an example, so say so and never give them as someone's own. Say that the brain "often" rouses: a throat can open without it.
+"hour", 0 to 3: fewer than 5 in an hour of sleep; mild, 5 to 14; moderate, 15 to 29; severe, 30 or more. These are for adults; in children fewer count. They count times of shallow breathing as well as stops, and are measured in a sleep study: a snore, or how tired someone is, doesn't tell which it is.
+"cpap", 0 to 2: asleep without it; a mask, a hose and a pump whose air pressure holds the throat open; breath and oxygen steady while it is on. Say only that it works while it is on, and give no pressure to set.
+"who", 0 to 2, moderate or severe: US adults for 2007 to 2010, worked out from people in Wisconsin; Lausanne, Switzerland, 2009 to 2013, older people and newer rules, so don't set one country against the other; and how many hadn't been told they had it, in Wisconsin, published in 1997. Name the study with its numbers, and never turn them into someone's own chances.
+Say of no one that they have it. The NHS says to see a GP if your breathing stops and starts while you sleep, if you make gasping, snorting or choking noises while you sleep, or if you always feel very tired during the day. Often it is someone sleeping beside them who notices. It adds that someone whose sleep apnea makes them very sleepy must not drive until it is under control.
+Scale: the way through the throat is drawn a little wide, and its sides, which close in too, can't be seen in a cut from the side. Not drawn: other treatments, sleep apnea in children, and what it does to the heart over years. For the throat as it is, "throat_inside"; for a night's sleep, "sleep_stages"; for the lungs, "gas_exchange".
+Parts: in "night" "sa.sleeper", "sa.brain", "sa.closeUp", "sa.tongue", "sa.softPalate", "sa.traces"; in "cpap" the same but for "sa.traces", with "sa.without" and, from 1, "sa.mask"; in "hour" "sa.usual", "sa.mild" (from 1), "sa.moderate" (from 2), "sa.severe" (3); in "who" "sa.wisconsin", "sa.lausanne" (from 1), "sa.unknown" (2). It names what matters itself: put no label of your own on those.
 
 A SPIROMETRY TEST
 Spirometry draws what a spirometry test measures, for someone who may be about to have one. Say the idea first: you breathe in as far as you can, then blow out as hard and as long as you can, and a machine measures how much air comes out and how fast. "shows" is "test" (as it comes), "amounts", "shapes", "flow", "inhaler" or "stays".

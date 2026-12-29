@@ -250,6 +250,7 @@ void suite("species", () => {
             "Appendicitis",
             "Splicing",
             "LacOperon",
+            "SleepApnea",
             "Fermentation",
             "Ketosis",
             "AutoimmuneDisease",
