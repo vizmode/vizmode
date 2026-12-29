@@ -2,8 +2,9 @@
  * Measures how Callouts lay out labels across a fixed corpus of
  * figures, for comparing a change to Callouts before and after:
  *
- *     node packages/scene/scripts/callouts-corpus.ts measure out.json [--png dir] [--only a,b] [--light] [--steps] [--order reverse|shuffle:seed] [--resume]
+ *     node packages/scene/scripts/callouts-corpus.ts measure out.json [--png dir] [--only a,b] [--set name] [--numbered] [--light] [--steps] [--order reverse|shuffle:seed] [--resume]
  *     node packages/scene/scripts/callouts-corpus.ts compare before.json after.json
+ *     node packages/scene/scripts/callouts-corpus.ts time out.json [--only a,b] [--set name] [--times n]
  *     node packages/scene/scripts/callouts-corpus.ts sheet out.png dirA dirB case…
  *
  * The corpus: every anatomy figure with every part labeled (a figure of
@@ -29,12 +30,21 @@
  * leader that runs through another label's words (`words`). One frame
  * at a time, as a loaded machine needs.
  *
+ * `--set` measures one of the three sets of cases a change is held to
+ * (callouts-sets.json, notebooks/callouts.md): "sample", every sixth
+ * case and six known to change; "nested", every third of the most
+ * nested besides; and "heldOut", one case of each figure in no earlier
+ * set, drawn at random before any change was measured on it.
+ * `--numbered` gives the labels "numbered": "auto", and each layout
+ * records how many labels are numbered (`badges`).
+ *
  * With `--steps`, each layout is searched for in slices, as a viewer
  * does (steps.ts), and `held` records the longest the page would have
  * been held, so `compare` can say both ways draw the same.
  */
 
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
@@ -51,6 +61,8 @@ import { formatIssue, markBox } from "../src/mark.ts";
 import { COVER_ALPHA } from "../src/lint.ts";
 import { markLines } from "../src/region.ts";
 import type { Scene, SceneNode } from "../src/scene.ts";
+import type { Numbering } from "../src/callouts.ts";
+import { hearCosts, hearNumbering } from "../src/callouts.ts";
 import { STANDARD_COMPONENTS } from "../src/std.ts";
 import { SearchPending, Searches } from "../src/steps.ts";
 import { frameToSvg } from "../src/svg.ts";
@@ -130,6 +142,8 @@ interface Case {
   /** The parts labeled, by key, with their names. */
   readonly parts: readonly (readonly [string, string])[];
   readonly open?: readonly string[];
+  /** Whether the layout may number the labels ("numbered": "auto"). */
+  readonly numbered?: boolean;
 }
 
 /** An even `n` of a list, first and last kept. */
@@ -229,9 +243,17 @@ async function storySized(node: SceneNode, sized: "size" | "place") {
   return h > 7 ? at((6 * 7) / h) : at(6);
 }
 
-async function corpus(): Promise<Case[]> {
+/** Every case, or those of the figures `only` names. */
+async function corpus(only?: readonly string[]): Promise<Case[]> {
+  const figures =
+    only === undefined
+      ? undefined
+      : new Set(only.map((c) => c.split(/[:+]/)[0]!));
   const out: Case[] = [];
   for (const name of [...files.keys()].sort()) {
+    if (figures?.has(name) === false) {
+      continue;
+    }
     const file = files.get(name)!;
     const asset = JSON.parse(text(name)) as Asset & {
       parts: { key: string; name: string; offered?: false }[];
@@ -330,6 +352,9 @@ async function corpus(): Promise<Case[]> {
     ],
   ];
   for (const [name, node] of rigs) {
+    if (only?.includes(name) === false) {
+      continue;
+    }
     const figure = await storySized(node, "place");
     const f = await settled([figure]);
     // A Rig's bones, each keyed under "rig"; a Person's named parts.
@@ -394,6 +419,7 @@ function nodesOf(c: Case): SceneNode[] {
       props: {
         around: "f",
         ...(c.open === undefined ? {} : { open: c.open }),
+        ...(c.numbered === true ? { numbered: "auto" } : {}),
         labels: c.parts.map(([k, name]) => ({ to: `f.${k}`, text: name })),
       },
     },
@@ -660,11 +686,105 @@ function lengthOf(pts: readonly [number, number][]): number {
   return n;
 }
 
+/** What a figure's layout takes with leaders alone and with "auto", in processor time, in milliseconds. */
+interface Timed {
+  readonly name: string;
+  readonly leaders: number;
+  readonly auto: number;
+  /** How many warnings each draws. */
+  readonly warnings: readonly [leaders: number, auto: number];
+  /** The computer's load as it was timed: busy with other work, it inflates both. */
+  readonly load: number;
+  /** The work of each, as the layout counts it, and whether numbering stopped at its budget. */
+  readonly work?: Numbering;
+}
+
+/** How many times over each side is timed unless `--times` says: the least of them stands. */
+const TIMES = 3;
+
+/** How long a figure is timed for in all, in milliseconds: a small one more times over, as chance moves it more. */
+const ENOUGH = 4000;
+
+/** How many times over two figures are laid out before any is timed. */
+const WARM = 6;
+
+/**
+ * Times each figure's layout with leaders alone and with "auto", in turn
+ * in one process, so that both meet the same load: the layout and the
+ * check of it together, as the engine answers a beat. Each under a scene
+ * of its own name, since a scene drawn again takes the layout kept.
+ */
+async function timeAll(args: string[]): Promise<void> {
+  const out = args[0]!;
+  const at = args.indexOf("--times");
+  const times = at < 0 ? TIMES : Number(args[at + 1]);
+  const results: Timed[] = [];
+  const cases = await casesOf(args);
+  // Untimed first: the first figure a process lays out runs code not yet
+  // compiled, which would be charged to it.
+  for (const c of await corpus(["ankle_ligaments", "eye_inside"])) {
+    for (let k = 0; k < WARM; k++) {
+      run(nodesOf({ ...c, numbered: true }), `warm ${k}`);
+    }
+  }
+  for (const c of cases) {
+    const parts = await drawnParts(c);
+    let work: Numbering | undefined;
+    hearNumbering((n) => {
+      work = n;
+    });
+    const took = { leaders: Infinity, auto: Infinity };
+    const warnings: [number, number] = [0, 0];
+    let spent = 0;
+    for (let k = 0; k < times || (spent < ENOUGH && k < 6 * times); k++) {
+      // Whichever goes first meets colder code, so they take turns.
+      const order = k % 2 === 0 ? ([0, 1] as const) : ([1, 0] as const);
+      for (const auto of order) {
+        const nodes = nodesOf({ ...c, parts, numbered: auto === 1 });
+        const c0 = process.cpuUsage();
+        const f = run(nodes, `${c.name} ${k} ${auto}`);
+        const used = process.cpuUsage(c0);
+        const ms = (used.user + used.system) / 1000;
+        const side = auto === 1 ? "auto" : "leaders";
+        spent += ms;
+        took[side] = Math.min(took[side], ms);
+        warnings[auto] = f.issues.filter(
+          (x) => x.severity === "warning" && x.node === "c",
+        ).length;
+      }
+    }
+    hearNumbering(undefined);
+    results.push({
+      name: c.name,
+      leaders: Math.round(took.leaders),
+      auto: Math.round(took.auto),
+      warnings,
+      load: Math.round(os.loadavg()[0]!),
+      ...(work === undefined ? {} : { work }),
+    });
+    fs.writeFileSync(out, JSON.stringify(results, null, 1));
+    const last = results.at(-1)!;
+    console.log(
+      `${c.name}: leaders ${last.leaders} ms, auto ${last.auto} ms, x${(last.auto / last.leaders).toFixed(2)}, ${warnings.join(" > ")} warnings, load ${last.load}${work === undefined ? "" : `, work ${JSON.stringify(work)}`}`,
+    );
+  }
+}
+
 /** What one layout measures. */
 interface Measured {
   readonly name: string;
   readonly labels: number;
   readonly warnings: string[];
+  /** How many warnings the search counted the layout to cost, which the check should give. */
+  readonly cost?: number;
+  /** With "auto", the work of the leaders and of the numbering tried after, where they draw a warning. */
+  readonly work?: Numbering;
+  /** How many labels are numbered. */
+  readonly badges?: number;
+  /** How many of the warnings are of each label's leader, by key; see `warningsBy`. */
+  readonly by?: Readonly<Record<string, number>>;
+  /** The warnings on the figure itself, beneath its labels. */
+  readonly figure?: number;
   readonly length: number;
   readonly max: number;
   readonly inside: number;
@@ -696,6 +816,37 @@ interface Measured {
 
 const round = (x: number) => Math.round(x * 1000) / 1000;
 
+/**
+ * How many warnings the check gives each label on a leader: those of its
+ * leader, two that cross being of both, and that its part can't be seen.
+ */
+function warningsBy(f: Frame): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const { node, severity, message } of f.issues) {
+    const said =
+      node === "c" && severity === "warning"
+        ? /^(?:the leaders? of its labels?|its label) "([^"]+)"(?: and "([^"]+)" cross)?/.exec(
+            message,
+          )
+        : null;
+    for (const key of said?.slice(1) ?? []) {
+      if (key !== undefined) {
+        out[key] = (out[key] ?? 0) + 1;
+      }
+    }
+  }
+  return out;
+}
+
+/** What the search counted the last layout to cost. */
+let cost: number | undefined;
+hearCosts((c) => {
+  cost = c;
+});
+
+/** What the last layout's numbering took. */
+let numbering: Numbering | undefined;
+
 function measure(c: Case, f: Frame, ms: number, cpu: number): Measured {
   const shapes = shapesOf(f);
   const leaders: Record<string, [number, number]> = {};
@@ -724,6 +875,13 @@ function measure(c: Case, f: Frame, ms: number, cpu: number): Measured {
     warnings: f.issues
       .filter((i) => i.severity === "warning" && i.node === "c")
       .map(formatIssue),
+    ...(cost === undefined ? {} : { cost }),
+    ...(numbering === undefined ? {} : { work: numbering }),
+    by: warningsBy(f),
+    badges: f.marks.filter((m) => m.node === "c" && m.key.endsWith("/badge"))
+      .length,
+    figure: f.issues.filter((i) => i.severity === "warning" && i.node === "f")
+      .length,
     length: round(length),
     max: round(max),
     inside: round(inside),
@@ -782,6 +940,25 @@ function ordered(cases: Case[], order: string | undefined): Case[] {
   return out;
 }
 
+/** The cases `--only` or `--set` names, or all of them. */
+async function casesOf(args: readonly string[]): Promise<Case[]> {
+  const flag = (n: string) => {
+    const i = args.indexOf(n);
+    return i < 0 ? undefined : args[i + 1];
+  };
+  const set = flag("--set");
+  const sets = JSON.parse(
+    fs.readFileSync(path.join(HERE, "callouts-sets.json"), "utf8"),
+  ) as Record<string, string[]>;
+  if (set !== undefined && sets[set] === undefined) {
+    throw new Error(`--set takes ${Object.keys(sets).join(", ")}, not ${set}`);
+  }
+  const only =
+    flag("--only")?.split(",") ?? (set === undefined ? undefined : sets[set]);
+  const all = await corpus(only);
+  return only === undefined ? all : all.filter((c) => only.includes(c.name));
+}
+
 async function measureAll(args: string[]): Promise<void> {
   const out = args[0]!;
   const flag = (n: string) => {
@@ -789,18 +966,20 @@ async function measureAll(args: string[]): Promise<void> {
     return i < 0 ? undefined : args[i + 1];
   };
   const dir = flag("--png");
-  const only = flag("--only")?.split(",");
+  const numbered = args.includes("--numbered");
   const light = args.includes("--light");
   const steps = args.includes("--steps");
-  const all = await corpus();
   const cases = ordered(
-    only === undefined ? all : all.filter((c) => only.includes(c.name)),
+    (await casesOf(args)).map((c) => ({ ...c, numbered })),
     flag("--order"),
   );
   // A run starts afresh unless asked to go on with one cut short: a
   // file kept from older code once passed its stale layouts off as a
   // change's, and looked like layouts that depend on the order run in.
   const resume = args.includes("--resume");
+  hearNumbering((n) => {
+    numbering = n;
+  });
   const results: Measured[] =
     resume && fs.existsSync(out)
       ? (JSON.parse(fs.readFileSync(out, "utf8")) as Measured[])
@@ -813,6 +992,8 @@ async function measureAll(args: string[]): Promise<void> {
     if (done.has(c.name)) {
       continue;
     }
+    cost = undefined;
+    numbering = undefined;
     const t0 = performance.now();
     const c0 = process.cpuUsage();
     const stepped = steps ? await settledInSteps(nodesOf(c)) : undefined;
@@ -887,6 +1068,14 @@ function compare(args: string[]): void {
     "after ",
     JSON.stringify(totals(both.map((r) => byName.get(r.name)!))),
   );
+  // The labels on a leader in both that the check warns of more after.
+  const paid = both.flatMap((r) => {
+    const s = byName.get(r.name)!;
+    return Object.keys(r.leaders)
+      .filter((k) => k in s.leaders && (s.by?.[k] ?? 0) > (r.by?.[k] ?? 0))
+      .map((k) => `${r.name} ${k}`);
+  });
+  console.log("leaders warned of more:", paid.length, paid.join(", "));
   const changed: string[] = [];
   for (const r of both) {
     const s = byName.get(r.name)!;
@@ -980,6 +1169,8 @@ async function sheet(args: string[]): Promise<void> {
 const [command, ...args] = process.argv.slice(2);
 if (command === "measure") {
   await measureAll(args);
+} else if (command === "time") {
+  await timeAll(args);
 } else if (command === "compare") {
   compare(args);
 } else if (command === "sheet") {
@@ -990,7 +1181,7 @@ if (command === "measure") {
   }
 } else {
   console.error(
-    "usage: callouts-corpus.ts measure out.json [--png dir] [--only a,b] [--light] [--steps] [--order reverse|shuffle:seed] [--resume] | compare a.json b.json | sheet out.png dirA dirB case… [--light] | list",
+    "usage: callouts-corpus.ts measure out.json [--png dir] [--only a,b] [--set name] [--numbered] [--light] [--steps] [--order reverse|shuffle:seed] [--resume] | time out.json [--only a,b] [--set name] [--times n] | compare a.json b.json | sheet out.png dirA dirB case… [--light] | list",
   );
   process.exit(2);
 }

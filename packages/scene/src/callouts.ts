@@ -52,8 +52,11 @@ import type { Element, PathElement, TextElement } from "./element.ts";
 import {
   CAPTION_ROOM,
   EDGE_ROOM,
+  RUN_ON,
   STACKED,
   STROKE_STEP,
+  DOT as SPECK,
+  glyphSamples,
   inWords,
   isOpen,
   liningOf,
@@ -61,6 +64,20 @@ import {
   wordBox,
 } from "./lint.ts";
 import { RenderError } from "./flatten.ts";
+import type { BadgeGround, PartShown } from "./badge.ts";
+import {
+  AMID_CELLS,
+  BADGE_HIDES,
+  badgeGround,
+  badgeCovers,
+  badgeCoversPiece,
+  boxShown,
+  partShown,
+  hidesParts,
+  isGround,
+  longRun,
+  runsUnder,
+} from "./badge.ts";
 import type { Box, Vec } from "./geometry.ts";
 import { EMPTY_BOX, IDENTITY, intersects, isEmpty, union } from "./geometry.ts";
 import {
@@ -74,16 +91,19 @@ import {
   crossings,
   edgeHit,
   coversLeader,
+  hiddenRow,
   hidesAt,
   encloses,
   holdsStart,
   inked,
+  inkedRow,
   inside,
   insideAny,
   isSolid,
   isSpeck,
   longWayOut,
   outlineMarks,
+  outlineRead,
   runAlong,
   shownRuns,
 } from "./outline.ts";
@@ -160,6 +180,12 @@ const labelSchema = z.object({
       "bottomRight",
     ])
     .optional(),
+  /**
+   * Whether the label is numbered, whatever the Callouts' "numbered"
+   * says: true gives it a numbered badge and a line in a legend beside
+   * the drawing, false a leader.
+   */
+  numbered: z.boolean().optional(),
 });
 
 type Label = z.infer<typeof labelSchema>;
@@ -334,7 +360,7 @@ const CLEAR = 0.08;
 
 export const Callouts = component({
   describe:
-    'Labels for parts of a drawing: each sits outside it, beside the part it names, with a leader line, and labels never overlap. They stand within what the camera shows; a name too long for the room beside the figure wraps over lines there. labels: [{"to": "cell.core", "text": "core"}]; "to" names a part, anchor or keyed element of a node, or a whole node, and a "*" in it stands for a number, picking of r0, r1, … ("helix.r*") the one that shows most; a label to several parts or to a point needs a "key" of its own: {"to": ["wall.a", "wall.b"], "text": "walls", "key": "walls"} is one label with a leader to each, and a point [x, y] in scene units labels a spot with no part of its own. around: the node or nodes the labels stay outside (default: each label\'s own); name the whole figure when the part\'s node sits inside a larger drawing. side: "left", "right", "above" or "below", kept while its leader runs clear there, otherwise the side the part is nearest, with a warning saying why it was refused; "inside" sets the label within the figure beside its part, clear of every line, as a line chart labels its curves. Where a leader would run through another part or across another leader, the labels try the other sides, inside and the nearest clear spot themselves. A label is laid out once, from the drawing at rest: as a clock jitters the drawing it holds still, as an animate moves it it travels smoothly, and only its leader follows its part. at: where the leader ends on its part, "edge" (its outline nearest the label) or a point of its box ("top", "left", …). numbered: true puts a numbered badge on each part and lists the labels in a legend beside the drawing, for parts too many or too deep for leaders to reach. open: nodes or parts the leaders may cross, as into a cutaway ("box.inside"); a whole node, "heart", opens all of it. Each label is keyed by its "to" without the node ("cell.core" is keyed "core", "knee.ext.cDist" in a version "ext.cDist"), or by its "key", so "focus": "labels.core" lights one, "drop": ["core"] takes it out and {"labels": {"core": {"show": 1}}} in a set changes it, alone or with "drop" and "add". "show": {"$": "s >= 3.3"} shows a label only while that holds (a number fades it), laid out with those showing. approach: the angle in degrees a leader meets its part at, from the way the part runs (90 square on, 45 slanting). Takes no place.',
+    'Labels for parts of a drawing: each sits outside it, beside the part it names, with a leader line, and labels never overlap. They stand within what the camera shows; a name too long for the room beside the figure wraps over lines there. labels: [{"to": "cell.core", "text": "core"}]; "to" names a part, anchor or keyed element of a node, or a whole node, and a "*" in it stands for a number, picking of r0, r1, … ("helix.r*") the one that shows most; a label to several parts or to a point needs a "key" of its own: {"to": ["wall.a", "wall.b"], "text": "walls", "key": "walls"} is one label with a leader to each, and a point [x, y] in scene units labels a spot with no part of its own. around: the node or nodes the labels stay outside (default: each label\'s own); name the whole figure when the part\'s node sits inside a larger drawing. side: "left", "right", "above" or "below", kept while its leader runs clear there, otherwise the side the part is nearest, with a warning saying why it was refused; "inside" sets the label within the figure beside its part, clear of every line, as a line chart labels its curves. Where a leader would run through another part or across another leader, the labels try the other sides, inside and the nearest clear spot themselves. A label is laid out once, from the drawing at rest: as a clock jitters the drawing it holds still, as an animate moves it it travels smoothly, and only its leader follows its part. at: where the leader ends on its part, "edge" (its outline nearest the label) or a point of its box ("top", "left", …). numbered: "auto" gives a label a numbered badge on its part, or beside a small one, and a line in a legend beside the drawing, where that names the part better than its best leader, and leaves the rest their leaders; true numbers every label, for parts too many or too deep for leaders to reach. A label\'s own "numbered", true or false, comes first. open: nodes or parts the leaders may cross, as into a cutaway ("box.inside"); a whole node, "heart", opens all of it. Each label is keyed by its "to" without the node ("cell.core" is keyed "core", "knee.ext.cDist" in a version "ext.cDist"), or by its "key", so "focus": "labels.core" lights one, "drop": ["core"] takes it out and {"labels": {"core": {"show": 1}}} in a set changes it, alone or with "drop" and "add". "show": {"$": "s >= 3.3"} shows a label only while that holds (a number fades it), laid out with those showing. approach: the angle in degrees a leader meets its part at, from the way the part runs (90 square on, 45 slanting). Takes no place.',
   props: z.object({
     labels: z.array(labelSchema),
     around: z.union([z.string(), z.array(z.string()).min(1)]).optional(),
@@ -359,10 +385,15 @@ export const Callouts = component({
      */
     open: z.union([z.string(), z.array(z.string())]).default([]),
     /**
-     * Numbers the labels: a numbered badge on each part, and the labels
-     * listed by number in a legend beside the drawing, with no leaders.
+     * Whether the labels are numbered: a numbered badge on each part, and
+     * the labels listed by number in a legend beside the drawing, with no
+     * leaders. "auto" numbers the labels a badge names better than any
+     * leader would, by the warnings the check would give each, and keeps
+     * a leader on the rest (`chooseNumbered`). Leaders unless asked, as
+     * stories that never said were drawn. A label's own "numbered" comes
+     * first.
      */
-    numbered: z.boolean().default(false),
+    numbered: z.union([z.boolean(), z.literal("auto")]).default(false),
   }),
   nodeProps: ["labels.*.to", "around"],
   neighbors: true,
@@ -423,7 +454,9 @@ export const Callouts = component({
         // The evaluator has already reported the name as missing.
         return;
       }
-      const measured = p.numbered
+      const numbered = label.numbered ?? p.numbered;
+      const badged = numbered === true;
+      const measured = badged
         ? EMPTY_BOX
         : ctx.measure(textElement(label, p, [0, 0], "left"));
       const ends = target.ends.map((e) => endAt(e, label.at));
@@ -439,68 +472,99 @@ export const Callouts = component({
         gap,
         w: measured.x1 - measured.x0,
         h: measured.y1 - measured.y0,
-        on: p.numbered
+        on: badged
           ? { left: NONE, right: NONE, above: NONE, below: NONE }
           : sizesOn(label, p, figure, gap, room, ctx, measured),
         shown: shown(label) > 0,
+        numbered,
       });
     });
-    if (p.numbered) {
-      return drawNumbered(items, p, ctx);
+    if (p.numbered === true && items.every((it) => it.numbered === true)) {
+      return drawNumbered(items, p, open, ctx);
     }
-    // Where each label stands is laid out once, from the drawing at
-    // rest: with every clock at its start, leaving out what the clocks
-    // move, and kept while they run, so a label holds still however
-    // the drawing jitters. While an animate carries a param on, it is
-    // laid out where the param sets out and where it lands, and travels
-    // between them as the param does. Only each leader's end follows its
-    // part, frame by frame (RenderContext.steady).
-    const lay = () => {
-      const drawing = new Drawing(
+    // Where each label stands, and which are numbered, is laid out once,
+    // from the drawing at rest: with every clock at its start, leaving
+    // out what the clocks move, and kept while they run, so a label
+    // holds still however the drawing jitters, and keeps one form, a
+    // leader or a badge, while a part moves. While an animate carries a
+    // param on, it is laid out where the param sets out and where it
+    // lands, and travels between them as the param does. Only each
+    // leader's end and each badge follow their part, frame by frame
+    // (RenderContext.steady).
+    const lay = () =>
+      layOutAll(
+        items,
+        p,
+        new Drawing(ctx, p.width, open, true, p.size, dotRadius(p)),
         ctx,
-        p.width,
-        open,
-        true,
-        p.size,
-        dotRadius(p),
       );
-      return spreadOut(items, p, drawing);
-    };
-    let layout = ctx.steady("layout", new InSteps(lay), travelLayout);
-    if (items.some((it) => !layout.has(it.key))) {
+    let laid = ctx.steady("layout", new InSteps(lay), travelLaid);
+    if (
+      items.some((it) => !laid.layout.has(it.key) && !laid.badged.has(it.key))
+    ) {
       // A label the drawing at rest did not have, as one whose part was
       // drawn there by no name, is laid out with the rest as it is now.
-      layout = atOnce(lay());
+      laid = atOnce(lay());
     }
     // Laid out in the view as first measured, the labels hold in any
     // view they all still stand in: where the camera frames the figure,
     // a layout that meets the room it frames is drawn once.
-    const laid = layout;
+    const held = laid;
     ctx.fitsView((view) => {
       const room = roomOf(view);
       return items.every((it) => {
-        const at = laid.get(it.key);
-        return !it.shown || at === undefined || inRoom(placedBox(it, at), room);
+        const at = held.layout.get(it.key);
+        const line = held.badged.get(it.key)?.line;
+        return (
+          !it.shown ||
+          ((at === undefined || inRoom(placedBox(it, at), room)) &&
+            (line === undefined || inRoom(line, room)))
+        );
       });
     });
     for (const it of items) {
-      const refused = layout.get(it.key)?.refused;
+      const refused = laid.layout.get(it.key)?.refused;
       if (refused !== undefined && it.shown) {
         ctx.warn(refused, `labels[${it.number - 1}].side`);
       }
     }
-    // In the order written, so a label keeps its place among its
-    // siblings as others come and go.
-    return items.map((it): Element => {
-      const at = layout.get(it.key)!;
-      const opacity = shown(it.label) * (at.fade ?? 1);
+    // The labels with leaders, then those numbered, each in the order
+    // written, so a label keeps its place among its siblings as others
+    // come and go, and a badge lies over any leader that passes under it.
+    const { layout, badged } = laid;
+    const group = (
+      it: Item,
+      fade: number | undefined,
+      children: Element[],
+    ): Element => {
+      const opacity = shown(it.label) * (fade ?? 1);
       return {
         kind: "group",
         key: it.key,
         ...(opacity < 1 ? { opacity } : {}),
-        children: drawPlaced(seenIn(onPieceOf(it, at.piece), at.seen), at, p),
+        children,
       };
-    });
+    };
+    return [
+      ...items.flatMap((it): Element[] => {
+        const at = layout.get(it.key);
+        return at === undefined
+          ? []
+          : [
+              group(
+                it,
+                at.fade,
+                drawPlaced(seenIn(onPieceOf(it, at.piece), at.seen), at, p),
+              ),
+            ];
+      }),
+      ...items.flatMap((it): Element[] => {
+        const b = badged.get(it.key);
+        return b === undefined || layout.has(it.key)
+          ? []
+          : [group(it, b.fade, drawBadged(it, b, p))];
+      }),
+    ];
   },
 });
 
@@ -538,6 +602,8 @@ interface Item {
   readonly on: Readonly<Record<Side, Size>>;
   /** Whether it shows; a hidden label takes no room. */
   readonly shown: boolean;
+  /** Whether it is numbered: its own "numbered", or else the Callouts'; "auto" leaves it to the layout (`chooseNumbered`). */
+  readonly numbered: boolean | "auto";
   /**
    * Whether, the label's part scattered in pieces, its leader ending
    * together with another such is weighed (`spreadOut`).
@@ -618,7 +684,7 @@ function* spreadOut(
   items: readonly Item[],
   p: Style,
   drawing: Drawing,
-): Steps<Layout> {
+): Steps<{ readonly layout: Layout; readonly stands: Arranged }> {
   const chosen = yield* spreadOutFrom(items, p, drawing, false);
   const runs = [chosen];
   // The search moves a label at a time, so where it ends depends on
@@ -644,8 +710,10 @@ function* spreadOut(
     runs.map((r) => r.stands.cost),
     best.stands.cost,
   );
-  heard?.(best.stands.cost);
-  return toned(items, best.layout, p, drawing);
+  return {
+    layout: toned(items, best.layout, p, drawing),
+    stands: best.stands,
+  };
 }
 
 /**
@@ -727,6 +795,25 @@ function* spreadOutFrom(
     a.struck.length <= b.struck.length &&
     a.near < b.near;
   return better ? afresh : from;
+}
+
+/** What a layout's numbering took, for a test and the corpus to hear. */
+export interface Numbering {
+  /** The work of laying the leaders out, as the layout counts it (`Work.done`). */
+  readonly leaders: number;
+  /** The work of numbering, tried after. */
+  readonly numbers: number;
+  /** Whether numbering stopped at its budget (`NUMBER_SHARE`). */
+  readonly spent: boolean;
+}
+
+let heardNumbering: ((n: Numbering) => void) | undefined;
+
+/** Tells a test, or the corpus, what each layout's numbering took. */
+export function hearNumbering(
+  hear: ((n: Numbering) => void) | undefined,
+): void {
+  heardNumbering = hear;
 }
 
 let heard: ((cost: number) => void) | undefined;
@@ -1223,6 +1310,1009 @@ function travelLayout(from: Layout, to: Layout, t: number): Layout {
   return out;
 }
 
+/**
+ * Where a badge sits, read from its part as drawn in each frame, so it
+ * follows the part: on a point of it, or beside it with a tick to that
+ * point, for a part too small to sit on.
+ */
+interface Seat {
+  /** The point, as a share of the part's box; absent for a part with none, at its own point. */
+  readonly share?: Vec;
+  /** From that point to the badge's middle, for one beside its part. */
+  readonly beside?: Vec;
+}
+
+function sameSeat(a: Seat, b: Seat | undefined): boolean {
+  const same = (u: Vec | undefined, v: Vec | undefined) =>
+    u === v || (u !== undefined && v !== undefined && sameVec(u, v));
+  return b !== undefined && same(a.share, b.share) && same(a.beside, b.beside);
+}
+
+/** The box a badge's point is a share of: its part's, or what the part draws. */
+function spotBox(end: End): Box | undefined {
+  return end.box ?? end.ink?.box ?? end.drawn?.ink.box;
+}
+
+/** A badge of radius `r` where it sits now, and its tick, from the part to the badge's rim. */
+function settle(
+  { share, beside }: Seat,
+  end: End,
+  r: number,
+): { readonly at: Vec; readonly tick?: readonly [Vec, Vec] } {
+  const b = spotBox(end);
+  const on =
+    share === undefined || b === undefined ? end.point : shareIn(b, share);
+  if (beside === undefined) {
+    return { at: on };
+  }
+  const far = Math.hypot(beside[0], beside[1]);
+  const k = far > 0 ? Math.max(0, far - r) / far : 0;
+  return {
+    at: [on[0] + beside[0], on[1] + beside[1]],
+    tick: [on, [on[0] + k * beside[0], on[1] + k * beside[1]]],
+  };
+}
+
+/**
+ * A numbered label as laid out: a badge on each of its parts, and its
+ * words on a line of the legend beside the drawing, after its number.
+ */
+interface Badged {
+  /** For each of its parts, where its badge sits. */
+  readonly spots: readonly Seat[];
+  readonly number: number;
+  /** The badge's radius, and the size of the number on it. */
+  readonly r: number;
+  readonly size: number;
+  /** Its line of the legend: its badge, then its words. */
+  readonly line: Box;
+  /** The width its words wrap at in the legend, where they do. */
+  readonly wrap?: number;
+  /** How much it shows on its way to another form or number, from 0 to 1. */
+  readonly fade?: number;
+}
+
+/**
+ * The labels laid out: where each with a leader stands, and how each
+ * numbered one is drawn. A label is in one or the other.
+ */
+interface Laid {
+  readonly layout: Layout;
+  readonly badged: ReadonlyMap<string, Badged>;
+}
+
+/**
+ * Labels as an animate carries the drawing from one state at rest to
+ * another: those with leaders as `travelLayout` carries them. A label
+ * numbered at one end and drawn with a leader at the other fades out in
+ * the one form and in in the other, as one that changes sides does, so
+ * it never shows both, nor flips from one to the other; so does a
+ * numbered label whose number or line changes.
+ */
+function travelLaid(from: Laid, to: Laid, t: number): Laid {
+  const layout = new Map(travelLayout(from.layout, to.layout, t));
+  const badged = new Map<string, Badged>();
+  const fade = Math.abs(1 - 2 * t);
+  for (const [key, b] of to.badged) {
+    const a = from.badged.get(key);
+    const was = from.layout.get(key);
+    if (a !== undefined) {
+      const same =
+        a.number === b.number &&
+        a.line.x0 === b.line.x0 &&
+        a.line.y0 === b.line.y0 &&
+        a.spots.every((spot, k) => sameSeat(spot, b.spots[k]));
+      badged.set(
+        key,
+        same ? (t < 0.5 ? a : b) : { ...(t < 0.5 ? a : b), fade },
+      );
+    } else if (was === undefined) {
+      badged.set(key, b);
+    } else if (t < 0.5) {
+      layout.set(key, { ...was, fade });
+    } else {
+      badged.set(key, { ...b, fade });
+    }
+  }
+  for (const [key, a] of from.badged) {
+    const b = to.layout.get(key);
+    if (to.badged.has(key) || b === undefined) {
+      continue;
+    }
+    if (t < 0.5) {
+      layout.delete(key);
+      badged.set(key, { ...a, fade });
+    } else {
+      layout.set(key, { ...b, fade });
+    }
+  }
+  return { layout, badged };
+}
+
+/** The labels laid out, with what the layout costs, as the check counts it. */
+interface Weighed extends Laid {
+  /** How many labels stand out of the camera's view. */
+  readonly off: number;
+  /** How many warnings the check gives it. */
+  readonly cost: number;
+  /** What each label on a leader draws, by its key. */
+  readonly led: ReadonlyMap<string, Led>;
+}
+
+/** What a label on a leader draws, and the place it took, for a layout to keep it there. */
+interface Led {
+  readonly warned: number;
+  /** How many other parts its leaders run through or along. */
+  readonly through: number;
+  readonly choice: Choice;
+  readonly piece?: number;
+}
+
+/** The labels on a leader that draw more warnings in a layout than in the one with leaders alone. */
+function worsened(now: Weighed, was: Weighed): string[] {
+  return [...now.led].flatMap(([key, a]) =>
+    a.warned > (was.led.get(key)?.warned ?? Infinity) ? [key] : [],
+  );
+}
+
+/** How many times the labels a layout worsens are numbered too, or a number given up for them, and the rest laid out again. */
+const YIELDS = 8;
+
+/**
+ * Lays the labels out, some with leaders and some numbered: those
+ * written so, and of those left to the layout, the ones a badge names
+ * better than any leader (`chooseNumbered`). With leaders first, as
+ * labels nothing says to number are laid out: where those draw no
+ * warning, there is nothing a number would better. Then with badges,
+ * which stand only where the whole figure draws fewer warnings and no
+ * label left its leader is named worse than it was (`worsened`): the
+ * badges and the legend take room, and a label sent to the far side of
+ * the figure to make it has paid for another's number. The legend is
+ * tried on each side for a layout that worsens none (`layOutWith`); then
+ * a label still worsened is numbered too, where its badge draws no more
+ * warnings than its leader did; then the number nearest it is given up;
+ * and at last the leaders stand. What
+ * the leaders' layout measured of the drawing serves the numbering, which
+ * comes after it and so changes nothing of it.
+ */
+function* layOutAll(
+  items: readonly Item[],
+  p: Style,
+  drawing: Drawing,
+  ctx: RenderContext,
+): Steps<Laid> {
+  const written = new Set(
+    items.flatMap((it, i) => (it.numbered === true ? [i] : [])),
+  );
+  const { work } = drawing;
+  const kept = placeBadges(
+    items,
+    written,
+    Math.max(1, written.size),
+    p,
+    drawing,
+    ctx,
+  )!;
+  const plain = (yield* layOutWith(items, kept, p, drawing, ctx))!;
+  let best = plain;
+  const leaders = work.done;
+  if (
+    (plain.cost > 0 || plain.off > 0) &&
+    items.some((it) => it.numbered === "auto" && it.shown)
+  ) {
+    work.until = leaders + Math.max(NUMBER_LEAST, NUMBER_SHARE * leaders);
+    best = (yield* numbered(items, written, plain, p, drawing, ctx)) ?? plain;
+    heardNumbering?.({
+      leaders,
+      numbers: work.done - leaders,
+      spent: work.spent,
+    });
+  }
+  heard?.(best.cost);
+  return { layout: best.layout, badged: best.badged };
+}
+
+/**
+ * The figure with some labels numbered, or undefined where its leaders
+ * alone name it as well: the first of the layouts tried that draws fewer
+ * warnings than `plain`, and names no label left its leader worse. It
+ * stops where the work it is given runs out (`Work.until`), keeping the
+ * leaders.
+ */
+function* numbered(
+  items: readonly Item[],
+  written: ReadonlySet<number>,
+  plain: Weighed,
+  p: Style,
+  drawing: Drawing,
+  ctx: RenderContext,
+): Steps<Weighed | undefined> {
+  const { work } = drawing;
+  const leaders = new Map(yield* chooseNumbered(items, plain, p, drawing));
+  /** The highest number the badges hold, never fewer than before, as another size is all weighed again. */
+  let most = 1;
+  let last: { readonly badges: Badges; readonly laid: Weighed } | undefined;
+  /** The labels given back to their leaders, for others' sake. */
+  const given = new Set<number>();
+  for (let k = 0; k <= YIELDS && leaders.size > 0 && !work.spent; k++) {
+    yield;
+    const among = new Set([...written, ...leaders.keys()]);
+    most = Math.max(most, among.size);
+    const badges = placeBadges(items, among, most, p, drawing, ctx, leaders);
+    if (badges === undefined || badges.spots.size === written.size) {
+      return undefined;
+    }
+    // Where no badge asked for since found a place, all is as it was.
+    const same =
+      last !== undefined &&
+      last.badges.r === badges.r &&
+      last.badges.spots.size === badges.spots.size &&
+      [...badges.spots.keys()].every((i) => last!.badges.spots.has(i));
+    const laid = same
+      ? last!.laid
+      : yield* layOutWith(items, badges, p, drawing, ctx, plain);
+    if (laid === undefined) {
+      return undefined;
+    }
+    last = { badges, laid };
+    const worse = worsened(laid, plain);
+    if (worse.length === 0) {
+      return laid.off < plain.off ||
+        (laid.off === plain.off && laid.cost < plain.cost)
+        ? laid
+        : undefined;
+    }
+    // Numbered too, each badge to draw fewer than the leader it is
+    // left, which draws more than it did, and so no more than it did.
+    let more = false;
+    for (const [i, it] of items.entries()) {
+      const least = (plain.led.get(it.key)?.warned ?? 0) + 1;
+      if (
+        worse.includes(it.key) &&
+        it.numbered === "auto" &&
+        !given.has(i) &&
+        (leaders.get(i) ?? 0) < least
+      ) {
+        leaders.set(i, least);
+        more = true;
+      }
+    }
+    if (more) {
+      continue;
+    }
+    // Asked for already, and no badge of its own would do: the number
+    // nearest it, whose badge is in its way, goes back to its leader.
+    const from = items.filter((it) => worse.includes(it.key));
+    const nearest = [...badges.spots]
+      .filter(([i]) => !written.has(i))
+      .map(([i, sats]) => ({
+        i,
+        away: Math.min(
+          ...sats.flatMap(({ at }) =>
+            from.map(({ end: { point: q } }) =>
+              Math.hypot(at[0] - q[0], at[1] - q[1]),
+            ),
+          ),
+        ),
+      }))
+      .reduce<{ i: number; away: number } | undefined>(
+        (a, b) => (a === undefined || b.away < a.away ? b : a),
+        undefined,
+      );
+    if (nearest === undefined) {
+      return undefined;
+    }
+    leaders.delete(nearest.i);
+    given.add(nearest.i);
+  }
+  return undefined;
+}
+
+/** The labels with leaders laid out one way, and the legend set among them. */
+interface Around {
+  readonly layout: Layout;
+  readonly stands: Arranged | undefined;
+  readonly legend: Legend;
+}
+
+/**
+ * The labels laid out with these badges: the rest with leaders, kept off
+ * the badges, and the legend where it stands clear of them all
+ * (`legendAmong`). Where no place in the view is clear, the legend takes
+ * a place on each side with room in turn, the labels laid out again to
+ * keep off it (`legendSides`). Of these layouts, the one that draws the
+ * fewest warnings comes first, and then the one whose leaders cross the
+ * fewest parts.
+ *
+ * Against `was`, the labels all on leaders, the rest are left where they
+ * stood there and settled, so that what the badges free is not paid for
+ * by labels that read well, nor the figure searched whole again. The
+ * legend then takes the one side that worsens the fewest of them where
+ * they stood: settled round two, the second seldom did better, and the
+ * work ran out sooner. A legend the view has no room for is cut off, a
+ * broken picture, so there is none.
+ */
+function* layOutWith(
+  items: readonly Item[],
+  { r, size, spots }: Badges,
+  p: Style,
+  drawing: Drawing,
+  ctx: RenderContext,
+  was?: Weighed,
+): Steps<Weighed | undefined> {
+  const badged = items.filter((_, i) => spots.has(i));
+  const rest = items.filter((_, i) => !spots.has(i));
+  drawing.keep([]);
+  if (badged.length === 0) {
+    const { layout, stands } = yield* spreadOut(rest, p, drawing);
+    return weighed({ layout, stands }, rest, new Map(), 0, drawing);
+  }
+  const figure = items.reduce<Box>((b, it) => union(b, it.figure), EMPTY_BOX);
+  const lineOf = linesOf(
+    badged.map((it) => it.label),
+    r,
+    p,
+    ctx,
+  );
+  const n = badged.length;
+  // Each badge with its number's digits, as drawn (`badge`), which a
+  // leader's dot must not lie on.
+  const digitsOf = (n: number, at: Vec): Box[] => {
+    const text = String(n);
+    const ink = ctx.ink({
+      kind: "text",
+      text,
+      size,
+      at,
+      align: "center",
+      valign: "middle",
+      weight: "semibold",
+    });
+    const w = (ink.x1 - ink.x0) / text.length;
+    return Array.from({ length: text.length }, (_, j) => ({
+      x0: ink.x0 + j * w,
+      y0: ink.y0,
+      x1: ink.x0 + (j + 1) * w,
+      y1: ink.y1,
+    }));
+  };
+  // Numbered in the order written, as the legend lists them.
+  const sat = [...spots].sort(([i], [j]) => i - j).map(([, sats]) => sats);
+  const shownSat = sat.map((sats, k) => (badged[k]!.shown ? sats : []));
+  const badges: Badge[] = shownSat.flatMap((sats, k) =>
+    sats.map(({ at }) => ({ at, r, size, digits: digitsOf(k + 1, at) })),
+  );
+  const ticks = shownSat.flatMap((sats) =>
+    sats.flatMap(({ tick }) => (tick === undefined ? [] : [tick])),
+  );
+  const seats = shownSat.flat().reduce((sum, s) => sum + s.cost, 0);
+  const weigh = ({ layout, stands, legend }: Around): Weighed => {
+    const out = new Map<string, Badged>();
+    badged.forEach((it, k) => {
+      const wrap = legend.lines[k]!.wrap;
+      out.set(it.key, {
+        spots: sat[k]!.map((s) => s.spot),
+        number: k + 1,
+        r,
+        size,
+        line: legend.boxes[k]!,
+        ...(wrap === undefined ? {} : { wrap }),
+      });
+    });
+    // A numbered label's part that cannot be seen, as nothing of it shows
+    // or the badges and dots cover all that does, is warned of as for a
+    // leader's; the leaders' own are in their cost.
+    const led = rest.filter((it) => it.shown);
+    const dots = [
+      ...badges,
+      ...(stands?.paths ?? []).flatMap((ps, i) =>
+        ps.flatMap((path, k) => drawing.dotsOf(path, led[i]!.ends[k])),
+      ),
+    ];
+    const unseen = badged
+      .filter((it) => it.shown)
+      .flatMap((it) => it.ends)
+      .filter((end) => drawing.unseenUnder(dots, end)).length;
+    return weighed({ layout, stands }, rest, out, seats + unseen, drawing);
+  };
+  const none = { layout: new Map<string, Placement>(), stands: undefined };
+  type Way = () => Steps<Omit<Around, "legend">>;
+  /** The labels laid out and the legend among them, or on each side in turn where no place is clear. */
+  const settled = function* (way: Way): Steps<void> {
+    drawing.keep(badges, ticks);
+    const laid = rest.length > 0 ? yield* way() : none;
+    const legend = legendAmong(n, lineOf, figure, p, drawing, rest, laid);
+    if (legend !== undefined) {
+      consider({ ...laid, legend });
+      return;
+    }
+    const meets = meetsLabels(p, rest, laid);
+    const sides = [...legendSides(n, lineOf, figure, p.gap, drawing, meets)];
+    for (const each of was === undefined || rest.length === 0
+      ? sides
+      : [yield* likeliest(sides, was)]) {
+      drawing.keep(badges, ticks, each, p);
+      consider({ ...(rest.length > 0 ? yield* way() : none), legend: each });
+    }
+  };
+  /** The side that worsens the fewest labels left where they stood, the likeliest to do once they are settled round it. */
+  const likeliest = function* (
+    sides: readonly Legend[],
+    was: Weighed,
+  ): Steps<Legend> {
+    const led = seeing(rest, drawing)
+      .map((it) => onPieceOf(it, was.led.get(it.key)?.piece))
+      .filter((it) => it.shown);
+    const were = led.map((it) => was.led.get(it.key)!);
+    const choices = were.map((l) => l.choice);
+    const tried: { side: Legend; at: Arranged; over: number }[] = [];
+    for (const side of sides) {
+      drawing.keep(badges, ticks, side, p);
+      const at = yield* arrange(led, choices, p, drawing);
+      tried.push({ side, at, over: overWarned(at, were) });
+    }
+    return tried.reduce((a, b) =>
+      (b.at.off - a.at.off || b.over - a.over || b.at.cost - a.at.cost) < 0
+        ? b
+        : a,
+    ).side;
+  };
+  const crosses = (at: Weighed): number =>
+    [...at.led.values()].reduce((sum, l) => sum + l.through, 0);
+  let best: Weighed | undefined;
+  const consider = (around: Around): void => {
+    const at = weigh(around);
+    if (
+      best === undefined ||
+      at.off < best.off ||
+      (at.off === best.off &&
+        (at.cost < best.cost ||
+          (at.cost === best.cost && crosses(at) < crosses(best))))
+    ) {
+      best = at;
+    }
+  };
+  yield* settled(() =>
+    was === undefined
+      ? spreadOut(rest, p, drawing)
+      : keepPlaces(rest, was.led, p, drawing),
+  );
+  return best!;
+}
+
+/** How many warnings an arrangement's labels draw over what each did in a layout before. */
+function overWarned(a: Arranged, were: readonly Led[]): number {
+  return a.warned.reduce(
+    (sum, n, i) => sum + Math.max(0, n - were[i]!.warned),
+    0,
+  );
+}
+
+/** A layout with what it costs, whole and label by label, as the check counts it. */
+function weighed(
+  laid: { readonly layout: Layout; readonly stands: Arranged | undefined },
+  rest: readonly Item[],
+  badged: ReadonlyMap<string, Badged>,
+  badges: number,
+  drawing: Drawing,
+): Weighed {
+  const { layout, stands } = laid;
+  const led = new Map<string, Led>();
+  let cost = (stands?.cost ?? 0) + badges;
+  for (const [i, it] of rest.filter((each) => each.shown).entries()) {
+    const long = drawing.longRuns(stands!.paths[i]!, it);
+    const piece = layout.get(it.key)?.piece;
+    cost += long;
+    led.set(it.key, {
+      warned: stands!.warned[i]! + long,
+      through: stands!.through[i]!,
+      choice: stands!.choices[i]!,
+      ...(piece === undefined ? {} : { piece }),
+    });
+  }
+  return { layout, badged, off: stands?.off ?? 0, cost, led };
+}
+
+/** Labels left where they stood in a layout before, and settled from there, one move at a time. */
+function* keepPlaces(
+  rest: readonly Item[],
+  were: ReadonlyMap<string, Led>,
+  p: Style,
+  drawing: Drawing,
+): Steps<{ readonly layout: Layout; readonly stands: Arranged }> {
+  const { work } = drawing;
+  work.limit = Math.min(work.done + SETTLE_BUDGET, work.until);
+  drawing.seeing = true;
+  const led = rest.filter((it) => it.shown).map((it) => were.get(it.key)!);
+  const { layout, best } = yield* layOut(
+    seeing(rest, drawing).map((it) => onPieceOf(it, were.get(it.key)?.piece)),
+    p,
+    drawing,
+    {
+      from: led.map((l) => l.choice),
+      settles: (a, b) => {
+        // A label drawing more than it did rules a layout out, however
+        // few the rest draw, so fewest of those first.
+        const by = a.off - b.off || overWarned(a, led) - overWarned(b, led);
+        return by < 0 || (by === 0 && lessTangled(a, b));
+      },
+    },
+  );
+  return {
+    layout: toned(
+      rest,
+      new Map(
+        [...layout].map(([key, at]) => {
+          const piece = were.get(key)?.piece;
+          return [key, piece === undefined ? at : { ...at, piece }];
+        }),
+      ),
+      p,
+      drawing,
+    ),
+    stands: best,
+  };
+}
+
+/**
+ * The labels left to the layout that a badge might name better than
+ * their best leader would: each whose leader draws a warning as laid out,
+ * and from every other place it may take, with no other label about
+ * (`soloCost`), with the fewest it draws. Its badge must draw fewer
+ * (`placeBadges`), both counted in one measure, the warnings the check
+ * gives. Where they tie the leader stands, as its name is read without
+ * looking its number up.
+ */
+function* chooseNumbered(
+  items: readonly Item[],
+  plain: Weighed,
+  p: Style,
+  drawing: Drawing,
+): Steps<ReadonlyMap<number, number>> {
+  const leaders = new Map<number, number>();
+  drawing.seeing = true;
+  drawing.keep([]);
+  const seen = seeing(items, drawing);
+  for (const [i, it] of seen.entries()) {
+    // A part its own dot hides is seen beside a badge; one nothing of
+    // which shows is warned of however it is named.
+    const never = it.ends.filter(
+      (end) => drawing.neverSeen(end) && !drawing.wholly(end),
+    ).length;
+    let least = (plain.led.get(it.key)?.warned ?? 0) + never;
+    if (!it.shown || it.numbered !== "auto" || least === 0) {
+      continue;
+    }
+    for (const choice of choicesFor(it, p, drawing)) {
+      if (least === never || drawing.work.spent) {
+        break;
+      }
+      yield;
+      const place = yield* soloCost(it, choice, p, drawing);
+      least = Math.min(least, place.warned(least - never) + never);
+    }
+    if (least > 0) {
+      leaders.set(i, least);
+    }
+  }
+  return leaders;
+}
+
+/** Where the numbered labels' badges sit, by label, and their size. */
+interface Badges {
+  readonly r: number;
+  readonly size: number;
+  readonly spots: ReadonlyMap<number, readonly Sat[]>;
+}
+
+/** A badge set on its part: where, and the warnings the check gives it there. */
+interface Sat {
+  readonly spot: Seat;
+  readonly at: Vec;
+  readonly tick?: readonly [Vec, Vec];
+  readonly cost: number;
+  /** Whether it passes, but among many other parts (`CROWDED`). */
+  readonly crowded?: true;
+}
+
+/** A badge's size: its number's, and its radius, to hold a number up to `most`. */
+function badgeSize(
+  most: number,
+  p: Pick<Style, "size">,
+  ctx: RenderContext,
+): { readonly r: number; readonly size: number } {
+  const size = Math.max(0.2, p.size * 0.8);
+  const sample = ctx.measure({
+    kind: "text",
+    text: "8".repeat(String(most).length),
+    size,
+    at: [0, 0],
+    align: "center",
+    valign: "middle",
+  });
+  return {
+    size,
+    r: Math.max(size * 0.8, (sample.x1 - sample.x0) / 2 + 0.06),
+  };
+}
+
+/**
+ * Sets badges on the parts of the labels `among`, the smallest parts
+ * first, which have the fewest places for one. A label in `leaders`
+ * takes its badges only where they draw fewer warnings than its best
+ * leader does, given there; any other takes them whatever they draw.
+ * Each is wide enough for the number `most`. Given `leaders`, undefined
+ * where the view has no room for the legend, or the work runs out.
+ */
+function placeBadges(
+  items: readonly Item[],
+  among: ReadonlySet<number>,
+  most: number,
+  p: Style,
+  drawing: Drawing,
+  ctx: RenderContext,
+  leaders?: ReadonlyMap<number, number>,
+): Badges | undefined {
+  const { r, size } = badgeSize(most, p, ctx);
+  const area = (it: Item) =>
+    Math.min(
+      ...it.ends.map((end) => {
+        const b = spotBox(end);
+        return b === undefined ? 0 : (b.x1 - b.x0) * (b.y1 - b.y0);
+      }),
+    );
+  const labeled = items.filter((it) => it.shown).flatMap((it) => it.ends);
+  const taken: Box[] = [];
+  const spots = new Map<number, readonly Sat[]>();
+  const order = [...among].sort(
+    (i, j) => area(items[i]!) - area(items[j]!) || i - j,
+  );
+  for (const i of order) {
+    const it = items[i]!;
+    const from = taken.length;
+    const sats: Sat[] = [];
+    let blocked = false;
+    for (const end of it.ends) {
+      const must = leaders?.get(i) === undefined;
+      const best = placeBadge(end, r, drawing, taken, labeled, must);
+      if (leaders !== undefined && drawing.work.spent) {
+        return undefined;
+      }
+      blocked ||= best.blocked;
+      sats.push(best.sat);
+      if (it.shown) {
+        taken.push(...roomOfBadge(best.sat, r));
+      }
+    }
+    const least = leaders?.get(i);
+    const cost = sats.reduce((sum, s) => sum + s.cost, 0);
+    if (least !== undefined && (blocked || cost >= least)) {
+      taken.length = from;
+      continue;
+    }
+    spots.set(i, sats);
+    // A legend only grows, so one the view has no room for already ends it.
+    if (
+      leaders !== undefined &&
+      !legendFits(items, spots, r, p, drawing, ctx)
+    ) {
+      return undefined;
+    }
+  }
+  return { r, size, spots };
+}
+
+/** Whether the view has room for the legend of the labels numbered so far, with nothing else about. */
+function legendFits(
+  items: readonly Item[],
+  spots: ReadonlyMap<number, unknown>,
+  r: number,
+  p: Style,
+  drawing: Drawing,
+  ctx: RenderContext,
+): boolean {
+  const badged = items.filter((_, i) => spots.has(i)).map((it) => it.label);
+  const figure = items.reduce<Box>((b, it) => union(b, it.figure), EMPTY_BOX);
+  drawing.keep([]);
+  const lineOf = linesOf(badged, r, p, ctx);
+  return (
+    legendAt(badged.length, lineOf, figure, p.gap, drawing, () => true) !==
+    undefined
+  );
+}
+
+/** The boxes a badge and its tick take, which nothing else is set on. */
+function roomOfBadge(s: Pick<Sat, "at" | "tick">, r: number): Box[] {
+  return [disc(s.at, r), ...(s.tick === undefined ? [] : [tickBox(s.tick)])];
+}
+
+function tickBox([a, b]: readonly [Vec, Vec]): Box {
+  return {
+    x0: Math.min(a[0], b[0]),
+    y0: Math.min(a[1], b[1]),
+    x1: Math.max(a[0], b[0]),
+    y1: Math.max(a[1], b[1]),
+  };
+}
+
+/** The golden ratio's fraction, whose multiples spread evenly over a unit however many are taken. */
+const GOLDEN = 0.6180339887498949;
+
+/** The most points on a part a badge is tried at. */
+const BADGE_TRIES = 48;
+
+/** How far off its part a badge beside it stands, rim to part, in its radii: the length of its tick, about. */
+const BADGE_OFF = [0.6, 1, 1.5];
+
+/** The most points along a part a badge beside it is tried from. */
+const BESIDE_TRIES = 32;
+
+/** How far round a tick's end its part must run alone for it to be plain which part it ends on, in the badge's radii. */
+const TICK_END = 0.4;
+
+/**
+ * Where a badge names its part best: the first of its places, best first
+ * (`Drawing.seatsOf`), that covers no other badge and none of the
+ * drawing's letters, nor leaves the view. `blocked` says no place was
+ * free of that.
+ */
+function placeBadge(
+  end: End,
+  r: number,
+  drawing: Drawing,
+  taken: readonly Box[],
+  labeled: readonly End[],
+  must = false,
+): { readonly sat: Sat; readonly blocked: boolean } {
+  const open = (s: Sat): boolean =>
+    drawing.openTo(disc(s.at, r + BADGE_RIM)) &&
+    roomOfBadge(s, r + BADGE_RIM).every(
+      (mine) => !taken.some((t) => intersects(t, mine)),
+    );
+  const { on, beside } = seatsOf(end, r, drawing, labeled);
+  const best = on(open, must);
+  // Where every place is ruled out, the least of them is what is drawn if
+  // the label must be numbered, so all the check says of it counts.
+  const told = (sat: Sat): Sat =>
+    sat.cost > 0 && drawing.partShown(end)?.at(sat.at[0], sat.at[1]) === true
+      ? { ...sat, cost: drawing.misplacedWhole(sat.at, r, end, labeled) }
+      : sat;
+  if (best?.cost === 0 && best.crowded !== true) {
+    return { sat: best, blocked: false };
+  }
+  // Every place on the part would be warned of, is taken, or is crowded:
+  // one beside it, if that draws fewer, or none as well.
+  for (const make of beside()) {
+    if (open(make.sat)) {
+      const cost = make.cost();
+      if (best === undefined || cost < best.cost || cost === 0) {
+        const sat = { ...make.sat, cost };
+        if (cost === 0 || best === undefined) {
+          return { sat, blocked: false };
+        }
+      }
+    }
+  }
+  return best === undefined
+    ? { sat: told(on(() => true, must)!), blocked: true }
+    : { sat: told(best), blocked: false };
+}
+
+/** The places a badge may take on its part, best first, and beside it, each weighed only when it is reached. */
+interface Seats {
+  /** The best on its part of those `open` lets it take; where none passes the check, `must` weighs in full those it warns of least. */
+  readonly on: (open: (s: Sat) => boolean, must: boolean) => Sat | undefined;
+  readonly beside: () => readonly {
+    readonly sat: Sat;
+    readonly cost: () => number;
+  }[];
+}
+
+/**
+ * The places a badge may take, whatever else is numbered. On its part: at
+ * its middle or the point "at" pins it to, and along all of it that
+ * shows. Those the check gives fewest warnings come first; then those
+ * that cover the least of other parts' outlines, so the nerves between
+ * the ribs are named out along one and not where all of them meet the
+ * cord; and then those nearest the middle, weighed against how much of
+ * the badge lies off the part (BADGE_NEAR). Beside it, for a part
+ * smaller than a badge or crossed all along: on open ground clear of
+ * every part, with a short tick from where the part runs alone if it does
+ * anywhere; then with the least of other parts' outlines round it, and
+ * then nearest the middle by the shortest tick.
+ */
+function seatsOf(
+  end: End,
+  r: number,
+  drawing: Drawing,
+  labeled: readonly End[],
+): Seats {
+  const key = `${end.node}.${end.part ?? end.drawn?.part ?? end.point.join()} ${r}`;
+  const known = drawing.seats.get(key);
+  if (known !== undefined) {
+    return known;
+  }
+  const b = spotBox(end);
+  const shown = drawing.partShown(end);
+  const stands = (spot: Seat): Omit<Sat, "cost"> => ({
+    spot,
+    ...settle(spot, end, r),
+  });
+  const shareOf = ([x, y]: Vec): Vec => {
+    const w = b!.x1 - b!.x0;
+    const h = b!.y1 - b!.y0;
+    return [w > 0 ? (x - b!.x0) / w : 0, h > 0 ? (y - b!.y0) / h : 0];
+  };
+  const from = (q: Vec) => Math.hypot(q[0] - end.point[0], q[1] - end.point[1]);
+  const points = shown === undefined ? [] : drawing.along(end);
+  // Spread over all of them by a step that falls in with no row or
+  // column of the grid they were taken on: every twelfth of a grid 24
+  // wide would lie in two columns.
+  const some = (most: number): readonly Vec[] =>
+    points.length <= most
+      ? points
+      : [
+          ...new Set(
+            Array.from(
+              { length: most },
+              (_, k) => points[Math.floor(((k * GOLDEN) % 1) * points.length)]!,
+            ),
+          ),
+        ];
+  const span =
+    b === undefined ? 0 : Math.hypot(b.x1 - b.x0, b.y1 - b.y0) / BADGE_NEAR;
+  const away = (q: Vec) => (span > 0 ? from(q) / span : 0);
+  const pinned: Seat = b === undefined ? {} : { share: shareOf(end.point) };
+  // Nearest the middle first, each weighed as it is reached.
+  const spots = [
+    pinned,
+    ...(b === undefined
+      ? []
+      : some(BADGE_TRIES).map((q): Seat => ({ share: shareOf(q) }))),
+  ]
+    .map((spot) => {
+      const s = stands(spot);
+      return { s, away: away(s.at) };
+    })
+    .sort((u, v) => u.away - v.away);
+  const weighed: { sat: Sat; others: number; poor: number }[] = [];
+  const before = (u: (typeof weighed)[number], v: (typeof weighed)[number]) =>
+    u.sat.cost - v.sat.cost || u.others - v.others || u.poor - v.poor;
+  const on: Seats["on"] = (open, must) => {
+    let best: (typeof weighed)[number] | undefined;
+    for (let k = 0; k < spots.length; k++) {
+      const { s, away: near } = spots[k]!;
+      // None farther can do better than one that covers no outline of
+      // another part, wholly on its own.
+      if (best?.sat.cost === 0 && best.others === 0 && best.poor <= near) {
+        break;
+      }
+      let w = weighed[k];
+      if (w === undefined) {
+        // Off its part, or hiding it, it is ruled out by a glance: only a
+        // place that passes is worth reading the ground beneath.
+        let cost = drawing.misplaced(s.at, r, end, false, labeled);
+        const ground =
+          shown === undefined || cost > 0
+            ? undefined
+            : drawing.ground(s.at, r, end);
+        cost += ground?.amid === undefined ? 0 : 1;
+        const others = outlineStep(ground?.others ?? 0);
+        w = {
+          sat: { ...s, cost, ...(others > CROWDED ? { crowded: true } : {}) },
+          others,
+          poor: near + (ground?.off ?? 0),
+        };
+        weighed.push(w);
+      }
+      if (open(w.sat) && (best === undefined || before(w, best) < 0)) {
+        best = w;
+      }
+    }
+    if (must && shown !== undefined && best !== undefined) {
+      const { cost } = best.sat;
+      if (cost > 0) {
+        return weighed
+          .filter((w) => w.sat.cost === cost && open(w.sat))
+          .map((w) => ({
+            ...w,
+            full: drawing.misplacedWhole(w.sat.at, r, end, labeled),
+          }))
+          .reduce((a, w) => (w.full < a.full ? w : a)).sat;
+      }
+    }
+    return best?.sat;
+  };
+  let beside: ReturnType<Seats["beside"]> | undefined;
+  const seats: Seats = {
+    on,
+    beside: () =>
+      (beside ??= (points.length > 0 ? some(BESIDE_TRIES) : [end.point])
+        .flatMap((q) => {
+          const alone =
+            shown !== undefined &&
+            drawing.ground(q, r * TICK_END, end, r).amid === undefined;
+          return BADGE_OFF.flatMap((off) =>
+            DIRECTIONS.flatMap((u) => {
+              const d = (1 + off) * r;
+              const at: Vec = [q[0] + d * u[0], q[1] + d * u[1]];
+              if (!drawing.clearGround(at, r)) {
+                return [];
+              }
+              const s = stands({
+                ...(b === undefined ? {} : { share: shareOf(q) }),
+                beside: [d * u[0], d * u[1]],
+              });
+              return [
+                {
+                  sat: { ...s, cost: 0 },
+                  cost: () =>
+                    drawing.misplaced(at, r, end, true, labeled) +
+                    warnedOf(drawing.blockers(s.tick!, end)),
+                  alone: alone ? 0 : 1,
+                  others: outlineStep(
+                    drawing.ground(at, r * BESIDE_ROUND, end, r).others,
+                  ),
+                  poor: away(q) + off,
+                },
+              ];
+            }),
+          );
+        })
+        .sort(
+          (u, v) => u.alone - v.alone || u.others - v.others || u.poor - v.poor,
+        )),
+  };
+  drawing.seats.set(key, seats);
+  return seats;
+}
+
+/**
+ * How much of other parts' outlines a badge may cover, in the steps of
+ * `outlineStep`, before a place beside its part is the plainer: the two
+ * edges of one that crosses it whole. The arm's nerves leave the neck
+ * among all the rest, where the check passes a badge on them only over
+ * the spinal cord.
+ */
+const CROWDED = 8;
+
+/**
+ * An outline's length as places are ranked by it, in steps of half a
+ * badge's radius: less than that tells a reader nothing, and would send
+ * a badge along its part for a sliver.
+ */
+function outlineStep(cells: number): number {
+  return Math.round((2 * cells) / AMID_CELLS);
+}
+
+/** How far round a badge beside its part others' outlines are looked for, in its radii. */
+const BESIDE_ROUND = 1.6;
+
+/**
+ * What standing a part's whole length from its middle costs a badge,
+ * against lying wholly off it, 1: a badge leaves the middle for a place
+ * that holds much more of it, not for a sliver.
+ */
+const BADGE_NEAR = 0.5;
+
+/** Room round a badge's rim, for the ring it is drawn with. */
+const BADGE_RIM = 0.04;
+
+/**
+ * Labels as a layout searching the drawing at rest sees them: each end
+ * moved to where its part shows (`End.drawing`).
+ */
+function seeing(items: readonly Item[], drawing: Drawing): Item[] {
+  return items.map((it) => {
+    const ends = it.ends.map((end): End => ({ ...end, drawing }));
+    return {
+      ...it,
+      end: it.ends[0] === it.end ? ends[0]! : { ...it.end, drawing },
+      ends,
+    };
+  });
+}
+
 /** A box of a size about its middle. */
 function boxAt(at: Vec, w: number, h: number): Box {
   return box(at[0] - w / 2, at[1] - h / 2, w, h);
@@ -1532,7 +2622,8 @@ const ROUNDS = 3;
  * clear there. The search is the same for the same drawing, so the
  * check and the viewer find the same layout. Given `from`, the labels'
  * places in a layout found already, it only settles them from there,
- * one move at a time; `kicks` says whether the search kicks (`kick`).
+ * one move at a time, to the layout that `settles` says reads better;
+ * `kicks` says whether the search kicks (`kick`).
  */
 function* layOut(
   items: readonly Item[],
@@ -1542,9 +2633,10 @@ function* layOut(
     readonly from?: readonly Choice[];
     readonly kicks?: boolean;
     readonly nearest?: boolean;
+    readonly settles?: (a: Arranged, b: Arranged) => boolean;
   } = {},
 ): Steps<{ readonly layout: Layout; readonly best: Arranged }> {
-  const { from, kicks = true, nearest = false } = how;
+  const { from, kicks = true, nearest = false, settles = lessTangled } = how;
   const shownItems = items.filter((it) => it.shown);
   const first = [...(from ?? [])];
   if (from === undefined) {
@@ -1560,7 +2652,7 @@ function* layOut(
   let best = yield* arrange(shownItems, first, p, drawing);
   if (misleads(best)) {
     const placesOf = placesAlone(shownItems, p, drawing);
-    const reads = from === undefined ? better : lessTangled;
+    const reads = from === undefined ? better : settles;
     const begun = drawing.work.done;
     best =
       from === undefined
@@ -1574,7 +2666,8 @@ function* layOut(
             placesOf,
             ROUNDS,
             Infinity,
-            lessTangled,
+            settles,
+            how.settles !== undefined,
           );
     best = yield* unblock(
       shownItems,
@@ -1724,11 +2817,35 @@ class Work {
    * of a layout's time.
    */
   routes = 0;
+  /** How much of the drawing's outlines has been read to measure badges (`outlineRead`). */
+  read = 0;
+  /**
+   * How many of the layouts arranged were arranged in numbering, whose
+   * leaders are mostly measured already: each takes about as long as
+   * five new routes, where in the search the routes it asks for are most
+   * of its time.
+   */
+  settled = 0;
   /**
    * The work at which the layout stops searching and keeps the best it
    * has found (`BUDGET`).
    */
   limit = Infinity;
+  /** The work at which numbering stops, keeping what it has (`NUMBER_SHARE`). */
+  until = Infinity;
+
+  /** Runs what measures badges against the drawing, counting the outline it reads. */
+  reading<T>(f: () => T): T {
+    const before = outlineRead();
+    const out = f();
+    this.read += outlineRead() - before;
+    return out;
+  }
+
+  /** Whether numbering has spent its work. */
+  get spent(): boolean {
+    return this.done >= this.until;
+  }
 
   /**
    * The work done so far, about in step with the time it takes: an
@@ -1736,7 +2853,12 @@ class Work {
    * (notebooks/callouts.md), and neither count alone follows it.
    */
   get done(): number {
-    return this.routes + 3 * this.arrangements;
+    return (
+      this.routes +
+      3 * this.arrangements +
+      2 * this.settled +
+      Math.floor(this.read / READ_PER_ROUTE)
+    );
   }
 
   /** Whether the layout has spent its work. */
@@ -1752,6 +2874,24 @@ class Work {
  * every machine, so the check sees the layout the reader does.
  */
 const BUDGET = 15000;
+
+/**
+ * The work numbering may do, as a share of what laying out the leaders
+ * took, so that a figure with "auto" takes at most half as long again:
+ * its work runs a little longer to the unit, with the check of its badges
+ * besides. Where it runs out, what has been found stands if it passes
+ * (`numbered`), and else the leaders.
+ */
+const NUMBER_SHARE = 0.4;
+
+/**
+ * The work it may do however little the leaders took: about 50 ms, which
+ * numbers a few labels of a plain drawing.
+ */
+const NUMBER_LEAST = 800;
+
+/** How many runs of outline read for badges take about as long as one new leader route. */
+const READ_PER_ROUTE = 2000;
 
 /**
  * The least work left to settle a layout from where the first search
@@ -1821,6 +2961,10 @@ interface Arranged {
   readonly parts: number;
   /** How much each label misleads, warned of or not: the order the search moves them in. */
   readonly costs: readonly number[];
+  /** How many of `cost`'s warnings are of each label, two leaders crossing being of both. */
+  readonly warned: readonly number[];
+  /** How many other parts each label's leaders run through or along. */
+  readonly through: readonly number[];
   /**
    * How many labels stand out of the camera's view, or where the
    * captions cover them: a label cut off is a broken picture, worse
@@ -1857,7 +3001,12 @@ function* arrange(
   drawing: Drawing,
 ): Steps<Arranged> {
   drawing.work.arrangements++;
+  if (drawing.work.until < Infinity) {
+    drawing.work.settled++;
+  }
   const costs = items.map(() => 0);
+  const warned = items.map(() => 0);
+  const throughs = items.map(() => 0);
   let cost = 0;
   let near = 0;
   let parts = 0;
@@ -1892,6 +3041,8 @@ function* arrange(
         // them: one that misleads all the same has gained nothing by it.
         const stray = choice.inside === "near" && blocked > 0 ? 1 : 0;
         costs[i]! += blocked + stray * FAR + by + through * PART;
+        warned[i]! += blocked;
+        throughs[i] = through;
         cost += blocked;
         near += by + stray;
         parts += through;
@@ -1965,6 +3116,7 @@ function* arrange(
     }
     if (out || obstacles.some((o) => overlaps(l.box, o.box, PAD))) {
       costs[l.i]!++;
+      warned[l.i]!++;
       cost++;
     }
   }
@@ -1982,6 +3134,8 @@ function* arrange(
     const through = partsCrossed(drawing, way.paths, l.ends);
     const far = farAcross(way.paths, l.figure);
     costs[l.i]! += blocked + far * FAR + by + through * PART;
+    warned[l.i]! += blocked;
+    throughs[l.i] = through;
     cost += blocked;
     near += by + far;
     parts += through;
@@ -2006,6 +3160,7 @@ function* arrange(
   const dots = paths.flatMap((ps, i) =>
     ps.flatMap((path, k) => drawing.dotsOf(path, items[i]!.ends[k])),
   );
+  const discs = [...dots, ...drawing.badges];
   for (const [i, it] of items.entries()) {
     yield;
     paths[i]!.forEach((path, k) => {
@@ -2014,9 +3169,12 @@ function* arrange(
         end !== undefined &&
         path.length > 0 &&
         !drawing.hides(drawing.dotsOf(path, end), end) &&
-        drawing.hides(dots, end)
+        // An anchor is seen wherever its node is, as the check has it,
+        // whatever badge lies on the element its name keys.
+        drawing.hides(end.part === undefined ? dots : discs, end)
       ) {
         costs[i]!++;
+        warned[i]!++;
         cost++;
       }
     });
@@ -2027,7 +3185,7 @@ function* arrange(
   // there too, which the check does not warn of.
   const struck: [number, number][] = [];
   let across = 0;
-  const warned = new Set<number>();
+  const said = new Set<number>();
   for (let i = 0; i < items.length; i++) {
     const mine = paths[i]!.filter((path) => path.length >= 2);
     for (let j = 0; j < items.length; j++) {
@@ -2043,6 +3201,8 @@ function* arrange(
         if (crossings > 0) {
           costs[i]!++;
           costs[j]!++;
+          warned[i]! += crossings;
+          warned[j]! += crossings;
           cost += crossings;
           across += crossings;
         }
@@ -2050,8 +3210,9 @@ function* arrange(
       if (mine.some((path) => runsInto(path, boxes[j]!))) {
         costs[i]!++;
         struck.push([i, j]);
-        if (!warned.has(j)) {
-          warned.add(j);
+        warned[i]!++;
+        if (!said.has(j)) {
+          said.add(j);
           cost++;
         }
       }
@@ -2069,6 +3230,46 @@ function* arrange(
         costs[i]!++;
         near++;
       }
+    }
+  }
+  // Leaders that run under a numbered label's badge, on its part or in the
+  // legend, drawn over them, as
+  // if they ended at it: each warned of once for each badge.
+  for (const [i, ps] of paths.entries()) {
+    const under = [...drawing.badges, ...drawing.entries].filter((b) =>
+      ps.some((path) => path.length >= 2 && runsUnder(path, p.width, b)),
+    ).length;
+    costs[i]! += under;
+    warned[i]! += under;
+    cost += under;
+  }
+  // Leaders that cross a tick from a badge to its part, which the check
+  // reads as a leader cut short.
+  for (const [i, ps] of paths.entries()) {
+    for (const path of ps) {
+      const n = drawing.ticks.filter((t) => crossed(path, [[...t]]) > 0).length;
+      if (n > 0) {
+        costs[i]!++;
+        warned[i]! += n;
+        cost += n;
+        across += n;
+      }
+    }
+  }
+  // A leader's dot on a badge's number, which the check warns of once
+  // for each number, as a shape under the Callouts' own words.
+  for (const b of drawing.badges) {
+    const on = paths.findIndex((ps, i) =>
+      ps.some(
+        (path, k) =>
+          path.length >= 2 &&
+          drawing.dotsOf(path, items[i]!.ends[k]).some((d) => onNumber(d, b)),
+      ),
+    );
+    if (on >= 0) {
+      costs[on]!++;
+      warned[on]!++;
+      cost++;
     }
   }
   // Leaders through words the nodes around draw, as a scale bar's
@@ -2105,6 +3306,7 @@ function* arrange(
       }
       if (through) {
         costs[i]!++;
+        warned[i]!++;
       }
     }
     cost += read.size;
@@ -2151,7 +3353,7 @@ function* arrange(
       }
     }
   }
-  const moved = items.filter((it, i) => {
+  const moved = items.filter((it) => {
     const asked = it.label.side;
     const at = placements.get(it.key);
     return (
@@ -2170,6 +3372,8 @@ function* arrange(
     crossings: across,
     parts,
     costs,
+    warned,
+    through: throughs,
     off,
     moved,
     length,
@@ -2413,6 +3617,12 @@ interface Place {
    * hold it nearer what was asked than it stands alone.
    */
   readonly least: number;
+  /**
+   * The fewest warnings the check would give it there, by either measure:
+   * read only to choose which labels to number. Exact where fewer than
+   * `most`; else only not fewer.
+   */
+  readonly warned: (most: number) => number;
 }
 
 /** Each label's places, by its index; see `placesAlone`. */
@@ -2784,7 +3994,8 @@ function* kick(
  * side whose leader runs clear there stays. It ends when nothing
  * misleads, a round changes nothing, after `rounds` rounds, or once
  * `until` layouts have been arranged in all. `reads` says which of two
- * layouts reads better.
+ * layouts reads better, and `warnedOnly` whether only labels the check
+ * warns of move, as where the rest stand where a search left them.
  */
 function* resolve(
   items: readonly Item[],
@@ -2796,6 +4007,7 @@ function* resolve(
   rounds = ROUNDS,
   until = Infinity,
   reads = better,
+  warnedOnly = false,
 ): Steps<Arranged> {
   let best = arranged;
   const choices = [...first];
@@ -2809,7 +4021,7 @@ function* resolve(
     let changed = false;
     const order = items
       .map((_, i) => i)
-      .filter((i) => fixed[i] !== true)
+      .filter((i) => fixed[i] !== true && !(warnedOnly && best.warned[i] === 0))
       .sort((a, b) => best.costs[b]! - best.costs[a]! || a - b);
     for (const i of order) {
       if (!misleads(best) || drawing.work.exhausted) {
@@ -3078,7 +4290,13 @@ function* soloCost(
     const within = choice.inside === "within";
     const spot = yield* chooseInside(it, drawing, [], within, 0);
     const cost = spot === undefined ? Infinity : 0;
-    return { cost, least: cost };
+    // Clear by how it was chosen, but the check measures its leader from
+    // the part itself, as `arrange` does.
+    const warned = () =>
+      spot === undefined
+        ? Infinity
+        : blockedAt(drawing, insideLeaders(it, spot.anchor, spot.box), it.ends);
+    return { cost, least: cost, warned };
   }
   const level = slide(
     start(
@@ -3115,26 +4333,33 @@ function* soloCost(
     ...(slant === undefined ? {} : { slant }),
   };
   const obstacles = drawing.obstacles(it.figure);
-  const costAt = function* (at: Box, seen: boolean): Steps<number> {
+  const costAt = function* (
+    at: Box,
+    seen: boolean,
+  ): Steps<Pick<Place, "cost" | "warned">> {
     l.box = at;
     const out = !seen || obstacles.some((o) => overlaps(at, o.box, PAD));
     const { paths } = yield* clearLeaders(l, drawing, []);
-    return (
-      blockedAt(drawing, paths, it.ends) +
-      partsCrossed(drawing, paths, it.ends) * PART +
-      siblingDots(paths) +
-      (out ? 1 : 0)
-    );
+    const draws = blockedAt(drawing, paths, it.ends) + (out ? 1 : 0);
+    const warned = (most: number) =>
+      draws < most ? draws + drawing.longRuns(paths, it) : draws;
+    const cost =
+      draws + partsCrossed(drawing, paths, it.ends) * PART + siblingDots(paths);
+    return { cost, warned };
   };
   const apart = APART * p.size;
   spread([l], apart, drawing.room);
   const stands = giveWay(l, obstacles, apart);
-  const cost = yield* costAt(stands, inRoom(stands, drawing.room));
+  const { cost, warned } = yield* costAt(stands, inRoom(stands, drawing.room));
   if (stands.x0 === want.x0 && stands.y0 === want.y0) {
-    return { cost, least: cost };
+    return { cost, least: cost, warned };
   }
   const asked = yield* costAt(want, fits(want, choice.side, drawing.room));
-  return { cost, least: Math.min(cost, asked) };
+  return {
+    cost,
+    least: Math.min(cost, asked.cost),
+    warned: (most) => Math.min(warned(most), asked.warned(most)),
+  };
 }
 
 /**
@@ -3231,24 +4456,25 @@ function blockedAt(
 ): number {
   let n = 0;
   paths.forEach((path, k) => {
-    const met = [...drawing.blockers(path, ends[k]!).values()].flat();
-    const through = new Set(
-      met.filter((b) => b.how === "through").map((b) => b.name),
-    );
-    if (through.size > 0) {
-      n++;
-    }
-    if (met.some((b) => b.how === "along" && !through.has(b.name))) {
-      n++;
-    }
-    if (met.some((b) => b.how === "on")) {
-      n++;
-    }
+    n += warnedOf(drawing.blockers(path, ends[k]!));
     if (drawing.hides(drawing.dotsOf(path, ends[k]), ends[k]!)) {
       n++;
     }
   });
   return n;
+}
+
+/** How many warnings one line to a part draws for what it misleads at; see `blockedAt`. */
+function warnedOf(blockers: Blockers): number {
+  const met = [...blockers.values()].flat();
+  const through = new Set(
+    met.filter((b) => b.how === "through").map((b) => b.name),
+  );
+  return (
+    (through.size > 0 ? 1 : 0) +
+    (met.some((b) => b.how === "along" && !through.has(b.name)) ? 1 : 0) +
+    (met.some((b) => b.how === "on") ? 1 : 0)
+  );
 }
 
 function sameChoice(a: Choice, b: Choice): boolean {
@@ -3618,7 +4844,8 @@ function* chooseInside(
               b.y0 < figure.y0 ||
               b.y1 > figure.y1)) ||
           !inRoom(b, drawing.room) ||
-          taken.some((t) => overlaps(b, t, apart))
+          taken.some((t) => overlaps(b, t, apart)) ||
+          drawing.kept.some((o) => overlaps(b, o.box, apart))
         ) {
           continue;
         }
@@ -3842,9 +5069,35 @@ interface Look {
   readonly size: number;
   readonly color: string;
   readonly line: string;
+  readonly width: number;
   readonly gap: number;
   readonly maxWidth?: number | undefined;
   readonly halo?: boolean | string | undefined;
+}
+
+/**
+ * A numbered label, for a part too deep in a drawing for a leader to
+ * reach without misleading, as an exploded diagram or a plan keys its
+ * parts: a badge with its number on each part it names, where its
+ * layout set it (`placeBadges`) on the part as drawn now, and its line of
+ * the legend, the badge again and its words. Both are keyed by the
+ * label's key, so a focus on it lights both.
+ */
+function drawBadged(it: Item, b: Badged, p: Look): Element[] {
+  const color = it.label.color ?? "ink";
+  const y = (b.line.y0 + b.line.y1) / 2;
+  return [
+    ...it.ends.flatMap((end, k) =>
+      drawBadge(settle(b.spots[k] ?? {}, end, b.r), k, b, color, p),
+    ),
+    ...badge("entry", [b.line.x0 + b.r, y], b.r, b.number, b.size, color),
+    textElement(
+      it.label,
+      b.wrap === undefined ? p : { ...p, maxWidth: b.wrap },
+      [b.line.x0 + 2 * b.r + BADGE_GAP * p.size, y],
+      "left",
+    ),
+  ];
 }
 
 /**
@@ -3855,34 +5108,31 @@ interface Look {
  * the frame has room for it, right, left, below or above, in as few
  * columns or rows as fit. Each badge sits on its part where it covers
  * none of the drawing's letters nor another badge: the part's middle,
- * or else a corner within it, or else one of its corners. Both are
- * keyed by the label's key, so a focus on it lights both; a hidden one
- * keeps its badge and its line, faded out, so the legend does not
- * reflow as labels come in.
+ * or else a corner within it, or else one of its corners. One the check
+ * would warn of there, off its part as it shows or hiding most of it,
+ * goes where it draws fewer warnings (`placeBadge`). Both are keyed by
+ * the label's key, so a focus on it lights both; a hidden one keeps its
+ * badge and its line, faded out, so the legend does not reflow as labels
+ * come in.
  */
 function drawNumbered(
   labels: readonly Item[],
   p: Look,
+  open: readonly string[],
   ctx: RenderContext,
 ): Element[] {
   if (labels.length === 0) {
     return [];
   }
-  const digits = Math.max(1, ...labels.map((l) => String(l.number).length));
-  const numberSize = Math.max(0.2, p.size * 0.8);
-  const sample = ctx.measure({
-    kind: "text",
-    text: "8".repeat(digits),
-    size: numberSize,
-    at: [0, 0],
-    align: "center",
-    valign: "middle",
-  });
-  const r = Math.max(numberSize * 0.8, (sample.x1 - sample.x0) / 2 + 0.06);
+  const { r, size: numberSize } = badgeSize(
+    Math.max(...labels.map((l) => l.number)),
+    p,
+    ctx,
+  );
   let still: Drawing | undefined;
   const taken: Box[] = [];
   // A badge on each part a label names, all with its number.
-  const badges = labels.map((l) =>
+  const first = labels.map((l) =>
     l.ends.map((end, k) => {
       const spots = badgeSpots(end, r);
       const name = k === 0 ? l.key : `${l.key}/${k}`;
@@ -3893,6 +5143,41 @@ function drawNumbered(
       const at = spots[choice] ?? end.point;
       taken.push(disc(at, r));
       return at;
+    }),
+  );
+  // Each the check would warn of there moves; the rest stay, as stories
+  // already made drew them.
+  const labeled = labels.filter((l) => l.shown).flatMap((l) => l.ends);
+  const rooms = new Map(taken.map((b, i) => [i, [b]]));
+  let read: Drawing | undefined;
+  let i = -1;
+  const badges = labels.map((l, n) =>
+    l.ends.map((end, k): Pick<Sat, "at" | "tick"> => {
+      i++;
+      const at = first[n]![k]!;
+      const seat = ctx.steady(
+        `moved/${k === 0 ? l.key : `${l.key}/${k}`}`,
+        () => {
+          read ??= new Drawing(ctx, p.width, open, true, p.size);
+          const cost = read.misplacedWhole(at, r, end, labeled);
+          if (cost === 0) {
+            return undefined;
+          }
+          const others = [...rooms].flatMap(([j, b]) => (j === i ? [] : b));
+          const { sat, blocked } = placeBadge(
+            end,
+            r,
+            read,
+            others,
+            labeled,
+            true,
+          );
+          return !blocked && sat.cost < cost ? sat.spot : undefined;
+        },
+      );
+      const spot = seat === undefined ? { at } : settle(seat, end, r);
+      rooms.set(i, roomOfBadge(spot, r));
+      return spot;
     }),
   );
   // The legend: each line a badge and the label's words.
@@ -3921,14 +5206,13 @@ function drawNumbered(
       key: l.key,
       ...(opacity < 1 ? { opacity } : {}),
       children: [
-        ...badges[i]!.flatMap((at, k) =>
-          badge(
-            k === 0 ? "badge" : `badge${k}`,
-            at,
-            r,
-            l.number,
-            numberSize,
+        ...badges[i]!.flatMap((spot, k) =>
+          drawBadge(
+            spot,
+            k,
+            { r, number: l.number, size: numberSize },
             color,
+            p,
           ),
         ),
         ...badge("entry", [at[0] + r, at[1]], r, l.number, numberSize, color),
@@ -3941,6 +5225,31 @@ function drawNumbered(
       ],
     };
   });
+}
+
+/** A badge on its part, or beside it with a tick to it. */
+function drawBadge(
+  { at, tick }: Pick<Sat, "at" | "tick">,
+  k: number,
+  b: Pick<Badged, "r" | "number" | "size">,
+  color: string,
+  p: Look,
+): Element[] {
+  const n = k === 0 ? "" : String(k);
+  return [
+    ...(tick === undefined
+      ? []
+      : [
+          {
+            kind: "path",
+            key: `tick${n}`,
+            d: P.polyline([...tick]),
+            stroke: p.line,
+            width: p.width,
+          } satisfies Element,
+        ]),
+    ...badge(`badge${n}`, at, b.r, b.number, b.size, color),
+  ];
 }
 
 /** A disc with a number on it, its letters in the background's color. */
@@ -4097,6 +5406,284 @@ function placeLegend(
     }
   }
   return fallback!;
+}
+
+/**
+ * The legend's lines of these labels, in order: a badge, then the words,
+ * wrapped where they run wider than the width asked for, as a label's
+ * words wrap beside its figure, never narrower than NARROWEST.
+ */
+function linesOf(
+  labels: readonly Label[],
+  r: number,
+  p: Style,
+  ctx: RenderContext,
+): LineOf {
+  const before = 2 * r + BADGE_GAP * p.size;
+  const measured = new Map<string, Line>();
+  const measure = (k: number, wrap: number | undefined): Line => {
+    const key = `${k} ${wrap}`;
+    let out = measured.get(key);
+    if (out === undefined) {
+      const m = ctx.measure(
+        textElement(
+          labels[k]!,
+          wrap === undefined ? p : { ...p, maxWidth: wrap },
+          [0, 0],
+          "left",
+        ),
+      );
+      out = {
+        w: before + (m.x1 - m.x0),
+        h: Math.max(2 * r, m.y1 - m.y0),
+        ...(wrap === undefined ? {} : { wrap }),
+      };
+      measured.set(key, out);
+    }
+    return out;
+  };
+  return (k, width) => {
+    const whole = measure(k, p.maxWidth);
+    return whole.w <= width
+      ? whole
+      : measure(k, Math.max(NARROWEST, width - before));
+  };
+}
+
+/** A line of a legend: its size, and the width its words wrap at, if they do. */
+interface Line {
+  readonly w: number;
+  readonly h: number;
+  readonly wrap?: number;
+}
+
+/** The legend's line of the label numbered `k + 1`, its words wrapped to fit `width`. */
+type LineOf = (k: number, width: number) => Line;
+
+/** A legend set out: each line's box, by number, and where its words wrap. */
+interface Legend {
+  readonly boxes: readonly Box[];
+  readonly lines: readonly Line[];
+}
+
+/**
+ * Where a legend's lines go: beside the figure on the first side, right,
+ * left, below or above, where it fits in the view clear of the nodes
+ * around, the badges, and the labels with leaders and their leaders,
+ * as far off their words as the check holds two texts apart; level with
+ * the figure's middle or else slid along that side, in as few columns
+ * (or rows, above and below) as will fit, its words wrapped where a
+ * column is narrower than they run. None where no place is clear.
+ */
+function legendAmong(
+  n: number,
+  lineOf: LineOf,
+  figure: Box,
+  p: Style,
+  drawing: Drawing,
+  rest: readonly Item[],
+  laid: { readonly layout: Layout; readonly stands: Arranged | undefined },
+): Legend | undefined {
+  const meets = meetsLabels(p, rest, laid);
+  return legendAt(n, lineOf, figure, p.gap, drawing, (b) => meets(b) === 0);
+}
+
+/**
+ * How many of the labels with leaders, and their leaders, a legend at
+ * a box would meet: words nearer its own than the check holds two texts
+ * apart, or a leader across it.
+ */
+function meetsLabels(
+  p: Style,
+  rest: readonly Item[],
+  laid: { readonly layout: Layout; readonly stands: Arranged | undefined },
+): (b: Box) => number {
+  const boxes = rest.flatMap((it) => {
+    const at = laid.layout.get(it.key);
+    return it.shown && at !== undefined ? [placedBox(it, at)] : [];
+  });
+  const leaders = laid.stands?.paths ?? [];
+  return (b) => {
+    const kept = grownBy(b, PAD);
+    const apart = readApart(b, p.size);
+    return (
+      boxes.filter((l) => intersects(apart, l)).length +
+      leaders.filter((ps) => ps.some((path) => runsInto(path, kept))).length
+    );
+  };
+}
+
+/** A box grown by as far as the check holds two texts of this size apart. */
+function readApart(b: Box, size: number): Box {
+  const x = RUN_ON * size + PAD;
+  const y = STACKED * size + PAD;
+  return { x0: b.x0 - x, y0: b.y0 - y, x1: b.x1 + x, y1: b.y1 + y };
+}
+
+/**
+ * Where a legend's lines may go, clear of the nodes around and the
+ * badges, for the labels with leaders to keep off where no place clears
+ * them: on each side that has room, the place there that meets the
+ * fewest of them as they stand (`meetsLabels`), so the fewest must move;
+ * or where no side has room, on the side of the figure with the most,
+ * held in the view.
+ */
+function legendSides(
+  n: number,
+  lineOf: LineOf,
+  figure: Box,
+  gap: number,
+  drawing: Drawing,
+  meets: (b: Box) => number,
+): Legend[] {
+  const least = new Map<Side, { legend: Legend; m: number }>();
+  for (const place of legendPlaces(n, lineOf, figure, gap, drawing)) {
+    const m = meets(place.box);
+    const was = least.get(place.side);
+    if (was === undefined || m < was.m) {
+      least.set(place.side, { legend: place.legend, m });
+    }
+  }
+  if (least.size > 0) {
+    return [...least.values()].map((l) => l.legend);
+  }
+  const room = grownBy(drawing.room, -LEGEND_INSET);
+  const right = room.x1 - figure.x1 - gap;
+  const left = figure.x0 - gap - room.x0;
+  const width = Math.max(right, left, 0);
+  const lines = Array.from({ length: n }, (_, k) => lineOf(k, width));
+  const grid = legendGrid(lines, 1);
+  const x0 = clampTo(
+    right >= left ? figure.x1 + gap : figure.x0 - gap - grid.w,
+    room.x0,
+    room.x1 - grid.w,
+  );
+  const y0 = clampTo(middle(figure)[1] - grid.h / 2, room.y0, room.y1 - grid.h);
+  return [legendIn(lines, grid, x0, y0)];
+}
+
+/** How far within the room for labels a legend keeps. */
+const LEGEND_INSET = 0.05;
+
+/** How many places along a side a legend is slid to, each way. */
+const LEGEND_SLIDES = 12;
+
+/** The first place a legend fits as `legendPlaces` gives them, where `clear` holds. */
+function legendAt(
+  n: number,
+  lineOf: LineOf,
+  figure: Box,
+  gap: number,
+  drawing: Drawing,
+  clear: (b: Box) => boolean,
+): Legend | undefined {
+  for (const place of legendPlaces(n, lineOf, figure, gap, drawing)) {
+    if (clear(place.box)) {
+      return place.legend;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * The places a legend fits, in the order tried: beside the figure on
+ * each side in turn, right, left, below or above, in the view clear of
+ * the nodes around and the badges, in as few columns (or rows, above
+ * and below) as will fit, level with the figure's middle and then slid
+ * along that side, nearest first, beside the figure or else at the
+ * view's edge, its words wrapped where a column is narrower than they
+ * run.
+ */
+function* legendPlaces(
+  n: number,
+  lineOf: LineOf,
+  figure: Box,
+  gap: number,
+  drawing: Drawing,
+): Generator<{
+  readonly side: Side;
+  readonly box: Box;
+  readonly legend: Legend;
+}> {
+  const obstacles = drawing.obstacles(figure);
+  // A hair within the room, which the badges' rims reach past.
+  const room = grownBy(drawing.room, -LEGEND_INSET);
+  const [mx, my] = middle(figure);
+  const narrowest = lineOf(0, 0).w;
+  for (const side of LEGEND_SIDES) {
+    const across = side === "left" || side === "right";
+    const wide =
+      side === "right"
+        ? room.x1 - figure.x1 - gap
+        : side === "left"
+          ? figure.x0 - gap - room.x0
+          : room.x1 - room.x0;
+    for (let k = 1; k <= n; k++) {
+      // Down columns, k of them; or along rows, k of them.
+      const columns = across ? k : Math.ceil(n / k);
+      const width = (wide - (columns - 1) * LEGEND_APART) / columns;
+      if (width < narrowest) {
+        if (across) {
+          break;
+        }
+        continue;
+      }
+      const lines = Array.from({ length: n }, (_, i) => lineOf(i, width));
+      const grid = legendGrid(lines, columns);
+      if (across ? grid.h > room.y1 - room.y0 : grid.w > room.x1 - room.x0) {
+        continue;
+      }
+      const [lo, hi] = across
+        ? [room.y0, room.y1 - grid.h]
+        : [room.x0, room.x1 - grid.w];
+      const level = clampTo(across ? my - grid.h / 2 : mx - grid.w / 2, lo, hi);
+      const along = [level];
+      for (let s = 1; s <= LEGEND_SLIDES; s++) {
+        along.push(level + ((hi - level) * s) / LEGEND_SLIDES);
+        along.push(level - ((level - lo) * s) / LEGEND_SLIDES);
+      }
+      // Beside the figure, or else at the edge of the view, past the
+      // labels that stand near it.
+      const beside = across
+        ? side === "right"
+          ? [figure.x1 + gap, room.x1 - grid.w]
+          : [figure.x0 - gap - grid.w, room.x0]
+        : along;
+      const down = across ? along : [0];
+      for (const [x0, a] of beside.flatMap((x) =>
+        down.map((d) => [x, d] as const),
+      )) {
+        const y0 = across
+          ? a
+          : side === "below"
+            ? figure.y0 - gap - grid.h
+            : figure.y1 + gap;
+        const placed = box(x0, y0, grid.w, grid.h);
+        if (
+          inRoom(placed, room) &&
+          !obstacles.some((o) => overlaps(placed, o.box, PAD))
+        ) {
+          yield { side, box: placed, legend: legendIn(lines, grid, x0, y0) };
+        }
+      }
+    }
+  }
+}
+
+/** Each line's box, its grid set with its bottom left corner here. */
+function legendIn(
+  lines: readonly Line[],
+  grid: { readonly at: readonly Vec[] },
+  x0: number,
+  y0: number,
+): Legend {
+  return {
+    boxes: grid.at.map((q, i) => {
+      const { w, h } = lines[i]!;
+      return box(x0 + q[0], y0 + q[1] - h / 2, w, h);
+    }),
+    lines,
+  };
 }
 
 /** Lines in columns, filled top to bottom then left to right. */
@@ -5709,6 +7296,144 @@ interface Dot {
   readonly r: number;
 }
 
+/** How many cells across a tile of `Cells` is. */
+const TILE = 16;
+
+/** A mark, and where it comes in the drawing. */
+interface Drawn {
+  readonly k: number;
+  readonly mark: InkMark;
+}
+
+/** A cell not read yet. */
+const UNREAD = -2;
+
+/**
+ * The topmost of some marks in each cell of a grid over the drawing, by
+ * where it comes there, or -1 in none: of what they ink, or of what they
+ * hide beneath them, as `inked` and `hidesAt` say of a point. A row of a
+ * tile is read the first time a cell of it is asked for, against the
+ * marks that reach the tile.
+ */
+class Cells {
+  readonly #marks: readonly Drawn[];
+  readonly #size: number;
+  readonly #hides: boolean;
+  readonly #work: Work;
+  readonly #tiles = new Map<
+    number,
+    { readonly near: readonly Drawn[]; readonly top: Int32Array }
+  >();
+
+  constructor(
+    marks: readonly Drawn[],
+    size: number,
+    hides: boolean,
+    work: Work,
+  ) {
+    this.#marks = marks;
+    this.#size = size;
+    this.#hides = hides;
+    this.#work = work;
+  }
+
+  top(i: number, j: number): number {
+    const [ti, tj] = [Math.floor(i / TILE), Math.floor(j / TILE)];
+    const key = ti * 65536 + tj;
+    let tile = this.#tiles.get(key);
+    if (tile === undefined) {
+      const side = TILE * this.#size;
+      const b = {
+        x0: ti * side,
+        y0: tj * side,
+        x1: (ti + 1) * side,
+        y1: (tj + 1) * side,
+      };
+      tile = {
+        near: this.#marks.filter(({ mark }) =>
+          intersects(grownBy(mark.box, mark.width / 2), b),
+        ),
+        top: new Int32Array(TILE * TILE).fill(UNREAD),
+      };
+      this.#tiles.set(key, tile);
+    }
+    const row = (j - tj * TILE) * TILE;
+    const out = tile.top[row + i - ti * TILE]!;
+    if (out !== UNREAD) {
+      return out;
+    }
+    const { near, top } = tile;
+    this.#work.reading(() =>
+      this.#read(near, top.subarray(row, row + TILE), ti * TILE, j),
+    );
+    return tile.top[row + i - ti * TILE]!;
+  }
+
+  #read(near: readonly Drawn[], row: Int32Array, i: number, j: number): void {
+    row.fill(-1);
+    const y = (j + 0.5) * this.#size;
+    const xs = Array.from(row, (_, k) => (i + k + 0.5) * this.#size);
+    let left = near.length === 0 ? 0 : TILE;
+    for (let n = near.length - 1; n >= 0 && left > 0; n--) {
+      const { k, mark } = near[n]!;
+      const on = this.#hides ? hiddenRow(mark, xs, y) : inkedRow(mark, xs, y);
+      for (let c = 0; c < TILE; c++) {
+        if (row[c] === -1 && on[c] === true) {
+          row[c] = k;
+          left--;
+        }
+      }
+    }
+  }
+}
+
+/** A badge's middle, and points round it halfway out and at its rim. */
+function discPoints([x, y]: Vec, r: number): Vec[] {
+  return [
+    [x, y],
+    ...[r / 2, r].flatMap((d) =>
+      ROUND.map(([dx, dy]): Vec => [x + d * dx, y + d * dy]),
+    ),
+  ];
+}
+
+/** A numbered label's badge: a disc, and the box each digit of its number inks. */
+interface Badge extends Dot {
+  readonly digits: readonly Box[];
+  /** The size of its number. */
+  readonly size: number;
+}
+
+/**
+ * Whether a leader's dot, drawn before a badge, lies on its number, as
+ * the check of a node's fills against its own words finds it
+ * (lint.ts, `lintOwnFills`): a dot whose middle is among the digits, or
+ * that takes a sample point of two of them; a larger shape, two sample
+ * points of each of two. The badge's disc, drawn over the dot, does not
+ * hide it from the check.
+ */
+function onNumber(d: Dot, b: Badge): boolean {
+  const inside = ([x, y]: [number, number]) =>
+    Math.hypot(x - d.at[0], y - d.at[1]) <= d.r;
+  const run = b.digits.reduce<Box>((u, g) => union(u, g), EMPTY_BOX);
+  if (!intersects(disc(d.at, d.r), run)) {
+    return false;
+  }
+  const dot = 2 * d.r <= SPECK;
+  const em = b.size * 0.15;
+  const among =
+    dot &&
+    d.at[0] > run.x0 + em &&
+    d.at[0] < run.x1 - em &&
+    d.at[1] > run.y0 + em &&
+    d.at[1] < run.y1 - em;
+  const reach = dot ? 1 : 2;
+  const touched = b.digits.filter(
+    (g) => glyphSamples(g).filter(inside).length >= reach,
+  ).length;
+  return among || touched >= 2;
+}
+
 /**
  * The nodes around the labels, as the labels must keep clear of them:
  * whole, as boxes the labels stay off, and mark by mark, as parts a
@@ -5801,6 +7526,374 @@ class Drawing {
     return out;
   }
 
+  /** The numbered labels' badges, which the leaders keep clear of; see `keep`. */
+  badges: readonly Badge[] = [];
+
+  /** The ticks from badges beside their parts, which the leaders must not cross; see `keep`. */
+  ticks: readonly (readonly [Vec, Vec])[] = [];
+
+  /** The numbers of a legend set before the labels, which no leader may run under; see `keep`. */
+  entries: readonly Dot[] = [];
+
+  /** The badges, their ticks and the legend's lines, as boxes the labels stay off. */
+  kept: readonly Obstacle[] = [];
+
+  /**
+   * Sets what the numbered labels draw, which the labels with leaders
+   * keep clear of (`layOutAll`): the badges, which a label stays off
+   * and a leader passes under at a cost (`arrange`), and the legend's
+   * lines, where one is set before the labels.
+   */
+  keep(
+    badges: readonly Badge[],
+    ticks: readonly (readonly [Vec, Vec])[] = [],
+    legend?: Legend,
+    p?: Style,
+  ): void {
+    this.badges = badges;
+    this.ticks = ticks;
+    this.entries = (legend?.boxes ?? []).map((b) => {
+      const r = badges[0]?.r ?? 0;
+      return { at: [b.x0 + r, (b.y0 + b.y1) / 2], r };
+    });
+    const lines = legend?.boxes ?? [];
+    // A legend's lines are kept as far off as the check holds two texts
+    // apart, less the PAD a label keeps off any obstacle (`arrange`), so
+    // the search counts a label there as the check does; and a leader
+    // across their words is read as one across another node's.
+    const size = p?.size ?? 0;
+    const x = Math.max(0, RUN_ON * size - PAD);
+    const y = Math.max(0, STACKED * size - PAD);
+    this.kept = [
+      ...badges.map((d) => ({ box: disc(d.at, d.r), point: d.at })),
+      ...ticks.map((t) => ({ box: tickBox(t), point: t[1] })),
+      ...lines.map((b) => ({
+        box: { x0: b.x0 - x, y0: b.y0 - y, x1: b.x1 + x, y1: b.y1 + y },
+        point: middle(b),
+      })),
+    ];
+    this.#keptWords = lines.map((b, i) => {
+      const r = badges.length > 0 ? (badges[0]?.r ?? 0) : 0;
+      const words = { ...b, x0: b.x0 + 2 * r + BADGE_GAP * (p?.size ?? 0) };
+      return {
+        node: `legend ${i}`,
+        rows: [wordBox(words)],
+        letters: [words],
+        box: words,
+      };
+    });
+    this.#keptObstacles.clear();
+  }
+
+  /** The words of a legend set before the labels; see `keep`. */
+  #keptWords: readonly Words[] = [];
+
+  readonly #keptObstacles = new Map<string, Obstacle[]>();
+
+  /** What shows of each labeled part, as a badge on it is measured. */
+  readonly #partsShown = new Map<string, PartShown | undefined>();
+
+  /**
+   * What shows of a labeled part, as the check measures a badge on it
+   * (badge.ts); undefined for an anchor that keys no element, or a point.
+   */
+  partShown(end: End): PartShown | undefined {
+    const keyed = end.ink !== undefined || end.drawn !== undefined;
+    const part = end.part ?? end.drawn?.part;
+    if (!keyed) {
+      return end.part === undefined || end.box === undefined
+        ? undefined
+        : boxShown(end.box);
+    }
+    const key = `${end.node}.${part ?? ""}`;
+    if (!this.#partsShown.has(key)) {
+      const shown = this.work.reading(() =>
+        partShown(
+          this.pieces.map(({ node, mark }) => ({
+            ink: mark,
+            own:
+              node === end.node &&
+              (part === undefined || hasKey(mark.key, part)),
+          })),
+        ),
+      );
+      this.#partsShown.set(key, shown);
+    }
+    return this.#partsShown.get(key);
+  }
+
+  /**
+   * How many warnings the check gives a badge for where it sits
+   * (lint.ts, `lintBadges`): on its part where it does not show, or
+   * beside it on another part; and one for each part it hides most of,
+   * the piece of its own it sits on, or another labeled. Whether it could
+   * as well mean another part is read apart (`ground`).
+   */
+  misplaced(
+    at: Vec,
+    r: number,
+    end: End,
+    ticked: boolean,
+    labeled: readonly End[],
+  ): number {
+    const shown = this.partShown(end);
+    if (shown?.pieces.length === 0) {
+      return 0;
+    }
+    const off = ticked
+      ? this.otherAt(at, end)
+      : shown === undefined
+        ? Math.hypot(at[0] - end.point[0], at[1] - end.point[1]) > r
+        : !shown.at(at[0], at[1]);
+    const nameOf = (e: End) => `${e.node}.${e.part ?? e.drawn?.part ?? ""}`;
+    const hidden = new Set<string>();
+    if (shown !== undefined && badgeCoversPiece(shown, at, r) > BADGE_HIDES) {
+      hidden.add(nameOf(end));
+    }
+    for (const each of labeled) {
+      const box = spotBox(each);
+      if (box === undefined || !intersects(grownBy(box, r), disc(at, 0))) {
+        continue;
+      }
+      if (this.work.spent) {
+        break;
+      }
+      const part = this.partShown(each);
+      if (part !== undefined && badgeCovers(part, at, r) > BADGE_HIDES) {
+        hidden.add(nameOf(each));
+      }
+    }
+    return (off ? 1 : 0) + hidden.size;
+  }
+
+  /** The same of a badge on its part, with whether it could as well mean another (`ground`). */
+  misplacedWhole(
+    at: Vec,
+    r: number,
+    end: End,
+    labeled: readonly End[],
+  ): number {
+    const shown = this.partShown(end);
+    return (
+      this.misplaced(at, r, end, false, labeled) +
+      (shown?.at(at[0], at[1]) === true &&
+      this.ground(at, r, end).amid !== undefined
+        ? 1
+        : 0)
+    );
+  }
+
+  /** The marks a reader would take a badge over them to name: shapes and heavy strokes. */
+  #solids: readonly Piece[] | undefined;
+
+  /** What shows in each cell of a badge's grid, by the cell's size: what hides the rest, and what is solid. */
+  readonly #cells = new Map<number, { hides: Cells; solid: Cells }>();
+
+  /** Where each labeled part has ink, likewise, and the names of the others as the check gives them for it. */
+  readonly #ownCells = new Map<
+    string,
+    { readonly ink: Cells; readonly names: Map<number, string> }
+  >();
+
+  /** The places a badge may take for each part (`seatsOf`). */
+  readonly seats = new Map<string, Seats>();
+
+  #cellsOf(size: number): { hides: Cells; solid: Cells } {
+    let out = this.#cells.get(size);
+    if (out === undefined) {
+      const all = this.pieces.map(({ mark }, k) => ({ k, mark }));
+      out = {
+        hides: new Cells(
+          all.filter(({ mark }) => hidesParts(mark)),
+          size,
+          true,
+          this.work,
+        ),
+        solid: new Cells(
+          all.filter(({ mark }) => isGround(mark)),
+          size,
+          false,
+          this.work,
+        ),
+      };
+      this.#cells.set(size, out);
+    }
+    return out;
+  }
+
+  /**
+   * What a badge of a radius covers at a point (`badgeGround`), other
+   * parts named as the check names them for this one: read in the cells
+   * of a badge of radius `of`, each once whatever is tried over it.
+   */
+  ground(at: Vec, radius: number, end: End, of = radius): BadgeGround {
+    const size = of / AMID_CELLS;
+    const part = end.part ?? end.drawn?.part;
+    const key = `${end.node}.${part ?? ""} ${size}`;
+    let own = this.#ownCells.get(key);
+    if (own === undefined) {
+      own = {
+        ink: new Cells(
+          this.pieces.flatMap(({ node, mark }, k) =>
+            !mark.text &&
+            node === end.node &&
+            (part === undefined || hasKey(mark.key, part))
+              ? [{ k, mark }]
+              : [],
+          ),
+          size,
+          false,
+          this.work,
+        ),
+        names: new Map(),
+      };
+      this.#ownCells.set(key, own);
+    }
+    const { ink, names } = own;
+    const { hides } = this.#cellsOf(size);
+    return badgeGround(at, radius, size, (i, j) => {
+      const over = hides.top(i, j);
+      const mine = ink.top(i, j);
+      if (mine >= 0 && mine >= over) {
+        return true;
+      }
+      if (over < 0) {
+        return undefined;
+      }
+      let name = names.get(over);
+      if (name === undefined) {
+        const q = this.pieces[over]!;
+        name = this.#nameOf(q.node, q.mark, end);
+        names.set(over, name);
+      }
+      return name;
+    });
+  }
+
+  /**
+   * How many of a label's leaders take the long way over its figure, as
+   * the check warns of them (`longRun`).
+   */
+  longRuns(paths: readonly (readonly Vec[])[], it: Item): number {
+    return paths.filter((path, k) => {
+      const end = it.ends[k];
+      if (end === undefined) {
+        return false;
+      }
+      const f = it.figure;
+      // An anchor's label is laid out owning all its node first, and then
+      // the element drawn at it (`wholeAtAnchor`): two answers.
+      const key = `${end.node}.${end.part ?? end.drawn?.part ?? `${end.under ?? ""} ${end.point.join()}`} ${f.x0} ${f.y0} ${f.x1} ${f.y1} ${path.join(" ")}`;
+      let long = this.#long.get(key);
+      const [start] = path;
+      if (start === undefined) {
+        return false;
+      }
+      if (long === undefined) {
+        const around = this.#around(start);
+        this.#solids ??= this.pieces.filter(({ mark }) => isGround(mark));
+        let others: InkMark[] | undefined;
+        long =
+          longRun(
+            path,
+            f,
+            (x, y) => {
+              others ??= this.#solids!.flatMap(({ node, mark }) =>
+                owns(end, node, mark.key) ||
+                around.has(mark) ||
+                isOpen(this.#open, node, mark.key)
+                  ? []
+                  : [mark],
+              );
+              return others.some((m) => inked(m, x, y));
+            },
+            () => {
+              const shown = this.partShown(end);
+              return shown === undefined ? [end.point] : shown.points;
+            },
+          ) !== undefined;
+        this.#long.set(key, long);
+      }
+      return long;
+    }).length;
+  }
+
+  /** Whether each leader tried takes the long way, by its part and its points. */
+  readonly #long = new Map<string, boolean>();
+
+  /**
+   * Points along all of a labeled part that shows, however thin: those
+   * it is measured at (`partShown`), and those of its outline, moved in
+   * to the middle of what shows there.
+   */
+  along(end: End): readonly Vec[] {
+    const shown = this.partShown(end);
+    if (shown === undefined) {
+      return [];
+    }
+    const known = this.#along.get(shown);
+    if (known !== undefined) {
+      return known;
+    }
+    const layers = this.#layersOf(end);
+    // No more than are tried, as each is felt in from the edge; a part
+    // wide enough for the grid has points all over it already.
+    const most = BADGE_TRIES - shown.points.length;
+    const edge =
+      layers === undefined || most <= 0
+        ? []
+        : layers.own
+            .flatMap((q) => q.mark.samples ?? [])
+            .filter((_, k, all) => k % Math.ceil(all.length / most) === 0)
+            .map((q) => this.#inFrom(layers, q));
+    const out = [...shown.points, ...edge].filter(([x, y]) => shown.at(x, y));
+    this.#along.set(shown, out);
+    return out;
+  }
+
+  /** What `along` found of each part. */
+  readonly #along = new WeakMap<PartShown, readonly Vec[]>();
+
+  /** Whether another part than a label's own is what shows at a point; with no label, any part. */
+  otherAt([x, y]: Vec, end?: End): boolean {
+    this.#solids ??= this.pieces.filter(({ mark }) => isGround(mark));
+    const top = this.#solids.findLast(({ mark }) => inked(mark, x, y));
+    if (top === undefined || end === undefined) {
+      return top !== undefined;
+    }
+    const part = end.part ?? end.drawn?.part;
+    return !(
+      top.node === end.node &&
+      (part === undefined || hasKey(top.mark.key, part))
+    );
+  }
+
+  /** Whether a badge would stand on open ground, over no part. */
+  clearGround(at: Vec, r: number): boolean {
+    const size = r / AMID_CELLS;
+    const { solid } = this.#cellsOf(size);
+    return discPoints(at, r + BADGE_RIM).every(
+      ([x, y]) => solid.top(Math.floor(x / size), Math.floor(y / size)) < 0,
+    );
+  }
+
+  /** Whether a box lies in the room labels have, over none of the drawing's letters. */
+  openTo(b: Box): boolean {
+    return (
+      inRoom(b, this.room) &&
+      !this.pieces.some(({ mark }) => mark.text && intersects(mark.box, b))
+    );
+  }
+
+  /**
+   * Whether the check finds a numbered label's part cannot be seen:
+   * nothing of it shows, or these dots and badges cover all that does.
+   */
+  unseenUnder(dots: readonly Dot[], end: End): boolean {
+    const measured = end.part !== undefined && end.ink !== undefined;
+    return measured && (this.wholly(end) || this.#covers(dots, end));
+  }
+
   /**
    * Whether dots at these points hide all that shows of a labeled part,
    * so the check finds it cannot be seen: a leader's own dot on a sliver
@@ -5859,7 +7952,7 @@ class Drawing {
 
   /**
    * Whether no layout shows a labeled part: nothing of it shows as the
-   * drawing is (`#wholly`), or its own dot hides it wherever its leader
+   * drawing is (`wholly`), or its own dot hides it wherever its leader
    * leaves (`#hidden`). The check warns of it whatever the layout. Only
    * a part: an anchor is seen wherever its node is.
    */
@@ -5871,7 +7964,7 @@ class Drawing {
       // one whose name keys an element (`End.drawn`), the beaver's neck.
       const measured = end.part !== undefined && end.ink !== undefined;
       out =
-        measured && (this.#wholly(end) || (this.#dot > 0 && this.#hidden(end)));
+        measured && (this.wholly(end) || (this.#dot > 0 && this.#hidden(end)));
       this.#never.set(key, out);
     }
     return out;
@@ -5906,7 +7999,7 @@ class Drawing {
    * (`seenOf`): every point of its outline under what its node draws
    * after it. The check warns of it as a part that cannot be seen.
    */
-  #wholly(end: End): boolean {
+  wholly(end: End): boolean {
     if (this.seenOf(end).length > 0) {
       return false;
     }
@@ -6441,6 +8534,13 @@ class Drawing {
    * its `wordBox`, a row ending where a letter stands on another line.
    */
   get words(): readonly Words[] {
+    const words = this.#nodeWords();
+    return this.#keptWords.length === 0
+      ? words
+      : [...words, ...this.#keptWords];
+  }
+
+  #nodeWords(): readonly Words[] {
     if (this.#words === undefined) {
       const byText = new Map<string, { node: string; letters: InkMark[] }>();
       for (const { node, mark } of this.pieces) {
@@ -6537,6 +8637,20 @@ class Drawing {
    * it, or holds it, and the labels stand outside it already.
    */
   obstacles(figure: Box): readonly Obstacle[] {
+    if (this.kept.length === 0) {
+      return this.#nodesAround(figure);
+    }
+    const key = `${figure.x0} ${figure.y0} ${figure.x1} ${figure.y1}`;
+    let out = this.#keptObstacles.get(key);
+    if (out === undefined) {
+      out = [...this.#nodesAround(figure), ...this.kept];
+      this.#keptObstacles.set(key, out);
+    }
+    return out;
+  }
+
+  /** The nodes around, as `obstacles` gives them. */
+  #nodesAround(figure: Box): readonly Obstacle[] {
     const key = `${figure.x0} ${figure.y0} ${figure.x1} ${figure.y1}`;
     let out = this.#obstacles.get(key);
     if (out === undefined) {
@@ -6697,7 +8811,7 @@ class Drawing {
     // A part nothing of which shows is warned of as unseen instead.
     const onto = this.over(end, start!);
     const on =
-      onto === undefined || this.#wholly(end)
+      onto === undefined || this.wholly(end)
         ? undefined
         : this.#nameOf(onto.node, onto.mark, end);
     const lies = (node: string, mark: InkMark) =>

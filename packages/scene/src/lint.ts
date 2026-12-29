@@ -9,6 +9,20 @@ import type { InkMark, Library } from "./component.ts";
 import { standardLibrary } from "./component.ts";
 import type { RGBA } from "./color.ts";
 import { BACKGROUND, contrast, parseColor } from "./color.ts";
+import type { PartShown } from "./badge.ts";
+import {
+  AMID_CELLS,
+  BADGE_HIDES,
+  badgeGround,
+  badgeCovers,
+  badgeCoversPiece,
+  boxShown,
+  hidesParts,
+  isGround,
+  longRun,
+  partShown,
+  runsUnder,
+} from "./badge.ts";
 import { FAINT_CONTRAST, lintContrast } from "./contrast.ts";
 import { dependencies, isExpression, parse } from "./expr.ts";
 import type { Box, Vec } from "./geometry.ts";
@@ -42,7 +56,7 @@ import {
   lintNoSize,
 } from "./lint-small.ts";
 import type { Clip, Issue, Mark, NodeInfo, View } from "./mark.ts";
-import { inkBoxes, markBox, moveMark, shows } from "./mark.ts";
+import { exactMarkBox, inkBoxes, markBox, moveMark, shows } from "./mark.ts";
 import {
   chainTo,
   elementKeys,
@@ -63,6 +77,7 @@ import {
   coversLeader,
   crossings,
   encloses,
+  hidesAt,
   holdsStart,
   inked,
   inside,
@@ -288,7 +303,9 @@ export function lint(
   lintGroupRoutes(scene, marks, bounds, infos, arranged, issues);
   lintChannels(scene, marks, bounds, infos, runs, issues);
   lintCalloutTargets(scene, marks, bounds, infos, opaque, issues);
-  lintLeaders(scene, marks, bounds, infos, backdrops, opaque, issues);
+  const reader = partReader(marks, bounds, infos);
+  lintBadges(scene, marks, bounds, infos, reader, issues);
+  lintLeaders(scene, marks, bounds, infos, backdrops, opaque, reader, issues);
   lintRoutes(scene, marks, bounds, infos, backdrops, issues);
   lintContrast(
     marks,
@@ -594,7 +611,7 @@ const COLLIDE = 0.1;
  * phrase; one above the other, less than a paragraph's own lines keep
  * between them, so two captions do not read as one paragraph.
  */
-const RUN_ON = 0.5;
+export const RUN_ON = 0.5;
 export const STACKED = 0.4;
 
 /**
@@ -999,6 +1016,316 @@ function lintCalloutTargets(
   }
 }
 
+/**
+ * Warns where a numbered label's badge tells the reader something
+ * false. A badge names what it sits on, so its middle must lie on its
+ * part where the part shows, and it must leave most of that part to be
+ * seen, or of the piece of it the badge sits on where it is drawn
+ * scattered (BADGE_HIDES). Where it covers about as much of other parts'
+ * outlines, as where vessels cross, it could mean any of them
+ * (`badgeGround`). One beside its part, for a part too small to sit
+ * on, has a tick to it, and must sit on no other part. And no badge may
+ * hide most of a part another label names. An anchor or a point draws
+ * nothing, so its badge must lie over it. Where its tick runs is the
+ * leaders' check's (`lintLeaders`).
+ */
+function lintBadges(
+  scene: Scene,
+  marks: readonly Mark[],
+  bounds: readonly Box[],
+  infos: ReadonlyMap<string, NodeInfo>,
+  reader: PartReader,
+  issues: Issue[],
+): void {
+  const { drawn, shownOf, nameFor } = reader;
+  for (const node of scene.nodes) {
+    if (infos.get(node.id)?.component !== "Callouts") {
+      continue;
+    }
+    const badges = badgesOf(node, marks, bounds);
+    if (badges.length === 0) {
+      continue;
+    }
+    const labeled = calloutLabels(node).filter(({ name }) =>
+      elementMarks(marks, node.id, name).some(shows),
+    );
+    for (const { label, to, at, r, ticked } of badges) {
+      const warn = (what: string, subject: string, excess: number) =>
+        issues.push({
+          severity: "warning",
+          node: node.id,
+          message: `the badge of its label "${label}" ${what}`,
+          measure: { subject: `badge ${label} ${subject}`, excess },
+        });
+      const instead = `give the label "numbered": false to name it with a leader, or point it at a part with room for a badge`;
+      const shown = shownOf(to);
+      if (shown?.pieces.length === 0) {
+        // Nothing of it shows: the check of what labels point at says so.
+        continue;
+      }
+      const { node: target, part } = splitPart(to);
+      const under = drawn().findLast(
+        ({ m, ink }) =>
+          m.glyph === undefined &&
+          isSolid(ink) &&
+          m.opening === undefined &&
+          inked(ink, at[0], at[1]),
+      )?.m;
+      const other =
+        under === undefined ||
+        (under.node === target &&
+          (part === undefined || inElement(under, part)))
+          ? undefined
+          : nameFor(to)(under);
+      const anchor =
+        part === undefined ? undefined : infos.get(target)?.anchors[part];
+      if (ticked) {
+        if (other !== undefined) {
+          warn(
+            `stands beside "${to}" on "${other}", so it reads as naming that part; ${instead}`,
+            "beside",
+            1,
+          );
+        }
+      } else if (
+        shown === undefined
+          ? anchor !== undefined &&
+            Math.hypot(anchor[0] - at[0], anchor[1] - at[1]) > r
+          : !shown.at(at[0], at[1])
+      ) {
+        warn(
+          `has its middle off "${to}" as it shows, ${other === undefined ? "over nothing it names" : `on "${other}"`}, so it reads as naming ${other === undefined ? "nothing" : "that part"}; ${instead}`,
+          "off",
+          1,
+        );
+      }
+      const both =
+        ticked || shown === undefined || !shown.at(at[0], at[1])
+          ? undefined
+          : reader.amid(to, at, r);
+      if (both !== undefined) {
+        warn(
+          `lies among other parts, "${both}" the most, and covers about as much of their outlines as of that of "${to}", so it could mean either; draw the figure larger, or ${instead}`,
+          "amid",
+          1,
+        );
+      }
+      const hides = (each: string, what: string, share: number) =>
+        warn(
+          `covers ${Math.round(100 * share)}% of what shows of ${what}, so it is hard to see; draw the figure larger, or ${instead}`,
+          `hides ${each}`,
+          share,
+        );
+      const hidden = new Set<string>();
+      if (shown !== undefined) {
+        const share = badgeCoversPiece(shown, at, r);
+        if (share > BADGE_HIDES) {
+          hidden.add(to);
+          hides(
+            to,
+            shown.pieces.length > 1
+              ? `the piece of "${to}" it sits on`
+              : `"${to}", the part it names`,
+            share,
+          );
+        }
+      }
+      for (const { name, named } of labeled) {
+        for (const each of named) {
+          if (!reader.reaches(each, at, r)) {
+            continue;
+          }
+          const share = badgeCovers(shownOf(each) ?? NOTHING, at, r);
+          if (share > BADGE_HIDES && !hidden.has(each)) {
+            hidden.add(each);
+            hides(each, `"${each}", which its label "${name}" names`, share);
+          }
+        }
+      }
+    }
+  }
+}
+
+/** Reads a figure's parts as they show, each once however often it is asked for. */
+interface PartReader {
+  /** What the figure draws, in order, without any labels' own marks. */
+  readonly drawn: () => readonly { readonly m: Mark; readonly ink: InkMark }[];
+  /** What shows of a part, by its name as a label gives it; undefined for an anchor that keys nothing. */
+  readonly shownOf: (each: string) => PartShown | undefined;
+  /** Whether a badge comes near enough to a part to cover any of it. */
+  readonly reaches: (each: string, at: Vec, r: number) => boolean;
+  /** How a message about a part names other marks (`pieceName`). */
+  readonly nameFor: (each: string) => (m: Mark) => string;
+  /** The part a badge on a part could as well mean (`badgeGround`). */
+  readonly amid: (each: string, at: Vec, r: number) => string | undefined;
+}
+
+function partReader(
+  marks: readonly Mark[],
+  bounds: readonly Box[],
+  infos: ReadonlyMap<string, NodeInfo>,
+): PartReader {
+  let inks: { m: Mark; ink: InkMark }[] | undefined;
+  const drawn = () =>
+    (inks ??= marks.flatMap((m, i) =>
+      infos.get(m.node)?.component === "Callouts" ||
+      m.halo === true ||
+      m.spill === true ||
+      !shows(m)
+        ? []
+        : [{ m, ink: asInk(m, bounds[i]!) }],
+    ));
+  const owner = (each: string) => {
+    const { node, part } = splitPart(each);
+    return (m: Mark) =>
+      m.node === node && (part === undefined || inElement(m, part));
+  };
+  const parts = new Map<string, PartShown | undefined>();
+  const shownOf = (each: string): PartShown | undefined => {
+    if (!parts.has(each)) {
+      const { node, part } = splitPart(each);
+      const own = owner(each);
+      const box = part === undefined ? undefined : infos.get(node)?.parts[part];
+      parts.set(
+        each,
+        partShown(
+          drawn().map(({ m, ink }) => ({
+            ink,
+            own: own(m),
+            samples: () => outlinePoints(m, SAMPLES),
+          })),
+        ) ?? (box === undefined ? undefined : boxShown(box)),
+      );
+    }
+    return parts.get(each);
+  };
+  let cutaways: Set<string> | undefined;
+  const nameFor = (each: string) => {
+    const { node, part } = splitPart(each);
+    const own =
+      part === undefined ? undefined : drawn().find(({ m }) => owner(each)(m));
+    const chain = own === undefined ? [] : chainTo(elementKeys(own.m), part!);
+    cutaways ??= new Set(
+      marks
+        .filter((m) => m.opening !== undefined)
+        .map((m) => `${m.node}/${elementKeys(m)[0] ?? ""}`),
+    );
+    const windows = cutaways;
+    return (m: Mark): string =>
+      pieceName(m.node, elementKeys(m), m.node === node ? chain : [], windows);
+  };
+  const amid = (each: string, at: Vec, r: number): string | undefined => {
+    const own = owner(each);
+    const name = nameFor(each);
+    const size = r / AMID_CELLS;
+    const box = grown({ x0: at[0], y0: at[1], x1: at[0], y1: at[1] }, r + size);
+    const near = drawn().filter(({ ink }) =>
+      intersects(grown(ink.box, ink.width / 2), box),
+    );
+    return badgeGround(at, r, size, (i, j) => {
+      const [x, y] = [(i + 0.5) * size, (j + 0.5) * size];
+      for (let k = near.length - 1; k >= 0; k--) {
+        const { m, ink } = near[k]!;
+        if (own(m) && m.glyph === undefined && inked(ink, x, y)) {
+          return true;
+        }
+        if (hidesParts(ink) && hidesAt(ink, x, y)) {
+          return name(m);
+        }
+      }
+      return undefined;
+    }).amid;
+  };
+  const partBoxes = new Map<string, Box>();
+  const reaches = (each: string, at: Vec, r: number): boolean => {
+    let b = partBoxes.get(each);
+    if (b === undefined) {
+      const own = owner(each);
+      b = drawn().reduce<Box>(
+        (u, { m, ink }) =>
+          own(m) ? union(u, grown(ink.box, ink.width / 2)) : u,
+        EMPTY_BOX,
+      );
+      const { node, part } = splitPart(each);
+      const declared =
+        part === undefined ? undefined : infos.get(node)?.parts[part];
+      b = declared === undefined ? b : union(b, declared);
+      partBoxes.set(each, b);
+    }
+    return intersects(
+      b,
+      grown({ x0: at[0], y0: at[1], x1: at[0], y1: at[1] }, r),
+    );
+  };
+  return { drawn, shownOf, reaches, nameFor, amid };
+}
+
+/** A part that shows nowhere. */
+const NOTHING: PartShown = { pieces: [], points: [], at: () => false };
+
+/** A numbered label's badge as drawn on one of its parts, or beside it. */
+interface DrawnBadge {
+  readonly label: string;
+  /** What it numbers, as written: "nucleus.rim". */
+  readonly to: string;
+  readonly at: Vec;
+  readonly r: number;
+  /** Whether it stands beside its part, with a tick to it. */
+  readonly ticked: boolean;
+}
+
+/** The labels of a Callouts node, by key, each with the names it gives; those given by an expression are left out. */
+function calloutLabels(node: SceneNode): { name: string; named: string[] }[] {
+  const labels = node.props?.labels;
+  return (Array.isArray(labels) ? (labels as unknown[]) : []).flatMap(
+    (label) => {
+      if (typeof label !== "object" || label === null) {
+        return [];
+      }
+      const { to, key } = label as { to?: unknown; key?: unknown };
+      const named = calloutNames(to);
+      const name = typeof key === "string" ? key : labelName(named);
+      return name === undefined ? [] : [{ name, named }];
+    },
+  );
+}
+
+/** The badges a Callouts node draws on its parts, or "entry", the numbers of its legend, one for each label. */
+function badgesOf(
+  node: SceneNode,
+  marks: readonly Mark[],
+  bounds: readonly Box[],
+  where: "badge" | "entry" = "badge",
+): DrawnBadge[] {
+  const at = new Map<string, number>();
+  for (const [i, m] of marks.entries()) {
+    if (m.node === node.id && shows(m)) {
+      at.set(m.key, i);
+    }
+  }
+  return calloutLabels(node).flatMap(({ name, named }) =>
+    (where === "entry" ? named.slice(0, 1) : named).flatMap(
+      (to, k): DrawnBadge[] => {
+        const n = k === 0 ? "" : String(k);
+        const i = at.get(`${node.id}/${name}/${where}${n}`);
+        if (i === undefined) {
+          return [];
+        }
+        const b = bounds[i]!;
+        return [
+          {
+            label: name,
+            to,
+            at: [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2],
+            r: (b.x1 - b.x0) / 2,
+            ticked: at.has(`${node.id}/${name}/tick${n}`),
+          },
+        ];
+      },
+    ),
+  );
+}
+
 /** Nodes that draw lines between others, which lines may cross. */
 const LINES = new Set(["Connector", "Arrow", "Line", "Callouts"]);
 
@@ -1138,8 +1465,12 @@ interface Leader {
   readonly width: number;
   /** The label's place in the Callouts' "labels", for a warning on one of its props. */
   readonly index: number;
+  /** Every name the label gives, whose nodes it stands off. */
+  readonly names: readonly string[];
   /** Whether the label sets where its leader ends, "at". */
   readonly at: boolean;
+  /** Whether it is the tick from a numbered label's badge to its part. */
+  readonly tick?: true;
 }
 
 /**
@@ -1161,6 +1492,7 @@ function lintLeaders(
   infos: ReadonlyMap<string, NodeInfo>,
   backdrops: ReadonlySet<string>,
   opaque: Opaque,
+  reader: PartReader,
   issues: Issue[],
 ): void {
   const leaders = leadersOf(scene, marks, infos);
@@ -1169,6 +1501,8 @@ function lintLeaders(
   }
   const name = (l: Leader) =>
     `label "${l.label}"${leaders.some((o) => o.node !== l.node) ? ` of "${l.node}"` : ""}`;
+  /** A label's line, as a message names it: its leader, or its badge's tick. */
+  const lineOf = (l: Leader) => (l.tick ? "tick of the badge" : "leader");
   // Crossings, each pair once, on the later leader's node.
   for (let i = 0; i < leaders.length; i++) {
     for (let j = 0; j < i; j++) {
@@ -1193,6 +1527,41 @@ function lintLeaders(
           excess: 1,
         },
       });
+    }
+  }
+  // A leader under another label's badge, which is drawn over it, reads
+  // as ending there: each once for each badge.
+  for (const node of scene.nodes) {
+    if (infos.get(node.id)?.component !== "Callouts") {
+      continue;
+    }
+    for (const b of [
+      ...badgesOf(node, marks, bounds),
+      ...badgesOf(node, marks, bounds, "entry").map((e) => ({
+        ...e,
+        entry: true,
+      })),
+    ]) {
+      const under = new Set(
+        leaders.flatMap((l) =>
+          l.node === node.id &&
+          (l.label !== b.label || "entry" in b) &&
+          runsUnder(l.points, l.width, b)
+            ? [l.label]
+            : [],
+        ),
+      );
+      for (const label of under) {
+        issues.push({
+          severity: "warning",
+          node: node.id,
+          message: `the leader of its label "${label}" runs under ${"entry" in b ? `the legend's number for "${b.label}"` : `the badge of its label "${b.label}"`}, so it reads as naming that part; give "${label}" "numbered": true as well, or name fewer parts at once`,
+          measure: {
+            subject: `leader ${label} under ${"entry" in b ? "entry " : ""}${b.label}`,
+            excess: 1,
+          },
+        });
+      }
     }
   }
   // Leaders other components draw, a Scale's to a stage too narrow for
@@ -1254,6 +1623,34 @@ function lintLeaders(
   let index: Map<Mark, number> | undefined;
   const indexOf = (): ReadonlyMap<Mark, number> =>
     (index ??= new Map(marks.map((m, i) => [m, i])));
+  const numbered = new Map(scene.nodes.map((n) => [n.id, n.props?.numbered]));
+  // The figure each leader's label stands off: what "around" names, or
+  // else the nodes the label does.
+  const boxes = new Map<string, Box>();
+  const boxOf = (id: string): Box => {
+    let b = boxes.get(id);
+    if (b === undefined) {
+      b = marks.reduce<Box>(
+        (u, m) =>
+          m.node === id && shows(m) && m.halo !== true && m.spill !== true
+            ? union(u, exactMarkBox(m))
+            : u,
+        EMPTY_BOX,
+      );
+      boxes.set(id, b);
+    }
+    return b;
+  };
+  const figureOf = (l: Leader): Box => {
+    const around = scene.nodes.find((n) => n.id === l.node)?.props?.around;
+    const ids =
+      typeof around === "string"
+        ? [around]
+        : Array.isArray(around)
+          ? around.filter((a): a is string => typeof a === "string")
+          : l.names.map((name) => splitPart(name).node);
+    return ids.map(boxOf).reduce(union, EMPTY_BOX);
+  };
   for (const l of leaders) {
     const open = openOf(scene, l.node);
     // A leader to a point ends on no part: none of the drawing is its own.
@@ -1463,7 +1860,15 @@ function lintLeaders(
     }
     // Callouts try every place a label may take, so what is left here
     // is what none of them clears.
-    const fix = `no side of the figure, no place inside it beside its part and no spot near its part runs clear, so give the Callouts "numbered": true to badge the parts and list the labels beside the drawing, or ${target === undefined ? "move its point to where a leader runs clear" : `point the label at a part of "${target}" that lies in the open`}`;
+    const elsewhere =
+      target === undefined
+        ? "move its point to where a leader runs clear"
+        : `point the label at a part of "${target}" that lies in the open`;
+    const fix = l.tick
+      ? `give the label "numbered": false to name it with a leader, or ${elsewhere}`
+      : numbered.get(l.node) === "auto"
+        ? `no side of the figure, no place inside it beside its part and no spot near its part runs clear among the other labels, so name fewer parts at once, give the label "numbered": true to badge its part all the same, or ${elsewhere}`
+        : `no side of the figure, no place inside it beside its part and no spot near its part runs clear, so give the Callouts "numbered": "auto" to badge the parts no leader suits, or "numbered": true to badge every part, and list them beside the drawing, or ${elsewhere}`;
     if (through.size > 0) {
       // Crossing parts of the figure the label is on, its whole node
       // may be opened at once.
@@ -1475,8 +1880,39 @@ function lintLeaders(
       issues.push({
         severity: "warning",
         node: l.node,
-        message: `the leader of its label "${l.label}" runs through ${quoteAll([...through])}, ${through.size === 1 ? "another part" : "other parts"} of the drawing, so it reads as pointing there too; ${fix}; or, where crossing ${through.size === 1 ? "it" : "them"} is meant, as a leader crosses a thin arc or a rim to reach what lies within, add ${[...through].map((t) => JSON.stringify(t)).join(", ")} to the Callouts' "open"${whole}`,
+        message: `the ${lineOf(l)} of its label "${l.label}" runs through ${quoteAll([...through])}, ${through.size === 1 ? "another part" : "other parts"} of the drawing, so it reads as pointing there too; ${fix}; or, where crossing ${through.size === 1 ? "it" : "them"} is meant, as a leader crosses a thin arc or a rim to reach what lies within, add ${[...through].map((t) => JSON.stringify(t)).join(", ")} to the Callouts' "open"${whole}`,
         measure: { subject: `leader ${l.label} through`, excess: through.size },
+      });
+    }
+    let others: InkMark[] | undefined;
+    const long = l.tick
+      ? undefined
+      : longRun(
+          l.points,
+          figureOf(l),
+          (x, y) => {
+            others ??= marks.flatMap((m, i) =>
+              skipped(m) || m.halo === true || m.spill === true
+                ? []
+                : [inkAt(i)].filter(
+                    (ink) => isGround(ink) && !holdsStart(ink, start),
+                  ),
+            );
+            return others.some((ink) => inked(ink, x, y));
+          },
+          () => {
+            const shown = l.to === undefined ? undefined : reader.shownOf(l.to);
+            return shown !== undefined
+              ? shown.points
+              : [anchor ? info.anchors[part!]! : start];
+          },
+        );
+    if (long !== undefined) {
+      issues.push({
+        severity: "warning",
+        node: l.node,
+        message: `the leader of its label "${l.label}" runs over ${round(long.run)} of other parts of the drawing to a part that comes within ${round(long.best)} of its edge, so it reads as pointing along all it crosses; give the label a "side" nearer its part, or give the figure more room there`,
+        measure: { subject: `leader ${l.label} long`, excess: long.run },
       });
     }
     if (onName !== undefined) {
@@ -1484,7 +1920,7 @@ function lintLeaders(
         severity: "warning",
         node: l.node,
         prop: `labels[${l.index}].${l.at ? "at" : "to"}`,
-        message: `the leader of its label "${l.label}" ends on "${onName}", which is drawn over "${l.to}" there, so it names that part instead; ${l.at ? `set its "at" to a point of "${l.to}" that shows, or leave "at" out to let the leader end where the part shows` : `point the label at a part of "${target}" that shows`}`,
+        message: `the ${lineOf(l)} of its label "${l.label}" ends on "${onName}", which is drawn over "${l.to}" there, so it names that part instead; ${l.at ? `set its "at" to a point of "${l.to}" that shows, or leave "at" out to let the leader end where the part shows` : `point the label at a part of "${target}" that shows`}`,
         measure: { subject: `leader ${l.label} on`, excess: 1 },
       });
     }
@@ -1494,7 +1930,7 @@ function lintLeaders(
       issues.push({
         severity: "warning",
         node: l.node,
-        message: `the leader of its label "${l.label}" runs along the edge of ${quoteAll(skimmed.map(([p]) => p))} for up to ${round(run)}, so they read as one line; ${fix}`,
+        message: `the ${lineOf(l)} of its label "${l.label}" runs along the edge of ${quoteAll(skimmed.map(([p]) => p))} for up to ${round(run)}, so they read as one line; ${fix}`,
         measure: { subject: `leader ${l.label} along`, excess: run },
       });
     }
@@ -1743,6 +2179,33 @@ function leadersOf(
       if (name === undefined) {
         continue;
       }
+      // A numbered label's badge beside its part has a tick to it, a
+      // leader cut short, one for each part it stands beside.
+      named.forEach((to, k) => {
+        const tick = marks.find(
+          (m) => m.key === `${node.id}/${name}/tick${k === 0 ? "" : k}`,
+        );
+        const line =
+          tick === undefined || !shows(tick) ? undefined : markLines(tick)[0];
+        if (tick === undefined || line === undefined) {
+          return;
+        }
+        const points: [number, number][] = [];
+        for (let i = 0; i + 1 < line.length; i += 2) {
+          points.push([line[i]!, line[i + 1]!]);
+        }
+        out.push({
+          node: node.id,
+          label: name,
+          names: named,
+          to,
+          points,
+          width: tick.width,
+          index,
+          at: false,
+          tick: true,
+        });
+      });
       const mark = marks.find((m) => m.key === `${node.id}/${name}/leader`);
       if (mark === undefined || !shows(mark)) {
         continue;
@@ -1760,6 +2223,7 @@ function leadersOf(
         out.push({
           node: node.id,
           label: name,
+          names: named,
           ...(target === undefined ? {} : { to: target }),
           points,
           width: mark.width,
@@ -2857,7 +3321,7 @@ function blend(under: RGBA, top: RGBA, a: number): RGBA {
 }
 
 /** A filled mark no wider or taller than this is a dot, as in a dotted outline. */
-const DOT = 0.12;
+export const DOT = 0.12;
 
 /**
  * A stroke no wider or taller than this marks a point, as a ring round

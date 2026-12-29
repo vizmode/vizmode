@@ -5,7 +5,7 @@ import { testShaper } from "./fixtures.ts";
 import { versionOf } from "../scripts/figure-asset.ts";
 import type { Asset, AssetTable } from "../src/catalog.ts";
 import { setAssetLoader } from "../src/catalog-load.ts";
-import { viewBox } from "../src/lint.ts";
+import { CAPTION_ROOM, viewBox } from "../src/lint.ts";
 import type { Component } from "../src/component.ts";
 import type { RGBA } from "../src/color.ts";
 import { INK, contrast, onLight, parseColor } from "../src/color.ts";
@@ -30,7 +30,13 @@ import {
   rect,
   text,
 } from "../src/std.ts";
-import { Callouts, hearCosts, labelSides } from "../src/callouts.ts";
+import type { Numbering } from "../src/callouts.ts";
+import {
+  Callouts,
+  hearCosts,
+  hearNumbering,
+  labelSides,
+} from "../src/callouts.ts";
 
 void suite("Callouts described", () => {
   void test("a label to several parts or a point is told it needs a key where it is described (notebooks/authoring.md, 2026-12-12)", () => {
@@ -526,7 +532,7 @@ void suite("Callouts' leaders find a clear way out", () => {
     assert.equal(w.length, 1, w.join("\n"));
     assert.match(
       w[0]!,
-      /^the leader of its label "core" runs through "(north|south|west|east)\.shape", another part of the drawing, so it reads as pointing there too; no side of the figure, no place inside it beside its part and no spot near its part runs clear, so give the Callouts "numbered": true to badge the parts and list the labels beside the drawing, or point the label at a part of "organ" that lies in the open; or, where crossing it is meant, .* add "(north|south|west|east)\.shape" to the Callouts' "open"$/,
+      /^the leader of its label "core" runs through "(north|south|west|east)\.shape", another part of the drawing, so it reads as pointing there too; no side of the figure, no place inside it beside its part and no spot near its part runs clear, so give the Callouts "numbered": "auto" to badge the parts no leader suits, or "numbered": true to badge every part, and list them beside the drawing, or point the label at a part of "organ" that lies in the open; or, where crossing it is meant, .* add "(north|south|west|east)\.shape" to the Callouts' "open"$/,
     );
   });
 
@@ -1093,6 +1099,609 @@ void suite("Callouts numbered, and leaders ended where asked", () => {
     assert.match(said, /no side of the figure, no place inside it/);
     assert.match(said, /"numbered": true/);
     assert.match(said, /"open"/);
+  });
+});
+
+void suite("Callouts numbered by the layout", () => {
+  const AUTO = { numbered: "auto" };
+  const library = new Map<string, Component>([...LIBRARY, ["Board", Board]]);
+  const board = (props: Record<string, unknown> = {}): SceneNode => ({
+    id: "b",
+    use: "Board",
+    props,
+  });
+  const draw = (nodes: SceneNode[]) =>
+    evaluateScene(scene(nodes), library, shaper);
+  const named = (c: number, more: object = {}) => ({
+    to: `b.c${c}`,
+    text: `unit ${c}`,
+    ...more,
+  });
+  const badged = (f: Frame, c: number) =>
+    marksOf(f, `labels/c${c}/badge`).length > 0;
+  const led = (f: Frame, c: number) =>
+    marksOf(f, `labels/c${c}/leader`).length > 0;
+
+  void test("a label no place clears even alone is numbered, and the rest keep their leaders", () => {
+    // The middle cell is reached from no side without crossing others;
+    // the cells on the board's edge each have a clear way out.
+    const edge = [0, 2, 4, 12];
+    const f = draw([
+      board(),
+      callouts([named(7), ...edge.map((c) => named(c))], AUTO),
+    ]);
+    assert.deepEqual(errors(f), []);
+    assert.deepEqual(warnings(f, "labels"), []);
+    assert.ok(badged(f, 7) && !led(f, 7), "the middle cell is numbered");
+    for (const c of edge) {
+      assert.ok(led(f, c) && !badged(f, c), `c${c} keeps its leader`);
+    }
+    // Its badge on its part, numbered 1.
+    const disc = boxOf(marksOf(f, "labels/c7/badge"));
+    const cell = boxOf(marksOf(f, "b/c7"));
+    assert.ok(
+      disc.x0 >= cell.x0 &&
+        disc.x1 <= cell.x1 &&
+        disc.y0 >= cell.y0 &&
+        disc.y1 <= cell.y1,
+      `the badge at ${JSON.stringify(disc)}, its part at ${JSON.stringify(cell)}`,
+    );
+    assert.equal(
+      marksOf(f, "labels/c7/badgeNumber")
+        .map((m) => m.glyph ?? "")
+        .join(""),
+      "1",
+    );
+    // Its line of the legend in the view, clear of the captions' band,
+    // of every label's words and of every leader.
+    const line = boxOf([
+      ...marksOf(f, "labels/c7/entry"),
+      ...marksOf(f, "labels/c7/text"),
+    ]);
+    const view = viewBox(f.view);
+    assert.ok(
+      line.x0 >= view.x0 &&
+        line.x1 <= view.x1 &&
+        line.y0 >= view.y0 + CAPTION_ROOM / f.view.zoom &&
+        line.y1 <= view.y1,
+      `the legend at ${JSON.stringify(line)}, the view ${JSON.stringify(view)}`,
+    );
+    for (const c of edge) {
+      const words = boxOf(marksOf(f, `labels/c${c}/text`));
+      assert.equal(overlapArea(words, line), 0, `c${c}'s words`);
+      assert.ok(!through(leader(f, `c${c}`), line), `c${c}'s leader`);
+    }
+    // Its words as large as a leader's label's.
+    const size = (c: number) =>
+      marksOf(f, `labels/c${c}/text`).find((m) => m.glyph !== undefined)
+        ?.textSize;
+    assert.equal(size(7), size(0));
+  });
+
+  void test("each label is numbered on its own account, however many of the figure's are", () => {
+    // Three of five no leader reaches clear: the two that one does
+    // reach keep theirs.
+    const f = draw([
+      board(),
+      callouts([named(6), named(7), named(8), named(2), named(12)], AUTO),
+    ]);
+    for (const c of [6, 7, 8]) {
+      assert.ok(badged(f, c) && !led(f, c), `c${c} is numbered`);
+    }
+    for (const c of [2, 12]) {
+      assert.ok(led(f, c) && !badged(f, c), `c${c} keeps its leader`);
+    }
+    assert.deepEqual(warnings(f, "labels"), []);
+    // Numbered in the order written, as the legend lists them.
+    assert.deepEqual(
+      [6, 7, 8].map((c) =>
+        marksOf(f, `labels/c${c}/badgeNumber`)
+          .map((m) => m.glyph)
+          .join(""),
+      ),
+      ["1", "2", "3"],
+    );
+    // And a figure none of whose parts a leader reaches is numbered whole.
+    const whole = draw([
+      board(),
+      callouts([named(6), named(7), named(8)], AUTO),
+    ]);
+    for (const c of [6, 7, 8]) {
+      assert.ok(badged(whole, c) && !led(whole, c), `c${c} is numbered`);
+    }
+  });
+
+  void test("labels keep their leaders where nothing says to number them, as stories were drawn", () => {
+    const f = draw([board(), callouts([named(7), named(2)])]);
+    assert.ok(led(f, 7) && !badged(f, 7));
+    assert.ok(
+      warnings(f, "labels").some((w) => w.includes('"numbered": "auto"')),
+      "told what would number it",
+    );
+  });
+
+  void test("a label's own \"numbered\" comes before the Callouts'", () => {
+    const f = draw([
+      board(),
+      callouts(
+        [
+          named(7, { numbered: false }),
+          named(2, { numbered: true }),
+          named(12),
+        ],
+        AUTO,
+      ),
+    ]);
+    assert.ok(led(f, 7) && !badged(f, 7), "kept to its leader");
+    assert.ok(badged(f, 2) && !led(f, 2), "numbered though it runs clear");
+    assert.ok(led(f, 12), "laid out as ever");
+    const most = draw([
+      board(),
+      callouts([named(7), named(2, { numbered: false })], { numbered: true }),
+    ]);
+    assert.ok(badged(most, 7) && led(most, 2), "all numbered but the one");
+    const one = draw([
+      board(),
+      callouts([named(7), named(2, { numbered: true })]),
+    ]);
+    assert.ok(led(one, 7) && badged(one, 2), "none numbered but the one");
+  });
+
+  /** A dot walled in on all sides: no leader clears it, and a badge on it hides it. */
+  const Walled = component({
+    props: z.object({ dot: z.number().default(0.1) }),
+    render: (p) => [
+      ...(["west", "east"] as const).map((key, i) =>
+        rect(1.2, 3, {
+          key,
+          at: [i === 0 ? -0.9 : 0.9, 0],
+          fill: "#335",
+          stroke: null,
+        }),
+      ),
+      ...(["south", "north"] as const).map((key, i) =>
+        rect(3, 1.2, {
+          key,
+          at: [0, i === 0 ? -0.9 : 0.9],
+          fill: "#353",
+          stroke: null,
+        }),
+      ),
+      circle(p.dot, { key: "dot", fill: "#c84", stroke: null }),
+    ],
+  });
+
+  void test("where a badge would mislead as much as the best leader, the leader stands", () => {
+    const lib = new Map<string, Component>([...LIBRARY, ["Walled", Walled]]);
+    const at = (dot: number) =>
+      evaluateScene(
+        scene([
+          { id: "w", use: "Walled", props: { dot } },
+          callouts([{ to: "w.dot", text: "dot" }], AUTO),
+        ]),
+        lib,
+        shaper,
+      );
+    // Too small to hold a badge, and no open ground beside it.
+    const small = at(0.1);
+    assert.ok(marksOf(small, "labels/dot/leader").length > 0);
+    assert.equal(marksOf(small, "labels/dot/badge").length, 0);
+    assert.equal(warnings(small, "labels").length, 1);
+    // Large enough for one, it is numbered, and nothing misleads.
+    const large = at(0.29);
+    assert.ok(marksOf(large, "labels/dot/badge").length > 0);
+    assert.deepEqual(warnings(large, "labels"), []);
+  });
+
+  /**
+   * A board of three by three with a chip on it: `x` sets where the chip
+   * lies, and a clock `t` carries it from left of the board, where its
+   * label runs clear, onto the middle cell, which no leader reaches
+   * clear, and back.
+   */
+  const Bench = component({
+    props: z.object({
+      x: z.number().default(-3.8),
+      t: z.number().default(0),
+    }),
+    render: (p) => [
+      ...(Board.render({ cols: 3, rows: 3 }, undefined as never) as Element[]),
+      rect(0.6, 0.6, {
+        key: "chip",
+        at: [p.x + 3.8 * Math.sin(p.t) ** 2, 0],
+        fill: "#c84",
+        stroke: null,
+      }),
+    ],
+  });
+  const benches = new Map<string, Component>([...LIBRARY, ["Bench", Bench]]);
+  const bench = (props: Record<string, unknown>, params = {}): Scene => ({
+    name: "bench",
+    nodes: [
+      { id: "b", use: "Bench", props },
+      callouts([{ to: "b.chip", text: "chip" }, named(0), named(8)], AUTO),
+    ],
+    params,
+    camera: {},
+  });
+  const chip = (f: Frame) => ({
+    badge: marksOf(f, "labels/chip/badge").length > 0,
+    leader: marksOf(f, "labels/chip/leader").length > 0,
+  });
+
+  void test("a label keeps one form while a clock carries its part where the other would be chosen", () => {
+    const still = (x: number) =>
+      chip(evaluateScene(bench({ x }), benches, shaper));
+    // Laid out afresh with the chip on the middle cell, it is numbered.
+    assert.deepEqual(still(0), { badge: true, leader: false });
+    assert.deepEqual(still(-3.8), { badge: false, leader: true });
+    const s = bench({ t: { $: "t" } }, { t: { value: 0, clock: true } });
+    for (let k = 0; k <= 12; k++) {
+      const t = (k * Math.PI) / 12;
+      const f = evaluateScene(s, benches, shaper, { params: { t } });
+      assert.deepEqual(chip(f), { badge: false, leader: true }, `at ${t}`);
+    }
+  });
+
+  void test("a label keeps one form across a beat whose animate carries its part where the other would be chosen", () => {
+    // The chip slides from left of the board across its middle cell to
+    // right of it: clear at both ends, numbered were it laid out afresh
+    // halfway.
+    const p = new Player(shaper);
+    p.push({
+      id: "b1",
+      library: benches,
+      beat: {
+        params: { x: { value: -3.8 } },
+        script: [
+          { add: bench({ x: { $: "x" } }).nodes[0]! },
+          { add: bench({}).nodes[1]! },
+          { say: "The chip slides across the board." },
+          { animate: "x", to: 3.8, over: "line" },
+        ],
+      },
+    });
+    const line = p.schedule(0).lines[0]!;
+    for (let k = 0; k <= 10; k++) {
+      const frame = p.frame(
+        0,
+        line.start + (k / 10) * (line.end - line.start),
+        "alone",
+      );
+      const f = frame as unknown as Frame;
+      assert.deepEqual(chip(f), { badge: false, leader: true }, `at ${k / 10}`);
+    }
+    assert.deepEqual(chip(evaluateScene(bench({ x: 0 }), benches, shaper)), {
+      badge: true,
+      leader: false,
+    });
+  });
+
+  void test("a label numbered at one end of an animate and not at the other fades from one form to the other, keyed alike", () => {
+    // The chip slides from left of the board onto its middle cell.
+    const s = bench({ x: { $: "x" } }, { x: { value: 0, min: -3.8, max: 0 } });
+    const at = (x: number) =>
+      evaluateScene(s, benches, shaper, {
+        params: { x },
+        travel: { x: [-3.8, 0] },
+      });
+    for (const [x, form, shown] of [
+      [-3.8, "leader", 1],
+      [-2.85, "leader", 0.5],
+      [-0.95, "badge", 0.5],
+      [0, "badge", 1],
+    ] as const) {
+      const f = at(x);
+      const c = chip(f);
+      assert.ok(
+        form === "leader" ? c.leader && !c.badge : c.badge && !c.leader,
+        `${form} at ${x}`,
+      );
+      const marks = marksOf(f, "labels/chip");
+      assert.ok(
+        marks.length > 0 &&
+          marks.every((m) => Math.abs(m.opacity - shown) < 1e-6),
+        `shown ${shown} at ${x}: ${marks.map((m) => m.opacity).join(" ")}`,
+      );
+      assert.ok(
+        marksOf(f, "labels/chip/text").length > 0,
+        "its words keep their key",
+      );
+    }
+    assert.ok(
+      marksOf(at(-1.9), "labels/chip").every((m) => m.opacity < 0.05),
+      "faded out halfway",
+    );
+  });
+});
+
+void suite("A numbered label's badge, as the check reads it", () => {
+  /** A plate with a crescent cut in it, a bead beside it, and a mast in the open. */
+  const Plate = component({
+    props: z.object({}),
+    render: () => [
+      rect(3, 2, { key: "plate", fill: "#335", stroke: null }),
+      // Drawn over most of the disc, so only a crescent of it shows.
+      circle(0.6, { key: "disc", at: [-0.6, 0], fill: "#64c", stroke: null }),
+      circle(0.6, { key: "lid", at: [-0.3, 0], fill: "#385", stroke: null }),
+      circle(0.07, { key: "bead", at: [2.4, 0.5], fill: "#c84", stroke: null }),
+      line([-3, -0.9], [-2, 0.9], { key: "mast", width: 0.03, color: "#fff" }),
+    ],
+    anchors: () => ({ tip: [1.5, 1] }),
+  });
+  /** Draws each label's badge where its "badge" says, and a tick to it from "from". */
+  const Badges = component({
+    props: z.object({
+      labels: z.array(
+        z.object({
+          to: z.string(),
+          badge: z.tuple([z.number(), z.number()]).optional(),
+          from: z.tuple([z.number(), z.number()]).optional(),
+          leader: z.tuple([z.number(), z.number()]).optional(),
+          end: z.tuple([z.number(), z.number()]).optional(),
+        }),
+      ),
+    }),
+    render: (p) =>
+      p.labels.map((l) =>
+        group({ key: l.to.split(".")[1]! }, [
+          ...(l.leader === undefined
+            ? []
+            : [line(l.leader, l.end!, { key: "leader", width: 0.025 })]),
+          ...(l.from === undefined
+            ? []
+            : [line(l.from, l.badge!, { key: "tick", width: 0.025 })]),
+          ...(l.badge === undefined
+            ? [text("name", { at: [0, 3], size: 0.3 })]
+            : [
+                circle(0.2, {
+                  key: "badge",
+                  at: l.badge,
+                  fill: "ink",
+                  stroke: null,
+                }),
+              ]),
+        ]),
+      ),
+  });
+  const library = new Map<string, Component>([
+    ...LIBRARY,
+    ["Plate", Plate],
+    ["Callouts", Badges],
+  ]);
+  const said = (...labels: object[]) =>
+    warnings(
+      evaluateScene(
+        scene([
+          { id: "p", use: "Plate" },
+          { id: "labels", use: "Callouts", props: { labels } },
+        ]),
+        library,
+        shaper,
+      ),
+      "labels",
+    ).filter((w) => w.includes("badge"));
+
+  void test("a badge on its part, where it shows, is passed", () => {
+    assert.deepEqual(said({ to: "p.plate", badge: [0.9, 0.4] }), []);
+    assert.deepEqual(said({ to: "p.disc", badge: [-1.05, 0] }), []);
+    // A thin line under its middle is under most of no line.
+    assert.deepEqual(said({ to: "p.mast", badge: [-2.5, 0] }), []);
+    assert.deepEqual(said({ to: "p.tip", badge: [1.5, 1] }), []);
+  });
+
+  void test("a badge whose middle is off its part as it shows is named with what it sits on, and what to do", () => {
+    const [under, ...rest] = said({ to: "p.disc", badge: [-0.5, 0] });
+    assert.deepEqual(rest, []);
+    assert.match(
+      under!,
+      /the badge of its label "disc" has its middle off "p\.disc" as it shows, on "p\.lid", so it reads as naming that part; give the label "numbered": false to name it with a leader, or point it at a part with room for a badge/,
+    );
+    const [open] = said({ to: "p.disc", badge: [0, 2] });
+    assert.match(open!, /off "p\.disc" as it shows, over nothing it names/);
+    const [off] = said({ to: "p.tip", badge: [0.5, 0] });
+    assert.match(off!, /off "p\.tip" as it shows, on "p\.plate"/);
+  });
+
+  void test("a badge that covers most of its part says how much", () => {
+    const got = said({ to: "p.bead", badge: [2.4, 0.5] });
+    assert.equal(got.length, 1);
+    assert.match(
+      got[0]!,
+      /covers 100% of what shows of "p\.bead", the part it names, so it is hard to see; draw the figure larger, or give the label/,
+    );
+  });
+
+  void test("a badge that covers a part another label names is told whose", () => {
+    const got = said({ to: "p.plate", badge: [2.4, 0.5] }, { to: "p.bead" });
+    assert.ok(
+      got.some((w) =>
+        w.includes(
+          'covers 100% of what shows of "p.bead", which its label "bead" names',
+        ),
+      ),
+      got.join("\n"),
+    );
+  });
+
+  void test("a badge beside its part passes on open ground, not on another part, nor with its tick through one", () => {
+    const beside = { to: "p.bead", badge: [2.4, 0.95], from: [2.4, 0.55] };
+    assert.deepEqual(said(beside), []);
+    const [on] = said({ to: "p.bead", badge: [1.2, 0.5], from: [2.35, 0.5] });
+    assert.match(
+      on!,
+      /stands beside "p\.bead" on "p\.plate", so it reads as naming that part/,
+    );
+    const through = said({
+      to: "p.disc",
+      badge: [-0.9, 1.3],
+      from: [-0.9, 0.5],
+    });
+    const lid = said({ to: "p.disc", badge: [0.5, 1.5], from: [-1.1, -0.1] });
+    assert.deepEqual(through, []);
+    assert.ok(
+      lid.some((w) =>
+        w.includes('the tick of the badge of its label "disc" runs through'),
+      ),
+      lid.join("\n"),
+    );
+  });
+
+  void test("a leader under another label's badge reads as ending there", () => {
+    const under = (y: number) =>
+      said(
+        { to: "p.plate", badge: [0.9, 0.4] },
+        { to: "p.bead", leader: [2.4, 0.5], end: [0.2, y] },
+      ).filter((w) => w.includes("under the badge"));
+    assert.equal(under(0.3).length, 1);
+    assert.match(
+      under(0.3)[0]!,
+      /the leader of its label "bead" runs under the badge of its label "plate", so it reads as naming that part; give "bead" "numbered": true as well/,
+    );
+    assert.deepEqual(under(3), []);
+  });
+
+  /** Two vessels that cross, alike but for their keys, on bare ground. */
+  const Vessels = component({
+    props: z.object({}),
+    render: () => [
+      line([-2, 0], [2, 0], { key: "level", width: 0.08, color: "#c66" }),
+      line([0, -1.5], [0, 1.5], { key: "upright", width: 0.08, color: "#c66" }),
+    ],
+  });
+  const vessels = new Map<string, Component>([
+    ...LIBRARY,
+    ["Vessels", Vessels],
+  ]);
+
+  void test("a badge where its part crosses another could mean either, and one where it runs alone could not", () => {
+    const at = (badge: readonly [number, number]) =>
+      warnings(
+        evaluateScene(
+          scene([
+            { id: "v", use: "Vessels" },
+            {
+              id: "labels",
+              use: "Callouts",
+              props: { labels: [{ to: "v.upright", badge }] },
+            },
+          ]),
+          new Map([...vessels, ["Callouts", Badges]]),
+          shaper,
+        ),
+        "labels",
+      );
+    const [both] = at([0, 0]);
+    assert.match(
+      both!,
+      /the badge of its label "upright" lies among other parts, "v\.level" the most, and covers about as much of their outlines as of that of "v\.upright", so it could mean either; draw the figure larger, or give the label/,
+    );
+    assert.deepEqual(at([0, 1]), []);
+  });
+
+  void test("of the places the check passes, Callouts take the one that covers least of other parts, then the nearest the part's middle", () => {
+    // The nerves between the ribs were once numbered on the spinal cord
+    // they all meet, which the check passed. A thin cord under the middle
+    // of a wide nerve, walled in so that no leader reaches it clear.
+    const Walled = component({
+      props: z.object({}),
+      render: () => [
+        ...[-1, 1].flatMap((k) => [
+          rect(6, 0.4, { key: `row${k}`, at: [0, 1.9 * k], fill: "#335" }),
+          rect(0.4, 3.4, { key: `post${k}`, at: [2.8 * k, 0], fill: "#335" }),
+        ]),
+        line([0, -1.5], [0, 1.5], { key: "cord", width: 0.06, color: "#66c" }),
+        line([-2.4, 0], [2.4, 0], { key: "nerve", width: 0.2, color: "#c66" }),
+      ],
+    });
+    const draw = (name: string, use: Component, labels: SceneNode) => {
+      const f = evaluateScene(
+        { ...scene([{ id: "v", use: "Walled" }, labels]), name },
+        new Map([...LIBRARY, ["Walled", Walled], ["Callouts", use]]),
+        shaper,
+      );
+      assert.deepEqual(warnings(f, "labels"), [], name);
+      return boxOf(marksOf(f, "labels/nerve/badge"));
+    };
+    // The check has nothing against the middle.
+    draw("middle", Badges, {
+      id: "labels",
+      use: "Callouts",
+      props: { labels: [{ to: "v.nerve", badge: [0, 0] }] },
+    });
+    const b = draw(
+      "placed",
+      Callouts,
+      callouts([{ to: "v.nerve", text: "the nerve that crosses the cord" }], {
+        numbered: "auto",
+        around: "v",
+      }),
+    );
+    const [x, y] = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
+    const r = (b.x1 - b.x0) / 2;
+    assert.ok(Math.abs(y) <= 0.1, `on the nerve, ${y} from its line`);
+    assert.ok(Math.abs(x) >= 0.8 * r, `clear of the cord, ${x} from it`);
+    assert.ok(Math.abs(x) <= 4 * r, `near its middle, ${x} from it`);
+  });
+
+  void test("a leader that takes the long way over the figure is warned of, and one from the near side is not", () => {
+    const long = (from: Vec, end: Vec) =>
+      warnings(
+        evaluateScene(
+          scene([
+            { id: "p", use: "Plate" },
+            {
+              id: "labels",
+              use: "Callouts",
+              props: { labels: [{ to: "p.bead", leader: from, end }] },
+            },
+          ]),
+          library,
+          shaper,
+        ),
+        "labels",
+      ).filter((w) => w.includes("of other parts of the drawing")).length;
+    // The bead is at the figure's right edge.
+    assert.equal(long([2.4, 0.5], [3.4, 0.5]), 0);
+    assert.equal(long([2.4, 0.5], [-4, 0.5]), 1);
+  });
+
+  void test("Callouts sit each badge where the check passes it: on what shows of a part, or beside a small one", () => {
+    const real = new Map<string, Component>([...LIBRARY, ["Plate", Plate]]);
+    const f = evaluateScene(
+      scene([
+        { id: "p", use: "Plate" },
+        callouts(
+          ["disc", "bead", "mast", "plate", "tip"].map((k) => ({
+            to: `p.${k}`,
+            text: k,
+          })),
+          { numbered: true, around: "p" },
+        ),
+      ]),
+      real,
+      shaper,
+    );
+    assert.deepEqual(errors(f), []);
+    assert.deepEqual(warnings(f, "labels"), []);
+    const at = (k: string) => {
+      const b = boxOf(marksOf(f, `labels/${k}/badge`));
+      return [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2] as const;
+    };
+    // The crescent's middle, not that of the disc it is cut from.
+    const [x, y] = at("disc");
+    assert.ok(Math.hypot(x + 0.6, y) <= 0.6 && Math.hypot(x + 0.3, y) >= 0.6);
+    // The bead's stands clear of it, a short tick between them.
+    const [u, v] = at("bead");
+    const tick = marksOf(f, "labels/bead/tick");
+    assert.equal(tick.length, 1);
+    const l = markLines(tick[0]!)[0]!;
+    assert.ok(Math.hypot(l[0]! - 2.4, l[1]! - 0.5) <= 0.07 + 1e-6, "from it");
+    assert.ok(Math.hypot(u - 2.4, v - 0.5) > 0.2, "off it");
+    assert.ok(Math.hypot(l[2]! - l[0]!, l[3]! - l[1]!) < 0.4, "short");
+    for (const k of ["disc", "mast", "plate", "tip"]) {
+      assert.equal(marksOf(f, `labels/${k}/tick`).length, 0, `${k} has none`);
+    }
   });
 });
 
@@ -3437,6 +4046,7 @@ void suite(
       name: string,
       use: string,
       props: Record<string, unknown> = {},
+      labels: Record<string, unknown> = {},
     ) => {
       const anatomy = use === "Anatomy";
       const text = fs.readFileSync(
@@ -3474,7 +4084,7 @@ void suite(
               figure(width),
               callouts(
                 parts.map((p) => ({ to: `f.${p.key}`, text: p.name })),
-                { around: "f" },
+                { around: "f", ...labels },
               ),
             ]),
             name: as,
@@ -3513,12 +4123,41 @@ void suite(
         (cost) => costs.push(cost),
         (each, returned) => starts.push([each, returned]),
       );
+      const took: Numbering[] = [];
+      hearNumbering((n) => took.push(n));
       try {
         const f = draw(parts, name);
         assert.deepEqual(errors(f), [], name);
-        return { costs, starts, warned: warnings(f, "labels") };
+        return {
+          f,
+          costs,
+          starts,
+          took,
+          warned: warnings(f, "labels"),
+          numbered: f.marks.filter((m) => m.key.endsWith("/badge")).length,
+          led: f.marks.filter((m) => m.key.endsWith("/leader")).length,
+          leaders: new Set(
+            f.marks
+              .filter((m) => m.key.endsWith("/leader"))
+              .map((m) => m.key.split("/")[1]!),
+          ),
+          /** How many warnings each label's leader draws, two that cross being of both. */
+          by: warnings(f, "labels")
+            .flatMap(
+              (w) =>
+                /the leaders? of its labels? "([^"]+)"(?: and "([^"]+)" cross)?/
+                  .exec(w)
+                  ?.slice(1) ?? [],
+            )
+            .filter((k) => k !== undefined)
+            .reduce(
+              (m, k) => m.set(k, (m.get(k) ?? 0) + 1),
+              new Map<string, number>(),
+            ),
+        };
       } finally {
         hearCosts(undefined);
+        hearNumbering(undefined);
       }
     };
 
@@ -3549,7 +4188,8 @@ void suite(
       // plant cell, the common wheat), whether a shape holds a leader's
       // start (the shoulder, the striped skunk), what the labels' dots
       // hide (the lugworm, the medicinal leech), or a leader through a
-      // scale bar's words (the blood clot, the skin's layers).
+      // scale bar's words (the blood clot, the skin's layers). The
+      // crocodile's in a leader the length of its body, from an anchor.
       for (const [name, use, props] of [
         ["germ_cell", "Cell", {}],
         ["bay_scallop", "Bivalve", {}],
@@ -3562,6 +4202,7 @@ void suite(
         ["medicinal_leech", "Annelid", {}],
         ["blood_clot", "Clot", {}],
         ["skin_layers", "Skin", {}],
+        ["saltwater_crocodile", "Reptile", {}],
       ] as const) {
         const got = weighed(name, use, props);
         assert.deepEqual(
@@ -3595,17 +4236,104 @@ void suite(
       }
     });
 
+    void test("labels numbered cost as the check counts them, and only where the figure misleads less for it", () => {
+      // Figures the layout numbers some of: ligaments and organs behind
+      // bones, muscles behind the shoulder, a bear's neck. In the back's
+      // muscles one number is given up for a leader it would worsen.
+      for (const [name, use] of [
+        ["ankle_ligaments", "Anatomy"],
+        ["female_reproductive", "Anatomy"],
+        ["shoulder_muscles_back", "Anatomy"],
+        ["brown_bear", "Quadruped"],
+        ["thorax", "Anatomy"],
+        ["back_muscles", "Anatomy"],
+      ] as const) {
+        const led = weighed(name, use);
+        const got = weighed(name, use, {}, { numbered: "auto" });
+        assert.equal(led.numbered, 0, name);
+        // Numbers are tried within half the work the leaders took, which
+        // is counted, so every computer reaches the same layout.
+        assert.deepEqual(led.took, [], name);
+        assert.equal(got.took.length, 1, name);
+        for (const { leaders, numbers } of got.took) {
+          assert.ok(
+            numbers > 0 && numbers <= leaders / 2,
+            `${name}: ${numbers} for numbers, ${leaders} for leaders`,
+          );
+        }
+        assert.ok(got.numbered > 0 && got.led > 0, `${name} is mixed`);
+        assert.deepEqual(got.costs, [got.warned.length], name);
+        assert.ok(
+          got.warned.length < led.warned.length,
+          `${name}: ${got.warned.length} from ${led.warned.length}`,
+        );
+        // Not at the cost of a label left its leader: the thorax once
+        // sent its left third rib's across the breastbone, to make room
+        // for the legend.
+        for (const [key, n] of got.by) {
+          assert.ok(
+            !got.leaders.has(key) || n <= (led.by.get(key) ?? 0),
+            `${name}: ${key} draws ${n} from ${led.by.get(key) ?? 0}`,
+          );
+        }
+      }
+    });
+
+    void test("a badge stands clear of the cord its part's nerves meet at", () => {
+      // The nerves of the arm and those between the ribs were numbered on
+      // the spinal cord, where all of them meet, though the check passed
+      // them there.
+      const { f } = weighed(
+        "nervous_system",
+        "Anatomy",
+        {},
+        { numbered: "auto" },
+      );
+      const badges = ["brachial_plexus", "intercostal_nerves"].map((k) => ({
+        k,
+        marks: f.marks.filter((m) => m.key.endsWith(`${k}/badge`)),
+      }));
+      assert.ok(badges.some(({ marks }) => marks.length > 0));
+      const cord = boxOf(marksOf(f, "f/spinal_cord"));
+      for (const { k, marks } of badges) {
+        const b = boxOf(marks);
+        assert.ok(
+          marks.length === 0 || b.x0 > cord.x1 || b.x1 < cord.x0,
+          `${k}'s at ${JSON.stringify(b)}, the cord ${JSON.stringify(cord)}`,
+        );
+      }
+    });
+
+    void test("a figure its leaders name without a warning is left to them", () => {
+      // Alone, one of these nerves has no place that runs clear; among
+      // the others it finds one, so there is nothing to number it for.
+      const got = weighed(
+        "intercostal_nerves",
+        "Anatomy",
+        {},
+        { numbered: "auto" },
+      );
+      assert.deepEqual(got.warned, []);
+      assert.equal(got.numbered, 0);
+    });
+
     void test("two labels move at once where one move at a time is stuck", () => {
       // Moving one label at a time left the fiddler crab at 4 warnings
       // and the pearl oyster at 7: each misleading label's clear places
       // were taken by a label that had to move with it (`unblock`).
-      for (const [name, use, most] of [
-        ["atlantic_sand_fiddler_crab", "Crustacean", 3],
-        ["pearl_oyster", "Bivalve", 6],
+      // A leader that takes the long way is warned of apart, and the
+      // search does not weigh it: the oyster's left valve has one.
+      for (const [name, use, most, far] of [
+        ["atlantic_sand_fiddler_crab", "Crustacean", 3, 0],
+        ["pearl_oyster", "Bivalve", 6, 1],
       ] as const) {
         const got = weighed(name, use);
+        const long = got.warned.filter((w) =>
+          w.includes("of other parts of the drawing to"),
+        );
+        assert.equal(long.length, far, `${name}: ${long.join("\n")}`);
         assert.ok(
-          got.warned.length <= most,
+          got.warned.length - long.length <= most,
           `${name}: ${got.warned.join("\n")}`,
         );
         assert.deepEqual(got.costs, [got.warned.length], name);

@@ -72,20 +72,38 @@ function onStroke(m: InkMark, x: number, y: number): boolean {
     return false;
   }
   for (const l of m.lines) {
-    for (let i = 2; i + 1 < l.length; i += 2) {
-      const ax = l[i - 2]!;
-      const ay = l[i - 1]!;
-      const dx = l[i]! - ax;
-      const dy = l[i + 1]! - ay;
-      const n = dx * dx + dy * dy;
-      const t =
-        n === 0
-          ? 0
-          : Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / n));
-      const ex = ax + dx * t - x;
-      const ey = ay + dy * t - y;
-      if (ex * ex + ey * ey <= r * r) {
-        return inClips(m, x, y);
+    const boxes = l.length > FEW ? boxesOf(l) : undefined;
+    const runs = boxes === undefined ? 1 : boxes.length / 4;
+    for (let c = 0; c < runs; c++) {
+      if (
+        boxes !== undefined &&
+        (x < boxes[c * 4]! - r ||
+          y < boxes[c * 4 + 1]! - r ||
+          x > boxes[c * 4 + 2]! + r ||
+          y > boxes[c * 4 + 3]! + r)
+      ) {
+        continue;
+      }
+      runsRead++;
+      const end =
+        boxes === undefined
+          ? l.length
+          : Math.min(l.length, (c + 1) * RUN * 2 + 2);
+      for (let i = c * RUN * 2 + 2; i + 1 < end; i += 2) {
+        const ax = l[i - 2]!;
+        const ay = l[i - 1]!;
+        const dx = l[i]! - ax;
+        const dy = l[i + 1]! - ay;
+        const n = dx * dx + dy * dy;
+        const t =
+          n === 0
+            ? 0
+            : Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / n));
+        const ex = ax + dx * t - x;
+        const ey = ay + dy * t - y;
+        if (ex * ex + ey * ey <= r * r) {
+          return inClips(m, x, y);
+        }
       }
     }
   }
@@ -337,20 +355,133 @@ export function longWayOut(
   return within > LONG_WAY * short && within > short + LONG_ROOM;
 }
 
-/** How many times a closed run of points winds round a point. */
-function winding(r: Float64Array, x: number, y: number): number {
-  let w = 0;
-  for (let i = 2; i < r.length; i += 2) {
+/** Adds how many times a closed run of points winds round each of a row of points at one height, `xs` rising, as `winding` counts them. */
+function windRow(
+  r: Float64Array,
+  xs: readonly number[],
+  y: number,
+  w: Int32Array,
+): void {
+  forEachNear(r, xs[0]!, y, Infinity, y, (i) => {
     const ax = r[i - 2]!;
     const ay = r[i - 1]!;
     const bx = r[i]!;
     const by = r[i + 1]!;
-    if (ay <= y) {
-      if (by > y && (bx - ax) * (y - ay) - (x - ax) * (by - ay) > 0) {
-        w++;
+    const up = ay <= y;
+    if (up ? by <= y : by > y) {
+      return;
+    }
+    for (const [k, x] of xs.entries()) {
+      const turn = (bx - ax) * (y - ay) - (x - ax) * (by - ay);
+      if (up && turn > 0) {
+        w[k]!++;
+      } else if (!up && turn < 0) {
+        w[k]!--;
       }
-    } else if (by <= y && (bx - ax) * (y - ay) - (x - ax) * (by - ay) < 0) {
-      w--;
+    }
+  });
+}
+
+/** What `inked` says of each of a row of points at one height, `xs` rising. */
+export function inkedRow(
+  m: InkMark,
+  xs: readonly number[],
+  y: number,
+): readonly boolean[] {
+  return onRow(m, xs, y, m.filled && m.area, m.width > 0);
+}
+
+/** What `hidesAt` says of each of a row of points at one height, `xs` rising. */
+export function hiddenRow(
+  m: InkMark,
+  xs: readonly number[],
+  y: number,
+): readonly boolean[] {
+  return onRow(m, xs, y, m.cover === true && m.area, m.strokeCover === true);
+}
+
+function onRow(
+  m: InkMark,
+  xs: readonly number[],
+  y: number,
+  fills: boolean,
+  strokes: boolean,
+): readonly boolean[] {
+  runsRead += ROW;
+  const b = m.box;
+  const w = m.width / 2;
+  if (
+    y < b.y0 - w ||
+    y > b.y1 + w ||
+    xs[0]! > b.x1 + w ||
+    xs.at(-1)! < b.x0 - w
+  ) {
+    return xs.map(() => false);
+  }
+  const on = fills ? insideRow(m, xs, y) : undefined;
+  return xs.map((x, k) => on?.[k] === true || (strokes && onStroke(m, x, y)));
+}
+
+/**
+ * Which of a row of points at one height, `xs` rising, lie inside a
+ * mark's area: what `inside` says of each, found in one pass over its
+ * outline.
+ */
+export function insideRow(
+  m: InkMark,
+  xs: readonly number[],
+  y: number,
+): readonly boolean[] {
+  const b = m.box;
+  const held = xs.map((x) => x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1);
+  for (const lines of [m.lines, ...(m.clip ?? [])]) {
+    if (!held.includes(true)) {
+      break;
+    }
+    const w = new Int32Array(xs.length);
+    for (const l of lines) {
+      windRow(l, xs, y, w);
+    }
+    for (const [k, n] of w.entries()) {
+      held[k] &&= n !== 0;
+    }
+  }
+  return held;
+}
+
+/**
+ * How many times a closed run of points winds round a point. Only edges
+ * that pass the point's height, at or right of it, count, so runs of them
+ * boxed elsewhere are passed over (`boxesOf`).
+ */
+function winding(r: Float64Array, x: number, y: number): number {
+  let w = 0;
+  const boxes = r.length > FEW ? boxesOf(r) : undefined;
+  const runs = boxes === undefined ? 1 : boxes.length / 4;
+  for (let c = 0; c < runs; c++) {
+    if (
+      boxes !== undefined &&
+      (y < boxes[c * 4 + 1]! || y > boxes[c * 4 + 3]! || x > boxes[c * 4 + 2]!)
+    ) {
+      continue;
+    }
+    runsRead++;
+    const end =
+      boxes === undefined
+        ? r.length
+        : Math.min(r.length, (c + 1) * RUN * 2 + 2);
+    for (let i = c * RUN * 2 + 2; i < end; i += 2) {
+      const ax = r[i - 2]!;
+      const ay = r[i - 1]!;
+      const bx = r[i]!;
+      const by = r[i + 1]!;
+      if (ay <= y) {
+        if (by > y && (bx - ax) * (y - ay) - (x - ax) * (by - ay) > 0) {
+          w++;
+        }
+      } else if (by <= y && (bx - ax) * (y - ay) - (x - ax) * (by - ay) < 0) {
+        w--;
+      }
     }
   }
   return w;
@@ -462,6 +593,9 @@ export function shownRuns(
 /** How many of a polyline's edges share one box (`boxesOf`). */
 const RUN = 16;
 
+/** The most numbers a polyline has that is looked through whole, without boxing its runs. */
+const FEW = 3 * RUN * 2;
+
 /** Each polyline's runs of RUN edges, boxed; see `forEachNear`. */
 const runBoxes = new WeakMap<Float64Array, Float64Array>();
 
@@ -526,11 +660,28 @@ function forEachNear(
     ) {
       continue;
     }
+    runsRead++;
     const end = Math.min(r.length, (c + 1) * RUN * 2 + 2);
     for (let i = c * RUN * 2 + 2; i < end; i += 2) {
       f(i);
     }
   }
+}
+
+let runsRead = 0;
+
+/** How many runs of outline take about as long to read as a row of points takes besides (`onRow`). */
+const ROW = 100;
+
+/**
+ * How many runs of outline (`RUN`) have been read in all, edge by edge,
+ * each row of points counted as ROW more. The difference over a stretch
+ * of work says how much reading it took, the same on every computer: a
+ * row against a kelp's frond takes fifty times what one against a rib
+ * does.
+ */
+export function outlineRead(): number {
+  return runsRead;
 }
 
 /**
