@@ -950,6 +950,7 @@ const VIEWS: Readonly<
   KidneyStone: ["section", "chart"],
   Gallstones: ["section", "chart"],
   Appendicitis: ["section", "chart"],
+  Splicing: ["section"],
   Endocytosis: ["section", "chart"],
   // The trip shows the child's insides from the front, and its throat
   // from the side; the food up close (enzymes) is drawn as neither, and

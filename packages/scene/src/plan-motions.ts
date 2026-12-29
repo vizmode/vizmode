@@ -1182,6 +1182,7 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
   KidneyStone: [],
   Gallstones: [],
   Appendicitis: [],
+  Splicing: [],
   Endocytosis: [],
   Heartworm: [
     { set: { course: 1 }, words: "bite bites bitten biting" },

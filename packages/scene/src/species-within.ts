@@ -1612,6 +1612,10 @@ export const SPECIES_WITHIN: Readonly<
     nose: ["head"],
     toe: ["foot", "leg", "legFar"],
   },
+  rna_splicing: {
+    exons: ["copyOne"],
+    introns: ["copyOne"],
+  },
   rock_pigeon: {
     beak: ["head"],
     collar: ["head"],

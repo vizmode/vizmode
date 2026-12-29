@@ -561,9 +561,16 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "genes",
-    when: "DNA as a double helix with its letters and grooves, unwound, copied with a leading and a lagging strand, and a gene read into RNA; a ribosome building a protein from it codon by codon; a mutation and what it changes; PCR, DNA copied over and over in a tube; how a trait passes from two parents to a child, a Punnett square, dominant and recessive alleles, a carrier, a sex-linked trait such as color blindness, and a pair of chromosomes that doesn't part, as in Down syndrome; how Dolly the sheep was cloned, an udder cell's nucleus put into an egg with none, and what a clone is",
-    sections: ["GENES", "INHERITANCE", "CLONING"],
-    components: ["Dna", "Ribosome", "Pcr", "Inheritance", "Cloning"],
+    when: "DNA as a double helix with its letters and grooves, unwound, copied with a leading and a lagging strand, and a gene read into RNA; how mRNA splicing works, introns cut out by the spliceosome and exons joined, and alternative splicing; a ribosome building a protein from it codon by codon; a mutation and what it changes; PCR, DNA copied over and over in a tube; how a trait passes from two parents to a child, a Punnett square, dominant and recessive alleles, a carrier, a sex-linked trait such as color blindness, and a pair of chromosomes that doesn't part, as in Down syndrome; how Dolly the sheep was cloned, an udder cell's nucleus put into an egg with none, and what a clone is",
+    sections: ["GENES", "SPLICING", "INHERITANCE", "CLONING"],
+    components: [
+      "Dna",
+      "Ribosome",
+      "Splicing",
+      "Pcr",
+      "Inheritance",
+      "Cloning",
+    ],
   },
   {
     name: "packing",
@@ -1958,6 +1965,7 @@ PITFALLS
       "Membrane",
       "Dna",
       "Ribosome",
+      "Splicing",
       "Pcr",
       "Chromatin",
       "Telomere",
@@ -3427,6 +3435,14 @@ Say what is missed. A new strand begins at its primer but runs on to the end of 
 Scale: the helix is to scale, 2 nanometers across. Nothing that works on it is: each protein covers far more of it, a bubble of 12 to 14 pairs is drawn 12, and an Okazaki fragment is 100 to 200 letters in a person and 1,000 to 2,000 in a bacterium, drawn 9. A ribosome is 25 to 30 nanometers across, so its RNA and transfer RNAs are drawn several times too large in it. "ribosome" has the first 8 codons of 147 and then a stop, put there to show one: say so. DNA is copied at about 100 letters a second in a person, and a bacterium's ribosome joins about 20 amino acids a second. In "pcr" a primer is drawn 5 letters and is 18 to 24, the target 21 and is usually 100 to 10,000; the first new strands run on far past the stretch shown; and a tube holds billions of each thing, with 25 to 40 cycles.
 Parts: "d.backbone" ("d.codingStrand", "d.templateStrand"), "d.basePairs" ("d.adenine", "d.thymine", "d.guanine", "d.cytosine"); unwound "d.hydrogenBonds"; with "grooves" "d.majorGroove", "d.minorGroove"; copying "d.helicase", "d.polymerase", "d.leadingStrand", "d.laggingStrand", "d.okazakiFragments", "d.primers", "d.primase", "d.ligase"; reading "d.gene", "d.rnaPolymerase", "d.messengerRna", "d.uracil". "r.largeSubunit", "r.smallSubunit", "r.sites", "r.messengerRna", "r.codons", "r.startCodon", "r.stopCodon", "r.transferRna", "r.anticodons", "r.aminoAcids" (one not yet joined), "r.protein", "r.releaseFactor"; "p.dna", "p.target", "p.primers" (from 2), "p.newStrands" (from 3), "p.copies" (9), "p.polymerase", "p.basePairs", "p.thermometer". The ends, 5' and 3', are written on both already. Anchors: "d.at" where it is being copied or read, "d.start" and "d.end" of the gene; "r.ribosome", "r.exit", "r.codon".
 
+SPLICING
+Splicing draws how a gene's copy in RNA is cut down to its mRNA. At the top is the gene, in DNA; under it one copy in RNA, exons rose, thick and numbered, introns a thin gray line. The lower half is what the step is about. "course", at rest on whole numbers: 0 the copy whole, its exons and introns named, how many letters long each is, and the same copy with every letter as wide as the next; 1 the first intron about three times larger, the spliceosome around it, U1 on its start (GU) and U2 on its branch point (an A); 2 U1 gone, the intron cut from the exon before it and its start joined to the A, a loop with a tail; 3 the exons joined and the loop let go, the spliceosome come apart; 4 every intron cut out so, the copy whole with a line from each exon to the next one kept, and under it the mRNA and its protein; 5 another copy of the same gene under that, exon 3 faint and passed over, its mRNA and its protein.
+  {"add": {"id": "spl", "use": "Splicing", "props": {"asset": "rna_splicing", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 0, "to": 1, "over": "line"}
+It writes its own titles, names and numbers, so give it the frame and don't label it again.
+What is drawn is counted: each exon is as long as it is (120, 90, 60 and 150 letters), and an mRNA is the exons kept, in order, end to end: 420 letters and about 140 amino acids, or 360 and about 120 without exon 3. Each bead of protein is 10 amino acids, under the 30 letters it is read from. Say that it is simplified and the lengths an example: real introns are often far longer than the exons (a median near 1,500 letters in human genes that code for proteins), so they are drawn short and broken; the spliceosome is many parts, of which two are drawn by name; every letter of an exon is read here, where a real mRNA has ends that aren't, a cap and a tail; and more than 90 of 100 human genes that code for proteins can be spliced in more than one way, of which an exon skipped is one.
+How the copy is made is Dna's ("read"), and how an mRNA is read into a protein is Ribosome's; hand over to them. Nothing here is about editing a gene or designing or making a sequence.
+Parts: "spl.dna", "spl.copyOne", "spl.exons"; "spl.toScale" (0); "spl.introns" (0 to 3); "spl.closeUp", "spl.spliceSites", "spl.branchPoint" (1 to 3); "spl.spliceosome", "spl.u2" (1 and 2); "spl.u1" (1); "spl.wayOne", "spl.proteinOne" (4 and 5); "spl.wayTwo", "spl.mrnaTwo", "spl.proteinTwo" (5).
 INHERITANCE
 Inheritance draws how a trait passes from two parents to a child, as a Punnett square that comes out of the cells. Each parent is a cell with one pair of the chromosome that carries the gene, one copy from each of its own parents; the mother's copies are in one color and the father's in the other, as germ_cell's are. "cross" goes through it, at rest on whole numbers: 0 the parents; 1 the pair parted as eggs and sperm are made, one copy to each, the eggs down the left and the sperm across the top; 2 the square, in each box the child that egg and that sperm make, one copy from each; 3 what each child shows; 4 a family, each child one box, drawn by chance.
   {"add": {"id": "in", "use": "Inheritance", "props": {"asset": "inheritance", "cross": {"$": "c"}}}}

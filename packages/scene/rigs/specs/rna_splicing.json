@@ -1,0 +1,72 @@
+{
+  "name": "rna_splicing",
+  "title": "How mRNA splicing works: introns spliced out of a transcript by the spliceosome, exons joined, and alternative splicing",
+  "plan": "Splicing",
+  "build": {},
+  "notes": [
+    "One copy of an example gene, four exons and three introns, followed from its first copy in RNA to the finished mRNA. Exons are Dna's and Ribosome's rose, every other one deeper, thick and numbered; introns a thin gray line. The gene above has Dna's strands and its gold for the stretches kept",
+    "What is drawn is counted. Each exon is drawn as long as it is, a hundred letters to 1.2 units: 120, 90, 60 and 150. An mRNA is the exons kept, in order, end to end: 420 letters and about 140 amino acids; 360 and about 120 with exon 3 left out, which keeps the reading frame since 60 is a multiple of three. A bead of protein is 10 amino acids, under the 30 letters it is read from",
+    "The lengths are an example, and the picture says so. The median intron of a human protein-coding gene is 1,520 letters and the average 5,889 (Hubé and Francastel 2015); the longest is past a million. The introns are drawn one short length, and broken to say so, but for a strip at 0 on which every letter is as wide as the next",
+    "The spliceosome is drawn only on the first intron, and as three pieces: U1 on the intron's start (GU), U2 on its branch point (an A), and all the rest as one shape, which in life is the U4/U6.U5 tri-snRNP and many proteins, gathering in steps. U1 leaves before the first cut, its place taken by U6, which isn't named. In people the ends are often first recognized across an exon rather than an intron (Nemcekova and others 2026); it is drawn across the intron. The other introns are cut out the same way, drawn without it",
+    "Its loop is as long around as the strand it is made of. How far the branch point is from the intron's end is not to scale. U1 and U2 are drawn far too small beside the letters, and the spliceosome's shape isn't its real one",
+    "Simplified: every letter of an exon is read into the protein here; a real mRNA has ends that aren't read, a cap and a tail, which are left out, and its last three coding letters are a stop. Splicing often happens while the copy is still being made",
+    "Alternative splicing is drawn as one way, an exon skipped. Others are an exon's end moved, one of two exons used, and an intron kept (Wang and others 2023)",
+    "Handed on: how the copy is made is Dna's (\"read\"), and how an mRNA is read into a protein is Ribosome's",
+    "Not drawn: editing a gene, or how to design or make a sequence"
+  ],
+  "terms": {
+    "common": [
+      "mRNA splicing",
+      "RNA splicing",
+      "pre-mRNA splicing",
+      "splicing",
+      "spliceosome",
+      "alternative splicing",
+      "exon skipping",
+      "lariat"
+    ],
+    "go": ["GO:0000398"],
+    "mesh": ["MESH:D012326"]
+  },
+  "sources": [
+    "nhgri_glossary",
+    "wang_2023_splicing",
+    "costa_2022",
+    "nemcekova_2026",
+    "hube_francastel_2015"
+  ],
+  "cites": [
+    {
+      "source": "nhgri_glossary",
+      "url": "https://www.genome.gov/genetics-glossary/Intron",
+      "facts": "an intron lies within a gene but is not in the mature mRNA, and is removed by splicing so that only exons are left; exons are what end up in the mRNA"
+    },
+    {
+      "source": "wang_2023_splicing",
+      "url": "https://doi.org/10.1093/bib/bbad284",
+      "facts": "introns are removed and exons joined to make a mature mRNA; the 5' splice site has a conserved GU and the 3' a conserved AG; U1 snRNP recognizes the 5' splice site and U2 snRNP the branchpoint; two steps, the branchpoint adenosine attacking the intron's 5' end, then the two exons joined and the intron lariat released; more than 90% of human protein-coding genes are alternatively spliced, by exon skipping, alternative 5' and 3' sites, mutually exclusive exons and intron retention"
+    },
+    {
+      "source": "costa_2022",
+      "url": "https://doi.org/10.3389/fmolb.2022.916157",
+      "facts": "the branchpoint adenosine attacks the 5' splice site, making a lariat with a 2'-5' branch; the 5' exon's free end then attacks the 3' splice site, joining the exons and freeing the lariat"
+    },
+    {
+      "source": "nemcekova_2026",
+      "url": "https://doi.org/10.3389/fmolb.2026.2016446",
+      "facts": "U1 snRNP recognizes the 5' splice site and U2 the branch point; the U4/U6.U5 tri-snRNP then joins, and U1 is displaced from the 5' splice site, handing it to U6, before the first cut; at the end the intron is let go, taken out of its loop and broken down, and the spliceosome's parts are used again; splicing often begins while the copy is being made; human introns are generally considerably longer than exons"
+    },
+    {
+      "source": "hube_francastel_2015",
+      "url": "https://doi.org/10.3390/ijms16034429",
+      "facts": "introns of human protein-coding genes average 5,889 letters, with a median of 1,520, and the longest is more than a million"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-28",
+      "how": "drawn at each step and between, whole and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

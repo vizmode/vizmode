@@ -871,8 +871,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "How does mRNA splicing work?",
     "Pre-mRNA with introns removed by the spliceosome and exons joined, with alternative splicing.",
     "rna_splicing",
-    "",
-    "",
+    "exons introns spliceosome branchPoint wayTwo",
+    "course",
   ),
   q(
     "student",

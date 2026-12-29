@@ -12477,4 +12477,38 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts only, nothing of it is copied",
     note: "the genes of celiac disease, and that most people with signs like its own don't have it",
   },
+  wang_2023_splicing: {
+    id: "wang_2023_splicing",
+    title:
+      "Splicing defects in rare diseases: transcriptomics and machine learning strategies towards genetic diagnosis",
+    by: "Wang R, Helbig I, Edmondson AC, Lin L, Xing Y (2023). Brief Bioinform 24:bbad284",
+    url: "https://doi.org/10.1093/bib/bbad284",
+    license: "CC BY 4.0; facts only, nothing of it is copied",
+    note: "the splice sites, U1 and U2, the two steps, and how common alternative splicing is",
+  },
+  costa_2022: {
+    id: "costa_2022",
+    title: "Group II Introns: Flexibility and Repurposing",
+    by: "Costa M (2022). Front Mol Biosci 9:916157",
+    url: "https://doi.org/10.3389/fmolb.2022.916157",
+    license: "CC BY 4.0; facts only, nothing of it is copied",
+    note: "the two steps of splicing, and the lariat",
+  },
+  nemcekova_2026: {
+    id: "nemcekova_2026",
+    title:
+      "Early spliceosomal complexes: molecular mechanisms of assembly, dynamics, and regulation",
+    by: "Nemcekova D, Kretova M, Cipakova I, Cipak L (2026). Front Mol Biosci 13:2016446",
+    url: "https://doi.org/10.3389/fmolb.2026.2016446",
+    license: "facts cited",
+    note: "how the spliceosome gathers on an intron, when U1 leaves it, and what follows",
+  },
+  hube_francastel_2015: {
+    id: "hube_francastel_2015",
+    title: "Mammalian Introns: When the Junk Generates Molecular Diversity",
+    by: "Hubé F, Francastel C (2015). Int J Mol Sci 16:4429-4452",
+    url: "https://doi.org/10.3390/ijms16034429",
+    license: "facts cited",
+    note: "how long human introns are",
+  },
 };

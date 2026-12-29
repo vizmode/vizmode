@@ -6683,14 +6683,14 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | ------------- | ----------: | ---------------: | ---------------: | --------------------------: | --------: |
 | child (30)    |     23 / 54 |            2 / 5 |            1 / 3 |                       4 / 8 |     0 / 0 |
 | school (30)   |     27 / 72 |            2 / 4 |            1 / 3 |                       0 / 0 |     0 / 0 |
-| student (30)  |     23 / 50 |            0 / 0 |            0 / 0 |                       2 / 6 |    5 / 11 |
+| student (30)  |     24 / 52 |            0 / 0 |            0 / 0 |                       2 / 6 |     4 / 9 |
 | patient (30)  |     26 / 72 |            0 / 0 |            0 / 0 |                       1 / 3 |     3 / 9 |
 | outdoors (30) |     20 / 51 |            0 / 0 |            2 / 5 |                      8 / 16 |     0 / 0 |
 | curious (30)  |     23 / 57 |            0 / 0 |            1 / 2 |                       1 / 3 |    5 / 12 |
-| all 180       |   142 / 356 |            4 / 9 |           5 / 13 |                     16 / 36 |   13 / 32 |
+| all 180       |   143 / 358 |            4 / 9 |           5 / 13 |                     16 / 36 |   12 / 30 |
 | held out, 60  |     18 / 44 |            2 / 5 |            2 / 4 |                      9 / 24 |   29 / 76 |
 
-So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over seven times in ten in the open set (79%, 80%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 26 of 30) and on the pathways a student learns (23 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over seven times in ten in the open set (79%, 80%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 26 of 30) and on the pathways a student learns (24 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 
@@ -11480,3 +11480,40 @@ _Judged:_ how wide the villi are and how many, how much food gets in, the cells'
 First names that took too much: "celiac" as a name of its own took "celiac plexus"; parts called foods with and without gluten took "food allergy"; and "which changes gluten" with "a year without gluten" took "why the flu changes every year". The parts are now what is made with gluten and what has none, the enzyme in it, and how far the lining had grown back.
 
 **Measured cold.** Of all 1,333 open questions none changes its first answer; six list this second. 754 of the species' questions, 326 of anatomy's and 142 of the 180 blind ones are found first, as before, and the counts held out are what they were.
+
+## 2026-12-28: How mRNA splicing works (#240)
+
+"How does mRNA splicing work?", a student's question, found nothing: nothing drew splicing. `Splicing` ("rna_splicing"; `course`, 0 to 5) follows one copy of an example gene. The gene in DNA and its copy in RNA stay at the top, and the lower half is what the step is about.
+
+| `course` | What is drawn |
+| --- | --- |
+| 0 | the copy whole, its exons and introns named, how many letters long each is, and the same copy with every letter as wide as the next |
+| 1 | the first intron 3.2 times larger, the spliceosome around it, U1 on its start and U2 on its branch point |
+| 2 | U1 gone, and the intron cut from exon 1, its start joined to the A: a loop with a tail |
+| 3 | exons 1 and 2 joined, and the loop let go |
+| 4 | the copy whole, a line from each exon to the next one kept; under it the mRNA and its protein |
+| 5 | another copy under that, exon 3 faint and passed over, with its own mRNA and protein |
+
+**What is drawn is counted.** An exon is as long as it is, 120, 90, 60 and 150 letters, and an mRNA is the exons kept, end to end: 420 letters, or 360 without exon 3. Sixty is a multiple of three, so the rest is still read in step. A bead of protein is 10 amino acids and lies under the 30 letters it is read from, 14 beads and 12, so "each bead is 10, read from 30 letters" can be checked by eye. The loop is as long around as the strand it is made of.
+
+**U1 leaves before the first cut.** An earlier version kept it at the exon's end while the loop formed. In the source it is displaced, and the intron's start handed to U6, before the first cut (Nemcekova and others 2026). U6 isn't named on the picture.
+
+**What it says is simplified.** The lengths are an example, and the picture says so. Introns are drawn one short length and broken: in human genes that code for proteins half are longer than 1,520 letters, and the average is 5,889 (Hubé and Francastel 2015). The strip at 0 shows what that does to the picture, 420 letters of exon beside 4,500 of intron. The spliceosome is two named parts, and the rest as one shape. Every letter of an exon is read here, where a real mRNA has ends that aren't, a cap and a tail, and its last three coding letters are a stop, hence "about" 140 and 120 amino acids. In people the ends of an intron are often first recognized across the exon beside it, which the notes say and the picture doesn't.
+
+**One color, one thing.** RNA, gene, letters and protein have the colors `Dna` and `Ribosome` give them. Exons take turns in two shades of the RNA's rose, and each has a pale line at its ends, which parts 2 from 4 where 3 is left out.
+
+**What was read.** In full: Wang and others 2023, on the splice sites, U1 and U2, the two cuts, and that more than 90% of human protein-coding genes are spliced in more than one way; Costa 2022, on the loop; Nemcekova and others 2026; and Hubé and Francastel 2015. From NHGRI's glossary, "Intron" and "Exon". `check-sources.ts` found the credits the same as their records.
+
+_Judged:_ the example's lengths; the introns' drawn length; how far the branch point is from the intron's end; the sizes and shapes of the spliceosome and its parts; and an exon skipped as the way of splicing shown. **Left out:** the other parts of the spliceosome by name, splicing while the copy is still being made, the other kinds of alternative splicing, what decides which way a copy is spliced, and what goes wrong in disease. Nothing is about editing a gene or making a sequence.
+
+**Tested** (`scene/test/splicing.test.ts`). The mRNAs, their sums, the beads and the strip are read back from the drawing. The lines go 1-2, 2-3, 3-4, and 1-2, 2-4 past a faint exon 3. The strand lies on the spliceosome for its whole length, each name lies on its own part, and U1 is gone at 2. A clear stretch of strand is left between the A and the AG. The close-up's two lines come from the exons it shows. At every eighth of a step no word touches another, no line crosses a word or another line, and no letter lies on the next as the strand bends.
+
+**What it costs.** Drawing a new state takes 0.2 ms of the processor's time in the middle of 150. Drawn as a whole scene and measured, 12 ms in the middle of 30, where `Gallstones` took 14 in the same run, and 55 at the slowest, with the computer very busy.
+
+**The guide** is a section of the page "genes", after `Ribosome`'s. As a page of its own, its name in every page's list took "insects" over its limit.
+
+**Filed** as `rna_splicing`, a process, by GO:0000398 and MeSH D012326.
+
+**What finds what.** "Splicing", "spliceosome", "intron", "exon", "exon skipping", "lariat", "mRNA" and "transcripts" found nothing, "pre-mRNA" the veins and "alternative splicing" `complement`; all find this. "RNA" and "what does RNA do" found the influenza virus, whose genes are RNA, and find this. "Gene splicing", which people also say of joining DNA from two places, moves from `dna` to this, with `dna` second. "Gene", "DNA" and "transcription" find `dna`, "translation" and "protein synthesis" `ribosome`, and "mRNA vaccine" `vaccination`, as before. The spliceosome was first named "gathered around the intron", and that took "why does DNA wrap around proteins" from `dna`; it is "gathered on" it now.
+
+**Measured cold.** 754 of the species' questions and 326 of anatomy's are found first, as before, and 143 of the 180 blind ones, from 142: the splicing question itself, which found nothing. Of the 1,333 questions that may be read, that is the only one whose first answer changes. The counts held out are what they were.
