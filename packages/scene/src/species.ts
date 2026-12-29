@@ -146,6 +146,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   FattyLiver: "disease",
   Ivf: "process",
   Migraine: "process",
+  Concussion: "disease",
   Sepsis: "process",
   CellCycle: "process",
   Placenta: "process",
@@ -238,7 +239,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Endometriosis", "EarInfection", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Gallstones", "Appendicitis", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease", "CeliacDisease", "Stroke", "Pneumonia", "AtrialFibrillation", "Splicing", "LacOperon", "SleepApnea", "Eczema", "Cataract", "GramStain", "KneeOsteoarthritis", "EnzymeAction" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Endometriosis", "EarInfection", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Gallstones", "Appendicitis", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease", "CeliacDisease", "Stroke", "Pneumonia", "AtrialFibrillation", "Splicing", "LacOperon", "SleepApnea", "Eczema", "Cataract", "GramStain", "KneeOsteoarthritis", "EnzymeAction", "Concussion" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -1064,6 +1065,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   FattyLiver: [],
   Ivf: [],
   Migraine: [],
+  Concussion: [],
   Sepsis: [],
   CellCycle: [],
   Placenta: [],
@@ -4291,6 +4293,42 @@ export const PLAN_PARTS: Readonly<
     ["takeOut", "taking the patches out"],
     ["again", "how many had surgery again"],
   ],
+  Concussion: [
+    ["person", "a person, seen cut from the side"],
+    ["bone", "the bone it moves in"],
+    ["cushion", "the liquid it floats in"],
+    ["bends", "how it bends as the head moves"],
+    ["ball", "a ball that hits the forehead"],
+    ["fibers", "nerve fibers, stretched"],
+    ["nerveCell", "a nerve fiber, inside and out"],
+    ["salt", "potassium"],
+    ["pumps", "pumps that put it back"],
+    ["needs", "more sugar used, in rats"],
+    ["arrives", "less blood arriving"],
+    ["sugar", "sugar used, day by day, in rats"],
+    ["flow", "blood flow, day by day"],
+    ["marker", "a sign of the cells' energy, day by day"],
+    ["felt", "how they felt, day by day"],
+    ["feelings", "eight ways it can show"],
+    ["awake", "how many pass out"],
+    ["later", "signs that start later"],
+    ["emergency", "when to call an ambulance"],
+    ["child", "more for a young child"],
+    ["soon", "when to get advice soon"],
+    ["athletes", "how soon high school athletes felt well"],
+    ["children", "children, four weeks on"],
+    ["adults", "adults, twelve months on"],
+    ["mice", "a second knock in mice"],
+    ["players", "second concussions in college players"],
+    ["swelling", "sudden swelling, and a second knock"],
+    ["donated", "CTE in donated tissue"],
+    ["reviewed", "studies of former athletes"],
+    ["unknown", "what the studies can't say"],
+    ["alike", "two images that look alike"],
+    ["bleeding", "bleeding, as an image shows it"],
+    ["crack", "a break in the bone, as an image shows it"],
+    ["found", "how often an injury is found"],
+  ],
   Migraine: [
     ["head", "a head cut down the middle, seen from the left"],
     ["brain", "the brain's right hemisphere, seen from the middle"],
@@ -7299,6 +7337,17 @@ export const PLAN_SHOWS: Readonly<
   Osteoporosis: [1, 2, 3, 4, 5, 6, 7].map((course) => ({ course })),
   FattyLiver: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   Ivf: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
+  Concussion: [
+    ...[0, 1, 2, 3].map((step) => ({ shows: "knock", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "cells", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "days", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "signs", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "help", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "recovery", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "again", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "years", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "scan", step })),
+  ],
   Migraine: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   Sepsis: [1, 2, 3, 4, 5].map((course) => ({ course })),
   CellCycle: [

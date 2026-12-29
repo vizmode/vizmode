@@ -614,6 +614,11 @@ export const SPECIES_WITHIN: Readonly<
     spire: ["shell"],
     suture: ["shell"],
   },
+  concussion: {
+    bends: ["person"],
+    bone: ["person"],
+    cushion: ["person"],
+  },
   contour_feather: {
     barbs: ["vane"],
   },

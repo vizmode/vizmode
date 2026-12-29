@@ -167,6 +167,7 @@ import { Osteoporosis } from "./osteoporosis.ts";
 import { FattyLiver } from "./fatty-liver.ts";
 import { Ivf } from "./ivf.ts";
 import { Migraine } from "./migraine.ts";
+import { Concussion } from "./concussion.ts";
 import { Sepsis } from "./sepsis.ts";
 import { BloodTypes } from "./blood-types.ts";
 import { Transfusion } from "./transfusion.ts";
@@ -5265,6 +5266,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["FattyLiver", FattyLiver],
   ["Ivf", Ivf],
   ["Migraine", Migraine],
+  ["Concussion", Concussion],
   ["Sepsis", Sepsis],
   ["CellCycle", CellCycle],
   ["Placenta", Placenta],

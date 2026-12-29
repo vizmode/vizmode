@@ -754,9 +754,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "migraine",
-    when: "what happens in the brain during a migraine: its stages over hours or days, first signs, an aura, the headache and after; the aura's slow wave across the back of the brain, the visual cortex, and the zigzag lines and blind patch it makes in sight; the trigeminal nerve, the brain's covering and its vessels, CGRP and the pain's signals; what is agreed and what is still debated; what happens in a stroke: a blocked artery (ischemic) or a bleed (hemorrhagic); where the clot comes from, a plaque in the neck, the heart or a small artery; why minutes matter, the part that is lost and the part that can still be saved (the penumbra); the signs, face, arm, speech, balance and eyes, and the part of the brain behind each; why they are on one side; a TIA, or mini-stroke; the scan, the drug that dissolves the clot and the tube that pulls it out; and how the brain recovers",
-    sections: ["MIGRAINE", "STROKE"],
-    components: ["Migraine", "Stroke"],
+    when: "what happens in the brain during a migraine: its stages over hours or days, first signs, an aura, the headache and after; the aura's slow wave across the back of the brain, the visual cortex, and the zigzag lines and blind patch it makes in sight; the trigeminal nerve, the brain's covering and its vessels, CGRP and the pain's signals; what is agreed and what is still debated; what happens in a stroke: a blocked artery (ischemic) or a bleed (hemorrhagic); where the clot comes from, a plaque in the neck, the heart or a small artery; why minutes matter, the part that is lost and the part that can still be saved (the penumbra); the signs, face, arm, speech, balance and eyes, and the part of the brain behind each; why they are on one side; a TIA, or mini-stroke; the scan, the drug that dissolves the clot and the tube that pulls it out; and how the brain recovers; what a concussion is: a knock to the head, the brain moving late in its fluid, what happens in the nerve cells for days after, how it can feel, when to get help, how long it takes, a second knock too soon, many knocks over years (CTE), and why a scan usually looks the same",
+    sections: ["MIGRAINE", "STROKE", "CONCUSSION"],
+    components: ["Migraine", "Stroke", "Concussion"],
   },
   {
     name: "heart",
@@ -1982,6 +1982,7 @@ PITFALLS
       "RhPregnancy",
       "Atherosclerosis",
       "Stroke",
+      "Concussion",
       "Cancer",
       "Chemotherapy",
       "RadiationTherapy",
@@ -3536,6 +3537,23 @@ Say the one piece of advice whenever a real person may be having these signs, an
 "recovery" is the brain from above and a curve of the usual shape, "step" 0 the first days; 1 the first weeks, places near and in the other half busier; 2 after about 3 months, slower. Say how much comes back differs from person to person, and forecast it for no one.
 Heat stroke is something else, and isn't drawn here. How a plaque grows and breaks, "atherosclerosis"; the arteries themselves, the figures "neck_arteries" and "brain_arteries".
 Parts: in "kinds" "st.blocked", "st.bleed", "st.hundred", and from its step "st.clot", "st.starved", "st.lost", "st.leaked"; in "source" "st.person", "st.neck", "st.heartRoom", "st.smallArtery"; in "minutes" "st.timed", "st.cells", "st.speeds"; in "signs" "st.map", "st.faceSign", "st.armSign", "st.speechSign", "st.balanceSign", "st.eyesSign", "st.call"; in "sides" "st.facing", "st.leftStroke", "st.rightStroke"; in "tia" "st.brief", "st.signsNow", "st.after"; in "hospital" "st.scanBlocked", "st.scanBleed", "st.dissolves", "st.pullsOut", "st.bleedCare"; in "recovery" "st.fromAbove", "st.scar", "st.near", "st.far", "st.way".
+
+CONCUSSION
+Concussion draws what a concussion is. Say the idea first: a knock moves the skull, the brain follows late and bends, and for days after its nerve cells are short of energy, though nothing looks broken. "shows" picks the picture and "step" goes through it, at rest on whole numbers; left out, it is all there.
+  {"add": {"id": "cn", "use": "Concussion", "props": {"asset": "concussion", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 3, "over": "line"}
+"knock" (as it comes) moves by one number, the head, the skull, the fluid, the brain and its nerve fibers together, so animate it straight through: 0 at rest, 0.5 the ball touches, 1 the skull has moved and the brain is late, 2 it swings back, 3 at rest, looking as before.
+"cells", 0 potassium inside a nerve fiber; 1 it pours out; 2 pumps put it back, which takes energy, while less blood comes.
+"days", 0 sugar the brain uses, in rats; 1 blood flow and a sign of the cells' energy, in athletes; 2 their symptoms, gone before that sign was back.
+"signs", 0 how it can feel; 1 how many pass out, about 5 of 100 in one study of high school athletes; 2 symptoms that start later.
+"help", 0 the signs to call an ambulance for; 1 more for a baby or young child; 2 when to get advice soon.
+"recovery", 0 high school athletes; 1 children seen in emergency; 2 adults seen at trauma centers. How long it takes depends on who was asked, so name the group with each number, and don't set one against another.
+"again", 0 mice; 1 college football players; 2 the sudden swelling often called second impact syndrome, which is very rare, and whose cause is debated. "years", 0 donated brains with CTE; 1 studies of former athletes; 2 what isn't known yet. "scan", 0 why it looks the same; 1 what a scan is for; 2 how often it finds an injury.
+If someone may have been hurt now, start with "help" at 0 and say its list before anything else: any one of these after a knock to the head means calling an ambulance: knocked out and not woken up; can't stay awake or keep their eyes open; a seizure; a fall from over 1 meter or 5 stairs; a knock at high speed; trouble seeing or hearing; new numbness or weakness; trouble walking, balancing, speaking, understanding or writing; clear fluid from the ears or nose; blood from the ears or a bruise behind them; a black eye with no knock to it; something in the wound or a dent in the head; acting differently; throwing up again and again; pupils of different sizes; confusion that doesn't go away. Under 1 year old, also a bruise, swelling or large cut on the head. Under 5, get advice by phone.
+Beyond that list give no advice: not whether it is a concussion, when to go back to sport, school or driving, or what to take, and no test to do at home. Say what was seen in rats, mice or a dish as that. Of many knocks over years, say both halves: CTE was in most of the brains donated, and donated brains can't show how common it is.
+Simplified: the movement is drawn far larger than life, and the lines on the brain are there to show it bend.
+A stroke is Stroke's; the pain of a migraine, Migraine's; how a memory is made, Memory's.
+Parts: "knock" "cn.person", "cn.bone", "cn.cushion", "cn.bends", "cn.fibers", "cn.ball" (until 1); "cells" "cn.nerveCell", "cn.salt", "cn.pumps", "cn.needs", "cn.arrives" (2); "days" "cn.sugar", "cn.flow", "cn.marker" (from 1), "cn.felt" (2); "signs" "cn.feelings" (0), "cn.awake" (from 1), "cn.later" (2); "help" "cn.emergency", "cn.child", "cn.soon"; "recovery" "cn.athletes", "cn.children", "cn.adults"; "again" "cn.mice", "cn.players", "cn.swelling"; "years" "cn.donated", "cn.reviewed", "cn.unknown"; "scan" "cn.alike", "cn.bleeding", "cn.crack" (from 1), "cn.found" (2). It labels itself.
 
 MULTIPLE SCLEROSIS
 MultipleSclerosis draws what happens in multiple sclerosis (MS), for someone who may just have been told, or whose relative has. Say the idea first, in plain words: nerve fibers in the brain and spinal cord are wrapped in myelin, which makes their signals fast; in MS immune cells attack it, and the signals slow down or stop. "shows" is "signal" (as it comes), "attack", "cause", "places", "recovery" or "courses".

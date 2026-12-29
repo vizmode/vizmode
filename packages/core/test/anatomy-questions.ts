@@ -946,10 +946,10 @@ export const QUESTIONS: readonly Question[] = [
       "patient",
       "brain",
       "what a concussion is",
-      "brain_lobes brain_top brain_inside brain_in_skull",
-      "frontal_lobe|right_frontal_lobe",
+      "concussion",
+      "bends cushion",
     ),
-    condition: "place",
+    condition: "drawn",
   },
   q(
     "medical",

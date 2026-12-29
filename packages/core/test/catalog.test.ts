@@ -995,6 +995,25 @@ void suite("the catalog", () => {
       ["why do I itch", "allergy"],
       ["hives", "allergy"],
       ["allergy", "allergy"],
+      // Concussion takes its own names and a knock to the head, and leaves the
+      // brain, the skull, headache, memory, stroke and scans where they were.
+      ["what is a concussion?", "concussion"],
+      ["concussion", "concussion"],
+      ["mild traumatic brain injury", "concussion"],
+      ["hit on the head", "concussion"],
+      ["bump on the head", "concussion"],
+      ["can you have a concussion without passing out", "concussion"],
+      ["how long does a concussion last", "concussion"],
+      ["second impact syndrome", "concussion"],
+      ["CTE", "concussion"],
+      ["skull", "skull"],
+      ["headache", "migraine"],
+      ["why do I have a headache", "migraine"],
+      ["stroke", "stroke"],
+      ["memory", "memory"],
+      ["what does the fluid around the brain do", "ventricles_front"],
+      ["brain scan", "stroke"],
+      ["CT scan", "mri_scanner"],
       // Pneumonia takes its own names, and leaves the lungs, breathing and the
       // air sacs, what treats and prevents it, and infection by itself.
       ["what is pneumonia?", "pneumonia"],

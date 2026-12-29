@@ -238,6 +238,7 @@ void suite("species", () => {
             "Ivf",
             "RadiationTherapy",
             "Migraine",
+            "Concussion",
             "Memory",
             "NeuromuscularJunction",
             "VentilationPerfusion",

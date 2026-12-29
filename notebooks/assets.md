@@ -11928,3 +11928,55 @@ _Judged:_ the enzymes' outlines and their pockets; the shapes of the hills betwe
 **What finds what.** "Enzyme", "enzymes", "what is an enzyme" and "what do enzymes do" found `lactase` and find this now, and that was decided, not let happen: who asks for an enzyme by no more than that word asks what one is, and this opens on it, where `lactase` is one enzyme and its sugar. So do "Michaelis-Menten", "Km" and "Vmax", which found nothing, "activation energy", which found respiration, and the kinds of inhibitor, induced fit, lock and key and "effect of pH on enzymes", which found `lactase`. `lactase` keeps its name, lactose and lactose intolerance, "active site" and "substrate", and the questions it answers best: too hot, used up or not, the enzyme-substrate complex. "Digestive enzymes", pepsin, trypsin and amylase find `digestive_enzymes`, "protein" the cell membrane, "temperature" the fever, "feedback" blood sugar and "inhibitors" `immunotherapy`, as before; "catalase" and "pH" find nothing, as before. Three words were changed for that: a part named for an Antarctic bacterium took "Antarctic" from the penguins, parts named for a best pH answered "pH" alone, and one named the equation answered "equation". "Restriction enzyme" finds this, where it found `lactase`: nothing draws one.
 
 **Measured cold.** Of the 1,363 open questions, measured before cataract was drawn, four change their first answer, all of them about enzymes in general: "how do enzymes work" in both sets, "lock and key or induced fit" and "competitive and noncompetitive inhibitors", which `lactase` answered and which ask for this now. So the counts are what they were, 754 of the species' questions, 357 of anatomy's and 150 of the 180 blind ones, and those held out too.
+
+## 2026-12-29: What a concussion is (#240)
+
+"What is a concussion?" found maps of the brain, which are where it happens and not what it is; "bump on the head" found the tongue, and "second impact syndrome" and "CTE" nothing of use. `Concussion` ("concussion") is nine drawings, by `shows`, each a few whole steps.
+
+| `shows`    | steps                                                                     | what it shows                                       |
+| ---------- | ------------------------------------------------------------------------- | --------------------------------------------------- |
+| `knock`    | at rest; the skull moves first; it swings back; at rest again             | the brain late in its fluid, and bent               |
+| `cells`    | potassium inside; it pours out; pumps, more sugar used, less blood        | why the brain is short of energy                    |
+| `days`     | sugar in rats; blood flow and energy in athletes; their symptoms          | how long that lasts, each thing on the day measured |
+| `signs`    | eight ways it can feel; how many pass out; that it can start later        | how it feels and shows                              |
+| `help`     | an ambulance; a baby or young child; advice soon                          | the sources' own lists                              |
+| `recovery` | high school athletes; children; adults                                    | how long it takes, by who was asked                 |
+| `again`    | mice; college football players; sudden swelling                           | a second knock too soon                             |
+| `years`    | donated brains; studies compared; what they can't say                     | many knocks over years                              |
+| `scan`     | two scans alike; what a scan finds; how often                             | why it usually doesn't show                         |
+
+**One number moves it all.** In `knock` the step gives how far the head is turned, how far the brain has slid in its fluid, and how far its middle is turned against its rim (`headAt`). The skull, the fluid, the brain, the lines on it and the fibers on the card are all placed by those three, so nothing can move without the rest. The lines are drawn straight at rest, as the tag lines were in the scans of volunteers whose heads were stopped mildly (Bayly and others 2005); there the brain changed shape by 2 to 5 parts in 100. The picture is far larger than that, and says so.
+
+**Afterward it looks the same,** which is the point of it, and leads to `cells` and `scan`. Only the fibers on the card are left wavy, as they were in nerve cells in a dish (Tang-Schomer and others 2010), and the card says where that was seen.
+
+**What is known from animals** is marked in each view: the potassium and the sugar are from rats (Katayama and others 1990; Yoshino and others 1991), the days between two knocks from mice (Longhi and others 2005). Less blood flow, and a sign of the cells' energy, were measured in athletes (Wang and others 2019; Meier and others 2015; Vagnozzi and others 2010).
+
+**The days.** A dot is a day someone was measured, and nothing is drawn between two of them. The 40 athletes said their symptoms were gone between days 3 and 15, and the sign of energy was back in all of them at day 30.
+
+**How long it takes** has no single answer, so there are three. 83.4 of 100 high school athletes felt well within a week and 1.5 took over a month (Meehan and others 2010). 31 of 100 children seen at Canadian emergency departments still had three or more symptoms after 28 days (Zemek and others 2016). 53 of 100 adults seen at US trauma centers with a mild brain injury still had limits after a year, and so did 38 of 100 hurt elsewhere (Nelson and others 2019), which is drawn beside it, since the first alone would mislead.
+
+**A second knock.** In 1999 to 2001, 11 of 12 second concussions in a season of college football came within 10 days of the first (Guskiewicz and others 2003); in 2014 to 2017, when players waited longer, 1 did, 3.7 in 100 (McCrea and others 2020). The 27 drawn is worked out from that, and says so. Of 17 cases reported as second impact syndrome by 1998, two reviewers judged 5 probable (McCrory and Berkovic 1998), and a later review found the accounts of it still incomplete (Engelhardt and others 2021). The picture says that experts disagree.
+
+**Many knocks.** 177 of 202 donated brains of football players had CTE (Mez and others 2017). Under the beads it says that donated brains can't show how common it is. Beside it is a review of 28 studies of former athletes, which found no good evidence of more illness in amateurs, and some in professionals from studies it calls weak (Iverson and others 2023).
+
+**When to get help** is the NHS's list, with three signs more that MedlinePlus calls an emergency, each marked. The NHS sends vomiting to its phone line and MedlinePlus sends repeated vomiting to emergency care, so both are there, each in its place. The guide gives the whole list too, and asks that it be said first if someone may have been hurt just now.
+
+**One color, one thing.** Potassium is purple, more sugar orange, less than usual indigo, back to usual teal, and symptoms or harm pink, in every view.
+
+**What was read.** The papers as abstracts and records from Europe PMC, with titles, authors, years and pages from there. In full: the NHS's page on head injury and concussion, and MedlinePlus's on concussion and on traumatic brain injury. The pages of the NINDS refused the reader, and weren't used.
+
+**A person.** `person` is set: this is a person's head and brain.
+
+_Judged:_ the head's and the brain's outlines, how far they move, how many dots of potassium there are, how much less blood is drawn, and the scans, which say that they are drawings. **Left out:** a plan for going back to school or sport; tests; medicines; helmets, since what they do for concussion is its own subject; why girls and women may take longer; other injuries of the brain.
+
+**Tested** (`scene/test/concussion.test.ts`). At 61 moments the brain stays inside the skull, and nothing moves before the ball touches; the brain bends one way and then the other, and the fibers with it; each measurement is on its day; beads are as many as were counted; the scan after is the scan before; what was seen in animals says so; the help list has each sign by itself; nothing else reads as advice, and no word touches another.
+
+**What it costs.** Drawn as played, a new state takes 0.3 to 1.3 ms in the middle of 150, by view. With the checks a commit makes, 1.7 to 23.3, "help" the most, for its many words, and 159 at the slowest. The computer was very busy, with a load over 110: `Pneumonia`'s "filled" took 1.3 and 32.8 in the middle in the same run, and 299 at the slowest.
+
+**The guide** is a section of the page "migraine", after the stroke.
+
+**Filed** as `concussion`, a disease, by DOID:0081292, traumatic brain injury, since that ontology has no term for concussion alone, with MeSH D001924, brain concussion.
+
+**What finds what.** Concussion by any name, whether you pass out, how long it lasts, in children, "hit on the head", "bump on the head", "head injury", second impact syndrome and CTE find this first. "Brain", "skull", "headache", "stroke", "memory" and "CT scan" find what they found, and "helmet" still finds nothing. Ordinary words in the parts' names, such as "around", "fluid", "after", "years" and "head", took other questions at first: "why you feel dizzy after spinning around", "what does the fluid around the brain do", "why does atherosclerosis have no symptoms for years" and "why a baby turns head down before birth". The parts are named otherwise now.
+
+**Measured cold.** Of all 1,363 open questions one changes its first answer, "what a concussion is", which found a map of the brain and now finds this; it counts among anatomy's as drawn now, 62 conditions for 61. The counts held out are what they were.

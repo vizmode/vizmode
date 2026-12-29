@@ -912,6 +912,7 @@ const VIEWS: Readonly<
   FattyLiver: ["section"],
   Ivf: ["section"],
   Migraine: ["section"],
+  Concussion: ["section", "chart"],
   Sepsis: ["section"],
   CellCycle: ["section"],
   Placenta: ["section"],

@@ -1,0 +1,186 @@
+{
+  "name": "concussion",
+  "title": "What a concussion is",
+  "plan": "Concussion",
+  "build": {},
+  "person": true,
+  "notes": [
+    "In \"knock\" the movement is drawn far larger than life, and slower. In volunteers whose heads were stopped mildly the brain changed shape by 2 to 5 parts in 100. The lines on the brain are drawn to show it bend, and are in no real brain",
+    "The knock drawn is one to the forehead. A knock from any side, or to the body, can do it",
+    "In \"cells\" how many dots of potassium there are, and how much less blood is drawn, are examples. Potassium was measured in rats",
+    "In \"days\" the rows are of different animals and people, measured on different days, so they show when each came back and not that one causes the next",
+    "In \"help\" the list is the NHS's, with three signs more from MedlinePlus. It gives no way to tell whether someone has a concussion",
+    "In \"recovery\" the three groups differ in who they are and in what was asked, so they can't be set against each other",
+    "In \"again\" the 27 is worked out from the study's 1 case being 3.7 in 100. Other things also changed between the two studies",
+    "In \"scan\" the pictures are drawings. The 8 in 100 are adults seen in hospital for a minor head injury, so not everyone with a concussion",
+    "Gives no advice beyond the sources' lists, no plan for going back to sport, no test to do at home and no names of medicines"
+  ],
+  "terms": {
+    "common": [
+      "concussion",
+      "mild traumatic brain injury",
+      "traumatic brain injury",
+      "mTBI",
+      "TBI",
+      "knock to the head",
+      "bump on the head",
+      "head injury",
+      "concussion symptoms",
+      "second impact syndrome",
+      "CTE",
+      "chronic traumatic encephalopathy",
+      "repeated concussions"
+    ],
+    "doid": ["DOID:0081292"],
+    "mesh": ["MESH:D001924"]
+  },
+  "sources": [
+    "bayly_2005_shaken",
+    "tang_schomer_2010_stretch",
+    "katayama_1990_potassium",
+    "yoshino_1991_sugar",
+    "giza_2014_cascade",
+    "wang_2019_flow",
+    "meier_2015_flow",
+    "vagnozzi_2010_energy",
+    "meehan_2010_school",
+    "zemek_2016_children",
+    "nelson_2019_adults",
+    "longhi_2005_second",
+    "guskiewicz_2003_repeat",
+    "mccrea_2020_repeat",
+    "mccrory_1998_second",
+    "engelhardt_2021_second",
+    "mez_2017_cte",
+    "iverson_2023_later",
+    "stiell_2001_ct",
+    "guenette_2018_scans",
+    "nhs_head_injury",
+    "medlineplus_concussion",
+    "medlineplus_brain_injury"
+  ],
+  "cites": [
+    {
+      "source": "bayly_2005_shaken",
+      "url": "https://doi.org/10.1089/neu.2005.22.845",
+      "facts": "in volunteers whose heads were stopped mildly but fast, the brain changed shape by 2 to 5 parts in 100, pressed at one end and stretched at the other, held at the front of the skull's floor"
+    },
+    {
+      "source": "tang_schomer_2010_stretch",
+      "url": "https://doi.org/10.1096/fj.09-142844",
+      "facts": "nerve cells grown in a dish: after a fast stretch the fibers were wavy, and slowly straightened; the microtubules in them had broken; later the fibers swelled and broke down"
+    },
+    {
+      "source": "katayama_1990_potassium",
+      "url": "https://doi.org/10.3171/jns.1990.73.6.0889",
+      "facts": "rats: potassium outside the cells of the hippocampus rose 1.4 to 2.15 times after a mild knock and 4.3 to 5.9 times after a harder one"
+    },
+    {
+      "source": "yoshino_1991_sugar",
+      "url": "https://doi.org/10.1016/0006-8993(91)90755-k",
+      "facts": "98 rats: the cortex on the side of the knock used 30.1 to 46.6% more sugar just after; from 6 hours many places used less, for as long as 5 days; measured to day 10"
+    },
+    {
+      "source": "giza_2014_cascade",
+      "url": "https://doi.org/10.1227/neu.0000000000000505",
+      "facts": "a review: ions move and glutamate is let go, which takes much energy and leaves the brain short of it for a time; linked to symptoms and to being more easily hurt again"
+    },
+    {
+      "source": "wang_2019_flow",
+      "url": "https://doi.org/10.1007/s11682-018-9946-5",
+      "facts": "24 athletes 24 to 48 hours after a concussion and 24 matched players: less blood flow in several regions"
+    },
+    {
+      "source": "meier_2015_flow",
+      "url": "https://doi.org/10.1001/jamaneurol.2014.4778",
+      "facts": "college football players, 17 of them scanned about 1 day, 1 week and 1 month after: flow in two regions was lower at 1 day and 1 week than at 1 month"
+    },
+    {
+      "source": "vagnozzi_2010_energy",
+      "url": "https://doi.org/10.1093/brain/awq200",
+      "facts": "40 athletes with a concussion: N-acetylaspartate against creatine 17.6% lower at day 3, back to usual in all by day 30; they said their symptoms were gone between days 3 and 15"
+    },
+    {
+      "source": "meehan_2010_school",
+      "url": "https://doi.org/10.1177/0363546510376737",
+      "facts": "544 concussions in US high school sport: 4.6% lost consciousness; 83.4% had no symptoms within a week; 1.5% had them for over a month"
+    },
+    {
+      "source": "zemek_2016_children",
+      "url": "https://doi.org/10.1001/jama.2016.1203",
+      "facts": "children aged 5 to 17 at 9 Canadian emergency departments; 801 of 2,584 followed (31.0%) had 3 or more new or worse symptoms at 28 days"
+    },
+    {
+      "source": "nelson_2019_adults",
+      "url": "https://doi.org/10.1001/jamaneurol.2019.1313",
+      "facts": "1,154 patients with mild traumatic brain injury and 299 with other injuries at US trauma centers: limits in daily life at 12 months in 53% and 38%"
+    },
+    {
+      "source": "longhi_2005_second",
+      "url": "https://doi.org/10.1227/01.neu.0000149008.73513.44",
+      "facts": "mice knocked twice 3 or 5 days apart did worse at learning than after one; 7 days apart they didn't"
+    },
+    {
+      "source": "guskiewicz_2003_repeat",
+      "url": "https://doi.org/10.1001/jama.290.19.2549",
+      "facts": "184 players with a concussion; 12 had another in the same season, 11 of them within 10 days"
+    },
+    {
+      "source": "mccrea_2020_repeat",
+      "url": "https://doi.org/10.1136/bjsports-2019-100579",
+      "facts": "2014 to 2017: 1 second concussion within 10 days, 3.7% of those in the same season; back to play after a median of 12.23 days, against 3.00 before"
+    },
+    {
+      "source": "mccrory_1998_second",
+      "url": "https://doi.org/10.1212/wnl.50.3.677",
+      "facts": "17 cases had been reported as second impact syndrome; by the authors' criteria only 5 were probable; the claim isn't established"
+    },
+    {
+      "source": "engelhardt_2021_second",
+      "url": "https://doi.org/10.1016/j.neuchi.2019.12.007",
+      "facts": "a review: very few cases against the number of athletes with repeated concussions, and explanations that don't fit them all"
+    },
+    {
+      "source": "mez_2017_cte",
+      "url": "https://doi.org/10.1001/jama.2017.8334",
+      "facts": "202 donated brains; CTE in 177 (87%), who had played for 15.1 years on average; a convenience sample, so not how common it is"
+    },
+    {
+      "source": "iverson_2023_later",
+      "url": "https://doi.org/10.1136/bjsports-2023-106890",
+      "facts": "10 studies of former amateurs and 18 of former professionals; no support for a higher risk in amateurs; some of professionals found more dementia and ALS; most had a high risk of bias"
+    },
+    {
+      "source": "stiell_2001_ct",
+      "url": "https://doi.org/10.1016/s0140-6736(00)04561-x",
+      "facts": "3,121 adults at ten Canadian hospitals; 8% had a clinically important brain injury"
+    },
+    {
+      "source": "guenette_2018_scans",
+      "url": "https://doi.org/10.1016/j.nic.2017.09.004",
+      "facts": "conventional scans are typically normal in young athletes with a concussion"
+    },
+    {
+      "source": "nhs_head_injury",
+      "url": "https://www.nhs.uk/conditions/head-injury-and-concussion/",
+      "facts": "the signs for an ambulance, for urgent advice by phone, and for a baby under 1 and a child under 5; symptoms can last up to 2 weeks after a minor head injury"
+    },
+    {
+      "source": "medlineplus_concussion",
+      "url": "https://medlineplus.gov/concussion.html",
+      "facts": "a hit to the head or body moves the head and brain rapidly back and forth; the brain can bounce or twist in the skull, which brings chemical changes and can stretch cells; symptoms may start days or weeks after; most people recover fully"
+    },
+    {
+      "source": "medlineplus_brain_injury",
+      "url": "https://medlineplus.gov/ency/article/000799.htm",
+      "facts": "symptoms differ from person to person: headache, nausea, confusion, drowsiness, light sensitivity, memory loss; most people never pass out; emergency signs include repeated vomiting, unequal pupils and confusion that does not go away"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-29",
+      "how": "drawn in each view, at each step, between steps and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}
