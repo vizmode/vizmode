@@ -94,6 +94,19 @@ void suite("a source held to its paper's record", () => {
     assert.deepEqual(faultsOf(right, marked), []);
   });
 
+  void test('knows a group by its whole name, an "and" in it too', () => {
+    const group = {
+      ...record,
+      authors: [{ given: "", family: "Flytrap and Sundew Study Group" }],
+    };
+    const by = "Flytrap and Sundew Study Group (2005). Nature 433:421-425";
+    assert.deepEqual(faultsOf({ ...right, by }, group), []);
+    assert.match(
+      faultsOf({ ...right, by: "Flytrap Group (2005)" }, group).join("; "),
+      /first author/,
+    );
+  });
+
   void test("names each thing that differs", () => {
     const faults = (change: Partial<typeof right>) =>
       faultsOf({ ...right, ...change }, record).join("; ");

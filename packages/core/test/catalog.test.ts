@@ -1520,7 +1520,19 @@ void suite("the catalog", () => {
       ["pupil", "eye_pupil"],
       ["iris", "eye_pupil"],
       ["cornea", "eye_angle"],
-      ["cataract", "eye_front_inside"],
+      // A cataract takes its own names and its operation, and leaves the
+      // eye, its lens and what else can go wrong with sight where they were.
+      ["cataract", "cataract"],
+      ["what is a cataract", "cataract"],
+      ["cataract surgery", "cataract"],
+      ["cloudy lens", "cataract"],
+      ["artificial lens", "cataract"],
+      ["lens", "eye_evolution"],
+      ["blurry vision", "retina"],
+      ["how the eye focuses", "eye_focus"],
+      ["how the lens changes shape to see up close", "eye_focus"],
+      ["nearsighted", "eye_inside"],
+      ["old age", "osteoporosis"],
       ["vision", "retina"],
       ["nerve damage", "nervous_system"],
       ["pressure", "high_blood_pressure"],
@@ -4110,7 +4122,14 @@ void suite("the catalog", () => {
   });
 
   void test("puts a still figure before one that moves something not asked about", async () => {
-    const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
+    // Where nothing draws a cataract itself, two eyes answer alike.
+    const both = sqlCatalog(
+      index(
+        [...figures(), ...figures(SPECIES)].filter(
+          (f) => f.name !== "cataract",
+        ),
+      ),
+    );
     const asked = await both.search("what is a cataract", { limit: 2 });
     assert.deepEqual(
       asked.map((e) => e.name),

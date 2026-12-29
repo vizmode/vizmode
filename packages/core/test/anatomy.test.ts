@@ -134,7 +134,7 @@ void suite("what people ask of the anatomy figures", () => {
         found[x.condition] += 1;
       }
     }
-    assert.deepEqual(found, { drawn: 58, place: 75 });
+    assert.deepEqual(found, { drawn: 59, place: 74 });
   });
 
   // A title is read by its words, so what each is taken to be of is held
@@ -156,6 +156,7 @@ void suite("what people ask of the anatomy figures", () => {
         "ischemic stroke",
         "myocardial infarction",
       ],
+      cataract: ["cataract"],
       celiac_disease: ["celiac disease"],
       eczema: ["eczema"],
       fatty_liver: ["cirrhosis", "fatty liver"],
@@ -192,7 +193,7 @@ void suite("what people ask of the anatomy figures", () => {
     const first = async (query: string) =>
       (await catalog.search(query, { limit: 1 }))[0]?.name;
     assert.equal(await first("carpal tunnel syndrome"), "carpal_tunnel");
-    assert.equal(await first("cataract"), "eye_front_inside");
+    assert.equal(await first("cataract"), "cataract");
     assert.equal(await first("nosebleed"), "nose_inside");
     assert.equal(await first("why noses bleed"), "nose_inside");
     assert.equal(await first("what a sprained ankle is"), "ankle_ligaments");

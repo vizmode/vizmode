@@ -7,7 +7,7 @@
  */
 
 import type { RGBA } from "./color.ts";
-import { formatColor, parseColor } from "./color.ts";
+import { formatColor } from "./color.ts";
 import { dots, facets, strokes } from "./cell-geom.ts";
 import type { Element } from "./draw.ts";
 import { group, path } from "./draw.ts";
@@ -16,6 +16,7 @@ import { clamp, lerp } from "./kit.ts";
 import * as libm from "./libm.ts";
 import * as P from "./path.ts";
 import { through } from "./plant-geom.ts";
+import { type RGB, light, spreader, toInk } from "./spread-light.ts";
 import { insidePolygon } from "./tube.ts";
 
 /** Half the scene's width and height, in degrees. */
@@ -246,15 +247,6 @@ export const outlook = (): Element[] => [
 
 // ----- The same scene, measured ------------------------------------------------------------
 
-type RGB = readonly [number, number, number];
-const toLight = (v: number): number =>
-  v <= 0.04045 ? v / 12.92 : libm.pow((v + 0.055) / 1.055, 2.4);
-const toInk = (v: number): number =>
-  v <= 0.0031308 ? 12.92 * v : 1.055 * libm.pow(v, 1 / 2.4) - 0.055;
-const light = (color: string): RGB => {
-  const [r, g, b] = parseColor(color);
-  return [toLight(r), toLight(g), toLight(b)];
-};
 const between = (a: RGB, b: RGB, t: number): RGB => [
   lerp(a[0], b[0], t),
   lerp(a[1], b[1], t),
@@ -339,49 +331,7 @@ function scene(): Float64Array {
   return out;
 }
 
-/** One pass along rows or columns: each point the mean of those round it, weighted by a bell. */
-function spread(
-  from: Float64Array,
-  sigma: number,
-  tall: boolean,
-): Float64Array {
-  const s = sigma / STEP;
-  const reach = Math.ceil(3 * s);
-  const bell = Array.from({ length: reach + 1 }, (_, d) =>
-    libm.exp((-d * d) / (2 * s * s)),
-  );
-  const whole = bell.reduce((a, b, d) => a + (d === 0 ? b : 2 * b), 0);
-  const out = new Float64Array(from.length);
-  const [n, lines] = tall ? [ROWS, COLS] : [COLS, ROWS];
-  const at = (line: number, i: number): number =>
-    3 * (tall ? i * COLS + line : line * COLS + i);
-  for (let line = 0; line < lines; line++) {
-    for (let i = 0; i < n; i++) {
-      for (let d = -reach; d <= reach; d++) {
-        const q = at(line, clamp(i + d, 0, n - 1));
-        const w = bell[Math.abs(d)]! / whole;
-        for (let k = 0; k < 3; k++) {
-          out[at(line, i) + k]! += w * from[q + k]!;
-        }
-      }
-    }
-  }
-  return out;
-}
-
-/** The widths the scene is spread to, each the last by a set ratio; one between two is mixed. */
-const LEAST = 0.6;
-const RATIO = 1.25;
-const spreads = new Map<number, Float64Array>();
-function spreadTo(level: number): Float64Array {
-  let all = spreads.get(level);
-  if (all === undefined) {
-    const sigma = LEAST * libm.pow(RATIO, level);
-    all = spread(spread(scene(), sigma, false), sigma, true);
-    spreads.set(level, all);
-  }
-  return all;
-}
+const spreadScene = spreader({ wide: WIDE, high: HIGH, step: STEP }, scene);
 
 /**
  * The scene's light as a cell that takes in `takes` degrees of it, and
@@ -389,28 +339,7 @@ function spreadTo(level: number): Float64Array {
  * the bell it is weighed by here is as wide as that patch on the whole,
  * a quarter of it either side.
  */
-function told(takes: number): (p: Vec) => RGB {
-  const sigma = Math.max(LEAST, takes / 4);
-  const level = libm.log(sigma / LEAST) / libm.log(RATIO);
-  const low = Math.floor(level);
-  const [a, b] = [spreadTo(low), spreadTo(low + 1)];
-  return ([u, v]) => {
-    const x = clamp((u + WIDE) / STEP, 0, COLS - 1.001);
-    const y = clamp((HIGH - v) / STEP, 0, ROWS - 1.001);
-    const [i, j] = [Math.floor(x), Math.floor(y)];
-    const one = (from: Float64Array, k: number): number => {
-      const q = (di: number, dj: number): number =>
-        from[3 * ((j + dj) * COLS + i + di) + k]!;
-      return lerp(
-        lerp(q(0, 0), q(1, 0), x - i),
-        lerp(q(0, 1), q(1, 1), x - i),
-        y - j,
-      );
-    };
-    const each = (k: number): number => lerp(one(a, k), one(b, k), level - low);
-    return [each(0), each(1), each(2)];
-  };
-}
+const told = (takes: number): ((p: Vec) => RGB) => spreadScene(takes / 4);
 
 /** Rows and columns the told picture is drawn in. */
 const LINES = 96;

@@ -372,7 +372,7 @@ const NAMES: Readonly<Record<string, readonly [string, string]>> = {
   conjunctiva: ["conjunctiva", HUE.conjunctiva],
 };
 
-interface Loops {
+export interface Loops {
   readonly key: string;
   readonly fill: string;
   readonly d: Vec[][];
@@ -407,12 +407,12 @@ const opened = (all: Vec[][]): Vec[][] =>
     .flatMap((l) => [cut(l, PUPIL.y0, true), cut(l, PUPIL.y1, false)])
     .filter((l) => l.length > 2);
 
-const EYE_LOOPS = loopsOf(EYE).map((p) =>
+export const EYE_LOOPS = loopsOf(EYE).map((p) =>
   p.key === "iris" ? { ...p, d: opened(p.d), shadow: opened(p.shadow) } : p,
 );
 const ANGLE_LOOPS = loopsOf(ANGLE);
 
-interface Place {
+export interface Place {
   readonly x: number;
   readonly y: number;
   readonly k: number;
@@ -425,7 +425,7 @@ export const onPlace =
 const straight = (loops: readonly (readonly Vec[])[]): P.Path =>
   loops.flatMap((l) => P.polyline(l, true));
 
-function figure(
+export function figure(
   all: readonly Loops[],
   to: (p: Vec) => Vec,
   only?: readonly string[],
@@ -524,7 +524,7 @@ const arrow = (
 };
 
 /** The fluid seen in the pupil, between the iris's two cut sides. */
-const behindPupil = (to: (p: Vec) => Vec): Element =>
+export const behindPupil = (to: (p: Vec) => Vec): Element =>
   facets([box(231, PUPIL.y0 - 14, 285, PUPIL.y1 + 14).map(to)], HUE.humor);
 
 function place(b: GlaucomaBuild): Element[] {

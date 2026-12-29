@@ -1,0 +1,148 @@
+{
+  "name": "cataract",
+  "title": "What a cataract is, what is seen through one, why it comes on, and the operation for it",
+  "plan": "Cataract",
+  "build": {},
+  "person": true,
+  "notes": [
+    "One number, how clouded the lens is, moves its color, the rays and the picture seen. A lens drawn as clouded as it goes scatters 8 of 10 rays, and the same share of the light lies over the picture as haze. It is worked out for an example, not measured in anyone",
+    "The eye is the library's own, cut down the middle (eye_inside), its pupil opened. The rays are far fewer than light is, and turned further than most scattered light, to be seen",
+    "In \"sees\" the street, its blur, its colors and the light round its lamps are worked out from the same number. How large a ring is, how bright and what color differ between people, and many see none. Seeing double isn't drawn",
+    "In \"why\" the proteins are drawn far too large and far too few, and a lens's layers are many more and much thinner. The three kinds are drawn plainly: in life a person can have more than one, and the outer kind's spokes are seen from the front",
+    "In \"why\" the shares are of 4,926 people of 43 to 84 in one US town. The middle kind is counted where it was over level 3 of 5, so mild clouding, which is commoner, isn't",
+    "In \"who\" the US numbers were worked out for 2000 from studies in the US, Australia, Barbados and Western Europe, and count cataracts over a set size. Someone whose lens had been replaced isn't counted. Elsewhere the numbers differ",
+    "In \"operation\" the usual way in richer countries is drawn, with ultrasound. The pupil is widened for it with drops, which isn't drawn, and a new lens is thinner than it is here. The eyes measured before and after are not all the same ones: of 180,114, sight was recorded in 82 of 100 before, and of those in 65 of 100 after",
+    "Not drawn: cataracts in children, from an injury, from medicines or in diabetes, the clouding of the bag that can follow an operation, and any way to tell who has one"
+  ],
+  "terms": {
+    "common": [
+      "cataract",
+      "cataracts",
+      "cataract surgery",
+      "phacoemulsification",
+      "nuclear cataract",
+      "cortical cataract"
+    ],
+    "mesh": ["MESH:D002386"],
+    "doid": ["DOID:83"]
+  },
+  "sources": [
+    "nei_cataracts",
+    "nhs_cataracts",
+    "medlineplus_enc_cataract",
+    "de_waard_1992",
+    "lynnerup_2008",
+    "delaye_1983",
+    "moreau_2012",
+    "klein_1992_lens",
+    "vashist_2011",
+    "congdon_2004",
+    "nei_2004_prevalence",
+    "gbd_2021_blindness",
+    "lam_2015",
+    "nei_cataract_surgery",
+    "nhs_cataract_surgery",
+    "day_2015",
+    "stein_2011",
+    "medlineplus_enc_vision_loss"
+  ],
+  "cites": [
+    {
+      "source": "nei_cataracts",
+      "url": "https://www.nei.nih.gov/learn-about-eye-health/eye-conditions-and-diseases/cataracts",
+      "facts": "a cataract is a cloudy area in the lens; no early symptoms; later blurry sight, colors that seem faded, lights that seem too bright, halos around lights, trouble seeing at night, seeing double; from about 40 the lens's proteins start to break down and clump together"
+    },
+    {
+      "source": "nhs_cataracts",
+      "url": "https://www.nhs.uk/conditions/cataracts/",
+      "facts": "symptoms usually develop slowly, often in both eyes but not alike; colors look faded, especially blue; see an optician if you have symptoms"
+    },
+    {
+      "source": "medlineplus_enc_cataract",
+      "url": "https://medlineplus.gov/ency/article/001001.htm",
+      "facts": "cataracts develop slowly and painlessly"
+    },
+    {
+      "source": "de_waard_1992",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/1544787/",
+      "facts": "65 people with nuclear, cortical or posterior subcapsular cataracts and 34 without: light scattered forward into the eye differed by kind and considerably between people"
+    },
+    {
+      "source": "lynnerup_2008",
+      "url": "https://doi.org/10.1371/journal.pone.0001529",
+      "facts": "the lens has no blood vessels and can't shed its cells; its middle is formed almost entirely around birth, with a small, falling amount laid down through life, and is never renewed"
+    },
+    {
+      "source": "delaye_1983",
+      "url": "https://doi.org/10.1038/302415a0",
+      "facts": "in calves, short-range order among the lens's proteins explains why it is clear"
+    },
+    {
+      "source": "moreau_2012",
+      "url": "https://doi.org/10.1016/j.molmed.2012.03.005",
+      "facts": "with age damage to the lens's proteins builds up, by ways thought to include ultraviolet light and oxidation; damaged proteins form insoluble clumps that scatter light"
+    },
+    {
+      "source": "klein_1992_lens",
+      "url": "https://doi.org/10.1016/S0161-6420(92)31934-7",
+      "facts": "4,926 people of 43 to 84 in Beaver Dam, Wisconsin: 17.3% had nuclear sclerosis over level 3 of 5, 16.3% cortical and 6.0% posterior subcapsular opacities"
+    },
+    {
+      "source": "vashist_2011",
+      "url": "https://doi.org/10.1016/j.ophtha.2010.05.020",
+      "facts": "5,871 people of 60 and older in north and south India: of men in the north 47.9% had a nuclear, 6.9% a cortical and 19.9% a posterior subcapsular cataract, and 56.7% any that hadn't been operated on, so some had more than one kind"
+    },
+    {
+      "source": "congdon_2004",
+      "url": "https://doi.org/10.1001/archopht.122.4.487",
+      "facts": "20.5 million Americans over 40, 17.2%, had a cataract in either eye, by 2000's census; 6.1 million had had a lens taken out"
+    },
+    {
+      "source": "nei_2004_prevalence",
+      "url": "https://webarchive.library.unt.edu/eot2008/20090113173758mp_/http://www.nei.nih.gov/eyedata/pbd_tables.asp",
+      "facts": "the same study by age: 40 to 49 2.5%, 50 to 59 6.8%, 60 to 69 20.0%, 70 to 79 42.8%, 80 and older 68.3%"
+    },
+    {
+      "source": "gbd_2021_blindness",
+      "url": "https://doi.org/10.1016/S2214-109X(20)30489-7",
+      "facts": "of 33.6 million people of 50 and older who were blind in 2020, 15.2 million by cataract, 3.6 by glaucoma, 2.3 by undercorrected refractive error, 1.8 by age-related macular degeneration and 0.86 by diabetic retinopathy"
+    },
+    {
+      "source": "lam_2015",
+      "url": "https://doi.org/10.1038/nrdp.2015.14",
+      "facts": "cataract is the leading cause of reversible blindness; surgery is the only treatment; many lack access to surgery they can afford"
+    },
+    {
+      "source": "nei_cataract_surgery",
+      "url": "https://www.nei.nih.gov/learn-about-eye-health/eye-conditions-and-diseases/cataracts/cataract-surgery",
+      "facts": "the lens is broken up and taken out, and an artificial one put in; about 9 in 10 people see better afterward; risks include infection, bleeding and a detached retina"
+    },
+    {
+      "source": "nhs_cataract_surgery",
+      "url": "https://www.nhs.uk/tests-and-treatments/cataract-surgery/",
+      "facts": "a tiny hole through the cornea and the front of the lens's capsule; ultrasound may break the lens up; suction takes it out; a clear plastic lens is held by the capsule; signs after it that need help"
+    },
+    {
+      "source": "day_2015",
+      "url": "https://doi.org/10.1038/eye.2015.3",
+      "facts": "180,114 eyes in the UK, August 2006 to November 2010: 6/12 or better in 36.2% of 147,962 before and in 89.6% of 95,561 after; sight clearly worse, by 0.30 logMAR or more, in 1.5%"
+    },
+    {
+      "source": "stein_2011",
+      "url": "https://doi.org/10.1016/j.ophtha.2011.02.024",
+      "facts": "221,594 people on Medicare, operated on in 1994 to 2006: 1,086, 0.5%, had an infection inside the eye, a severe bleed or a detached retina within a year"
+    },
+    {
+      "source": "medlineplus_enc_vision_loss",
+      "url": "https://medlineplus.gov/ency/article/003040.htm",
+      "facts": "sudden vision loss is always an emergency, even if not complete and with no pain: contact an ophthalmologist or go to the emergency room immediately"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-29",
+      "how": "drawn at each step and between, whole and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

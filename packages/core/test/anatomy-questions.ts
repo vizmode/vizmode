@@ -764,14 +764,8 @@ export const QUESTIONS: readonly Question[] = [
     "cornea lens retina optic_nerve iris",
   ),
   {
-    ...q(
-      "patient",
-      "eye",
-      "what a cataract is",
-      "eye_inside eye_front_inside",
-      "lens",
-    ),
-    condition: "place",
+    ...q("patient", "eye", "what a cataract is", "cataract", "lens rays"),
+    condition: "drawn",
   },
   {
     ...q("patient", "eye", "what glaucoma is", "glaucoma", "opticNerve drain"),
@@ -2348,8 +2342,8 @@ export const QUESTIONS: readonly Question[] = [
     "patient",
     "head",
     "what cataract surgery replaces",
-    "eye_inside eye_front_inside",
-    "lens",
+    "cataract",
+    "oldLens newLens",
   ),
   q(
     "student",

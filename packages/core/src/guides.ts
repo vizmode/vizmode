@@ -699,9 +699,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "glaucoma",
-    when: "what glaucoma is and does to an eye: where the eye's fluid is made and drains, why eye pressure rises, open-angle and angle-closure (acute) glaucoma side by side, the optic nerve losing fibers and its cup growing, and what sight is lost and how it looks to the person; with the signs of the sudden kind, an emergency",
-    sections: ["GLAUCOMA"],
-    components: ["Glaucoma"],
+    when: "what glaucoma is and does to an eye: where the eye's fluid is made and drains, why eye pressure rises, open-angle and angle-closure (acute) glaucoma side by side, the optic nerve losing fibers and its cup growing, and what sight is lost and how it looks to the person; with the signs of the sudden kind, an emergency; and what a cataract is: a clouded lens scattering light, what is seen through it by day and by night, why lenses cloud with age, who has one, and cataract surgery",
+    sections: ["GLAUCOMA", "CATARACT"],
+    components: ["Glaucoma", "Cataract"],
   },
   {
     name: "stomach-acid",
@@ -1971,6 +1971,7 @@ PITFALLS
       "FrankStarling",
       "StomachAcid",
       "Glaucoma",
+      "Cataract",
       "RheumatoidArthritis",
       "Biopsy",
       "Spirometry",
@@ -3323,6 +3324,19 @@ The sudden, closed kind is an emergency. The NHS lists its signs as intense eye 
 Treatment isn't drawn. Say in words that eye drops, laser treatment and surgery lower the pressure, and that this slows glaucoma; sight already lost doesn't come back. Keep it calm: no odds, no blame, and no advice beyond having the eyes checked and asking whoever cares for them.
 For the eye itself, Anatomy's "eye_inside", and "eye_angle" for the drain with its parts named; for the back of the eye, "retina".
 Parts: in "place" and "pressure" "gl.opticNerve", "gl.iris", "gl.lens", "gl.cornea", "gl.retina", "gl.drain"; in "place" "gl.fluid"; in "pressure" "gl.gauge", "gl.made", "gl.leaves"; in "angle" "gl.openAngle", "gl.closedAngle"; in "nerve" "gl.nerveHead", "gl.cup", "gl.fibers", "gl.nerveCut"; in "sight" "gl.there", "gl.seen", "gl.gaps". It names what matters itself: put no label of your own on those.
+
+CATARACT
+Cataract draws what a cataract is, for someone who has one, or whose parent does. Say the idea first: the lens of the eye, which should be clear, has clouded, so it scatters light on its way to the back of the eye. "shows" is "light" (as it comes), "sees", "why", "who" or "operation"; "step" goes through each, at rest on whole numbers, and is the last unless given.
+  {"add": {"id": "ca", "use": "Cataract", "props": {"asset": "cataract", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"light", 0 to 3, the eye cut down the middle, light from one point, and what is seen: a clear lens; then more and more clouded. One number moves the lens, the rays and the picture. How much a lens scatters is an example.
+"sees", 0 to 2, one scene through a clear lens and through a cataract: both clear; by day, with blur, haze and paler colors; by night, with glare and a ring round each lamp. It mostly comes on slowly, it differs between people and between their two eyes, and at first a person may notice nothing. Some see double, which isn't drawn. Never use the pictures to tell someone how well they see.
+"why", 0 to 3: the lens lays new cells over its old ones and never replaces them; its proteins, evenly packed (measured in calves), let light through; with age they are damaged and clump, and the clumps scatter it; the three places it can start, counted in one US town. The damage is thought to come in part from ultraviolet light and oxidation. It is a common part of growing old, and nobody's fault.
+"who", 0 and 1: US adults by age, for 2000; and what blinded people of 50 and older worldwide in 2020, cataract most of all. Name the study with its numbers, and never turn them into someone's own chances.
+"operation", 0 to 4: the clouded lens in its thin bag; the lens broken up through a tiny cut; the pieces taken out; a clear plastic lens in the bag; how it goes: how well UK eyes saw before and after, that 1 or 2 of 100 saw clearly worse, and that about 1 of 200 people on Medicare had serious harm within a year. A person may still need glasses. The bag can cloud months or years later, which a laser can treat. Whether and when to have it is for the person and their eye doctor: many cataracts don't need it straight away. Show it calmly, and ask first if someone may not want to see it.
+Say of no one that they have one, and give no way to test sight. The NHS says to see an optician about the signs of one: blurred sight, trouble seeing at night, reading or watching television, eyes that find light or glare uncomfortable, seeing double, glowing rings around lights, or colors that look faded. A sudden loss of sight isn't how a cataract comes: it is always an emergency, even with no pain and even if some sight is left, and needs an eye doctor or an emergency room immediately. After the operation the NHS says to get help urgently (111 in England) for sight that suddenly blurs, a dark curtain or shadow across it, flashes of light, or floaters that suddenly appear or increase; and the US National Eye Institute to call the eye doctor right away for loss of sight, bad pain that won't go away, a very red eye or floaters.
+Not drawn: cataracts in children, after an injury, from a medicine or in diabetes. For the eye's parts, Anatomy's "eye_inside"; for how it focuses, "eye_focus"; for glaucoma, "glaucoma".
+Parts: in "light" "ca.lens", "ca.rays", "ca.seen", "ca.cornea", "ca.iris", "ca.retina", "ca.opticNerve"; in "sees" "ca.clearView", "ca.cloudedView"; in "why" "ca.firstLayers" and "ca.layers" (to 2), "ca.proteins" (1 and 2), "ca.kinds" (3); in "who" "ca.ages", "ca.world" (1); in "operation" "ca.front", "ca.bag", "ca.oldLens" (0 and 1), "ca.tool" (1 and 2), "ca.newLens" (from 3), "ca.sight" (to 3), "ca.results" (4). It names what matters itself: put no label of your own on those.
 
 STOMACH ACID
 StomachAcid draws how the stomach makes acid, and why it doesn't digest itself. Say the idea first: cells in the stomach's wall pump the acid out, and the stomach is built to keep it off itself. "shows" is "place" (as it comes), "cell", "control" or "lining".

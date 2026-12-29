@@ -255,6 +255,8 @@ export function faultsOf(
     const lead = source.by.split(/,|;| and | & | with | \(|: /)[0]!;
     const named =
       run(lead).includes(run(first.family)) ||
+      // A group's own name may have an "and" in it.
+      run(source.by).startsWith(run(first.family)) ||
       // A record may have the two names the other way round.
       words(first.given).some((w) => w.length > 2 && words(lead).includes(w));
     if (!named) {

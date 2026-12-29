@@ -11709,3 +11709,41 @@ _Judged:_ how many bricks, gaps, drops and grains there are; the size and shape 
 **What finds what.** Eczema by any name, what causes it, whether it is contagious, in babies and on dark skin, filaggrin, and "skin barrier", which found a coral reef, find this first. "Skin" and its layers, "skin rash", "itchy skin", psoriasis, acne and scabies still find the skin's layers, and "itch", "why do I itch", hives and "allergy" still find `allergy`. "Itch-scratch cycle" was among its names at first and took "itch", so it was left out; a part named for "dark brown skin" took "dark skin", and is named for the arm it is drawn on. "Every day" and "change" in parts' names took "why the flu changes every year", "how do antlers grow back every year" and "does a vaccine give you the disease"; they say "daily" and "variant" now. "Contact dermatitis", which is another kind, finds this, weakly, where it found `herd_immunity`: nothing draws it. "Dermatitis herpetiformis", celiac disease's rash, still finds `celiac_disease`, and "rash" and "itchy rash" find nothing, as before.
 
 **Measured cold.** Of all 1,333 open questions none changes its first answer: none of them asks about eczema. The counts are what they were, the ones held out too.
+
+## 2026-12-29: Cataract (#240)
+
+"What a cataract is" and "what cataract surgery replaces" found a healthy eye, and nothing drew a clouded lens. `Cataract` ("cataract"; `shows`, `step`) draws it in five views.
+
+| `shows` | What is drawn | `step` |
+| --- | --- | --- |
+| "light" | the eye cut down the middle, light from one point, and what is seen | 0 a clear lens, 1 to 3 more and more clouded |
+| "sees" | one scene through a clear lens and through a cataract | 0 both clear, 1 by day, 2 by night |
+| "why" | the lens's old cells and its proteins | 0 new cells over old, 1 proteins evenly packed, 2 in clumps, 3 the three places it can start |
+| "who" | bars and dots of 100 | 0 US adults by age, 1 what blinds people worldwide |
+| "operation" | the front of the eye up close, and what is seen | 0 before, 1 the lens broken up, 2 taken out, 3 the new one in, 4 how it goes |
+
+**One number.** How clouded the lens is, 0 to 1, gives its color, how many of ten rays miss their point, and the picture seen. The share of rays scattered and the share of the light that lies over the picture as haze are the same number (`scattered`, 0.8 at the most). The rest of the light is spread a little, and the lens's yellow holds back blue the most.
+
+**The picture is worked out, not blurred by eye,** as the eye of `eye_evolution` is: the scene is measured as light on a grid, spread, and drawn back in rows, 84 by day and 105 by night. What measures and spreads moved from `eye-sight.ts` to `spread-light.ts`, which both read, and what `eye-sight.ts` draws is the same to the byte. By night a lamp is a hundred times brighter than the street or more, so its scattered light is what shows: a glare that thins outward, and a ring. Both are laid on by rule, to match what the NHS and the National Eye Institute list, glare and halos, and not from a measured eye.
+
+**What was read.** In full: the National Eye Institute on cataracts and on the operation, the NHS on both, MedlinePlus on cataract and on loss of sight, and Day and others 2015, with its tables. The blindness study of the Global Burden of Disease (2021) for its totals. By abstract: de Waard and others 1992, Lynnerup and others 2008, Delaye and Tardieu 1983, Moreau and King 2012, Klein and others 1992, Congdon and others 2004, Lam and others 2015, and Stein and others 2011. Vashist and others 2011, in full, for its table: the three kinds add to more than the people, so a person can have more than one. Congdon's own page refused the reader; its numbers by age were read from the National Eye Institute's table of them, kept by a web archive. `check-sources.ts` found all 18 credits the same as their records. It had split the blindness study's group at the "and" in its name, and knows such a name whole now.
+
+**Known from animals.** That the lens's proteins are evenly packed was measured in calves, and the picture says so.
+
+**What the numbers are of.** The US ages are cataracts over a set size in either eye, for 2000, and leave out people whose lens had been replaced, so few of the oldest are truly without one or a new lens. The three kinds are shares of 4,926 people in one town, and the middle kind counts only the more marked ones. The UK eyes measured before and after aren't all the same ones. "1 or 2 of 100 saw clearly worse" is 1.5, a doubling or more of the smallest angle seen. "1 of 200" is 1,086 of 221,594 people within a year, operated on in 1994 to 2006.
+
+_Judged:_ every shape but the eye's own, which is `eye_inside`'s as `Glaucoma` holds it; how clouded each step is; how far a ray is turned; the size and brightness of a lamp's ring; the clumps; the wedges the lens breaks into; and the new lens's shape. **Left out:** seeing double, cataracts in children, from an injury, a medicine or in diabetes, the bag clouding afterward (told in the guide), the drops that widen the pupil, other ways to operate, and any way to tell who has one. A sudden loss of sight is in the guide, with MedlinePlus's word that it is always an emergency.
+
+**Tested** (`scene/test/cataract.test.ts`). At every eighth of a step the lens's color, the rays drawn to the point, the count written and the haze over the house and the sky are read back and go together. The drawn rows are the light worked out. Each scattered ray lands on the back of the eye. A ring stands round a lamp only for a clouded lens. The first cells are as large in old age as at birth. Light turns only at a clump. Each kind is clouded where it says. Bars and dots are the studies' numbers. The bag is there from the first step to the last, and the new lens lies within it.
+
+**Said in the picture, not only in the guide:** that it is an example and differs between people; that a sudden loss of sight is different, and an emergency; that only the more marked clouding of the middle is counted, and that a person can have more than one kind; who isn't counted; that a person may still need glasses; and that the eyes before and after aren't all the same.
+
+**What it costs.** A new picture seen takes 7 ms of the processor's time in the middle of 39 by day, and two take 18 in the middle of 19 by night, with the computer very busy; at rest it is kept.
+
+**The guide** is a section of the page "glaucoma". A page of its own would put its name in every page's list, and "insects" is 4 characters from its limit.
+
+**Filed** as `cataract`, a disease, by DOID:83, with MeSH D002386.
+
+**What finds what.** "Cataract", "what is a cataract", "cataract surgery", "cloudy eye", "cloudy lens", "artificial lens" and "intraocular lens" found a healthy eye, and find this. "Eye", "lens", "blurry vision", "glaucoma", "color blindness", "blindness", "vision", "sight", "retina", "nearsighted" and "how the eye focuses" find what they found, and "waterfall" nothing. Its title first had "a lens of the eye" in it, and it was filed under five names with "lens" in them. That took "lens" from `eye_evolution` and "how the lens changes shape to see up close" from `eye_focus`. "Cloudy", "artificial" and "intraocular" are now in the names of its parts alone. "With age" in the title and "its new cells over its old" in a part took "old age" from `osteoporosis`. Both say it in other words now. The catalog's test that two eyes answer "what is a cataract" alike holds them to it with this drawing left out.
+
+**Measured cold.** Of the 1,333 questions that may be read, two change their first answer, the two of cataract, and two more list this third. Anatomy finds as many as before; its condition questions that find a drawing of the condition go from 58 to 59, and those that find only where it happens from 75 to 74. The blind counts and those held out are what they were.
