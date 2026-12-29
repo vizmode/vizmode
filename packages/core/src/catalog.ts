@@ -833,6 +833,20 @@ const OBJECT_START: ReadonlySet<string> = new Set([
   "your",
 ]);
 
+/**
+ * Whether "turn" or "switch" is said with "on" or "off", which make the
+ * two one word: "turn a gene on", "switch genes off", "turned on by
+ * light". Not where "on" begins a place, "turns the head on the neck",
+ * and not "turn" by itself, as a tadpole turns into a frog.
+ */
+function switched(all: readonly string[], i: number): boolean {
+  if (!/^(turn(s|ed|ing)?|switch(es|ed|ing)?)$/.test(all[i]!)) {
+    return false;
+  }
+  const at = all.findIndex((w, k) => k > i && (w === "on" || w === "off"));
+  return at === i + 1 || (at > i && !OBJECT_START.has(all[at + 1] ?? ""));
+}
+
 /** Words that count what follows them, a noun: "how many legs". */
 const COUNTING: ReadonlySet<string> = new Set(["few", "many", "much"]);
 
@@ -1323,6 +1337,19 @@ export function parseQuery(text: string): Query {
     // blood" asks for no leaf.
     if (done(all, i) && singulars(w).length > 0) {
       words.push([`${w.replace(/e?s$/, "")}ing`]);
+      continue;
+    }
+    // "On and off" asks for either, which a drawing of the one answers.
+    if (
+      w === "off" &&
+      ["and", "or"].includes(all[i - 1] ?? "") &&
+      all[i - 2] === "on" &&
+      all.some((_, k) => k < i && switched(all, k))
+    ) {
+      continue;
+    }
+    if (switched(all, i)) {
+      words.push([...new Set([w, "turn", "switch"])]);
       continue;
     }
     words.push([w, ...singulars(w), ...ies, ...(ALSO[w] ?? [])]);

@@ -249,6 +249,7 @@ void suite("species", () => {
             "Gallstones",
             "Appendicitis",
             "Splicing",
+            "LacOperon",
             "Fermentation",
             "Ketosis",
             "AutoimmuneDisease",

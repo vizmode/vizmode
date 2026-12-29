@@ -567,12 +567,13 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "genes",
-    when: "DNA as a double helix with its letters and grooves, unwound, copied with a leading and a lagging strand, and a gene read into RNA; how mRNA splicing works, introns cut out by the spliceosome and exons joined, and alternative splicing; a ribosome building a protein from it codon by codon; a mutation and what it changes; PCR, DNA copied over and over in a tube; how a trait passes from two parents to a child, a Punnett square, dominant and recessive alleles, a carrier, a sex-linked trait such as color blindness, and a pair of chromosomes that doesn't part, as in Down syndrome; how Dolly the sheep was cloned, an udder cell's nucleus put into an egg with none, and what a clone is",
-    sections: ["GENES", "SPLICING", "INHERITANCE", "CLONING"],
+    when: "DNA as a double helix with its letters and grooves, unwound, copied with a leading and a lagging strand, and a gene read into RNA; how mRNA splicing works, introns cut out by the spliceosome and exons joined, and alternative splicing; the lac operon, how bacteria switch on the genes for digesting lactose; a ribosome building a protein from it codon by codon; a mutation and what it changes; PCR, DNA copied over and over in a tube; how a trait passes from two parents to a child, a Punnett square, dominant and recessive alleles, a carrier, a sex-linked trait such as color blindness, and a pair of chromosomes that doesn't part, as in Down syndrome; how Dolly the sheep was cloned, an udder cell's nucleus put into an egg with none, and what a clone is",
+    sections: ["GENES", "SPLICING", "THE LAC OPERON", "INHERITANCE", "CLONING"],
     components: [
       "Dna",
       "Ribosome",
       "Splicing",
+      "LacOperon",
       "Pcr",
       "Inheritance",
       "Cloning",
@@ -1978,6 +1979,7 @@ PITFALLS
       "Dna",
       "Ribosome",
       "Splicing",
+      "LacOperon",
       "Pcr",
       "Chromatin",
       "Telomere",
@@ -3455,6 +3457,16 @@ It writes its own titles, names and numbers, so give it the frame and don't labe
 What is drawn is counted: each exon is as long as it is (120, 90, 60 and 150 letters), and an mRNA is the exons kept, in order, end to end: 420 letters and about 140 amino acids, or 360 and about 120 without exon 3. Each bead of protein is 10 amino acids, under the 30 letters it is read from. Say that it is simplified and the lengths an example: real introns are often far longer than the exons (a median near 1,500 letters in human genes that code for proteins), so they are drawn short and broken; the spliceosome is many parts, of which two are drawn by name; every letter of an exon is read here, where a real mRNA has ends that aren't, a cap and a tail; and more than 90 of 100 human genes that code for proteins can be spliced in more than one way, of which an exon skipped is one.
 How the copy is made is Dna's ("read"), and how an mRNA is read into a protein is Ribosome's; hand over to them. Nothing here is about editing a gene or designing or making a sequence.
 Parts: "spl.dna", "spl.copyOne", "spl.exons"; "spl.toScale" (0); "spl.introns" (0 to 3); "spl.closeUp", "spl.spliceSites", "spl.branchPoint" (1 to 3); "spl.spliceosome", "spl.u2" (1 and 2); "spl.u1" (1); "spl.wayOne", "spl.proteinOne" (4 and 5); "spl.wayTwo", "spl.mrnaTwo", "spl.proteinTwo" (5).
+THE LAC OPERON
+LacOperon draws how E. coli switches its genes for using lactose on and off, and four cases: glucose or none, by lactose or none. Along the middle is its DNA, with CAP's place, the promoter, the operator and the genes lacZ, lacY and lacA; over it the cell and the sugars outside; under it the mRNA and a table of the four cases, its pointer on the one drawn. "course" moves among them, at rest on whole numbers: 0 glucose and no lactose, the repressor on the operator, a trace of mRNA; 1 neither sugar, CAP on the DNA with cAMP but the repressor still in the way, a trace; 2 lactose arriving: the first gets in by the trace of permease made while off, the enzyme changes some to allolactose, and that takes the repressor off; 3 lactose alone, a lot, one mRNA for all three genes; 4 both sugars, a little.
+  {"add": {"id": "lac", "use": "LacOperon", "props": {"asset": "lac_operon", "course": {"$": "c"}}}}
+  {"animate": "c", "from": 1, "to": 3, "over": "line"}
+It writes its own titles, names, table and key, so give it the frame and don't label it again. To compare two cases, go from one whole number to another; it can start at any.
+Say what is missed. CAP on the DNA isn't enough: with no lactose the genes stay off, glucose or not. Off is never quite off: a cell had 0 to 10 permeases in one study (Choi and others 2008), and that trace lets the first lactose in; a cell with none waits. It is allolactose that binds the repressor, not lactose.
+Hedge the case of both sugars. Glucose keeps most of the lactose out, so the repressor is off only now and then. Less cAMP and so less CAP is the reason many books give, and draw the repressor off; but one study found cAMP no lower on glucose than on lactose, and that glucose had no effect once the repressor was gone (Inada and others 1996). How much each does is still studied. What lacA is for isn't clear.
+The mRNA drawn is a sketch, not measured; say so. Measured: 3,000 to 6,000 molecules of the enzyme's protein in a cell fully switched on (Julou and others 2020). It is about a bacterium, E. coli: for a person who can't digest milk it is "lactase", another subject. How a gene is read is Dna's and how a protein is built is Ribosome's.
+Parts: "lac.dna", "lac.promoter", "lac.operator", "lac.lacZ", "lac.lacY", "lac.lacA", "lac.repressor", "lac.cap", "lac.camp", "lac.polymerase", "lac.mrna", "lac.enzyme", "lac.permease", "lac.membrane", "lac.table".
+
 INHERITANCE
 Inheritance draws how a trait passes from two parents to a child, as a Punnett square that comes out of the cells. Each parent is a cell with one pair of the chromosome that carries the gene, one copy from each of its own parents; the mother's copies are in one color and the father's in the other, as germ_cell's are. "cross" goes through it, at rest on whole numbers: 0 the parents; 1 the pair parted as eggs and sperm are made, one copy to each, the eggs down the left and the sperm across the top; 2 the square, in each box the child that egg and that sperm make, one copy from each; 3 what each child shows; 4 a family, each child one box, drawn by chance.
   {"add": {"id": "in", "use": "Inheritance", "props": {"asset": "inheritance", "cross": {"$": "c"}}}}

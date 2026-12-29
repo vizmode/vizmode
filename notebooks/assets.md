@@ -6683,14 +6683,14 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | ------------- | ----------: | ---------------: | ---------------: | --------------------------: | --------: |
 | child (30)    |     23 / 54 |            2 / 5 |            1 / 3 |                       4 / 8 |     0 / 0 |
 | school (30)   |     27 / 72 |            2 / 4 |            1 / 3 |                       0 / 0 |     0 / 0 |
-| student (30)  |     25 / 54 |            0 / 0 |            0 / 0 |                       2 / 6 |     3 / 7 |
+| student (30)  |     26 / 56 |            0 / 0 |            0 / 0 |                       2 / 6 |     2 / 5 |
 | patient (30)  |     28 / 78 |            0 / 0 |            0 / 0 |                       1 / 3 |     1 / 3 |
 | outdoors (30) |     20 / 51 |            0 / 0 |            2 / 5 |                      8 / 16 |     0 / 0 |
 | curious (30)  |     24 / 60 |            0 / 0 |            1 / 2 |                       1 / 3 |     4 / 9 |
-| all 180       |   147 / 369 |            4 / 9 |           5 / 13 |                     16 / 36 |    8 / 19 |
+| all 180       |   148 / 371 |            4 / 9 |           5 / 13 |                     16 / 36 |    7 / 17 |
 | held out, 60  |     18 / 44 |            2 / 5 |            2 / 4 |                      9 / 24 |   29 / 76 |
 
-So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and eight times in ten in the open set (82%, 83%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 28 of 30) and on the pathways a student learns (25 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and eight times in ten in the open set (82%, 83%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 28 of 30) and on the pathways a student learns (26 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 
@@ -11520,3 +11520,47 @@ _Judged:_ the example's lengths; the introns' drawn length; how far the branch p
 **What finds what.** "Splicing", "spliceosome", "intron", "exon", "exon skipping", "lariat", "mRNA" and "transcripts" found nothing, "pre-mRNA" the veins and "alternative splicing" `complement`; all find this. "RNA" and "what does RNA do" found the influenza virus, whose genes are RNA, and find this. "Gene splicing", which people also say of joining DNA from two places, moves from `dna` to this, with `dna` second. "Gene", "DNA" and "transcription" find `dna`, "translation" and "protein synthesis" `ribosome`, and "mRNA vaccine" `vaccination`, as before. The spliceosome was first named "gathered around the intron", and that took "why does DNA wrap around proteins" from `dna`; it is "gathered on" it now.
 
 **Measured cold.** 754 of the species' questions and 326 of anatomy's are found first, as before, and 143 of the 180 blind ones, from 142: the splicing question itself, which found nothing. Of the 1,333 questions that may be read, that is the only one whose first answer changes. The counts held out are what they were.
+
+## 2026-12-28: How bacteria switch on the lactose genes (#240)
+
+"How does the lac operon work?", a student's question, found fermentation, and "lac operon" the tear system. `LacOperon` ("lac_operon"; `course`, 0 to 4) draws it in E. coli: the DNA along the middle, the cell and the sugars outside over it, and under it the mRNA and a table of the four cases.
+
+| `course` | the case | repressor | CAP | mRNA |
+| --- | --- | --- | --- | --- |
+| 0 | glucose, no lactose | on the operator | on less often | a trace |
+| 1 | neither | on the operator | on | a trace |
+| 2 | lactose arriving | lets go, holding allolactose | on | still a trace |
+| 3 | lactose, no glucose | off | on | a lot |
+| 4 | both | off only now and then | on less often | a little |
+
+**One table.** `CASES` holds the four rows. The table is written from it and a test holds the picture to it in every case, so they can't disagree. The pointer moves with the count, and at 2, where the genes are neither off nor on yet, it points between two rows. The words beside the mRNA count the strands drawn, between steps too.
+
+**It opens on a case,** the genes off, and says why, what is made even so, and in the table what the other three do.
+
+**Off is not none.** The repressor lets go now and then, so a trace is made. Cells not switched on had zero to ten permeases (Choi and others 2008), and that is what lets the first lactose in; a cell with none waits for a chance burst (Julou and others 2020). The enzyme changes some of it to allolactose, which takes the repressor off. In the drawing it arrives, is held, and only then does the repressor lift; a test holds the order.
+
+**Both sugars.** Many books draw the repressor off and CAP off, and give less cAMP as the reason so little is made. The sources read don't bear that out as the main one. cAMP was no lower on glucose than on lactose, and glucose had no effect once the repressor was gone (Inada and others 1996); more permease undid it too (Kimata and others 1997). So the repressor is drawn on the operator, with a dashed one over it for the times it is off, and lactose's way in is barred. Keeping lactose out isn't all of it by itself either (Aggarwal and Narang 2022). The picture gives less cAMP as "the other reason often given", with what one study found; the guide and the notes say the rest.
+
+**The amounts are a sketch,** and the picture says so: five strands, one, and a dashed one. No study read measured all four cases in one unit. What was measured is in the notes and the guide: zero to ten permeases, 3,000 to 6,000 molecules of LacZ in a cell fully switched on (Julou), and several hundred times less with glucose (Aggarwal).
+
+**One color, one thing.** The DNA, genes, polymerase and mRNA have `Dna`'s colors, and lactose's two halves `Enzyme`'s. CAP and the repressor have the color of the place they bind. Allolactose is the same two halves, joined aslant. What is dashed is there only now and then.
+
+**The genes** are as long as their proteins, 1,024, 417 and 203 amino acids. The places before them are drawn far too wide, and side by side where in life they overlap. What lacA does for the cell isn't clear, and the picture says so.
+
+**What was read.** In full, or the passages used: Julou 2020, Choi 2008, Díaz-Hernández and Santillán 2010, Shimizu 2013 and Quan 2012. As abstracts: Inada 1996, Kimata 1997, Aggarwal 2022, Wheatley 2013 and Tagami and Aiba 1995. The lengths are UniProt's. `check-sources.ts` found the credits the same as their records.
+
+_Judged:_ how many strands, enzymes and permeases are drawn; the shapes; how high what isn't bound floats; and that CAP is "on less often" with glucose, which is the usual account. **Left out:** the repressor's own gene, its other two places and the loop between them, what glucose does to the permease by name (EIIAGlc), ribosomes on the mRNA, how a cell moves from one sugar to the other over hours, and anything done with the operon in a laboratory.
+
+**Tested** (`scene/test/lac-operon.test.ts`). In each case the sugars, the repressor, CAP and its cAMP, the polymerase and the strands are read back from the drawing against the row pointed at. The most is made with lactose alone, less with both, and never none. The genes are in order and to scale. At every eighth of a step no word touches another, no line crosses a word and no shape lies on one.
+
+**What it costs.** Drawing a new state takes 0.2 ms of the processor's time in the middle of 150. Drawn as a whole scene and measured, 13 ms in the middle of 30, where `Splicing` took 7 in the same run, and 47 at the slowest, with the computer very busy.
+
+**The guide** is a section of the page "genes", after splicing's.
+
+**Filed** as `lac_operon`, a process, by GO:0005990 and MeSH D007763.
+
+**What finds what.** "Lac operon", "operon", "lac repressor", "allolactose", "beta-galactosidase", "permease", "catabolite repression", "promoter", "operator" and "CAP" found nothing, or a drawing of something else, and find this. "How do bacteria switch on genes" found antibiotic resistance, and finds this. "Repressor" alone moves from the virus lambda to this, with lambda second, while "lambda repressor" stays; "cAMP" moves from a mushroom, and a mushroom's cap stays. "Switch" alone moves from `apoptosis_pathways`. "Lactose intolerance" and "lactose" find `lactase`, "gene" and "DNA" `dna`, "bacteria" and "E. coli" `e_coli`, as before.
+
+**"Turn on" is "switch on".** "How do bacteria turn genes on and off" found fermentation, where cabbage is "turning into sauerkraut". The search now reads "turn" and "switch" as one word where "on" or "off" goes with them (`switched`, `catalog.ts`), and "on and off" together as no more than "on", since a drawing of either half answers. "Turn" without them is as it was, so a caterpillar still turns into a butterfly. That question finds this now, and "what turns a gene off", "how are genes turned on and off" and "how is a gene switched on" find `euchromatin_and_heterochromatin`, which says more of a person's genes. The last found `dna` before. None of the 1,363 open questions finds anything else for it, in its first three. Two askings outside them are no better: "how is a muscle turned off" finds the eye's muscles, which turn the eye, where it found all the muscles, and "what turns off pain" the chromatin, where it found allergy. Neither was an answer.
+
+**Measured cold.** 754 of the species' questions and 326 of anatomy's are found first, as before, and 148 of the 180 blind ones, from 147: the lac operon's own, the only first answer it changes. The counts held out are what they were.

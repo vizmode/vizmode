@@ -12634,4 +12634,118 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "public domain; facts only, nothing of it is copied",
     note: "that it can damage the lungs, lower the oxygen in the blood and harm other organs, and can be life-threatening",
   },
+  julou_2020: {
+    id: "julou_2020",
+    title:
+      "Subpopulations of sensorless bacteria drive fitness in fluctuating environments",
+    by: "Julou T, Zweifel L, Blank D, Fiori A, van Nimwegen E (2020). PLoS Biol 18:e3000952",
+    url: "https://doi.org/10.1371/journal.pbio.3000952",
+    license: "CC BY 4.0; facts only, nothing of it is copied",
+    note: "the lac operon's trace in single cells, what a full switch gives, and that it stays low with glucose and lactose both there",
+  },
+  choi_2008: {
+    id: "choi_2008",
+    title:
+      "A stochastic single-molecule event triggers phenotype switching of a bacterial cell",
+    by: "Choi PJ, Cai L, Frieda K, Xie XS (2008). Science 322:442-446",
+    url: "https://doi.org/10.1126/science.1161427",
+    license: "facts only, nothing of it is copied",
+    note: "zero to ten permeases in a cell not switched on, made as the repressor lets go in part",
+  },
+  inada_1996: {
+    id: "inada_1996",
+    title:
+      "Mechanism responsible for glucose-lactose diauxie in Escherichia coli: challenge to the cAMP model",
+    by: "Inada T, Kimata K, Aiba H (1996). Genes Cells 1:293-301",
+    url: "https://doi.org/10.1046/j.1365-2443.1996.24025.x",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "cAMP no lower on glucose than on lactose, and no effect of glucose without the repressor",
+  },
+  kimata_1997: {
+    id: "kimata_1997",
+    title:
+      "cAMP receptor protein-cAMP plays a crucial role in glucose-lactose diauxie by activating the major glucose transporter gene in Escherichia coli",
+    by: "Kimata K, Takahashi H, Inada T, Postma P, Aiba H (1997). Proc Natl Acad Sci U S A 94:12914-12919",
+    url: "https://doi.org/10.1073/pnas.94.24.12914",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "glucose acts by keeping lactose out, and more permease undoes it",
+  },
+  aggarwal_2022: {
+    id: "aggarwal_2022",
+    title:
+      "Inducer exclusion, by itself, cannot account for the glucose-mediated lac repression of Escherichia coli",
+    by: "Aggarwal RK, Narang A (2022). Biophys J 121:820-829",
+    url: "https://doi.org/10.1016/j.bpj.2022.01.016",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "the operon turned down several hundred times by glucose, and why keeping lactose out isn't all of it",
+  },
+  wheatley_2013: {
+    id: "wheatley_2013",
+    title:
+      "Structural explanation for allolactose (lac operon inducer) synthesis by lacZ β-galactosidase and the evolutionary relationship between allolactose synthesis and the lac repressor",
+    by: "Wheatley RW, Lo S, Jancewicz LJ, Dugdale ML, Huber RE (2013). J Biol Chem 288:12993-13005",
+    url: "https://doi.org/10.1074/jbc.M113.455436",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "the enzyme both cuts lactose and changes some to allolactose, the operon's inducer",
+  },
+  diaz_hernandez_2010: {
+    id: "diaz_hernandez_2010",
+    title:
+      "Bistable behavior of the lac operon in E. coli when induced with a mixture of lactose and TMG",
+    by: "Díaz-Hernández O, Santillán M (2010). Front Physiol 1:22",
+    url: "https://doi.org/10.3389/fphys.2010.00022",
+    license: "facts only, nothing of it is copied",
+    note: "the operon's parts and genes, and what the repressor, CAP and glucose do",
+  },
+  shimizu_2013: {
+    id: "shimizu_2013",
+    title:
+      "Metabolic Regulation of a Bacterial Cell System with Emphasis on Escherichia coli Metabolism",
+    by: "Shimizu K (2013). ISRN Biochem 2013:645983",
+    url: "https://doi.org/10.1155/2013/645983",
+    license: "facts only, nothing of it is copied",
+    note: "how glucose shuts the permease and lowers cAMP, and which matters more",
+  },
+  quan_2012: {
+    id: "quan_2012",
+    title:
+      "Adaptive evolution of the lactose utilization network in experimentally evolved populations of Escherichia coli",
+    by: "Quan S, Ray JC, Kwota Z and others (2012). PLoS Genet 8:e1002444",
+    url: "https://doi.org/10.1371/journal.pgen.1002444",
+    license: "facts only, nothing of it is copied",
+    note: "LacI turns the operon down, and CRP turns it up when glucose is low and cAMP high",
+  },
+  tagami_1995: {
+    id: "tagami_1995",
+    title:
+      "Role of CRP in transcription activation at Escherichia coli lac promoter: CRP is dispensable after the formation of open complex",
+    by: "Tagami H, Aiba H (1995). Nucleic Acids Res 23:599-605",
+    url: "https://doi.org/10.1093/nar/23.4.599",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "CAP helps the polymerase start, and isn't needed after",
+  },
+  uniprot_lacz: {
+    id: "uniprot_lacz",
+    title: "Beta-galactosidase, Escherichia coli K12 (P00722)",
+    by: "UniProt",
+    url: "https://www.uniprot.org/uniprotkb/P00722/entry",
+    license: "CC BY 4.0; facts only, nothing of it is copied",
+    note: "the enzyme from lacZ: 1,024 amino acids",
+  },
+  uniprot_lacy: {
+    id: "uniprot_lacy",
+    title: "Lactose permease, Escherichia coli K12 (P02920)",
+    by: "UniProt",
+    url: "https://www.uniprot.org/uniprotkb/P02920/entry",
+    license: "CC BY 4.0; facts only, nothing of it is copied",
+    note: "the permease from lacY: 417 amino acids",
+  },
+  uniprot_laca: {
+    id: "uniprot_laca",
+    title: "Galactoside O-acetyltransferase, Escherichia coli K12 (P07464)",
+    by: "UniProt",
+    url: "https://www.uniprot.org/uniprotkb/P07464/entry",
+    license: "CC BY 4.0; facts only, nothing of it is copied",
+    note: "the protein from lacA: 203 amino acids, and what it may be for",
+  },
 };

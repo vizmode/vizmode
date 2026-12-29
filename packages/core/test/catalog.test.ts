@@ -1535,6 +1535,30 @@ void suite("the catalog", () => {
       ["how is DNA copied", "cell_cycle"],
       ["how CRISPR cuts DNA", "dna"],
       ["mRNA vaccine", "vaccination"],
+      // How bacteria switch on the lactose genes is not what lactose does
+      // to a person, nor what a gene, DNA or a bacterium is, nor lambda's
+      // repressor, nor a mushroom's cap.
+      ["lac operon", "lac_operon"],
+      ["how do bacteria switch on genes", "lac_operon"],
+      ["what is an operon", "lac_operon"],
+      // "Turn" and "switch" are one word with "on" or "off", and a person's
+      // genes are the chromatin's, which says more of them. "Turn" without
+      // either is what a caterpillar does.
+      ["how do bacteria turn genes on and off", "lac_operon"],
+      ["how do bacteria turn on their genes", "lac_operon"],
+      ["what turns a gene off", "euchromatin_and_heterochromatin"],
+      ["what switches a gene off", "euchromatin_and_heterochromatin"],
+      ["how are genes turned on and off", "euchromatin_and_heterochromatin"],
+      ["how is a gene switched on", "euchromatin_and_heterochromatin"],
+      ["how does a caterpillar turn into a butterfly", "monarch_butterfly"],
+      ["lac repressor", "lac_operon"],
+      ["allolactose", "lac_operon"],
+      ["lactose intolerance", "lactase"],
+      ["lactose", "lactase"],
+      ["bacteria", "e_coli"],
+      ["E. coli", "e_coli"],
+      ["lambda repressor", "bacteriophage_lambda"],
+      ["mushroom cap", "field_mushroom"],
       // Nor is sickle cell disease what hemoglobin, a mutation or malaria is.
       ["sickle cell disease", "sickle_cell"],
       ["sickle cell anemia", "sickle_cell"],

@@ -709,8 +709,8 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     "How does the lac operon work?",
     "Operon genes with repressor, lactose and CAP-cAMP control in different sugar conditions.",
     "lac_operon",
-    "",
-    "",
+    "repressor operator promoter lacZ cap camp mrna table",
+    "course",
   ),
   q(
     "student",
