@@ -11428,3 +11428,55 @@ _Judged:_ the organs' outlines, how much the appendix swells, how many bacteria 
 **What finds what.** Appendicitis by any name, an inflamed, burst or ruptured appendix, "appendix pain" and why it moves, "what happens if your appendix bursts", and an appendix's surgery and removal, which found a colonoscopy, find this first. "Appendicectomy" found nothing, and finds this. "Appendix", "where is the appendix", "what does the appendix do" and "do you need your appendix" still find `digestive`, which draws the organ among the others, though this has a step about what it does. "Large intestine", "cecum", "belly pain", "why my belly hurts", "stomach pain", "referred pain" and "antibiotics" find what they found. With parts named "belly pain", "referred pain" and "appendix" it took each of those, so its parts are named for what they are here: how often appendix pain moves, where it is felt first, a burst, or ruptured, appendix. "The nerves of the body wall" and "how it lay in 200 bodies" took "how does the body use antibiotics" from `antibiotic`; they are now the nerves of the wall around it, and the ways it can lie. "Antibiotics for appendicitis" finds `antibiotic`, "abscess" `tooth_inside` and "rupture" `atherosclerosis`, with this second.
 
 **Measured cold.** Of all 1,333 open questions two change their first answer, "what appendicitis is" and "what an appendectomy removes". Both found the intestines and now find this, which draws the illness and the operation. The first counts among anatomy's as drawn now, 43 conditions for 42. 754 of the species' questions, 326 of anatomy's and 142 of the 180 blind ones are found first, as before. The counts held out are what they were.
+
+## 2026-12-28: What celiac disease is (#240)
+
+"What is celiac disease?" found the digestive system, "gluten sensitivity" only the autoimmune diseases, and "villous atrophy" nothing. `CeliacDisease` ("celiac_disease") is seven drawings, by `shows`, each a few whole steps.
+
+| `shows`    | steps                                                                                           | what it shows                              |
+| ---------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `lining`   | a healthy lining; a flattened one beside it; the surface left; less taken in                    | what is damaged, and what that does        |
+| `reaction` | pieces of gluten; one gets through; the enzyme changes it; a T cell; others join; cells die     | how the damage comes about                 |
+| `differs`  | celiac disease; a wheat allergy; sensitivity without it; how common; when to get help           | what it is not                             |
+| `who`      | the genes; children with them; by continent; how many didn't know                               | who gets it                                |
+| `beyond`   | blood; bones, teeth and growth; skin, nerves and having children; how often                     | what it does outside the gut               |
+| `healing`  | damaged; a year without gluten; how many had healed, by study; for life                         | how long the lining takes                  |
+| `gluten`   | wheat, barley and rye; what is made from them; oats; what has none                              | where gluten is                            |
+
+**The surface is measured, not worked out.** The brief asked for any surface to be worked out. A study in Finland measured it in 3D, so its numbers are drawn: a square millimeter of gut had 5.9 of lining in a person without celiac disease and 1.3 in the most damaged of three with it (Virta and others 2020). They are two of eight people, and the picture says so. The villi are as tall as measured in children in Brazil, 0.48 and 0.20 mm on average (Vargas and others 2022), on one scale.
+
+**How the damage comes about** is told as Caio and others (2019) tell it, one cell of each kind. That long pieces of gluten are left is from Shan and others (2002), and that the antibodies are against the body's own enzyme from Dieterich and others (1997). How the pieces get through isn't settled, and the picture says so.
+
+**An autoimmune disease set off by a food, and no allergy.** The three are side by side, over the same slice of lining. That sensitivity does no damage is the NIDDK's. What causes it isn't settled: in 10 trials 38 of 231 people had symptoms from gluten and not from placebo (Molina-Infante and Carroccio 2017), and nothing says that the others' trouble isn't real. In Berlin 13 of 100 people said wheat gave them trouble, and an allergy was put at 0.25 of 100, drawn as "about 1 in 400", worked out (Neyer and others 2025).
+
+**When to get help.** The pages read on celiac disease name no emergency of its own, only that its signs are a reason to see a doctor. A wheat allergy can be one, so that view gives the NHS's whole list for an ambulance.
+
+**Who gets it.** About 30 of 100 people carry DQ2 or DQ8 and about 3 of 100 of those get it, so 1 of 100 is worked out. Of 1,008 people in Europe with it 61 carried neither, and 57 of those half of DQ2 (Karell and others 2003). Of children followed because they had the genes, 3 of 100 with one copy of DQ2 and 11 with two had it by the age of 5 (Liu and others 2014). By continent it is 0.4 to 0.8 of 100, confirmed by a sample of the gut (Singh and others 2018); blood tests alone find about twice as many, which is in the notes. In a US survey 29 of the 35 who had it didn't know (Rubio-Tapia and others 2012).
+
+**Healing.** The studies differ widely: 34 of 100 adults after 2 years at a US clinic (Rubio-Tapia and others 2010), and 65 of 100 people in the Netherlands (Wahab and others 2002). Both are drawn, with children beside them: 95 of 100 within 2 years in the Dutch study, and 74 within 15 months in the US and Canada (Chang and others 2025).
+
+**Oats** are hedged as the sources hedge them: none of their own gluten and often mixed with the others (NHS), most people seem to tolerate moderate amounts (NIDDK), a few react (NHS), and 28 studies saw no harm on weak evidence (Pinto-Sánchez and others 2017). MedlinePlus says "possibly oats" where the others name three grains.
+
+**In the guide, and not in the picture:** leaving gluten out before being tested can hide celiac disease from the tests (NIDDK, NHS, MedlinePlus). It matters to someone who asks, and in the picture it would read as advice.
+
+**One color, one thing.** Amber is gluten, magenta a piece the enzyme has changed, blue the enzyme, purple immune cells, teal antibodies, green the genes and the cell that holds a piece on what they make, red blood and what is damaged or has the disease.
+
+**What was read.** Titles, authors, years and pages are from the registries' records. In full, or the passages used: Caio 2019, Virta 2020, Neyer 2025, and the pages of the NIDDK, the NHS and MedlinePlus. The others as abstracts. The standing person is `AutoimmuneDisease`'s, exported from there.
+
+**A person.** `person` is set: these are a person's organs.
+
+_Judged:_ how wide the villi are and how many, how much food gets in, the cells' shapes and number, the places in the person, and the grains' looks. **Left out:** how celiac disease is found, what to eat, its rare complications such as lymphoma, more on the few whose lining doesn't heal, and medicines being tested.
+
+**Tested** (`scene/test/celiac-disease.test.ts`). The villi, squares, dots and bars are measured against the studies' numbers. The piece of gluten goes from the gut under the lining, changes color at the enzyme and lies between the cell that shows it and the T cell. Each study is named with its place where it is used. Nothing reads as advice but when to get help, and no word touches another.
+
+**What it costs.** Drawing a new state takes 0.5 ms or less in the middle of 150, by view. Drawn as a whole scene and measured, 30 to 91 ms in the middle of 30. The slowest were 154 to 874 ms, with the computer very busy.
+
+**The guide** is a section of the page "immunity", after autoimmune disease.
+
+**Filed** as `celiac_disease`, a disease, by DOID:10608, with MeSH D002446.
+
+**What finds what.** Celiac disease by either spelling, celiac sprue, gluten sensitivity, intolerance and allergy, "villous atrophy", "dermatitis herpetiformis", "are oats gluten free" and "what does gluten do to the gut" find this first. "Gluten" and "what is gluten" found `autoimmune_disease`, which only names it, and find this, which draws the grains it is in; the catalog's test says so now. "Barley", "rye" and "oats" found nothing, and find this. "Small intestine", "villi", "intestinal lining", "wheat", "allergy", "wheat allergy", "food allergy", "autoimmune disease" and "why does bread rise" find what they found. "Villi" still finds the placenta, and "celiac" alone the artery of that name, with this second.
+
+First names that took too much: "celiac" as a name of its own took "celiac plexus"; parts called foods with and without gluten took "food allergy"; and "which changes gluten" with "a year without gluten" took "why the flu changes every year". The parts are now what is made with gluten and what has none, the enzyme in it, and how far the lining had grown back.
+
+**Measured cold.** Of all 1,333 open questions none changes its first answer; six list this second. 754 of the species' questions, 326 of anatomy's and 142 of the 180 blind ones are found first, as before, and the counts held out are what they were.

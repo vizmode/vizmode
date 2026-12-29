@@ -1,0 +1,189 @@
+{
+  "name": "celiac_disease",
+  "title": "What celiac disease is, and what gluten does in it",
+  "plan": "CeliacDisease",
+  "build": {},
+  "person": true,
+  "notes": [
+    "The fingers of the lining are as tall as measured in children in Brazil, and the pits between them as deep as the two ratios given with the heights work out. How wide they are, and how many, is judged",
+    "In \"lining\" the squares are two of eight adults in Finland, one without celiac disease and the most damaged of those with it, and no average. How many crumbs of food get in is a sketch, and surface isn't the only reason less does",
+    "In \"reaction\" everything is drawn far too large, with one of each cell. That lining cells are killed by immune cells is the main account; growth in the pits between the fingers changes too, and isn't drawn. Why it starts in one person and not in another isn't known",
+    "In \"differs\" the survey is of people in Berlin who chose to answer, 12 of 100 asked. \"1 in 400\" is worked out from 0.25 of 100",
+    "In \"who\" 1 of 100 is worked out from 30 of 100 and 3 of 100 of those, and 94 from 947 of 1,008. The children had DR3-DQ2, the most common form of DQ2. Tests of blood alone find more: 1.4 of 100 people worldwide against 0.7",
+    "In \"healing\" the years are those of studies that chose people in their own ways. In the Netherlands the shares are of those whose villi had flattened",
+    "In \"gluten\" the ears are drawn to tell the grains apart",
+    "Names no medicine, gives no advice and no diet, and no way to tell whether someone has it. When to get help is the UK health service's list for an allergic reaction; the pages read on celiac disease name no emergency of its own"
+  ],
+  "terms": {
+    "common": [
+      "celiac disease",
+      "coeliac disease",
+      "celiac sprue",
+      "gluten intolerance",
+      "villous atrophy"
+    ],
+    "mesh": ["MESH:D002446"],
+    "doid": ["DOID:10608"]
+  },
+  "sources": [
+    "vargas_2022",
+    "virta_2020",
+    "caio_2019",
+    "shan_2002",
+    "dieterich_1997",
+    "niddk_2020_celiac_facts",
+    "molina_infante_2017",
+    "neyer_2025",
+    "nhs_food_allergy",
+    "karell_2003",
+    "liu_2014_celiac",
+    "singh_2018",
+    "rubio_tapia_2012",
+    "jericho_2017",
+    "niddk_2020_celiac_causes",
+    "medlineplus_genetics_celiac",
+    "rubio_tapia_2010",
+    "wahab_2002",
+    "chang_2025",
+    "niddk_2020_celiac",
+    "niddk_2020_celiac_diet",
+    "nhs_2023_celiac",
+    "pinto_sanchez_2017",
+    "niddk_2020_celiac_diagnosis",
+    "medlineplus_enc_celiac"
+  ],
+  "cites": [
+    {
+      "source": "vargas_2022",
+      "url": "https://doi.org/10.1016/j.anndiagpath.2022.152031",
+      "facts": "children and adolescents in Brazil: mean villous height 477.70 micrometers in 26 controls and 197.83 in 50 with celiac disease at diagnosis; villus to crypt ratio 1.89 and 0.78"
+    },
+    {
+      "source": "virta_2020",
+      "url": "https://doi.org/10.1038/s41598-020-69487-w",
+      "facts": "eight adults in Tampere, Finland, the lining's surface in relation to a flat one: 2.8, 1.8 and 1.3 in three with celiac disease, and 6.0, 6.1 and 3.3 in them after about a year without gluten; 4.4 and 5.9 in two without it"
+    },
+    {
+      "source": "caio_2019",
+      "url": "https://doi.org/10.1186/s12916-019-1380-z",
+      "facts": "25 to 35% of people carry DQ2 or DQ8, and about 3% of them get it; tissue transglutaminase changes pieces of gliadin, cells with DQ2 or DQ8 show them to T cells, B cells make antibodies against the enzyme, and lymphocytes in the lining kill its cells, which blunts the villi; several ways through the lining are described; iron, folate, vitamin B12, calcium and vitamin D run short; a few don't heal without gluten"
+    },
+    {
+      "source": "shan_2002",
+      "url": "https://doi.org/10.1126/science.1074129",
+      "facts": "a 33-unit piece of gluten that stomach, pancreas and gut-wall enzymes didn't break down, in rats and people; it reacts with tissue transglutaminase and sets off T cells of all 14 patients tested; pieces like it are in every grain that harms people with celiac disease"
+    },
+    {
+      "source": "dieterich_1997",
+      "url": "https://doi.org/10.1038/nm0797-797",
+      "facts": "tissue transglutaminase is what the antibodies of celiac disease are against, and gliadin is a substance it acts on"
+    },
+    {
+      "source": "niddk_2020_celiac_facts",
+      "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/celiac-disease/definition-facts",
+      "facts": "celiac disease damages the small intestine, and gluten sets it off; gluten sensitivity can have the same symptoms, such as belly pain and tiredness, without damage; a wheat allergy can itch the eyes or make it hard to breathe, and does no long-term damage to the small intestine"
+    },
+    {
+      "source": "molina_infante_2017",
+      "url": "https://doi.org/10.1016/j.cgh.2016.08.007",
+      "facts": "10 double-blind trials with 1,312 adults: 38 of 231 people thought to be sensitive had symptoms from gluten and not from placebo, and 40% as many or more from placebo"
+    },
+    {
+      "source": "neyer_2025",
+      "url": "https://doi.org/10.1111/cea.70017",
+      "facts": "1,770 people aged 12 to 80 in Berlin answered, from October 2021 to June 2022: 232, 13.1%, said wheat gave them symptoms; confirmed wheat allergy worked out at 0.25%; wheat allergy goes by IgE, and its severe form has mainly skin, heart and breathing symptoms"
+    },
+    {
+      "source": "nhs_food_allergy",
+      "url": "https://www.nhs.uk/conditions/food-allergy/",
+      "facts": "call an ambulance if lips, mouth, throat or tongue suddenly swell; breathing is very fast or a struggle; the throat is tight or swallowing a struggle; skin, tongue or lips turn blue, gray or pale; there is sudden confusion, drowsiness or dizziness; someone faints and can't be woken; or a child is limp"
+    },
+    {
+      "source": "karell_2003",
+      "url": "https://doi.org/10.1016/s0198-8859(03)00027-2",
+      "facts": "of 1,008 people in Europe with celiac disease 61 carried neither DQ2 nor DQ8, and 57 of those carried half of DQ2"
+    },
+    {
+      "source": "liu_2014_celiac",
+      "url": "https://doi.org/10.1056/nejmoa1313977",
+      "facts": "6,403 children with DR3-DQ2 or DR4-DQ8 followed from birth in the US, Finland, Germany and Sweden: by the age of 5, 3% with a single DR3-DQ2 and 11% with two had celiac disease"
+    },
+    {
+      "source": "singh_2018",
+      "url": "https://doi.org/10.1016/j.cgh.2017.06.037",
+      "facts": "96 articles published from January 1991 to March 2016: confirmed by biopsy in 0.4% in South America, 0.5% in Africa and North America, 0.6% in Asia and 0.8% in Europe and Oceania; 0.7% worldwide"
+    },
+    {
+      "source": "rubio_tapia_2012",
+      "url": "https://doi.org/10.1038/ajg.2012.219",
+      "facts": "7,798 people aged 6 and older in a US survey of 2009 to 2010: 35 had celiac disease, and 29 of them didn't know"
+    },
+    {
+      "source": "jericho_2017",
+      "url": "https://doi.org/10.1097/mpg.0000000000001420",
+      "facts": "328 patients at the University of Chicago, 157 of them under 18, from January 2002 to October 2014: signs outside the gut in 60% of children and 62% of adults; short stature in 33% of children, iron deficiency anemia in 48% of adults"
+    },
+    {
+      "source": "niddk_2020_celiac_causes",
+      "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/celiac-disease/symptoms-causes",
+      "facts": "an itchy, blistering rash on the elbows, knees, buttocks, back or scalp; damaged tooth enamel, slowed growth and late puberty in children; headaches, numb or tingling hands and feet, mouth sores; missed periods, infertility in women and men, and miscarriages"
+    },
+    {
+      "source": "medlineplus_genetics_celiac",
+      "url": "https://medlineplus.gov/genetics/condition/celiac-disease/",
+      "facts": "villi give the small intestine a large surface to take in nutrients, and become short and flat in celiac disease; 30% of people have the gene variants and 3% of those get it; most people with signs like these don't have celiac disease"
+    },
+    {
+      "source": "rubio_tapia_2010",
+      "url": "https://doi.org/10.1038/ajg.2010.10",
+      "facts": "241 adults with a second biopsy at the Mayo Clinic: healing confirmed in 34% at 2 years and 66% at 5"
+    },
+    {
+      "source": "wahab_2002",
+      "url": "https://doi.org/10.1309/evxt-851x-whlc-rlx9",
+      "facts": "158 patients in Arnhem, the Netherlands, over 15 years: of those with flattened villi 65.0% had healed within 2 years, 85.3% within 5 and 89.9% in the long term; children up to 95% within 2 years and all in the long term"
+    },
+    {
+      "source": "chang_2025",
+      "url": "https://doi.org/10.14309/ajg.0000000000003400",
+      "facts": "130 children in Canada and the US, found from 2016 to 2021: 96, 74%, had healed at a biopsy within 15 months"
+    },
+    {
+      "source": "niddk_2020_celiac",
+      "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/celiac-disease/treatment",
+      "facts": "without gluten the damage heals in most people; in a rare form it stays or comes back even so"
+    },
+    {
+      "source": "niddk_2020_celiac_diet",
+      "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/celiac-disease/eating-diet-nutrition",
+      "facts": "gluten is in wheat and its kinds, such as durum, emmer and spelt, in barley, rye and triticale, and in foods made with them; meat, fish, fruit, vegetables, rice, potatoes, corn, nuts and beans have none by nature; research suggests most people with celiac disease can eat moderate amounts of oats, which are often mixed with other grains; gluten is left out for life"
+    },
+    {
+      "source": "nhs_2023_celiac",
+      "url": "https://www.nhs.uk/conditions/coeliac-disease/",
+      "facts": "oats have no gluten, but a few people react even to pure oats; most beers are made with barley; most bread, breakfast cereals, pasta, cakes, sauces and ready meals"
+    },
+    {
+      "source": "pinto_sanchez_2017",
+      "url": "https://doi.org/10.1053/j.gastro.2017.04.009",
+      "facts": "28 studies: no evidence that oats added to a diet without gluten affect symptoms or the lining, on evidence of low quality"
+    },
+    {
+      "source": "niddk_2020_celiac_diagnosis",
+      "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/celiac-disease/diagnosis",
+      "facts": "blood tests and samples of the small intestine; leaving gluten out before the tests can change them"
+    },
+    {
+      "source": "medlineplus_enc_celiac",
+      "url": "https://medlineplus.gov/ency/article/000233.htm",
+      "facts": "starting the diet before celiac disease is found will affect the tests; symptoms of it are a reason to contact a health care provider"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-28",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

@@ -1117,10 +1117,26 @@ void suite("the catalog", () => {
         "autoimmune_disease",
       ],
       ["lupus", "autoimmune_disease"],
-      ["gluten", "autoimmune_disease"],
       ["Graves' disease", "autoimmune_disease"],
       ["Hashimoto's disease", "autoimmune_disease"],
       ["Canis lupus", "gray_wolf"],
+      // Celiac disease takes its own names and gluten, which it shows the
+      // grains of, and leaves the gut, villi, wheat, bread, allergies and the
+      // artery of the same name where they were.
+      ["what is celiac disease?", "celiac_disease"],
+      ["coeliac disease", "celiac_disease"],
+      ["gluten", "celiac_disease"],
+      ["what does gluten do to the gut", "celiac_disease"],
+      ["gluten sensitivity", "celiac_disease"],
+      ["are oats gluten free", "celiac_disease"],
+      ["small intestine", "intestines"],
+      ["villi", "placenta_exchange"],
+      ["intestinal lining", "intestinal_villus"],
+      ["wheat", "common_wheat"],
+      ["wheat allergy", "allergy"],
+      ["food allergy", "allergy"],
+      ["why does bread rise", "fermentation"],
+      ["celiac trunk", "abdominal_arteries"],
       ["immune system", "immune_response"],
       ["regulatory T cells", "autoimmune_disease"],
       ["killer T cell", "killer_t_cell"],
@@ -1611,6 +1627,7 @@ void suite("the catalog", () => {
     assert.deepEqual(
       (await find("disease")).map((c) => c.name),
       [
+        "celiac_disease",
         "autoimmune_disease",
         "fatty_liver",
         "sickle_cell",

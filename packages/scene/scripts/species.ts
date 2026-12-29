@@ -941,6 +941,7 @@ const VIEWS: Readonly<
   Fermentation: ["section", "chart"],
   Ketosis: ["section", "chart"],
   AutoimmuneDisease: ["section", "chart"],
+  CeliacDisease: ["section", "chart"],
   AtrialFibrillation: ["section", "chart"],
   MultipleSclerosis: ["section", "chart"],
   CysticFibrosis: ["section", "chart"],

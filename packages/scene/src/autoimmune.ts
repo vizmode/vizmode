@@ -815,7 +815,8 @@ const HALF_BODY: readonly Vec[] = [
   [0.16, -2.1],
   [0.15, -1.5],
 ];
-const BODY = through(
+/** The whole of them, about 6 units tall. */
+export const BODY = through(
   [
     ...HALF_BODY,
     [0, -0.42],

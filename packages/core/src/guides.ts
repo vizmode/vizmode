@@ -743,8 +743,14 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "immunity",
-    when: "how the body meets a germ: an antibody and what it binds; how B cells make antibodies at a first meeting with a germ or a vaccine, and why the second response is faster and larger; a killer T cell finding an infected cell and killing it; what an allergy is, a first meeting that arms the mast cells and a second that sets them off; why the body runs a fever, its set point turned up, and why it feels cold, shivers, and sweats when it breaks; and what an autoimmune disease is, the immune system attacking the body itself: how T cells are sorted in the thymus and what gets through in everyone, the checks that hold those back, why the attack goes on, what is attacked in type 1 diabetes, Graves' and Hashimoto's disease, celiac disease, rheumatoid arthritis and lupus, why one person gets one and another doesn't, how common they are, and what treatments do",
-    sections: ["IMMUNITY", "ALLERGY", "FEVER", "AUTOIMMUNE DISEASE"],
+    when: "how the body meets a germ: an antibody and what it binds; how B cells make antibodies at a first meeting with a germ or a vaccine, and why the second response is faster and larger; a killer T cell finding an infected cell and killing it; what an allergy is, a first meeting that arms the mast cells and a second that sets them off; why the body runs a fever, its set point turned up, and why it feels cold, shivers, and sweats when it breaks; what an autoimmune disease is, the immune system attacking the body itself: how T cells are sorted in the thymus and what gets through in everyone, the checks that hold those back, why the attack goes on, what is attacked in type 1 diabetes, Graves' and Hashimoto's disease, celiac disease, rheumatoid arthritis and lupus, why one person gets one and another doesn't, how common they are, and what treatments do; and what celiac disease is: the villi of the small intestine flattened by a reaction to gluten, how that comes about, how it differs from a wheat allergy and from gluten sensitivity, its genes, what it does beyond the gut, how the lining heals, and where gluten is",
+    sections: [
+      "IMMUNITY",
+      "ALLERGY",
+      "FEVER",
+      "AUTOIMMUNE DISEASE",
+      "CELIAC DISEASE",
+    ],
     components: [
       "Antibody",
       "ImmuneResponse",
@@ -752,6 +758,7 @@ const FIGURE_PARTS: readonly Part[] = [
       "Allergy",
       "Fever",
       "AutoimmuneDisease",
+      "CeliacDisease",
     ],
   },
   {
@@ -1901,6 +1908,7 @@ PITFALLS
       "Ivf",
       "Migraine",
       "AutoimmuneDisease",
+      "CeliacDisease",
       "MultipleSclerosis",
       "Sepsis",
       "Tick",
@@ -3330,6 +3338,21 @@ AutoimmuneDisease draws what an autoimmune disease is. Say the idea first: the i
 "treatment", 0 to 3: before; the response calmed, at the price of a weaker defense against germs; what is lost replaced, as insulin; the trigger taken away, as gluten. Name no medicine to take or stop, say of no one how it will go, and leave what to do to the person and their doctor.
 Scale: nothing is. A few cells stand for very many, and their counts are an example, but for the dots and bars in "why" and "common".
 Parts: in "attack" "ai.germ", "ai.own", "ai.germCourse", "ai.ownCourse"; in "sorting" "ai.thymus", "ai.blood", "ai.young", "ai.died" (from 1); in "checks" "ai.secondSignal", "ai.brakes" (from 1), "ai.regulatory" (from 2); in "places" "ai.person", "ai.diabetes", "ai.graves" (from 1), "ai.celiac" (from 2), "ai.arthritis" (from 3), "ai.lupus" (4); in "why" "ai.celiacTwins", "ai.gravesTwins", "ai.lupusTwins", "ai.arthritisTwins", "ai.carriers" (from 1), "ai.surroundings" (from 2); in "common" "ai.everyone", "ai.women", "ai.men" (from 1); in "treatment" "ai.calm", "ai.replace", "ai.withoutGluten". It names what matters itself: put no label of your own on those.
+
+CELIAC DISEASE
+CeliacDisease draws what celiac disease is, for someone who has it, cares for a person who has, or wonders about gluten. Say the idea first: in people with certain genes, eating gluten makes the immune system damage the lining of the small intestine, and the tiny fingers that take in food flatten. "shows" is "lining" (as it comes), "reaction", "differs", "who", "beyond", "healing" or "gluten"; "step" goes through each, at rest on whole numbers, and is the last unless given.
+  {"add": {"id": "ce", "use": "CeliacDisease", "props": {"asset": "celiac_disease", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"lining", 0 to 3: a healthy lining; a flattened one beside it, both as tall as measured in children in Brazil; the surface left, measured in adults in Finland; less food taken in.
+"reaction", 0 to 5: gluten broken down only partly; a piece gets under the lining; the body's own enzyme changes it; a cell shows it to a T cell; other immune cells join in; lining cells die. How pieces get through, and why it starts in one person and not in another, isn't settled: say so.
+"differs", 0 to 4: celiac disease; a wheat allergy; sensitivity without celiac disease; how many in Berlin said wheat gave them trouble, and how few had an allergy; when to get help. Celiac disease is an autoimmune disease that a food sets off, and no allergy. Don't call sensitivity imagined, and don't say that gluten is known to cause it.
+"who", 0 to 3: of 100 people about 30 carry the genes and 1 of those gets it; children followed because they had them; how common it is, by continent; how many in a US survey didn't know. Never tell someone that they will or won't get it.
+"beyond", 0 to 3: blood; bones, teeth and growth; skin, nerves, mouth and having children; how often, in a clinic in Chicago. Most people with signs like these don't have celiac disease, so say it when you list them.
+"healing", 0 to 3: damaged while gluten is eaten; a year without it, in three adults; how many had healed, by study, children often sooner; that it is for life. The studies differ, so give more than one.
+"gluten", 0 to 3: wheat, barley and rye; what is made from them; oats, which most people with celiac disease seem to tolerate if they are pure, and a few don't; foods with none by nature. It isn't a diet: leave what someone eats to them and those who treat them.
+Say of no one that they have or don't have it, and give no way to tell at home. If someone means to stop eating gluten to see whether it helps, tell them that doing so before being tested can hide celiac disease from the tests, so the sources say to be tested first. After eating wheat, sudden swelling of the lips, mouth, throat or tongue, trouble breathing or swallowing, blue, gray or pale skin or lips, sudden confusion, drowsiness or dizziness, fainting or a limp child is an emergency: an ambulance at once.
+Scale: in "reaction" everything is far too large. For what an autoimmune disease is, AutoimmuneDisease; for an allergy, Allergy; for how food is taken in, Digestion.
+Parts: in "lining" "ce.healthyLining", "ce.fingers", "ce.celiacLining" (from 1), "ce.surface" (from 2), "ce.short" (3); in "reaction" "ce.tissue", "ce.liningCells", "ce.pieces", "ce.enzyme" (from 2), "ce.showingCell" and "ce.helper" (from 3), "ce.antibodies" and "ce.killers" (from 4); in "differs" "ce.celiac", "ce.allergy" (from 1), "ce.sensitivity" (from 2), "ce.berlin" (from 3), "ce.help" (4); in "who" "ce.carriers", "ce.children" (from 1), "ce.byPlace" (from 2), "ce.unaware" (3); in "beyond" "ce.person", "ce.blood", "ce.bones" and "ce.growing" (from 1), "ce.skinSigns", "ce.nerves" and "ce.havingChildren" (from 2), "ce.howOften" (3); in "healing" "ce.lining", "ce.eaten" (0), "ce.regrown" (from 1), "ce.healed" (from 2), "ce.notCured" (3); in "gluten" "ce.wheat", "ce.barley", "ce.rye", "ce.madeOf" (from 1), "ce.oats" (from 2), "ce.noGluten" (3). It names what matters itself: put no label of your own on those.
 
 STROKE
 Stroke draws what happens in a stroke. "shows" picks the picture, and "step" brings its parts on in order; left out, it is all there.

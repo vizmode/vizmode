@@ -156,6 +156,7 @@ void suite("what people ask of the anatomy figures", () => {
         "ischemic stroke",
         "myocardial infarction",
       ],
+      celiac_disease: ["celiac disease"],
       fatty_liver: ["cirrhosis", "fatty liver"],
       colonoscopy: ["colonoscopy"],
       glaucoma: ["glaucoma"],
