@@ -213,6 +213,7 @@ void suite("species", () => {
             "Respiration",
             "MenstrualCycle",
             "Endometriosis",
+            "EarInfection",
             "Pregnancy",
             "Sleep",
             "BabyTeeth",

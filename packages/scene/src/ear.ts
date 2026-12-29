@@ -72,13 +72,13 @@ export const placeOf = (hz: number): number =>
 // From the middle of the eardrum: x inward, to the middle of the head, y up.
 
 const ALONG: Vec = [libm.cos(DRUM.tilt * DEG), -libm.sin(DRUM.tilt * DEG)];
-const INWARD: Vec = [-ALONG[1], ALONG[0]];
+export const INWARD: Vec = [-ALONG[1], ALONG[0]];
 const plus = (p: Vec, d: Vec, k: number): Vec => [
   p[0] + d[0] * k,
   p[1] + d[1] * k,
 ];
-const DRUM_TOP = plus([0, 0], ALONG, -DRUM.across / 2);
-const DRUM_LOW = plus([0, 0], ALONG, DRUM.across / 2);
+export const DRUM_TOP = plus([0, 0], ALONG, -DRUM.across / 2);
+export const DRUM_LOW = plus([0, 0], ALONG, DRUM.across / 2);
 const UMBO = plus([0, 0], INWARD, DRUM.deep);
 
 /** What the malleus and the incus rock about, as one. */
@@ -101,6 +101,9 @@ const turned = (p: Vec, c: Vec, a: number): Vec => {
   const [co, si] = [libm.cos(a), libm.sin(a)];
   return [c[0] + x * co - y * si, c[1] + x * si + y * co];
 };
+
+/** Where the eardrum's tip is when the bones are pushed in, 1, or out, -1. */
+export const tipAt = (push: number): Vec => turned(UMBO, PIVOT, ROCK * push);
 
 /** Where the cochlea's passages start, and how far they run straight. */
 const START: Vec = [6.6, 0.2];
@@ -179,7 +182,7 @@ export function waveAt(s: number, sound: number, place: number): number {
 
 // ----- The drawing -----------------------------------------------------------------
 
-const HUES = {
+export const HUES = {
   skin: "#e9b79b",
   cartilage: "#b9d3cf",
   bone: "#e8dcc2",
@@ -242,14 +245,15 @@ function through(pts: readonly Vec[], per = 10): Vec[] {
   return out;
 }
 
-const TOP = 14.6;
-const LOW = -12.6;
+/** The drawing's edges, in millimeters from the middle of the eardrum. */
+export const TOP = 14.6;
+export const LOW = -12.6;
 const LEFT = -36;
-const RIGHT = 18.5;
+export const RIGHT = 18.5;
 /** Where the canal goes from cartilage into bone, a third of the way in. */
 const SEAM = -16.5;
 /** The canal's two walls, from the outside in: an S, its outer third in cartilage. */
-const ROOF = through([
+export const ROOF = through([
   [-27.4, 4.6],
   [-25, 2.9],
   [-20, 2.5],
@@ -257,7 +261,7 @@ const ROOF = through([
   [-8, 4.4],
   DRUM_TOP,
 ]);
-const FLOOR = through([
+export const FLOOR = through([
   [-27, -6.4],
   [-24.6, -4.4],
   [-19, -4.4],
@@ -267,7 +271,7 @@ const FLOOR = through([
   DRUM_LOW,
 ]);
 /** The air behind the eardrum, up to the roof over the bones. */
-const CAVITY = through([
+export const CAVITY = through([
   DRUM_TOP,
   [-3.3, 6],
   [-2.6, 9],
@@ -285,12 +289,17 @@ const CAVITY = through([
   [6.6, -5.6],
 ]);
 /** The tube to the throat, running on down out of the drawing. */
-const TUBE_IN = through([
+export const TUBE_IN = through([
   [6.6, -5.6],
   [8, -8.2],
   [10.2, LOW],
 ]);
-const TUBE_OUT = through([[7.8, LOW], [5.4, -8.6], [3.9, -6.2], DRUM_LOW]);
+export const TUBE_OUT = through([
+  [7.8, LOW],
+  [5.4, -8.6],
+  [3.9, -6.2],
+  DRUM_LOW,
+]);
 
 /** The semicircular canals' loops, turned a little so that all three show. */
 interface Loop {
@@ -934,6 +943,9 @@ function drawing(b: EarBuild): Drawing {
     },
   };
 }
+
+/** Its parts, each a group by its key, for a drawing that shows some of them (ear-infection.ts). */
+export const earParts = (b: EarBuild): readonly Element[] => drawing(b).els;
 
 export const drawEar = (b: EarBuild): Element[] => [
   group(

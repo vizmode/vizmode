@@ -517,9 +517,16 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "ear",
-    when: "how we hear: inside an ear, the canal, the eardrum, the three small bones, the semicircular canals and the cochlea; a sound going in, what each part does, and where high and low notes are heard along the cochlea; why ears pop; how we keep our balance: a semicircular canal as the head turns, and why spinning makes you dizzy; loose ear crystals, and why the room spins when you lie down or roll over in bed; how taste works: the tongue's bumps and taste buds, the five tastes, why the tongue map is wrong, and smell in flavor; how smell works: the smelling patch high in the nose, one kind of receptor to a cell, an odor as a pattern, sniffed in or from the mouth",
-    sections: ["EAR", "BALANCE", "CRYSTALS", "TASTE", "SMELL"],
-    components: ["Ear", "Balance", "LooseCrystals", "Taste", "Smell"],
+    when: "how we hear: inside an ear, the canal, the eardrum, the three small bones, the semicircular canals and the cochlea; a sound going in, what each part does, and where high and low notes are heard along the cochlea; why ears pop; how we keep our balance: a semicircular canal as the head turns, and why spinning makes you dizzy; a middle ear infection, or otitis media: how a cold leads to one, why children get them more, how soon they get better, burst eardrums, antibiotics, small tubes, and swimmer's ear; loose ear crystals, and why the room spins when you lie down or roll over in bed; how taste works: the tongue's bumps and taste buds, the five tastes, why the tongue map is wrong, and smell in flavor; how smell works: the smelling patch high in the nose, one kind of receptor to a cell, an odor as a pattern, sniffed in or from the mouth",
+    sections: ["EAR", "EAR INFECTION", "BALANCE", "CRYSTALS", "TASTE", "SMELL"],
+    components: [
+      "Ear",
+      "EarInfection",
+      "Balance",
+      "LooseCrystals",
+      "Taste",
+      "Smell",
+    ],
   },
   {
     name: "tooth",
@@ -2024,6 +2031,7 @@ PITFALLS
       "SickleCell",
       "BodyIron",
       "Ear",
+      "EarInfection",
       "Balance",
       "LooseCrystals",
       "Tooth",
@@ -2781,6 +2789,21 @@ Say what is missed. The sound in the air stops at the eardrum: the bones carry a
 "Why ears pop": the "eustachianTube" lets air in behind the eardrum on a swallow. The semicircular canals feel the head turn, and hear nothing; Balance shows how (below).
 The sizes are measured, by the bar; the shapes are composed, from no scan, so use it to explain and not to find one's way. The hair cells that turn the membrane's motion into a nerve's signal are too small to draw here: say that they sit on it.
 Parts: "e.earCanal", "e.eardrum", "e.malleus", "e.incus", "e.stapes", "e.middleEar", "e.eustachianTube", "e.ovalWindow", "e.roundWindow", "e.vestibule", "e.cochlea", "e.basilarMembrane", "e.fluid", "e.anteriorCanal", "e.posteriorCanal", "e.lateralCanal", "e.outerEar", "e.temporalBone", "e.scaleBar" ("scaleBar": false leaves it out); coiled "e.auditoryNerve", "e.balanceNerve"; with a sound "e.soundWaves", "e.notePlace"; straight "e.noteMap". Anchors "eardrum", "ovalWindow", "roundWindow", "notePlace", "farEnd".
+
+EAR INFECTION
+EarInfection draws what a middle ear infection is, for a parent whose child has one, or for anyone who wonders why they happen. Say the idea first: a cold swells the small tube that drains the space behind the eardrum, fluid gets trapped there, and germs grow in it. Then say that most children feel better within a few days. "shows" is "course" (as it comes), "ear", "children", "next", "help", "treated" or "swimmers"; "step" goes through each, a line to a step.
+  {"add": {"id": "ei", "use": "EarInfection", "props": {"asset": "otitis_media", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"course", 0 to 5: healthy; a cold swells the tube; it is shut; fluid; germs and pus; the eardrum bulges, and hurts. The tube, the fluid, the eardrum, the sounds and the words beside them move together. In life the steps overlap, and fluid doesn't always get infected.
+"ear", 0 to 2: the outer, middle and inner ear; the three small bones; what the tube does.
+"children", 0 to 3: how long the tube is at 3 months and in adults; how it slopes; other reasons; how many had one by the age of 3, in Boston (83 of 100, 1989) and Rochester, New York (60 of 100, 2006 to 2016). Never give the drop between those two as what vaccines did: the later one also counted more strictly. Never say that a parent caused it.
+"next", 0 to 2: 61 of 100 better within a day and 80 within 2 to 3, without antibiotics; a burst eardrum, which mostly closes within a month; fluid that stays for weeks and dulls sounds. The 30 of 100 that burst were children at a hospital; elsewhere it is fewer.
+"help", 0 to 2: an ambulance; urgent help; a doctor's visit.
+"treated", 0 to 2: watching and waiting; antibiotics, with what they gain and what they cost; small tubes. Give both sides together. Name no medicine to take and no dose, and leave what to do to the parents and their doctor.
+"swimmers", 0 to 1: a middle ear infection; swimmer's ear beside it, in the skin of the canal.
+Say of no one that they have or don't have it, and give no way to look into or test an ear at home. If someone tells of a child with a fever and a stiff neck, a rash that doesn't fade, light that bothers them, a first seizure, trouble breathing, unusually cold hands and feet, or blue, gray or very pale skin or lips, or who is hard to wake, confused, won't stop crying, or doesn't respond or feed as usual, that is an emergency: say so first. A baby under 3 months at 38 °C (100.4 °F) or higher, or 3 to 6 months at 39 °C (102.2 °F) or higher, needs urgent help, and so does an ear infection with a very high fever, swelling around the ear, fluid coming out, a change in hearing, vomiting or dizziness, earache in both ears under the age of 2, or a long illness or weak immune system. An ear infection under 12 months, or one that isn't better after 3 days or keeps coming back, is a reason to see a doctor.
+Scale: the ear is Ear's, from measurements; the bulge, the swelling, the germs and the cells are drawn larger than they are. For how we hear, Ear; for dizziness, Balance.
+Parts: in "course" "ei.inside", "ei.now", "ei.colds" (from 1), "ei.dull" (from 3), "ei.inPus" (from 4), "ei.hurts" (5); in "ear" "ei.wholeEar", "ei.threeBones" (from 1), "ei.tubeJob" (2); in "children" "ei.length", "ei.slope" (from 1), "ei.others" (from 2), "ei.byThree" (3); in "next" "ei.better", "ei.bursting" (from 1), "ei.lingers" (2); in "help" "ei.ambulance", "ei.urgent" (from 1), "ei.visit" (2); in "treated" "ei.watching", "ei.antibiotics" (from 1), "ei.smallTubes" (2); in "swimmers" "ei.behindDrum", "ei.inCanal" (1).
 
 BALANCE
 Balance draws how the ear feels the head turn: the right ear's level semicircular canal, opened up and seen from above, beside the head it is in. "spin" counts one turn to the right, at rest on whole numbers: 0 still; 1 the head has begun to turn, the fluid lags behind the canal and bends the jelly across it; 2 still turning, steadily, the fluid has caught up and the jelly stands up again; 3 the head has stopped, the fluid runs on and the jelly bends the other way; 4 still again.

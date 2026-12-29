@@ -947,6 +947,7 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     },
   ],
   Endometriosis: [],
+  EarInfection: [],
   MenstrualCycle: [
     {
       set: { day: 2 },

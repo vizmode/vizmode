@@ -874,6 +874,7 @@ const VIEWS: Readonly<
   Skin: ["section"],
   MenstrualCycle: ["section"],
   Endometriosis: ["section", "chart"],
+  EarInfection: ["section", "chart"],
   Pregnancy: ["section"],
   Scanner: ["section"],
   CambrianExplosion: ["section"],

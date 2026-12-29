@@ -11788,3 +11788,57 @@ _Judged:_ how many lipids, strands and dots there are; where the dye's dots lie;
 **What finds what.** "Gram stain", by any asking, "gram positive", "gram negative" and the difference between them find this, and "peptidoglycan", which is drawn here close up, from `e_coli`. "Cocci" found a ladybird, and "violet" a clam's shell. "Bacteria", "E. coli", "bacterium" and "bacterial cell wall" find `e_coli`, "cell wall" the yeast, "antibiotics" `antibiotic`, "stain" the clam and "staining" `biopsy`, as before. Two things settled that, both of them names. The drawing isn't called `gram_stain`, a name that would answer "stain" alone. And its term is "Gram stain test", as MedlinePlus has it: with "Gram stain" the bare word found this, and with "gram-positive bacteria" the word "bacteria" did.
 
 **Measured cold.** 754 of the species' questions and 357 of anatomy's are found first, as before, and 150 of the 180 blind ones, from 149: its own. Of the 1,363 that may be read, measured before sleep apnea, endometriosis and eczema were drawn, that was the only first answer it changed. The counts held out are what they were.
+
+## 2026-12-29: What a middle ear infection is (#240)
+
+"What is an ear infection?" and every question about it found the ear, which is where it happens and not what it is, and "earache" nothing. `EarInfection` ("otitis_media") is seven drawings, by `shows`, each a few whole steps.
+
+| `shows`    | steps                                                                                  | what it shows                          |
+| ---------- | -------------------------------------------------------------------------------------- | -------------------------------------- |
+| `course`   | healthy; a cold swells the tube; it is shut; fluid; germs and pus; the eardrum bulges  | how one comes about, why it hurts      |
+| `ear`      | its three parts; the three small bones; what the tube does                             | the healthy ear                        |
+| `children` | how long the tube is; how it slopes; other reasons; how many by the age of 3           | why children get it more               |
+| `next`     | better in days; a burst eardrum; fluid that stays                                      | how it goes on                         |
+| `help`     | an ambulance; urgent help; a doctor's visit                                            | when to get help, most urgent first    |
+| `treated`  | watching and waiting; antibiotics; small tubes                                         | what treatments do, both sides         |
+| `swimmers` | a middle ear infection; swimmer's ear beside it                                        | how the two differ                     |
+
+**The ear is the one here already.** `Ear`'s shapes, from published measurements, are used as they are: the whole ear in one view, and in the others the part from the canal in. ear.ts now exports some of its outlines and its parts by key, and draws as before.
+
+**One state moves everything.** `sickAt` gives how far the tube's lining has swollen, how full the space is, how many germs there are and how far the eardrum bulges, all from the step. The picture is drawn from it, and so are the words beside it (`wordsFor`), so neither can say what the other doesn't show. A test holds them together at the steps, and holds that nothing goes back between them.
+
+**Often after a cold.** Of 1,295 colds in 294 children in Galveston, 37 of 100 were followed by an ear infection (Chonmaitree and others 2008).
+
+**Why sounds are dull.** Fluid behind the eardrum keeps it from moving, measured in ears in a laboratory (Ravicz and others 2004). The picture says that less sound is passed on, and gives no decibels.
+
+**Why children.** The tube is 21 mm at 3 months and 37 in adults (Ishijima and others 2000), and slopes 20 degrees in children and 27 in adults (Takasaki and others 2007), each drawn to scale. The second study found no difference in slope between children with fluid in the ear and children without. So the picture says itself that slope isn't the whole reason.
+
+**How many by the age of 3.** 83 of 100 in Boston (Teele and others 1989) and 60 in Rochester, New York (Kaur and others 2017). It is easy to read the drop as what vaccines did. But the later study tested the fluid each time, which counts fewer, so the picture says beside the dots that the two can't be compared directly, and that vaccines are one reason.
+
+**What happens next.** Without antibiotics 61 of 100 are better within a day and 80 within 2 to 3 days, and fluid is left in 41 after a month and 26 after three, worked out from the shares in which it had gone (Rosenfeld and Kay 2003). An eardrum burst in 30 of 100 children at a hospital in Israel, and 94 of 100 of those closed within a month (Berger 1989). A hospital may see the worse ones, so the picture gives the 5 of 100 in the trials beside it.
+
+**Antibiotics, both sides.** The review of 13 trials gives ratios, and how many must be treated for one to gain or be harmed (Venekamp and others 2023). `sharesOf` works the counts out from the two: pain after 2 to 3 days in 17 of 100 with a placebo and 12 with antibiotics, a burst eardrum in 5 and 2, and vomiting, diarrhea or a rash in 19 and 26. The picture says that they are worked out.
+
+**Small tubes.** In children who kept getting infections they made no clear difference, 1.48 a year and 1.56 (Hoberman and others 2021). Where fluid stayed, hearing was 12 decibels better at 3 months, 4 at 6 to 9 months, and no better after a year (Browning and others 2010).
+
+**When to get help** has a view of its own, so that its lists can be read. A bar over each says how soon, red, orange and blue. They are the NHS's for fever in children, ear infections and earache. The first is the only one that names an ambulance, and the only one with a temperature for babies.
+
+**One color, one thing.** Red is sore, green germs, purple immune cells, yellow fluid that turns to pus. The bones and the inner ear keep `Ear`'s colors.
+
+**What was read.** Titles, authors, years and pages are from the registries' records. The papers were read as abstracts, and the review also in its plain summary; the pages of the NHS, the NIDCD and MedlinePlus in full. The CDC's pages refused the reader, and aren't used.
+
+**A person.** `person` is set: this is a person's ear.
+
+_Judged:_ how far the eardrum bulges, how thick the lining swells, how high the fluid stands at each step, and the sizes and number of the germs and cells. The tube is drawn open when healthy; in life it is mostly closed, and opens on a swallow, which the notes say. **Left out:** how a doctor looks at an ear, which germs, medicines' names, rare spread to the bone behind the ear or to the brain, and lasting infection.
+
+**Tested** (`scene/test/ear-infection.test.ts`). The tube, the fluid, the germs, the eardrum and the words go together, the fluid stays behind the eardrum, and the tube is as long and as steep as measured. Dots and bars are measured against the studies' numbers. Each study is named where it is used, the lists for help go from the most urgent down, nothing else reads as advice, and no word touches another.
+
+**What it costs.** Drawing a new state takes 0.0 to 6.0 ms in the middle of 150, by view: the parts of the ear that never change are drawn once and kept. Drawn as a whole scene and measured, 25 to 288 ms in the middle of 30. The slowest were 0.15 to 1.0 seconds, with the computer very busy.
+
+**The guide** is a section of the page "ear", after the ear itself.
+
+**Filed** as `otitis_media`, a disease, by DOID:10754, with MeSH D010033.
+
+**What finds what.** Every question about ear infections finds this first, and so do "otitis media", "burst eardrum", "glue ear", "grommets" and "earache", of which the last two found nothing. "My child's ear hurts" does too, which found endometriosis. "Earache" is taken since the drawing says why it hurts, and an ear infection is the usual cause in children; an earache can have others. "Ear", "eardrum", "how do we hear", "eustachian tube", "swimmer's ear", "balance", "a cold", "antibiotics" and "children" find what they found. Named `ear_infection`, it took "infection" from herd immunity. So it has its medical name, and its title opens with "An ear infection", by which the search knows a drawing of a condition.
+
+**Measured cold.** Of all 1,363 open questions one changes its first answer, "what an ear infection is", which found the ear and now finds this. It wasn't among those found first, since the figure wanted was the inside of the ear, and is now: 358 of anatomy's, from 357. It counts as drawn, 60 conditions for 59, and 74 are placed, as before. 754 of the species' questions and 150 of the 180 blind ones are found first, as before, and the counts held out are what they were.

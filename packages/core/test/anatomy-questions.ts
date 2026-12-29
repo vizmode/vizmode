@@ -650,10 +650,10 @@ export const QUESTIONS: readonly Question[] = [
       "patient",
       "ear",
       "what an ear infection is",
-      "ear_inside",
-      "eardrum eustachianTube",
+      "otitis_media",
+      "inside now",
     ),
-    condition: "place",
+    condition: "drawn",
   },
   q(
     "student",

@@ -1,0 +1,146 @@
+{
+  "name": "otitis_media",
+  "title": "An ear infection: what happens in the middle ear, behind the eardrum, and how it gets better",
+  "plan": "EarInfection",
+  "build": {},
+  "person": true,
+  "notes": [
+    "The ear is the one Ear draws, from published measurements. How far the eardrum bulges, how thick the lining swells, and the sizes of the germs and immune cells are drawn larger than they are",
+    "In \"course\" the steps are drawn one after another to show how each leads to the next. In life they overlap, and not every ear with fluid gets infected. The tube is drawn open; in life it is mostly closed, and opens on a swallow",
+    "In \"children\" the length at 3 months is of one age among 11 people, and the slope was the same in children with fluid in the ear and without, so slope isn't the whole reason",
+    "In \"children\" the two studies counted differently: the later one tested the fluid each time, which counts fewer. Vaccines that came between are one reason for the drop, not all of it",
+    "In \"next\" the burst eardrums are of children seen at a hospital, who may be sicker than most. In the trials of the 2023 review about 5 of 100 burst without antibiotics, worked out from its ratios",
+    "In \"treated\" the counts of 100 are worked out from the review's ratios and how many must be treated for one to gain or be harmed. The trials were in high-income countries",
+    "Names no medicine, gives no dose, no advice and no way to look into an ear or tell at home whether it is infected. When to get help is the UK health service's lists for ear infections, earache and fever in children"
+  ],
+  "terms": {
+    "common": ["otitis media", "acute otitis media"],
+    "mesh": ["MESH:D010033"],
+    "doid": ["DOID:10754"]
+  },
+  "sources": [
+    "lenarz_middle_ear",
+    "teele_1989",
+    "kaur_2017",
+    "chonmaitree_2008",
+    "ishijima_2000",
+    "takasaki_2007",
+    "rosenfeld_2003",
+    "berger_1989",
+    "venekamp_2023",
+    "hoberman_2021",
+    "browning_2010",
+    "ravicz_2004",
+    "nidcd_ear_infections",
+    "medlineplus_enc_ear_infection",
+    "nhs_2025_ear_infections",
+    "nhs_2025_earache",
+    "nhs_2024_child_fever",
+    "nhs_2023_glue_ear",
+    "medlineplus_enc_swimmers_ear"
+  ],
+  "cites": [
+    {
+      "source": "lenarz_middle_ear",
+      "url": "https://www.frontiersin.org/journals/audiology-and-otology/articles/10.3389/fauot.2024.1418921/full",
+      "facts": "in scans of 89 ears, middle values: the eardrum 9.59 millimeters tall and 8.84 wide, the stapes 2.97 long"
+    },
+    {
+      "source": "teele_1989",
+      "url": "https://doi.org/10.1093/infdis/160.1.83",
+      "facts": "by the age of 1, 62% had had at least one and 17% three or more; by 3, 83% and 46%, of 698 children watched for 3 years or more"
+    },
+    {
+      "source": "kaur_2017",
+      "url": "https://doi.org/10.1542/peds.2017-0181",
+      "facts": "615 children, June 2006 to June 2016: by the age of 1, 23% had had at least one; by 3, 60% at least one and 24% three or more; each infection confirmed by a sample of the fluid"
+    },
+    {
+      "source": "chonmaitree_2008",
+      "url": "https://doi.org/10.1086/528685",
+      "facts": "294 children aged 6 months to 3 years in Galveston, Texas, and 1,295 colds, 5.06 a child a year: 37% followed by an ear infection"
+    },
+    {
+      "source": "ishijima_2000",
+      "url": "https://doi.org/10.1177/000348940010900603",
+      "facts": "specimens from 11 people, 3 months to 88 years old: 21.2 mm at 3 months, and 37.0 mm on average in adults"
+    },
+    {
+      "source": "takasaki_2007",
+      "url": "https://doi.org/10.1097/mlg.0b013e318058a09f",
+      "facts": "scans in Nagasaki, Japan: about 20 degrees in children and 27.3 in adults; no difference between children with fluid in the ear and children without"
+    },
+    {
+      "source": "rosenfeld_2003",
+      "url": "https://doi.org/10.1097/00005537-200310000-00004",
+      "facts": "without antibiotics, symptoms better in 61% within 24 hours and in 80% by 2 to 3 days; fluid gone in 59% by 1 month and in 74% by 3 months"
+    },
+    {
+      "source": "berger_1989",
+      "url": "https://doi.org/10.1017/s0022215100111247",
+      "facts": "at a hospital in Kfar Saba, Israel, 80 of 271 children had an eardrum that burst, and 94% of those closed within a month"
+    },
+    {
+      "source": "venekamp_2023",
+      "url": "https://doi.org/10.1002/14651858.cd000219.pub5",
+      "facts": "13 trials, 3,401 children, in high-income countries: pain at 24 hours the same; at 2 to 3 days a ratio of 0.71, 20 treated for one to gain; a burst eardrum 0.43 and 33; vomiting, diarrhea or a rash 1.38, one harmed in 14"
+    },
+    {
+      "source": "hoberman_2021",
+      "url": "https://doi.org/10.1056/nejmoa2027278",
+      "facts": "children 6 to 35 months old who kept getting ear infections, over 2 years: 1.48 infections a year with tubes and 1.56 without, no clear difference"
+    },
+    {
+      "source": "browning_2010",
+      "url": "https://doi.org/10.1002/14651858.cd001801.pub3",
+      "facts": "hearing 12 decibels better with tubes at 3 months, in one trial of 211 children, 4 at 6 to 9 months, and no different at 12 and 18 months"
+    },
+    {
+      "source": "ravicz_2004",
+      "url": "https://doi.org/10.1016/j.heares.2004.05.010",
+      "facts": "with fluid in the middle ear the eardrum moves less with sound, by up to 25 to 35 decibels in ears studied in a laboratory, since the fluid takes the place of air and loads the eardrum"
+    },
+    {
+      "source": "nidcd_ear_infections",
+      "url": "https://www.nidcd.nih.gov/health/ear-infections-children",
+      "facts": "three bones surrounded by air pass sound on; the tube brings fresh air, drains fluid and keeps the pressure steady; it is smaller and more level in children, which makes it hard for fluid to drain; their immune system is still developing; germs caught in the adenoids can pass on to the tube and the middle ear; often after a cold; fluid trapped behind the eardrum causes pain; watched first when it isn't sure, with antibiotics if there is no improvement in 48 to 72 hours"
+    },
+    {
+      "source": "medlineplus_enc_ear_infection",
+      "url": "https://medlineplus.gov/ency/article/000638.htm",
+      "facts": "a swollen or blocked tube lets fluid build up; colds, smoke and day care; fluid dulls hearing for a time; many children are watched first, and babies and those with more severe signs treated; a small tube lets air in and fluid out"
+    },
+    {
+      "source": "nhs_2025_ear_infections",
+      "url": "https://www.nhs.uk/conditions/ear-infections/",
+      "facts": "most get better within 3 days; urgent help with a very high temperature or feeling unwell, swelling around the ear, fluid coming out, a change in hearing, being sick, dizziness or a severe sore throat, a long illness or a weakened immune system; a doctor under 12 months, not better after 3 days, or if they keep coming; an outer ear infection is of the canal"
+    },
+    {
+      "source": "nhs_2025_earache",
+      "url": "https://www.nhs.uk/symptoms/earache/",
+      "facts": "urgent help for earache in both ears under the age of 2"
+    },
+    {
+      "source": "nhs_2024_child_fever",
+      "url": "https://www.nhs.uk/symptoms/fever-in-children/",
+      "facts": "an ambulance for a stiff neck, a rash that doesn't fade, being bothered by light, a first seizure, unusually cold hands and feet, blue, gray, pale or blotchy skin or lips, being hard to wake, confused or not stopping crying, difficulty breathing, or not responding or feeding as usual; urgent help under 3 months at 38 C and from 3 to 6 months at 39 C"
+    },
+    {
+      "source": "nhs_2023_glue_ear",
+      "url": "https://www.nhs.uk/conditions/glue-ear/",
+      "facts": "fluid behind the eardrum dulls hearing; a grommet should fall out within 6 to 12 months"
+    },
+    {
+      "source": "medlineplus_enc_swimmers_ear",
+      "url": "https://medlineplus.gov/ency/article/000622.htm",
+      "facts": "irritated or infected skin of the outer ear and the ear canal, from water that stays in it, scratches or skin conditions such as eczema; more common in teenagers and young adults"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-29",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

@@ -111,6 +111,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Pregnancy: "process",
   MenstrualCycle: "process",
   Endometriosis: "disease",
+  EarInfection: "disease",
   Sleep: "process",
   Scanner: "imaging",
   CambrianExplosion: "history",
@@ -235,7 +236,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Endometriosis", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Gallstones", "Appendicitis", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease", "CeliacDisease", "Stroke", "Pneumonia", "AtrialFibrillation", "Splicing", "LacOperon", "SleepApnea", "Eczema", "Cataract", "GramStain" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Endometriosis", "EarInfection", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Gallstones", "Appendicitis", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease", "CeliacDisease", "Stroke", "Pneumonia", "AtrialFibrillation", "Splicing", "LacOperon", "SleepApnea", "Eczema", "Cataract", "GramStain" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -1023,6 +1024,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Pregnancy: ["scan"],
   MenstrualCycle: [],
   Endometriosis: [],
+  EarInfection: [],
   Sleep: ["scaleBar"],
   Scanner: ["show"],
   CambrianExplosion: [],
@@ -4226,6 +4228,32 @@ export const PLAN_PARTS: Readonly<
     ["daysAxis", "the days of the cycle"],
     ["today", "the day drawn"],
   ],
+  EarInfection: [
+    ["inside", "the ear cut through"],
+    ["inPus", "germs and immune cells"],
+    ["now", "what is happening"],
+    ["colds", "how often one follows a cold"],
+    ["dull", "why sounds are dull"],
+    ["hurts", "why it hurts, or earache"],
+    ["wholeEar", "the healthy ear"],
+    ["threeBones", "the three small bones, enlarged"],
+    ["tubeJob", "what the tube to the nose does"],
+    ["length", "how long the tube is, in a baby and an adult"],
+    ["slope", "how steeply the tube slopes"],
+    ["others", "other reasons"],
+    ["byThree", "how many had one by the age of 3"],
+    ["better", "how soon it gets better"],
+    ["bursting", "a burst eardrum, or perforated eardrum"],
+    ["lingers", "fluid that stays behind the eardrum, or glue ear"],
+    ["ambulance", "signs that need an ambulance"],
+    ["urgent", "signs that need urgent help"],
+    ["visit", "when to see a doctor"],
+    ["watching", "watching and waiting"],
+    ["antibiotics", "with antibiotics and without, in trials"],
+    ["smallTubes", "small tubes in the eardrum, or grommets"],
+    ["behindDrum", "pus behind the eardrum"],
+    ["inCanal", "swimmer's ear, in the skin of the canal"],
+  ],
   Endometriosis: [
     ["front", "the organs from the front"],
     ["outside", "tissue like the lining, outside where it belongs"],
@@ -7135,6 +7163,15 @@ export const PLAN_SHOWS: Readonly<
   Ear: [{ sound: 6 }, { sound: 6, uncoil: 1 }],
   Balance: [{ spin: 1 }],
   MenstrualCycle: [{ day: 8 }, { day: 13 }, { day: 14.4 }, { day: 21 }],
+  EarInfection: [
+    ...[0, 1, 2, 3, 4, 5].map((step) => ({ step })),
+    ...[0, 1, 2].map((step) => ({ shows: "ear", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "children", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "next", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "help", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "treated", step })),
+    ...[0, 1].map((step) => ({ shows: "swimmers", step })),
+  ],
   Endometriosis: [
     ...[0, 1, 2, 3].map((step) => ({ step })),
     ...[0, 1, 2, 3, 4].map((step) => ({ shows: "month", step })),
