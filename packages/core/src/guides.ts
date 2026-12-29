@@ -856,9 +856,21 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "photosynthesis",
-    when: "how a leaf makes sugar from water, carbon dioxide and light, in a cut leaf and in one chloroplast, atom by atom; and cell respiration, how a mitochondrion burns sugar with oxygen to make ATP, with the electron transport chain and ATP synthase; what ATP is, how splitting it gives a cell energy and moves a motor protein, and how much of it a person makes in a day; how fermentation gives a cell its NAD+ back, to ethanol and carbon dioxide or to lactic acid, why dough rises, how sauerkraut and yogurt turn sour, lactate in a working muscle, and anaerobic respiration beside it",
-    sections: ["PHOTOSYNTHESIS", "RESPIRATION", "ATP", "FERMENTATION"],
-    components: ["Photosynthesis", "Respiration", "Atp", "Fermentation"],
+    when: "how a leaf makes sugar from water, carbon dioxide and light, in a cut leaf and in one chloroplast, atom by atom; and cell respiration, how a mitochondrion burns sugar with oxygen to make ATP, with the electron transport chain and ATP synthase; what ATP is, how splitting it gives a cell energy and moves a motor protein, and how much of it a person makes in a day; how fermentation gives a cell its NAD+ back, to ethanol and carbon dioxide or to lactic acid, why dough rises, how sauerkraut and yogurt turn sour, lactate in a working muscle, and anaerobic respiration beside it; how enzymes work, induced fit, activation energy, the Michaelis-Menten curve with Vmax and Km, inhibitors, heat and pH, and feedback inhibition",
+    sections: [
+      "PHOTOSYNTHESIS",
+      "RESPIRATION",
+      "ATP",
+      "FERMENTATION",
+      "HOW ENZYMES WORK",
+    ],
+    components: [
+      "Photosynthesis",
+      "Respiration",
+      "Atp",
+      "Fermentation",
+      "EnzymeAction",
+    ],
   },
   {
     name: "fungi",
@@ -2003,6 +2015,7 @@ PITFALLS
       "Splicing",
       "LacOperon",
       "GramStain",
+      "EnzymeAction",
       "Pcr",
       "Chromatin",
       "Telomere",
@@ -2841,8 +2854,20 @@ Say what the patterns mean: a receptor answers to several odors and an odor to s
 The bulb sends straight on to the olfactory cortex, with no stop in the thalamus as every other sense makes; a way through the thalamus goes on to the front of the brain. Don't say we tell a trillion odors apart: two papers found the method behind it wrong.
 Parts: "s.head", "s.brain", "s.nose", "s.patch", "s.bulb", "s.tract", "s.palate", "s.tongue"; from 1 "s.mucus", "s.hairs", "s.cells", "s.fibers", "s.bone", "s.glomeruli", "s.mitral"; from 3 "s.sniffed"; from 4 "s.fromMouth"; at 5 "s.onward".
 
+HOW ENZYMES WORK
+EnzymeAction draws how enzymes work, for a student from school to first-year biochemistry, in six views by "shows", each by "step", the first unless given. For lactose, or one enzyme over and over, use Enzyme.
+  {"add": {"id": "ez", "use": "EnzymeAction", "props": {"asset": "enzyme_action", "shows": "speed", "step": 0, "substrate": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 100, "over": "line"}
+"cycle": hexokinase 0 open, 1 closed around its glucose, 2 a phosphate passed from ATP, 3 the products let go, 4 ready for the next, with lock and key beside induced fit. "energy", for splitting sucrose: 0 the hill on its own, 1 with invertase, 2 the start and end, which don't move. "speed": twenty invertases beside the curve; 0 the curve and what was measured in 1913, 1 Vmax and Km, 2 the Michaelis-Menten equation. "inhibitors", the same picture: 0 none, 1 competitive, 2 noncompetitive, 3 uncompetitive. "conditions": 0 cold, 1 37 °C, 2 the fastest, 3 unfolded, 4 pH. "control": 0 five enzymes make isoleucine, 1 it piles up, 2 it stops the first of them, 3 it lets go.
+"substrate", 0 to 100 mM of sucrose, goes with "speed" and "inhibitors" alone, and moves the box, the count and the point on the curve as one. Give it to a Slider to let the user look for the half-speed point. To show that a competitive inhibitor can be crowded out and the others can't, hold "step" and run it up.
+It writes its own titles, names, numbers and equation, so give it the frame and don't label it again.
+Say what is missed. An enzyme isn't used up, adds no energy, and doesn't move the equilibrium: it changes how soon and not how far. Km is an amount of substrate and not a speed; it doesn't always say how tightly the enzyme holds. Noncompetitive binds the empty enzyme and the loaded one alike, so Km stays; uncompetitive binds only the loaded one, so both fall. Heat unfolds an enzyme and doesn't kill it, and cold does it no harm.
+Say which is which: Km, the dots and fructose as a competitor were measured, and so were the two hills; the other two inhibitors are made up to show their kinds. The equation takes the start of the reaction, with far more substrate than enzyme; the first enzyme of "control" has an S-shaped curve and doesn't follow it. The pig's curve of warmth is worked out from measured numbers, and how long an enzyme is kept hot matters too.
+Many medicines are inhibitors: say that at most, and none by name.
+Parts: "ez.bigHalf", "ez.smallHalf", "ez.activeSite", "ez.lockAndKey", "ez.inducedFit"; "ez.alone", "ez.withEnzyme", "ez.halves"; "ez.curve", "ez.here", "ez.working", "ez.waiting", "ez.measured", "ez.writtenOut", "ez.rival", "ez.stopper"; "ez.warmCurve", "ez.coldLoving", "ez.pepsin", "ez.invertase", "ez.trypsin"; "ez.threonine", "ez.firstEnzyme", "ez.otherEnzymes", "ez.isoleucine", "ez.feedback".
+
 ENZYMES
-Enzyme draws one enzyme and what it works on: lactase, which cuts lactose, the sugar in milk, into two smaller sugars, using a water. "react" goes through three sugars, three steps to each, at rest on whole numbers: 0 a lactose on its way, 1 in the pocket (the active site), the enzyme closed round it, 2 cut, 3 the two sugars let go and the enzyme as it was, then the next, to 9.
+For how enzymes work, with energy, speed and Km: EnzymeAction. Enzyme draws one enzyme and what it works on: lactase, which cuts lactose, the sugar in milk, into two smaller sugars, using a water. "react" goes through three sugars, three steps to each, at rest on whole numbers: 0 a lactose on its way, 1 in the pocket (the active site), the enzyme closed around it, 2 cut, 3 the two sugars let go and the enzyme as it was, then the next, to 9.
   {"add": {"id": "enz", "use": "Enzyme", "props": {"asset": "lactase", "react": {"$": "r"}}}}
   {"animate": "r", "from": 0, "to": 1, "at": "fits", "over": "line"}
 Take the first sugar a step a line, then run 3 to 9 in one: the same enzyme, again and again. It is what people get wrong: an enzyme is not used up. Four more. It starts nothing that would never happen: it makes fast what would go very slowly without it. It doesn't change where the reaction ends, only how soon it gets there. It is not alive, so heat doesn't kill it: it unfolds. And it doesn't fit its sugar as a stiff lock does a key: it closes round it, which is called induced fit.

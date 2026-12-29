@@ -10,6 +10,7 @@ import type {
   ClipShape,
   Element,
   GroupElement,
+  MathElement,
   PathElement,
   Placement,
   Rendered,
@@ -68,6 +69,13 @@ export function text(
   opts: Omit<TextElement, "kind" | "text"> = {},
 ): TextElement {
   return madeBy({ kind: "text", text: value, ...opts }, "text");
+}
+
+export function math(
+  tex: string,
+  opts: Omit<MathElement, "kind" | "tex"> = {},
+): MathElement {
+  return madeBy({ kind: "math", tex, ...opts }, "math");
 }
 
 export function group(

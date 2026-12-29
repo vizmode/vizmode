@@ -13893,4 +13893,134 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts only, nothing of it is copied",
     note: "when a painful knee needs help, and that painless clicking is normal",
   },
+  bennett_steitz_1978: {
+    id: "bennett_steitz_1978",
+    title: "Glucose-induced conformational change in yeast hexokinase",
+    by: "Bennett WS, Steitz TA (1978). Proc Natl Acad Sci U S A 75:4848-4852",
+    url: "https://doi.org/10.1073/pnas.75.10.4848",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "how hexokinase closes around glucose, and by how much",
+  },
+  kuser_2008: {
+    id: "kuser_2008",
+    title:
+      'Crystal structure of yeast hexokinase PI in complex with glucose: A classical "induced fit" example revised',
+    by: "Kuser P, Cupri F, Bleicher L, Polikarpov I (2008). Proteins 72:731-740",
+    url: "https://doi.org/10.1002/prot.21956",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "hexokinase's reaction, and its two halves closing as rigid bodies",
+  },
+  johnson_2008: {
+    id: "johnson_2008",
+    title:
+      "Role of induced fit in enzyme specificity: a molecular forward/reverse switch",
+    by: "Johnson KA (2008). J Biol Chem 283:26297-26301",
+    url: "https://doi.org/10.1074/jbc.R800034200",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "what an induced fit does for the work of an enzyme",
+  },
+  robinson_2015: {
+    id: "robinson_2015",
+    title: "Enzymes: principles and biotechnological applications",
+    by: "Robinson PK (2015). Essays Biochem 59:1-41",
+    url: "https://doi.org/10.1042/bse0590001",
+    license: "facts only, nothing of it is copied",
+    note: "active sites, lock and key and induced fit, equilibrium, the Michaelis-Menten equation and what it assumes, the kinds of inhibitor, pH, heat and allosteric enzymes",
+  },
+  wolfenden_yuan_2008: {
+    id: "wolfenden_yuan_2008",
+    title:
+      "Rates of spontaneous cleavage of glucose, fructose, sucrose, and trehalose in water, and the catalytic proficiencies of invertase and trehalas",
+    by: "Wolfenden R, Yuan Y (2008). J Am Chem Soc 130:7548-7549",
+    url: "https://doi.org/10.1021/ja802206s",
+    license: "facts only, nothing of it is copied",
+    note: "how slowly sucrose splits by itself in water, how fast with invertase, and the energy it takes",
+  },
+  goldberg_1989: {
+    id: "goldberg_1989",
+    title: "Thermodynamics of the hydrolysis of sucrose",
+    by: "Goldberg RN, Tewari YB, Ahluwalia JC (1989). J Biol Chem 264:9901-9904",
+    url: "https://pubmed.ncbi.nlm.nih.gov/2722882/",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "how much lower glucose and fructose lie than sucrose, and where the mix settles",
+  },
+  michaelis_menten_2011: {
+    id: "michaelis_menten_2011",
+    title:
+      "The original Michaelis constant: translation of the 1913 Michaelis-Menten paper",
+    by: "Michaelis L, Menten ML, Johnson KA, Goody RS (2011). Biochemistry 50:8264-8269",
+    url: "https://doi.org/10.1021/bi201284u",
+    license: "facts only, nothing of it is copied",
+    note: "invertase's speed at seven amounts of sucrose, its Km, and how fructose slows it",
+  },
+  feller_2013: {
+    id: "feller_2013",
+    title: "Psychrophilic enzymes: from folding to function and biotechnology",
+    by: "Feller G (2013). Scientifica (Cairo) 2013:512840",
+    url: "https://doi.org/10.1155/2013/512840",
+    license: "CC BY 3.0; facts only, nothing of it is copied",
+    note: "how a warm-blooded animal's amylase speeds up and unfolds with heat, beside an Antarctic bacterium's",
+  },
+  socan_2020: {
+    id: "socan_2020",
+    title:
+      "Computer simulations explain the anomalous temperature optimum in a cold-adapted enzyme",
+    by: "Sočan J, Purg M, Åqvist J (2020). Nat Commun 11:2644",
+    url: "https://doi.org/10.1038/s41467-020-16341-2",
+    license: "CC BY 4.0; facts only, nothing of it is copied",
+    note: "which amylases were compared, and where the Antarctic one is fastest",
+  },
+  fitzpatrick_2026: {
+    id: "fitzpatrick_2026",
+    title:
+      "A tool for predicting pH and temperature effects on porcine and human pepsin activity during in vitro gastric digestion",
+    by: "Fitzpatrick CJ and others (2026). Sci Rep 16",
+    url: "https://doi.org/10.1038/s41598-026-38033-5",
+    license: "CC BY 4.0; facts only, nothing of it is copied",
+    note: "how fast human pepsin works at pH 2, 3 and 4, and what heat does to a pig's",
+  },
+  mohandesi_2016: {
+    id: "mohandesi_2016",
+    title:
+      "Cloning and expression of Saccharomyces cerevisiae SUC2 gene in yeast platform and characterization of recombinant enzyme biochemical properties",
+    by: "Mohandesi N, Siadat SO, Haghbeen K, Hesampour A (2016). 3 Biotech 6:129",
+    url: "https://doi.org/10.1007/s13205-016-0441-7",
+    license: "CC BY 4.0; facts only, nothing of it is copied",
+    note: "the pH at which a yeast's invertase works",
+  },
+  perutka_2018: {
+    id: "perutka_2018",
+    title: "Pseudotrypsin: A Little-Known Trypsin Proteoform",
+    by: "Perutka Z, Šebela M (2018). Molecules 23:2637",
+    url: "https://doi.org/10.3390/molecules23102637",
+    license: "CC BY 4.0; facts only, nothing of it is copied",
+    note: "the pH at which trypsin works best",
+  },
+  eisenstein_1991: {
+    id: "eisenstein_1991",
+    title:
+      "Cloning, expression, purification, and characterization of biosynthetic threonine deaminase from Escherichia coli",
+    by: "Eisenstein E (1991). J Biol Chem 266:5801-5807",
+    url: "https://pubmed.ncbi.nlm.nih.gov/2005118/",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "how isoleucine slows the first enzyme of its own making in E. coli",
+  },
+  eisenstein_1994: {
+    id: "eisenstein_1994",
+    title:
+      "Cooperative binding of the feedback modifiers isoleucine and valine to biosynthetic threonine deaminase from Escherichia coli",
+    by: "Eisenstein E, Yu HD, Schwarz FP (1994). J Biol Chem 269:29423-29429",
+    url: "https://pubmed.ncbi.nlm.nih.gov/7961922/",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "where isoleucine binds on it, and how many",
+  },
+  isogai_2022: {
+    id: "isogai_2022",
+    title:
+      "High-Level Production of Isoleucine and Fusel Alcohol by Expression of the Feedback Inhibition-Insensitive Threonine Deaminase in Saccharomyces cerevisiae",
+    by: "Isogai S and others (2022). Appl Environ Microbiol 88:e02130-21",
+    url: "https://doi.org/10.1128/aem.02130-21",
+    license: "facts only, nothing of it is copied",
+    note: "how many enzymes lie between threonine and isoleucine",
+  },
 };

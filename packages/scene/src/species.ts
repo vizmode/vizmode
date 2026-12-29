@@ -192,6 +192,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Cataract: "disease",
   GramStain: "process",
   KneeOsteoarthritis: "disease",
+  EnzymeAction: "process",
   Endocytosis: "process",
   Digestion: "process",
 };
@@ -237,7 +238,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Endometriosis", "EarInfection", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Gallstones", "Appendicitis", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease", "CeliacDisease", "Stroke", "Pneumonia", "AtrialFibrillation", "Splicing", "LacOperon", "SleepApnea", "Eczema", "Cataract", "GramStain", "KneeOsteoarthritis" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Endometriosis", "EarInfection", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Gallstones", "Appendicitis", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease", "CeliacDisease", "Stroke", "Pneumonia", "AtrialFibrillation", "Splicing", "LacOperon", "SleepApnea", "Eczema", "Cataract", "GramStain", "KneeOsteoarthritis", "EnzymeAction" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -1109,6 +1110,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Cataract: [],
   GramStain: [],
   KneeOsteoarthritis: [],
+  EnzymeAction: [],
   Endocytosis: [],
   Digestion: ["enzymes"],
   Virus: [
@@ -5546,6 +5548,44 @@ export const PLAN_PARTS: Readonly<
     ["first", "the trial of 1996"],
     ["second", "the trial of 2026"],
   ],
+  EnzymeAction: [
+    ["bigHalf", "an enzyme's larger half"],
+    ["smallHalf", "its smaller half, which closes"],
+    ["activeSite", "the active site"],
+    ["glucose", "glucose, one substrate"],
+    ["atp", "ATP, the other substrate"],
+    ["glucosePhosphate", "glucose 6-phosphate, one product"],
+    ["adp", "ADP, the other product"],
+    ["nextGlucose", "the glucose it takes next"],
+    ["lockAndKey", "lock and key, a stiff pocket"],
+    ["inducedFit", "induced fit, a pocket that closes"],
+    ["alone", "the activation energy with no enzyme"],
+    ["withEnzyme", "the activation energy with one"],
+    ["levels", "the start and the end, the same with an enzyme"],
+    ["halves", "glucose and fructose, let go"],
+    ["curve", "the Michaelis-Menten curve"],
+    ["measured", "what was measured in 1913"],
+    ["here", "how fast it goes at this much substrate"],
+    ["working", "enzymes that are busy"],
+    ["waiting", "enzymes that are empty"],
+    ["readOff", "Vmax and Km, read off the curve"],
+    ["writtenOut", "the curve written out, as Michaelis and Menten did"],
+    ["rival", "a competitive inhibitor, in the pocket"],
+    ["stopper", "a noncompetitive or uncompetitive inhibitor"],
+    ["warmCurve", "how fast a pig's amylase works, by degrees"],
+    ["coldLoving", "where a cold sea's one is best"],
+    ["folded", "enzymes that are folded"],
+    ["unfolded", "enzymes denatured by heat"],
+    ["pepsin", "where pepsin works best"],
+    ["invertase", "where invertase works best"],
+    ["trypsin", "where trypsin works best"],
+    ["threonine", "threonine, what the chain starts from"],
+    ["firstEnzyme", "the chain's first enzyme"],
+    ["otherEnzymes", "the other four"],
+    ["isoleucine", "isoleucine, the end product"],
+    ["bound", "isoleucine on the first enzyme"],
+    ["feedback", "feedback inhibition"],
+  ],
   GramStain: [
     ["positive", "a gram-positive envelope, up close"],
     ["negative", "a gram-negative envelope, up close"],
@@ -7440,6 +7480,15 @@ export const PLAN_SHOWS: Readonly<
     ...[0, 1, 2, 3].map((step) => ({ shows: "why", step })),
     ...[0, 1].map((step) => ({ shows: "who", step })),
     ...[0, 1, 2, 3, 4].map((step) => ({ shows: "operation", step })),
+  ],
+  EnzymeAction: [
+    ...[1, 2, 3, 4].map((step) => ({ step })),
+    ...[0, 1, 2].map((step) => ({ shows: "energy", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "speed", step })),
+    { shows: "speed", substrate: 80 },
+    ...[0, 1, 2, 3].map((step) => ({ shows: "inhibitors", step })),
+    ...[0, 1, 2, 3, 4].map((step) => ({ shows: "conditions", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "control", step })),
   ],
   GramStain: [
     { step: 1 },

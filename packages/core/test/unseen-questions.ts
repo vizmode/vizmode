@@ -472,9 +472,9 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     3,
     "How do enzymes work?",
     "A substrate fitting into an enzyme's active site and being broken into products.",
-    "lactase",
-    "activeSite substrate",
-    "react",
+    "enzyme_action",
+    "activeSite glucose glucosePhosphate",
+    "shows=cycle step",
   ),
   q(
     "school",

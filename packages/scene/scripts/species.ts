@@ -959,6 +959,7 @@ const VIEWS: Readonly<
   Cataract: ["section", "chart"],
   GramStain: ["section", "chart"],
   KneeOsteoarthritis: ["section", "chart"],
+  EnzymeAction: ["section", "chart"],
   Endocytosis: ["section", "chart"],
   // The trip shows the child's insides from the front, and its throat
   // from the side; the food up close (enzymes) is drawn as neither, and

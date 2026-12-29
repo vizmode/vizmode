@@ -1356,7 +1356,23 @@ void suite("the catalog", () => {
       ["pyruvate", "cellular_respiration"],
       ["citric acid cycle", "cellular_respiration"],
       ["how is sugar made", "photosynthesis"],
-      ["how do enzymes work", "lactase"],
+      // Enzymes in general have a drawing of their own, by what they do and
+      // the names it goes by, and leave lactase, digestion's enzymes, and
+      // what heat or acid is elsewhere, where they were.
+      ["how do enzymes work", "enzyme_action"],
+      ["enzyme", "enzyme_action"],
+      ["what do enzymes do", "enzyme_action"],
+      ["Michaelis-Menten", "enzyme_action"],
+      ["Km and Vmax", "enzyme_action"],
+      ["activation energy", "enzyme_action"],
+      ["competitive inhibitor", "enzyme_action"],
+      ["induced fit", "enzyme_action"],
+      ["feedback inhibition", "enzyme_action"],
+      ["lactase", "lactase"],
+      ["digestive enzyme", "digestive_enzymes"],
+      ["pepsin", "digestive_enzymes"],
+      ["protein", "cell_membrane"],
+      ["temperature", "fever"],
       ["what does the liver do", "liver"],
       ["heart bypass", "coronary_arteries"],
       // The loop of Henle concentrates urine, and is not all that is said
