@@ -46,7 +46,9 @@ export type MotionProp =
   | "pupil"
   | "urine"
   | "digest"
-  | "reflux";
+  | "reflux"
+  | "stress"
+  | "thyroid";
 
 /**
  * How each motion is asked for, and the words that find it, each in its
@@ -88,6 +90,14 @@ export const FIGURE_MOTIONS: Readonly<
     "reflux",
     "reflux refluxes refluxing heartburn antacid antacids neutralize neutralizes neutralized neutralizing PPI PPIs",
   ],
+  stress: [
+    "stress",
+    "stress stressed cortisol ACTH CRH corticotropin release releases released releasing feedback",
+  ],
+  thyroid: [
+    "thyroid",
+    "TSH TRH T4 thyroxine release releases released releasing hypothyroidism underactive feedback",
+  ],
 };
 
 /** What to search for, to find the figures each moves. */
@@ -101,6 +111,8 @@ export const MOTION_SEARCH: Readonly<Record<MotionProp, string>> = {
   urine: "urine filtration",
   digest: "stomach churns",
   reflux: "acid reflux",
+  stress: "stress hormones",
+  thyroid: "thyroid hormones",
 };
 
 /** What moves a figure, if anything does: every side of it alike. */
@@ -126,7 +138,10 @@ export interface FigureMotion {
   readonly warps: readonly FigureWarp[];
   /** What it takes through the body and is no part of it, as at rest. */
   readonly carries?: readonly Carried[];
-  /** What runs through it, drawn over its parts, and not there at rest. */
+  /**
+   * What runs through it, drawn over its parts, and not there at rest.
+   * What goes by several courses is a flow of each, by one key.
+   */
   readonly flows?: readonly FigureFlow[];
 }
 
@@ -165,6 +180,12 @@ export interface Flowing {
   /** For one that goes out: how far along, and where it comes to rest. */
   readonly at?: number;
   readonly to?: Vec;
+  /**
+   * For one used where it arrives, as a hormone is by the gland it acts
+   * on: how far along that is. Going on past it, it stays there and
+   * shrinks away as it came in.
+   */
+  readonly used?: number;
 }
 
 /** Something no part of the body, drawn over it at rest, as food is. */

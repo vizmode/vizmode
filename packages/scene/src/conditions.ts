@@ -1252,6 +1252,7 @@ export const CONDITIONS_AT: Readonly<Record<string, readonly number[]>> = {
   FMA72976: [60, 212],
   FMA74231: [104, 105, 341, 342],
   FMA74238: [104, 105, 341, 342],
+  FMA74635: [217, 218],
   FMA74912: [0, 1, 123, 124, 129, 130],
   FMA76440: [107, 344],
   FMA76767: [131, 132],

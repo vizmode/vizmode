@@ -968,6 +968,239 @@ function gullet(of: Draw, body: Body): Figure[] {
 }
 
 /**
+ * The skull's bones. BodyParts3D's skull has the eyes in its orbits, and
+ * a skull drawn faint behind a figure is no drawing of an eye, so its
+ * orbits are left out.
+ */
+const SKULL_BONES = [
+  "neurocranium",
+  ...[
+    "vomer",
+    "sphenoid bone",
+    "ethmoid",
+    "mandible",
+    "hyoid bone",
+    "osseous skeleton of nose",
+    "skeleton of mouth",
+  ],
+  ...[
+    "temporal bone",
+    "zygomatic bone",
+    "lacrimal bone",
+    "nasal bone",
+    "maxilla",
+    "palatine bone",
+    "inferior nasal concha",
+  ].flatMap((bone) => [`right ${bone}`, `left ${bone}`]),
+];
+
+/** The thyroid gland, one person's from CT, where it lies in this body. */
+const THYROID: PartSpec = {
+  key: "thyroid_gland",
+  name: "Thyroid gland",
+  system: "gland",
+  mesh: {
+    file: "thyroid-totalsegmentator/s0974.ply",
+    source: "thyroid_shapes",
+    axes: ["z", "x", "-y"],
+    scale: 54.6,
+    at: [-0.7, -100.1, 1378.5],
+  },
+  fma: ["FMA9603"],
+};
+
+/** The spine's bones, from the skull down as far as the third of the loin. */
+const VERTEBRAE = [
+  "atlas",
+  "axis",
+  ...["third", "fourth", "fifth", "sixth", "seventh"].map(
+    (n) => `${n} cervical vertebra`,
+  ),
+  ...[
+    ...["first", "second", "third", "fourth", "fifth", "sixth"],
+    ...["seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth"],
+  ].map((n) => `${n} thoracic vertebra`),
+  ...["first", "second", "third"].map((n) => `${n} lumbar vertebra`),
+];
+
+/**
+ * The spine down to a vertebra, whole, with the disks between: a figure
+ * that needs no more of it ends at a bone, and is cut by no edge.
+ */
+const spineTo = (last: string): string[] => {
+  const bones = VERTEBRAE.slice(0, VERTEBRAE.indexOf(last) + 1);
+  return [
+    ...bones,
+    ...bones
+      .slice(1, -1)
+      .filter((bone) => bone !== DISKLESS)
+      .map((bone) => `intervertebral disk of ${bone}`),
+  ];
+};
+
+/** The one bone whose disk BodyParts3D's lists don't name, and its mesh. */
+const DISKLESS = "twelfth thoracic vertebra";
+const ITS_DISK = "FJ3211";
+
+/** How many times their size the brain's two are drawn beside the rest. */
+const LARGER = 3;
+
+/**
+ * What the pituitary's stalk is laid by: how long it is and how wide at
+ * each end, on scans of 29 people, and what it joins.
+ */
+const STALK_AFTER = [
+  "https://doi.org/10.3174/ajnr.A1836",
+  "https://www.merckmanuals.com/home/hormonal-and-metabolic-disorders/pituitary-gland-disorders/overview-of-the-pituitary-gland",
+];
+
+/**
+ * The glands the brain calls on through the pituitary, and the hormones
+ * that pass between them in the blood: the adrenals under stress, and the
+ * thyroid (notebooks/anatomy.md, "Hormones the brain calls for").
+ *
+ * The hypothalamus and the pituitary are LARGER times their size, and set
+ * as far apart as the stalk between them is long, at that size: 5.9 mm,
+ * and 3.3 mm wide narrowing to 2.2.
+ */
+function hormones(of: Draw): Figure[] {
+  const about = (z: number) => ({
+    enlarged: { by: LARGER, about: [-0.6, -101, z] as const },
+  });
+  const brain: PartSpec[] = [
+    {
+      key: "pituitary_stalk",
+      name: "Pituitary stalk, drawn three times its size",
+      system: "nerve",
+      ...about(1515),
+      course: {
+        after: STALK_AFTER,
+        runs: [
+          {
+            through: [
+              { is: "in the foot of the hypothalamus", at: [-0.6, -101, 1530] },
+              { is: "halfway between the two", at: [-0.6, -101, 1515] },
+              {
+                is: "in the top of the pituitary gland",
+                at: [-0.6, -101, 1500],
+              },
+            ],
+            width: 3.3 * LARGER,
+            end: 2.2 * LARGER,
+          },
+        ],
+      },
+      fma: ["FMA74635"],
+    },
+    of(
+      "hypothalamus",
+      "Hypothalamus, drawn three times its size",
+      "gland",
+      ["hypothalamus"],
+      about(1537),
+    ),
+    of(
+      "pituitary_gland",
+      "Pituitary gland, drawn three times its size",
+      "gland",
+      ["pituitary gland"],
+      {
+        ...about(1541.25),
+        // Its mesh runs up into a spike, for which the stalk is laid.
+        parted: { at: 1530.6, keep: "below" },
+      },
+    ),
+  ];
+  const lacks = [
+    "the blood vessels the hormones travel in: they are drawn going straight, where in life the blood takes them through the heart",
+    "the brain round the hypothalamus, taken away",
+  ];
+  // The skeleton, the kidneys and the windpipe only show where these lie.
+  const theirs = brain.map((p) => p.key);
+  const bones = of(
+    "skeleton",
+    "Skeleton",
+    "context",
+    [...SKULL_BONES, ...spineTo("third lumbar vertebra"), "rib cage"],
+    { behind: true },
+  );
+  return [
+    {
+      name: "stress_hormones",
+      spec: {
+        title:
+          "Stress hormones, the HPA axis: how the brain, through the pituitary gland, calls for cortisol from the adrenal glands on the kidneys, by CRH and ACTH, and how cortisol holds back its own release, from the front",
+        view: "front",
+        width: 800,
+        regions: ["head", "neck", "thorax", "abdomen"],
+        systems: ["endocrine"],
+        motion: "stress_hormones",
+        subject: [...theirs, "adrenal_glands"],
+        cites: [
+          "herman_2016",
+          "niddk_adrenal",
+          "merck_pituitary",
+          "satogami_2010",
+        ],
+        clip: { margin: 10 },
+        parts: [
+          ...brain,
+          of("adrenal_glands", "Adrenal glands", "gland", ["adrenal gland"]),
+          of("kidneys", "Kidneys", "context", ["kidney"]),
+          {
+            ...bones,
+            elements: [...(bones.elements as readonly string[]), ITS_DISK],
+          },
+        ],
+        lacks: [
+          ...lacks,
+          "the adrenal glands' two layers: cortisol is made in the outer, the cortex, and adrenaline in the inner, the medulla, at a nerve's call",
+        ],
+      },
+    },
+    {
+      name: "thyroid_hormones",
+      spec: {
+        title:
+          "Thyroid hormones: how the brain, through the pituitary gland, calls for T4 from the thyroid gland, by TRH and TSH, how T4 holds back their release, and an underactive thyroid, from the front",
+        view: "front",
+        width: 800,
+        regions: ["head", "neck"],
+        systems: ["endocrine"],
+        motion: "thyroid_hormones",
+        subject: [...theirs, "thyroid_gland"],
+        cites: [
+          "ortiga_carvalho_2016",
+          "niddk_thyroid_tests",
+          "niddk_hypothyroidism",
+          "merck_pituitary",
+          "satogami_2010",
+        ],
+        clip: { margin: 10 },
+        parts: [
+          ...brain,
+          THYROID,
+          of("trachea", "Windpipe (trachea)", "context", ["trachea"], {
+            behind: true,
+          }),
+          of(
+            "skeleton",
+            "Skeleton",
+            "context",
+            [...SKULL_BONES, ...spineTo("fourth thoracic vertebra")],
+            { behind: true },
+          ),
+        ],
+        lacks: [
+          ...lacks,
+          "most of the body's T3, made from T4 in its other organs",
+        ],
+      },
+    },
+  ];
+}
+
+/**
  * The thyroid gland on the windpipe, below the larynx. BodyParts3D has no
  * mesh of it: its shape is one person's, from CT, set into this body
  * where the gland lies (notebooks/anatomy.md, "The thyroid gland").
@@ -989,19 +1222,7 @@ function thyroid(of: Draw): Figure[] {
           room: { bottom: 16 },
         },
         parts: [
-          {
-            key: "thyroid_gland",
-            name: "Thyroid gland",
-            system: "gland",
-            mesh: {
-              file: "thyroid-totalsegmentator/s0974.ply",
-              source: "thyroid_shapes",
-              axes: ["z", "x", "-y"],
-              scale: 54.6,
-              at: [-0.7, -100.1, 1378.5],
-            },
-            fma: ["FMA9603"],
-          },
+          THYROID,
           of(
             "thyroid_cartilage",
             "Thyroid cartilage (the Adam's apple)",
@@ -1413,6 +1634,7 @@ async function figuresOf(ctx: Context): Promise<Figure[]> {
     ...armPair(of),
     ...thymus(of),
     ...thyroid(of),
+    ...hormones(of),
     ...teeth(of),
     ...brain(of),
     ...disk(),

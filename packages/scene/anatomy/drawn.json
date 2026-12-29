@@ -1,5 +1,5 @@
 {
-  "code": "f89abc326538e2a4",
+  "code": "48ad96074d29341d",
   "figures": {
     "abdominal_arteries": "5586a29b8f048a07",
     "abdominal_muscles": "9d3607c351bb3e52",
@@ -199,6 +199,7 @@
     "spine_back": "87e02e6af7eadeef",
     "spine_side": "aa39309a89b7b631",
     "stomach": "5cdd79157bfcbea5",
+    "stress_hormones": "e975103453488d4b",
     "tailbone": "7da6d6b58e6e0f9d",
     "tailbone_side": "f90ef91f7992d096",
     "tear_system": "03e3c84a5a5f5118",
@@ -222,6 +223,7 @@
     "throat_side": "a4eb9000d014a1b1",
     "thymus": "3a7c1aa345f9f514",
     "thyroid_gland": "c8c10345b12d2cee",
+    "thyroid_hormones": "dee85a04e9320a53",
     "torso_muscles": "fe0fb4772cede039",
     "trunk_muscles": "abbb8696ced5d928",
     "upper_arm": "8a49e1870d9e64fa",
@@ -418,6 +420,7 @@
     "spine_back": "The spine, from behind",
     "spine_side": "The spine and its curves, from the left side",
     "stomach": "The stomach and the duodenum, the start of the small intestine, from the front",
+    "stress_hormones": "Stress hormones, the HPA axis: how the brain, through the pituitary gland, calls for cortisol from the adrenal glands on the kidneys, by CRH and ACTH, and how cortisol holds back its own release, from the front",
     "tailbone": "The tailbone (coccyx), the end of the spine, from behind",
     "tailbone_side": "The tailbone (coccyx) in the pelvis, curving forward between the sit bones, from the right, the near hip bone taken away",
     "tear_system": "The left eye's tear system, from the front",
@@ -441,6 +444,7 @@
     "throat_side": "The tongue, the throat's muscles and the salivary glands, from the right",
     "thymus": "The thymus, behind the breastbone and over the heart",
     "thyroid_gland": "The thyroid gland, on the windpipe below the voice box, from the front",
+    "thyroid_hormones": "Thyroid hormones: how the brain, through the pituitary gland, calls for T4 from the thyroid gland, by TRH and TSH, how T4 holds back their release, and an underactive thyroid, from the front",
     "torso_muscles": "The chest's and belly's muscles, the right side, from the front",
     "upper_arm": "The upper arm's bone (humerus), from the front",
     "upper_arm_side": "The upper arm's bone (humerus), from the outer side",

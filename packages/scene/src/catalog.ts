@@ -109,6 +109,12 @@ export interface AssetPart {
    * as the source LAID.
    */
   readonly laid?: true;
+  /**
+   * How many times its size it is drawn, for a part too small to be made
+   * out beside the rest: its name says so too. It is no picture of the
+   * part as it lies, so a search for that finds others first.
+   */
+  readonly enlarged?: number;
   /** The family's grouping of the part, which its form colors by. */
   readonly system?: string;
   /**
@@ -673,6 +679,15 @@ export function assetProblems(
       const laid: unknown = p?.laid;
       if (laid !== undefined && laid !== true) {
         out.push(`the part "${String(p.key)}": "laid" is true or left out`);
+      }
+      const enlarged: unknown = p?.enlarged;
+      if (
+        enlarged !== undefined &&
+        !(typeof enlarged === "number" && enlarged > 1)
+      ) {
+        out.push(
+          `the part "${String(p.key)}": "enlarged" is how many times its size it is, over 1, or left out`,
+        );
       }
       if (p?.terms !== undefined) {
         out.push(...termProblems(String(p.key), p.terms));

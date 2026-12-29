@@ -317,7 +317,7 @@ export function flowed(m: FigureMotion, f: FigureFlow, count: number): Vec[][] {
   };
   const t = comeTo(m, count) / m.to;
   const pose = f.warp === undefined ? undefined : posesAt(m, count)[f.warp];
-  return f.each.flatMap(({ seat, way, at, to }) => {
+  return f.each.flatMap(({ seat, way, at, to, used }) => {
     const stops = wayOf(way);
     const k = Math.min(Math.floor(t * (stops.length - 1)), stops.length - 2);
     const [s, across] = between(
@@ -326,11 +326,13 @@ export function flowed(m: FigureMotion, f: FigureFlow, count: number): Vec[][] {
       t * (stops.length - 1) - k,
     );
     const lane = across / 100;
-    const size = gently((s + COMES) / COMES);
+    const size =
+      gently((s + COMES) / COMES) *
+      (used === undefined ? 1 : gently((used + COMES - s) / COMES));
     if (size === 0) {
       return [];
     }
-    const d = Math.min(s, at ?? s);
+    const d = Math.min(s, at ?? s, used ?? s);
     const run =
       d < f.from
         ? between(seat, on(f.from, lane), gently(d / f.from))

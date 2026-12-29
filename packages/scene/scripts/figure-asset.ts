@@ -56,12 +56,16 @@ export interface SpecFacts {
   readonly subject?: readonly string[];
   /** What it doesn't show that a reader may look for. */
   readonly lacks?: readonly string[];
+  /** What was read for how it moves, by its ids in src/sources.ts. */
+  readonly cites?: readonly string[];
   /** Its parts, of which those that rest on texts are laid (bounded.ts). */
   readonly parts?: readonly (Parameters<typeof textsOf>[0] & {
     readonly key: string;
     readonly offered?: false;
     /** A mesh from another body, credited to its source (anatomy.ts). */
     readonly mesh?: { readonly source: string };
+    /** Drawn larger than it is (anatomy.ts). */
+    readonly enlarged?: { readonly by: number };
   })[];
   /** Who checked the figure, when and how. */
   readonly checked?: Provenance["checked"];
@@ -141,6 +145,11 @@ export function figureAsset(
     ...drawingOf(fig),
     ...(fig.left === undefined ? {} : { left: drawingOf(fig.left) }),
   };
+  const enlarged = new Map(
+    (spec?.parts ?? []).flatMap((p) =>
+      p.enlarged === undefined ? [] : [[p.key, p.enlarged.by] as const],
+    ),
+  );
   // A part is offered only if a reader can see it. A retired figure is
   // offered to none, and stays as it is pinned.
   const held = new Set([
@@ -166,6 +175,7 @@ export function figureAsset(
       ...p,
       ...(held.has(p.key) ? { offered: false as const } : {}),
       ...(laid.has(p.key) ? { laid: true as const } : {}),
+      ...(enlarged.has(p.key) ? { enlarged: enlarged.get(p.key)! } : {}),
       ...(fma.length === 0 && cl.length === 0
         ? {}
         : {
@@ -183,6 +193,13 @@ export function figureAsset(
         ),
       ),
       ...(lays ? [SOURCES[LAID]!] : []),
+      ...(spec?.cites ?? []).map((id) => {
+        const source = SOURCES[id];
+        if (source === undefined) {
+          throw new Error(`${fig.name} cites "${id}", which is no source`);
+        }
+        return source;
+      }),
     ],
     provenance: { made, ...(checked.length === 0 ? {} : { checked }) },
     standing:

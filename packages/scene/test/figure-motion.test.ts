@@ -1215,3 +1215,275 @@ void suite("a meal in the stomach", () => {
     assert.ok(at(7).every(([x]) => far - x < 130));
   });
 });
+
+void suite("hormones the brain calls for", () => {
+  /** One dot: where it is, how wide, and which of a part's shapes hold it. */
+  const holds = ([x, y]: Vec, loop: readonly Vec[]) =>
+    loop.reduce((within, [ax, ay], i) => {
+      const [bx, by] = loop[(i + 1) % loop.length]!;
+      return ay > y !== by > y && x < ax + ((bx - ax) * (y - ay)) / (by - ay)
+        ? !within
+        : within;
+    }, false);
+  const of = (name: string) => {
+    const { body } = figure(name);
+    const motion = body.motion!;
+    const dots = (key: string, count: number) =>
+      motion
+        .flows!.filter((f) => f.key === key)
+        .flatMap((f) => flowed(motion, f, count))
+        .map((loop) => {
+          const xs = loop.map(([x]) => x);
+          const ys = loop.map(([, y]) => y);
+          return {
+            at: [
+              (Math.min(...xs) + Math.max(...xs)) / 2,
+              (Math.min(...ys) + Math.max(...ys)) / 2,
+            ] as Vec,
+            r: (Math.max(...xs) - Math.min(...xs)) / 2,
+          };
+        });
+    const loops = (key: string) =>
+      body.parts.find((p) => p.key === key)!.d.map((l) => decodeLoop(l));
+    const box = (key: string) => {
+      const pts = loops(key).flat();
+      const xs = pts.map(([x]) => x);
+      const ys = pts.map(([, y]) => y);
+      return {
+        x0: Math.min(...xs),
+        x1: Math.max(...xs),
+        y0: Math.min(...ys),
+        y1: Math.max(...ys),
+      };
+    };
+    return { body, motion, dots, loops, box };
+  };
+
+  /**
+   * What is on its way at each count, from which part to which, and how
+   * many dots of it are drawn.
+   */
+  type Going = readonly [
+    key: string,
+    from: string,
+    to: readonly string[],
+    n: number,
+  ];
+  const STRESS: readonly (readonly Going[])[] = [
+    [["crh", "hypothalamus", ["pituitary_gland"], 4]],
+    [["acth", "pituitary_gland", ["adrenal_glands"], 8]],
+    [["cortisol", "adrenal_glands", ["hypothalamus", "pituitary_gland"], 18]],
+    [
+      ["cortisol", "adrenal_glands", ["hypothalamus", "pituitary_gland"], 14],
+      ["crh", "hypothalamus", ["pituitary_gland"], 1],
+      ["acth", "pituitary_gland", ["adrenal_glands"], 2],
+    ],
+  ];
+  const BRAIN = ["hypothalamus", "pituitary_gland"];
+  const THYROID: readonly (readonly Going[])[] = [
+    [["trh", "hypothalamus", ["pituitary_gland"], 4]],
+    [["tsh", "pituitary_gland", ["thyroid_gland"], 6]],
+    [["t4", "thyroid_gland", BRAIN, 14]],
+    [
+      ["t4", "thyroid_gland", BRAIN, 10],
+      ["trh", "hypothalamus", ["pituitary_gland"], 1],
+      ["tsh", "pituitary_gland", ["thyroid_gland"], 2],
+    ],
+    [
+      ["t4", "thyroid_gland", BRAIN, 2],
+      ["trh", "hypothalamus", ["pituitary_gland"], 5],
+      ["tsh", "pituitary_gland", ["thyroid_gland"], 8],
+    ],
+    [
+      ["t4", "thyroid_gland", BRAIN, 2],
+      ["trh", "hypothalamus", ["pituitary_gland"], 1],
+      ["tsh", "pituitary_gland", ["thyroid_gland"], 2],
+    ],
+  ];
+
+  for (const [name, counts, keys] of [
+    ["stress_hormones", STRESS, ["crh", "acth", "cortisol"]],
+    ["thyroid_hormones", THYROID, ["trh", "tsh", "t4", "t4_pill"]],
+  ] as const) {
+    const f = of(name);
+    void test(`${name}: at every whole count what was sent is on its way, from its gland to the one it acts on`, () => {
+      assert.equal(f.motion.to, counts.length);
+      for (const [i, going] of counts.entries()) {
+        const count = i + 1;
+        for (const key of keys.filter((k) => k !== "t4_pill")) {
+          const here = going.find(([k]) => k === key);
+          const dots = f.dots(key, count);
+          assert.equal(dots.length, here?.[3] ?? 0, `${key} at ${count}`);
+          if (here === undefined) {
+            continue;
+          }
+          const [from, ...to] = [here[1], ...here[2]].map((k) => f.box(k));
+          const ys = [from!, ...to].flatMap((b) => [b.y0, b.y1]);
+          for (const { at } of dots) {
+            assert.ok(
+              at[1] > Math.min(...ys) && at[1] < Math.max(...ys),
+              `${key} at ${count} is between the two`,
+            );
+          }
+          // One at least is out of both: on the way, not in a gland.
+          const out = dots.filter(
+            ({ at }) =>
+              ![here[1], ...here[2]].some((k) =>
+                f.loops(k).some((l) => holds(at, l)),
+              ),
+          );
+          assert.ok(out.length > 0, `${key} at ${count} is on its way`);
+        }
+      }
+    });
+
+    void test(`${name}: no two dots lie on one another at a whole count, and all are in the frame`, () => {
+      for (let count = 1; count <= counts.length; count++) {
+        const all = keys.flatMap((k) => f.dots(k, count));
+        all.forEach((p, i) => {
+          assert.ok(p.at[0] > p.r && p.at[0] < f.body.width - p.r);
+          assert.ok(p.at[1] > p.r && p.at[1] < f.body.height - p.r);
+          for (const q of all.slice(i + 1)) {
+            const apart = Math.hypot(p.at[0] - q.at[0], p.at[1] - q.at[1]);
+            assert.ok(
+              apart > p.r + q.r,
+              `${count}: ${p.at.join(" ")} and ${q.at.join(" ")}`,
+            );
+          }
+        });
+      }
+    });
+
+    void test(`${name}: the stalk joins the hypothalamus and the pituitary gland, with no gap at either end`, () => {
+      const [stalk, above, below] = [
+        "pituitary_stalk",
+        "hypothalamus",
+        "pituitary_gland",
+      ].map((k) => f.box(k));
+      assert.equal(f.loops("pituitary_stalk").length, 1, "it is one piece");
+      assert.ok(stalk!.y0 <= above!.y1 + 1, "it meets the hypothalamus");
+      assert.ok(stalk!.y1 >= below!.y0 - 1, "it meets the pituitary gland");
+      assert.ok(stalk!.x0 > below!.x0 && stalk!.x1 < below!.x1);
+    });
+
+    void test(`${name}: the skull and all else is whole, cut by no edge of the frame`, () => {
+      for (const { key } of f.body.parts) {
+        const b = f.box(key);
+        assert.ok(
+          b.x0 > 1 &&
+            b.y0 > 1 &&
+            b.x1 < f.body.width - 1 &&
+            b.y1 < f.body.height - 1,
+          key,
+        );
+      }
+    });
+  }
+
+  void test("their labels lie outside the drawing, and touch nothing", () => {
+    for (const [name, prop, counts] of [
+      ["stress_hormones", "stress", STRESS],
+      ["thyroid_hormones", "thyroid", THYROID],
+    ] as const) {
+      for (const [i, going] of counts.entries()) {
+        const glands = going.flatMap(([, from, to]) => [from, ...to]);
+        const f = evaluateScene(
+          {
+            name: "t",
+            nodes: [
+              {
+                id: "f",
+                use: "Anatomy",
+                props: {
+                  figure: name,
+                  size: 3.1,
+                  at: [0, 0.45],
+                  [prop]: i + 1,
+                },
+              },
+              {
+                id: "c",
+                use: "Callouts",
+                props: {
+                  around: "f",
+                  open: ["f"],
+                  labels: [
+                    ...new Set([...glands, ...going.map(([key]) => key)]),
+                  ].map((key) => ({
+                    to: `f.${key}`,
+                    text: key.replaceAll("_", " "),
+                  })),
+                },
+              },
+            ],
+            params: {},
+            camera: {},
+          },
+          STANDARD_COMPONENTS,
+          shaper,
+          {
+            assets: {
+              [name]: { version: versionOf(textOf(name)), sources: [] },
+            },
+          },
+        );
+        assert.deepEqual(f.issues.map(formatIssue), [], `${name} at ${i + 1}`);
+        const words = f.marks.filter((m) => m.glyph !== undefined);
+        assert.ok(words.length > 0);
+        const drawn = f.marks.filter((m) => m.node === "f").map(markBox);
+        const [x0, x1] = [
+          Math.min(...drawn.map((b) => b.x0)),
+          Math.max(...drawn.map((b) => b.x1)),
+        ];
+        for (const word of words) {
+          const b = markBox(word);
+          assert.ok(b.x1 < x0 || b.x0 > x1, `${name} at ${i + 1}: ${word.key}`);
+        }
+      }
+    }
+  });
+
+  void test("both adrenal glands take ACTH and send cortisol", () => {
+    const f = of("stress_hormones");
+    const middle =
+      (f.box("pituitary_stalk").x0 + f.box("pituitary_stalk").x1) / 2;
+    const glands = f
+      .loops("adrenal_glands")
+      .toSorted((a, b) => b.length - a.length)
+      .slice(0, 2);
+    const reached = (key: string, from: number, to: number) =>
+      glands.map((gland) =>
+        Array.from({ length: 41 }, (_, i) => from + ((to - from) * i) / 40)
+          .flatMap((c) => f.dots(key, c))
+          .some(({ at }) => holds(at, gland)),
+      );
+    assert.deepEqual(reached("acth", 2, 2.6), [true, true]);
+    assert.deepEqual(reached("cortisol", 2, 2.6), [true, true]);
+    // As many up the one side as up the other, at each count.
+    for (const [key, count, each] of [
+      ["cortisol", 3, 9],
+      ["cortisol", 4, 7],
+    ] as const) {
+      const left = f.dots(key, count).filter(({ at }) => at[0] < middle);
+      assert.equal(left.length, each, `${key} at ${count}`);
+      assert.equal(f.dots(key, count).length, 2 * each);
+    }
+  });
+
+  void test("with the thyroid underactive TSH climbs as T4 falls, and hormone taken as a pill brings it down", () => {
+    const f = of("thyroid_hormones");
+    const n = (key: string) => [3, 4, 5, 6].map((c) => f.dots(key, c).length);
+    const [, well, under, treated] = n("tsh");
+    assert.ok(under! > well! && treated! === well!);
+    const [, t4, little] = n("t4");
+    assert.ok(little! < t4!);
+    const pill = n("t4_pill");
+    assert.deepEqual(pill.slice(0, 3), [0, 0, 0]);
+    assert.ok(pill[3]! + f.dots("t4", 6).length >= t4!);
+    // It comes from below the thyroid, not from it.
+    const gland = f.box("thyroid_gland");
+    const first = f.dots("t4_pill", 5.15);
+    assert.ok(first.length > 0);
+    assert.ok(first.every(({ at }) => at[1] > gland.y1));
+  });
+});

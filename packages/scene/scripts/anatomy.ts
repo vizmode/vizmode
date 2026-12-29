@@ -140,6 +140,18 @@ export interface PartSpec {
    */
   readonly shift?: Sided<readonly [number, number, number]>;
   /**
+   * BodyParts3D's meshes drawn this many times their size, about a point
+   * (mm, the source's frame): the pituitary gland is a centimeter across,
+   * and in a figure from the head to the kidneys what passes through it
+   * would be too small to see. The part's name says so, and its
+   * asset (src/catalog.ts's `enlarged`). A part laid by landmark is laid
+   * at that size already, and this only says it is.
+   */
+  readonly enlarged?: {
+    readonly by: number;
+    readonly about: readonly [number, number, number];
+  };
+  /**
    * A band the source has no mesh for, swept along `path` (mm, the
    * source's frame, as the meshes are read): an ellipse `width` across
    * along `across`, `thickness` through, closed at its ends. A
@@ -410,6 +422,11 @@ export interface FigureSpec {
    * phrase, "the parotid gland" (src/catalog.ts).
    */
   readonly lacks?: readonly string[];
+  /**
+   * What was read for how the figure moves, by its ids in
+   * src/sources.ts, credited after the meshes' own sources.
+   */
+  readonly cites?: readonly string[];
   /**
    * Who checked the figure, when and how, as its asset's provenance
    * says (src/catalog.ts); a figure no one has checked is a draft.
@@ -1075,6 +1092,20 @@ function compact(pos: ArrayLike<number>, idx: readonly number[]): Mesh {
 export function shifted(m: Mesh, by: readonly number[]): Mesh {
   return {
     pos: Float64Array.from(m.pos, (x, i) => x + by[i % 3]!),
+    idx: m.idx,
+  };
+}
+
+/** A mesh so many times its size about a point (mm). */
+export function enlargedOf(
+  m: Mesh,
+  { by, about }: NonNullable<PartSpec["enlarged"]>,
+): Mesh {
+  return {
+    pos: Float64Array.from(
+      m.pos,
+      (x, i) => about[i % 3]! + by * (x - about[i % 3]!),
+    ),
     idx: m.idx,
   };
 }
@@ -2204,7 +2235,8 @@ export function partsOf(
       .map((m) => (p.strand === undefined ? m : strandOf(m, p.strand)))
       .map((m) =>
         p.parted === undefined ? m : partedAt(m, p.parted.at, p.parted.keep),
-      );
+      )
+      .map((m) => (p.enlarged === undefined ? m : enlargedOf(m, p.enlarged)));
     if (
       (p.fma !== undefined && !Array.isArray(p.fma)) ||
       (p.elements !== undefined && !Array.isArray(p.elements))

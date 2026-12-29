@@ -17,6 +17,7 @@ import { acidReflux } from "./reflux.ts";
 import { eyeFocus, pupilOpens } from "./eye-motion.ts";
 import { chambersBeat, leftSideBeat } from "./heartbeat.ts";
 import { elbowBend, kneeBend } from "./hinge.ts";
+import { stressHormones, thyroidHormones } from "./hormones.ts";
 import { elbowMuscles } from "./muscles-bend.ts";
 import { gulletSwallow } from "./swallow.ts";
 import { nephronUrine } from "./urine.ts";
@@ -51,6 +52,8 @@ const MOTIONS = {
   nephron_urine: nephronUrine,
   stomach_digest: stomachDigest,
   acid_reflux: acidReflux,
+  stress_hormones: stressHormones,
+  thyroid_hormones: thyroidHormones,
   eye_focus: eyeFocus,
   pupil_opens: pupilOpens,
   elbow_bend: elbowBend,

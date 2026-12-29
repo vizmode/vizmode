@@ -816,6 +816,11 @@ void suite("the catalog", () => {
       ["visual cortex", "brain_areas"],
       ["stroke", "stroke"],
       ["hypothalamus", "brain_inside"],
+      // Drawn at its size and in its place before one that enlarges it,
+      // which shows what it does.
+      ["where the pituitary gland is", "brain_inside"],
+      ["pituitary gland", "brain_inside"],
+      ["what does the pituitary gland do", "stress_hormones"],
       // A nerve's signals are what a neuron carries along its axon.
       ["nerve signals", "neuron"],
       ["nerve impulse", "neuron"],

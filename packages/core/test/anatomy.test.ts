@@ -111,8 +111,8 @@ void suite("what people ask of the anatomy figures", () => {
   // in the notebook's table.
   void test("answers them as the notebook's table says", async () => {
     assert.deepEqual(await table(QUESTIONS), {
-      found: 326,
-      "other first": 21,
+      found: 339,
+      "other first": 22,
       "no part": 4,
       "not drawn": 4,
     });
@@ -134,7 +134,7 @@ void suite("what people ask of the anatomy figures", () => {
         found[x.condition] += 1;
       }
     }
-    assert.deepEqual(found, { drawn: 43, place: 78 });
+    assert.deepEqual(found, { drawn: 45, place: 79 });
   });
 
   // A title is read by its words, so what each is taken to be of is held

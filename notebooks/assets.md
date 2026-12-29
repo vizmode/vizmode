@@ -6683,14 +6683,14 @@ _Judged:_ the gape's yellow, which the sources give the European robin, not this
 | ------------- | ----------: | ---------------: | ---------------: | --------------------------: | --------: |
 | child (30)    |     23 / 54 |            2 / 5 |            1 / 3 |                       4 / 8 |     0 / 0 |
 | school (30)   |     27 / 72 |            2 / 4 |            1 / 3 |                       0 / 0 |     0 / 0 |
-| student (30)  |     24 / 52 |            0 / 0 |            0 / 0 |                       2 / 6 |     4 / 9 |
-| patient (30)  |     26 / 72 |            0 / 0 |            0 / 0 |                       1 / 3 |     3 / 9 |
+| student (30)  |     25 / 54 |            0 / 0 |            0 / 0 |                       2 / 6 |     3 / 7 |
+| patient (30)  |     27 / 75 |            0 / 0 |            0 / 0 |                       1 / 3 |     2 / 6 |
 | outdoors (30) |     20 / 51 |            0 / 0 |            2 / 5 |                      8 / 16 |     0 / 0 |
 | curious (30)  |     23 / 57 |            0 / 0 |            1 / 2 |                       1 / 3 |    5 / 12 |
-| all 180       |   143 / 358 |            4 / 9 |           5 / 13 |                     16 / 36 |   12 / 30 |
+| all 180       |   145 / 363 |            4 / 9 |           5 / 13 |                     16 / 36 |   10 / 25 |
 | held out, 60  |     18 / 44 |            2 / 5 |            2 / 4 |                      9 / 24 |   29 / 76 |
 
-So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and over seven times in ten in the open set (79%, 80%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 26 of 30) and on the pathways a student learns (24 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
+So a question nobody wrote for it is answered first three times in ten held out (30%, 29% asked by weight), and eight times in ten in the open set (81%, 81%), some of whose subjects were drawn for it. Against the 94% of the species' open questions, this is what the library is: strong on what a child or a school student asks of an animal, a cell or a process in a textbook, and weak on how the body goes wrong and is treated (a patient's 27 of 30) and on the pathways a student learns (25 of 30). An outdoors question mostly finds its animal or plant drawn without the act it asks about.
 
 **Drawn after the questions were read.** The questions were marked against the library as it was, and some subjects were drawn before this was written. They are marked for those too, and the table counts them.
 
@@ -6769,6 +6769,7 @@ So a question nobody wrote for it is answered first three times in ten held out 
 - _Kidney stones._ `kidney_stone` answers how they form and pass, found first, from the kidney's inside, which has no stone. It was drawn for it, and flatters the count too ("Kidney stones", below).
 - _The gut and the brain._ `gut_brain_axis` answers how the one talks to the other, found first, from the digestive system, which shows no signals. It was drawn for it, and flatters the count too ("The gut and the brain", below).
 - _Why the heart is on the left._ `left_right_asymmetry` answers it, found first, from the beating heart, which shows none of it. It was drawn for it, and flatters the count too ("Left and right", below).
+- _Hormones the brain calls for._ `stress_hormones` answers how the HPA axis responds to stress, and `thyroid_hormones` what the thyroid does and why it is underactive, both found first. They were drawn for them, and flatter the count too (`anatomy.md`, "Hormones the brain calls for").
 - _Wings, burns and tattoos_ answer none. "How do birds fly" finds its birds with their flight feathers and still asks for the lift over a wing, which no prop draws. "How do owls hunt silently" asks for the fringe on an owl's feathers, and "How does skin tan and burn in the sun" for the sunlight and the melanin it calls up, which a burn's depth doesn't show. A pigeon's bobbing head, a robin's nest, water on the knee and a pinched nerve in the neck answer none either.
 
 One held-out question, on sex-linked inheritance, is no longer blind. It is word for word among the species' open questions, which `inheritance` was drawn and tuned for, so it is marked for it and 59 are blind. Another, on tardigrades in space, has the words of an older open question.
@@ -6808,12 +6809,12 @@ Wanted by one, most often first.
 How often, 3, one question each:
 
 - _A drawing there is, lacking something:_ atherosclerosis + the liver, for how a statin works; bald_eagle + lift, the air over a wing; blood_clot + the clotting factors; cat_flea + `stage`; skin_layers + sunlight, tanning and burning; western_diamondback_rattlesnake + what venom does.
-- _A drawing of its own:_ adenosine's receptors, and the caffeine that blocks them; blood pressure kept by the kidney's hormones (renin to aldosterone); the menstrual cycle; a baby growing in the womb; a pregnancy ultrasound; a pulmonary embolism; sleep apnea; a virus crossing from animals to people; the thyroid's hormones; what the gut's microbes do.
+- _A drawing of its own:_ adenosine's receptors, and the caffeine that blocks them; blood pressure kept by the kidney's hormones (renin to aldosterone); the menstrual cycle; a baby growing in the womb; a pregnancy ultrasound; a pulmonary embolism; sleep apnea; a virus crossing from animals to people; what the gut's microbes do.
 
 How often, 2, one question each:
 
 - _A drawing there is, lacking something:_ barn_owl + its fringed feathers; brown_bear + hibernation; cat + `purr`; emperor_penguin + blubber and a huddle; great_white_shark + its teeth replaced; horse + its gut, the cecum and colon; pea_aphid + `stage`; penny_bun + a second tree's root, the shared network; placenta_inside + the villi; skin_layers + goosebumps; tomato + minerals taken up.
-- _A drawing of its own:_ a gram-positive wall beside the gram-negative; the lac operon; a prion; RNA splicing; the stress hormones (the HPA axis).
+- _A drawing of its own:_ a gram-positive wall beside the gram-negative; the lac operon; a prion; RNA splicing.
 
 How often, 1: common_green_darner + `stage`; a gene drive.
 

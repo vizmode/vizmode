@@ -2940,3 +2940,62 @@ The hiccup is drawn since ("Why we hiccup", in `assets.md`): `hiccup` answers th
 **The sinus node's name.** `heart_conduction` called the node "the heart's pacemaker". It is now "Sinoatrial node, the heart's natural pacemaker", its common name (British Heart Foundation), which tells it from the device: someone who asks for the heart's natural pacemaker wants the node. The name was changed in the generator (`scripts/body/laid.ts`).
 
 **Drawn again,** all of them: `heart_conduction` is the one figure that changed, by that name alone, and the version it replaces is kept.
+
+## 2026-12-28: hormones the brain calls for (#240)
+
+How the HPA axis responds to stress, and what the thyroid does and why it can be underactive, were blind questions no drawing answered. `stress_hormones` draws the hypothalamus and the pituitary in the head and the adrenal glands on the kidneys; `thyroid_hormones` the same two and the thyroid. They are one layout drawn twice. All of it is BodyParts3D's but the thyroid, the mesh `thyroid_gland` has, and the pituitary's stalk, which is laid.
+
+Each has a motion, `stress` of four counts and `thyroid` of six, whose dots are the hormones. At every whole count what was just sent is on its way, from the gland that made it to the one it acts on, and at the next it goes in there and is used.
+
+| Count | `stress` | `thyroid` |
+| --- | --- | --- |
+| 1 | CRH, down the stalk | TRH, down the stalk |
+| 2 | ACTH, to both adrenal glands | TSH, to both of the thyroid's lobes |
+| 3 | cortisol, from both, to the hypothalamus and the pituitary | T4, from both lobes, to the same two |
+| 4 | the first of it is there, and less CRH and ACTH are sent | the first of it is there, and less TRH and TSH are sent |
+| 5 | | the thyroid underactive: little T4, and TRH and TSH climb |
+| 6 | | the hormone taken as a pill, up from the gut: TRH and TSH are down |
+
+| What | Source |
+| --- | --- |
+| Under stress the hypothalamus sends CRH, and cortisol acts there to hold it down | Herman and others 2016 (abstract), a review of people and animals |
+| CRH has the pituitary make ACTH, ACTH has the adrenal glands make cortisol; they are just above the kidneys | NIDDK, "Definition & Facts of Adrenal Insufficiency & Addison's Disease" |
+| The hypothalamus reaches the front of the pituitary by hormones, through blood vessels in the stalk; both sense how much hormone the glands make | Merck Manual, "Overview of the Pituitary Gland" |
+| The stalk is 5.9 mm long, 3.3 wide at the top and 2.2 at the gland | Satogami and others 2010 (abstract), scans of 29 people |
+| TRH calls for TSH, TSH for T4 and T3, and those turn both down; when the thyroid fails, both climb; T4 is made into T3 outside the thyroid | Ortiga-Carvalho and others 2016 (abstract), a review |
+| A high TSH most often means an underactive thyroid | NIDDK, "Thyroid Tests" |
+| Hashimoto's disease is the most common cause; the hormone the thyroid can't make is replaced | NIDDK, "Hypothyroidism" |
+
+**The brain's two are three times their size.** The pituitary is a centimeter across in a figure 65 centimeters tall, and what goes down its stalk could not be seen. A part can now be `enlarged` about a point. The two are set as far apart as the stalk is long at that size, their parts' names say so, and the guide has a story say it.
+
+**The stalk.** BodyParts3D has none apart: the pituitary's mesh runs up into a thin spike. The spike is cut off, and the stalk is laid (`pituitary_stalk`) from inside the one to inside the other, at the length and widths measured in people.
+
+**Both sides.** What comes down from the brain keeps to the middle and parts to both glands. What goes up keeps to the outside, so what is sent and what answers never cross, and each side has a way to the hypothalamus and one to the pituitary. A flow had one course, so a motion can now have several flows of one key, drawn as one part.
+
+**Nothing is cut.** The first drawing's frame cut the skull across the brow and the ribs down their sides. The frame now holds everything drawn, and the spine ends at a whole bone, the third lumbar or the fourth thoracic vertebra.
+
+**A hormone is used where it arrives.** A motion's dots could go along a course, out of it, or come in, and none could arrive and be used, so a flow's dot can now say how far along that is (`used`): past it, it stays there and shrinks away as it came in.
+
+**What was read is credited.** A figure's asset named only its meshes' sources, so a motion's facts had their sources in this notebook alone. A spec's `cites` names them, and the asset credits them after the meshes'.
+
+**No medicine is named,** and no dose or number of a test. Count 6 says what is taken: the hormone itself.
+
+_Judged:_ how many dots, their size, colors and times, how far out what goes up keeps, and that the pill's hormone comes up from the frame's foot. The dots count more or less, never an amount.
+
+**What it can't show.** The blood vessels: the ways are straight, where in life they go through the heart. The brain round the hypothalamus. The adrenal's two layers, so adrenaline, which a nerve calls for and not the pituitary, is not in it. T3. The thyroid is the same size underactive, as nothing here says how it changes.
+
+**Tested** (`scene/test/figure-motion.test.ts`). At every whole count each hormone sent has dots out of both glands, between the one that made it and the one it acts on. Both adrenal glands take ACTH and send cortisol, as many up each side. The stalk is one piece and meets both ends. No part comes within a pixel of the frame, and no two dots touch.
+
+**A skull drawn faint draws no eye.** BodyParts3D's skull has the eyes in its orbits, so the skull behind these figures carried the eye's conditions, and "what glaucoma is" found them first. Theirs is the skull's bones without the orbits, which draws the same.
+
+**The windpipe is behind the thyroid.** As a part it was drawn over the gland's bridge, which crosses in front of it.
+
+**The figures that move get a page of their own.** With these, the anatomy guide passed the 25,000 characters one answer may have. From the heartbeat on they are now `diagrams/anatomy-motion`, and `diagrams/anatomy` keeps the rest and the component's props.
+
+**Questions.** Fourteen were written before any drawing, and thirteen find an answer first; "what my thyroid does" is read as "thyroid" alone, and finds `thyroid_gland` before `thyroid_hormones`. "How cortisol turns down its own release" had found `immunotherapy`, by "turns", "down" and "release". The figure's title now says what its last count draws, that cortisol holds back its own release, and its words name the release that every count draws, so it finds this first. The title had said "turns them down", which was as true and also answered why a baby turns head down before birth.
+
+**A figure is no picture of a part it enlarges.** Where the pituitary gland is, and "hypothalamus" alone, found the brain cut down the middle, which draws both at their size and in their place. The new figures name and draw them too, and took both. An asset now says which of its parts are enlarged (`enlarged`), and where the whole of what is asked for is one of those, a figure that draws it true comes first. What a part does is another matter: "what does the pituitary gland do" finds `stress_hormones`, whose hormones go through it, and found the cut brain before. The title no longer names the hypothalamus either: it says "the brain, through the pituitary gland".
+
+The kidneys, the windpipe and the skeleton are only there to show where the glands lie, and each figure says so (`subject`), so a tracheostomy still finds the larynx. Where the adrenal glands are finds `stress_hormones` first now, which draws them true, on the kidneys. What Hashimoto's does to my thyroid asks where it happens, and either figure of the gland answers it.
+
+**Measured.** The measure finds 339 of 369, from 326 of 355. Of the condition questions found, 45 find a drawing of the condition, from 43, and 79 only where it happens, from 78. Of the blind questions 145 are found first, from 143.

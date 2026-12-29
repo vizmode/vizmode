@@ -146,6 +146,14 @@ export const SYSTEMS: Readonly<Record<string, string>> = {
   // The stomach's acid, and what an antacid has made of it, neutral.
   acid: PALETTE.yellow!,
   antacid: PALETTE["blue-light"]!,
+  // Hormones the brain calls for: what each gland sends, its own color.
+  crh: PALETTE.purple!,
+  acth: PALETTE.blue!,
+  cortisol: PALETTE.orange!,
+  trh: PALETTE.purple!,
+  tsh: PALETTE.blue!,
+  t4: PALETTE.green!,
+  t4_pill: PALETTE["green-light"]!,
   bile: PALETTE.green!,
   spleen: PALETTE["purple-dark"]!,
   // The brain's lobes, each its own color, as textbooks draw them.
@@ -365,6 +373,8 @@ const props = z.object({
   urine: z.number().default(0),
   digest: z.number().default(0),
   reflux: z.number().default(0),
+  stress: z.number().default(0),
+  thyroid: z.number().default(0),
 });
 
 type Props = z.infer<typeof props>;
@@ -459,7 +469,7 @@ function draw(p: Props, ctx: RenderContext): Element[] {
   const carries = fig.motion?.carries ?? [];
   const all = [...fig.parts, ...carries];
   const flows = fig.motion?.flows ?? [];
-  const keys = [...all, ...flows].map((part) => part.key);
+  const keys = [...new Set([...all, ...flows].map((part) => part.key))];
   const named: [string, readonly string[] | undefined][] = [
     ["highlight", p.highlight],
     ["hide", p.hide],
@@ -561,15 +571,17 @@ function draw(p: Props, ctx: RenderContext): Element[] {
         pieces: () => [layered(shape, part)],
       }));
   if (going) {
-    for (const flow of flows) {
+    // What goes several ways, as a hormone to two glands, is one part.
+    for (const key of new Set(flows.map((flow) => flow.key))) {
       drawn.push({
-        key: flow.key,
+        key,
         fine: true,
         pieces: () => [
           {
-            d: flowed(motion, flow, count).flatMap((l) =>
-              P.polyline(l.map(place), true),
-            ),
+            d: flows
+              .filter((flow) => flow.key === key)
+              .flatMap((flow) => flowed(motion, flow, count))
+              .flatMap((l) => P.polyline(l.map(place), true)),
             shadow: [],
             light: [],
             section: [],
@@ -663,7 +675,7 @@ function draw(p: Props, ctx: RenderContext): Element[] {
 }
 
 export const Anatomy = component({
-  describe: `The body, from real anatomy. Each part is shaded and outlined in its system's color (muscle and arteries red, veins blue, coronary arteries orange), size units wide, its middle at "at". figure names a figure by its name, as scene_library {"assets": "…"} finds them, with their parts. highlight draws the parts it names in full and fades the rest; hide leaves parts out; colors gives a part another color. Its parts are keyed, so "heart.left_coronary_artery" can be labeled with Callouts, focused and pulsed. side, "right" or "left", picks the body's side of a figure drawn for each, as a knee, a hand or a foot, each from that side's own anatomy; the right unless said. heartbeat moves a heart that beats ("heart_chambers", "heart_left_side"), four counts a beat: 0 filling, 1 the atria have squeezed, 2 every valve shut, 3 the ventricles have squeezed, 4 as at 0. breath moves the chest ("chest_inside"), two counts a breath: 0 out, 1 the deepest breath in, 2 out again. swallow sends food down the gullet ("esophagus", "digestive_system"), four counts a swallow: 1 in at the top, 2 halfway, 3 at the stomach, 4 in it. bend bends a joint ("knee_hinge", "elbow_hinge", and "elbow_muscles" with the muscles that pull it): 0 hanging, 1 at a right angle, 2 as far as it goes. focus turns an eye from far to near ("eye_focus"): 0 far, 1 the ciliary muscle tight and the fibers slack, 2 near, the lens round. pupil opens one ("eye_pupil"): 0 in bright light, 1 in the dark. urine follows a day's water through a kidney's tubule ("nephron"), six counts: 1 filtered, 2 past the proximal tubule, 3 at the bottom of the loop, 4 up out of it, 5 in the collecting duct, 6 what is left, as urine. digest follows a meal in the stomach ("stomach"), seven counts: 1 in, 2, 3 and 4 a wave each that lets one spoonful through and throws the rest back, 5 and 6 the duodenum shoves it on and back, 7 a wave takes it to the duodenum's end. reflux sends the stomach's acid up the gullet ("acid_reflux"), six counts: 1 the ring at the stomach's door open and acid up, 2 down again, 3 an antacid has neutralized it, 4 it has worn off, 5 a proton pump inhibitor has stopped most of it being made, 6 the ring open again, and little acid up. A story that draws a figure credits its sources (BodyParts3D, © DBCLS, or the Human Reference Atlas; CC BY 4.0) by itself.`,
+  describe: `The body, from real anatomy. Each part is shaded and outlined in its system's color (muscle and arteries red, veins blue, coronary arteries orange), size units wide, its middle at "at". figure names a figure by its name, as scene_library {"assets": "…"} finds them, with their parts. highlight draws the parts it names in full and fades the rest; hide leaves parts out; colors gives a part another color. Its parts are keyed, so "heart.left_coronary_artery" can be labeled with Callouts, focused and pulsed. side, "right" or "left", picks the body's side of a figure drawn for each, as a knee, a hand or a foot, each from that side's own anatomy; the right unless said. heartbeat moves a heart that beats ("heart_chambers", "heart_left_side"), four counts a beat: 0 filling, 1 the atria have squeezed, 2 every valve shut, 3 the ventricles have squeezed, 4 as at 0. breath moves the chest ("chest_inside"), two counts a breath: 0 out, 1 the deepest breath in, 2 out again. swallow sends food down the gullet ("esophagus", "digestive_system"), four counts a swallow: 1 in at the top, 2 halfway, 3 at the stomach, 4 in it. bend bends a joint ("knee_hinge", "elbow_hinge", and "elbow_muscles" with the muscles that pull it): 0 hanging, 1 at a right angle, 2 as far as it goes. focus turns an eye from far to near ("eye_focus"): 0 far, 1 the ciliary muscle tight and the fibers slack, 2 near, the lens round. pupil opens one ("eye_pupil"): 0 in bright light, 1 in the dark. urine follows a day's water through a kidney's tubule ("nephron"), six counts: 1 filtered, 2 past the proximal tubule, 3 at the bottom of the loop, 4 up out of it, 5 in the collecting duct, 6 what is left, as urine. digest follows a meal in the stomach ("stomach"), seven counts: 1 in, 2, 3 and 4 a wave each that lets one spoonful through and throws the rest back, 5 and 6 the duodenum shoves it on and back, 7 a wave takes it to the duodenum's end. reflux sends the stomach's acid up the gullet ("acid_reflux"), six counts: 1 the ring at the stomach's door open and acid up, 2 down again, 3 an antacid has neutralized it, 4 it has worn off, 5 a proton pump inhibitor has stopped most of it being made, 6 the ring open again, and little acid up. stress follows the stress hormones ("stress_hormones"), four counts: 1 CRH on its way from the hypothalamus to the pituitary, 2 ACTH from there to both adrenal glands, 3 cortisol up the blood to the brain, 4 with cortisol there, little CRH and ACTH. thyroid follows the thyroid's ("thyroid_hormones"), six counts: 1 TRH, 2 TSH, 3 T4 up the blood, 4 with T4 there, little TRH and TSH, 5 the thyroid underactive, little T4 and much TSH, 6 thyroid hormone taken as a pill, TSH down. A story that draws a figure credits its sources (BodyParts3D, © DBCLS, or the Human Reference Atlas; CC BY 4.0) by itself.`,
   props,
   render: (p: Props, ctx) => draw(p, ctx),
   // Asked only once the figure has drawn, so it has come; a figure that

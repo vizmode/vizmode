@@ -58,6 +58,8 @@ export interface CatalogEntry {
   readonly lacks?: readonly string[];
   /** Its parts laid by landmark, not modeled from a body (scene's AssetPart). */
   readonly laid?: readonly string[];
+  /** Its parts drawn larger than they are (scene's AssetPart). */
+  readonly enlarged?: readonly string[];
   /**
    * True for a drawing of a person's body or a part of it: a figure of
    * the anatomy family, or an asset that says so (scene's AssetHead).
@@ -425,6 +427,9 @@ export function entryOf(
   const parts = asset.parts.filter((p) => p.offered !== false);
   const kept = asset.parts.filter((p) => p.offered === false);
   const laid = parts.filter((p) => p.laid === true).map((p) => p.key);
+  const enlarged = parts
+    .filter((p) => p.enlarged !== undefined)
+    .map((p) => p.key);
   for (const p of parts) {
     for (const list of Object.values(p.terms ?? {})) {
       for (const t of list) {
@@ -454,6 +459,7 @@ export function entryOf(
     ...(asset.subject === undefined ? {} : { subject: asset.subject }),
     ...(asset.lacks === undefined ? {} : { lacks: asset.lacks }),
     ...(laid.length === 0 ? {} : { laid }),
+    ...(enlarged.length === 0 ? {} : { enlarged }),
     ...(asset.family === "anatomy" || asset.person === true
       ? { person: true as const }
       : {}),
@@ -1767,6 +1773,32 @@ function namesPart(e: CatalogEntry, q: Query): boolean {
   );
 }
 
+/**
+ * Whether the whole of what a query asks for is a part that a figure
+ * draws larger than it is, and none that it draws as it is: the pituitary
+ * gland, for "where the pituitary gland is", in the figure of the
+ * hormones that go through it. It is no picture of how big that part is
+ * or how it lies, so one that draws it true comes first. What the part
+ * does, "what the pituitary gland does", it shows as well as any.
+ */
+function onlyEnlarged(e: CatalogEntry, q: Query): boolean {
+  const asked = [
+    ...q.words.flatMap((group) => wordsOf(group[0] ?? "")),
+    ...(q.places ?? []),
+  ];
+  const named = e.parts.filter((p) => {
+    const own = ownWords(p);
+    return asked.every((a) => own.includes(a));
+  });
+  return (
+    e.enlarged !== undefined &&
+    q.doing !== true &&
+    asked.length > 0 &&
+    named.length > 0 &&
+    named.every((p) => e.enlarged!.includes(p.key))
+  );
+}
+
 const WAYS_SAID: ReadonlySet<string> = new Set(WAY_WORDS);
 
 /**
@@ -2598,6 +2630,9 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
   // So is one about it that meets nothing else asked: "bird" and "parts
   // of a bird" ask for a bird, and no bird's migration.
   if (drawsNoneAsked) {
+    missed += 1;
+  }
+  if (onlyEnlarged(e, q)) {
     missed += 1;
   }
   score -= SUBJECT * missed;
