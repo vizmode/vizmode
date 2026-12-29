@@ -2692,6 +2692,12 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
       score -= 2;
     }
   }
+  // A disease's cut shows what goes wrong inside a thing, not what is
+  // inside it: it answers a look inside only when it is the disease that
+  // is asked about. Fatty liver's shows no healthy liver at work, nor
+  // osteoarthritis's the fluid inside a healthy knee.
+  const looksInside =
+    e.kind !== "disease" || conditions.drawn || nameShare(e, q) === 1;
   if (named) {
     // As much as a figure seen so would gain, and the name is its own.
     score += 6 * asked.length + WEIGHTS.name;
@@ -2703,18 +2709,18 @@ export function scoreOf(e: CatalogEntry, q: Query): number {
     // answers the view only half as well as the whole, unless the
     // query asks for a cut.
     const cut = q.view !== "section" && views.includes("section");
-    score += views.includes(q.view) ? (cut ? 3 : 6) : -3;
+    if (q.view !== "section" || looksInside || !views.includes("section")) {
+      score += views.includes(q.view) ? (cut ? 3 : 6) : -3;
+    }
   } else if (
     q.inside === true &&
     e.views.includes("section") &&
     missed === 0 &&
-    (e.kind !== "disease" || conditions.drawn || nameShare(e, q) === 1)
+    looksInside
   ) {
     // A look inside is worth something only when it is inside what is
     // asked: a drawing of something else, or of no part asked, gains
-    // nothing for being cut open. Nor does a disease's, unless it is the
-    // disease that is asked about: fatty liver's shows what goes wrong
-    // inside a liver, not how one works.
+    // nothing for being cut open.
     score += 6;
   } else if (
     e.views.includes("front") &&

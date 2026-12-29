@@ -11842,3 +11842,46 @@ _Judged:_ how far the eardrum bulges, how thick the lining swells, how high the 
 **What finds what.** Every question about ear infections finds this first, and so do "otitis media", "burst eardrum", "glue ear", "grommets" and "earache", of which the last two found nothing. "My child's ear hurts" does too, which found endometriosis. "Earache" is taken since the drawing says why it hurts, and an ear infection is the usual cause in children; an earache can have others. "Ear", "eardrum", "how do we hear", "eustachian tube", "swimmer's ear", "balance", "a cold", "antibiotics" and "children" find what they found. Named `ear_infection`, it took "infection" from herd immunity. So it has its medical name, and its title opens with "An ear infection", by which the search knows a drawing of a condition.
 
 **Measured cold.** Of all 1,363 open questions one changes its first answer, "what an ear infection is", which found the ear and now finds this. It wasn't among those found first, since the figure wanted was the inside of the ear, and is now: 358 of anatomy's, from 357. It counts as drawn, 60 conditions for 59, and 74 are placed, as before. 754 of the species' questions and 150 of the 180 blind ones are found first, as before, and the counts held out are what they were.
+
+## 2026-12-29: Osteoarthritis of the knee (#240)
+
+"What knee osteoarthritis is" and "what a knee replacement replaces" found a healthy knee, and "osteoarthritis" the drawing of rheumatoid arthritis, which sets a worn finger joint beside its own. `KneeOsteoarthritis` ("osteoarthritis"; `shows`, `step`) draws it in four views.
+
+| `shows` | What is drawn | `step` |
+| --- | --- | --- |
+| "changes" | a right knee cut through, and how much there is of each part | 0 healthy, 1 cartilage thinner and rough, 2 the lining, the fluid and the bone too, 3 late |
+| "pain" | the same knee, its nerves, and two hundreds of people | 0 which parts have nerves, 1 what pain comes and goes with, 2 X-rays against pain |
+| "who" | bars | 0 by age and sex, 1 what makes it likelier, 2 the load on a knee |
+| "helps" | a scale of pain, a new joint, and two hundreds of knees | 0 exercise, 1 the new joint, 2 how long one lasts |
+
+**A real cut.** The library's knees are seen from outside, so the cut was made from the model they come from: the Human Reference Atlas's male right knee, 20 mm behind the model's middle, turned 9.5 degrees upright (`knee-cut.ts`, in millimeters). The bones and the menisci's place and height are its own. It has no cartilage on the shin bone and next to none in this cut, so the cartilage is laid on, as thick as Eckstein and others measured it in 686 people, 3.59 mm on the inner side and 3.86 on the outer, split between the two bones as they found it.
+
+**One number** changes the knee (`knee-change.ts`): the cartilage, the spurs, the lining, the fluid, the menisci and the bone beneath. The space isn't set: the thigh bone is let down on each side until its cartilage lies on the shin bone's, so the space narrows by what is lost and by no more. The five amounts beside the knee are measured from the shapes.
+
+**How far it goes.** Three tenths of the cartilage is left at the end where the bones meet. In the most changed of 1,003 US knees a quarter or more was left on average in every part (Frobell and others 2010), so "bone on bone" isn't drawn. The same study found cartilage a little thicker than usual in early knees, which is in the notes and not drawn.
+
+**Pain and X-rays.** Both of Hannan's numbers are drawn, 47 of 100 and 15 of 100, since either alone misleads. Under them is Neogi's finding, which asks it another way, of two knees of one person, and finds that the more changed one hurts far more often. The nerves follow O'Neill and Felson 2018: bone, lining, ligaments and menisci have them, and cartilage none.
+
+**Weight is told as a load,** in times the body's own weight, measured inside five people's new knees, and first for everyone. The odds are given with what they come to: about 1 in 4 new cases had to do with weight, so most didn't.
+
+**Exercise is told with its doubt.** 13 and 9 points less pain of 100, beside the 12 that the review takes as the least a person would notice, and how sure the review is. The picture names no exercise.
+
+**What was read.** In full: O'Neill and Felson 2018, and the NHS on osteoarthritis, knee replacement (how it is done, and what can go wrong), septic arthritis and knee pain. By abstract: Eckstein and others 2010, Frobell and others 2010, Tang and others 2025, Dye and others 1998, Zhang and others 2011, Hannan and others 2000, Neogi and others 2009, Guillemin and others 2011, Dillon and others 2006, Silverwood and others 2015, Kutzner and others 2010, Messier and others 2005, Lawford and others 2024 (a Cochrane review) and Evans and others 2019. `check-sources.ts` found the credits the same as their records. Guillemin's abstract gives the lowest share and the highest by age, so only those two are drawn, as the youngest group and the oldest.
+
+_Judged:_ the order the parts change in, and that the inner side is the worn one; the size of the spurs, the lining and the fluid; the roughness; the place and size of the changed bone; the nerves' ways; and the new joint's shape. A healthy knee's fluid is drawn wider than it is. **Left out:** the kneecap and the ligaments, which lie before the cut or behind it; osteoarthritis elsewhere; kinds of exercise, medicines, injections, braces and other operations.
+
+**Said in the picture, not only in the guide:** which number is measured and that the rest is an example; that it doesn't always get worse; that it isn't simply wear; that rheumatoid arthritis is another illness; that a suddenly very painful, hot, swollen joint can be infected and needs urgent help; that the numbers are no one person's chance and no one's fault; and how sure the review of exercise is.
+
+**Tested** (`scene/test/knee-osteoarthritis.test.ts`). At every eighth of a step the cartilage and the space are measured on the drawn shapes and are the amounts written, and all five move one way together. No bone goes through another, nor one cartilage through the other, and the menisci lie between them. No nerve ends in cartilage, and each ends in the part it is drawn to. Dots and bars are the studies' numbers.
+
+**What it costs.** A new state of "changes" takes 1.3 ms of the processor's time in the middle of 59, and 8 at the slowest, with the computer very busy.
+
+**The guide** is a section of the page "rheumatoid-arthritis", which hands over to it for the knee.
+
+**Filed** as `osteoarthritis`, a disease, by DOID:8398, with MeSH D010003 and D020370.
+
+**What finds what.** "Osteoarthritis", "osteoarthritis of the knee", "knee arthritis", "knee replacement", "bone spurs", "osteophytes" and "worn cartilage" find this. "Arthritis" still finds `rheumatoid_arthritis`, which draws two kinds side by side, and is the better first answer to so wide a word. "Knee", "knee joint", "knee inside", "knee pain", "why do my knees crack", "cartilage", "joint pain", "meniscus", "old age" and "swollen knee" find what they found. Knee pain can come of many things, so it stays with the knee. "Cartilage", "knee inside", "knee pain", "joint pain" and "why do my knees crack" were taken at first, by a title and a plain name that ended in "joint" and "knee", and by parts named for the pain and the cartilage. "Bear" found it for the load a knee bears. All were put right by naming.
+
+One wasn't: "the fluid inside the knee joint" found this before `knee_effusion`. The search already held that a disease's cut gains nothing for a question of what goes on inside a thing, unless the disease is asked about; but a question with "inside" as its view gave it six points all the same. The one rule now holds for both.
+
+**Measured cold.** Of the 1,363 questions that may be read, two change their first answer, "what knee osteoarthritis is" and "what a knee replacement replaces"; both found a healthy knee and find this. It is listed second for "why my knee is swollen with fluid" and third for what happens in rheumatoid arthritis. The rule for a cut takes a disease that wasn't asked about out of five more lists: sleep apnea from why a cut stops bleeding, a stroke from what happens inside during a heart attack. Of anatomy's questions 359 of 385 are found, from 358, and 61 of its condition questions find a drawing of the condition, from 60. The answer key names the new drawing for both, so the gain flatters.

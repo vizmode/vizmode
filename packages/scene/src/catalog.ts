@@ -443,6 +443,7 @@ export const ASSET_PROPS: Readonly<Record<string, string>> = {
   SleepApnea: "asset",
   Cataract: "asset",
   GramStain: "asset",
+  KneeOsteoarthritis: "asset",
   Endocytosis: "asset",
   Digestion: "asset",
   Virus: "asset",

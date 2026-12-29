@@ -13729,4 +13729,168 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "public domain; facts only, nothing of it is copied",
     note: "that mycobacteria are looked for by a test of their own",
   },
+  eckstein_2010_thickness: {
+    id: "eckstein_2010_thickness",
+    title:
+      "Reference values and Z-scores for subregional femorotibial cartilage thickness--results from a large population-based sample (Framingham) and comparison with the non-exposed Osteoarthritis Initiative reference cohort",
+    by: "Eckstein F, Yang M, Guermazi A, and others (2010). Osteoarthritis Cartilage 18:1275-1283",
+    url: "https://doi.org/10.1016/j.joca.2010.07.010",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "how thick a knee's cartilage is without osteoarthritis",
+  },
+  frobell_2010: {
+    id: "frobell_2010",
+    title:
+      "Femorotibial subchondral bone area and regional cartilage thickness: a cross-sectional description in healthy reference cases and various radiographic stages of osteoarthritis in 1,003 knees from the Osteoarthritis Initiative",
+    by: "Frobell RB, Nevitt MC, Hudelmaier M, and others (2010). Arthritis Care Res (Hoboken) 62:1612-1623",
+    url: "https://doi.org/10.1002/acr.20262",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "how much cartilage is left in the most changed knees, and that it can be thicker early on",
+  },
+  oneill_2018: {
+    id: "oneill_2018",
+    title: "Mechanisms of Osteoarthritis (OA) Pain",
+    by: "O'Neill TW, Felson DT (2018). Curr Osteoporos Rep 16:611-616",
+    url: "https://doi.org/10.1007/s11914-018-0477-1",
+    license: "CC BY 4.0; facts only, nothing of it is copied",
+    note: "that it is a disease of the whole joint, which parts have nerves, and what goes with the pain",
+  },
+  tang_2025: {
+    id: "tang_2025",
+    title: "Osteoarthritis",
+    by: "Tang S, Zhang C, Oo WM, and others (2025). Nat Rev Dis Primers 11:10",
+    url: "https://doi.org/10.1038/s41572-025-00594-6",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "that the whole joint takes part, inflammation too",
+  },
+  dye_1998: {
+    id: "dye_1998",
+    title:
+      "Conscious neurosensory mapping of the internal structures of the human knee without intraarticular anesthesia",
+    by: "Dye SF, Vaupel GL, Dye CC (1998). Am J Sports Med 26:773-777",
+    url: "https://doi.org/10.1177/03635465980260060601",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "which parts of one surgeon's own knees could be felt",
+  },
+  zhang_2011_knee: {
+    id: "zhang_2011_knee",
+    title:
+      "Fluctuation of knee pain and changes in bone marrow lesions, effusions, and synovitis on magnetic resonance imaging",
+    by: "Zhang Y, Nevitt M, Niu J, and others (2011). Arthritis Rheum 63:691-699",
+    url: "https://doi.org/10.1002/art.30148",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "that pain comes and goes with changes in the bone and the lining",
+  },
+  hannan_2000: {
+    id: "hannan_2000",
+    title:
+      "Analysis of the discordance between radiographic changes and knee pain in osteoarthritis of the knee",
+    by: "Hannan MT, Felson DT, Pincus T (2000). J Rheumatol 27:1513-1517",
+    url: "https://pubmed.ncbi.nlm.nih.gov/10852280/",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "how many with it on an X-ray were in pain, and how many in pain had it on an X-ray",
+  },
+  neogi_2009: {
+    id: "neogi_2009",
+    title:
+      "Association between radiographic features of knee osteoarthritis and pain: results from two cohort studies",
+    by: "Neogi T, Felson D, Niu J, and others (2009). BMJ 339:b2844",
+    url: "https://doi.org/10.1136/bmj.b2844",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "that of one person's two knees the more changed one more often hurts",
+  },
+  guillemin_2011: {
+    id: "guillemin_2011",
+    title:
+      "Prevalence of symptomatic hip and knee osteoarthritis: a two-phase population-based survey",
+    by: "Guillemin F, Rat AC, Mazieres B, and others (2011). Osteoarthritis Cartilage 19:1314-1322",
+    url: "https://doi.org/10.1016/j.joca.2011.08.004",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "how many people in France had it, by age and sex",
+  },
+  dillon_2006: {
+    id: "dillon_2006",
+    title:
+      "Prevalence of knee osteoarthritis in the United States: arthritis data from the Third National Health and Nutrition Examination Survey 1991-94",
+    by: "Dillon CF, Rasch EK, Gu Q, Hirsch R (2006). J Rheumatol 33:2271-2279",
+    url: "https://pubmed.ncbi.nlm.nih.gov/17013996/",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "how many US adults had it on an X-ray, and with pain",
+  },
+  silverwood_2015: {
+    id: "silverwood_2015",
+    title:
+      "Current evidence on risk factors for knee osteoarthritis in older adults: a systematic review and meta-analysis",
+    by: "Silverwood V, Blagojevic-Bucknall M, Jinks C, and others (2015). Osteoarthritis Cartilage 23:507-515",
+    url: "https://doi.org/10.1016/j.joca.2014.11.019",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "what makes knee pain or osteoarthritis likelier, and by how much",
+  },
+  kutzner_2010: {
+    id: "kutzner_2010",
+    title:
+      "Loading of the knee joint during activities of daily living measured in vivo in five subjects",
+    by: "Kutzner I, Heinlein B, Graichen F, and others (2010). J Biomech 43:2164-2173",
+    url: "https://doi.org/10.1016/j.jbiomech.2010.03.046",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "the load a knee bears",
+  },
+  messier_2005: {
+    id: "messier_2005",
+    title:
+      "Weight loss reduces knee-joint loads in overweight and obese older adults with knee osteoarthritis",
+    by: "Messier SP, Gutekunst DJ, Davis C, DeVita P (2005). Arthritis Rheum 52:2026-2032",
+    url: "https://doi.org/10.1002/art.21139",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "how much less load a kilogram less makes",
+  },
+  lawford_2024: {
+    id: "lawford_2024",
+    title: "Exercise for osteoarthritis of the knee",
+    by: "Lawford BJ, Hall M, Hinman RS, and others (2024). Cochrane Database Syst Rev 12:CD004376",
+    url: "https://doi.org/10.1002/14651858.CD004376.pub4",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "how much exercise eases the pain, and how sure that is",
+  },
+  evans_2019: {
+    id: "evans_2019",
+    title:
+      "How long does a knee replacement last? A systematic review and meta-analysis of case series and national registry reports with more than 15 years of follow-up",
+    by: "Evans JT, Walker RW, Evans JP, and others (2019). Lancet 393:655-663",
+    url: "https://doi.org/10.1016/S0140-6736(18)32531-5",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "how many new knees last 25 years",
+  },
+  nhs_knee_replacement: {
+    id: "nhs_knee_replacement",
+    title: "How a knee replacement is done",
+    by: "NHS (last reviewed 2026)",
+    url: "https://www.nhs.uk/tests-and-treatments/knee-replacement/how-its-done/",
+    license: "facts only, nothing of it is copied",
+    note: "what a new knee is made of, and that sometimes only one side is replaced",
+  },
+  nhs_knee_replacement_risks: {
+    id: "nhs_knee_replacement_risks",
+    title: "Complications of a knee replacement",
+    by: "NHS (last reviewed 2026)",
+    url: "https://www.nhs.uk/tests-and-treatments/knee-replacement/complications/",
+    license: "facts only, nothing of it is copied",
+    note: "what can go wrong with a new knee, and when to get help",
+  },
+  nhs_septic_arthritis: {
+    id: "nhs_septic_arthritis",
+    title: "Septic arthritis",
+    by: "NHS (last reviewed 2026)",
+    url: "https://www.nhs.uk/conditions/septic-arthritis/",
+    license: "facts only, nothing of it is copied",
+    note: "the signs of an infected joint, and that it needs urgent help",
+  },
+  nhs_knee_pain: {
+    id: "nhs_knee_pain",
+    title: "Knee pain",
+    by: "NHS (last reviewed 2023)",
+    url: "https://www.nhs.uk/symptoms/knee-pain/",
+    license: "facts only, nothing of it is copied",
+    note: "when a painful knee needs help, and that painless clicking is normal",
+  },
 };

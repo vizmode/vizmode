@@ -1,0 +1,172 @@
+{
+  "name": "osteoarthritis",
+  "title": "What osteoarthritis does to a knee, who gets it, and what treatment aims at",
+  "plan": "KneeOsteoarthritis",
+  "build": {},
+  "person": true,
+  "notes": [
+    "The bones and the menisci are cut from the Human Reference Atlas's model of a man's right knee, turned upright. The cartilage is laid on them as thick as measured in other people. The kneecap and the ligaments lie in front of the cut or behind it, and aren't drawn",
+    "One number changes everything in \"changes\", in one order. In life the order differs, one part can change without another, either side of the knee can be the more changed, and early on cartilage can even be thicker than usual (Frobell and others 2010)",
+    "At the end three tenths of the cartilage is left where the bones meet. In the most changed knees measured a quarter or more was left on average in every part. The spurs' size, the lining's and the fluid's are examples, and a healthy knee's fluid is drawn wider than it is",
+    "In \"pain\" the nerves are a few lines for very many. That a nerve ends in a part says that it can hurt, not that it does. Pain also depends on how the nerves handle it, which isn't drawn",
+    "Hannan's survey (the first US national health and nutrition survey) and Guillemin's (France, 2007 to 2009) count by different rules, so their numbers don't add up to each other. Guillemin's groups by age run from 40 to 75 years; only the lowest share and the highest were read",
+    "In \"who\" the odds are of new knee pain or osteoarthritis, in people past 50. Weight is told as a load, since that is what was measured; how it raises the chance isn't only by load",
+    "In \"helps\" the kinds of exercise, medicines, injections, braces and other operations aren't drawn. The new joint is a plain whole one, and no maker's",
+    "Not drawn: osteoarthritis of the hip, the hand or the spine, and any way to tell who has it"
+  ],
+  "terms": {
+    "common": [
+      "osteoarthritis",
+      "knee osteoarthritis",
+      "knee arthritis (osteoarthritis)",
+      "osteoarthrosis",
+      "osteophytes",
+      "knee replacement"
+    ],
+    "mesh": ["MESH:D010003", "MESH:D020370"],
+    "doid": ["DOID:8398"]
+  },
+  "sources": [
+    "hra",
+    "nhs_osteoarthritis",
+    "nhs_rheumatoid",
+    "eckstein_2010_thickness",
+    "frobell_2010",
+    "oneill_2018",
+    "tang_2025",
+    "dye_1998",
+    "zhang_2011_knee",
+    "hannan_2000",
+    "neogi_2009",
+    "guillemin_2011",
+    "dillon_2006",
+    "silverwood_2015",
+    "kutzner_2010",
+    "messier_2005",
+    "lawford_2024",
+    "evans_2019",
+    "nhs_knee_replacement",
+    "nhs_knee_replacement_risks",
+    "nhs_septic_arthritis",
+    "nhs_knee_pain"
+  ],
+  "cites": [
+    {
+      "source": "hra",
+      "url": "https://humanatlas.io/3d-reference-library",
+      "facts": "the male right knee, 3d-vh-m-knee-r: its bones and menisci, cut 20 mm behind the model's middle and turned 9.5 degrees"
+    },
+    {
+      "source": "nhs_osteoarthritis",
+      "url": "https://www.nhs.uk/conditions/osteoarthritis/",
+      "facts": "the body mends most of the small damage joints get, but here the cartilage breaks down and bony growths can develop; it can't be cured but doesn't necessarily get worse, and can improve; age, family, injury, obesity, being a woman and joints strained by work or sport raise the chance; morning stiffness of under 30 minutes, against longer in rheumatoid arthritis"
+    },
+    {
+      "source": "nhs_rheumatoid",
+      "url": "https://www.nhs.uk/conditions/rheumatoid-arthritis/",
+      "facts": "the immune system attacks the cells that line the joints"
+    },
+    {
+      "source": "eckstein_2010_thickness",
+      "url": "https://doi.org/10.1016/j.joca.2010.07.010",
+      "facts": "686 US adults of about 62 with no osteoarthritis on an X-ray: 3.59 mm of cartilage on the inner side, 1.86 on the thigh bone and 1.73 on the shin bone; 3.86 mm on the outer side, 1.77 and 2.09"
+    },
+    {
+      "source": "frobell_2010",
+      "url": "https://doi.org/10.1002/acr.20262",
+      "facts": "1,003 US knees: in the most changed, a quarter or more of the usual thickness was left on average in every part; in early ones cartilage tended to be thicker"
+    },
+    {
+      "source": "oneill_2018",
+      "url": "https://doi.org/10.1007/s11914-018-0477-1",
+      "facts": "a disease of the whole joint, the ligaments, menisci, lining and capsule too; new bone forms in an attempt at repair; bone, lining, ligaments and menisci have pain nerves and cartilage none; pain goes with bone marrow lesions and an inflamed lining, and nerves can grow more sensitive"
+    },
+    {
+      "source": "tang_2025",
+      "url": "https://doi.org/10.1038/s41572-025-00594-6",
+      "facts": "a whole-joint disease, with inflammatory, metabolic and post-injury processes"
+    },
+    {
+      "source": "dye_1998",
+      "url": "https://doi.org/10.1177/03635465980260060601",
+      "facts": "one surgeon, both knees probed with only the skin numbed: no feeling in the kneecap's cartilage, severe pain in the front lining, fat pad and capsule, and more in the menisci's outer rim than their inner"
+    },
+    {
+      "source": "zhang_2011_knee",
+      "url": "https://doi.org/10.1002/art.30148",
+      "facts": "570 people, 651 knees, scanned at 0, 15 and 30 months: frequent pain was likelier when bone marrow lesions or synovitis had grown, and pain went more often when the lesions had shrunk; fluid showed no such tie"
+    },
+    {
+      "source": "hannan_2000",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/10852280/",
+      "facts": "6,880 US adults of 25 to 74: 319 had it on an X-ray, of whom 47% had knee pain; 1,004 had knee pain, of whom 15% had it on an X-ray"
+    },
+    {
+      "source": "neogi_2009",
+      "url": "https://doi.org/10.1136/bmj.b2844",
+      "facts": "1,032 people with one painful knee and one not: the painful one was far more often the more changed on an X-ray"
+    },
+    {
+      "source": "guillemin_2011",
+      "url": "https://doi.org/10.1016/j.joca.2011.08.004",
+      "facts": "France, 2007 to 2009, 40 to 75 years, pain and an X-ray: by age from 2.1% to 10.1% of men and from 1.6% to 14.9% of women; more women than men past 50"
+    },
+    {
+      "source": "dillon_2006",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/17013996/",
+      "facts": "US adults of 60 and older, 1991 to 1994: 37.4% on an X-ray, 12.1% with symptoms as well"
+    },
+    {
+      "source": "silverwood_2015",
+      "url": "https://doi.org/10.1016/j.joca.2014.11.019",
+      "facts": "46 studies of people of 50 and older, odds of new knee pain or osteoarthritis: earlier injury 2.83, obesity 2.66, overweight 1.98, being a woman 1.68; 24.6% of new cases related to overweight or obesity and 5.1% to an injury"
+    },
+    {
+      "source": "kutzner_2010",
+      "url": "https://doi.org/10.1016/j.jbiomech.2010.03.046",
+      "facts": "five people with new knees that measure: peaks of 107% of body weight standing on two legs, 261% walking, 316% up stairs and 346% down"
+    },
+    {
+      "source": "messier_2005",
+      "url": "https://doi.org/10.1002/art.21139",
+      "facts": "142 overweight or obese older adults with it: 1 kg (9.8 N) less body weight went with 40.6 N less compression in the knee at each step"
+    },
+    {
+      "source": "lawford_2024",
+      "url": "https://doi.org/10.1002/14651858.CD004376.pub4",
+      "facts": "139 trials, 12,468 people: pain on 0 to 100 was 8.70 lower than with attention or placebo and 13.14 lower than with usual care or none, both of low certainty; function 11.27 and 12.53 better, of moderate certainty; 12 points taken as the least important difference in pain; no kind of exercise better than another; most people knew what they got"
+    },
+    {
+      "source": "evans_2019",
+      "url": "https://doi.org/10.1016/S0140-6736(18)32531-5",
+      "facts": "joint registries: 82.3% of whole new knees (14 registries) and 69.8% of partial ones (4) lasted 25 years"
+    },
+    {
+      "source": "nhs_knee_replacement",
+      "url": "https://www.nhs.uk/tests-and-treatments/knee-replacement/how-its-done/",
+      "facts": "the worn ends of the thigh and shin bones are cut away and fitted with parts mostly of metal and plastic; a partial one replaces one side"
+    },
+    {
+      "source": "nhs_knee_replacement_risks",
+      "url": "https://www.nhs.uk/tests-and-treatments/knee-replacement/complications/",
+      "facts": "most people find daily life better, but some have ongoing pain, stiffness or an unstable knee; signs of an infection or a clot that need urgent help"
+    },
+    {
+      "source": "nhs_septic_arthritis",
+      "url": "https://www.nhs.uk/conditions/septic-arthritis/",
+      "facts": "sudden severe pain in a joint, not being able to move it, hot, swollen or red skin over it, a high temperature though not in everyone: urgent help is needed"
+    },
+    {
+      "source": "nhs_knee_pain",
+      "url": "https://www.nhs.uk/symptoms/knee-pain/",
+      "facts": "get advice at once for a very painful knee, one that can't move or bear weight, is badly swollen or changed in shape, locks, gives way or painfully clicks, or is red or hot with a high temperature; painless clicking is normal"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-29",
+      "how": "drawn at each step and between, whole and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

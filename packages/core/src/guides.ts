@@ -700,9 +700,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "rheumatoid-arthritis",
-    when: "what happens in rheumatoid arthritis, and in osteoarthritis beside it: a finger joint cut open, the immune system attacking its lining (the synovium), the swelling, the cartilage and bone worn, a healthy joint beside an affected one, and which joints it is felt in; also for arthritis alone",
-    sections: ["RHEUMATOID ARTHRITIS"],
-    components: ["RheumatoidArthritis"],
+    when: "what happens in rheumatoid arthritis, and in osteoarthritis beside it: a finger joint cut open, the immune system attacking its lining (the synovium), the swelling, the cartilage and bone worn, a healthy joint beside an affected one, and which joints it is felt in; also for arthritis alone; and osteoarthritis of the knee: the whole joint changing, why it hurts and how little an X-ray says of that, who gets it, the load on a knee, exercise, and knee replacement and how long one lasts",
+    sections: ["RHEUMATOID ARTHRITIS", "OSTEOARTHRITIS OF THE KNEE"],
+    components: ["RheumatoidArthritis", "KneeOsteoarthritis"],
   },
   {
     name: "glaucoma",
@@ -1980,6 +1980,7 @@ PITFALLS
       "Glaucoma",
       "Cataract",
       "RheumatoidArthritis",
+      "KneeOsteoarthritis",
       "Biopsy",
       "Spirometry",
       "VentilationPerfusion",
@@ -3341,8 +3342,20 @@ RheumatoidArthritis draws what happens in rheumatoid arthritis, for someone who 
 "kinds" sets it beside osteoarthritis, which people often mix up with it, by "wears", 0 to 1. In osteoarthritis the cartilage breaks down and bone grows at the edges, and it isn't an attack by the immune system, though its lining can be a little inflamed too. Morning stiffness in osteoarthritis usually wears off within 30 minutes; in rheumatoid arthritis it often lasts longer. For "arthritis" alone, start here: there are many kinds, and these are two of them.
 Say that why it starts isn't fully known, and that it is nobody's fault.
 Treatment isn't drawn. Say in words that medicines that calm the immune attack can slow or stop the damage, and that starting early matters. There is no cure yet, and many people have long spells with few signs of it. Keep it calm: no odds, no doses, and no advice beyond seeing a doctor about joints that stay swollen, painful or stiff.
-Not drawn, and say so if asked: other kinds, such as gout and psoriatic arthritis; tendons; blood tests; how long it takes. For the bones themselves, Anatomy's "hand" and "wrist"; for a knee swollen with fluid, "knee_effusion". Asked about arthritis in one place, such as the base of the thumb or the knee, say what it is with "kinds" and show the place with Anatomy's "wrist" or "knee_joint".
+Not drawn, and say so if asked: other kinds, such as gout and psoriatic arthritis; tendons; blood tests; how long it takes. For the bones themselves, Anatomy's "hand" and "wrist"; for a knee swollen with fluid, "knee_effusion". Asked about arthritis in one place, such as the base of the thumb, say what it is with "kinds" and show the place with Anatomy's "wrist"; for the knee, "osteoarthritis".
 Parts: in every view of a joint "ra.bone", "ra.cartilage", "ra.lining", "ra.fluid", "ra.capsule", "ra.immuneCells"; in "place" "ra.hand", "ra.whichJoint"; in "joint" "ra.healthy", "ra.changed", "ra.amounts"; in "body" "ra.person", "ra.rightHand", "ra.leftHand", "ra.handJoints", "ra.footJoints" (from 1), "ra.otherJoints" (2); in "kinds" "ra.rheumatoid", "ra.osteoarthritis". It names what matters itself: put no label of your own on those.
+
+OSTEOARTHRITIS OF THE KNEE
+KneeOsteoarthritis draws what osteoarthritis of the knee is, for someone who has it, or whose parent does. Say the idea first: the whole joint slowly changes, the cartilage, the bone, the lining and the fluid, and it can hurt. "shows" is "changes" (as it comes), "pain", "who" or "helps"; "step" goes through each, at rest on whole numbers, and is the last unless given.
+  {"add": {"id": "ko", "use": "KneeOsteoarthritis", "props": {"asset": "osteoarthritis", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"changes", 0 to 3, a right knee cut through from side to side and seen from the front: healthy; cartilage thinner and rough, and spurs starting; the lining, the fluid and the bone changed too; late. The amounts beside it are measured from what is drawn. Only the first, 3.6 mm of cartilage, is a measured mean; the rest is one example. Say that it isn't simply wear, that knees differ, and that it doesn't always get worse.
+"pain", 0 to 2: which parts have nerves, and that cartilage has none; what pain tends to come and go with; and two hundreds of people: of those with it on an X-ray 47 had knee pain, and of those with knee pain 15 had it on an X-ray. Say both, and that the two aren't unrelated.
+"who", 0 to 2: by age and sex, in France; what raises the odds; and the load every knee bears, in times the body's own weight. Name the study with its numbers and never turn them into someone's own chances. Tell weight as a load on the joint and never as blame.
+"helps", 0 to 2: exercise, how much it eased pain in 139 trials together, and that whether people notice it isn't certain; a new joint; how many new knees last 25 years. Say what treatment aims at, in general. Give no exercises, no dose and no medicine's name; whether to have an operation is for the person and those who care for them.
+Say of no one that they have it. Painless clicking or cracking in a knee is normal, the NHS says. It says to get urgent help for a joint with sudden severe pain, usually just one, with swelling, skin that has changed color over it, trouble moving it, or pain with a high temperature or feeling generally unwell: it can be infected. For a knee it says the same if it is very painful, can't move or bear weight, is badly swollen or changed in shape, or locks, gives way or painfully clicks; and to see a doctor if knee pain doesn't improve within a few weeks. After a new knee, throbbing or cramping leg pain, a high temperature or a wound that oozes needs urgent help; a painful, swollen leg with trouble breathing or chest pain is an emergency.
+Scale: the bones and the cartilage are to scale; nerves are a few for very many, and a healthy knee's fluid is drawn wide. Not drawn: the kneecap, the ligaments, and osteoarthritis in other joints. For the knee itself, Anatomy's "knee" and "knee_joint"; for rheumatoid arthritis and how it differs, "rheumatoid_arthritis"; for a knee swollen with fluid, "knee_effusion".
+Parts: in "changes" and "pain" (to 1) "ko.femur", "ko.tibia", "ko.cartilage", "ko.menisci", "ko.lining", "ko.fluid", "ko.capsule", "ko.boneChange" (in "changes" from 2); in "changes" "ko.amounts"; in "pain" "ko.nerves" (to 1), "ko.xray" (2); in "who" "ko.ages" (0), "ko.risks" (1), "ko.loads" (2); in "helps" "ko.moving" (0), "ko.replacement", "ko.metal", "ko.plastic" (1), "ko.lasts" (2). It names what matters itself: put no label of your own on those.
 
 GLAUCOMA
 Glaucoma draws what glaucoma does to an eye, for someone who may just have been told. Say the idea first, in plain words: the nerve that carries sight from the eye is slowly damaged, often because fluid drains too slowly and the pressure is too high for that nerve. "shows" is "place" (as it comes), "pressure", "angle", "nerve" or "sight".
