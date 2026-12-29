@@ -147,6 +147,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "Airway",
   "Pregnancy",
   "MenstrualCycle",
+  "Endometriosis",
   "Sleep",
   "Scanner",
   "CambrianExplosion",

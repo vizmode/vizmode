@@ -11602,3 +11602,57 @@ _Judged:_ every shape and color; how far the tongue and the palate go; that both
 **Measured cold.** The blind question was marked not drawn and is found first. The blind questions go from 147 to 148 found first of 180, by weight from 369 to 372 of 446, and those not drawn from 8 to 7, by weight from 19 to 16. Of anatomy's questions 357 of 385 are found, from 355: "what sleep apnea is" and "why people snore", which had found another view of the throat than the one marked. Conditions found drawn go from 55 to 57. The species' questions and the counts held out are what they were.
 
 The table of what the library answers had fallen behind the test in its row held out, 18 found first where the test holds 20, and is corrected here, with the shares under it.
+
+## 2026-12-28: What endometriosis is (#240)
+
+"What is endometriosis?" and every question about it found the female organs, which are where it happens and not what it is, and "endometrioma" nothing. `Endometriosis` ("endometriosis") is seven drawings, by `shows`, each a few whole steps.
+
+| `shows`    | steps                                                                                       | what it shows                              |
+| ---------- | ------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `places`   | the uterus and its lining; patches outside it; from the side; how often in each place       | what it is, and where                      |
+| `month`    | after a period; before the next; during it; irritated tissue; scars                         | what happens to the lining and to a patch  |
+| `pain`     | irritated tissue; nerves; scars; little or much; when to get help                           | why it can hurt                            |
+| `begin`    | it flows backward; cells change where they are; cells are carried; none is settled          | three ideas of how it starts               |
+| `who`      | how common, by who is counted; the years until it was named; why                            | who has it, and how long it takes to know  |
+| `children` | births; pregnancies; a child after trouble; why it can be harder                            | having children with it                    |
+| `treated`  | ease the pain; quiet the patches; take them out; it can come back                           | what treatments aim at                     |
+
+**"Tissue like the lining."** The sources say tissue similar to the lining, not the lining itself, so the picture and the guide do too. Both are one color, since the likeness is the point.
+
+**Where it is.** 1,101 patients operated on by a surgeon in Bordeaux from 1989 to 2009 (Audebert and others 2018): an ovary 67 of 100, the bands behind the uterus 46, the hollow beside the ovary 32, the pouch behind the uterus 30, the bladder 21. Each number is on its place in the picture and beside its bar. The pouch and the bladder need the view from the side.
+
+**Over a month.** That patches answer to hormones is said with "can", and that they bleed with "may": the Office on Women's Health says that they may swell and bleed, and the NICHD that they respond in a similar way. Scars are drawn last, and 54 of 100 of the French patients had organs stuck by them.
+
+**How much, and how much it hurts.** Two pictures stand side by side, one small patch that can hurt very much and many that can hurt little. In 1,054 women in Milan the link between stage and pain was marginal and inconsistent (Vercellini and others 2007), which the picture calls "only loosely linked". In Norway women whose endometriosis was found by chance were asked 12 to 15 years later, and fewer of them had pelvic pain, 6 of 100, than of women without it, 28 (Moen and Stokstad 2002). They were only 39, and the picture gives that number.
+
+**When to get help** is in the view of the pain, in three levels, the most urgent first. It joins three pages of the NHS, on endometriosis, period pain and pelvic pain, since the first names no emergency. Pain that affects everyday life is a reason to see a doctor in the NHS's own words, and is also the line at the top.
+
+**How it may begin.** Each idea has what it fits and what it leaves open, from one review (Lamceva and others 2023). That about 90 of 100 women with open tubes have some backward flow is from 1984 (Halme and others), and is why the best known idea can't be the whole answer.
+
+**How common** depends on who is counted, so three counts are drawn: 11 of 100 Australian women by the age of 40 to 44, found or suspected, and 6 confirmed (Rowlands and others 2021), and 1 of 100 on one health service's record in Israel (Eisenberg and others 2018). The World Health Organization's estimate of 10 is given beside them.
+
+**The years until it was named** are all medians, so that they can be compared: 5.0 in Norway, 7.0 in Brazil, 7.4 in the Netherlands and 10.4 in Austria and Germany. A study of ten countries gives a mean, so it isn't drawn.
+
+**Having children.** Most drawings of this give only the share with trouble. Finland's registers give both sides: 68 of 100 women with endometriosis gave birth and 81 without (Tuominen and others 2025), and 77 and 79 had been pregnant (Gurney and others 2026). Of 4,374 women with an infertility diagnosis before surgery 66 of 100 had a first child later (Tuominen and others 2026). More early losses are said plainly in one line. How many wanted children wasn't recorded, and the picture says so.
+
+**Treatments** are three aims, with no medicine named. How many had surgery again is worked out from the shares who had none (Shakiba and others 2008): 21, 47 and 55 of 100 at 2, 5 and 7 years after patches were taken out. The second group, whose uterus was taken out too, had fewer, but the groups weren't chosen by lot, so the picture, the notes and the guide say not to compare the surgeries by it.
+
+**One color, one thing.** Crimson is the lining and the tissue like it, red blood, purple immune cells, gold nerves, gray-blue scars, blue lymph.
+
+**What was read.** Titles, authors, years and pages are from the registries' records. In full, or the passages used: Lamceva 2023, the ESHRE guideline, and the pages of the WHO, the NHS, the NICHD, the Office on Women's Health and MedlinePlus. The others as abstracts.
+
+**A person.** `person` is set: these are a person's organs. No body is drawn from outside.
+
+_Judged:_ the organs' outlines, which spots have patches, how large they are, how much a patch swells, and where the nerves and scars lie. **Left out:** how it is found, its stages, adenomyosis, endometriosis after menopause and in teenagers, the small link with some cancers, and the names of medicines.
+
+**Tested** (`scene/test/endometriosis.test.ts`). Dots and bars are measured against the studies' numbers, each number is by its place, and no patch lies within the uterus. The lining grows, is shed and leaves below, while what a patch sheds stays by it. Each idea says what it leaves open, and none is called settled. Each study is named where it is used. Nothing reads as advice but when to get help, and no word touches another.
+
+**What it costs.** Drawing a new state takes 0.4 ms or less in the middle of 150, by view. Drawn as a whole scene and measured, 61 to 220 ms in the middle of 30. The slowest were 0.5 to 4.4 seconds, with the computer very busy.
+
+**The guide** is a section of the page "womb", after the menstrual cycle.
+
+**Filed** as `endometriosis`, a disease, by DOID:289, with MeSH D004715.
+
+**What finds what.** Every question about endometriosis finds this first, and so do "endometrioma", "retrograde menstruation" and "adhesions"; the first and the last found nothing. "Uterus", "womb", "ovary", "fallopian tube", "menstrual cycle", "period", "period cramps", "why do periods hurt", "lining of the uterus", "pregnancy", "belly pain" and "pain" find what they found. "Infertility" still finds nothing, since no drawing of it is here. A part was first named "how many had given birth" and took "giving birth", which this doesn't show, so it is now how many had children. "Cells that change where they are" with "how many years" took "why the flu changes every year", so those are now cells that turn into it in place, and how long until it was named.
+
+**Measured cold.** Of all 1,363 open questions one changes its first answer, "what endometriosis is", which found the female organs and now finds this; it counts among anatomy's as drawn now, 58 conditions for 57, and 75 are placed. 754 of the species' questions, 357 of anatomy's and 149 of the 180 blind ones are found first, as before. Of the blind questions held out, 21 of 60 are found first, from 20, and 26 aren't drawn, from 27; which, and why, wasn't looked into.

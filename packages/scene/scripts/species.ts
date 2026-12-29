@@ -873,6 +873,7 @@ const VIEWS: Readonly<
   Tooth: ["section"],
   Skin: ["section"],
   MenstrualCycle: ["section"],
+  Endometriosis: ["section", "chart"],
   Pregnancy: ["section"],
   Scanner: ["section"],
   CambrianExplosion: ["section"],

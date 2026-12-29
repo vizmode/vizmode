@@ -1818,10 +1818,10 @@ export const QUESTIONS: readonly Question[] = [
       "patient",
       "pelvis",
       "what endometriosis is",
-      "female_reproductive female_reproductive_side",
-      "uterus left_ovary|ovary",
+      "endometriosis",
+      "front outside",
     ),
-    condition: "place",
+    condition: "drawn",
   },
   {
     ...q(

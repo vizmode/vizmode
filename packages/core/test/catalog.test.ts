@@ -3728,6 +3728,18 @@ void suite("the catalog", () => {
       ["why do cancer cells keep dividing", "cancer"],
       ["how do checkpoint inhibitors work", "immunotherapy"],
       ["menstrual cycle", "menstrual_cycle"],
+      // Endometriosis takes its own names, and leaves the uterus, the ovary,
+      // the cycle, a period and its cramps, and pregnancy where they were.
+      ["what is endometriosis?", "endometriosis"],
+      ["why does endometriosis hurt", "endometriosis"],
+      ["can you get pregnant with endometriosis", "endometriosis"],
+      ["retrograde menstruation", "endometriosis"],
+      ["lining of the uterus", "menstrual_cycle"],
+      ["period", "menstrual_cycle"],
+      ["period cramps", "menstrual_cycle"],
+      ["what does the uterus do", "uterus_inside"],
+      ["ovary", "female_reproductive_side"],
+      ["pregnancy", "baby_in_womb"],
     ] as const) {
       assert.equal(await first(query), name, query);
     }

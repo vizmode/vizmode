@@ -535,9 +535,21 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "womb",
-    when: "the menstrual cycle, a period, ovulation, the womb's lining, a follicle, the corpus luteum, and what estrogen, progesterone, LH and FSH do over it; the fertile days; a baby growing in the womb, how large it is week by week, the placenta, umbilical cord and amniotic fluid, and what an ultrasound in pregnancy shows; what the placenta does: the mother's blood round a villus and the baby's in its vessels, what crosses between them, and which way the cord's vein and arteries carry the blood; the steps of IVF on one line of days: eggs ripened with injections and collected with a needle, joined with sperm in a dish or by ICSI, the embryo growing to day 5, one put back into the womb, the wait for a test, and embryos frozen for later",
-    sections: ["MENSTRUAL CYCLE", "PREGNANCY", "PLACENTA", "IVF"],
-    components: ["MenstrualCycle", "Pregnancy", "Placenta", "Ivf"],
+    when: "the menstrual cycle, a period, ovulation, the womb's lining, a follicle, the corpus luteum, and what estrogen, progesterone, LH and FSH do over it; the fertile days; a baby growing in the womb, how large it is week by week, the placenta, umbilical cord and amniotic fluid, and what an ultrasound in pregnancy shows; what the placenta does: the mother's blood round a villus and the baby's in its vessels, what crosses between them, and which way the cord's vein and arteries carry the blood; what endometriosis is: where tissue like the womb's lining grows outside it, what happens to it over a month, why it can hurt, how it may begin, how long it takes to be named, having children with it, and what treatments aim at; the steps of IVF on one line of days: eggs ripened with injections and collected with a needle, joined with sperm in a dish or by ICSI, the embryo growing to day 5, one put back into the womb, the wait for a test, and embryos frozen for later",
+    sections: [
+      "MENSTRUAL CYCLE",
+      "ENDOMETRIOSIS",
+      "PREGNANCY",
+      "PLACENTA",
+      "IVF",
+    ],
+    components: [
+      "MenstrualCycle",
+      "Endometriosis",
+      "Pregnancy",
+      "Placenta",
+      "Ivf",
+    ],
   },
   {
     name: "airway",
@@ -2020,6 +2032,7 @@ PITFALLS
       "Airway",
       "Pregnancy",
       "MenstrualCycle",
+      "Endometriosis",
       "Sleep",
       "Scanner",
       "CambrianExplosion",
@@ -2850,6 +2863,21 @@ MenstrualCycle draws the menstrual cycle day by day: the uterus cut open from th
 Say what causes what, for the two halves are run by different hormones. The growing follicle makes estradiol, which grows the lining. When there is enough of it for long enough, the pituitary answers with a surge of LH, and half a day after its peak the follicle opens. The corpus luteum then makes progesterone, which holds the lining ready; with no pregnancy it fades, progesterone falls, and that fall is what starts the period. In a pregnancy the embryo's own hormone, hCG, keeps it going, so no period comes. The fertile days, marked under the chart, are the day the egg is let go and the five before it: sperm can wait, and the egg lives a day at most.
 Scale: the uterus, ovary, follicle and lining are at one scale. The egg, a tenth of a millimeter, is drawn much larger, and the tube shorter. When each hormone peaks is measured, and the curves between are judged; each is a share of its own peak, but FSH of LH's. A cycle of 28 days is the middle of a range, 21 to 35, and most people's vary, so don't promise anyone their day 14: the marked days are no way to avoid a pregnancy.
 Parts: "mc.uterus", "mc.lining", "mc.basalLayer", "mc.cavity", "mc.cervix", "mc.ovary", "mc.fallopianTube"; in the period "mc.blood"; up to day 14 "mc.follicle"; early on "mc.otherFollicles", and "mc.scar", last cycle's corpus luteum; from 14 "mc.corpusLuteum", and "mc.egg", in the follicle until then and gone after 15; on the chart "mc.estradiol", "mc.progesterone", "mc.lh", "mc.fsh", "mc.liningChart", "mc.periodDays", "mc.fertileDays", "mc.daysAxis", "mc.today". Label the curves, for nothing on the chart names them. Anchors "opening", "cavityTop" and "chartNow".
+
+ENDOMETRIOSIS
+Endometriosis draws what endometriosis is, for someone who has it, cares for a person who has, or wonders about pain with periods. Say the idea first: tissue like the lining of the uterus grows outside it, where it can irritate what is around it. Say "like the lining", for it isn't the same tissue. "shows" is "places" (as it comes), "month", "pain", "begin", "who", "children" or "treated"; "step" goes through each, at rest on whole numbers, and is the last unless given.
+  {"add": {"id": "en", "use": "Endometriosis", "props": {"asset": "endometriosis", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"places", 0 to 3: the uterus and its lining; patches outside it, from the front; from the side, with the pouch behind the uterus; how often in each place, in patients in France.
+"month", 0 to 4: after a period; the weeks before the next, both grow; the period, when the lining leaves and what a patch sheds can't; irritated tissue; scars, which not everyone gets. Say "can": patches differ, and not all bleed.
+"pain", 0 to 4: irritated tissue; nerves; scars; that how much there is doesn't say how much it hurts; when to get help. Never measure someone's pain by how much was found, and never call it normal.
+"begin", 0 to 3: backward flow; cells that change where they are; cells that are carried; that none is settled. Give what each leaves open with what it fits, and never say that someone brought it on.
+"who", 0 to 2: how common, by who was counted; the years until it was named, in five countries; why. "Women" are each study's own group; it can affect anyone who has or had a uterus, and has been found, rarely, in men.
+"children", 0 to 3: births in Finland, 68 of 100 women with it and 81 without; pregnancies, 77 and 79; a first child after trouble; why it can be harder. Most had children: say that before what can go wrong, and promise nothing.
+"treated", 0 to 3: easing the pain; quieting the patches; taking them out; that it can come back. The two groups at the last step weren't chosen by lot, so don't say which surgery is better. Name no medicine to take, and leave what to do to the person and their doctor.
+Say of no one that they have or don't have it, and give no way to tell at home. If someone tells of pain that affects their everyday life, work or relationships, it is a reason to see a doctor. Severe period pain that painkillers don't help, or pelvic pain with a fever or in a pregnancy, needs urgent help. Pelvic pain that is severe, getting worse or hurts to move or touch, or comes with fainting, pain in the tip of the shoulder, trouble breathing, heavy bleeding or sudden confusion, is an emergency: an ambulance.
+Scale: the organs are diagrams, the patches larger than they are. For the cycle itself, MenstrualCycle; for the organs as they are, "uterus_inside" and "female_reproductive"; for IVF, Ivf.
+Parts: in "places" "en.front", "en.outside" (from 1), "en.side" (from 2), "en.found" (3); in "month" "en.uterus", "en.patch", "en.around", "en.leaving" and "en.trapped" (2), "en.gathering" (from 3), "en.scars" (4); in "pain" "en.closeUp", "en.nerves" (from 1), "en.pulling" (from 2), "en.mismatch" (from 3), "en.help" (4); in "begin" "en.backward", "en.inPlace" (from 1), "en.carried" (from 2), "en.alsoStudied" (3); in "who" "en.common", "en.delay" (from 1), "en.why" (2); in "children" "en.hadChildren", "en.pregnancies" (from 1), "en.trouble" (from 2), "en.whyHarder" (3); in "treated" "en.ease", "en.quiet" (from 1), "en.takeOut" (from 2), "en.again" (3). It names what matters itself: put no label of your own on those.
 
 PREGNANCY
 Pregnancy draws a baby growing in the womb: its mother from her left, cut down the middle, with the uterus, the placenta, the cord, the amniotic fluid and the baby in it, and beside her what an ultrasound shows of the same baby. "week" goes from 8 to 40, counted as a doctor counts, from the first day of the last period, so conception is at about week 2. Everything in her is at one scale through all of it, so let the weeks run: the growth is the story.

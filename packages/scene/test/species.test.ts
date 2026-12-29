@@ -212,6 +212,7 @@ void suite("species", () => {
             "Photosynthesis",
             "Respiration",
             "MenstrualCycle",
+            "Endometriosis",
             "Pregnancy",
             "Sleep",
             "BabyTeeth",

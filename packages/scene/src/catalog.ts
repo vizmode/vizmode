@@ -359,6 +359,7 @@ export const ASSET_PROPS: Readonly<Record<string, string>> = {
   Airway: "asset",
   Pregnancy: "asset",
   MenstrualCycle: "asset",
+  Endometriosis: "asset",
   Sleep: "asset",
   Scanner: "asset",
   CambrianExplosion: "asset",

@@ -946,6 +946,7 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
       words: "tattoo tattoos tattooed tattooing permanent blur blurs blurred",
     },
   ],
+  Endometriosis: [],
   MenstrualCycle: [
     {
       set: { day: 2 },

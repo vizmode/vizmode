@@ -110,6 +110,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Airway: "airway",
   Pregnancy: "process",
   MenstrualCycle: "process",
+  Endometriosis: "disease",
   Sleep: "process",
   Scanner: "imaging",
   CambrianExplosion: "history",
@@ -231,7 +232,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Gallstones", "Appendicitis", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease", "CeliacDisease", "Stroke", "Pneumonia", "AtrialFibrillation", "Splicing", "LacOperon", "SleepApnea" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Endometriosis", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Gallstones", "Appendicitis", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease", "CeliacDisease", "Stroke", "Pneumonia", "AtrialFibrillation", "Splicing", "LacOperon", "SleepApnea" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -1018,6 +1019,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Airway: ["scaleBar"],
   Pregnancy: ["scan"],
   MenstrualCycle: [],
+  Endometriosis: [],
   Sleep: ["scaleBar"],
   Scanner: ["show"],
   CambrianExplosion: [],
@@ -4218,6 +4220,39 @@ export const PLAN_PARTS: Readonly<
     ["daysAxis", "the days of the cycle"],
     ["today", "the day drawn"],
   ],
+  Endometriosis: [
+    ["front", "the organs from the front"],
+    ["outside", "tissue like the lining, outside where it belongs"],
+    ["side", "the organs from the side"],
+    ["found", "how often endometriosis is in each place"],
+    ["uterus", "the organ and its lining over a month"],
+    ["patch", "a patch of endometriosis, close up"],
+    ["around", "what a patch lies on"],
+    ["leaving", "what leaves the body"],
+    ["trapped", "what has no way out"],
+    ["gathering", "immune cells around a patch"],
+    ["scars", "scars from endometriosis, or adhesions"],
+    ["closeUp", "what can hurt in endometriosis"],
+    ["nerves", "nerves in a patch"],
+    ["pulling", "scars that bind organs"],
+    ["mismatch", "little or much, and how much it hurts"],
+    ["help", "when to get help"],
+    ["backward", "the lining flowing backward, retrograde menstruation"],
+    ["inPlace", "cells that turn into it in place"],
+    ["carried", "cells that are carried"],
+    ["alsoStudied", "what else is studied"],
+    ["common", "how common endometriosis is"],
+    ["delay", "how long until it was named"],
+    ["why", "why it takes long"],
+    ["hadChildren", "how many had children"],
+    ["pregnancies", "how many had been pregnant"],
+    ["trouble", "how many had a child after trouble"],
+    ["whyHarder", "why it can be harder"],
+    ["ease", "easing the pain of endometriosis"],
+    ["quiet", "quieting the patches"],
+    ["takeOut", "taking the patches out"],
+    ["again", "how many had surgery again"],
+  ],
   Migraine: [
     ["head", "a head cut down the middle, seen from the left"],
     ["brain", "the brain's right hemisphere, seen from the middle"],
@@ -7007,6 +7042,15 @@ export const PLAN_SHOWS: Readonly<
   Ear: [{ sound: 6 }, { sound: 6, uncoil: 1 }],
   Balance: [{ spin: 1 }],
   MenstrualCycle: [{ day: 8 }, { day: 13 }, { day: 14.4 }, { day: 21 }],
+  Endometriosis: [
+    ...[0, 1, 2, 3].map((step) => ({ step })),
+    ...[0, 1, 2, 3, 4].map((step) => ({ shows: "month", step })),
+    ...[0, 1, 2, 3, 4].map((step) => ({ shows: "pain", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "begin", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "who", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "children", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "treated", step })),
+  ],
   Pregnancy: [{ week: 12 }, { week: 38 }, { scan: "head" }],
   Sleep: [{ hour: 1 }, { hour: 7.5 }],
   Scanner: [{ turn: 0.3, spin: 1.5 }, { spin: 2.3 }, { show: "ct" }],

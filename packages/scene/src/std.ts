@@ -188,6 +188,7 @@ import { Skin } from "./skin.ts";
 import { Airway } from "./airway.ts";
 import { Pregnancy } from "./pregnancy.ts";
 import { MenstrualCycle } from "./menstrual-cycle.ts";
+import { Endometriosis } from "./endometriosis.ts";
 import { Sleep } from "./sleep.ts";
 import { Scanner } from "./scanner.ts";
 import { CambrianExplosion } from "./cambrian.ts";
@@ -5219,6 +5220,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Airway", Airway],
   ["Pregnancy", Pregnancy],
   ["MenstrualCycle", MenstrualCycle],
+  ["Endometriosis", Endometriosis],
   ["Sleep", Sleep],
   ["Scanner", Scanner],
   ["CambrianExplosion", CambrianExplosion],

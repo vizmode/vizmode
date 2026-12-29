@@ -1,0 +1,190 @@
+{
+  "name": "endometriosis",
+  "title": "What endometriosis is, and what is known of it",
+  "plan": "Endometriosis",
+  "build": {},
+  "person": true,
+  "notes": [
+    "The organs are diagrams, not to scale: the tubes are drawn wider and the patches larger than they are. From the side the front of the body is on the left",
+    "In \"places\" the numbers are of patients one surgeon operated on, many of them with it in more than one place, so they add up to more than 100. Which spots are drawn is an example",
+    "In \"month\" one patch is drawn. How patches respond to hormones differs from one to the next, and not every patch bleeds. How soon scars form isn't known, and not everyone gets them",
+    "In \"pain\" the two pictures side by side are examples, not the studies' patients. The Norwegian study had only 39 women with endometriosis, mostly little of it",
+    "In \"begin\" the three ideas are drawn one after another to compare them. None is settled, and more than one may be true",
+    "In \"who\" the three counts aren't of the same thing: found or suspected, confirmed, and on one health service's record. The years are medians, of women asked in different ways; the mean in Norway was 6.7",
+    "In \"children\" the women's endometriosis was found in surgery, and how many wanted children wasn't recorded",
+    "In \"treated\" the shares with more surgery are worked out from the shares with none. The two groups weren't chosen by lot, so they don't show which surgery is better",
+    "Names no medicine, gives no advice and no way to tell whether someone has it. When to get help is the UK health service's lists for pelvic pain, period pain and endometriosis"
+  ],
+  "terms": {
+    "common": ["endometriosis", "endometrioma"],
+    "mesh": ["MESH:D004715"],
+    "doid": ["DOID:289"]
+  },
+  "sources": [
+    "who_endometriosis",
+    "audebert_2018",
+    "medlineplus_enc_endometriosis",
+    "womenshealth_endometriosis",
+    "nichd_endometriosis_symptoms",
+    "wang_2011_endometriosis",
+    "vercellini_2007",
+    "moen_2002",
+    "nhs_2024_endometriosis",
+    "nhs_2026_period_pain",
+    "nhs_2025_pelvic_pain",
+    "lamceva_2023",
+    "halme_1984",
+    "rowlands_2021",
+    "eisenberg_2018",
+    "husby_2003",
+    "arruda_2003",
+    "staal_2016",
+    "hudelist_2012",
+    "tuominen_2025",
+    "gurney_2026",
+    "tuominen_2026",
+    "prescott_2016",
+    "becker_2022",
+    "shakiba_2008",
+    "guo_2009"
+  ],
+  "cites": [
+    {
+      "source": "who_endometriosis",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/endometriosis",
+      "facts": "tissue like the uterus's lining grows outside it and causes inflammation and scar tissue; an estimated 10% of women of reproductive age; causes unknown; no cure; symptoms often come back; surgery and fertility treatment can help some to have children"
+    },
+    {
+      "source": "audebert_2018",
+      "url": "https://doi.org/10.1016/j.ejogrb.2018.09.001",
+      "facts": "1,101 patients with endometriosis seen at surgery, January 1989 to June 2009, by a surgeon in Bordeaux, France: ovary 66.94%, uterosacral ligaments 45.51%, ovarian fossa 32.15%, pouch of Douglas 29.52%, bladder 21.25%; adhesions in 600, 54.4%"
+    },
+    {
+      "source": "medlineplus_enc_endometriosis",
+      "url": "https://medlineplus.gov/ency/article/000915.htm",
+      "facts": "patches react to the ovaries' hormones as the uterus's lining does; pain medicines, hormone treatment that shrinks growths and stops working when it is stopped, and surgery; some with much tissue have no pain and some with little have severe pain"
+    },
+    {
+      "source": "womenshealth_endometriosis",
+      "url": "https://womenshealth.gov/a-z-topics/endometriosis",
+      "facts": "patches may swell and bleed as the lining does each month, where blood can't easily leave the body; scar tissue and adhesions bind organs and may cause pain and make it hard to get pregnant; backward flow, genes, the immune system and hormones are studied as causes"
+    },
+    {
+      "source": "nichd_endometriosis_symptoms",
+      "url": "https://www.nichd.nih.gov/health/topics/endometri/conditioninfo/symptoms",
+      "facts": "what causes the pain isn't known exactly; blood and tissue that stay are irritants; chemicals from patches can irritate nearby tissue; some patches have nerves, which may grow more sensitive; the pain doesn't match the number, place or extent of patches"
+    },
+    {
+      "source": "wang_2011_endometriosis",
+      "url": "https://doi.org/10.1016/j.fertnstert.2011.01.150",
+      "facts": "nerve fibers in patches on the pelvic lining, as dense in every part of the cycle"
+    },
+    {
+      "source": "vercellini_2007",
+      "url": "https://doi.org/10.1093/humrep/del339",
+      "facts": "1,054 women in Milan having surgery for endometriosis: the link between stage and severity of pain was marginal and inconsistent"
+    },
+    {
+      "source": "moen_2002",
+      "url": "https://doi.org/10.1016/s0015-0282(02)03336-8",
+      "facts": "women sterilized from 1986 to 1989 at a Norwegian hospital, asked in 2001: pelvic pain in 6% of 39 with endometriosis found by chance and in 28% of 157 without it"
+    },
+    {
+      "source": "nhs_2024_endometriosis",
+      "url": "https://www.nhs.uk/conditions/endometriosis/",
+      "facts": "see a doctor if symptoms affect everyday life, work and relationships; medicines for pain, hormones, and surgery to remove patches or the uterus; more surgery may be needed; the cause isn't known and there is no cure"
+    },
+    {
+      "source": "nhs_2026_period_pain",
+      "url": "https://www.nhs.uk/symptoms/period-pain/",
+      "facts": "urgent help for period or pelvic pain that is severe or worse than usual and that painkillers haven't helped"
+    },
+    {
+      "source": "nhs_2025_pelvic_pain",
+      "url": "https://www.nhs.uk/symptoms/pelvic-pain/",
+      "facts": "an ambulance or emergency department for pelvic pain that is severe, getting worse or hurts to move or touch, or with faintness, pain in the tip of the shoulder, trouble breathing, heavy bleeding from the vagina or sudden confusion; urgent help with a very high temperature or in a pregnancy, among others"
+    },
+    {
+      "source": "lamceva_2023",
+      "url": "https://doi.org/10.3390/ijms24054254",
+      "facts": "backward flow happens in most women without endometriosis, and doesn't explain deep or distant patches; cells changing in place fits endometriosis in men and in people born without a uterus, and what drives the change is unknown; cells carried in lymph vessels fit it in lymph nodes and the lungs, and how that leads to endometriosis is unclear; no single idea explains everything"
+    },
+    {
+      "source": "halme_1984",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/6234483/",
+      "facts": "blood in the pelvis around the period in 90% of women with open tubes"
+    },
+    {
+      "source": "rowlands_2021",
+      "url": "https://doi.org/10.1111/1471-0528.16447",
+      "facts": "13,508 Australian women born 1973 to 1978: by age 40 to 44, 6.0% with endometriosis confirmed and 11.4% with it confirmed or suspected"
+    },
+    {
+      "source": "eisenberg_2018",
+      "url": "https://doi.org/10.1111/1471-0528.14711",
+      "facts": "a health service with 2 million members in Israel, 31 December 2015, women aged 15 to 55: 10.8 in 1,000 with endometriosis on record"
+    },
+    {
+      "source": "husby_2003",
+      "url": "https://doi.org/10.1034/j.1600-0412.2003.00168.x",
+      "facts": "261 women in Norway: median 5.0 years from pain to diagnosis, mean 6.7"
+    },
+    {
+      "source": "arruda_2003",
+      "url": "https://doi.org/10.1093/humrep/deg136",
+      "facts": "200 women in Brazil: median 7.0 years from first symptoms to diagnosis"
+    },
+    {
+      "source": "staal_2016",
+      "url": "https://doi.org/10.1159/000441911",
+      "facts": "139 patients in the Netherlands: median 7.4 years from first symptoms to diagnosis"
+    },
+    {
+      "source": "hudelist_2012",
+      "url": "https://doi.org/10.1093/humrep/des316",
+      "facts": "171 patients in Austria and Germany, 2010 to 2012: median 10.4 years from first symptoms to diagnosis; 74% had at least one false diagnosis; taking period pain for normal made it longer"
+    },
+    {
+      "source": "tuominen_2025",
+      "url": "https://doi.org/10.1111/aogs.70001",
+      "facts": "18,320 women in Finland with endometriosis first found in surgery from 1998 to 2012, and 35,788 others, followed until 2019 or the age of 50: 68.2% and 80.7% gave birth"
+    },
+    {
+      "source": "gurney_2026",
+      "url": "https://doi.org/10.1016/j.ajog.2026.01.027",
+      "facts": "10,105 people in Finland with endometriosis first found in surgery from 1998 to 2012, and 19,526 others: 76.5% and 79.0% had been pregnant; more early losses among the pregnancies with endometriosis"
+    },
+    {
+      "source": "tuominen_2026",
+      "url": "https://doi.org/10.1016/j.fertnstert.2025.10.025",
+      "facts": "of 4,374 women in Finland diagnosed with infertility before surgery found endometriosis, 65.9% had a first birth"
+    },
+    {
+      "source": "prescott_2016",
+      "url": "https://doi.org/10.1093/humrep/dew085",
+      "facts": "58,427 married nurses in the US: twice the risk of infertility with endometriosis, seen only before the age of 35"
+    },
+    {
+      "source": "becker_2022",
+      "url": "https://doi.org/10.1093/hropen/hoac009",
+      "facts": "taking out the uterus won't necessarily cure the symptoms; surgery or fertility treatment are options for trouble getting pregnant"
+    },
+    {
+      "source": "shakiba_2008",
+      "url": "https://doi.org/10.1097/aog.0b013e3181758ec6",
+      "facts": "240 women in Cleveland, 120 with patches taken out and 120 with the uterus too: no more surgery at 2, 5 and 7 years in 79.4%, 53.3% and 44.6% after patches were taken out, and in 95.7%, 86.6% and 77.0% after the uterus was taken out and the ovaries kept"
+    },
+    {
+      "source": "guo_2009",
+      "url": "https://doi.org/10.1093/humupd/dmp007",
+      "facts": "it came back in an estimated 21.5% by 2 years and 40 to 50% by 5"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-28",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}
