@@ -1,5 +1,5 @@
 {
-  "code": "40c611d6e2201645",
+  "code": "d1a7b2b3cb31d705",
   "figures": {
     "abdominal_arteries": "5586a29b8f048a07",
     "abdominal_muscles": "9d3607c351bb3e52",
@@ -173,6 +173,7 @@
     "prostate_inside": "f9ff7f42c93be8bd",
     "prostate_side": "0a7990aff0802da3",
     "pulmonary_alveolus": "6afb0c300cccced9",
+    "pulmonary_embolism": "1fe9f2144173458a",
     "pulmonary_vessels": "f3090b7606f1bc73",
     "renal_corpuscle": "9e2bbd35bf6c85e4",
     "retina": "5db70b84ca66ddce",
@@ -396,6 +397,7 @@
     "prostate": "The prostate by zone, from the front",
     "prostate_inside": "The prostate's zones, cut across from above, its front up",
     "prostate_side": "The prostate by zone, from the left side",
+    "pulmonary_embolism": "Venous thromboembolism (VTE), a clot carried from the leg through the heart to the lung; deep vein thrombosis, the clot in the thigh's deep vein; a pulmonary embolism, where it lodges, from the front",
     "pulmonary_vessels": "The lungs' blood vessels, their arteries and veins, from the front",
     "retina": "The back of the eye (the retina), as a doctor sees it through the pupil",
     "rotator_cuff": "The right shoulder's rotator cuff, the deltoid taken away, from the front",

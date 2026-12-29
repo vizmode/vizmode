@@ -1538,3 +1538,34 @@ void suite("the gut's microbes", () => {
     assert.ok(microbes.length > 100);
   });
 });
+
+void suite("a clot from the leg to the lung", () => {
+  const clot = (count: number) => dotsAt("pulmonary_embolism", "clot", count);
+
+  void test("part of it breaks off and goes up, until it is dissolved", () => {
+    assert.deepEqual(
+      [0, 1, 2, 3, 4, 5, 6].map((c) => clot(c).length),
+      [0, 9, 9, 9, 9, 9, 0],
+    );
+    const loose = (count: number) => clot(count).slice(0, 4);
+    const top = (count: number) => Math.min(...loose(count).map(([, y]) => y));
+    assert.ok(top(2) < top(1) && top(3) < top(2));
+    for (const count of [2, 3, 4, 5]) {
+      assert.deepEqual(clot(count).slice(4), clot(1).slice(4));
+    }
+  });
+
+  void test("blood reaches the right lung's foot only once it is gone", () => {
+    const lowest = (key: string, count: number) =>
+      Math.max(...dotsAt("pulmonary_embolism", key, count).map(([, y]) => y));
+    const caught = clot(5).slice(0, 4);
+    const right = dotsAt("pulmonary_embolism", "blood_to_right_lung", 5);
+    for (const [x, y] of right) {
+      assert.ok(caught.every(([cx, cy]) => Math.hypot(cx - x, cy - y) > 5));
+      assert.ok(caught.some(([cx]) => cx < x));
+    }
+    assert.ok(
+      lowest("blood_to_right_lung", 6) > lowest("blood_to_right_lung", 5) + 20,
+    );
+  });
+});

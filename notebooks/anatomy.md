@@ -3024,3 +3024,30 @@ What the gut's microbes do was a blind question no drawing answered. `gut_microb
 "How bacteria multiply" found it ahead of `e_coli` by "bacteria". A cell dividing in two is what "multiply" means of cells, so the word is now on every cell's division.
 
 **Measured.** The measure finds 347 of 377, from 339 of 369. Of the blind questions 146 are found first, from 145. The condition questions stay as they were.
+
+## 2026-12-28: a clot from the leg to the lung (#240)
+
+How a blood clot in the leg becomes dangerous was a blind question, and `leg_veins` and `pulmonary_vessels` each have one end of the answer. `pulmonary_embolism` is the way between them, in one frame at one scale: the deep vein of a thigh, the iliac veins, the great vein, the heart, and the arteries of both lungs, all BodyParts3D's. Its motion, `embolism`, takes six counts: 1 a clot has grown in the thigh's deep vein; 2 part of it has broken off and gone up to the great vein; 3 it is in the heart's right side; 4 it has lodged in the right lung's artery; 5 blood gets to the left lung, and to the right only as far as the clot; 6 a drug has dissolved the clot, and blood gets to both.
+
+**Beside what is live.** `Stroke` draws a clot from the heart or the neck to the brain, `atrial_fibrillation` one in the heart, `blood_clot` how one forms in a cut, and `atherosclerosis` one in an artery. None draws a leg, a deep vein or the lung.
+
+| What | Source | Drawn |
+| --- | --- | --- |
+| The clot is most often one from a deep vein of the thigh or the pelvis | MedlinePlus, "Pulmonary embolus" | it grows in the femoral vein |
+| It breaks loose, travels to the lungs in the blood, and lodges in an artery there | the same; NHLBI, "Venous Thromboembolism" | `embolism` 2 to 4 |
+| Blood from the body comes into the heart's right side and is sent to the lungs | NHLBI, "How the Heart Works" | the course through the atrium and the ventricle |
+| It blocks the blood to the lungs, and can be life-threatening | NHLBI; NHS, "Pulmonary embolism" | 5 |
+| It can lower the oxygen in the blood and harm the lungs and other organs; untreated it can lead to shock, a heart attack, a stroke or death | MedlinePlus, "Pulmonary Embolism"; NHLBI, "Pulmonary Embolism (PE)" | not drawn, said |
+| Blood thinners keep a clot from growing and new ones from forming; a thrombolytic dissolves one, and is kept for the severe | NHLBI, "Venous Thromboembolism: Treatment" | the thrombolytic, at 6 |
+
+**When to get help.** The figure says nothing of it. The guide gives the NHS's own list for a story that does, the emergency call first.
+
+**Judged:** the clot's length and how much of it breaks off, where in the artery it stops, and that it stops in the right lung's, as it can in either or both; every size, color and time.
+
+**What it can't show.** The lungs, which BodyParts3D has the vessels of and no surface: the ribs, faint, stand for where they are. The heart's inside, so the clot goes straight from the middle of the atrium to the right ventricle's place and out. What follows: the oxygen in the blood falls, and the lungs, the heart and other organs suffer. The figure says so in what it lacks, and the guide says it in words.
+
+**Its title names the conditions it draws.** At 1 it draws a clot in the thigh's deep vein, which is deep vein thrombosis, and at 4 that clot lodged in the lung's artery, which is a pulmonary embolism. The two together are venous thromboembolism (NHLBI), which is the whole of it. The title opens a clause with each, so it is taken to be of all three (`isOf`) and is found first for each.
+
+**Questions.** Eight were written before any drawing, and all find an answer first. "Venous thromboembolism from the deep veins of the thigh" had found `leg_veins`, as nothing said the figure is of that, and the title does now. "Why a clot in the lung can kill you" had found `heartworm`, which draws what worms do in a dog's lungs. The figure said that the clot lodges and never that it is dangerous, so its words now say what count 5 draws, the blood blocked, and what its sources say of that, that it is life-threatening and can kill. "What a clot-busting drug does" finds `stroke`, which draws one too, so it is among the answers. Three older questions of a condition it draws, what a blood clot in the leg is, what deep vein thrombosis is and what a pulmonary embolism is, were tagged `place`, and are now `drawn`, with this figure their only answer; all three find it first. "How does the body dissolve a blood clot" still finds `blood_clot`, and "leg veins" and "femoral vein" the leg's.
+
+**Measured.** The measure finds 355 of 385, from 347 of 377. Of the condition questions found, 55 find a drawing of the condition, from 45, and 76 only where it happens, from 79. Of the blind questions 147 are found first, from 146.

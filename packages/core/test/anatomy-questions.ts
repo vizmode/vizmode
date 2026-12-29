@@ -194,20 +194,20 @@ export const QUESTIONS: readonly Question[] = [
       "patient",
       "leg",
       "what a blood clot in the leg is",
-      "leg_veins",
-      "popliteal_vein femoral_vein",
+      "pulmonary_embolism",
+      "femoral_vein",
     ),
-    condition: "place",
+    condition: "drawn",
   },
   {
     ...q(
       "patient",
       "leg",
       "what deep vein thrombosis is",
-      "leg_veins",
-      "popliteal_vein femoral_vein",
+      "pulmonary_embolism",
+      "femoral_vein",
     ),
-    condition: "place",
+    condition: "drawn",
   },
   {
     ...q(
@@ -424,10 +424,10 @@ export const QUESTIONS: readonly Question[] = [
       "patient",
       "chest",
       "what a pulmonary embolism is",
-      "pulmonary_vessels",
+      "pulmonary_embolism",
       "pulmonary_trunk right_pulmonary_artery",
     ),
-    condition: "place",
+    condition: "drawn",
   },
   {
     ...q(
@@ -1715,6 +1715,85 @@ export const QUESTIONS: readonly Question[] = [
     "why the brain feels it when my stomach is upset",
     "gut_microbiome gut_brain_axis",
     "brain left_vagus_nerve|vagus",
+  ),
+  // ----- A clot from the leg to the lung
+  {
+    ...q(
+      "patient",
+      "chest",
+      "how a clot in my leg gets to my lungs",
+      "pulmonary_embolism",
+      "femoral_vein",
+    ),
+    condition: "drawn",
+  },
+  {
+    ...q(
+      "patient",
+      "chest",
+      "what happens when a blood clot breaks off",
+      "pulmonary_embolism",
+      "femoral_vein",
+    ),
+    condition: "drawn",
+  },
+  {
+    ...q(
+      "student",
+      "chest",
+      "the route of an embolus from the femoral vein to the pulmonary artery",
+      "pulmonary_embolism",
+      "femoral_vein right_pulmonary_artery",
+    ),
+    condition: "drawn",
+  },
+  {
+    ...q(
+      "medical",
+      "chest",
+      "venous thromboembolism from the deep veins of the thigh",
+      "pulmonary_embolism",
+      "femoral_vein",
+    ),
+    condition: "drawn",
+  },
+  {
+    ...q(
+      "patient",
+      "chest",
+      "why a clot in the lung can kill you",
+      "pulmonary_embolism",
+      "right_pulmonary_artery",
+    ),
+    condition: "drawn",
+  },
+  {
+    ...q(
+      "patient",
+      "leg",
+      "why doctors worry about a DVT after a long flight",
+      "pulmonary_embolism",
+      "femoral_vein",
+    ),
+    condition: "drawn",
+  },
+  {
+    ...q(
+      "student",
+      "chest",
+      "why a clot from a leg vein ends in the lungs and not the brain",
+      "pulmonary_embolism",
+      "right_pulmonary_artery",
+    ),
+    condition: "drawn",
+  },
+  q(
+    "patient",
+    "chest",
+    "what a clot-busting drug does",
+    // Each draws one dissolving a clot, in the lung or in the brain.
+    "pulmonary_embolism stroke",
+    "right_pulmonary_artery|dissolves",
   ),
   // ----- Reproductive
   q(

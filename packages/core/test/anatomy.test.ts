@@ -111,7 +111,7 @@ void suite("what people ask of the anatomy figures", () => {
   // in the notebook's table.
   void test("answers them as the notebook's table says", async () => {
     assert.deepEqual(await table(QUESTIONS), {
-      found: 347,
+      found: 355,
       "other first": 22,
       "no part": 4,
       "not drawn": 4,
@@ -134,7 +134,7 @@ void suite("what people ask of the anatomy figures", () => {
         found[x.condition] += 1;
       }
     }
-    assert.deepEqual(found, { drawn: 45, place: 79 });
+    assert.deepEqual(found, { drawn: 55, place: 76 });
   });
 
   // A title is read by its words, so what each is taken to be of is held
@@ -167,6 +167,7 @@ void suite("what people ask of the anatomy figures", () => {
       appendicitis: ["appendectomy", "appendicitis"],
       kidney_stone: ["kidney stone", "kidney stones"],
       neck_pinched_nerve: ["herniated disk", "pinched nerve"],
+      pulmonary_embolism: ["deep vein thrombosis", "pulmonary embolism"],
       stroke: ["hemorrhagic stroke", "ischemic stroke", "stroke"],
       pneumonia: ["pneumonia"],
       tooth_decay: ["cavities", "dental caries", "tooth decay"],

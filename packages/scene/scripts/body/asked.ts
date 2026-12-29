@@ -994,6 +994,95 @@ const SKULL_BONES = [
   ].flatMap((bone) => [`right ${bone}`, `left ${bone}`]),
 ];
 
+/**
+ * A clot's way from the leg to the lung: every vessel it is carried
+ * through, one leg's, and the heart between them.
+ */
+function embolism(of: Draw): Figure[] {
+  const vein = (key: string, name: string, terms: readonly string[]) =>
+    of(key, name, "deoxygenated", terms);
+  return [
+    {
+      name: "pulmonary_embolism",
+      spec: {
+        title:
+          "Venous thromboembolism (VTE), a clot carried from the leg through the heart to the lung; deep vein thrombosis, the clot in the thigh's deep vein; a pulmonary embolism, where it lodges, from the front",
+        view: "front",
+        width: 800,
+        regions: ["lower limb", "pelvis", "abdomen", "thorax"],
+        systems: ["cardiovascular"],
+        motion: "pulmonary_embolism",
+        cites: [
+          "medlineplus_enc_pulmonary_embolus",
+          "nhlbi_2022_vte",
+          "nhlbi_2022_pe",
+          "nhlbi_2022_vte_treatment",
+          "nhlbi_2025_heart",
+          "nhs_pulmonary_embolism",
+          "medlineplus_pulmonary_embolism",
+        ],
+        clip: {
+          parts: [
+            "popliteal_vein",
+            "left_pulmonary_artery",
+            "right_pulmonary_artery",
+          ],
+          margin: 40,
+        },
+        parts: [
+          vein("popliteal_vein", "Popliteal vein, behind the knee", [
+            "right popliteal vein",
+          ]),
+          vein("femoral_vein", "Femoral vein, the thigh's deep vein", [
+            "right femoral vein",
+          ]),
+          vein("iliac_veins", "Iliac veins, through the pelvis", [
+            "right external iliac vein",
+            "right common iliac vein",
+          ]),
+          vein("inferior_vena_cava", "Great vein (inferior vena cava)", [
+            "inferior vena cava",
+          ]),
+          vein("right_atrium", "Right atrium of the heart", [
+            "wall of right atrium",
+          ]),
+          of("ventricles", "Ventricles of the heart", "muscle", [
+            "wall of ventricle",
+          ]),
+          vein("pulmonary_trunk", "Pulmonary trunk", ["pulmonary trunk"]),
+          vein(
+            "right_pulmonary_artery",
+            "Artery of the right lung, where the clot lodges and blocks the blood",
+            ["right pulmonary artery"],
+          ),
+          vein("left_pulmonary_artery", "Artery of the left lung", [
+            "left pulmonary artery",
+          ]),
+          of(
+            "skeleton",
+            "Skeleton",
+            "context",
+            [
+              "right femur",
+              "right tibia",
+              "bony pelvis",
+              "vertebral column",
+              "rib cage",
+            ],
+            { behind: true },
+          ),
+        ],
+        lacks: [
+          "the lungs round their arteries, which the source has no mesh of",
+          "the heart's chambers inside, so the clot goes straight through",
+          "the other leg, and the veins of the calf",
+          "what follows when the blood can't get through: low oxygen in the blood, and what that does to the lungs, the heart and other organs",
+        ],
+      },
+    },
+  ];
+}
+
 /** The thyroid gland, one person's from CT, where it lies in this body. */
 const THYROID: PartSpec = {
   key: "thyroid_gland",
@@ -1635,6 +1724,7 @@ async function figuresOf(ctx: Context): Promise<Figure[]> {
     ...thymus(of),
     ...thyroid(of),
     ...hormones(of),
+    ...embolism(of),
     ...teeth(of),
     ...brain(of),
     ...disk(),

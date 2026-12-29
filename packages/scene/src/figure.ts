@@ -49,7 +49,8 @@ export type MotionProp =
   | "reflux"
   | "stress"
   | "thyroid"
-  | "microbes";
+  | "microbes"
+  | "embolism";
 
 /**
  * How each motion is asked for, and the words that find it, each in its
@@ -103,6 +104,10 @@ export const FIGURE_MOTIONS: Readonly<
     "microbes",
     "microbes microbiome bacteria flora ferment fermentation fiber short-chain fatty acids vitamins gut-brain signals",
   ],
+  embolism: [
+    "embolism",
+    "embolism embolus thromboembolism VTE deep vein thrombosis DVT clot clots breaks off travels lodges blocks blocked dangerous life-threatening deadly kill kills thrombolytic clot-busting dissolves",
+  ],
 };
 
 /** What to search for, to find the figures each moves. */
@@ -119,6 +124,7 @@ export const MOTION_SEARCH: Readonly<Record<MotionProp, string>> = {
   stress: "stress hormones",
   thyroid: "thyroid hormones",
   microbes: "gut microbes",
+  embolism: "clot leg lung",
 };
 
 /** What moves a figure, if anything does: every side of it alike. */

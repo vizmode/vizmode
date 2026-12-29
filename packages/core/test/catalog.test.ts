@@ -815,6 +815,9 @@ void suite("the catalog", () => {
       ["vision", "retina"],
       ["visual cortex", "brain_areas"],
       ["stroke", "stroke"],
+      // Asked in fear, perhaps, so of a person's lung and no dog's.
+      ["why a clot in the lung can kill you", "pulmonary_embolism"],
+      ["is a blood clot in my lung dangerous", "pulmonary_embolism"],
       ["hypothalamus", "brain_inside"],
       // Drawn at its size and in its place before one that enlarges it,
       // which shows what it does.

@@ -13,13 +13,14 @@ import type { FigureSide } from "./anatomy.ts";
 import { encode } from "./anatomy.ts";
 import { chestBreath } from "./breath.ts";
 import { stomachDigest } from "./digest.ts";
-import { acidReflux } from "./reflux.ts";
+import { lungClot } from "./embolus.ts";
 import { eyeFocus, pupilOpens } from "./eye-motion.ts";
 import { chambersBeat, leftSideBeat } from "./heartbeat.ts";
 import { elbowBend, kneeBend } from "./hinge.ts";
 import { stressHormones, thyroidHormones } from "./hormones.ts";
 import { gutMicrobes } from "./microbes.ts";
 import { elbowMuscles } from "./muscles-bend.ts";
+import { acidReflux } from "./reflux.ts";
 import { gulletSwallow } from "./swallow.ts";
 import { nephronUrine } from "./urine.ts";
 
@@ -54,6 +55,7 @@ const MOTIONS = {
   stomach_digest: stomachDigest,
   acid_reflux: acidReflux,
   gut_microbiome: gutMicrobes,
+  pulmonary_embolism: lungClot,
   stress_hormones: stressHormones,
   thyroid_hormones: thyroidHormones,
   eye_focus: eyeFocus,
