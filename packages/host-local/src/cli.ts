@@ -100,6 +100,7 @@ import {
   ttsFromEnv,
   voicesFromEnv,
 } from "./host.ts";
+import { EngineNotStarted } from "./child-engine.ts";
 import { serve } from "./mcp.ts";
 import { LocalServer } from "./server.ts";
 import { FileSeries } from "./series.ts";
@@ -600,9 +601,9 @@ class Refusal extends Error {}
 try {
   await runCommand();
 } catch (err) {
-  if (err instanceof Refusal) {
+  if (err instanceof Refusal || err instanceof EngineNotStarted) {
     console.error(err.message);
-    process.exitCode = 2;
+    process.exitCode = err instanceof Refusal ? 2 : 1;
   } else {
     console.error(err);
     process.exitCode = 1;

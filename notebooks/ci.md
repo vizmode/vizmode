@@ -1451,3 +1451,18 @@ Run 51749167315 failed once in host-local's #219 test, on WebKit: "the playhead 
 **Now** the workflow sets git's own limit: a download under 1,000 bytes a second for 30 s is an error. `actions/checkout` tries a failed fetch three times, so a stall costs about half a minute. A longer time for the job would only have hidden it, and made every stuck run longer.
 
 **The table of seconds is new too**, from run 52235177687. The files of 2 s or more come to 5,949 s, against 4,752 on 2026-12-24, and `legible.test.ts` and the viewer's `drawings.test.ts` are measured for the first time. The unit shares are about 1,018 s each and the drawings' 976, and by the old table they had ended between 6.2 and 9.5 minutes. That is 400 s more a day over all files, or about half a minute more for each share, so six shares have about a week before they come near 15 minutes. Then there should be more shares, not a longer limit.
+
+## 2026-12-29: `vizmode serve` serves or ends
+
+On a computer at a load near 100, `bench.test.ts` timed out twice in its handshake, and a server left behind by a script was found nine hours later, up and silent. The engine's process had missed its 20 s to start. `Session.open`, which needs it, threw before MCP was connected; `cli.ts` printed the stack and set `process.exitCode`, and the web server, already listening, held the process open. With MCP never connected, nothing noticed the client closing its input either. A damaged story file did the same on any computer. A person's AI waited for tools that never came.
+
+**Now it serves or ends.** The client is answered first and the story opened behind it; every tool waits for that.
+
+- _The engine slow to start:_ the call is refused in a sentence that says the computer is probably busy and to try again, and the next call starts the engine afresh, as a job after a crash does. Slow isn't stuck, so a start now has 60 s, as a job does, and it no longer costs the handshake anything.
+- _Any other failure to open, or to start at all:_ what was opened is closed, one sentence on stderr says why, the stack goes to `server.log`, and the process ends with code 1.
+
+Every tool waits, `scene_guide` too, which needs no story: one rule, and the engine is started at launch, so on most computers it is up before the first call.
+
+**Next door.** `view` sets no exit code once it listens, and a port it can't have fails before it does. The other commands open no server, and end the engine's process in `finally`. A command that meets an engine too slow to start now prints the sentence, without a stack.
+
+**Tested** (`host-local/test/serve-exit.test.ts`), with the first starts given 1 ms (`VIZMODE_TEST_ENGINE_START_MS`), so neither a wait nor a load is needed: the handshake is answered, calls are refused in words, a later one is served, and closing the input ends it with code 0. A damaged story ends it with code 1 while its input is still open. On the old code both got nothing in 30 s.

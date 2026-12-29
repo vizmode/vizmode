@@ -78,12 +78,12 @@ export default component({ props: z.object({}), render: () => [text("x", { key: 
 
   void test("a process that does not start in time is ended, and its job refused saying so, never waited on", async () => {
     // A limit no process can meet, as a host where it never starts.
-    const engine = new ChildProcessEngine(undefined, 60_000, 1);
+    const engine = new ChildProcessEngine(undefined, 60_000, [1]);
     const t0 = Date.now();
     try {
       await assert.rejects(
         engine.transport().call("manifest", {}, { version: 0 }),
-        /the engine's process did not start within 0\.001 s, so it was ended/,
+        /drawing engine did not start within 0\.001 s.* Try again/,
       );
       assert.ok(Date.now() - t0 < 10_000, "refused in seconds");
     } finally {

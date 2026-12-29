@@ -46,10 +46,19 @@ export const JOB_LIMIT = 60_000;
 
 /**
  * How long the process may take to start and say it is ready, in
- * milliseconds: it loads in well under a second, so one that has not
- * said so by then never will, and is ended rather than waited on.
+ * milliseconds: as long as a job. It loads in about a second, but a
+ * computer busy enough has taken over 20, and slow isn't stuck. One
+ * past this is ended rather than waited on for good, and the next job
+ * starts another.
  */
-export const START_LIMIT = 20_000;
+export const START_LIMIT = JOB_LIMIT;
+
+/**
+ * The engine's process did not come up: too slow, or ended as it
+ * started. The message is for the model and the person; what the
+ * process said is in the log. The next job tries again.
+ */
+export class EngineNotStarted extends Error {}
 
 /** The process's heap, in megabytes: several times what a story takes. */
 export const HEAP_LIMIT = 1024;
@@ -120,20 +129,21 @@ export class ChildProcessEngine {
   readonly #log: ((line: string) => void) | undefined;
   readonly #limit: number;
 
-  readonly #startLimit: number;
+  readonly #startLimits: number[];
 
   /**
-   * `limit` is how long one job may run, and `startLimit` how long the
-   * process may take to start, in milliseconds.
+   * `limit` is how long one job may run, and `startLimits` how long the
+   * process's first starts may each take, in milliseconds; every start
+   * after those has START_LIMIT.
    */
   constructor(
     log?: (line: string) => void,
     limit = JOB_LIMIT,
-    startLimit = START_LIMIT,
+    startLimits: readonly number[] = [],
   ) {
     this.#log = log;
     this.#limit = limit;
-    this.#startLimit = startLimit;
+    this.#startLimits = [...startLimits];
   }
 
   /** Starts the process now, and its shaper, so the first job is quick. */
@@ -185,12 +195,13 @@ export class ChildProcessEngine {
     // that does not say it is ready in time is ended, and its jobs, the
     // one that started it among them, are refused with what it said.
     let started = false;
+    const limit = this.#startLimits.shift() ?? START_LIMIT;
     const startTimer = setTimeout(() => {
       if (!started) {
         this.#stuck = true;
         child.kill("SIGKILL");
       }
-    }, this.#startLimit);
+    }, limit);
     startTimer.unref();
     const ready = new Promise<void>((resolve, reject) => {
       child.once("error", (err) => {
@@ -222,7 +233,7 @@ export class ChildProcessEngine {
           this.#child = null;
           this.#ready = null;
         }
-        const why = this.#why(code, signal);
+        const why = this.#why(code, signal, started, limit);
         if (!this.#closing) {
           this.#log?.(
             `engine process ended (${signal ?? `code ${String(code)}`}): ${this.#stderr.trim().slice(-1000)}`,
@@ -245,11 +256,21 @@ export class ChildProcessEngine {
    * it is the size of what was asked, told to the model as the hosted
    * engine's limits are (core's WorkLimit); any other end is a fault.
    */
-  #why(code: number | null, signal: NodeJS.Signals | null): Error {
+  #why(
+    code: number | null,
+    signal: NodeJS.Signals | null,
+    started: boolean,
+    startLimit: number,
+  ): Error {
     if (this.#stuck) {
       this.#stuck = false;
-      return new Error(
-        `the engine's process did not start within ${this.#startLimit / 1000} s, so it was ended: ${this.#stderr.trim().slice(-1500) || "it said nothing"}`,
+      return new EngineNotStarted(
+        `VizMode's drawing engine did not start within ${startLimit / 1000} s, most likely because this computer is very busy, so nothing was changed. Try again in a moment: each call starts it afresh.`,
+      );
+    }
+    if (!started) {
+      return new EngineNotStarted(
+        `VizMode's drawing engine ended as it started (${signal ?? `exit code ${String(code)}`}), so nothing was changed. Try again; if it ends again, VizMode may need installing again. What it said is in VizMode's server.log.`,
       );
     }
     if (this.#outOfMemory) {

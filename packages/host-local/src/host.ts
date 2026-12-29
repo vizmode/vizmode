@@ -154,11 +154,21 @@ export interface LocalHostOptions {
 /** The engine process every session of this process shares (child-engine.ts). */
 let engineProcess: ChildProcessEngine | null = null;
 
+/**
+ * How long each of the engine's first starts may take, in milliseconds,
+ * as a test of starts too slow gives them: "1,1", after which each has
+ * the usual time (serve-exit.test.ts).
+ */
+function testStarts(): number[] {
+  const given = process.env.VIZMODE_TEST_ENGINE_START_MS;
+  return given === undefined ? [] : given.split(",").map(Number);
+}
+
 /** The engine process, started when first needed and kept warm. */
 export function localEngineProcess(
   log?: (line: string) => void,
 ): ChildProcessEngine {
-  engineProcess ??= new ChildProcessEngine(log);
+  engineProcess ??= new ChildProcessEngine(log, undefined, testStarts());
   return engineProcess;
 }
 

@@ -27,6 +27,7 @@ import {
   carryLibrary,
   clientViews,
   boundArguments,
+  faultLine,
   guardTools,
   registerShowTool,
   registerTools,
@@ -39,6 +40,7 @@ import { DEFAULT_SITE, forkInto, siteOrigin } from "./fork.ts";
 import { loadShaper } from "./fonts.ts";
 import { LocalCatalog, catalogFromEnv } from "./catalog.ts";
 import { parseAssetFile } from "@vizmode/scene/catalog";
+import { EngineNotStarted } from "./child-engine.ts";
 import {
   localEngineProcess,
   localHost,
@@ -104,11 +106,47 @@ function localSite(): string {
   }
 }
 
+/**
+ * Serves until the client closes its input, or ends, and never sits in
+ * between, up and silent. The client is answered first and the story
+ * opened behind it, since that needs the engine's process, which a busy
+ * computer starts slowly: tools wait for it, and one refused because it
+ * didn't start leaves the next to try again. Any other failure to open,
+ * and any before the client is answered, closes what was opened, says
+ * why in a sentence and ends the process with code 1.
+ */
 export async function serve(options: ServeOptions = {}): Promise<void> {
-  const id = options.session ?? process.env.VIZMODE_SESSION ?? newSessionId();
   const server = new LocalServer({
     ...(options.port === undefined ? {} : { port: options.port }),
   });
+  try {
+    await serveWith(server, options);
+  } catch (err) {
+    failed("VizMode could not start", err);
+    await stop(server);
+  }
+}
+
+/** Ends what holds the process open: the web server and the engine's. */
+async function stop(server: LocalServer): Promise<void> {
+  await Promise.all([server.stop(), localEngineProcess().close()]).catch(
+    (err: unknown) => logLine(`stopping: ${String(err)}`),
+  );
+}
+
+/** Says why the server ends, its stack kept to server.log. */
+function failed(what: string, err: unknown): void {
+  logLine(faultLine(what, err));
+  const why = err instanceof Error ? err.message : String(err);
+  log(`${what}, so it is ending: ${why.split("\n")[0]}`);
+  process.exitCode = 1;
+}
+
+async function serveWith(
+  server: LocalServer,
+  options: ServeOptions,
+): Promise<void> {
+  const id = options.session ?? process.env.VIZMODE_SESSION ?? newSessionId();
   const url = await server.start();
   const viewer = (sid: string, beat?: string) =>
     `${url}/s/${sid}${beat === undefined ? "" : `?beat=${beat}`}`;
@@ -149,18 +187,36 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
         ? {}
         : { openViewer: () => openBrowser(viewer(sid)) }),
     });
-  let session = await Session.open(id, hostFor(id));
-  server.attach(session);
+  let session: Session | undefined;
+  const open = async () => {
+    const opened = await Session.open(id, hostFor(id));
+    session = opened;
+    server.attach(opened);
+    log(
+      `session ${id}, viewer at ${viewer(id)}${tts === null ? " (no speech: captions only)" : ""}`,
+    );
+    // The first request for a voice after a while is slow; pay that now,
+    // in the voice of the story this server opens with.
+    if (tts !== null) {
+      void tts
+        .speak("Ready.", { voice: opened.storyVoice() })
+        .catch((err: unknown) => log(`voice warm-up failed: ${String(err)}`));
+    }
+  };
   // Each server process starts a fresh session. A conversation resumed
   // after a restart reopens the one it was using, by the name every scene
   // readout carries.
   const sessions: Sessions = {
     get current() {
+      // Every tool waits for it (whenOpen).
+      if (session === undefined) {
+        throw new Error("the session is not open yet");
+      }
       return session;
     },
     async open(other) {
-      if (other === session.record.id) {
-        return session;
+      if (other === sessions.current.record.id) {
+        return sessions.current;
       }
       if (!/^[\w-]+$/.test(other)) {
         return null;
@@ -169,19 +225,20 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
       if ((await host.store.load()) === null) {
         return null;
       }
-      session = await Session.open(other, host);
-      server.attach(session);
+      const reopened = await Session.open(other, host);
+      session = reopened;
+      server.attach(reopened);
       logLine(
-        `reopened session ${other} (${session.record.beats.length} turns)`,
+        `reopened session ${other} (${reopened.record.beats.length} turns)`,
       );
-      return session;
+      return reopened;
     },
     // Any story in the sessions folder, by name, viewer link or title.
     find: (asked) =>
       findLocal(asked, {
         origin: url,
         site: localSite(),
-        current: session.record.id,
+        current: sessions.current.record.id,
       }),
     // A new story keeps the one before it on disk, as every session is,
     // for scene_open to reopen; a fork is copied in before it opens.
@@ -189,7 +246,7 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
     // own, so it asks no trust; it is found before anything is made.
     async start(fork, library) {
       const fresh = newSessionId();
-      const was = session;
+      const was = sessions.current;
       const carried =
         library === undefined
           ? undefined
@@ -234,12 +291,12 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
         );
       }
       session = opened;
-      server.attach(session);
+      server.attach(opened);
       logLine(
         `${
           fork === undefined
             ? `new session ${fresh}`
-            : `forked ${fork.from} into session ${fresh} (${session.record.beats.length} turns)`
+            : `forked ${fork.from} into session ${fresh} (${opened.record.beats.length} turns)`
         }${carried === undefined ? "" : `, carrying ${Object.keys(carried.sources).join(", ")} from ${carried.from}`}`,
       );
       // A copy has beats to show already, so its window opens now
@@ -247,19 +304,12 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
       if (fork !== undefined) {
         void host.openViewer?.();
       }
-      return { session, ...(carried === undefined ? {} : { carried }) };
+      return {
+        session: opened,
+        ...(carried === undefined ? {} : { carried }),
+      };
     },
   };
-  log(
-    `session ${id}, viewer at ${viewer(id)}${tts === null ? " (no speech: captions only)" : ""}`,
-  );
-  // The first request for a voice after a while is slow; pay that now,
-  // in the voice of the story this server opens with.
-  if (tts !== null) {
-    void tts
-      .speak("Ready.", { voice: session.storyVoice() })
-      .catch((err: unknown) => log(`voice warm-up failed: ${String(err)}`));
-  }
 
   const mcp = new McpServer(SERVER_INFO, {
     instructions: SERVER_INSTRUCTIONS,
@@ -268,6 +318,19 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
   // error's own; its stack goes to the error log.
   guardTools(mcp, logFault);
   boundArguments(mcp);
+  const opened = shared(async () => {
+    try {
+      await open();
+    } catch (err) {
+      if (!(err instanceof EngineNotStarted)) {
+        // Closing ends what holds the process open, as the client's does.
+        failed(`the story "${id}" could not be opened`, err);
+        void mcp.close();
+      }
+      throw err;
+    }
+  });
+  whenOpen(mcp, opened);
   // In Claude Desktop, each reply that shows the scene renders as an
   // MCP App that carries the viewer and gets the session, and its fonts
   // and MathJax, through hidden view tools, since the host lets it
@@ -360,9 +423,7 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
   // under way, a line being voiced, finishes first.
   mcp.server.onclose = () => {
     logLine("client closed its input; stopping");
-    void Promise.all([server.stop(), localEngineProcess().close()]).catch(
-      (err: unknown) => logLine(`stopping: ${String(err)}`),
-    );
+    void stop(server);
   };
   // A scene_picture call carries a picture's data whole, past the
   // SDK's 10 MB a message; the tool itself refuses past its own cap
@@ -372,6 +433,51 @@ export async function serve(options: ServeOptions = {}): Promise<void> {
       maxBufferSize: MAX_PICTURE_ARGUMENTS + 4 * MAX_ARGUMENTS,
     }),
   );
+  opened().catch((err: unknown) => {
+    if (err instanceof EngineNotStarted) {
+      log(err.message);
+    }
+  });
+}
+
+/** Work done once for everyone who asks, and again only after it failed. */
+function shared(work: () => Promise<void>): () => Promise<void> {
+  let under: Promise<void> | undefined;
+  return () =>
+    (under ??= work().catch((err: unknown) => {
+      under = undefined;
+      throw err;
+    }));
+}
+
+/**
+ * Makes every tool registered on `server` from now on wait until the
+ * story is open, and answer in words when the engine's process did not
+ * start, which the next call tries again. Register it after guardTools.
+ */
+function whenOpen(server: McpServer, opened: () => Promise<void>): void {
+  type Handler = (...args: unknown[]) => unknown;
+  const register = server.registerTool.bind(server) as unknown as (
+    name: string,
+    config: unknown,
+    handler: Handler,
+  ) => unknown;
+  const patched = (name: string, config: unknown, handler: Handler) =>
+    register(name, config, async (...args: unknown[]) => {
+      try {
+        await opened();
+      } catch (err) {
+        if (!(err instanceof EngineNotStarted)) {
+          throw err;
+        }
+        return {
+          isError: true,
+          content: [{ type: "text" as const, text: err.message }],
+        };
+      }
+      return handler(...args);
+    });
+  server.registerTool = patched as unknown as typeof server.registerTool;
 }
 
 /**
