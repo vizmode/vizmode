@@ -895,10 +895,10 @@ export const QUESTIONS: readonly Question[] = [
       "patient",
       "brain",
       "what Alzheimer's disease does to the brain",
-      "brain_deep brain_deep_top brain_lobes",
-      "hippocampus|left_hippocampus",
+      "alzheimers_disease",
+      "brainNow closeUp",
     ),
-    condition: "place",
+    condition: "drawn",
   },
   {
     ...q(

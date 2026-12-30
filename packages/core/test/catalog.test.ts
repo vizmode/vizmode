@@ -924,7 +924,7 @@ void suite("the catalog", () => {
       ["tongue", "throat_side"],
       ["how breathing works", "gas_exchange"],
       ["airway", "airways"],
-      ["Alzheimer's disease", "brain_deep_top"],
+      ["Alzheimer's disease", "alzheimers_disease"],
       ["immune memory", "vaccination"],
       ["memory T cells", "immune_response"],
       // Why a fuller heart squeezes harder is not what a heart, its beat or
@@ -1898,12 +1898,12 @@ void suite("the catalog", () => {
       [
         "celiac_disease",
         "autoimmune_disease",
+        "alzheimers_disease",
         "parkinsons_disease",
         "fatty_liver",
         "sickle_cell",
         "heartworm",
         "rh_pregnancy",
-        "inheritance",
       ],
     );
     // What names a thing drawn finds that, and nothing that is only a disease.
@@ -1927,16 +1927,28 @@ void suite("the catalog", () => {
       );
     }
     // In the plural it asks for several of the sort, which is the answer.
+    // Each is a disease by its kind, or has the word in one of its names, as
+    // Rh in pregnancy has in "Rh disease".
     for (const query of [
       "infectious diseases",
       "examples of diseases",
-      "genetic syndromes",
       "diseases",
     ]) {
-      const several = (await find(query)).map((c) => c.name);
-      assert.ok(several.includes("inheritance"), query);
-      assert.equal(several.includes("heartworm"), /diseases/.test(query));
+      const several = await find(query);
+      assert.equal(several.length, 8, query);
+      for (const { name, kind, terms } of several) {
+        assert.ok(
+          kind === "disease" ||
+            [name.replaceAll("_", " "), ...terms].some((n) =>
+              /\bdiseases?\b/i.test(n),
+            ),
+          `${query}: ${name}`,
+        );
+      }
     }
+    const syndromes = (await find("genetic syndromes")).map((c) => c.name);
+    assert.ok(syndromes.includes("inheritance"));
+    assert.ok(!syndromes.includes("heartworm"));
     // Another word's plural asks for no several of it.
     for (const query of [
       "how do antibiotics treat a disease",
@@ -3973,6 +3985,18 @@ void suite("the catalog", () => {
       ["memory", "memory"],
       ["sleep", "sleep_stages"],
       ["smell", "smell"],
+      // Dementia and Alzheimer's disease take their own names, and what isn't
+      // dementia; memory, the hippocampus and the brain are others' to draw.
+      ["what is dementia?", "alzheimers_disease"],
+      ["Alzheimer's", "alzheimers_disease"],
+      ["is dementia the same as Alzheimer's", "alzheimers_disease"],
+      ["forgetting", "alzheimers_disease"],
+      ["sudden confusion", "alzheimers_disease"],
+      ["amyloid plaques", "alzheimers_disease"],
+      ["blood test for Alzheimer's", "alzheimers_disease"],
+      ["hippocampus", "brain_deep"],
+      ["brain disease", "stroke"],
+      ["getting older", "decompression_sickness"],
       // An ear infection takes its own names, and earache; how we hear, the
       // eardrum, balance, a cold and infection are others' to answer.
       ["what is an ear infection?", "otitis_media"],

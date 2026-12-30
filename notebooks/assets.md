@@ -12355,3 +12355,63 @@ _Judged:_ how many molecules, how large and how fast; how strong the sugar water
 **What finds what.** "Osmosis", "osmotic pressure", "reverse osmosis", "hypotonic", "hypertonic", "isotonic", "pickling" and "why can't you drink seawater" find this, and so does "difference between diffusion and osmosis", which it alone draws side by side. "Diffusion", "cell membrane", "membrane", "aquaporins", "red blood cell", "plant cell", "turgor", "plasmolysis" and "why too much fertilizer burns plants" find what they found. The bare word "diffusion" came here at first, by the name of a part; it is held as something the drawing does, as the membrane holds it.
 
 **Measured**, with this drawing and without it. Of all 1,363 open questions six change their first answer. "What is osmosis", "difference between diffusion and osmosis" and "How does osmosis work in cells?" found the cell membrane, "hypertonic and hypotonic solutions" and "why does lettuce go limp" the plant cell, and "why shouldn't you drink sea water" the sea otter. Those questions now ask for this drawing, by the parts and the view that answer them. The comparison also found a word taken by mistake: titled "water crossing both ways", the drawing took "crossing over" from meiosis. It was retitled, and that is pinned. The count of species questions found first goes from 754 to 755, by the one about sea water.
+
+## 2026-12-30: Dementia and Alzheimer's disease (#240)
+
+"Alzheimer's disease" found the brain from above with its deep parts, which are where it shows and not what it is; "Alzheimer's" and "dementia" found nothing. `Alzheimers` ("alzheimers_disease") is eleven drawings, by `shows`, each a few whole steps.
+
+| `shows`      | steps                                                                                | what it shows                              |
+| ------------ | ------------------------------------------------------------------------------------ | ------------------------------------------ |
+| `dementia`   | a group of signs; four causes; more than one at once                                 | what dementia is                           |
+| `forgetting` | usual with age; not usual; other causes                                              | what isn't dementia                        |
+| `course`     | healthy; plaques; tangles; the hippocampus; it is found; years later                 | what changes in Alzheimer's, and when      |
+| `plaques`    | people who think as usual; in a lifetime                                             | that plaques don't always mean dementia    |
+| `cause`      | known; debated, both sides; not known                                                | the cause                                  |
+| `who`        | age; APOE4; what can be changed                                                      | who gets it                                |
+| `found`      | what is put together; a blood test; what it can and can't say                        | how it is found                            |
+| `treated`    | easing the signs; clearing plaque, gain and harm; is it enough; besides medicines    | what treatments do                         |
+| `years`      | early, middle and late; what helps                                                   | how it goes                                |
+| `help`       | the emergency number; a doctor soon; an appointment                                  | when to get help, the most urgent first    |
+| `lifespan`   | that nobody can say for one person; averages by age                                  | how long, only for someone who asks        |
+
+**Dementia first.** Most people take dementia for a disease, or for Alzheimer's. So the view it opens on doesn't name Alzheimer's at its first step, and then draws it as one of four causes. Half of 50 people with dementia, studied after death, had more than one cause (Schneider and others 2007). Since it answers what dementia is before it answers what Alzheimer's is, "dementia" finds it.
+
+**One count of years moves everything.** `yearAt` gives the year at a step, counted from when the disease is found, and `changedAt` the plaques, the tangles, the lost links, the size of the hippocampus and the brain, and how thinking goes. When each begins is one study's (Jia and others 2024): 18, 11, 9, 8 and 6 years before, on average, in 648 people in China who got the disease compared with 648 who didn't. The nine is of a sign of harm to nerve cells in the spinal fluid, and the lost links are drawn from it, since their loss goes best with trouble in thinking (Terry and others 1991). How fast each goes on is judged. The time line under the pictures is to scale, and so is the mark on it.
+
+**Plaques aren't the disease by themselves.** A view of its own says so: 10 of 100 people at 50 and 44 at 90 had amyloid and usual thinking (Jansen and others 2015), and by a model most women with amyloid and nothing else never get dementia (Brookmeyer and Abdalla 2018).
+
+**The cause** stands in three columns and a line. For amyloid: the changed genes in some families, a gene change in Iceland that protects (Jonsson and others 2012), and that plaques come first. For doubt: people with plaques who think well, that trouble goes with tangles more than with plaques (Nelson and others 2012), and what clearing them has done. Each side has three. That such proteins might pass their shape from cell to cell is left out.
+
+**APOE4** is given for four groups, since the odds differ so much, from 4.5 times to 1.9 (Belloy and others 2023). They are the study's own groups, and are compared with two copies of APOE3.
+
+**Blood tests** were right in 91 of 100 people with signs, where primary care doctors without one were in 61 and specialists in 73 (Palmqvist and others 2024). The view then says what a test can't: why someone is forgetful, or what will come for a healthy person.
+
+**Clearing plaque: the gain and the harm at one size.** Both are of one trial (Sims and others 2023), side by side, each bar on a track as long as the whole of its scale: 1.7 points worse of 18 compared with 2.4, and swelling in the brain in 24 of 100 compared with 2. On those tracks the gain looks as small as it is. That the antibodies slow the disease a little is what their trials found; a Cochrane review finds little or no difference across seven of them (Nonino and others 2026). An answer to it says that four of the seven cleared little plaque, and that the gain with the two in use is larger, though still below what people are thought to notice (Santos and da Silva 2026). The picture gives both.
+
+**How long** people live with dementia has a view of its own, `lifespan` (Brück and others 2025). It was first a step of `years`, where the guide said to give it only if they ask and the picture showed it to everyone. A picture has to let its guide be followed. The view opens on that nobody can say how long it will be for one person, no other view shows it, and a test holds that none says anything of it. "How long do people live" doesn't find it either: a part named that way took the question, and is named for its averages now.
+
+**Sudden confusion** isn't Alzheimer's disease and is an emergency, by the NHS's page on it. It stands in two views from their first step, so no picture of forgetting is without it.
+
+**The brain is the one here already:** `brain_lobes` from the left and `brain_deep`'s hippocampus, as memory.ts holds them.
+
+**One color, one thing.** Gold is the hippocampus and Alzheimer's disease, rust plaques, blue-violet tangles, brown cells and their links, red what needs help at once.
+
+**What was read.** Titles, authors, years and pages are from the registries' records. The papers were read as abstracts, and the 2026 review also in the parts of its text on harms and on what people notice. The pages of the WHO, the NHS and MedlinePlus were read in full.
+
+**A person.** `person` is set: this is a person's brain.
+
+_Judged:_ the shapes of the cells, plaques and tangles and how many are drawn, how many links are lost by when, how much smaller the hippocampus and the brain get, where the small strokes and Lewy bodies are drawn, and the wedge that stands for the stages. **Left out:** the numbers for small bleeds, which the sources read give no simple share for; the share of dementia that might be prevented, whose source gives no abstract; medicines' names; early-onset families' genes by name; and Down syndrome.
+
+**Tested** (`scene/test/alzheimers.test.ts`). Each change begins in its year and no sooner, nothing goes back, and the words are read from what is drawn. The first step doesn't name Alzheimer's disease. Dots and bars are measured against the studies' numbers. The gain is never there without the harm, on tracks of one length. Both sides of the debate have as many reasons. Sudden confusion is there from the first step of both views, nothing reads as advice or names a medicine, and no word touches another.
+
+**What it costs.** Drawing a new state takes 0.3 ms or less of the processor's time in the middle of 150, by view. Drawn as a whole scene and measured, 5 to 19 ms in the middle of 30.
+
+**The guide** is a section of the page "memory".
+
+**Filed** as `alzheimers_disease`, a disease, by DOID:10652 and DOID:1307, with MeSH D000544 and D003704.
+
+**What finds what.** Every question about dementia or Alzheimer's disease finds this first, and so do "forgetting", "amyloid", "tangles", "APOE4", "confusion" and "delirium", which found nothing, and "memory loss", which found how a memory is made. "Memory", "how is a memory made", "hippocampus", "brain", "parts of the brain", "brain disease", "stroke", "old age" and "aging" find what they found. "Getting older" and "brain disease" were taken at first by a part's name and the title, and both say it otherwise now: neither should lead to Alzheimer's. A part said that amyloid "drives" it and took "What is a gene drive?", and one named for the hippocampus came before the seahorse, whose genus is _Hippocampus_; both are named again.
+
+**Measured cold.** Of all 1,363 open questions one changes its first answer, "what Alzheimer's disease does to the brain", which found the brain's deep parts and now finds this. It counts among anatomy's as drawn, 67 conditions for 66, and 69 are placed. The other counts, the ones held out too, are what they were. "Disease" alone lists this third, before Parkinson's disease.
+
+**Asked for several diseases.** A test held that "diseases" and "examples of diseases" find `inheritance` and `heartworm`, which stood for "several diseases" while the library had few. With this one and Parkinson's disease `inheritance` comes ninth of eight. The test says what it means now: all eight are there, and each is a disease by its kind or by one of its names. That is stricter, since one wrong result among them fails it. "Infectious diseases" passes it too, though most of the eight aren't infectious: the search has no way yet to tell which are.

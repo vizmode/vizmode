@@ -158,6 +158,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Colonoscopy: "imaging",
   RadiationTherapy: "medicine",
   Memory: "process",
+  Alzheimers: "disease",
   NeuromuscularJunction: "process",
   FrankStarling: "process",
   StomachAcid: "process",
@@ -247,7 +248,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Endometriosis", "EarInfection", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Gallstones", "Appendicitis", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease", "CeliacDisease", "Stroke", "Pneumonia", "AtrialFibrillation", "Splicing", "LacOperon", "SleepApnea", "Eczema", "Cataract", "GramStain", "KneeOsteoarthritis", "EnzymeAction", "Concussion", "CardiacArrest", "FoodWeb", "Parkinsons", "CollapsedLung", "TreeOfLife", "PredatorPrey", "KneeInjuries", "Osmosis" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Endometriosis", "EarInfection", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Gallstones", "Appendicitis", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease", "CeliacDisease", "Stroke", "Pneumonia", "AtrialFibrillation", "Splicing", "LacOperon", "SleepApnea", "Eczema", "Cataract", "GramStain", "KneeOsteoarthritis", "EnzymeAction", "Concussion", "CardiacArrest", "FoodWeb", "Parkinsons", "CollapsedLung", "TreeOfLife", "PredatorPrey", "KneeInjuries", "Osmosis", "Alzheimers" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -1088,6 +1089,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Colonoscopy: [],
   RadiationTherapy: [],
   Memory: [],
+  Alzheimers: [],
   NeuromuscularJunction: [],
   FrankStarling: [],
   StomachAcid: [],
@@ -6369,6 +6371,49 @@ export const PLAN_PARTS: Readonly<
     ["wayDown", "where that signal goes down into the fiber"],
     ["stores", "what lets calcium out inside the fiber"],
   ],
+  Alzheimers: [
+    ["signsTogether", "dementia, a group of signs"],
+    [
+      "causes",
+      "kinds of dementia side by side: Alzheimer's, vascular, Lewy bodies, frontotemporal",
+    ],
+    ["oftenMixed", "more than one cause at once"],
+    ["usual", "ordinary forgetting with age"],
+    ["notUsual", "forgetting that is a reason to see a doctor"],
+    ["canBeTreated", "other causes of memory loss"],
+    ["notATest", "that this is no test"],
+    ["suddenly", "confusion that comes on suddenly, or delirium"],
+    ["brainNow", "what shrinks, and by how much"],
+    ["closeUp", "plaques, tangles and links between nerve cells"],
+    ["now", "what is happening"],
+    ["timeline", "when each begins"],
+    ["thinkingWell", "people with amyloid who think as usual"],
+    ["inALifetime", "how many get it in a lifetime"],
+    ["known", "what is known of the cause"],
+    ["reasonsFor", "reasons to think amyloid causes it"],
+    ["reasonsAgainst", "reasons for doubt"],
+    ["notKnown", "what isn't known"],
+    ["byAge", "how many have dementia, by age"],
+    ["genes", "the odds with APOE4"],
+    ["canChange", "what raises the odds and what can be done"],
+    ["together", "what is put together to find it"],
+    ["bloodTest", "how often a blood test for Alzheimer's is right"],
+    ["can", "what that test can say"],
+    ["cannot", "what it can't say"],
+    ["easing", "medicines that ease the signs"],
+    ["gain", "the gain from clearing plaque"],
+    ["harm", "the harm from clearing plaque"],
+    ["debate", "whether the gain is enough to notice"],
+    ["beyond", "what helps besides medicines"],
+    ["stages", "early, middle and late"],
+    ["helpsPerson", "what helps the person"],
+    ["helpsCarer", "what helps whoever cares for them"],
+    ["atOnce", "when to call the emergency number"],
+    ["quickly", "when to see a doctor soon"],
+    ["slowly", "when to make an appointment"],
+    ["dependsOn", "what it depends on"],
+    ["averages", "averages by the age it was found"],
+  ],
   Memory: [
     ["memoryCells", "the cells that have a share of it, here and there"],
     ["hippocampus", "what ties the shares together"],
@@ -8003,6 +8048,19 @@ export const PLAN_SHOWS: Readonly<
   NeuromuscularJunction: [
     ...[0, 1, 2, 3, 4, 5, 6].map((course) => ({ course })),
     { shows: "margin" },
+  ],
+  Alzheimers: [
+    ...[0, 1, 2].map((step) => ({ step })),
+    ...[0, 1, 2].map((step) => ({ shows: "forgetting", step })),
+    ...[0, 1, 2, 3, 4, 5].map((step) => ({ shows: "course", step })),
+    ...[0, 1].map((step) => ({ shows: "plaques", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "cause", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "who", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "found", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "treated", step })),
+    ...[0, 1].map((step) => ({ shows: "years", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "help", step })),
+    ...[0, 1].map((step) => ({ shows: "lifespan", step })),
   ],
   Memory: [
     ...[0, 1, 2, 3, 4, 5].map((time) => ({ time })),

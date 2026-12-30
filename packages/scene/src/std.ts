@@ -227,6 +227,7 @@ import { Pacemaker } from "./pacemaker.ts";
 import { CollapsedLung } from "./collapsed-lung.ts";
 import { Colonoscopy } from "./colonoscopy.ts";
 import { RadiationTherapy } from "./radiation-therapy.ts";
+import { Alzheimers } from "./alzheimers.ts";
 import { Memory } from "./memory.ts";
 import { NeuromuscularJunction } from "./neuromuscular.ts";
 import { FrankStarling } from "./frank-starling.ts";
@@ -5286,6 +5287,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Colonoscopy", Colonoscopy],
   ["RadiationTherapy", RadiationTherapy],
   ["Memory", Memory],
+  ["Alzheimers", Alzheimers],
   ["NeuromuscularJunction", NeuromuscularJunction],
   ["FrankStarling", FrankStarling],
   ["StomachAcid", StomachAcid],

@@ -762,9 +762,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "memory",
-    when: "how the brain forms, stores and recalls a memory of an event: taken in by the cortex, held with the hippocampus, replayed in sleep, leaning more on the cortex over weeks to years, and what recalling it does; what is still debated about it; and what learning changes at a synapse, more receptors and a larger spine (synaptic plasticity, long-term potentiation)",
-    sections: ["MEMORY"],
-    components: ["Memory"],
+    when: "how the brain forms, stores and recalls a memory of an event: taken in by the cortex, held with the hippocampus, replayed in sleep, leaning more on the cortex over weeks to years, and what recalling it does; what is still debated about it; and what learning changes at a synapse, more receptors and a larger spine (synaptic plasticity, long-term potentiation); what dementia is, a group of signs with many causes, and what it isn't; Alzheimer's disease: plaques, tangles, lost links and a smaller brain, and when each begins; what is known and debated of its cause, APOE4, blood tests, what treatments gain and harm, how it goes, and what helps",
+    sections: ["MEMORY", "DEMENTIA AND ALZHEIMER'S DISEASE"],
+    components: ["Memory", "Alzheimers"],
   },
   {
     name: "liver",
@@ -2028,6 +2028,7 @@ PITFALLS
       "Chemotherapy",
       "RadiationTherapy",
       "Memory",
+      "Alzheimers",
       "NeuromuscularJunction",
       "FrankStarling",
       "StomachAcid",
@@ -3607,6 +3608,25 @@ What is settled: a new memory of an event needs the hippocampus and the cortex, 
 This is memory for events and facts. Skills and habits, such as riding a bike, lean on other parts: the striatum and the cerebellum.
 Who is asking may be worried about their own memory, or someone else's. This drawing says nothing about memory loss: suggest no cause, give no advice, and leave that to their doctor. For the brain's parts, "brain_lobes" and "brain_deep" (figures/body); for one synapse and its signal, Cell with "synapse" (figures/cells); for a night's stages, Sleep.
 Parts: in the brain "me.brain", "me.hippocampus", "me.memoryCells", "me.hippocampusLinks" (from 1), "me.cortexLinks" (from 2), "me.stages", and "me.signals" on their way; in "debated" the first four and "cortexLinks"; in "synapse" "ms.axonEnds", "ms.transmitter", "ms.cleft", "ms.receptors", "ms.nextCell", "ms.calcium" (from 1 to 3), "ms.traces", and "ms.signals" on their way.
+
+DEMENTIA AND ALZHEIMER'S DISEASE
+Alzheimers draws what dementia is, and Alzheimer's disease, its most common cause, for someone who has it, who loves someone who has, or who is afraid of it. Say first that dementia isn't one disease but a group of signs, and that it isn't a normal part of getting older. Be plain and kind. "shows" is "dementia" (as it comes), "forgetting", "course", "plaques", "cause", "who", "found", "treated", "years", "help" or "lifespan"; "step" goes through each, a line to a step.
+  {"add": {"id": "az", "use": "Alzheimers", "props": {"asset": "alzheimers_disease", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"dementia", 0 to 2: a group of signs; four causes side by side; more than one at once, as in half of 50 people studied after death.
+"forgetting", 0 to 2: what is usual with age; what is a reason for a doctor; what else it can be. Sudden confusion, an emergency, is there from the start.
+"course", 0 to 5: healthy; plaques begin; tangles; links go and the hippocampus shrinks; the disease is found; years later. One count of years moves them all, with the words. The times are averages of people who got the disease, and no forecast.
+"plaques", 0 to 1: many people have plaques and think as usual; by one model, most people with plaques and no other sign never get dementia. Show it whenever plaques come up.
+"cause", 0 to 2: known; whether amyloid drives it, with the reasons on both sides; not known. Take no side.
+"who", 0 to 2: age; APOE4, which raises the odds and doesn't decide it; what can be changed. Nobody brought it on.
+"found", 0 to 2: what is put together; how often a blood test is right in people with signs; what it can and can't say.
+"treated", 0 to 3: easing the signs; clearing plaque, its gain and its harm at one size; whether that is enough to notice; what helps besides medicines. Never give the gain without the harm. Name no medicine to take and no dose.
+"years", 0 to 1: early, middle and late; what helps the person and whoever cares for them.
+"help", 0 to 2: the emergency number; a doctor soon; an appointment.
+"lifespan", 0 to 1: that nobody can say how long it will be for one person; the averages, by the age it was found. Use it only when someone asks how long, and then begin at 0. Otherwise don't show it, and don't offer it.
+Say of no one that they have or don't have it, and give no test to do at home. If someone tells of confusion that came on over hours or days, with or without dementia, it isn't Alzheimer's disease and is an emergency: say first to call the emergency number. Signs that quickly get worse are for a doctor soon. Memory trouble that affects everyday life is a reason for an appointment; it is often nothing serious, and some causes can be treated.
+Scale: the brain is the figures' own; the cells, plaques and tangles are drawn far larger. For how a memory is made, Memory; for the hippocampus itself, "brain_deep".
+Parts: in "dementia" "az.signsTogether", "az.causes" (from 1), "az.oftenMixed" (2); in "forgetting" "az.usual", "az.notATest", "az.suddenly", "az.notUsual" (from 1), "az.canBeTreated" (2); in "course" "az.brainNow", "az.closeUp", "az.now", "az.timeline"; in "plaques" "az.thinkingWell", "az.inALifetime" (1); in "cause" "az.known", "az.reasonsFor" and "az.reasonsAgainst" (from 1), "az.notKnown" (2); in "who" "az.byAge", "az.genes" (from 1), "az.canChange" (2); in "found" "az.together", "az.bloodTest" (from 1), "az.can" and "az.cannot" (2); in "treated" "az.easing", "az.gain" and "az.harm" (from 1), "az.debate" (from 2), "az.beyond" (3); in "years" "az.stages", "az.helpsPerson" and "az.helpsCarer" (1); in "help" "az.atOnce", "az.quickly" (from 1), "az.slowly" (2); in "lifespan" "az.dependsOn", "az.averages" (1).
 
 FATTY LIVER
 FattyLiver draws what fatty liver disease is, for a patient: a person standing at ease, the whole organ, and beside it one patch of its cells up close, in rows one cell thick, with blood running between the rows from a corner, where a vein, an artery and a bile duct come in, to a vein at the middle. "course", at rest on whole numbers: 0 healthy, 2% of the cells holding a little fat; 1 fat gathered as drops in 40% of the cells, the liver yellower, paler and a little larger; 2 inflamed, four cells swollen and hurt and white cells, which fight infection, gathered by them; 3 scar in strands between the rows, 8% of the patch; 4 cirrhosis, scar ringing rounded lumps of regrown cells, packed with no rows, 20% of the patch; the blood bends round the lumps, its arrow thinner and fewer blood cells passing, never through scar; the liver smaller, tan, with lumps of uneven size and a smooth, bumpy edge; 5 how many go on, as 100 people; 6 how it is usually found. Under the patch are the five stages, the one drawn lit, with arrows back from fat, inflammation and scar and none from cirrhosis.

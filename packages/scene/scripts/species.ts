@@ -923,6 +923,7 @@ const VIEWS: Readonly<
   Pacemaker: ["section"],
   Colonoscopy: ["section"],
   RadiationTherapy: ["section"],
+  Alzheimers: ["section", "chart"],
   Memory: ["side", "section"],
   NeuromuscularJunction: ["section"],
   FrankStarling: ["section", "chart"],

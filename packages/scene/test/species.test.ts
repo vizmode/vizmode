@@ -241,6 +241,7 @@ void suite("species", () => {
             "Concussion",
             "Parkinsons",
             "Memory",
+            "Alzheimers",
             "NeuromuscularJunction",
             "VentilationPerfusion",
             "Gastrulation",

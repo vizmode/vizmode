@@ -1,0 +1,207 @@
+{
+  "name": "alzheimers_disease",
+  "title": "Alzheimer's disease, and dementia, the group of signs it most often causes: what isn't dementia, what is lost and when, and what helps",
+  "plan": "Alzheimers",
+  "build": {},
+  "person": true,
+  "notes": [
+    "The brain is the anatomy figures' own. The cells, plaques and tangles are drawn far larger than they are, few stand for very many, and the hippocampus lies inside, where it can't be seen from the side",
+    "In \"course\" when each change begins is the average of one study of 648 people in China who got the disease. How fast each goes on from there, how many links are lost and how much smaller the brain gets are judged. It is no forecast for one person",
+    "In \"dementia\" the 50 people were studied after death in one place, so the shares elsewhere may differ. 60 to 70 of 100 is how many cases Alzheimer's disease may have a part in, often with other causes",
+    "In \"plaques\" the lifetime numbers are for women in the US, worked out by a model",
+    "In \"cause\" both sides are told as the studies give them. Don't say that plaques cause the disease, nor that they don't",
+    "In \"who\" the 7 and 17 of 100 are worked out from 1 in 14 and 1 in 6, for any dementia. The odds with APOE4 are compared with two copies of APOE3, and the groups are the study's own",
+    "In \"treated\" the gain and the harm are of one trial, each on the whole of its scale. The numbers for easing signs are of trials up to a year long",
+    "\"lifespan\" is only for someone who asks how long. Its numbers are averages for any dementia, and can't be said for one person",
+    "Names no medicine to take, gives no dose, no advice and no test to do at home, and says of no one that they have it. Sudden confusion is an emergency, by the UK health service's page on it"
+  ],
+  "terms": {
+    "common": [
+      "Alzheimer's disease",
+      "Alzheimer disease",
+      "Alzheimer's",
+      "dementia"
+    ],
+    "mesh": ["MESH:D000544", "MESH:D003704"],
+    "doid": ["DOID:10652", "DOID:1307"]
+  },
+  "sources": [
+    "bodyparts3d",
+    "schneider_2007",
+    "jia_2024",
+    "jansen_2015",
+    "brookmeyer_2018",
+    "terry_1991",
+    "nelson_2012",
+    "jonsson_2012",
+    "belloy_2023",
+    "palmqvist_2024",
+    "birks_2006",
+    "sims_2023",
+    "vandyck_2023",
+    "nonino_2026",
+    "santos_2026",
+    "woods_2023",
+    "bruck_2025",
+    "who_dementia",
+    "nhs_2023_memory_loss",
+    "nhs_2024_sudden_confusion",
+    "nhs_alzheimers_disease",
+    "nhs_dementia_behaviour",
+    "nhs_frontotemporal_dementia",
+    "nhs_lewy_dementia",
+    "nhs_vascular_dementia",
+    "medlineplus_enc_dementia",
+    "medlineplus_enc_aging_nerves",
+    "medlineplus_genetics_alzheimers"
+  ],
+  "cites": [
+    {
+      "source": "bodyparts3d",
+      "url": "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/",
+      "facts": "the brain's lobes from the left side and the hippocampus, as the figures brain_lobes and brain_deep have them"
+    },
+    {
+      "source": "schneider_2007",
+      "url": "https://doi.org/10.1212/01.wnl.0000271090.28148.24",
+      "facts": "50 people with dementia studied after death: 15 with the changes of Alzheimer's disease alone, 19 with them and strokes, 6 with them and Lewy bodies, 6 with vascular dementia; of 91 without dementia, 22 had the changes of Alzheimer's disease alone"
+    },
+    {
+      "source": "jia_2024",
+      "url": "https://doi.org/10.1056/nejmoa2310168",
+      "facts": "648 people in China who got it and 648 who didn't, about 20 years: apart before it was found by 18 years in amyloid, 11 in tau, 9 in a sign of harm to nerve cells, 8 in the size of the hippocampus and 6 in thinking"
+    },
+    {
+      "source": "jansen_2015",
+      "url": "https://doi.org/10.1001/jama.2015.4668",
+      "facts": "2,914 people with normal cognition, from 55 studies of people without dementia: 10% at 50 and 44% at 90, by scans or spinal fluid"
+    },
+    {
+      "source": "brookmeyer_2018",
+      "url": "https://doi.org/10.1016/j.jalz.2018.03.005",
+      "facts": "by a model, for women with amyloid only: 29.3% in a lifetime from 65 and 8.4% from 90; most people with the disease's changes before signs won't get dementia"
+    },
+    {
+      "source": "terry_1991",
+      "url": "https://doi.org/10.1002/ana.410300410",
+      "facts": "15 patients and 9 others: the loss of synapses went with trouble in thinking far more than plaques and tangles did"
+    },
+    {
+      "source": "nelson_2012",
+      "url": "https://doi.org/10.1097/nen.0b013e31825018f7",
+      "facts": "how bad thinking is goes best with tangles in the cortex, though plaques may play a key part"
+    },
+    {
+      "source": "jonsson_2012",
+      "url": "https://doi.org/10.1038/nature11283",
+      "facts": "found in 1,795 Icelanders' genomes: about 40% less amyloid made in the laboratory, and protection against the disease"
+    },
+    {
+      "source": "belloy_2023",
+      "url": "https://doi.org/10.1001/jamaneurol.2023.3599",
+      "facts": "68,756 people, one copy of APOE4 and one of APOE3 compared with two of APOE3: odds 4.54 times in East Asian people, 3.46 in White, 2.18 in Black and 1.90 in Hispanic people"
+    },
+    {
+      "source": "palmqvist_2024",
+      "url": "https://doi.org/10.1001/jama.2024.13855",
+      "facts": "1,213 people in Sweden with signs: primary care doctors right in 61% and specialists in 73% without the blood test, and 91% with it"
+    },
+    {
+      "source": "birks_2006",
+      "url": "https://doi.org/10.1002/14651858.cd005593",
+      "facts": "13 trials of 6 months to a year: 2.7 points better on a 70-point scale; 29% stopped because of side effects and 18% with a placebo; none of the effects large"
+    },
+    {
+      "source": "sims_2023",
+      "url": "https://doi.org/10.1001/jama.2023.13239",
+      "facts": "1,736 people with early disease, 76 weeks: 1.72 points worse on a scale to 18 and 2.42 with a placebo; swelling on scans in 24.0%, 52 of 205 with signs, and in 2.1% with a placebo; three deaths tied to it and one to the placebo"
+    },
+    {
+      "source": "vandyck_2023",
+      "url": "https://doi.org/10.1056/nejmoa2212948",
+      "facts": "1,795 people with early disease, 18 months: 1.21 points worse on a scale to 18 and 1.66 with a placebo; swelling on scans in 12.6%"
+    },
+    {
+      "source": "nonino_2026",
+      "url": "https://doi.org/10.1002/14651858.cd016297",
+      "facts": "17 trials of 7 antibodies, 20,342 people: little to no difference in thinking at 18 months; more swelling and small bleeds in the brain; the least that people are thought to notice is 1 to 2 points on the scale to 18"
+    },
+    {
+      "source": "santos_2026",
+      "url": "https://doi.org/10.1007/s10072-026-09401-w",
+      "facts": "four of the seven antibodies cleared no plaque or not all of it; for the two approved the differences were 0.45 and 0.67 points, larger than the average and below what is thought to matter"
+    },
+    {
+      "source": "woods_2023",
+      "url": "https://doi.org/10.1002/14651858.cd005562.pub3",
+      "facts": "37 trials, 2,766 people: 1.99 points better on a test of thinking to 30, and slightly better quality of life and mood"
+    },
+    {
+      "source": "bruck_2025",
+      "url": "https://doi.org/10.1136/bmj-2024-080636",
+      "facts": "235 studies: on average 8.0 years in women and 5.7 in men when it is found at 65, and 4.5 and 2.2 at 85; 1.4 years longer with Alzheimer's disease than with other kinds"
+    },
+    {
+      "source": "who_dementia",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/dementia",
+      "facts": "caused by many diseases; Alzheimer's disease may have a part in 60 to 70% of cases; vascular, Lewy bodies, frontotemporal, often mixed; not an inevitable part of aging; blood pressure, blood sugar, weight, depression, sight and hearing loss, sleep, head injuries, smoking, alcohol, little activity, isolation, little schooling and air pollution raise the odds; what helps the person and whoever cares for them"
+    },
+    {
+      "source": "nhs_2023_memory_loss",
+      "url": "https://www.nhs.uk/symptoms/memory-loss-amnesia/",
+      "facts": "most people forget things from time to time; often nothing serious, and it can be something that can be treated; a visit when it affects day-to-day life"
+    },
+    {
+      "source": "nhs_2024_sudden_confusion",
+      "url": "https://www.nhs.uk/symptoms/confusion/",
+      "facts": "an emergency department or an ambulance when someone suddenly becomes confused; an infection, a stroke, low blood sugar, a head injury, some medicines; it can be life threatening"
+    },
+    {
+      "source": "nhs_alzheimers_disease",
+      "url": "https://www.nhs.uk/conditions/alzheimers-disease/",
+      "facts": "1 in 14 people over 65 and 1 in 6 over 80 have dementia; the chance doubles every 5 years after 65; amyloid around cells and tau within; the first parts to shrink are for memory; no single test; early, middle and late; quick worsening should be seen by a doctor"
+    },
+    {
+      "source": "nhs_dementia_behaviour",
+      "url": "https://www.nhs.uk/conditions/dementia/living-with-dementia/behaviour/",
+      "facts": "a daily routine, music, company, a clock that is easy to read, a calm home; the person isn't being deliberately difficult"
+    },
+    {
+      "source": "nhs_frontotemporal_dementia",
+      "url": "https://www.nhs.uk/conditions/frontotemporal-dementia/",
+      "facts": "the front and sides of the brain; behavior and language first, memory later"
+    },
+    {
+      "source": "nhs_lewy_dementia",
+      "url": "https://www.nhs.uk/conditions/dementia-with-lewy-bodies/",
+      "facts": "seeing things that are not there, and slow or stiff movement; memory may be less affected"
+    },
+    {
+      "source": "nhs_vascular_dementia",
+      "url": "https://www.nhs.uk/conditions/vascular-dementia/",
+      "facts": "reduced blood flow to the brain, as after strokes; many people with it also have Alzheimer's disease"
+    },
+    {
+      "source": "medlineplus_enc_dementia",
+      "url": "https://medlineplus.gov/ency/article/000739.htm",
+      "facts": "getting lost on familiar routes, trouble with tasks that used to be easy; the thyroid, blood sugar, vitamins, alcohol and medicines; a provider when care at home is no longer possible"
+    },
+    {
+      "source": "medlineplus_enc_aging_nerves",
+      "url": "https://medlineplus.gov/ency/article/004023.htm",
+      "facts": "slower thought and memory are a normal part of aging, and differ between people; dementia and severe memory loss are not"
+    },
+    {
+      "source": "medlineplus_genetics_alzheimers",
+      "url": "https://medlineplus.gov/genetics/condition/alzheimers-disease/",
+      "facts": "changes in APP, PSEN1 or PSEN2 cause it early in some families and lead to much amyloid; APOE4 raises the odds and doesn't decide it"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-30",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}
