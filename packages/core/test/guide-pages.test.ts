@@ -433,6 +433,7 @@ void suite("guide pages", () => {
           "molar",
           "trait",
           "disease",
+          "injury",
           "integument",
           "crowd",
           "response",

@@ -195,6 +195,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Cataract: "disease",
   GramStain: "process",
   KneeOsteoarthritis: "disease",
+  KneeInjuries: "injury",
   EnzymeAction: "process",
   CardiacArrest: "disease",
   FoodWeb: "history",
@@ -245,7 +246,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Endometriosis", "EarInfection", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Gallstones", "Appendicitis", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease", "CeliacDisease", "Stroke", "Pneumonia", "AtrialFibrillation", "Splicing", "LacOperon", "SleepApnea", "Eczema", "Cataract", "GramStain", "KneeOsteoarthritis", "EnzymeAction", "Concussion", "CardiacArrest", "FoodWeb", "Parkinsons", "CollapsedLung", "TreeOfLife", "PredatorPrey" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Endometriosis", "EarInfection", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Gallstones", "Appendicitis", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease", "CeliacDisease", "Stroke", "Pneumonia", "AtrialFibrillation", "Splicing", "LacOperon", "SleepApnea", "Eczema", "Cataract", "GramStain", "KneeOsteoarthritis", "EnzymeAction", "Concussion", "CardiacArrest", "FoodWeb", "Parkinsons", "CollapsedLung", "TreeOfLife", "PredatorPrey", "KneeInjuries" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -1123,6 +1124,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Cataract: [],
   GramStain: [],
   KneeOsteoarthritis: [],
+  KneeInjuries: [],
   EnzymeAction: [],
   CardiacArrest: [],
   FoodWeb: [],
@@ -5871,6 +5873,38 @@ export const PLAN_PARTS: Readonly<
     ["plastic", "the replacement's plastic part"],
     ["lasts", "how long replacements last"],
   ],
+  KneeInjuries: [
+    ["thighBone", "the bone above it"],
+    ["shinBone", "the bone that slides forward"],
+    ["ligament", "anterior cruciate ligament, whole and then apart"],
+    ["backLigament", "the ligament crossed behind it"],
+    ["push", "a push from behind"],
+    ["slid", "how far it slid"],
+    ["slides", "how far it slides with the ACL and without"],
+    ["cutKnee", "both bones, cut through from the front"],
+    ["wedges", "the menisci, two wedges of cartilage, whole and then trimmed"],
+    ["pressing", "arrows, pressing"],
+    ["fromAbove", "the menisci, from above"],
+    ["measures", "the size of the patch, and the pressure in it"],
+    ["landing", "how an ACL injury happens"],
+    ["twist", "how a meniscus injury happens in the young"],
+    ["wear", "how a meniscus injury happens with wear"],
+    ["howMany", "how many have one on a scan"],
+    ["unfelt", "how many of those feel nothing"],
+    ["aclSigns", "what an ACL injury feels like"],
+    ["meniscusSigns", "what a meniscus injury feels like"],
+    ["bothSigns", "what either feels like"],
+    ["exam", "what only an examination can tell"],
+    ["cantWait", "what can't wait"],
+    ["urgent", "when it is urgent"],
+    ["doctor", "when to see a doctor"],
+    ["aclTrials", "ACL surgery, or exercise first"],
+    ["meniscusTrials", "trimming it, compared with a sham"],
+    ["goBack", "how many go back to sports"],
+    ["tornAgain", "how many have another"],
+    ["season", "a trial of a prevention program"],
+    ["reviews", "what prevention programs did, together"],
+  ],
   CardiacArrest: [
     [
       "check",
@@ -7748,6 +7782,17 @@ export const PLAN_SHOWS: Readonly<
     ...[0, 1, 2].map((step) => ({ shows: "pain", step })),
     ...[0, 1, 2].map((step) => ({ shows: "who", step })),
     ...[0, 1, 2].map((step) => ({ shows: "helps", step })),
+  ],
+  KneeInjuries: [
+    ...[0, 1, 2].map((step) => ({ shows: "acl", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "meniscus", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "tears", step })),
+    ...[0, 1].map((step) => ({ shows: "scan", step })),
+    ...[0, 1].map((step) => ({ shows: "signs", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "help", step })),
+    ...[0, 1].map((step) => ({ shows: "care", step })),
+    ...[0, 1].map((step) => ({ shows: "sport", step })),
+    ...[0, 1].map((step) => ({ shows: "prevent", step })),
   ],
   CardiacArrest: [
     {},

@@ -12275,3 +12275,45 @@ _Judged:_ that a straight line joins two years' counts; where animals stand; the
 **What finds what.** "Predator and prey", "predator and prey populations", "population", "population cycle", "Lotka-Volterra", "hare and lynx cycle" and "boom and bust" find this. "Predator" does too, and that was decided: a hundred animals tied for the word, and the alphabet gave an Adelie penguin, where this shows a hunter with what it hunts. The hundred follow it as they were. "Prey" and "raptors" find the birds of prey, "hunter" and "food web" the food web, and "rabbit", "cat", "hare", "lynx" and "cycle" their own. Three of its parts were renamed on the way: named by the year, the numbers and how they change, they took "why the flu changes every year" from the flu.
 
 **Measured cold.** Of the 1,363 open questions one changes its first answer, "predator and prey", which any hunter would do for and which asks for this now.
+
+## 2026-12-29: A torn ACL and a torn meniscus (#240)
+
+"Torn meniscus", "torn ACL" and "why the ACL tears" found healthy knees. `KneeInjuries` ("knee_injuries"; `shows`, `step`) draws both injuries in nine short views.
+
+| `shows` | What is drawn | `step` |
+| --- | --- | --- |
+| "acl", the default | the knee cut down its middle, from the side, and how far the shin bone slides | 0 at rest, 1 pushed, the ACL holding, 2 the ACL torn |
+| "meniscus" | the knee cut from side to side, its top from above, and the load | 0 whole, 1 the inner third trimmed, 2 gone |
+| "tears" | three cards | 0 the ACL, 1 a meniscus when young, 2 when older |
+| "scan" | bars, and a hundred people | 0 how many have a tear, 1 how many of those feel nothing |
+| "signs" | what each feels like, and either | 0 the signs, 1 the examination |
+| "help" | three levels | 0 an emergency, 1 urgent, 2 a doctor |
+| "care" | the trials | 0 the ACL, 1 a meniscus |
+| "sport" | bars | 0 going back, 1 torn again |
+| "prevent" | one trial, and eight reviews | 0, 1 |
+
+**The knee is the figures' own.** `knee-inside.ts` holds the outlines of `knee_cruciates` and `knee_menisci` in millimeters. Their scale comes from their own frames: the first is the menisci and 45 mm on either side, 137.6 mm to 1,000 units, and the second the top of the shin bone and 14 mm on either side, 109.4 mm. By that the shin bone's top is 81 mm across, and the osteoarthritis cut of the same model has 80.6. The cut from side to side is that drawing's healthy knee (`kneeAt(0)`).
+
+**One state holds the shin bone** (`holdAt`): the push, how far the ligament has torn, and the slide. Daniel and others measured 5.7 mm in 338 people with healthy knees and 13.0 in 89 with one torn ACL, under 89 newtons, and the bone moves by just that at the drawing's scale. The band stretches from bone to bone until it tears.
+
+**One state bears the load** (`loadAt`): how much of the inner meniscus is gone, the area of the patch and the highest pressure. Baratz and others found, in four knees, 90 and 165 of 100 with the inner third trimmed and 25 and 335 with all of it out. The patch drawn has that area. The picture says how few knees there were, and that twelve more agreed (Lee and others 2006).
+
+**Trials that disagree are side by side.** In fresh ACL tears, beginning with exercise did about as well as early surgery in Sweden and the Netherlands. In older tears with knees that still gave way, surgery did better in the UK. The difference between the groups is the point, so each trial's people come before its numbers. For a worn meniscus, trimming did no better than a sham operation, or than exercise. In adults from 18 to 40 the difference was too unsure to call.
+
+**A tear on a scan isn't always what hurts:** of people from 50 to 90 in one town who had one, 61 of 100 had felt nothing for a month. The picture adds that this says nothing about a young person's new injury.
+
+**Help comes first.** "help" is the NHS's own list for a torn meniscus, in its order, whole at every step, with one line from MedlinePlus: a foot that is cool and blue. Every other view says when to go to an emergency room. No view gives a test, an exercise or a time to go back to sports.
+
+**What was read.** In full: the NHS on a meniscus tear and on what ACL surgery is, MedlinePlus on an ACL injury, the American Academy of Orthopaedic Surgeons on both, and the Merck Manual on knee sprains. By abstract: the 17 studies named in the spec. `check-sources.ts` found all of them as credited.
+
+_Judged:_ where the ligament's ends lie once torn; that the patch is round, and where it is; the thigh bone's hidden foot; the tear and the frayed edge on the cards. Daniel measured with the knee bent about 20 degrees, and it is drawn nearly straight. **Left out:** tears of the other ligaments, kinds of grafts, stitching a meniscus, and children who are still growing.
+
+**Tested** (`scene/test/knee-injuries.test.ts`). The shin bone's slide is measured on the drawing at every eighth of a step; the ligament holds to both bones, and its ends are apart once torn; the patch has the study's area; the levels of help are in order and whole at every step; words on cards are always at full strength; and bars and dots are the studies' numbers, each trial with its people.
+
+**The guide** is a section of the page "rheumatoid-arthritis", after osteoarthritis of the knee.
+
+**Filed** as `knee_injuries`, an injury, as decompression sickness is, by MeSH D007718, Knee Injuries, with D000070598 and D000070600 for the two tears. The Disease Ontology has neither tear.
+
+**What finds what.** "Torn ACL", "ACL tear", "why the ACL tears", "torn meniscus", "torn", "torn ligament", "torn cartilage", "knee injury", "knee surgery" and "sports injury" find this. So does "injury" alone, which found the concussion: it is the kind this is filed as. "ACL" and "knee inside" still find `knee_cruciates`, "meniscus" `knee_menisci`, "knee", "knee pain" and "why does my knee hurt" the knee, "knee arthritis" `osteoarthritis`, "swollen knee" `knee_effusion`, "head injury" `concussion`, "tears" the tear system, and "torn PCL" and "what a torn MCL is" the figures they found. At first it took "ACL", "meniscus", "knee pain" and "tears", by names that ended in those words, by "tears" as a verb, and by a part keyed "painless"; then "torn biceps", by "torn" in its parts' names, and "why do you only get chickenpox once", by "help at once". All were put right by naming. The title opens with "a torn meniscus", since a condition is known by a title that opens with it.
+
+**Measured cold.** Of all 1,363 open questions two change their first answer, "why the ACL tears" and "what a torn meniscus is", which found healthy knees and now find this. Both count among anatomy's as drawn, 66 conditions for 64, and 70 are placed for 72. 359 of anatomy's questions are found first, as before.

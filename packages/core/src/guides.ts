@@ -724,9 +724,13 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "rheumatoid-arthritis",
-    when: "what happens in rheumatoid arthritis, and in osteoarthritis beside it: a finger joint cut open, the immune system attacking its lining (the synovium), the swelling, the cartilage and bone worn, a healthy joint beside an affected one, and which joints it is felt in; also for arthritis alone; and osteoarthritis of the knee: the whole joint changing, why it hurts and how little an X-ray says of that, who gets it, the load on a knee, exercise, and knee replacement and how long one lasts",
-    sections: ["RHEUMATOID ARTHRITIS", "OSTEOARTHRITIS OF THE KNEE"],
-    components: ["RheumatoidArthritis", "KneeOsteoarthritis"],
+    when: "what happens in rheumatoid arthritis, and in osteoarthritis beside it: a finger joint cut open, the immune system attacking its lining (the synovium), the swelling, the cartilage and bone worn, a healthy joint beside an affected one, and which joints it is felt in; also for arthritis alone; and osteoarthritis of the knee: the whole joint changing, why it hurts and how little an X-ray says of that, who gets it, the load on a knee, exercise, and knee replacement and how long one lasts; and a torn ACL and a torn meniscus: what each does, how it tears and feels, when to get help, what trials of exercise and surgery found, going back to sports, and prevention",
+    sections: [
+      "RHEUMATOID ARTHRITIS",
+      "OSTEOARTHRITIS OF THE KNEE",
+      "TORN KNEES",
+    ],
+    components: ["RheumatoidArthritis", "KneeOsteoarthritis", "KneeInjuries"],
   },
   {
     name: "glaucoma",
@@ -2029,6 +2033,7 @@ PITFALLS
       "Cataract",
       "RheumatoidArthritis",
       "KneeOsteoarthritis",
+      "KneeInjuries",
       "CardiacArrest",
       "Biopsy",
       "Spirometry",
@@ -3494,6 +3499,23 @@ KneeOsteoarthritis draws what osteoarthritis of the knee is, for someone who has
 Say of no one that they have it. Painless clicking or cracking in a knee is normal, the NHS says. It says to get urgent help for a joint with sudden severe pain, usually just one, with swelling, skin that has changed color over it, trouble moving it, or pain with a high temperature or feeling generally unwell: it can be infected. For a knee it says the same if it is very painful, can't move or bear weight, is badly swollen or changed in shape, or locks, gives way or painfully clicks; and to see a doctor if knee pain doesn't improve within a few weeks. After a new knee, throbbing or cramping leg pain, a high temperature or a wound that oozes needs urgent help; a painful, swollen leg with trouble breathing or chest pain is an emergency.
 Scale: the bones and the cartilage are to scale; nerves are a few for very many, and a healthy knee's fluid is drawn wide. Not drawn: the kneecap, the ligaments, and osteoarthritis in other joints. For the knee itself, Anatomy's "knee" and "knee_joint"; for rheumatoid arthritis and how it differs, "rheumatoid_arthritis"; for a knee swollen with fluid, "knee_effusion".
 Parts: in "changes" and "pain" (to 1) "ko.femur", "ko.tibia", "ko.cartilage", "ko.menisci", "ko.lining", "ko.fluid", "ko.capsule", "ko.boneChange" (in "changes" from 2); in "changes" "ko.amounts"; in "pain" "ko.nerves" (to 1), "ko.xray" (2); in "who" "ko.ages" (0), "ko.risks" (1), "ko.loads" (2); in "helps" "ko.moving" (0), "ko.replacement", "ko.metal", "ko.plastic" (1), "ko.lasts" (2). It names what matters itself: put no label of your own on those.
+
+TORN KNEES
+KneeInjuries draws a torn ACL and a torn meniscus, for someone who has one, may have one, or cares for a person who does. If a knee has just been hurt, say first what can't wait: a knee out of place or at an odd angle, a leg or foot that is numb or tingling, or a foot that is cool and blue is for an emergency room now, with someone else driving. "shows" picks the picture, and "step" goes through each, at rest on whole numbers, and is the last unless given.
+  {"add": {"id": "ki", "use": "KneeInjuries", "props": {"asset": "knee_injuries", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"acl" (as it comes), 0 to 2: the knee cut down its middle, from the side; the shin bone pushed from behind, and the ACL holding it; the ACL torn, and the same push sliding it more than twice as far. The slide is to scale, 5.7 and 13.0 mm, averages of 338 people and 89 (Daniel 1985).
+"meniscus", 0 to 2: whole, its inner third trimmed, and gone. The patch that bears the load shrinks to a quarter and the pressure in it more than triples, in four knees from people who had died (Baratz 1986): say how few.
+"tears", 0 to 2: the ACL, a meniscus when young, a meniscus when older.
+"scan", 0 to 1: how many people from 50 to 90 have a torn meniscus on a scan, and that 61 of 100 who do had felt nothing for a month (Englund 2008). It says nothing of a young person's new injury.
+"signs", 0 to 1: what each feels like more often, and what only an examination can tell.
+"help", 0 to 2: an emergency, urgent, a doctor, by the NHS's list, the most urgent first. Show it whenever someone asks what to do about a knee.
+"care", 0 to 1: trials for the ACL, and for a meniscus. Say who was in each. In fresh ACL tears, exercise first with an operation later if needed did about as well as an early one, and about half had it later; in older tears with a knee that still gave way, surgery did better. Trimming a worn meniscus did no better than a sham operation, and exercise did as well.
+"sport", 0 to 1: how many go back to sports after an ACL operation, and how many tear an ACL again. "prevent", 0 to 1: a warm-up program in one trial, and eight reviews together.
+Say of no one that they have either, or how it will go. Give no test to try and no exercises, and don't say when to go back to sports or whether to have an operation: those are up to the person and whoever treats the knee.
+Urgent help, by the NHS: very bad pain after a fall or an injury, a leg that can't take weight or can't bend or straighten, swollen hot skin around the knee, or pain with a fever. See a doctor for pain that stops usual activities or sleep, that gets worse or keeps coming back, or that isn't better after care at home.
+Not drawn: tears of the other ligaments, and injuries in children who are still growing. For the healthy parts, Anatomy's "knee_cruciates" and "knee_menisci"; for a worn knee, "osteoarthritis"; for one swollen with fluid, "knee_effusion".
+Parts: in "acl" "ki.thighBone", "ki.shinBone", "ki.ligament", "ki.backLigament", "ki.slides", from 1 "ki.push", "ki.slid"; in "meniscus" "ki.cutKnee", "ki.wedges", "ki.pressing", "ki.fromAbove", "ki.measures"; in "tears" "ki.landing", "ki.twist", "ki.wear"; in "scan" "ki.howMany", at 1 "ki.unfelt"; in "signs" "ki.aclSigns", "ki.meniscusSigns", "ki.bothSigns", "ki.exam"; in "help" "ki.cantWait", "ki.urgent", "ki.doctor"; in "care" "ki.aclTrials" (0), "ki.meniscusTrials" (1); in "sport" "ki.goBack" (0), "ki.tornAgain" (1); in "prevent" "ki.season" (0), "ki.reviews" (1). It names what matters itself: put no label of your own on those.
 
 GLAUCOMA
 Glaucoma draws what glaucoma does to an eye, for someone who may just have been told. Say the idea first, in plain words: the nerve that carries sight from the eye is slowly damaged, often because fluid drains too slowly and the pressure is too high for that nerve. "shows" is "place" (as it comes), "pressure", "angle", "nerve" or "sight".

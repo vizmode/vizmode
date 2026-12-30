@@ -262,6 +262,7 @@ import { SleepApnea } from "./sleep-apnea.ts";
 import { CardiacArrest } from "./cardiac-arrest.ts";
 import { Cataract } from "./cataract.ts";
 import { GramStain } from "./gram-stain.ts";
+import { KneeInjuries } from "./knee-injuries.ts";
 import { KneeOsteoarthritis } from "./knee-osteoarthritis.ts";
 import { EnzymeAction } from "./enzyme-action.ts";
 import { FoodWeb } from "./food-web.ts";
@@ -5321,6 +5322,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Cataract", Cataract],
   ["GramStain", GramStain],
   ["KneeOsteoarthritis", KneeOsteoarthritis],
+  ["KneeInjuries", KneeInjuries],
   ["EnzymeAction", EnzymeAction],
   ["CardiacArrest", CardiacArrest],
   ["FoodWeb", FoodWeb],

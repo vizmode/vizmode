@@ -134,7 +134,7 @@ void suite("what people ask of the anatomy figures", () => {
         found[x.condition] += 1;
       }
     }
-    assert.deepEqual(found, { drawn: 64, place: 72 });
+    assert.deepEqual(found, { drawn: 66, place: 70 });
   });
 
   // A title is read by its words, so what each is taken to be of is held
@@ -177,6 +177,7 @@ void suite("what people ask of the anatomy figures", () => {
       pulmonary_embolism: ["deep vein thrombosis", "pulmonary embolism"],
       sleep_apnea: ["sleep apnea", "snoring"],
       stroke: ["hemorrhagic stroke", "ischemic stroke", "stroke"],
+      knee_injuries: ["torn meniscus"],
       osteoarthritis: ["knee osteoarthritis", "knee replacement"],
       pneumonia: ["pneumonia"],
       tooth_decay: ["cavities", "dental caries", "tooth decay"],
@@ -316,8 +317,9 @@ void suite("what people ask of the anatomy figures", () => {
     // A word in capitals is a name, and what hasn't it is something else:
     // not the eye's tear system, which is one of the few that has "tear".
     for (const query of ["why the ACL tears", "ACL tear"]) {
-      assert.equal(await first(query), "knee_cruciates");
+      assert.equal(await first(query), "knee_injuries");
     }
+    assert.equal(await first("torn PCL"), "knee_cruciates");
     assert.deepEqual(parseQuery("why the ACL tears").capitals, ["acl"]);
     assert.equal(parseQuery("WHY THE ACL TEARS").capitals, undefined);
     // Which of two sides is no view.

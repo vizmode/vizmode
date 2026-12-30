@@ -1922,20 +1922,20 @@ export const QUESTIONS: readonly Question[] = [
       "patient",
       "knee",
       "why the ACL tears",
-      "knee_cruciates knee_joint",
-      "anterior_cruciate_ligament",
+      "knee_injuries",
+      "ligament landing",
     ),
-    condition: "place",
+    condition: "drawn",
   },
   {
     ...q(
       "patient",
       "knee",
       "what a torn meniscus is",
-      "knee_menisci knee_joint",
-      "medial_meniscus lateral_meniscus",
+      "knee_injuries",
+      "wedges fromAbove",
     ),
-    condition: "place",
+    condition: "drawn",
   },
   {
     ...q(

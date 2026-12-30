@@ -15076,4 +15076,203 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "named only, by its record; not read",
     note: "when Lotka wrote on it",
   },
+  daniel_1985: {
+    id: "daniel_1985",
+    title: "Instrumented measurement of anterior laxity of the knee",
+    by: "Daniel DM, Malcom LL, Losse G, and others (1985). J Bone Joint Surg Am 67:720-726",
+    url: "https://pubmed.ncbi.nlm.nih.gov/3997924/",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "how far the shin bone slides forward with an ACL and without",
+  },
+  baratz_1986: {
+    id: "baratz_1986",
+    title:
+      "Meniscal tears: the effect of meniscectomy and of repair on intraarticular contact areas and stress in the human knee. A preliminary report",
+    by: "Baratz ME, Fu FH, Mengato R (1986). Am J Sports Med 14:270-275",
+    url: "https://doi.org/10.1177/036354658601400405",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "what trimming a meniscus and taking it out do to the load",
+  },
+  lee_2006_meniscectomy: {
+    id: "lee_2006_meniscectomy",
+    title:
+      "Tibiofemoral contact mechanics after serial medial meniscectomies in the human cadaveric knee",
+    by: "Lee SJ, Aadalen KJ, Malaviya P, and others (2006). Am J Sports Med 34:1334-1344",
+    url: "https://doi.org/10.1177/0363546506286786",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "that the more of a meniscus goes, the higher the pressure",
+  },
+  boden_2000: {
+    id: "boden_2000",
+    title: "Mechanisms of anterior cruciate ligament injury",
+    by: "Boden BP, Dean GS, Feagin JA Jr, Garrett WE Jr (2000). Orthopedics 23:573-578",
+    url: "https://doi.org/10.3928/0147-7447-20000601-15",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "how an ACL tears",
+  },
+  englund_2008: {
+    id: "englund_2008",
+    title:
+      "Incidental meniscal findings on knee MRI in middle-aged and elderly persons",
+    by: "Englund M, Guermazi A, Gale D, and others (2008). N Engl J Med 359:1108-1115",
+    url: "https://doi.org/10.1056/NEJMoa0800777",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "how many older people have a torn meniscus, and feel nothing",
+  },
+  frobell_2013: {
+    id: "frobell_2013",
+    title:
+      "Treatment for acute anterior cruciate ligament tear: five year outcome of randomised trial",
+    by: "Frobell RB, Roos HP, Roos EM, and others (2013). BMJ 346:f232",
+    url: "https://doi.org/10.1136/bmj.f232",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "early ACL surgery compared with exercise with surgery later if needed",
+  },
+  reijman_2021: {
+    id: "reijman_2021",
+    title:
+      "Early surgical reconstruction versus rehabilitation with elective delayed reconstruction for patients with anterior cruciate ligament rupture: COMPARE randomised controlled trial",
+    by: "Reijman M, Eggerding V, van Es E, and others (2021). BMJ 372:n375",
+    url: "https://doi.org/10.1136/bmj.n375",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "the same question in the Netherlands",
+  },
+  beard_2022: {
+    id: "beard_2022",
+    title:
+      "Rehabilitation versus surgical reconstruction for non-acute anterior cruciate ligament injury (ACL SNNAP): a pragmatic randomised controlled trial",
+    by: "Beard DJ, Davies L, Cook JA, and others (2022). Lancet 400:605-615",
+    url: "https://doi.org/10.1016/S0140-6736(22)01424-6",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "surgery compared with exercise in knees that still give way",
+  },
+  sihvonen_2013: {
+    id: "sihvonen_2013",
+    title:
+      "Arthroscopic partial meniscectomy versus sham surgery for a degenerative meniscal tear",
+    by: "Sihvonen R, Paavola M, Malmivaara A, and others (2013). N Engl J Med 369:2515-2524",
+    url: "https://doi.org/10.1056/NEJMoa1305189",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "trimming a worn meniscus compared with a sham operation",
+  },
+  kise_2016: {
+    id: "kise_2016",
+    title:
+      "Exercise therapy versus arthroscopic partial meniscectomy for degenerative meniscal tear in middle aged patients: randomised controlled trial with two year follow-up",
+    by: "Kise NJ, Risberg MA, Stensrud S, and others (2016). BMJ 354:i3740",
+    url: "https://doi.org/10.1136/bmj.i3740",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "trimming a worn meniscus compared with exercise",
+  },
+  skou_2022: {
+    id: "skou_2022",
+    title:
+      "Early Surgery or Exercise and Education for Meniscal Tears in Young Adults",
+    by: "Skou ST, Hölmich P, Lind M, and others (2022). NEJM Evid 1:EVIDoa2100038",
+    url: "https://doi.org/10.1056/EVIDoa2100038",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "early surgery compared with exercise in younger adults with a torn meniscus",
+  },
+  ardern_2014: {
+    id: "ardern_2014",
+    title:
+      "Fifty-five per cent return to competitive sport following anterior cruciate ligament reconstruction surgery: an updated systematic review and meta-analysis including aspects of physical functioning and contextual factors",
+    by: "Ardern CL, Taylor NF, Feller JA, Webster KE (2014). Br J Sports Med 48:1543-1552",
+    url: "https://doi.org/10.1136/bjsports-2013-093398",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "how many go back to sports after an ACL operation",
+  },
+  grindem_2016: {
+    id: "grindem_2016",
+    title:
+      "Simple decision rules can reduce reinjury risk by 84% after ACL reconstruction: the Delaware-Oslo ACL cohort study",
+    by: "Grindem H, Snyder-Mackler L, Moksnes H, Engebretsen L, Risberg MA (2016). Br J Sports Med 50:804-808",
+    url: "https://doi.org/10.1136/bjsports-2016-096031",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "how waiting to go back goes with new injuries",
+  },
+  wiggins_2016: {
+    id: "wiggins_2016",
+    title:
+      "Risk of Secondary Injury in Younger Athletes After Anterior Cruciate Ligament Reconstruction: A Systematic Review and Meta-analysis",
+    by: "Wiggins AJ, Grandhi RK, Schneider DK, and others (2016). Am J Sports Med 44:1861-1876",
+    url: "https://doi.org/10.1177/0363546515621554",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "how many tear an ACL again",
+  },
+  lohmander_2007: {
+    id: "lohmander_2007",
+    title:
+      "The long-term consequence of anterior cruciate ligament and meniscus injuries: osteoarthritis",
+    by: "Lohmander LS, Englund PM, Dahl LL, Roos EM (2007). Am J Sports Med 35:1756-1769",
+    url: "https://doi.org/10.1177/0363546507307396",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "arthritis years after either tear",
+  },
+  walden_2012: {
+    id: "walden_2012",
+    title:
+      "Prevention of acute knee injuries in adolescent female football players: cluster randomised controlled trial",
+    by: "Waldén M, Atroshi I, Magnusson H, Wagner P, Hägglund M (2012). BMJ 344:e3042",
+    url: "https://doi.org/10.1136/bmj.e3042",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "what a warm-up program did in girls' soccer",
+  },
+  webster_2018: {
+    id: "webster_2018",
+    title:
+      "Meta-analysis of meta-analyses of anterior cruciate ligament injury reduction training programs",
+    by: "Webster KE, Hewett TE (2018). J Orthop Res 36:2696-2708",
+    url: "https://doi.org/10.1002/jor.24043",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "what prevention programs did, over eight reviews",
+  },
+  nhs_meniscus_tear: {
+    id: "nhs_meniscus_tear",
+    title: "Meniscus tear (knee cartilage damage)",
+    by: "NHS (last reviewed 2026)",
+    url: "https://www.nhs.uk/conditions/meniscus-tear/",
+    license: "facts only, nothing of it is copied",
+    note: "the signs of a torn meniscus, and when to get help, the most urgent first",
+  },
+  nhs_acl_surgery: {
+    id: "nhs_acl_surgery",
+    title: "What is ACL (anterior cruciate ligament) surgery?",
+    by: "NHS (last reviewed 2025)",
+    url: "https://www.nhs.uk/tests-and-treatments/acl-anterior-cruciate-ligament-surgery/what-it-is/",
+    license: "facts only, nothing of it is copied",
+    note: "what an ACL operation is, and how long it takes to recover",
+  },
+  medlineplus_acl: {
+    id: "medlineplus_acl",
+    title: "Anterior cruciate ligament (ACL) injury",
+    by: "MedlinePlus, US National Library of Medicine",
+    url: "https://medlineplus.gov/ency/article/001074.htm",
+    license: "facts only, nothing of it is copied",
+    note: "what the ACL does, how it tears and feels, and when it is an emergency",
+  },
+  aaos_acl: {
+    id: "aaos_acl",
+    title: "Anterior Cruciate Ligament (ACL) Injuries",
+    by: "American Academy of Orthopaedic Surgeons, OrthoInfo",
+    url: "https://www.orthoinfo.org/bodypart/kneelower-leg/anterior-cruciate-ligament-acl-injuries/",
+    license: "facts only, nothing of it is copied",
+    note: "that the ACL steadies the knee as it twists, and how a tear is found",
+  },
+  aaos_meniscus: {
+    id: "aaos_meniscus",
+    title: "Meniscus Tears",
+    by: "American Academy of Orthopaedic Surgeons, OrthoInfo",
+    url: "https://www.orthoinfo.org/bodypart/kneelower-leg/meniscus-tears/",
+    license: "facts only, nothing of it is copied",
+    note: "what the menisci do, how they tear and what is done",
+  },
+  merck_knee_sprains: {
+    id: "merck_knee_sprains",
+    title: "Knee Sprains and Related Injuries",
+    by: "Merck Manual, Consumer Version",
+    url: "https://www.merckmanuals.com/home/injuries-and-poisoning/sprains-and-other-soft-tissue-injuries/knee-sprains-and-related-injuries",
+    license: "facts only, nothing of it is copied",
+    note: "how the menisci are hurt",
+  },
 };

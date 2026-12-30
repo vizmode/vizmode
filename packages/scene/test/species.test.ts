@@ -259,6 +259,7 @@ void suite("species", () => {
             "Cataract",
             "GramStain",
             "KneeOsteoarthritis",
+            "KneeInjuries",
             "EnzymeAction",
             "CardiacArrest",
             "CollapsedLung",

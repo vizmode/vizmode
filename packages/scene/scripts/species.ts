@@ -962,6 +962,7 @@ const VIEWS: Readonly<
   Cataract: ["section", "chart"],
   GramStain: ["section", "chart"],
   KneeOsteoarthritis: ["section", "chart"],
+  KneeInjuries: ["section", "chart"],
   EnzymeAction: ["section", "chart"],
   CardiacArrest: ["section", "chart"],
   FoodWeb: ["section", "chart"],
