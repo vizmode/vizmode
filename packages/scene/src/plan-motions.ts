@@ -1018,6 +1018,7 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     { set: { course: 5 }, words: "diverge diverges diverging" },
     { set: { course: 6 }, words: "interbreed interbreeds interbreeding" },
   ],
+  TreeOfLife: [],
   Homology: [
     { set: { course: 6 }, words: "match matches matching" },
     { set: { course: 7 }, words: "inherit inherits inheriting" },

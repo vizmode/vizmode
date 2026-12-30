@@ -12172,3 +12172,52 @@ _Judged:_ how fast and how far the lung shrinks; how wide the thin space is, dra
 **What finds what.** "Collapsed lung", "pneumothorax", "punctured lung", "hole in the lung" and "atelectasis" find this. "Why do lungs stay open" finds pneumonia first, by its open air sacs, and this second. "Lungs", "lung", "breathing", "pneumonia", "pleurisy", "pleura" and "chest X-ray" find what they found, and "someone collapsed and is not breathing" doesn't find it at all.
 
 **Measured cold.** Of the 1,363 questions that may be read, one changes its first answer, "what a collapsed lung is", which found the lungs and finds this. Six more list it second or third, by a hole, a blister, the lungs, an X-ray, "once" and a plug. Of anatomy's questions 360 of 385 are found, from 359, and 64 of its condition questions find a drawing of the condition, from 63. The answer key names the new drawing, so the gain flatters.
+
+## 2026-12-29: How to read a tree of life (#240)
+
+"Phylogenetic tree" and "tree of life" found an English oak, and "cladogram", "clade" and "phylogeny" nothing. `TreeOfLife` ("cladogram") is eight drawings, by `shows`, each a few whole steps.
+
+| `shows`     | steps                                                                          | what it shows                                 |
+| ----------- | ------------------------------------------------------------------------------ | --------------------------------------------- |
+| `build`     | one more fork at each: the chimpanzee, mouse, chicken, frog, salmon, shark     | what a fork, a tip and the page's width mean  |
+| `turn`      | as built; then one more branch turned at each                                  | who is closest, by the latest fork two share  |
+| `asked`     | a question; what 31 students said; the answer                                  | how easily one is misread                     |
+| `mistakes`  | a ladder; living ancestors; people from chimpanzees; more forks, more evolved  | each beside the right reading                 |
+| `traits`    | who has which; the branches that fit; a likeness that misleads                 | how a tree is worked out from traits          |
+| `letters`   | 27 letters; those that differ; the branches that follow; the whole gene        | and from DNA                                  |
+| `groups`    | reptiles as people mean it; with the birds; fish                               | what a true group is                          |
+| `surprises` | whales beside hippos; mushrooms nearer to us than to plants; what is debated   | what DNA changed, and what isn't settled      |
+
+**One kind of tree.** Every tree in it is the same data, tips and forks, and one function places it (`laid`). `shared` gives the latest fork of two tips from the data.
+
+**Turning changes nothing,** and the test takes the drawing's word for it and not the data's. A branch turns as a hanging mobile does: all of it is mirrored about the middle of its own tips. At eight moments, some with a branch halfway round, the test walks back along the drawn lines from both tips of each of the 21 pairs until the two walks meet, and that place is the fork the pair shared at the start. The tips' order on the page is different at each of the four rests. A tip's name is gone while its branch is edge-on, where names would lie over one another.
+
+**The question.** Sandvik (2008) gave students of biology in Norway a tree and asked which species is closest to B. None of 31 was right; A, beside B on the page, was all or part of the answer of 25 of the 29 who gave one. The study's drawing isn't copied, and the tree here has the shape its answer needs. At the end of the course all the university's students read trees correctly, and the picture says so: it is a skill, and no one is slow for lacking it.
+
+**The dates** are TimeTree's (Kumar and others 2022), the middle of many studies' estimates and its range, both drawn: 6.5 million years for the chimpanzee, 84 for the mouse, 319 for the chicken, 352 for the frog, 435 for the salmon and 463 for the shark. Only `build` and `turn` are on a scale of time.
+
+**The letters are real:** 964 to 990 of the gene for cytochrome c oxidase subunit 1, from the reference mitochondrial genomes of a human, a chimpanzee, a gorilla and a mouse. 2, 3 and 6 differ from the human's, every other pair differs by the number on the fork it shares, and the test counts them. The stretch was chosen because it comes out so. Of the gene's 504 stretches of 27 letters, only 105 give the whole gene's tree, and the picture says that. Over the 1,537 letters all four have, 134, 165 and 340 differ. Those counts were made for this drawing, which it says too. Between more distant animals this gene has changed so often that a frog and a salmon differ from us by about as much, so it isn't used for them.
+
+**Groups.** Reptiles without birds leave out part of what came from one ancestor, so birds are reptiles, and dinosaurs. A salmon shares a later fork with a person than with a shark, so "fish" is no true group unless it has us in it.
+
+**What is debated.** Whether comb jellies or sponges branched off first among animals is drawn both ways, side by side, each with its evidence: which genes lie together on the chromosomes (Schultz and others 2023), which has been answered (Copley 2025), and many genes compared under models that allow for how each part changes (Redmond and McLysaght 2021). A paper of 2025 for the sponges was withdrawn in 2026, and isn't used.
+
+**The animals** are the library's own species, drawn small by `borrowed` (`tree-of-life-kin.ts`), less what is too small to see, and a test holds each to its species' file. The sponge and the comb jelly are drawn here, since the library has no comb jelly.
+
+**One color, one thing.** Gold is an ancestor, teal the closer two, purple the farther two, pink a mistake or a false group, and blue a change, in a trait or in DNA.
+
+**What was read.** In full, or the passages used: Sandvik 2008, Novick and Catley 2016, Irisarri and others 2017, TimeTree's pages for each pair, and the four genomes' genes, through NCBI's E-utilities. The other papers as abstracts and records from Europe PMC. That a tree isn't a ladder, and that living things are cousins and not ancestors, is Omland and others' (2008) and Crisp and Cook's (2005). Four pages of the University of California Museum of Paleontology were read first, and then `check-sources` found that the site's robots.txt closes them to automated readers. They aren't cited, and nothing here rests on them. Irisarri's own dates for two of the forks, 346 million years for the frog's and 427 for the salmon's, are close to TimeTree's 352 and 435.
+
+_Judged:_ which living things to draw, the widths of the trees without a scale, and the traits chosen. **Left out:** how the best tree is chosen among many; genes passed sideways between bacteria; trees of people's families, which are `Inheritance`'s; support values; roots.
+
+**Tested** (`scene/test/tree-of-life.test.ts`), besides the turning and the letters: each fork is at its date and inside its range; each trait's mark is on the branch that leads to all who have it and no one else; the shading of a group holds all that came from its ancestor and nothing else; no word touches another.
+
+**What it costs.** Drawn as played, a new state takes 0.5 to 1.9 ms in the middle of 150, by view, and 14 at the slowest. With the checks a commit makes, 2.5 to 21, and 79 at the slowest. `Pneumonia`'s "filled" took 1.2 and 10.1 in the middle in the same run. The animals are drawn once and kept.
+
+**The guide** is a section of the page "evolution", after homologous structures. It asks that "primitive", "higher", "more evolved" and "missing link" be kept out.
+
+**Filed** as `cladogram`, a part of life's history, by MeSH D010802, phylogeny.
+
+**What finds what.** "Phylogenetic tree", "tree of life", "cladogram", "phylogeny", "clade", "evolutionary tree", "is a fish a real group" and "are mushrooms closer to animals or plants" find this first. "Tree", "oak", "family tree", "evolution", "fossil", "DNA", "history of life", "common ancestor" and every animal's name find what they found. Named `tree_of_life` it took "tree" from the oak by half a point, so it is `cladogram`. "Are birds dinosaurs" still finds penguins and other birds, though this answers it: the search puts animals first where a question names animals, and that is the search's own rule. A part's name is searched too: parts called "ladder" and "whales" put this among the answers for DNA's ladder and for whales, so they are `ranked` and `seaKin`. "What are whales related to" therefore finds the whales, and not this. `Inheritance` has the pedigrees, and "family tree" doesn't find it, now or before.
+
+**Measured cold.** Of the 1,363 open questions, 45 change further down their lists and none changes its first answer. The counts held out are what they were.

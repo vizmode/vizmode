@@ -161,6 +161,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "Succession",
   "Speciation",
   "Homology",
+  "TreeOfLife",
   "Decompression",
   "BabyTeeth",
   "Atp",

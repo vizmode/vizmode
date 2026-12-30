@@ -368,12 +368,13 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "evolution",
     formerly: ["history"],
-    when: "how life evolved: the Cambrian explosion, the animal phyla appearing in the sea; how photosynthesis evolved and gave the air its oxygen; the five mass extinctions, what caused each, what it took, and the recovery; how an eye could evolve by small steps, and what each step lets its owner see; how natural selection changed Darwin's finches' beaks in a drought, within one species; how a new species forms, one population split by a barrier, its genes drifting apart, and the test of whether the two still interbreed; homologous structures, the same bones in a person's arm, a cat's leg, a whale's flipper and a bat's wing, from one ancestor, and analogous ones, alike only in their work, as a bat's wing and a fly's",
+    when: "how life evolved: the Cambrian explosion, the animal phyla appearing in the sea; how photosynthesis evolved and gave the air its oxygen; the five mass extinctions, what caused each, what it took, and the recovery; how an eye could evolve by small steps, and what each step lets its owner see; how natural selection changed Darwin's finches' beaks in a drought, within one species; how a new species forms, one population split by a barrier, its genes drifting apart, and the test of whether the two still interbreed; homologous structures, the same bones in a person's arm, a cat's leg, a whale's flipper and a bat's wing, from one ancestor, and analogous ones, alike only in their work, as a bat's wing and a fly's; how to read a tree of life (a phylogenetic tree or cladogram): forks as shared ancestors, who is closest, the usual mistakes, how one is worked out from traits and DNA, true groups, birds among the reptiles and dinosaurs, and what is still debated",
     sections: [
       "THE HISTORY OF LIFE",
       "NATURAL SELECTION",
       "HOW A NEW SPECIES FORMS",
       "HOMOLOGOUS STRUCTURES",
+      "HOW TO READ A TREE OF LIFE",
     ],
     components: [
       "CambrianExplosion",
@@ -383,6 +384,7 @@ const FIGURE_PARTS: readonly Part[] = [
       "NaturalSelection",
       "Speciation",
       "Homology",
+      "TreeOfLife",
     ],
   },
   {
@@ -2106,6 +2108,7 @@ PITFALLS
       "Succession",
       "Speciation",
       "Homology",
+      "TreeOfLife",
       "Migration",
       "Plant",
       "Fungus",
@@ -2320,6 +2323,22 @@ Ask what each limb is for before you show the bones, since the surprise is the p
 What is missing is part of the lesson. The whale has no thumb: most baleen whales have lost every bone of it, perhaps 14 million years ago by fossils, so its fingers are numbered 2 to 5, and the third has eight bones, counting the palm's, where a person's has four. The bat's ulna is a sliver. A limb handed down is changed from what it was, by losing a bone, adding to a row or stretching one, and not made afresh for its work.
 "compare": "wings" is the other half: a bat's wing beside a fruit fly's. They do the same work, and one has bones and the other has none, so they are alike in work only: analogous, not homologous. What makes two parts homologous is where they came from, not how much they look alike. The line at 7 says that the four share an ancestor, and not which of them are nearer kin; no fossil is named as that ancestor, whose limb is worked out from those of its descendants.
 Parts, each bone in all four limbs at once: "limbs.humerus", "limbs.radius", "limbs.ulna", "limbs.wrist", "limbs.palm", "limbs.fingers", "limbs.thumb"; the limbs, "limbs.arm", "limbs.foreleg", "limbs.flipper", "limbs.wing"; one bone of one limb, "limbs.flipper.fingers"; and "limbs.gristle", "limbs.ancestor", and with "wings", "limbs.otherWing", the insect's, and "limbs.veins".
+
+HOW TO READ A TREE OF LIFE
+TreeOfLife draws what a phylogenetic tree (a cladogram, an evolutionary tree) is and how to read one. Say the idea first: each fork is an ancestor two lines shared, and who is closest is told by the latest fork two of them share, not by who is beside whom on the page. "shows" picks the picture and "step" goes through it, at rest on whole numbers; left out, it is all there.
+  {"add": {"id": "tr", "use": "TreeOfLife", "props": {"asset": "cladogram", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 5, "over": "line"}
+"build" (as it comes) adds one fork at each step, back in time: 0 you and a chimpanzee, 6.5 million years; 1 the mouse, 84; 2 the chicken, 319; 3 the frog, 352; 4 the salmon, 435; 5 the shark, 463. Everything alive ends at now.
+"turn" turns branches around their forks, one more at each step up to 3, as a hanging mobile turns; animate it, and say what doesn't change: the salmon shares a later fork with you than with the shark, wherever it is on the page.
+"asked", 0 a question on a tree; 1 what 31 students of biology in Norway answered, and none was right; 2 the answer. Let whoever watches try it before 1.
+"mistakes", each beside the right reading: 0 a ladder from lower to higher; 1 living things as each other's ancestors; 2 people from chimpanzees; 3 more forks as more evolved.
+"traits", 0 who has which; 1 the branches that fit; 2 a likeness that misleads, a shark's shape and a whale's. "letters", 0 27 real letters of one gene from four of us; 1 those that differ; 2 the branches that follow; 3 the whole gene, and that only 105 of 504 stretches so short give its tree. Never say that so few letters prove anything.
+"groups", 0 reptiles as people mean the word; 1 with the birds, which are reptiles and dinosaurs; 2 "fish", which is no true group, unless you are one. The jokes are the facts: say them plainly.
+"surprises", 0 whales beside hippos; 1 mushrooms nearer to you than to plants; 2 whether sponges or comb jellies branched off first, which is still debated. Take neither side.
+Nothing alive is higher, lower, more or less evolved, or an ancestor of anything else alive: keep those words out, "primitive" and "missing link" with them, and say "cousin". "Evolved from" is for an ancestor, long gone.
+Simplified: a few living things out of millions, and a fork is a point where life took many generations. The dates are the middle of many studies' estimates.
+The bones four limbs share are Homology's, below; how one kind becomes two, Speciation's; how a trait spreads, NaturalSelection's; what lived when, the history of life's own drawings; a family's own tree, with who has a trait, Inheritance's.
+Parts: "build" "tr.you", "tr.clock", "tr.apes", and from its step "tr.mammals", "tr.young", "tr.limbs", "tr.bony", "tr.jaws", its forks in order; "turn" "tr.closer", "tr.farther"; "asked" "tr.question", "tr.students" (from 1), "tr.answer" (2); "mistakes" "tr.ranked" (0), "tr.livingTips" (1), "tr.fromApes" (2), "tr.moreForks" (3); "traits" "tr.table", "tr.fits" (from 1), "tr.misled" (2); "letters" "tr.stretch", "tr.differ" (from 1), "tr.follows" (from 2), "tr.wholeGene" (3); "groups" "tr.people" (0), "tr.birdsToo" (1), "tr.fish" (2); "surprises" "tr.seaKin" (0), "tr.mushrooms" (1), "tr.debate" (2). It labels itself.
 
 BIRDS
 Avian draws a bird from its build, in profile, as Quadruped draws a four-legged animal (figures/animals): "asset" names a species, and props given beside it change only what they name. Some builds: dark all over ("color" and every "plumage" color near black) with a square tail and a longer beak; a hooked beak, a brow, talons and "posture": 58; "beak": "flat"; or "beak": "long" with a tall "height". "face": "front" turns a disc of a face to you. "comb" (a color) gives a comb and wattles, "tailUp" carries the tail up by degrees, and "plumage": {"tail"} colors it. "flap" counts wingbeats, and "span", wingspan over length as references give both, sets how far open wings reach; mouth, eyes and neck open the beak, shut the eyes and stretch the neck; "pose" (perch, peck, fly, and the three below) takes "amount". Every bird has a "gullet", a path from prey held before its beak down to its belly, so prey placed along it is swallowed head first:

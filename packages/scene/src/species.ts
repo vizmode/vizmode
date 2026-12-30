@@ -124,6 +124,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Succession: "history",
   Speciation: "history",
   Homology: "history",
+  TreeOfLife: "history",
   CarbonCycle: "cycle",
   NitrogenCycle: "cycle",
   Migration: "behavior",
@@ -243,7 +244,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Endometriosis", "EarInfection", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Gallstones", "Appendicitis", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease", "CeliacDisease", "Stroke", "Pneumonia", "AtrialFibrillation", "Splicing", "LacOperon", "SleepApnea", "Eczema", "Cataract", "GramStain", "KneeOsteoarthritis", "EnzymeAction", "Concussion", "CardiacArrest", "FoodWeb", "Parkinsons", "CollapsedLung" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Endometriosis", "EarInfection", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Gallstones", "Appendicitis", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease", "CeliacDisease", "Stroke", "Pneumonia", "AtrialFibrillation", "Splicing", "LacOperon", "SleepApnea", "Eczema", "Cataract", "GramStain", "KneeOsteoarthritis", "EnzymeAction", "Concussion", "CardiacArrest", "FoodWeb", "Parkinsons", "CollapsedLung", "TreeOfLife" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -1044,6 +1045,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Succession: [],
   Speciation: [],
   Homology: [],
+  TreeOfLife: [],
   Decompression: [],
   BabyTeeth: [],
   Atp: [],
@@ -4661,6 +4663,38 @@ export const PLAN_PARTS: Readonly<
     ["fromCaribbean", "the one from the Caribbean, claws raised"],
     ["snap", "the snap of a claw, where mates would have courted"],
   ],
+  TreeOfLife: [
+    ["you", "you, at one of the tips"],
+    ["clock", "time, up to now"],
+    ["apes", "the first fork added"],
+    ["mammals", "the second fork"],
+    ["young", "the third fork"],
+    ["limbs", "the fourth fork"],
+    ["bony", "the fifth fork"],
+    ["jaws", "the sixth fork, the oldest"],
+    ["closer", "the later fork, of the closer two"],
+    ["farther", "the earlier fork, of the farther two"],
+    ["question", "a question on reading one"],
+    ["students", "what students answered"],
+    ["answer", "the right answer"],
+    ["ranked", "living things put from lower to higher, a mistake"],
+    ["livingTips", "living tips taken for ancestors, a mistake"],
+    ["fromApes", "one living kind taken to come from another, a mistake"],
+    ["moreForks", "more forks taken as more evolved, a mistake"],
+    ["table", "who has which trait"],
+    ["fits", "the branches that fit the traits"],
+    ["misled", "a likeness that misleads"],
+    ["stretch", "27 letters of one gene"],
+    ["differ", "letters that differ"],
+    ["follows", "the branches that follow from the letters"],
+    ["wholeGene", "differences over the whole gene"],
+    ["people", "a group with some of it left out"],
+    ["birdsToo", "reptiles and dinosaurs, birds among them"],
+    ["fish", "fish, which are no true group"],
+    ["seaKin", "kin on land and at sea"],
+    ["mushrooms", "mushrooms, closer to animals than to plants"],
+    ["debate", "which animals branched off first, still debated"],
+  ],
   Homology: [
     ["arm", "the arm, a hand that holds"],
     ["foreleg", "the foreleg, a paw that walks"],
@@ -7439,6 +7473,16 @@ export const PLAN_SHOWS: Readonly<
   Compost: [1, 2, 3, 4, 5].map((course) => ({ course })),
   Succession: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   Speciation: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
+  TreeOfLife: [
+    ...[0, 1, 2, 3, 4, 5].map((step) => ({ shows: "build", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "turn", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "asked", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "mistakes", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "traits", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "letters", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "groups", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "surprises", step })),
+  ],
   Homology: [
     ...[1, 2, 3, 4, 5, 6, 7].map((course) => ({ course })),
     { compare: "wings", course: 7 },

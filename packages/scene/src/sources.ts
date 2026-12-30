@@ -4986,6 +4986,155 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "public domain",
     note: "why the hand of a person, the leg of a horse, the paddle of a porpoise and the wing of a bat have the same bones in the same order",
   },
+  kumar_2022_timetree: {
+    id: "kumar_2022_timetree",
+    title: "TimeTree 5: An Expanded Resource for Species Divergence Times",
+    by: "Kumar S, Suleski M, Craig JM, and others (2022). Mol Biol Evol 39:msac174",
+    url: "https://doi.org/10.1093/molbev/msac174",
+    license: "facts only, nothing of it is copied",
+    note: "when the lines of two living things parted, as many studies estimate it",
+  },
+  sandvik_2008_tree_thinking: {
+    id: "sandvik_2008_tree_thinking",
+    title:
+      "Tree thinking cannot taken for granted: challenges for teaching phylogenetics",
+    by: "Sandvik H (2008). Theory Biosci 127:45-51",
+    url: "https://doi.org/10.1007/s12064-008-0022-3",
+    license: "facts only, nothing of it is copied",
+    note: "how students of biology read a simple tree",
+  },
+  nikaido_1999_whales: {
+    id: "nikaido_1999_whales",
+    title:
+      "Phylogenetic relationships among cetartiodactyls based on insertions of short and long interpersed elements: hippopotamuses are the closest extant relatives of whales",
+    by: "Nikaido M, Rooney AP, Okada N (1999). Proc Natl Acad Sci U S A 96:10261-10266",
+    url: "https://doi.org/10.1073/pnas.96.18.10261",
+    license: "facts only, nothing of it is copied",
+    note: "that hippopotamuses are the closest living relatives of whales",
+  },
+  shimamura_1997_whales: {
+    id: "shimamura_1997_whales",
+    title:
+      "Molecular evidence from retroposons that whales form a clade within even-toed ungulates",
+    by: "Shimamura M, Yasue H, Ohshima K, and others (1997). Nature 388:666-670",
+    url: "https://doi.org/10.1038/41759",
+    license: "facts only, nothing of it is copied",
+    note: "that whales belong among the even-toed animals",
+  },
+  baldauf_1999_fungi: {
+    id: "baldauf_1999_fungi",
+    title:
+      "A Search for the Origins of Animals and Fungi: Comparing and Combining Molecular Data",
+    by: "Baldauf SL (1999). Am Nat 154:S178-S188",
+    url: "https://doi.org/10.1086/303292",
+    license: "facts only, nothing of it is copied",
+    note: "that fungi are closer to animals than plants are",
+  },
+  brusatte_2015_birds: {
+    id: "brusatte_2015_birds",
+    title: "The Origin and Diversification of Birds",
+    by: "Brusatte SL, O'Connor JK, Jarvis ED (2015). Curr Biol 25:R888-R898",
+    url: "https://doi.org/10.1016/j.cub.2015.08.003",
+    license: "facts only, nothing of it is copied",
+    note: "that birds came from dinosaurs",
+  },
+  green_2014_archosaurs: {
+    id: "green_2014_archosaurs",
+    title:
+      "Three crocodilian genomes reveal ancestral patterns of evolution among archosaurs",
+    by: "Green RE, Braun EL, Armstrong J, and others (2014). Science 346:1254449",
+    url: "https://doi.org/10.1126/science.1254449",
+    license: "facts only, nothing of it is copied",
+    note: "that crocodiles, dinosaurs and birds are one group",
+  },
+  schultz_2023_comb_jellies: {
+    id: "schultz_2023_comb_jellies",
+    title:
+      "Ancient gene linkages support ctenophores as sister to other animals",
+    by: "Schultz DT, Haddock SHD, Bredeson JV, and others (2023). Nature 618:110-117",
+    url: "https://doi.org/10.1038/s41586-023-05936-6",
+    license: "facts only, nothing of it is copied",
+    note: "the case that comb jellies branched off first among animals",
+  },
+  redmond_2021_sponges: {
+    id: "redmond_2021_sponges",
+    title:
+      "Evidence for sponges as sister to all other animals from partitioned phylogenomics with mixture models and recoding",
+    by: "Redmond AK, McLysaght A (2021). Nat Commun 12:1783",
+    url: "https://doi.org/10.1038/s41467-021-22074-7",
+    license: "facts only, nothing of it is copied",
+    note: "the case that sponges branched off first among animals",
+  },
+  copley_2025_comb_jellies: {
+    id: "copley_2025_comb_jellies",
+    title:
+      "Sponges, ctenophores, and the statistical significance of syntenies",
+    by: "Copley RR (2025). Mol Biol Evol 42:msaf321",
+    url: "https://doi.org/10.1093/molbev/msaf321",
+    license: "facts only, nothing of it is copied",
+    note: "that the case from chromosomes is itself debated",
+  },
+  novick_2016_reading_trees: {
+    id: "novick_2016_reading_trees",
+    title:
+      "Fostering 21st-Century Evolutionary Reasoning: Teaching Tree Thinking to Introductory Biology Students",
+    by: "Novick LR, Catley KM (2016). CBE Life Sci Educ 15:ar66",
+    url: "https://doi.org/10.1187/cbe.15-06-0127",
+    license: "facts only, nothing of it is copied",
+    note: "how a tree is read: shared ancestors, groups, and branches that turn",
+  },
+  omland_2008_ladders: {
+    id: "omland_2008_ladders",
+    title:
+      "Tree thinking for all biology: the problem with reading phylogenies as ladders of progress",
+    by: "Omland KE, Cook LG, Crisp MD (2008). Bioessays 30:854-867",
+    url: "https://doi.org/10.1002/bies.20794",
+    license: "facts only, nothing of it is copied",
+    note: "that a tree isn't a ladder, and living things are cousins",
+  },
+  crisp_2005_early_branches: {
+    id: "crisp_2005_early_branches",
+    title: "Do early branching lineages signify ancestral traits?",
+    by: "Crisp MD, Cook LG (2005). Trends Ecol Evol 20:122-128",
+    url: "https://doi.org/10.1016/j.tree.2004.11.010",
+    license: "facts only, nothing of it is copied",
+    note: "that living things aren't one another's ancestors",
+  },
+  chimpanzee_genome_2005_ancestor: {
+    id: "chimpanzee_genome_2005_ancestor",
+    title:
+      "Initial sequence of the chimpanzee genome and comparison with the human genome",
+    by: "Chimpanzee Sequencing and Analysis Consortium (2005). Nature 437:69-87",
+    url: "https://doi.org/10.1038/nature04072",
+    license: "facts only, nothing of it is copied",
+    note: "that people and chimpanzees came from one ancestor",
+  },
+  irisarri_2017_jawed_vertebrates: {
+    id: "irisarri_2017_jawed_vertebrates",
+    title: "Phylotranscriptomic consolidation of the jawed vertebrate timetree",
+    by: "Irisarri I, Baurain D, Brinkmann H, and others (2017). Nat Ecol Evol 1:1370-1378",
+    url: "https://doi.org/10.1038/s41559-017-0240-5",
+    license: "facts only, nothing of it is copied",
+    note: "how the jawed vertebrates are related",
+  },
+  oftedal_2002_milk: {
+    id: "oftedal_2002_milk",
+    title:
+      "The origin of lactation as a water source for parchment-shelled eggs",
+    by: "Oftedal OT (2002). J Mammary Gland Biol Neoplasia 7:253-266",
+    url: "https://doi.org/10.1023/a:1022848632125",
+    license: "facts only, nothing of it is copied",
+    note: "that milk came once, in the line of mammals",
+  },
+  ncbi_mitochondrial_genomes: {
+    id: "ncbi_mitochondrial_genomes",
+    title:
+      "Reference mitochondrial genomes: human NC_012920.1, chimpanzee NC_001643.1, western gorilla NC_011120.1, house mouse NC_005089.1",
+    by: "NCBI RefSeq, US National Library of Medicine (read 2026)",
+    url: "https://www.ncbi.nlm.nih.gov/nuccore/NC_012920.1",
+    license: "facts only, nothing of it is copied",
+    note: "the letters of the gene for cytochrome c oxidase subunit 1",
+  },
   ucmp_homology: {
     id: "ucmp_homology",
     title: "Understanding Evolution: Homologies and analogies",

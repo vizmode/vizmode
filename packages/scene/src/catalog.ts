@@ -373,6 +373,7 @@ export const ASSET_PROPS: Readonly<Record<string, string>> = {
   Succession: "asset",
   Speciation: "asset",
   Homology: "asset",
+  TreeOfLife: "asset",
   Decompression: "asset",
   BabyTeeth: "asset",
   Atp: "asset",

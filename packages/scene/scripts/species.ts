@@ -887,6 +887,7 @@ const VIEWS: Readonly<
   Succession: ["section"],
   Speciation: ["section"],
   Homology: ["section"],
+  TreeOfLife: ["section", "chart"],
   Decompression: ["section"],
   BabyTeeth: ["section"],
   Atp: ["section"],
