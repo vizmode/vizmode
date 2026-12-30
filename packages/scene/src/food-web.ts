@@ -352,7 +352,7 @@ const settled = (e: Element): Element => {
   };
 };
 /** Runs of plain fills of one color drawn as one shape: a cat's hundreds of spots, too small here to be told apart. */
-const asOne = (all: readonly Element[]): Element[] => {
+export const asOne = (all: readonly Element[]): Element[] => {
   type Plain = Element & {
     readonly kind: "path";
     readonly d: Path;

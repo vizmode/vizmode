@@ -389,16 +389,18 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "earth",
-    when: "Earth and its life as one: the carbon cycle, between the air, plants, soil, the ocean and fossil fuels; the nitrogen cycle, bacteria fixing nitrogen in root nodules, nitrification, denitrification, and fertilizer; how composting works, a heap of scraps heating up, who rots it at each stage, and where its weight goes; food chains and food webs, who eats whom on the Serengeti, producers, consumers and decomposers, how little energy each step passes on, and what happened when sea otters went; ecological succession, bare ground becoming a forest by stages, each changing the soil and shade for the next",
+    when: "Earth and its life as one: the carbon cycle, between the air, plants, soil, the ocean and fossil fuels; the nitrogen cycle, bacteria fixing nitrogen in root nodules, nitrification, denitrification, and fertilizer; how composting works, a heap of scraps heating up, who rots it at each stage, and where its weight goes; food chains and food webs, who eats whom on the Serengeti, producers, consumers and decomposers, how little energy each step passes on, and what happened when sea otters went; why hares and lynx rise and fall together, and the Lotka-Volterra model; ecological succession, bare ground becoming a forest by stages, each changing the soil and shade for the next",
     sections: [
       "THE CYCLES OF MATTER",
       "FOOD CHAINS AND WEBS",
+      "HUNTER AND PREY, RISING AND FALLING",
       "ECOLOGICAL SUCCESSION",
     ],
     components: [
       "CarbonCycle",
       "NitrogenCycle",
       "FoodWeb",
+      "PredatorPrey",
       "Compost",
       "Succession",
     ],
@@ -2053,6 +2055,7 @@ PITFALLS
       "EnzymeAction",
       "FoodWeb",
       "CollapsedLung",
+      "PredatorPrey",
       "Pcr",
       "Chromatin",
       "Telomere",
@@ -2290,6 +2293,18 @@ Say what is missed. The arrow means "is eaten by" and points to the eater; it is
 Every link in "web" is from one study, which left out birds and insects. "Ten percent" is a rule of thumb: here it was 16, 11 and 5, and over many studies about 6, with 1.5 on land. Otters, urchins and kelp are among the best-shown cases, but around an island off California the same was weaker, and why Alaska's otters went, likely killer whales, is debated. Other famous cases are debated more, so name none as settled.
 An animal alone is its own drawing; the cycles are "carbon_cycle" and "nitrogen_cycle", and rot up close "compost_heap".
 Parts: "fw.grass", "fw.zebra", "fw.lion", "fw.sun"; "web" "fw.giraffe", "fw.elephant", "fw.wildebeest", "fw.gazelle", "fw.cheetah", "fw.leopard", "fw.baboon", "fw.mouse", "fw.bush", "fw.thornTree", and a link by its two, "fw.zebraToLion"; "energy" "fw.plants", "fw.plantEaters", "fw.hunters", "fw.topHunters"; "soil" "fw.dung", "fw.deadGrass", "fw.dungBeetle", "fw.termites", "fw.fungi", "fw.bacteria"; "missing" "fw.otters", "fw.urchins", "fw.kelp".
+
+HUNTER AND PREY, RISING AND FALLING
+PredatorPrey draws why snowshoe hares and lynx go up and down together, from age 10 to high school, in five views by "shows", each by "step", the first unless given.
+  {"add": {"id": "pp", "use": "PredatorPrey", "props": {"asset": "population_cycle", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"cycle", one real turn in the Yukon: 0 few of both, 1 more hares feed more lynx, 2 more lynx eat more hares, 3 fewer hares starve lynx, 4 the hares come back. "lag", 27 years: 0 the two lines, 1 the lynx peak a year later, 2 why. "furs", the Hudson's Bay Company's skins: 0 the record, 1 why skins aren't animals, 2 what else is wrong with it, 3 what it does show. "model", Lotka and Volterra: 0 two rules in words, 1 the same as equations, 2 to 3 once around the loop, 4 what is left out. "fences", four plots: 0 left alone, 1 hunters kept out, 2 food added, 3 both, 4 how sure it is.
+For a child, "cycle", a step a line. For a class add "lag" and "fences"; "model" is for high school. Between steps the animals, the dots and the numbers move together, so give each step a line of its own.
+It writes its own titles, names and numbers, so give it the frame and don't label it again.
+Say what is missed. The lynx's peak comes after the hares', since hares must be plenty first and lynx starve only once they are gone. The furs are animals sold, not counted, and the famous chart joins hares and lynx from different parts of Canada, so take no lag from it. The model isn't the reason: it shows that two rules are enough to make a cycle, and real hares have more than two.
+How sure: that being hunted drives the fall is well shown, by coyotes, owls and hawks as well as lynx. Hares cycle on an island with no lynx. With both food added and hunters kept out there were 11 times the hares, but from one plot. How much food matters is still debated, so don't give "lynx eat the hares" as the whole story.
+Each animal alone is "snowshoe_hare" or "canada_lynx"; who eats whom is "food_web".
+Parts: "pp.hares", "pp.lynx", "pp.causes", "pp.haresLine", "pp.lynxLine"; "lag" "pp.lag"; "model" "pp.haresRule", "pp.lynxRule", "pp.now", "pp.loop"; "fences" "pp.leftAlone", "pp.fenced", "pp.fed", "pp.both".
 
 ECOLOGICAL SUCCESSION
 

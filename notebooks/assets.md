@@ -12237,3 +12237,41 @@ Both are Quadruped, on its modeled body, begun from the rabbit's build and the c
 _Judged:_ the bodies' proportions, by eye against the sizes read; how far the ruff hangs, which neither account read describes; the hare's belly, drawn white in summer, and one color for its back and flanks, where a real one is grizzled. The lynx is drawn without the faint spots that many have. **Left out:** the lynx's own winter coat and its wide paws seen from above. The tufts are dark on a dark ground, and show less there.
 
 **What finds what.** "Hare", "snowshoe hare" and "why do snowshoe hares turn white" find the one, "lynx" and "ear tufts" the other. "Rabbit" and "cat" find what they did, and the hare comes second for "rabbit". Ten animals are listed for "hopping" and there are eleven now, so the strawberry poison frog, last by the alphabet, is off the end of that list. "Bobcat" and "jackrabbit" find nothing, and are not claimed.
+
+## 2026-12-29: How hares and lynx rise and fall together (#240)
+
+"Predator and prey populations" found three birds of prey, and "Lotka-Volterra" nothing. `PredatorPrey` ("population_cycle") is the lesson, from age 10 to high school, in five views, by `shows`.
+
+| `shows`  | steps                                                                                                       | what it shows                                           |
+| -------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `cycle`  | few of both; more hares feed more lynx; more lynx eat more hares; fewer hares starve lynx; the hares return | one real turn at Kluane Lake in the Yukon, 1994 to 2006 |
+| `lag`    | the two lines; a year behind; why                                                                           | 27 years there, with three peaks                        |
+| `furs`   | the record; skins aren't animals; different places; what it does show                                       | the Hudson's Bay Company's skins, 1845 to 1903          |
+| `model`  | two rules in words; as equations; the dot; once around; what is left out                                    | Lotka and Volterra                                      |
+| `fences` | left alone; hunters kept out; food added; both; how sure                                                    | the plots at Kluane, holding 1, 2, 3 and 11 hares       |
+
+**The counts are of animals, not furs.** The famous chart is of furs, and was to be the center of this. It can't carry the lesson: see below. Kluane has counted hares each spring and lynx tracks each winter, and there the lynx's peak is one year after the hares' all three times. Krebs and others (2023) say one to two. The numbers were read in the two tables behind Krebs 2011 that a university course posts.
+
+**One state** is the year. It moves the animals, the dots on the lines, the numbers and the year. One hare is drawn for every ten to a square kilometer, or part of ten, and one lynx for every ten tracks. Tracks give a trend and not a number of lynx, so the picture says the two can't be compared.
+
+**What is wrong with the furs,** as the picture says it: they are skins sold; hungry lynx walk into traps more, so the most furs can come after the most lynx (Elton and Nicholson 1942); the hares and the lynx are from different regions of Canada, published versions disagree, and after 1903 the hare numbers are from questionnaires (Zhang and others 2007). So the lines stop at 1903. In them the lynx's peak comes 3, 4, 1, 0 and 0 years after the hares', which the picture draws. The first is a near tie: the hares' tops of 1853 and 1856 differ by 400 skins in 88,000. What the furs do show is the lynx's cycle itself, about 9.6 years, for 206 years.
+
+**The model** is worked out with the fourth-order Runge-Kutta method, every rate at 1, from 0.3 of each. No function is needed but the four operations. A first pass finds how long once around takes, and a second divides that into 240. The loop closes to less than a millionth, and what the equations keep, hares less their logarithm and lynx less theirs, stays the same to 1 in 100 million. The last step adds loops from two other beginnings, since that is its chief fault: nothing brings it back to a cycle of one size.
+
+**Too simple, but not as it was put.** The brief was that hares cycle through food as well as lynx. The experiment of 1995 says so: twice the hares with hunters kept out, three times with food, 11 with both. Its own authors have since moved. In 2018 they take being hunted as the key, by killing and by a stress that cuts births, and food as less. Oli and others (2026) still call the causes debated. So `fences` says that hunters matter, quite sure; that they must be lynx, no, since 95 of 100 deaths were to several kinds of hunter and hares cycle on Anticosti Island without any lynx; and that how much food matters is still debated. Only one fence of each kind was built, and it says that too.
+
+**What was read.** In full: Krebs 2001 and 2023, Arnold, Zhang, Elton and Nicholson. As abstracts: Krebs 1995 and 2018, Oli, Volterra. Lotka 1920 is named by its record only. Volterra's record ends its title with a footnote's number, which `check-sources.ts` takes for another title, so it isn't among the credits.
+
+_Judged:_ that a straight line joins two years' counts; where animals stand; the pile of food and the look of the fence, which was electric wire; and that lynx raising young for one more winter is why they are late, which the sources give in general and not for these years. **Left out:** the hares' other hunters as drawings, their food plants, stress, the lynx's travels, and other pairs of hunter and hunted.
+
+**Tested** (`scene/test/predator-prey.test.ts`). The animals are counted at every eighth of a step against the lines and the words. Every number in the captions is worked out again from the counts. Each peak is found in the data, and the years between are held to the words. The model's loop closes, keeps what it should, peaks once, and has the lynx behind. The plots are counted. No word touches another and no shape lies on one.
+
+**The guide** is a section of the page "earth", after food webs.
+
+**Filed** as `population_cycle`, by MeSH D011157, Population Dynamics.
+
+**What it costs.** Drawing a new state takes 0.1 ms of the processor's time in the middle of 150, and 7 at the slowest. As a whole scene, 9 to 11 ms for the charts and the model, 22 to 30 for the plots, and about 60 for `cycle` with its animals, where `FoodWeb`'s web took 32 in the same run, with the computer very busy. The animals are the library's own, drawn without whiskers and toes, with neighbors of one color joined as the web's are.
+
+**What finds what.** "Predator and prey", "predator and prey populations", "population", "population cycle", "Lotka-Volterra", "hare and lynx cycle" and "boom and bust" find this. "Predator" does too, and that was decided: a hundred animals tied for the word, and the alphabet gave an Adelie penguin, where this shows a hunter with what it hunts. The hundred follow it as they were. "Prey" and "raptors" find the birds of prey, "hunter" and "food web" the food web, and "rabbit", "cat", "hare", "lynx" and "cycle" their own. Three of its parts were renamed on the way: named by the year, the numbers and how they change, they took "why the flu changes every year" from the flu.
+
+**Measured cold.** Of the 1,363 open questions one changes its first answer, "predator and prey", which any hunter would do for and which asks for this now.

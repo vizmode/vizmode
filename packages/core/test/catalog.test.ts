@@ -1395,8 +1395,8 @@ void suite("the catalog", () => {
       ["pyruvate", "cellular_respiration"],
       ["citric acid cycle", "cellular_respiration"],
       ["how is sugar made", "photosynthesis"],
-      // Who eats whom has a drawing of its own, and leaves each animal, a
-      // predator, the cycles of matter and a spider's web where they were.
+      // Who eats whom has a drawing of its own, and leaves each animal, the
+      // cycles of matter and a spider's web where they were.
       ["food chain", "food_web"],
       ["food web", "food_web"],
       ["what is a food chain", "food_web"],
@@ -1404,13 +1404,32 @@ void suite("the catalog", () => {
       ["keystone species", "food_web"],
       ["energy pyramid", "food_web"],
       ["producers and consumers", "food_web"],
-      ["predator", "adelie_penguin"],
       ["what does an owl eat", "barn_owl"],
       ["what do lions eat", "lion"],
       ["sea otter", "sea_otter"],
       ["sea urchin", "purple_sea_urchin"],
       ["spider web", "european_garden_spider"],
       ["decomposition", "compost_heap"],
+      // Hunter and hunted rising and falling together: this, with a lynx in
+      // it, for a predator of no kind named, where a hundred animals tied and
+      // the alphabet gave a penguin. Each animal, the birds of prey, food
+      // webs and the cycles of matter are where they were.
+      ["predator and prey populations", "population_cycle"],
+      ["predator and prey", "population_cycle"],
+      ["why do predator and prey numbers go up and down", "population_cycle"],
+      ["Lotka-Volterra", "population_cycle"],
+      ["hare and lynx cycle", "population_cycle"],
+      ["population cycle", "population_cycle"],
+      ["population", "population_cycle"],
+      ["predator", "population_cycle"],
+      ["prey", "bald_eagle"],
+      ["raptors", "bald_eagle"],
+      ["hunter", "food_web"],
+      ["hare", "snowshoe_hare"],
+      ["lynx", "canada_lynx"],
+      ["rabbit", "rabbit"],
+      ["cat", "cat"],
+      ["cycle", "carbon_cycle"],
       // Enzymes in general have a drawing of their own, by what they do and
       // the names it goes by, and leave lactase, digestion's enzymes, and
       // what heat or acid is elsewhere, where they were.

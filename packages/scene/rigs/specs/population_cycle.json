@@ -1,0 +1,106 @@
+{
+  "name": "population_cycle",
+  "title": "How hares and lynx rise and fall together",
+  "plan": "PredatorPrey",
+  "build": {},
+  "notes": [
+    "Five views. \"cycle\": one turn as counted, 1994 to 2006; \"lag\": three turns, 1988 to 2014; \"furs\": skins sold, 1845 to 1903; \"model\": the Lotka-Volterra equations; \"fences\": plots with hunters kept out, food added, and both",
+    "One hare is drawn for every 10 per square kilometer, or part of 10, and one lynx for every 10 tracks on 100 km of trail in a night, or part of 10. Tracks give a trend and not a number of lynx, so the two can't be compared",
+    "Between two years the counts are drawn in a straight line. Hares were counted in spring, lynx in the winter that ended then",
+    "The furs are skins traded, not animals. The hares and the lynx are not from the same parts of Canada, other published versions differ, and after 1903 the hares are from questionnaires, so the line stops there",
+    "The loop is worked out from the two equations with every rate at 1. It is no fit to any count",
+    "The plots' hares are the published ratios, averaged over the peak and the decline. One fence without food and one with it were built",
+    "Not drawn: coyotes, owls and hawks, the plants hares eat, the hares' stress, and other cycles of hunter and hunted"
+  ],
+  "terms": {
+    "common": [
+      "population cycle",
+      "predator-prey cycle",
+      "predator and prey populations",
+      "predator and prey numbers",
+      "predator-prey relationship",
+      "hare and lynx cycle",
+      "Lotka-Volterra model",
+      "Lotka-Volterra equations",
+      "boom and bust"
+    ],
+    "mesh": ["MESH:D011157"]
+  },
+  "sources": [
+    "krebs_2011",
+    "krebs_2023",
+    "krebs_2001",
+    "krebs_1995",
+    "krebs_2018",
+    "oli_2026",
+    "arnold_2024",
+    "hyndman_pelt",
+    "zhang_2007",
+    "elton_1942",
+    "lotka_1920"
+  ],
+  "cites": [
+    {
+      "source": "krebs_2011",
+      "url": "https://doi.org/10.1098/rspb.2010.1992",
+      "facts": "by the two tables of its counts that a course at the University of Oregon posts, which name it: hares a hectare each spring on control grids at Kluane Lake, 1977 to 2014, and lynx tracks per track night per 100 km, 1988 to 2014, each winter named by the year it ends. Hares 0.065 in 1994, 1.93 in 1998, 1.316 in 1999, 0.033 in 2001 and 0.925 in 2006; lynx 4.57, 53.87, 82.41, 2.62 and 21.59"
+    },
+    {
+      "source": "krebs_2023",
+      "url": "https://doi.org/10.3389/fevo.2023.1187222",
+      "facts": "lynx rise and fall with the hares, one to two years behind; the cycle takes nine or ten years; tracks in the snow along trails give a trend"
+    },
+    {
+      "source": "krebs_2001",
+      "url": "https://doi.org/10.1641/0006-3568(2001)051[0025:WDTYCO]2.0.CO;2",
+      "facts": "three or four litters a summer; 95% of the collared hares that died were taken by predators, mainly lynx, coyotes, goshawks and great horned owls; electric fences around two areas of 1 square kilometer kept mammal predators out, let hares through and didn't stop birds; food was added in one of them, and in two open areas; the fences could not be replicated; on Anticosti Island, without lynx, the hare cycle goes on; being chased may cut births through stress"
+    },
+    {
+      "source": "krebs_1995",
+      "url": "https://doi.org/10.1126/science.269.5227.1112",
+      "facts": "over eight years on areas of 1 square kilometer, keeping mammal predators out doubled the density of hares in the peak and the decline, adding food tripled it, and both together raised it 11-fold"
+    },
+    {
+      "source": "krebs_2018",
+      "url": "https://doi.org/10.1111/1365-2656.12720",
+      "facts": "predation is the key mechanism, and births fall from the stress of being chased and not from a shortage of food; five questions are open"
+    },
+    {
+      "source": "oli_2026",
+      "url": "https://doi.org/10.1111/1365-2656.70169",
+      "facts": "the mechanisms of the hare's cycle continue to be debated"
+    },
+    {
+      "source": "arnold_2024",
+      "url": "https://doi.org/10.1073/pnas.2414052121",
+      "facts": "in Alaska as hares fell, the share of lynx that had young went from 0.89 to 0.27 and then to none, and the share that left for good from 0.28 to 0.41"
+    },
+    {
+      "source": "hyndman_pelt",
+      "url": "https://tsibbledata.tidyverts.org/reference/pelt.html",
+      "facts": "the Hudson Bay Company's records of snowshoe hare and Canadian lynx furs traded, 1845 to 1935, for all areas of the company"
+    },
+    {
+      "source": "zhang_2007",
+      "url": "https://doi.org/10.3354/cr034083",
+      "facts": "the hare numbers are furs before 1903 and from questionnaires after it; the lynx furs after 1903 are incomplete; authors print different versions; the hares and the lynx are from different regions of Canada"
+    },
+    {
+      "source": "elton_1942",
+      "url": "https://doi.org/10.2307/1358",
+      "facts": "the lynx furs of the Hudson's Bay Company for 206 years, with a cycle of about 9.6 years all the way; lynx depend on hares and starve without them; hungry lynx walk into traps more, so the most furs can come after the most lynx"
+    },
+    {
+      "source": "lotka_1920",
+      "url": "https://doi.org/10.1073/pnas.6.7.410",
+      "facts": "published in 1920"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-29",
+      "how": "drawn at each step of each view and between, whole and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

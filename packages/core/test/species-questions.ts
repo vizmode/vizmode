@@ -2317,7 +2317,8 @@ export const QUESTIONS: readonly Question[] = [
   ),
   q("school", "ecology", "animals that live in the arctic", "*arctic"),
   q("school", "ecology", "animals that live in the rainforest", "*rainforest"),
-  q("school", "ecology", "predator and prey", "*predator"),
+  // Any hunter would do before the two were drawn together.
+  q("school", "ecology", "predator and prey", "population_cycle", "hares lynx"),
   q(
     "school",
     "ecology",

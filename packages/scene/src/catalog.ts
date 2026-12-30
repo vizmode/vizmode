@@ -451,6 +451,7 @@ export const ASSET_PROPS: Readonly<Record<string, string>> = {
   CardiacArrest: "asset",
   FoodWeb: "asset",
   CollapsedLung: "asset",
+  PredatorPrey: "asset",
   Endocytosis: "asset",
   Digestion: "asset",
   Virus: "asset",

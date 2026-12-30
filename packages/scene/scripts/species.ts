@@ -966,6 +966,7 @@ const VIEWS: Readonly<
   CardiacArrest: ["section", "chart"],
   FoodWeb: ["section", "chart"],
   CollapsedLung: ["section", "chart"],
+  PredatorPrey: ["section", "chart"],
   Endocytosis: ["section", "chart"],
   // The trip shows the child's insides from the front, and its throat
   // from the side; the food up close (enzymes) is drawn as neither, and
