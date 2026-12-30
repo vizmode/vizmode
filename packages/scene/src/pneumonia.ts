@@ -953,7 +953,7 @@ function days({ step: t }: PneumoniaBuild): Element[] {
 // ----- Where it is ------------------------------------------------------------------------------------------------
 
 /** One lung from the front, its inner side toward 0. */
-const LUNG: readonly Vec[] = through(
+export const LUNG: readonly Vec[] = through(
   [
     [0.42, 1.2],
     [0.62, 2.0],
@@ -973,7 +973,7 @@ const LUNG: readonly Vec[] = through(
   true,
 );
 /** What of a shape is on the left of a line from `a` to `b`. */
-function cutBy(loop: readonly Vec[], a: Vec, b: Vec): Vec[] {
+export function cutBy(loop: readonly Vec[], a: Vec, b: Vec): Vec[] {
   const side = (p: Vec): number =>
     (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
   return loop.flatMap((p, i) => {
@@ -991,7 +991,7 @@ const LEVEL: readonly [Vec, Vec] = [
   [3, 0.42],
   [0, 0.52],
 ];
-const SLANT: readonly [Vec, Vec] = [
+export const SLANT: readonly [Vec, Vec] = [
   [2.75, 0.25],
   [0.6, -2.1],
 ];
@@ -1003,7 +1003,8 @@ const LEFT_SLANT: readonly [Vec, Vec] = [
 const LOWER_LOBE = cutBy(LUNG, ...SLANT);
 const CHEST = { k: 0.78, y: 0.72 } as const;
 const PANEL_X = [-5.2, -0.1, 5.1] as const;
-const inChest =
+/** A point of a lung on a chest drawn at `cx`, on one side or the other. */
+export const inChest =
   (cx: number, side: -1 | 1) =>
   ([x, y]: Vec): Vec => [cx + side * CHEST.k * x, CHEST.y + CHEST.k * y];
 
@@ -1063,23 +1064,16 @@ const fissures = (cx: number): Element =>
     0.03,
     { key: "fissures", stroke: HUE.fissure },
   );
-/** A chest X-ray as it is drawn here: air is dark, and what stops the rays is pale. */
-function film(cx: number, plain: number): Element[] {
+/** The bare film of a chest: what lies under the lungs' air, and the heart and ribs over it. */
+export function bareFilm(cx: number): {
+  readonly under: Element[];
+  readonly over: Element[];
+} {
   const to = inChest(cx, 1);
   const at = (pts: readonly (readonly [number, number])[]): Vec[] =>
     pts.map(([x, y]) => to([x, y]));
-  const lower = LOWER_LOBE;
-  const mid: Vec = [
-    lower.reduce((a, p) => a + p[0], 0) / lower.length,
-    lower.reduce((a, p) => a + p[1], 0) / lower.length,
-  ];
-  const shadow = (grow: number): Vec[] =>
-    lower.map((p) =>
-      inChest(cx, -1)([lerp(mid[0], p[0], grow), lerp(mid[1], p[1], grow)]),
-    );
-  return part(
-    "film",
-    [
+  return {
+    under: [
       facets([box(cx - 2.25, -1.36, cx + 2.25, 2.78)], HUE.film, {
         key: "ground",
         ...BEHIND,
@@ -1109,23 +1103,8 @@ function film(cx: number, plain: number): Element[] {
         HUE.flesh,
         { key: "flesh", ...BEHIND },
       ),
-      facets(
-        ([-1, 1] as const).map((s) => LUNG.map(inChest(cx, s))),
-        HUE.air,
-        { key: "airInLungs", ...BEHIND },
-      ),
-      group({ key: "shadow" }, [
-        facets([shadow(1)], HUE.dense, {
-          key: "haze",
-          opacity: 0.45,
-          ...BEHIND,
-        }),
-        facets([shadow(0.84)], HUE.dense, {
-          key: "body",
-          opacity: 0.75,
-          ...BEHIND,
-        }),
-      ]),
+    ],
+    over: [
       facets(
         [
           // The heart, more of it on the person's left, and what is above it.
@@ -1170,6 +1149,43 @@ function film(cx: number, plain: number): Element[] {
         0.07,
         { key: "ribs", opacity: 0.4 },
       ),
+    ],
+  };
+}
+/** A chest X-ray as it is drawn here: air is dark, and what stops the rays is pale. */
+function film(cx: number, plain: number): Element[] {
+  const { under, over } = bareFilm(cx);
+  const lower = LOWER_LOBE;
+  const mid: Vec = [
+    lower.reduce((a, p) => a + p[0], 0) / lower.length,
+    lower.reduce((a, p) => a + p[1], 0) / lower.length,
+  ];
+  const shadow = (grow: number): Vec[] =>
+    lower.map((p) =>
+      inChest(cx, -1)([lerp(mid[0], p[0], grow), lerp(mid[1], p[1], grow)]),
+    );
+  return part(
+    "film",
+    [
+      ...under,
+      facets(
+        ([-1, 1] as const).map((s) => LUNG.map(inChest(cx, s))),
+        HUE.air,
+        { key: "airInLungs", ...BEHIND },
+      ),
+      group({ key: "shadow" }, [
+        facets([shadow(1)], HUE.dense, {
+          key: "haze",
+          opacity: 0.45,
+          ...BEHIND,
+        }),
+        facets([shadow(0.84)], HUE.dense, {
+          key: "body",
+          opacity: 0.75,
+          ...BEHIND,
+        }),
+      ]),
+      ...over,
     ],
     plain,
   );

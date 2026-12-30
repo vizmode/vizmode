@@ -1917,6 +1917,19 @@ const FIGURES: [string, Record<string, unknown>][] = [
   ["Rig", { plan: "quadruped", color: "#2a2a30", pins: true }],
   ["Rig", { plan: "winged" }],
   ["Rig", { plan: "legs" }],
+  ["CollapsedLung", { shows: "leak", step: 0 }],
+  ["CollapsedLung", { shows: "leak", step: 3.5 }],
+  ["CollapsedLung", { shows: "leak", step: 6 }],
+  ["CollapsedLung", { shows: "causes", step: 0 }],
+  ["CollapsedLung", { shows: "causes", step: 2 }],
+  ["CollapsedLung", { shows: "tension", step: 1 }],
+  ["CollapsedLung", { shows: "tension", step: 3 }],
+  ["CollapsedLung", { shows: "film", step: 0 }],
+  ["CollapsedLung", { shows: "film", step: 2 }],
+  ["CollapsedLung", { shows: "care", step: 0 }],
+  ["CollapsedLung", { shows: "care", step: 1 }],
+  ["CollapsedLung", { shows: "care", step: 2 }],
+  ["CollapsedLung", { shows: "other", step: 1 }],
 ];
 
 /**

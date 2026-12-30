@@ -223,6 +223,7 @@ import { CellCycle } from "./cell-cycle.ts";
 import { BeatingHeart } from "./beating-heart.ts";
 import { HighBloodPressure } from "./high-blood-pressure.ts";
 import { Pacemaker } from "./pacemaker.ts";
+import { CollapsedLung } from "./collapsed-lung.ts";
 import { Colonoscopy } from "./colonoscopy.ts";
 import { RadiationTherapy } from "./radiation-therapy.ts";
 import { Memory } from "./memory.ts";
@@ -5320,6 +5321,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["EnzymeAction", EnzymeAction],
   ["CardiacArrest", CardiacArrest],
   ["FoodWeb", FoodWeb],
+  ["CollapsedLung", CollapsedLung],
   ["Endocytosis", Endocytosis],
   ["Digestion", Digestion],
   ["Virus", Virus],

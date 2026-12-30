@@ -197,6 +197,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   EnzymeAction: "process",
   CardiacArrest: "disease",
   FoodWeb: "history",
+  CollapsedLung: "disease",
   Endocytosis: "process",
   Digestion: "process",
 };
@@ -242,7 +243,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Endometriosis", "EarInfection", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Gallstones", "Appendicitis", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease", "CeliacDisease", "Stroke", "Pneumonia", "AtrialFibrillation", "Splicing", "LacOperon", "SleepApnea", "Eczema", "Cataract", "GramStain", "KneeOsteoarthritis", "EnzymeAction", "Concussion", "CardiacArrest", "FoodWeb", "Parkinsons" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Endometriosis", "EarInfection", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Gallstones", "Appendicitis", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease", "CeliacDisease", "Stroke", "Pneumonia", "AtrialFibrillation", "Splicing", "LacOperon", "SleepApnea", "Eczema", "Cataract", "GramStain", "KneeOsteoarthritis", "EnzymeAction", "Concussion", "CardiacArrest", "FoodWeb", "Parkinsons", "CollapsedLung" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -1119,6 +1120,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   EnzymeAction: [],
   CardiacArrest: [],
   FoodWeb: [],
+  CollapsedLung: [],
   Endocytosis: [],
   Digestion: ["enzymes"],
   Virus: [
@@ -5697,6 +5699,35 @@ export const PLAN_PARTS: Readonly<
     ["bound", "isoleucine on the first enzyme"],
     ["feedback", "feedback inhibition"],
   ],
+  CollapsedLung: [
+    ["chestWall", "the chest wall, cut open"],
+    ["rightLung", "the lung that shrinks"],
+    ["leftLung", "the other one, whole"],
+    ["space", "the thin space round a lung (pleural space)"],
+    ["heart", "heart"],
+    ["bigVeins", "the big veins to the heart"],
+    ["windpipe", "windpipe"],
+    ["airAround", "air outside a lung"],
+    ["hole", "the hole it leaks from"],
+    ["closeUp", "what holds a lung open, close up"],
+    ["sizes", "how far it shrinks"],
+    ["blister", "a blister on the lung that breaks (bleb)"],
+    ["wound", "a wound that lets air in"],
+    ["procedure", "a needle that lets air in"],
+    ["flaps", "a tear that works as a flap, one way only"],
+    ["meters", "the pressure climbing, and less blood coming back"],
+    ["usualFilm", "an X-ray of a whole chest"],
+    ["collapsedFilm", "an X-ray of a pneumothorax"],
+    ["signs", "its edge on the film, and no lung lines past it"],
+    ["widths", "how wide the gap is"],
+    ["watching", "a small one watched, day by day"],
+    ["trial", "watched, or the air drawn out"],
+    ["again", "how often it comes back"],
+    ["airOutside", "pneumothorax, to compare"],
+    ["atelectasis", "atelectasis, part of a lung airless"],
+    ["airless", "the airless part"],
+    ["plug", "mucus that plugs an airway"],
+  ],
   GramStain: [
     ["positive", "a gram-positive envelope, up close"],
     ["negative", "a gram-negative envelope, up close"],
@@ -7675,6 +7706,14 @@ export const PLAN_SHOWS: Readonly<
     ...[0, 1, 2, 3].map((step) => ({ shows: "inhibitors", step })),
     ...[0, 1, 2, 3, 4].map((step) => ({ shows: "conditions", step })),
     ...[0, 1, 2, 3].map((step) => ({ shows: "control", step })),
+  ],
+  CollapsedLung: [
+    ...[0, 2.6, 3.5, 6].map((step) => ({ step })),
+    ...[0, 1, 2].map((step) => ({ shows: "causes", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "tension", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "film", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "care", step })),
+    ...[0, 1].map((step) => ({ shows: "other", step })),
   ],
   GramStain: [
     { step: 1 },

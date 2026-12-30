@@ -692,9 +692,19 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "ventilation",
-    when: "ventilation-perfusion (V/Q) mismatch: parts of the lung with air but too little blood, or blood but too little air, from a shunt to alveolar dead space; why well-aired parts can't make up for poorly aired ones; why extra oxygen helps low V/Q more than a shunt; the lung's arteries narrowing where oxygen is low; the top and bottom of an upright lung; and what pneumonia is: the air sacs filled, why it is hard to breathe, how it comes and clears, a lobe or patches and a chest X-ray, its causes, the ages it is hardest on, antibiotics, oxygen and vaccines; and what sleep apnea is: snoring, a throat that closes in sleep, the oxygen falling, how many times an hour is mild or severe, CPAP, who has it, and central sleep apnea",
-    sections: ["VENTILATION AND PERFUSION", "PNEUMONIA", "SLEEP APNEA"],
-    components: ["VentilationPerfusion", "Pneumonia", "SleepApnea"],
+    when: "ventilation-perfusion (V/Q) mismatch: parts of the lung with air but too little blood, or blood but too little air, from a shunt to alveolar dead space; why well-aired parts can't make up for poorly aired ones; why extra oxygen helps low V/Q more than a shunt; the lung's arteries narrowing where oxygen is low; the top and bottom of an upright lung; and what pneumonia is: the air sacs filled, why it is hard to breathe, how it comes and clears, a lobe or patches and a chest X-ray, its causes, the ages it is hardest on, antibiotics, oxygen and vaccines; what a collapsed lung is (pneumothorax): what holds a lung open, where the air around it comes from, tension, its X-ray, what is done and how often it comes back, and how atelectasis differs; and what sleep apnea is: snoring, a throat that closes in sleep, the oxygen falling, how many times an hour is mild or severe, CPAP, who has it, and central sleep apnea",
+    sections: [
+      "VENTILATION AND PERFUSION",
+      "PNEUMONIA",
+      "COLLAPSED LUNG",
+      "SLEEP APNEA",
+    ],
+    components: [
+      "VentilationPerfusion",
+      "Pneumonia",
+      "CollapsedLung",
+      "SleepApnea",
+    ],
   },
   {
     name: "spirometry",
@@ -2040,6 +2050,7 @@ PITFALLS
       "GramStain",
       "EnzymeAction",
       "FoodWeb",
+      "CollapsedLung",
       "Pcr",
       "Chromatin",
       "Telomere",
@@ -3369,8 +3380,22 @@ Pneumonia draws what pneumonia is, for someone who has it, has had it, or cares 
 "ages", 0 to 2: hospital stays by age, in US cities; deaths by age in the world in 2021, bronchiolitis counted with pneumonia; why. Never turn these into someone's own chances.
 "helps", 0 to 4: before; what the body does itself; antibiotics, which act on bacteria and not on viruses; oxygen, which helps sacs that still have some air; vaccines, with one trial in people 65 and older, where its own types caused fewer cases and those from any cause hardly differed. Name no medicine to take or stop and give no dose.
 Say of no one that they have it, or how it will go. For a cough with shortness of breath or chest pain the NHS says to ask for an urgent GP appointment or call 111 (elsewhere, a doctor the same day). It says to call 999 for struggling to breathe, blue or blotchy lips or skin, coughing up blood, sudden confusion, or a baby who can't be woken.
-Scale: germs and cells are drawn far too large. Not drawn: pneumonia caught in a hospital, or from food or vomit breathed in; fluid around the lung, only counted; COVID-19, which has "sars_cov_2". For a healthy air sac's wall, "gas_exchange"; how an antibiotic works, "antibiotic"; the lobes themselves, "lungs"; when an infection harms the whole body, "sepsis".
+Scale: germs and cells are drawn far too large. Not drawn: pneumonia caught in a hospital, or from food or vomit breathed in; fluid around the lung, only counted; air around it, which is "collapsed_lung"; COVID-19, which has "sars_cov_2". For a healthy air sac's wall, "gas_exchange"; how an antibiotic works, "antibiotic"; the lobes themselves, "lungs"; when an infection harms the whole body, "sepsis".
 Parts: in "filled" "pn.openSac", "pn.filledSac", "pn.mixed" (from 2), "pn.harder" (3); in "days" "pn.sacOverDays", "pn.monkeys" (from 1), "pn.cleared" (4); in "places" "pn.oneLobe", "pn.patches" (from 1), "pn.film" (from 2); in "causes" "pn.adults", "pn.children" (from 1); in "ages" "pn.stays", "pn.deaths" (from 1); in "helps" "pn.ownWork", "pn.antibiotics", "pn.richerAir", "pn.prevented". It names what matters itself: put no label of your own on those.
+
+COLLAPSED LUNG
+CollapsedLung draws what a collapsed lung (pneumothorax) is, for someone who has one, has had one, or cares for a person who does. If someone has severe chest pain or trouble breathing now, say first to call the emergency number at once. The idea: a lung is stretchy and would shrink, the chest wall would spring out, and the thin space between holds them together. Air let into that space lets the lung shrink. "shows" is "leak" (as it comes), "causes", "tension", "film", "care" or "other"; "step" goes through each, at rest on whole numbers, and is the last unless given.
+  {"add": {"id": "cl", "use": "CollapsedLung", "props": {"asset": "collapsed_lung", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 6, "over": "line"}
+"leak" is a clock, 0 to 6, a count being one breath, so animate it evenly: two breaths with both lungs whole; at 2 a hole opens in the right one, which is on the left as it faces you; by 4.6 it has shrunk, and the chest goes on moving with that lung hardly following. The close-up and the sizes go with it.
+"causes", 0 to 2: a blister on the lung that breaks, an injury, a medical procedure. The counts are 61 of 100 people admitted in England who had a lung disease, and 15 of 100 US adults after a needle in the lung in 2006: different people, never to be compared.
+"tension", 0 to 3: an ordinary leak, which stops; a flap that lets air in and not out; the pressure climbing; and the heart and big veins pressed, so that less blood comes back. Say why it is an emergency, and that those who treat it act at once. Give no way to let the air out.
+"film", 0 to 2: a whole chest on an X-ray, a collapsed lung with its thin edge and no lung lines past it, and how much room a narrow gap is. It is drawn: read no one's real X-ray from it.
+"care", 0 to 2, and name the group with each number: a small one watched, clearing about 2.2 parts of 100 a day in 57 people (Kelly 2006); the air drawn out, compared with watching, open again within 8 weeks in 98 and 94 of 100 (Brown 2020, people from 14 to 50 with a first one and no known cause); and coming back, 29 of 100 within a year in adults with no lung disease (Walker 2018), and 26 of 100 within 5 years among everyone admitted in England (Hallifax 2018). Those two can't be compared, and neither is anyone's own chance.
+"other", 0 to 1: atelectasis beside it, part of a lung with no air in it and none around it, which people also call a collapsed lung. If it isn't clear which one someone was told of, ask.
+Say of no one that they have it, and don't tell anyone to wait and see. The National Heart, Lung, and Blood Institute says to call 911 for severe chest pain or trouble breathing, which can be tension. The Cleveland Clinic says to go to the nearest emergency department for trouble breathing, chest pain, or blue skin, lips or nails. MedlinePlus says to contact your provider for its other signs, a sharp pain in the chest or shoulder that a deep breath or a cough makes worse, above all after one before. Flying and diving after one are for whoever looks after them.
+Scale: the thin space, the hole and the blister are drawn far too large, and how far the lung shrinks is an example. Not drawn: blood or fluid in the space, and operations. For the healthy lungs, "lungs" and "lungs_inside"; for a breath, "air_in_and_out"; for pneumonia, "pneumonia".
+Parts: in "leak" and "tension" "cl.chestWall", "cl.rightLung", "cl.leftLung", "cl.space", "cl.airAround", "cl.hole" (in "leak" from 2), "cl.heart", "cl.bigVeins", "cl.windpipe"; in "leak" "cl.closeUp", "cl.sizes"; in "causes" "cl.blister", "cl.wound", "cl.procedure"; in "tension" "cl.meters", from 1 "cl.flaps"; in "film" "cl.usualFilm", from 1 "cl.collapsedFilm", "cl.signs", at 2 "cl.widths"; in "care" "cl.watching" (0), "cl.trial" (1), "cl.again" (2); in "other" "cl.airOutside", at 1 "cl.atelectasis", "cl.airless", "cl.plug". It names what matters itself: put no label of your own on those.
 
 SLEEP APNEA
 SleepApnea draws obstructive sleep apnea, for someone who has it, may have it, or sleeps beside a person who does. Say the idea first: in sleep the throat goes slack and closes, breathing stops until it opens again, and this comes back over and over. "shows" is "night" (as it comes), "hour", "cpap" or "who"; "step" goes through each, at rest on whole numbers, and is the last unless given, but for "night", which starts at 0.

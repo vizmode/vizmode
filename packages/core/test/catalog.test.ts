@@ -1585,6 +1585,18 @@ void suite("the catalog", () => {
       ["atrial fibrillation", "atrial_fibrillation"],
       ["sleep apnea", "sleep_apnea"],
       ["shock", "sepsis"],
+      // A collapsed lung leaves the lungs, breathing and pneumonia alone, and
+      // never answers for a person who has collapsed.
+      ["collapsed lung", "collapsed_lung"],
+      ["pneumothorax", "collapsed_lung"],
+      ["punctured lung", "collapsed_lung"],
+      ["atelectasis", "collapsed_lung"],
+      ["lungs", "lungs"],
+      ["lung", "lungs"],
+      ["breathing", "chest_inside"],
+      ["pneumonia", "pneumonia"],
+      ["pleurisy", "lungs_inside"],
+      ["chest X-ray", "pneumonia"],
       ["joint", "shoulder_capsule"],
       ["hand", "hand"],
       ["finger", "hand"],

@@ -434,10 +434,10 @@ export const QUESTIONS: readonly Question[] = [
       "patient",
       "chest",
       "what a collapsed lung is",
-      "lungs lungs_inside",
-      "right_upper_lobe pleura",
+      "collapsed_lung",
+      "rightLung space airAround",
     ),
-    condition: "place",
+    condition: "drawn",
   },
   q(
     "medical",

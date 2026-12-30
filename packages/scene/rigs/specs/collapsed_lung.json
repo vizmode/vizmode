@@ -1,0 +1,128 @@
+{
+  "name": "collapsed_lung",
+  "title": "What a collapsed lung is, how air around it lets it shrink, and what is done",
+  "plan": "CollapsedLung",
+  "build": {},
+  "person": true,
+  "notes": [
+    "The lungs' shape is the one pneumonia's chest is drawn with. The space around a lung is drawn far wider than it is, and the sizes beside it are areas of the drawing, not volumes measured in anyone",
+    "In \"leak\" the air comes in over two or three breaths, for the drawing's sake. How fast and how far a lung shrinks differs, and often it is only a little. The hole and the blister are drawn far too large",
+    "In \"tension\" how much the pressure climbs and how much less blood comes back are an example. It explains why it is an emergency, and gives no way to treat it",
+    "The X-ray is drawn, and is no one's. The rule that cubes the width is rough, and wrong when the lung sticks to the wall in places",
+    "In \"care\" the start at 30 parts of 100 is an example, and the rate an average of people in whom no air was drawn out; single ones ran from growing by 7.5 parts a day to shrinking by 13.4",
+    "The groups counted differ: Brown's trial is of people from 14 to 50 with a first one and no known cause, Walker's studies of adults with no lung disease, Hallifax's of everyone 15 and over admitted in England, and Wiener's of adults who had a needle in a spot in the lung",
+    "Not drawn: blood or fluid in the space (hemothorax, pleural effusion), a collapse that comes with periods, diving and flying, and operations"
+  ],
+  "terms": {
+    "common": [
+      "collapsed lung",
+      "pneumothorax",
+      "punctured lung",
+      "tension pneumothorax",
+      "spontaneous pneumothorax"
+    ],
+    "mesh": ["MESH:D011030"],
+    "doid": ["DOID:1673"]
+  },
+  "sources": [
+    "merck_pneumothorax",
+    "merck_pneumothorax_pro",
+    "merck_tension",
+    "nhlbi_pleural_causes",
+    "nhlbi_pleural_treatment",
+    "medlineplus_collapsed_lung",
+    "medlineplus_atelectasis",
+    "medlineplus_genetics_pneumothorax",
+    "cleveland_pneumothorax",
+    "laifook_2004",
+    "hallifax_2018",
+    "walker_2018",
+    "brown_2020",
+    "kelly_2006",
+    "wiener_2011"
+  ],
+  "cites": [
+    {
+      "source": "merck_pneumothorax",
+      "url": "https://www.merckmanuals.com/home/lung-and-airway-disorders/pleural-and-mediastinal-disorders/pneumothorax",
+      "facts": "the pressure in the pleural space is normally lower than in the lungs or outside, and air that enters makes the lung collapse partly or wholly; a weak spot of the lung breaks, most in tall men under 40 who smoke, or in an older person with a lung disease; injuries, procedures and ventilators; a small one usually needs no treatment, a larger one takes weeks to be absorbed or has its air drawn out through a thin tube, and surgery is for some"
+    },
+    {
+      "source": "merck_pneumothorax_pro",
+      "url": "https://www.merckmanuals.com/professional/pulmonary-disorders/mediastinal-and-pleural-disorders/pneumothorax",
+      "facts": "the pressure is below the air's because the lung recoils inward and the chest wall outward; dark air with no lung markings between a shrunken lung and the wall is the sign; its size is 1 less the cube of the lung's width over the chest side's; blebs near the top; tension most often comes in people on a ventilator or after injury"
+    },
+    {
+      "source": "merck_tension",
+      "url": "https://www.merckmanuals.com/home/injuries-and-poisoning/chest-injuries/tension-pneumothorax",
+      "facts": "typically the air stops building up; here a one-way valve lets it in and not out, the pressure rises, less blood returns to the heart, and the middle of the chest is pushed over; chest pain, short breath and a racing heart, and then shock; doctors act at once and don't wait for tests"
+    },
+    {
+      "source": "nhlbi_pleural_causes",
+      "url": "https://www.nhlbi.nih.gov/health/pleural-disorders/causes",
+      "facts": "an injury can let air in with the skin unbroken; ventilation and procedures; most common from 15 to 34 and past 55; smoking and family history raise the chance; men, taller ones above all"
+    },
+    {
+      "source": "nhlbi_pleural_treatment",
+      "url": "https://www.nhlbi.nih.gov/health/pleural-disorders/treatment",
+      "facts": "call 911 for severe chest pain or trouble breathing, signs of a tension pneumothorax, which can lead to shock; a needle or a chest tube, for several days; atelectasis can come with it"
+    },
+    {
+      "source": "medlineplus_collapsed_lung",
+      "url": "https://medlineplus.gov/ency/article/000087.htm",
+      "facts": "air escapes into the space between the lung and the chest wall; injury, procedures and air blisters that break; tall, thin people and smokers are more at risk; sharp chest or shoulder pain, worse with a deep breath or a cough, and shortness of breath; contact your provider for these, above all after one before"
+    },
+    {
+      "source": "medlineplus_atelectasis",
+      "url": "https://medlineplus.gov/ency/article/000065.htm",
+      "facts": "the collapse of part of a lung, by a blocked airway or by pressure from outside; common after surgery, from shallow breaths; it is not the same as pneumothorax; contact a provider right away"
+    },
+    {
+      "source": "medlineplus_genetics_pneumothorax",
+      "url": "https://medlineplus.gov/genetics/condition/primary-spontaneous-pneumothorax/",
+      "facts": "likely from small sacs of air (blebs) that rupture; tall young men are at more risk, perhaps as the chest grows fast; long smoking raises it in men and women"
+    },
+    {
+      "source": "cleveland_pneumothorax",
+      "url": "https://my.clevelandclinic.org/health/diseases/15304-collapsed-lung-pneumothorax",
+      "facts": "go to the nearest emergency department for trouble breathing, chest pain, or blue skin, nails or lips"
+    },
+    {
+      "source": "laifook_2004",
+      "url": "https://doi.org/10.1152/physrev.00026.2003",
+      "facts": "the space holds a little fluid, and the opposing recoils of the lung and the chest wall set its pressure"
+    },
+    {
+      "source": "hallifax_2018",
+      "url": "https://doi.org/10.1001/jama.2018.14299",
+      "facts": "170,929 admissions of people 15 and over: 60.8% had a chronic lung disease; readmitted within 5 years, 25.5% of males and 26.0% of females"
+    },
+    {
+      "source": "walker_2018",
+      "url": "https://doi.org/10.1183/13993003.00864-2018",
+      "facts": "29 studies, 13,548 people: 29.0% within a year; the studies differed much; stopping smoking went with an odds ratio of 0.26"
+    },
+    {
+      "source": "brown_2020",
+      "url": "https://doi.org/10.1056/NEJMoa1910775",
+      "facts": "316 people aged 14 to 50, a first, moderate to large, on one side, with no known cause: open within 8 weeks in 118 of 125 watched and 129 of 131 treated at once; 25 of 162 watched were treated later; counting the missing as failures, 82.5% and 93.5%"
+    },
+    {
+      "source": "kelly_2006",
+      "url": "https://doi.org/10.1136/emj.2006.037143",
+      "facts": "88 episodes in 57 people with no air drawn out: 2.2% a day on average (95% confidence interval 1.4 to 3.0), from -7.5 to 13.4"
+    },
+    {
+      "source": "wiener_2011",
+      "url": "https://doi.org/10.7326/0003-4819-155-3-201108020-00003",
+      "facts": "15,865 adults in California, Florida, Michigan and New York in 2006: 15.0% had a pneumothorax and 6.6% one that needed a chest tube"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-29",
+      "how": "drawn at each step and between, whole and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

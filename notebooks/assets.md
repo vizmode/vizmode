@@ -12121,3 +12121,54 @@ _Judged:_ the shape of the nerve cell and of the gap, the size and number of the
 **What finds what.** Every question about Parkinson's disease finds this first, and so do "Lewy bodies", "alpha-synuclein" and "deep brain stimulation"; "Parkinson's" and "what causes Parkinson's" found nothing, and "early signs of Parkinson's" a migraine. "Brain", "midbrain", "substantia nigra", "basal ganglia", "striatum", "dopamine", "memory", "sleep", "smell", "loss of smell", "constipation" and "exercise" find what they found. "Dopamine" stays with the basal ganglia, since what it does there is what is asked. "Tremor", "shaking", "stiffness" and "dementia" still find nothing: each has many causes, and an answer that is only this one could frighten. Parts named for shaking and stiffness took those two at first, and "brain disease" came from the title, so all three were named again.
 
 **Measured cold.** Of all 1,363 open questions one changes its first answer, "what Parkinson's disease is", which found the basal ganglia and now finds this. It counts among anatomy's as drawn, 63 conditions for 62, and 72 are placed. 358 of anatomy's questions, 754 of the species' and 150 of the 180 blind ones are found first, as before, and the counts held out are what they were. "What can come years before" and "how it goes over the years" took "why the flu changes every year" and "why does atherosclerosis have no symptoms for years", and say it otherwise now. "Disease" alone lists this third, after celiac and autoimmune disease. "Examples of diseases" gave `multiple_sclerosis` first, only since two of its parts were named "an example", which pushed `inheritance` out of the eight once this was here. Those two parts are named for what they show now, and its picture is as it was.
+
+## 2026-12-29: A collapsed lung (#240)
+
+"What a collapsed lung is" found the lungs, where it happens, and "atelectasis" found nothing. `CollapsedLung` ("collapsed_lung"; `shows`, `step`) draws it in six views.
+
+| `shows` | What is drawn | `step` |
+| --- | --- | --- |
+| "leak", the default | a chest cut open, the lung's edge close up, and how large each part is | a clock, 0 to 6, a count being one breath; a hole opens at 2 |
+| "causes" | three cards | 0 a blister, 1 an injury, 2 a procedure |
+| "tension" | the same chest, a flap, and three meters | 0 an ordinary leak, 1 a flap, 2 the pressure climbing, 3 the heart and veins pressed |
+| "film" | two chest X-rays, drawn | 0 whole, 1 collapsed, 2 how much room the gap is |
+| "care" | a line over days, bars, and two hundreds of people | 0 watched, 1 the air drawn out, 2 coming back |
+| "other" | pneumothorax beside atelectasis | 0 the one, 1 the other |
+
+**One state** (`chestAt`): how far in the breath is, how much air has leaked and how hard it presses. The two spaces, the two lungs, the heart and the veins follow from it. The sizes beside the chest are the areas of what is drawn. Both lungs breathe alike until the hole opens; then the right one shrinks toward its airway and stops following, while the chest goes on. The lung shrinks on its own stretch and isn't shown pushed in by the air, except in tension. The lungs are pneumonia's own outline, and so are its film's flesh, heart and ribs (`bareFilm`), taken out of `pneumonia.ts` with its drawing unchanged.
+
+**Tension** is told as a cause: a one-way flap, the pressure climbing, the big veins narrowed, less blood back to the heart. The veins' meter is their drawn width. The other two are an example, and the picture says so. How doctors let the air out isn't shown, only that they do it at once.
+
+**The film.** The lung's lines end at its edge, and past it is only dark. The gap is worked out by the Merck Manual's rule, 1 less the cube of the lung's width over the chest's: a lung 8 parts wide of 10 leaves about 49 of 100 parts empty. The picture says it is drawn and no one's.
+
+**Numbers, each with its group.** Four groups are counted, and the pictures say which can't be compared.
+
+| Number | Who | From |
+| --- | --- | --- |
+| 61 of 100 had a lung disease; 26 of 100 admitted again within 5 years | everyone 15 and over admitted in England with one that came by itself, 1968 to 2016 | Hallifax and others 2018 |
+| 29 of 100 again within a year | adults with no lung disease, 29 studies | Walker and others 2018 |
+| 94 and 98 of 100 open within 8 weeks | people aged 14 to 50, a first one, moderate to large, on one side | Brown and others 2020 |
+| 2.2 parts of 100 a day | 57 people in whom no air was drawn out | Kelly and others 2006 |
+| 15 of 100 after a needle in the lung | US adults in four states, 2006 | Wiener and others 2011 |
+
+The trial's own doubt is in the picture: counting the missing as still collapsed gives 82.5 and 93.5.
+
+**Two things have the name.** Atelectasis, a part of the lung that is airless with no air around it, is drawn beside it in "other", and the first picture names it in a line.
+
+**When to get help.** Every view says to call the emergency number for severe chest pain or trouble breathing, the National Heart, Lung, and Blood Institute's words for tension. The guide goes on with the Cleveland Clinic's and MedlinePlus's lists.
+
+**What was read.** In full: the Merck Manual on pneumothorax, for readers and for doctors, and on tension; the National Heart, Lung, and Blood Institute on causes and treatment; MedlinePlus on collapsed lung, on atelectasis and on the genetics; the Cleveland Clinic. By abstract: the five studies above and Lai-Fook 2004, on what the space's pressure comes from. `check-sources.ts` found all 15 as credited.
+
+_Judged:_ how fast and how far the lung shrinks; how wide the thin space is, drawn far too wide; the hole's place and size; tension's amounts; the lobe that is airless; the lung's lines on the film. **Left out:** blood and fluid in the space, a collapse that comes with periods, diving and flying, and operations but for a line.
+
+**Words on a card don't wait.** In "causes" only a card's picture is faint before its step, and its words are always at full strength, as in cardiac arrest.
+
+**Tested** (`scene/test/collapsed-lung.test.ts`). The sizes written are the areas drawn; the lung never leaves its space; both lungs breathe alike until 2 and one shrinks after; air lies only in the space; the heart moves over and the veins narrow at every quarter step; no lung line passes the lung's edge on the film; bars and dots are the studies' numbers; atelectasis has no air round it. Holding the lung to its space found it poking out beside the heart, which the eye had missed.
+
+**The guide** is a section of the page "ventilation", between pneumonia and sleep apnea.
+
+**Filed** as `collapsed_lung`, a disease, by DOID:1673, with MeSH D011030.
+
+**What finds what.** "Collapsed lung", "pneumothorax", "punctured lung", "hole in the lung" and "atelectasis" find this. "Why do lungs stay open" finds pneumonia first, by its open air sacs, and this second. "Lungs", "lung", "breathing", "pneumonia", "pleurisy", "pleura" and "chest X-ray" find what they found, and "someone collapsed and is not breathing" doesn't find it at all.
+
+**Measured cold.** Of the 1,363 questions that may be read, one changes its first answer, "what a collapsed lung is", which found the lungs and finds this. Six more list it second or third, by a hole, a blister, the lungs, an X-ray, "once" and a plug. Of anatomy's questions 360 of 385 are found, from 359, and 64 of its condition questions find a drawing of the condition, from 63. The answer key names the new drawing, so the gain flatters.
