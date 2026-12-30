@@ -532,7 +532,7 @@ void suite("Callouts' leaders find a clear way out", () => {
     assert.equal(w.length, 1, w.join("\n"));
     assert.match(
       w[0]!,
-      /^the leader of its label "core" runs through "(north|south|west|east)\.shape", another part of the drawing, so it reads as pointing there too; no side of the figure, no place inside it beside its part and no spot near its part runs clear, so give the Callouts "numbered": "auto" to badge the parts no leader suits, or "numbered": true to badge every part, and list them beside the drawing, or point the label at a part of "organ" that lies in the open; or, where crossing it is meant, .* add "(north|south|west|east)\.shape" to the Callouts' "open"$/,
+      /^the leader of its label "core" runs through "(north|south|west|east)\.shape", another part of the drawing, so it reads as pointing there too; no side of the figure, no place inside it beside its part and no spot near its part runs clear, so give the Callouts "numbered": "auto" to badge the parts no leader suits, where there are several, the label "numbered": true to badge its part alone, or the Callouts "numbered": true to badge every part, each listed beside the drawing, or point the label at a part of "organ" that lies in the open; or, where crossing it is meant, .* add "(north|south|west|east)\.shape" to the Callouts' "open"$/,
     );
   });
 
@@ -1122,17 +1122,22 @@ void suite("Callouts numbered by the layout", () => {
   const led = (f: Frame, c: number) =>
     marksOf(f, `labels/c${c}/leader`).length > 0;
 
-  void test("a label no place clears even alone is numbered, and the rest keep their leaders", () => {
-    // The middle cell is reached from no side without crossing others;
+  void test("labels no place clears even alone are numbered, and the rest keep their leaders", () => {
+    // The middle cells are reached from no side without crossing others;
     // the cells on the board's edge each have a clear way out.
     const edge = [0, 2, 4, 12];
     const f = draw([
       board(),
-      callouts([named(7), ...edge.map((c) => named(c))], AUTO),
+      callouts([named(7), named(8), ...edge.map((c) => named(c))], AUTO),
     ]);
     assert.deepEqual(errors(f), []);
     assert.deepEqual(warnings(f, "labels"), []);
-    assert.ok(badged(f, 7) && !led(f, 7), "the middle cell is numbered");
+    for (const c of [7, 8]) {
+      assert.ok(
+        badged(f, c) && !led(f, c),
+        `c${c}, in the middle, is numbered`,
+      );
+    }
     for (const c of edge) {
       assert.ok(led(f, c) && !badged(f, c), `c${c} keeps its leader`);
     }
@@ -1211,6 +1216,28 @@ void suite("Callouts numbered by the layout", () => {
     }
   });
 
+  void test("a legend is worth more than the one warning it clears, unless there is one already", () => {
+    // A lone "1" in a legend sends the reader looking twice.
+    const lone = draw([
+      board(),
+      callouts([named(7), named(2), named(12)], AUTO),
+    ]);
+    for (const c of [7, 2, 12]) {
+      assert.ok(led(lone, c) && !badged(lone, c), `c${c} keeps its leader`);
+    }
+    // Told of, and how to number it all the same.
+    const [said, ...more] = warnings(lone, "labels");
+    assert.deepEqual(more, []);
+    assert.match(said!, /give the label "numbered": true to badge its part/);
+    // With one written numbered, the legend is there to read.
+    const joined = draw([
+      board(),
+      callouts([named(7), named(2, { numbered: true }), named(12)], AUTO),
+    ]);
+    assert.ok(badged(joined, 7) && badged(joined, 2) && led(joined, 12));
+    assert.deepEqual(warnings(joined, "labels"), []);
+  });
+
   void test("labels keep their leaders where nothing says to number them, as stories were drawn", () => {
     const f = draw([board(), callouts([named(7), named(2)])]);
     assert.ok(led(f, 7) && !badged(f, 7));
@@ -1249,12 +1276,15 @@ void suite("Callouts numbered by the layout", () => {
 
   /** A dot walled in on all sides: no leader clears it, and a badge on it hides it. */
   const Walled = component({
-    props: z.object({ dot: z.number().default(0.1) }),
+    props: z.object({
+      dot: z.number().default(0.1),
+      x: z.number().default(0),
+    }),
     render: (p) => [
       ...(["west", "east"] as const).map((key, i) =>
         rect(1.2, 3, {
           key,
-          at: [i === 0 ? -0.9 : 0.9, 0],
+          at: [p.x + (i === 0 ? -0.9 : 0.9), 0],
           fill: "#335",
           stroke: null,
         }),
@@ -1262,12 +1292,12 @@ void suite("Callouts numbered by the layout", () => {
       ...(["south", "north"] as const).map((key, i) =>
         rect(3, 1.2, {
           key,
-          at: [0, i === 0 ? -0.9 : 0.9],
+          at: [p.x, i === 0 ? -0.9 : 0.9],
           fill: "#353",
           stroke: null,
         }),
       ),
-      circle(p.dot, { key: "dot", fill: "#c84", stroke: null }),
+      circle(p.dot, { key: "dot", at: [p.x, 0], fill: "#c84", stroke: null }),
     ],
   });
 
@@ -1276,20 +1306,29 @@ void suite("Callouts numbered by the layout", () => {
     const at = (dot: number) =>
       evaluateScene(
         scene([
-          { id: "w", use: "Walled", props: { dot } },
-          callouts([{ to: "w.dot", text: "dot" }], AUTO),
+          { id: "w", use: "Walled", props: { dot, x: -1.6 } },
+          { id: "v", use: "Walled", props: { dot, x: 1.6 } },
+          callouts(
+            [
+              { to: "w.dot", text: "left dot", key: "left" },
+              { to: "v.dot", text: "right dot", key: "right" },
+            ],
+            AUTO,
+          ),
         ]),
         lib,
         shaper,
       );
     // Too small to hold a badge, and no open ground beside it.
     const small = at(0.1);
-    assert.ok(marksOf(small, "labels/dot/leader").length > 0);
-    assert.equal(marksOf(small, "labels/dot/badge").length, 0);
-    assert.equal(warnings(small, "labels").length, 1);
-    // Large enough for one, it is numbered, and nothing misleads.
+    // Large enough for one, each is numbered, and nothing misleads.
     const large = at(0.29);
-    assert.ok(marksOf(large, "labels/dot/badge").length > 0);
+    for (const k of ["left", "right"]) {
+      assert.ok(marksOf(small, `labels/${k}/leader`).length > 0);
+      assert.equal(marksOf(small, `labels/${k}/badge`).length, 0);
+      assert.ok(marksOf(large, `labels/${k}/badge`).length > 0);
+    }
+    assert.equal(warnings(small, "labels").length, 2);
     assert.deepEqual(warnings(large, "labels"), []);
   });
 
@@ -1297,7 +1336,8 @@ void suite("Callouts numbered by the layout", () => {
    * A board of three by three with a chip on it: `x` sets where the chip
    * lies, and a clock `t` carries it from left of the board, where its
    * label runs clear, onto the middle cell, which no leader reaches
-   * clear, and back.
+   * clear, and back. The middle cell is named too, so with the chip on it
+   * there are two for a legend to clear.
    */
   const Bench = component({
     props: z.object({
@@ -1319,7 +1359,10 @@ void suite("Callouts numbered by the layout", () => {
     name: "bench",
     nodes: [
       { id: "b", use: "Bench", props },
-      callouts([{ to: "b.chip", text: "chip" }, named(0), named(8)], AUTO),
+      callouts(
+        [{ to: "b.chip", text: "chip" }, named(4), named(0), named(8)],
+        AUTO,
+      ),
     ],
     params,
     camera: {},
@@ -1632,10 +1675,14 @@ void suite("A numbered label's badge, as the check reads it", () => {
     const b = draw(
       "placed",
       Callouts,
-      callouts([{ to: "v.nerve", text: "the nerve that crosses the cord" }], {
-        numbered: "auto",
-        around: "v",
-      }),
+      callouts(
+        // Two no leader reaches clear, as a legend of one isn't worth it.
+        [
+          { to: "v.nerve", text: "the nerve that crosses the cord" },
+          { to: "v.cord", text: "the cord that runs beneath the nerve" },
+        ],
+        { numbered: "auto", around: "v" },
+      ),
     );
     const [x, y] = [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
     const r = (b.x1 - b.x0) / 2;
@@ -4238,13 +4285,14 @@ void suite(
 
     void test("labels numbered cost as the check counts them, and only where the figure misleads less for it", () => {
       // Figures the layout numbers some of: ligaments and organs behind
-      // bones, muscles behind the shoulder, a bear's neck. In the back's
-      // muscles one number is given up for a leader it would worsen.
+      // bones, muscles behind the shoulder, a lone number on a jaguar that
+      // clears two warnings. In the back's muscles one number is given up
+      // for a leader it would worsen.
       for (const [name, use] of [
         ["ankle_ligaments", "Anatomy"],
         ["female_reproductive", "Anatomy"],
         ["shoulder_muscles_back", "Anatomy"],
-        ["brown_bear", "Quadruped"],
+        ["jaguar", "Quadruped"],
         ["thorax", "Anatomy"],
         ["back_muscles", "Anatomy"],
       ] as const) {
@@ -4264,7 +4312,7 @@ void suite(
         assert.ok(got.numbered > 0 && got.led > 0, `${name} is mixed`);
         assert.deepEqual(got.costs, [got.warned.length], name);
         assert.ok(
-          got.warned.length < led.warned.length,
+          got.warned.length + 1 < led.warned.length,
           `${name}: ${got.warned.length} from ${led.warned.length}`,
         );
         // Not at the cost of a label left its leader: the thorax once
@@ -4304,7 +4352,7 @@ void suite(
       }
     });
 
-    void test("a figure its leaders name without a warning is left to them", () => {
+    void test("a figure its leaders name without a warning, or with one, is left to them", () => {
       // Alone, one of these nerves has no place that runs clear; among
       // the others it finds one, so there is nothing to number it for.
       const got = weighed(
@@ -4315,6 +4363,12 @@ void suite(
       );
       assert.deepEqual(got.warned, []);
       assert.equal(got.numbered, 0);
+      // One warning isn't worth a legend: a number on the bear's neck
+      // would clear it, and isn't tried.
+      const bear = weighed("brown_bear", "Quadruped", {}, { numbered: "auto" });
+      assert.equal(bear.warned.length, 1);
+      assert.equal(bear.numbered, 0);
+      assert.deepEqual(bear.took, []);
     });
 
     void test("two labels move at once where one move at a time is stuck", () => {

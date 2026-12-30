@@ -1868,7 +1868,7 @@ function lintLeaders(
       ? `give the label "numbered": false to name it with a leader, or ${elsewhere}`
       : numbered.get(l.node) === "auto"
         ? `no side of the figure, no place inside it beside its part and no spot near its part runs clear among the other labels, so name fewer parts at once, give the label "numbered": true to badge its part all the same, or ${elsewhere}`
-        : `no side of the figure, no place inside it beside its part and no spot near its part runs clear, so give the Callouts "numbered": "auto" to badge the parts no leader suits, or "numbered": true to badge every part, and list them beside the drawing, or ${elsewhere}`;
+        : `no side of the figure, no place inside it beside its part and no spot near its part runs clear, so give the Callouts "numbered": "auto" to badge the parts no leader suits, where there are several, the label "numbered": true to badge its part alone, or the Callouts "numbered": true to badge every part, each listed beside the drawing, or ${elsewhere}`;
     if (through.size > 0) {
       // Crossing parts of the figure the label is on, its whole node
       // may be opened at once.

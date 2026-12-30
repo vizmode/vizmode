@@ -1455,6 +1455,20 @@ function worsened(now: Weighed, was: Weighed): string[] {
   );
 }
 
+/**
+ * What a legend costs, in the warnings the check counts: one, where no
+ * label is written numbered and so has it there already. A number asks
+ * the reader to look twice, at the part and at the list, which pays only
+ * where it clears more than one warning. Over the corpus, nine in ten of
+ * the legends that cleared just one held a single number
+ * (notebooks/callouts.md).
+ */
+const LEGEND_COST = 1;
+
+function legendCost(written: ReadonlySet<number>): number {
+  return written.size > 0 ? 0 : LEGEND_COST;
+}
+
 /** How many times the labels a layout worsens are numbered too, or a number given up for them, and the rest laid out again. */
 const YIELDS = 8;
 
@@ -1497,7 +1511,7 @@ function* layOutAll(
   let best = plain;
   const leaders = work.done;
   if (
-    (plain.cost > 0 || plain.off > 0) &&
+    (plain.off > 0 || plain.cost > legendCost(written)) &&
     items.some((it) => it.numbered === "auto" && it.shown)
   ) {
     work.until = leaders + Math.max(NUMBER_LEAST, NUMBER_SHARE * leaders);
@@ -1558,7 +1572,7 @@ function* numbered(
     const worse = worsened(laid, plain);
     if (worse.length === 0) {
       return laid.off < plain.off ||
-        (laid.off === plain.off && laid.cost < plain.cost)
+        (laid.off === plain.off && laid.cost + legendCost(written) < plain.cost)
         ? laid
         : undefined;
     }

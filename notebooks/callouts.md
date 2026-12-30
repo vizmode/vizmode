@@ -1170,10 +1170,36 @@ Held to the figure's count alone, the numbers fell further, to 79, 171 and 100 b
 
 **Left weak:**
 
-- **A legend the view has no room for** leaves the whole figure on its leaders. The cranial nerves, with their long names, stay at 15 warnings. The skin's layers stay at 17. Numbering as many as fit is the next thing to try.
+- **A legend the view has no room for** leaves the whole figure on its leaders. The cranial nerves, with their long names, stay at 15 warnings. The skin's layers stay at 17. Numbering as many as fit was tried next (2026-12-29).
 - **Leaders with a clear place alone, but none among the others,** are numbered only where another's number would worsen them.
 - **A label whose leader drew no warning may be numbered,** where the legend must take its place: 42 in 25 of the 337 figures. Its badge draws none either, but its name must now be looked up.
 - **`"numbered": true` keeps its old legend,** whose long names can run off the view. `"auto"` wraps them.
 - **Numbers follow the order the labels are written in,** not where the badges sit, as `true` has always had it.
 
 **Tests** (callouts.test.ts). The check is tested with a stand-in that draws a badge where each case says: on its part, under another, on open ground, over all of it, over another label's part, beside it with a tick, with a leader under it, and where two vessels cross. The placing is tested on a crescent, a bead, a thin mast and an anchor, and on a wide nerve over a thin cord, where the check passes the middle and the badge must still stand clear of the cord, near it. In the nervous system, neither the arm's nerves nor those between the ribs may be numbered on the spinal cord. The choice is tested on a board of cells, on a dot walled in, too small for a badge and then large enough, on six figures, the thorax among them, whose cost must equal the check's count and be lower than on leaders, with no label left its leader drawing more and no more work done for numbers than half the leaders', and on one its leaders name clean, which must keep them. A label keeps one form while a clock or an animate carries its part, and fades between forms where the ends of an animate differ. Two earlier tests changed. The pinned words of the warning of a leader no place runs clear of now offer `"auto"` before `true`. And the pearl oyster, drawn as it was, now has a seventh warning, of a leader that takes the long way: its limit of 6 counts what it did, and the new one is counted beside it.
+
+## 2026-12-29: a legend costs one warning, and as many numbers as fit was tried (#240)
+
+**A legend of one.** With `"auto"`, the gut's figure numbered a single label, and the legend's lone "1 Brainstem" stood down by the intestine. A leader that clips a part is easier to read than a number and a word somewhere else. Of the 178 figures of the three sets that numbers bettered, 75 held one number, and 72 of those cleared one warning.
+
+**The rule** (`LEGEND_COST`). A legend counts as one warning in the count that decides, so numbers stand only where they clear two or more. Where a label is written `"numbered": true` the legend is there already, and costs nothing. A figure whose leaders draw one warning is no longer tried at all. The rules compared, on the counts of the entry before:
+
+| Rule                         | Held out   | Sample     | Most nested | Legends | Numbers | Cleared per number |
+| ---------------------------- | ---------- | ---------- | ----------- | ------- | ------- | ------------------ |
+| Leaders alone                | 242        | 336        | 196         | 0       | 0       |                    |
+| No cost, as before           | 103        | 187        | 104         | 178     | 391     | 0.97               |
+| At least two numbers         | 120        | 224        | 129         | 103     | 316     | 0.95               |
+| **A legend costs one**       | 121        | 222        | 131         | 98      | 299     | 1.00               |
+| It costs one, a number half  | 121        | 222        | 140         | 94      | 281     | 1.04               |
+| A legend costs two           | 157        | 262        | 159         | 46      | 190     | 1.03               |
+
+At least two numbers comes to about the same count, but keeps eight legends of two or three numbers that clear one warning, and gives up three lone numbers that clear two or three. A cost for each number as well gives up nine warnings for four legends. The rule can touch only the 80 figures that numbers bettered by one, and each of them, laid out again, draws as it does on leaders alone. So no figure is worse than on leaders, as before. Numbering does 6% of the leaders' work, from 7%, as 75 figures are not tried. The advice in a leader's warning now names the label's own `"numbered": true` too, for the one label an author wants numbered all the same.
+
+**As many as fit, left out.** Where the view has no room for the whole legend, the labels were ranked by the warnings each gains, and as many numbered as fit. Of the 39 figures with two warnings or more and no numbers, only two run out of room: the cranial nerves and the skin's layers. The bar was a third of the warnings off the figures it touches, 11 of 32.
+
+- The cranial nerves went from 15 warnings to 5, nine labels numbered of twelve, within the budget.
+- The skin's layers stayed at 17. Its labels fill both sides, and each line of the legend takes the room its number freed, so other labels are pushed out of view or draw more. Halving the list whenever that happened came nearest, at 10 warnings with one label worse. Nine rounds with the budget lifted found nothing that passes, nor did settling round every side of the figure.
+
+That is 10 of 32, one short, for a ranking and a second way for the search to go that serve one figure of 337. Other figures with long names in a full view would gain as the cranial nerves did, so it is worth another look when there are more of them.
+
+**Tests** (callouts.test.ts). A lone label no leader reaches keeps its leader and is told how to be numbered all the same, and is numbered where another is written so. Six earlier tests of numbering labeled one part no leader reaches, and now label two: what they check is as it was. Of the real figures, the brown bear, whose one number cleared one warning, must now keep its leaders, and the jaguar, whose one number clears two, takes its place among those the layout numbers.
