@@ -793,16 +793,11 @@ const SAID_OF_ANY = new Set([
 
 /**
  * Two words that together say only what is asked of a thing: "the life
- * cycle of a moth" and "the food chain in a pond" name the moth and the
- * pond.
+ * cycle of a moth" names the moth.
  */
 const SAID_TOGETHER: ReadonlySet<string> = new Set([
   "life cycle",
   "life cycles",
-  "food chain",
-  "food chains",
-  "food web",
-  "food webs",
 ]);
 
 /**

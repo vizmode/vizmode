@@ -1,0 +1,114 @@
+{
+  "name": "food_web",
+  "title": "Food chains and food webs",
+  "plan": "FoodWeb",
+  "build": {},
+  "notes": [
+    "Five views. \"chain\": grass, a zebra and a lion, and which way an arrow points; \"web\": those with ten others of the Serengeti; \"energy\": Silver Springs, Florida; \"soil\": the decomposers; \"missing\": sea otters, urchins and kelp at Adak Island, Alaska",
+    "Every link drawn is one that Baskerville and others list, and all that they list among the thirteen are drawn, but for lions that eat lions. Grass is Themeda triandra, the bush Grewia bicolor, the thorn tree Acacia tortilis, the gazelle Thomson's and the mouse the four-striped grass mouse. The study left out birds and invertebrates",
+    "The animals are the library's own, made small; the gazelle, the wildebeest and the mouse are simplified from others, and nothing is to scale",
+    "The squares of Silver Springs are to one scale by area. The green of the plants' square is what they didn't respire, eaten or not. Odum's net production of plants is misprinted in the copy read, so it isn't given",
+    "The averages are of 122 studies, which count in several ways: by what is eaten, taken up or grown",
+    "Adak's urchins and kelp are worked out from the public counts, for the sites dived in all five years; 1999 is left out, near 2000. The first count of otters by skiff is of 1991 and stands with 1987. Between surveys the counts are drawn in a straight line",
+    "Not drawn: scavengers, parasites, the numbers of hunter and hunted going up and down, and other cases of a hunter lost or brought back"
+  ],
+  "terms": {
+    "common": [
+      "food chain",
+      "food web",
+      "who eats whom",
+      "Serengeti food web",
+      "food web of the savanna",
+      "producers and consumers",
+      "trophic level",
+      "rule of 10 percent",
+      "pyramid of energy",
+      "trophic cascade",
+      "keystone species"
+    ],
+    "mesh": ["MESH:D020387"]
+  },
+  "sources": [
+    "baskerville_2011",
+    "kemp_boynton_2004",
+    "wu_2026",
+    "usgs_otter_surveys",
+    "usgs_kelp_urchins",
+    "estes_1998",
+    "estes_2010",
+    "estes_2009",
+    "langendorf_2025",
+    "anderson_2024",
+    "bunney_2026",
+    "ritchie_2014"
+  ],
+  "cites": [
+    {
+      "source": "baskerville_2011",
+      "url": "https://doi.org/10.1371/journal.pcbi.1002321",
+      "facts": "592 feeding links among 161 kinds, 129 plants, 23 herbivores and 9 carnivores, from published accounts, without invertebrates or birds; Table S2 lists the 24 drawn: Themeda triandra eaten by zebra, wildebeest, Thomson's gazelle, elephant, baboon and four-striped grass mouse; Grewia bicolor by zebra, giraffe and elephant; Acacia tortilis by giraffe and elephant; the lion on wildebeest, zebra, gazelle, giraffe and grass mouse; the leopard on those but giraffe, and baboon and cheetah; the cheetah on wildebeest and gazelle; none on the elephant"
+    },
+    {
+      "source": "kemp_boynton_2004",
+      "url": "https://doi.org/10.1016/j.ecolmodel.2003.12.020",
+      "facts": "Odum's figure 7, in kilocalories a square meter a year: plants 20,810, of which 11,977 is respired; herbivores take 3,368 and respire 1,890; carnivores 383 and 316; top carnivores 21 and 13; decomposers take 5,060"
+    },
+    {
+      "source": "wu_2026",
+      "url": "https://doi.org/10.1126/sciadv.aeg4002",
+      "facts": "2,052 estimates from 122 studies: energy passed on averages 5.92%, 8.13% in the sea, 5.53% in fresh water and 1.52% on land; the rule of thumb is 10%"
+    },
+    {
+      "source": "usgs_otter_surveys",
+      "url": "https://doi.org/10.5066/P9CZXVMQ",
+      "facts": "Adak, otters a kilometer of shore by skiff: 11.73 in 1991, 2.19 in 1997, 2.31 in 2000 and 0.55 in 2008; by plane in 1965, 12.9"
+    },
+    {
+      "source": "usgs_kelp_urchins",
+      "url": "https://doi.org/10.5066/P9N9Z1IC",
+      "facts": "Adak at 20 feet, worked out from its counts in quadrats of 0.25 square meters as the mean of the sites' means, for the sites dived in 1987, 1997, 1999, 2000 and 2008: urchins 69, 117, 142, 149 and 132 a square meter at 25 sites; kelps of twelve kinds 39.8, 4.2, 6.9, 7.8 and 0.8 at 26 sites. Urchins were counted until there were 20 quadrats or about 200 urchins"
+    },
+    {
+      "source": "estes_1998",
+      "url": "https://doi.org/10.1126/science.282.5388.473",
+      "facts": "sea otters in western Alaska were in abrupt decline, increased killer whale predation the likely cause; urchins rose and kelp was lost, which shows the otter's keystone role"
+    },
+    {
+      "source": "estes_2010",
+      "url": "https://doi.org/10.1111/j.1523-1739.2009.01428.x",
+      "facts": "in 34 surveys of Aleutian islands the sea floor was nearly always either kelp or deforested, and which could be told from how many otters there were"
+    },
+    {
+      "source": "estes_2009",
+      "url": "https://doi.org/10.1098/rstb.2008.0231",
+      "facts": "killer whales probably caused the sea otters' decline; that they turned to otters because whaling had taken the great whales is debated"
+    },
+    {
+      "source": "langendorf_2025",
+      "url": "https://doi.org/10.1073/pnas.2413360122",
+      "facts": "off Vancouver Island returning otters quickly brought urchins down and kelp back; around San Nicolas Island, California, the cascade was muted, with otters, urchins and kelp together for years"
+    },
+    {
+      "source": "anderson_2024",
+      "url": "https://doi.org/10.1098/rspb.2023.2885",
+      "facts": "dung beetles bury dung; over 24 studies plants grew 17% more with them, 1 to 35% with 95% confidence, though not in every trial"
+    },
+    {
+      "source": "bunney_2026",
+      "url": "https://doi.org/10.1007/s00442-026-05960-z",
+      "facts": "decomposition makes dead plant matter available to plants again, and is largely the work of microbes and soil invertebrates; termites are a great part of it in African savannas"
+    },
+    {
+      "source": "ritchie_2014",
+      "url": "https://doi.org/10.7717/peerj.233",
+      "facts": "in tropical grasslands such as the Serengeti, termites and dung beetles rapidly take dead plant matter and dung into the soil"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-29",
+      "how": "drawn at each step of each view and between, whole and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

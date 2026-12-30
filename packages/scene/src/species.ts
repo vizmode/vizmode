@@ -195,6 +195,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   KneeOsteoarthritis: "disease",
   EnzymeAction: "process",
   CardiacArrest: "disease",
+  FoodWeb: "history",
   Endocytosis: "process",
   Digestion: "process",
 };
@@ -240,7 +241,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Endometriosis", "EarInfection", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Gallstones", "Appendicitis", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease", "CeliacDisease", "Stroke", "Pneumonia", "AtrialFibrillation", "Splicing", "LacOperon", "SleepApnea", "Eczema", "Cataract", "GramStain", "KneeOsteoarthritis", "EnzymeAction", "Concussion", "CardiacArrest" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Endometriosis", "EarInfection", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Gallstones", "Appendicitis", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease", "CeliacDisease", "Stroke", "Pneumonia", "AtrialFibrillation", "Splicing", "LacOperon", "SleepApnea", "Eczema", "Cataract", "GramStain", "KneeOsteoarthritis", "EnzymeAction", "Concussion", "CardiacArrest", "FoodWeb" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -1115,6 +1116,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   KneeOsteoarthritis: [],
   EnzymeAction: [],
   CardiacArrest: [],
+  FoodWeb: [],
   Endocytosis: [],
   Digestion: ["enzymes"],
   Virus: [
@@ -5588,6 +5590,41 @@ export const PLAN_PARTS: Readonly<
     ["first", "the trial of 1996"],
     ["second", "the trial of 2026"],
   ],
+  FoodWeb: [
+    ["grass", "grass, a producer"],
+    ["zebra", "a zebra, a consumer that eats plants"],
+    ["lion", "a lion, a consumer that hunts"],
+    ["sun", "the sun, where its energy comes from"],
+    ["grassToZebra", "an arrow, from the eaten to the eater"],
+    ["zebraToLion", "the next arrow"],
+    ["rule", "an arrow drawn the wrong way"],
+    ["bush", "a bush"],
+    ["thornTree", "a thorn tree"],
+    ["giraffe", "a giraffe"],
+    ["elephant", "an elephant"],
+    ["wildebeest", "a wildebeest"],
+    ["gazelle", "a gazelle"],
+    ["cheetah", "a cheetah"],
+    ["leopard", "a leopard"],
+    ["baboon", "a baboon"],
+    ["mouse", "a grass mouse"],
+    ["plants", "what a spring's plants take in"],
+    ["plantEaters", "what reaches the plant-eaters"],
+    ["hunters", "what reaches the hunters"],
+    ["topHunters", "what reaches the top hunters"],
+    ["ten", "ten in 100"],
+    ["dung", "dung"],
+    ["deadGrass", "dead grass"],
+    ["dungBeetle", "a dung beetle, a decomposer"],
+    ["termites", "termites, decomposers"],
+    ["fungi", "fungi, decomposers"],
+    ["bacteria", "bacteria, decomposers"],
+    ["nutrients", "what is left, on its way back to the roots"],
+    ["heat", "energy leaving as heat"],
+    ["otters", "sea otters, as many as were counted"],
+    ["urchins", "sea urchins, as many as were counted"],
+    ["kelp", "kelp, as much as was counted"],
+  ],
   EnzymeAction: [
     ["bigHalf", "an enzyme's larger half"],
     ["smallHalf", "its smaller half, which closes"],
@@ -7578,6 +7615,13 @@ export const PLAN_SHOWS: Readonly<
     ...[0, 1, 2, 3].map((step) => ({ shows: "why", step })),
     ...[0, 1].map((step) => ({ shows: "who", step })),
     ...[0, 1, 2, 3, 4].map((step) => ({ shows: "operation", step })),
+  ],
+  FoodWeb: [
+    ...[1, 2, 3].map((step) => ({ step })),
+    ...[0, 1, 2, 3, 4].map((step) => ({ shows: "web", step })),
+    ...[0, 1, 2, 3, 4].map((step) => ({ shows: "energy", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "soil", step })),
+    ...[0, 1, 2, 3, 4].map((step) => ({ shows: "missing", step })),
   ],
   EnzymeAction: [
     ...[1, 2, 3, 4].map((step) => ({ step })),

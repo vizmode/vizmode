@@ -14406,4 +14406,103 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts only, nothing of it is copied",
     note: "that a flat line isn't a rhythm a shock can help",
   },
+  baskerville_2011: {
+    id: "baskerville_2011",
+    title:
+      "Spatial guilds in the Serengeti food web revealed by a Bayesian group model",
+    by: "Baskerville EB, Dobson AP, Bedford T, Allesina S, Anderson TM, Pascual M (2011). PLoS Comput Biol 7:e1002321",
+    url: "https://doi.org/10.1371/journal.pcbi.1002321",
+    license: "CC BY 4.0; facts only, nothing of it is copied",
+    note: "who eats whom on the Serengeti, link by link",
+  },
+  kemp_boynton_2004: {
+    id: "kemp_boynton_2004",
+    title:
+      "Productivity, trophic structure, and energy flow in the steady-state ecosystems of Silver Springs, Florida",
+    by: "Kemp WM, Boynton WR (2004). Ecol Model 178:43-49",
+    url: "https://doi.org/10.1016/j.ecolmodel.2003.12.020",
+    license: "facts only, nothing of it is copied",
+    note: "how much energy each step of a food chain takes in at Silver Springs, from Odum's figure of 1957",
+  },
+  wu_2026: {
+    id: "wu_2026",
+    title:
+      "Global synthesis reveals systematic variation in trophic transfer efficiency across and within ecosystems",
+    by: "Wu D and others (2026). Sci Adv 12",
+    url: "https://doi.org/10.1126/sciadv.aeg4002",
+    license: "facts only, nothing of it is copied",
+    note: "how much is passed on at each step on average, and by how much it varies",
+  },
+  usgs_otter_surveys: {
+    id: "usgs_otter_surveys",
+    title:
+      "Sea Otter Survey Data, Carcass Recovery Data, and Blood Chemistry Data from Southwest Alaska",
+    by: "Kenner MC, Kloecker K, Tinker MT and others (2021). US Geological Survey data release",
+    url: "https://doi.org/10.5066/P9CZXVMQ",
+    license: "public domain; facts only, nothing of it is copied",
+    note: "how many sea otters there were along Adak's shore",
+  },
+  usgs_kelp_urchins: {
+    id: "usgs_kelp_urchins",
+    title:
+      "Kelp and Sea Urchin Data Obtained by SCUBA at Shallow Nearshore Sites along the North Pacific Rim from Bering Island to Southeast Alaska Obtained over Multiple Decades Beginning in 1987",
+    by: "Kenner MC, Weitzman BP, Konar B, Edwards MS, Estes JA (2023). US Geological Survey data release",
+    url: "https://doi.org/10.5066/P9N9Z1IC",
+    license: "public domain; facts only, nothing of it is copied",
+    note: "how many urchins and kelps there were on Adak's sea floor",
+  },
+  estes_1998: {
+    id: "estes_1998",
+    title:
+      "Killer whale predation on sea otters linking oceanic and nearshore ecosystems",
+    by: "Estes JA, Tinker MT, Williams TM, Doak DF (1998). Science 282:473-476",
+    url: "https://doi.org/10.1126/science.282.5388.473",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "why the otters went, and what followed",
+  },
+  estes_2010: {
+    id: "estes_2010",
+    title:
+      "Using ecological function to develop recovery criteria for depleted species: sea otters and kelp forests in the Aleutian archipelago",
+    by: "Estes JA, Tinker MT, Bodkin JL (2010). Conserv Biol 24:852-860",
+    url: "https://doi.org/10.1111/j.1523-1739.2009.01428.x",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "how surely otters and kelp go together",
+  },
+  estes_2009: {
+    id: "estes_2009",
+    title:
+      "Causes and consequences of marine mammal population declines in southwest Alaska: a food-web perspective",
+    by: "Estes JA, Doak DF, Springer AM, Williams TM (2009). Philos Trans R Soc Lond B Biol Sci 364:1647-1658",
+    url: "https://doi.org/10.1098/rstb.2008.0231",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "what is debated in why the otters went",
+  },
+  langendorf_2025: {
+    id: "langendorf_2025",
+    title:
+      "Dynamic and context-dependent keystone species effects in kelp forests",
+    by: "Langendorf RE and others (2025). Proc Natl Acad Sci U S A 122:e2413360122",
+    url: "https://doi.org/10.1073/pnas.2413360122",
+    license: "facts only, nothing of it is copied",
+    note: "where otters matter less",
+  },
+  bunney_2026: {
+    id: "bunney_2026",
+    title:
+      "Substrate type and termite discovery shape decomposition at the dry end of an African savanna rainfall gradient",
+    by: "Bunney K, Robertson M, Eggleton P, Archibald S, Parr CL (2026). Oecologia 208",
+    url: "https://doi.org/10.1007/s00442-026-05960-z",
+    license: "CC BY 4.0; facts only, nothing of it is copied",
+    note: "who breaks down dead grass, wood and dung in an African savanna",
+  },
+  ritchie_2014: {
+    id: "ritchie_2014",
+    title:
+      "Plant compensation to grazing and soil carbon dynamics in a tropical grassland",
+    by: "Ritchie ME (2014). PeerJ 2:e233",
+    url: "https://doi.org/10.7717/peerj.233",
+    license: "CC BY 3.0; facts only, nothing of it is copied",
+    note: "that termites and dung beetles carry dead grass and dung into the soil of grasslands like the Serengeti",
+  },
 };

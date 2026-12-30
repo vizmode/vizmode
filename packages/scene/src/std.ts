@@ -261,6 +261,7 @@ import { Cataract } from "./cataract.ts";
 import { GramStain } from "./gram-stain.ts";
 import { KneeOsteoarthritis } from "./knee-osteoarthritis.ts";
 import { EnzymeAction } from "./enzyme-action.ts";
+import { FoodWeb } from "./food-web.ts";
 import { Endocytosis } from "./endocytosis.ts";
 import { Gluconeogenesis } from "./gluconeogenesis.ts";
 import { LoopOfHenle } from "./loop-of-henle.ts";
@@ -5316,6 +5317,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["KneeOsteoarthritis", KneeOsteoarthritis],
   ["EnzymeAction", EnzymeAction],
   ["CardiacArrest", CardiacArrest],
+  ["FoodWeb", FoodWeb],
   ["Endocytosis", Endocytosis],
   ["Digestion", Digestion],
   ["Virus", Virus],

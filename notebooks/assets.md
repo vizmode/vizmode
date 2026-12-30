@@ -12024,3 +12024,47 @@ _Judged:_ the ways the wild signals take; where the artery is blocked; the chest
 **What finds what.** "Cardiac arrest", "CPR" and "how to do CPR", "AED", "defibrillator", "ventricular fibrillation", "first aid", "someone collapsed and is not breathing", "flat line" and "why does the heart stop" find this. "Heart", "heart attack", "heartbeat", "pacemaker", "atrial fibrillation", "shock" and "sleep apnea" find what they found, and "ECG" still finds nothing. At first "how fast does the heart beat" found it, by a shock that "comes fast", and "trace" too; both were put right by naming.
 
 **Measured cold.** Of the 1,363 questions that may be read, none changes its first answer. "What is the difference between a heart attack and cardiac arrest" lists this second, after `atherosclerosis`, which are the two its answer key asks for. So 755 of the species' questions are found first, from 754, and 7 aren't drawn, from 8. The key had named this drawing before it was made. It comes third in three more lists: how the heart beats, whether cancer can be caught, and how caffeine keeps you awake, the last by its person "awake" beside a heart attack.
+
+## 2026-12-29: Food chains and food webs (#240)
+
+"Food chain" and "food web" found nothing. `FoodWeb` ("food_web") is one of the first things a child is taught, for ages 8 up, with enough for a high-school class, in five views, by `shows`.
+
+| `shows` | steps | what it shows |
+| --- | --- | --- |
+| `chain` | the plant; its eater; the hunter; the arrow | grass, a zebra and a lion on the Serengeti, and that an arrow means "is eaten by" |
+| `web` | the chain; giraffe and elephant; the herds; the cheetah; the leopard | the same three with ten neighbors, link by link, to 24 |
+| `energy` | plants; plant-eaters; hunters; top hunters; the rule of ten | one spring's food as squares to one scale, and why "ten percent" is rough |
+| `soil` | what is left; who eats it; back to the roots; heat | dung and dead grass, decomposers, and matter going around where energy doesn't |
+| `missing` | 1987; 1997; 2000; 2008; how sure | sea otters, urchins and kelp at Adak Island, Alaska |
+
+**The web is a real one.** Baskerville and others (2011) list 592 links among 161 of the Serengeti's plants and mammals. Thirteen are drawn, and all 24 links that the study has among them, but for lions that eat lions; a test holds the drawing to its table. Nothing in it eats the elephant, and the leopard eats the cheetah. It left out birds and insects, and the picture says so.
+
+**The arrow** points to the one that eats, which many people draw backward. The last step of `chain` draws the wrong one crossed out, and says what it would mean: that the zebra eats the lion. A test finds the head of every arrow at its eater.
+
+**Energy** is Silver Springs, Florida, from Odum's own figure of 1957 as Kemp and Boynton (2004) reproduce it: plants 20,810 kilocalories a square meter a year, plant-eaters 3,368, hunters 383 and top hunters 21. Drawn as squares by area, on one scale, the last is a speck beside the first. The part each uses in living is orange. That is 16, 11 and 5 of every 100 passed on. "Ten percent" is said to be a rough rule: over 122 studies the average was 5.9, with 8.1 in the sea, 5.5 in fresh water and 1.5 on land (Wu and others 2026). Net production is misprinted in the copy read, 6,833 for 8,833, so it isn't given.
+
+**What is left out of a chain.** Dung beetles, termites, fungi and bacteria are drawn as a sketch. At Silver Springs the decomposers took in more than the plant-eaters did, 5,060 against 3,368. Plants grew 17% more with dung beetles over 24 studies, from 1 to 35, and not in every trial (Anderson and others 2024). It hands over to the carbon and nitrogen cycles by name.
+
+**When one is taken away** is sea otters, from public counts. The US Geological Survey has the otters along Adak's shore and every quadrat of urchins and kelp dived there. The numbers are worked out here, as the mean of the sites' means, for the sites dived in all five years: 25 for urchins, 26 for kelp. From 1987 to 2008 urchins went from 69 to 132 a square meter and kelp from 39.8 to 0.8, while otters went from 11.7 a kilometer to 0.55. One step moves the animals in the water, the three lines and the words, and a test counts them all. The first count of otters by boat is of 1991, and the picture says so. It ends on how sure this is: the pairing of otters and kelp held in 34 surveys of these islands (Estes and others 2010), it was weaker around San Nicolas Island, California (Langendorf and others 2025), and killer whales are the likely cause of the otters' going, with what drove them to it argued over.
+
+**Left for one of its own:** the lynx and the hare. The record is of furs sold, it needs a chart and words of its own, and neither animal is drawn yet.
+
+**The animals** are the library's own, made small, with a cat's hundreds of spots joined into a few shapes. There is no gazelle, wildebeest or grass mouse in the library, so those three are simplified from others.
+
+**What was read.** Baskerville with its tables, Kemp and Boynton, Wu, Langendorf, Anderson, and the passages used of Bunney and Ritchie; the survey's data and what comes with it. Estes 1998, 2009 and 2010 as abstracts. `check-sources.ts` found all 12 credits the same as their records.
+
+_Judged:_ which thirteen; the plants' shapes; how many termites, threads and dots there are; that the counts between two surveys run straight; and how many of a thing each one drawn stands for. **Left out:** scavengers, parasites, disease, and other cases of a hunter lost or brought back, which are debated more.
+
+**Tested** (`scene/test/food-web.test.ts`). The links against the study's; the arrows' heads; the squares by area, the bars and the line at ten against the numbers; the otters, urchins and kelp counted at every eighth of a step against the lines and the words. No word touches another and no shape lies on one.
+
+**What it costs.** Drawing a new state takes 0.3 ms or less of the processor's time in the middle of 150, by view. As a whole scene, 5 to 24 ms, and 47 for the web with its ten animals, where `CoralReef` took 58 and `Succession` 138 in the same run.
+
+**The guide** is a section of the page "earth", with the cycles of matter.
+
+**Filed** as `food_web`, by MeSH D020387, Food Chain.
+
+**"Food chain" is a subject now.** The search set the two words aside, as it does "life cycle", so that "the food chain in a pond" named the pond. That was right while nothing drew a food chain. They are words like any others now, and "life cycle" is as it was.
+
+**What finds what.** "Food chain", "food web", "producer", "consumer", "trophic level", "keystone species", "trophic cascade", "energy pyramid" and "10 percent rule" find this, where most found nothing. "Savanna" does too, where it found an elephant. "Predator", every animal by its own name, "what does an owl eat", "sea otter", "kelp", "spider web", "decomposition", "photosynthesis" and the two cycles find what they found. "Ecosystem" finds nothing, as before, and that was decided: an ecosystem is the place, the water and the weather as well as who eats whom. "Decomposer" still finds the nitrogen cycle, with this second. Three names were changed on the way: "rule" at the end of one took "base pairing rules" from DNA, "pyramid" the kidney's, and a part named for nutrients "how do trees share nutrients underground".
+
+**Measured cold.** Of the 1,363 open questions three change their first answer: "food chain in a pond", "food web in the ocean" and "what eats what in the savanna". They asked for any animal of the place, and ask for this now. It draws no pond, so the first is answered by how a chain works and not by who lives there.

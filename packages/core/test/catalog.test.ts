@@ -1375,6 +1375,22 @@ void suite("the catalog", () => {
       ["pyruvate", "cellular_respiration"],
       ["citric acid cycle", "cellular_respiration"],
       ["how is sugar made", "photosynthesis"],
+      // Who eats whom has a drawing of its own, and leaves each animal, a
+      // predator, the cycles of matter and a spider's web where they were.
+      ["food chain", "food_web"],
+      ["food web", "food_web"],
+      ["what is a food chain", "food_web"],
+      ["trophic level", "food_web"],
+      ["keystone species", "food_web"],
+      ["energy pyramid", "food_web"],
+      ["producers and consumers", "food_web"],
+      ["predator", "adelie_penguin"],
+      ["what does an owl eat", "barn_owl"],
+      ["what do lions eat", "lion"],
+      ["sea otter", "sea_otter"],
+      ["sea urchin", "purple_sea_urchin"],
+      ["spider web", "european_garden_spider"],
+      ["decomposition", "compost_heap"],
       // Enzymes in general have a drawing of their own, by what they do and
       // the names it goes by, and leave lactase, digestion's enzymes, and
       // what heat or acid is elsewhere, where they were.
@@ -3334,8 +3350,10 @@ void suite("the catalog", () => {
       assert.equal((await both.search(query!, { limit: 1 }))[0]?.name, name);
     }
     assert.deepEqual(await found("butterfly"), ["monarch_butterfly"]);
+    // The beetles, and the food web, which has a dung beetle in it.
     assert.deepEqual(await found("beetle"), [
       "common_eastern_firefly",
+      "food_web",
       "seven_spot_ladybird",
       "stag_beetle",
     ]);

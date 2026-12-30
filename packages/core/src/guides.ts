@@ -387,9 +387,19 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "earth",
-    when: "Earth and its life as one: the carbon cycle, between the air, plants, soil, the ocean and fossil fuels; the nitrogen cycle, bacteria fixing nitrogen in root nodules, nitrification, denitrification, and fertilizer; how composting works, a heap of scraps heating up, who rots it at each stage, and where its weight goes; ecological succession, bare ground becoming a forest by stages, each changing the soil and shade for the next",
-    sections: ["THE CYCLES OF MATTER", "ECOLOGICAL SUCCESSION"],
-    components: ["CarbonCycle", "NitrogenCycle", "Compost", "Succession"],
+    when: "Earth and its life as one: the carbon cycle, between the air, plants, soil, the ocean and fossil fuels; the nitrogen cycle, bacteria fixing nitrogen in root nodules, nitrification, denitrification, and fertilizer; how composting works, a heap of scraps heating up, who rots it at each stage, and where its weight goes; food chains and food webs, who eats whom on the Serengeti, producers, consumers and decomposers, how little energy each step passes on, and what happened when sea otters went; ecological succession, bare ground becoming a forest by stages, each changing the soil and shade for the next",
+    sections: [
+      "THE CYCLES OF MATTER",
+      "FOOD CHAINS AND WEBS",
+      "ECOLOGICAL SUCCESSION",
+    ],
+    components: [
+      "CarbonCycle",
+      "NitrogenCycle",
+      "FoodWeb",
+      "Compost",
+      "Succession",
+    ],
   },
   {
     name: "birds",
@@ -2024,6 +2034,7 @@ PITFALLS
       "LacOperon",
       "GramStain",
       "EnzymeAction",
+      "FoodWeb",
       "Pcr",
       "Chromatin",
       "Telomere",
@@ -2247,6 +2258,18 @@ Compost is a heap of kitchen scraps and leaves cut in half, a cubic yard of it, 
   {"animate": "h", "from": 0, "to": 2, "at": "heats", "over": "line"}
 Two things surprise people. The heat is the microbes' own breath: they burn the scraps with oxygen as we burn food, and the heap holds the heat in. And most of what goes in doesn't become compost: 49 kg of the 100 is water that dries off, driven by that heat, and 15 is breathed out, mostly as carbon dioxide. Worms don't make the heat, and stay out until it has passed. For how to do it, say this: about 25 to 30 parts of carbon to one of nitrogen, damp as a wrung-out sponge, and turned to let air in. Too wet or packed, it runs out of air and smells; too much that is dry and brown, and it stays cold. A small heap stays cool and works more slowly. Where the carbon and nitrogen go next is CarbonCycle and NitrogenCycle.
 Parts: "heap.scraps", "heap.crumbs", "heap.heat", "heap.thermometer", "heap.temperature", "heap.warmMicrobes", "heap.heatLovers", "heap.actinomycetes", "heap.fungi", "heap.worms", "heap.woodlice", "heap.airIn", "heap.waterVapor", "heap.carbonDioxide", "heap.firstSize", "heap.leftInHeap", "heap.driedOff", "heap.breathedOut".
+
+FOOD CHAINS AND WEBS
+FoodWeb draws who eats whom, from age 8 to high school, in five views by "shows", each by "step", the first unless given.
+  {"add": {"id": "fw", "use": "FoodWeb", "props": {"asset": "food_web", "shows": "web", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 4, "over": "line"}
+"chain", the Serengeti: 0 grass, 1 the zebra that eats it, 2 the lion that eats the zebra, 3 which way an arrow points. "web", from there link by link: 0 the chain, 1 giraffe and elephant, 2 wildebeest and gazelle, 3 the cheetah, 4 the leopard, a baboon and a mouse, 24 links in all. "energy", one spring in Florida: 0 what its plants take in, 1 what plant-eaters get, 2 hunters, 3 top hunters, 4 why "ten percent" is a rough rule. "soil": 0 dung and dead grass, 1 who eats them, 2 nutrients back to the roots, 3 heat leaving. "missing", sea otters, urchins and kelp at one island in Alaska: 0 1987, 1 1997, 2 2000, 3 2008, 4 how sure it is.
+For a child, "chain" a step a line, then "web". For a class, "energy" and "missing" too: run "missing" from 0 to 1 in one line and say what each does as it moves.
+It writes its own titles, names and numbers, so give it the frame and don't label it again.
+Say what is missed. The arrow means "is eaten by" and points to the eater; it isn't who chases whom. A hunter isn't at the top because it is strong: there is too little left to feed another on it. Decomposers eat too, and most of what plants make goes to them and not to a zebra. Matter goes around, energy doesn't.
+Every link in "web" is from one study, which left out birds and insects. "Ten percent" is a rule of thumb: here it was 16, 11 and 5, and over many studies about 6, with 1.5 on land. Otters, urchins and kelp are among the best-shown cases, but around an island off California the same was weaker, and why Alaska's otters went, likely killer whales, is debated. Other famous cases are debated more, so name none as settled.
+An animal alone is its own drawing; the cycles are "carbon_cycle" and "nitrogen_cycle", and rot up close "compost_heap".
+Parts: "fw.grass", "fw.zebra", "fw.lion", "fw.sun"; "web" "fw.giraffe", "fw.elephant", "fw.wildebeest", "fw.gazelle", "fw.cheetah", "fw.leopard", "fw.baboon", "fw.mouse", "fw.bush", "fw.thornTree", and a link by its two, "fw.zebraToLion"; "energy" "fw.plants", "fw.plantEaters", "fw.hunters", "fw.topHunters"; "soil" "fw.dung", "fw.deadGrass", "fw.dungBeetle", "fw.termites", "fw.fungi", "fw.bacteria"; "missing" "fw.otters", "fw.urchins", "fw.kelp".
 
 ECOLOGICAL SUCCESSION
 

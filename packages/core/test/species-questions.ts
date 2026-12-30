@@ -2289,9 +2289,32 @@ export const QUESTIONS: readonly Question[] = [
   ),
 
   // ----- Living together
-  q("school", "ecology", "food chain in a pond", "*pond"),
-  q("school", "ecology", "food web in the ocean", "*ocean"),
-  q("school", "ecology", "what eats what in the savanna", "*savanna"),
+  // The first two asked for what lives in a pond and in the ocean until a
+  // food chain was drawn, on the Serengeti and at sea.
+  q(
+    "school",
+    "ecology",
+    "food chain in a pond",
+    "food_web",
+    "grass grassToZebra zebra zebraToLion lion",
+    "step",
+  ),
+  q(
+    "school",
+    "ecology",
+    "food web in the ocean",
+    "food_web",
+    "otters urchins kelp",
+    "shows=missing step",
+  ),
+  q(
+    "school",
+    "ecology",
+    "what eats what in the savanna",
+    "food_web",
+    "zebra lion wildebeest gazelle cheetah leopard",
+    "shows=web step",
+  ),
   q("school", "ecology", "animals that live in the arctic", "*arctic"),
   q("school", "ecology", "animals that live in the rainforest", "*rainforest"),
   q("school", "ecology", "predator and prey", "*predator"),
