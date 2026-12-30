@@ -763,6 +763,7 @@ export const MOTION_WORDS: Readonly<
   ],
   Cough: [["course", "cough coughs coughed coughing"]],
   BeatingHeart: [["course", "beat beats beating heartbeat heartbeats"]],
+  Osmosis: [['shows "beside"', "diffusion compare"]],
   Heartworm: [
     ["course", "bite bites bitten biting"],
     ["course", "mature matures molt molts"],
@@ -1092,6 +1093,7 @@ export const SPECIES_MOTIONS: Readonly<
   olive_baboon: ["Primate", 0, 1, 2, 3],
   orange_footed_sea_cucumber: ["Echinoderm", 0, 2, 3],
   orca: ["Cetacean", 0, 1, 2],
+  osmosis: ["Osmosis", 0],
   osteoporosis: ["Osteoporosis", 0],
   pacific_sea_nettle: ["Cnidarian", 0, 3],
   paramecium: ["Cell", 4, 6, 7],

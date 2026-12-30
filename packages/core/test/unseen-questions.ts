@@ -406,9 +406,9 @@ export const UNSEEN: readonly UnseenQuestion[] = [
     3,
     "How does osmosis work in cells?",
     "Red blood cells in salty, pure and balanced water, swelling or shrinking as water moves.",
-    "red_blood_cell plant_cell cell_membrane",
-    "membrane|aquaporin",
     "osmosis",
+    "redCell0 redCell1 redCell2",
+    "shows=cells step",
   ),
   q(
     "school",

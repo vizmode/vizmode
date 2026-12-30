@@ -1,0 +1,126 @@
+{
+  "name": "osmosis",
+  "title": "Osmosis: the net flow of water",
+  "plan": "Osmosis",
+  "build": {},
+  "notes": [
+    "Five views. \"crossing\": water on both sides of a membrane, alone, with sugar on one side, and one molecule followed; \"balance\": a U-tube that climbs until its pressure stops it, how hard real sugar water pushes, and reverse osmosis; \"beside\": diffusion beside osmosis; \"cells\": a red blood cell and a plant cell in three kinds of water; \"life\": wilting, salted cucumber and seawater",
+    "The first three are one simulation, from a fixed start, so it plays the same each time. Every count, level and line in them is taken from the molecules. It comes to rest where the pressure is minus the logarithm of the share that is water, the law for an ideal solution",
+    "The model lets each water molecule cross by itself as it meets a pore. In real pores the membrane's push on what is dissolved lowers the pressure at the pore's mouth, and the water goes through as a flow, faster, to the same balance. The picture says so",
+    "Sizes, numbers and speeds are not real: the molecules are few and huge, the sugar is about two fifths of its side, and the pores are wide. A real tube would climb for meters",
+    "The 7 m of water are worked out from two thirds of an atmosphere, which van 't Hoff gives for 1% sugar",
+    "The cells are Cell's drawings. How far the red cell shrinks and how spiky it gets are judged there. The two cells are not to one scale, and real plant cells differ in how salty they are",
+    "How much urine it takes to be rid of a glass of seawater's salt, and how much water a slice of cucumber gives, are sketches. No advice on drinking is given beyond not drinking seawater, and the hormones that keep the body's water are left out"
+  ],
+  "terms": {
+    "common": [
+      "osmosis",
+      "osmotic pressure",
+      "reverse osmosis",
+      "semipermeable membrane",
+      "tonicity",
+      "hypotonic",
+      "hypertonic",
+      "isotonic",
+      "drinking seawater",
+      "pickling"
+    ],
+    "go": ["GO:0006833"],
+    "mesh": ["MESH:D009995", "MESH:D009997"]
+  },
+  "sources": [
+    "manning_kay_2023",
+    "kramer_myers_2013",
+    "lion_allen_2012",
+    "van_t_hoff_1901",
+    "jay_canham_1977",
+    "deng_2025",
+    "dailymed_saline",
+    "lang_2014",
+    "beauzamy_2014",
+    "exploratorium_pickles",
+    "noaa_drinking_seawater",
+    "noaa_salty",
+    "petit_2006",
+    "usgs_desalination"
+  ],
+  "cites": [
+    {
+      "source": "manning_kay_2023",
+      "url": "https://doi.org/10.1085/jgp.202313332",
+      "facts": "solute doesn't pull water: the membrane pushes back the solute that can't cross, which drops the pressure at the pore's mouth on that side, and the water is driven through as a flow; at equilibrium the pressure difference is RT times the difference in osmolarity, for dilute solutions; water passes lipids too, and faster through aquaporins"
+    },
+    {
+      "source": "kramer_myers_2013",
+      "url": "https://doi.org/10.1016/j.tplants.2012.12.001",
+      "facts": "that osmosis is driven by solutes diluting the water is a misconception, and fails in how much and in kind"
+    },
+    {
+      "source": "lion_allen_2012",
+      "url": "https://doi.org/10.1063/1.4770271",
+      "facts": "with solvent and solute that only repel each other, and an outside force that holds back the solute alone, osmosis appears; at balance an outward push from the denser solution meets an inward diffusion of solvent"
+    },
+    {
+      "source": "van_t_hoff_1901",
+      "url": "https://www.nobelprize.org/uploads/2018/06/hoff-lecture.pdf",
+      "facts": "Pfeffer first measured osmotic pressure in 1877, with a membrane that let water through and held sugar; a 1% sugar solution gives no less than two thirds of an atmosphere; in dilute solutions it equals the pressure of as many molecules of a gas"
+    },
+    {
+      "source": "jay_canham_1977",
+      "url": "https://doi.org/10.1016/s0006-3495(77)85634-8",
+      "facts": "the membrane's area stays the same as a red cell is drawn into a pipette, and it is very resistant to stretching"
+    },
+    {
+      "source": "deng_2025",
+      "url": "https://doi.org/10.1016/j.bbrep.2025.102224",
+      "facts": "normal red cells in weak salt water swell and burst; it starts at 3.8 to 4.6 or 4.2 to 5.2 g of salt a liter and is complete at 2.8 to 3.2 or 3.2 to 3.6, by the way it is tested"
+    },
+    {
+      "source": "dailymed_saline",
+      "url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e44c41ae-c9c8-4dd8-ba6c-cebb585378aa",
+      "facts": "0.9% sodium chloride has a calculated osmolarity of 308 mOsmol a liter and is isotonic"
+    },
+    {
+      "source": "lang_2014",
+      "url": "https://doi.org/10.3390/plants3040583",
+      "facts": "in hyperosmotic solutions water leaves the vacuole and turgor is lost; the living part draws in from the wall, held to it by fine strands; it can be undone in plain water"
+    },
+    {
+      "source": "beauzamy_2014",
+      "url": "https://doi.org/10.1093/aob/mcu187",
+      "facts": "tissues harden as turgor rises, and soften and even wilt as it falls; water stress and salt lower it"
+    },
+    {
+      "source": "exploratorium_pickles",
+      "url": "https://annex.exploratorium.edu/cooking/pickles/salt.html",
+      "facts": "in salty brine the water inside vegetables flows out into the brine, by osmosis"
+    },
+    {
+      "source": "noaa_drinking_seawater",
+      "url": "https://oceanservice.noaa.gov/facts/drinksw.html",
+      "facts": "human kidneys can only make urine less salty than salt water, so to be rid of the salt a person urinates more water than they drank"
+    },
+    {
+      "source": "noaa_salty",
+      "url": "https://oceanservice.noaa.gov/facts/whysalty.html",
+      "facts": "about 35 parts per thousand, 3.5% of seawater's weight, is dissolved salts"
+    },
+    {
+      "source": "petit_2006",
+      "url": "https://doi.org/10.1016/j.annfar.2006.04.005",
+      "facts": "too much sodium in the blood moves water from inside cells to the vessels, and the cells shrink for a time"
+    },
+    {
+      "source": "usgs_desalination",
+      "url": "https://www.usgs.gov/special-topics/water-science-school/science/desalination",
+      "facts": "in reverse osmosis water is forced through a semipermeable membrane whose holes block the salt"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-29",
+      "how": "drawn at each step of each view and between, and through each run, whole and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

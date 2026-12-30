@@ -263,6 +263,7 @@ void suite("species", () => {
             "EnzymeAction",
             "CardiacArrest",
             "CollapsedLung",
+            "Osmosis",
             "Fermentation",
             "Ketosis",
             "AutoimmuneDisease",

@@ -3609,15 +3609,15 @@ A part kept only so that older stories' names resolve stays in the asset, marked
 
 | what the library answers                          | before | after |
 | ------------------------------------------------- | -----: | ----: |
-| found first, with every part and motion           |    106 |   754 |
-| found, but not first                              |     31 |    19 |
+| found first, with every part and motion           |    106 |   756 |
+| found, but not first                              |     31 |    18 |
 | drawn, but not found                              |     23 |    15 |
 | drawn, but without a part or a motion asked of it |     67 |     2 |
-| not drawn                                         |    571 |     8 |
+| not drawn                                         |    571 |     7 |
 
 Both columns ask the same questions: the catalog before this is asked the list as it stands now, in which a few species and parts have the names they were given. For each subject drawn since, a few questions were added before it was drawn, but for two of Euglena's; its section below says how many. One of those found first came first later the same day, by a change to the search for the body's figures (notebooks/anatomy.md): "how a seahorse dad has babies", when the placenta's face "on the baby's side" stopped counting as a baby. Two more came by the rules the fungi asked for ("A root is no tree", below), and one by what "eat" asks for ("How a thing eats").
 
-**How far to trust the 754.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
+**How far to trust the 756.** The search was tuned on most of these questions and the drawings chosen from them, so they flatter it. 141 of them were first held out and not worked on. They were read ten times, once or twice for each subject drawn, and each reading said less: an answer looked at often enough is worked on in the end. 95 of the first 137 were found first at the tenth reading, 69%. They are with the open ones now, and their misses may be worked on like any others.
 
 **The blind set.** In their place are 60 in a file of their own, `core/test/species-held-out.ts`, as the anatomy has: five for each of twelve groups, by a writer who saw the assets' names, their part keys and the props that move them, and neither the open questions nor what the search answers. Six ask for something not drawn, and four for a part not drawn, on purpose. Only the counts are read, and whoever draws or tunes doesn't open the file.
 
@@ -12317,3 +12317,41 @@ _Judged:_ where the ligament's ends lie once torn; that the patch is round, and 
 **What finds what.** "Torn ACL", "ACL tear", "why the ACL tears", "torn meniscus", "torn", "torn ligament", "torn cartilage", "knee injury", "knee surgery" and "sports injury" find this. So does "injury" alone, which found the concussion: it is the kind this is filed as. "ACL" and "knee inside" still find `knee_cruciates`, "meniscus" `knee_menisci`, "knee", "knee pain" and "why does my knee hurt" the knee, "knee arthritis" `osteoarthritis`, "swollen knee" `knee_effusion`, "head injury" `concussion`, "tears" the tear system, and "torn PCL" and "what a torn MCL is" the figures they found. At first it took "ACL", "meniscus", "knee pain" and "tears", by names that ended in those words, by "tears" as a verb, and by a part keyed "painless"; then "torn biceps", by "torn" in its parts' names, and "why do you only get chickenpox once", by "help at once". All were put right by naming. The title opens with "a torn meniscus", since a condition is known by a title that opens with it.
 
 **Measured cold.** Of all 1,363 open questions two change their first answer, "why the ACL tears" and "what a torn meniscus is", which found healthy knees and now find this. Both count among anatomy's as drawn, 66 conditions for 64, and 70 are placed for 72. 359 of anatomy's questions are found first, as before.
+
+## 2026-12-29: Osmosis (#240)
+
+"Osmosis" found the cell membrane, which shows water going through one protein to the side with more solute, and not why. `Osmosis` ("osmosis") is the lesson, in five views, by `shows`.
+
+| `shows` | steps | what it shows |
+| --- | --- | --- |
+| `crossing` | water alone; sugar on one side; one molecule followed | water crossing both ways, counted, and that none of it is pulled |
+| `balance` | it climbs; it stops; how hard; pushed back | a U-tube and a chart of its level, 1% sugar's real push, and reverse osmosis |
+| `beside` | side by side; how they differ | diffusion and osmosis from the same start, with wide pores and narrow |
+| `cells` | put in; after; named | a red blood cell and a plant cell in less salty, equal and saltier water |
+| `life` | a plant; a cucumber; seawater | wilting, salting, and why seawater doesn't help thirst |
+
+**One simulation** (`osmosis-tank.ts`) is the first three views. Small discs fly straight, turn at random, and bounce off the walls. Water that meets the membrane at a pore goes through, and sugar bounces back. Both sides hold their liquid at one density, so the level is the count. Going in against a pressure of P succeeds with a chance of exp(-P), so as many cross each way once P is minus the logarithm of the share that is water, which is the law for an ideal solution. `time`, 0 to 100, plays 900 steps of it from a seed, with the project's own `exp`, so it goes the same way on every computer.
+
+**The first model was wrong, and only a long run showed it.** Its discs bounced off each other too. It looked right and crossed both ways, but rested with 87 of its water on the left where the law says 75. A molecule that came through a pore landed on others, which real discs couldn't do, and the shuffle after it crowded one side more. Without those bumps, each turned at random by "others too small to draw", six long runs from each start rest within chance of the law: 100.7 where it says 100, 74.7 where it says 75. A test holds it to that.
+
+**What it leaves out, and says.** That water simply diffuses down its own concentration gives the right balance, but it isn't what drives osmosis (Kramer and Myers 2013). The membrane pushes back what can't cross, which lowers the pressure at the pore's mouth on that side, and the water goes through as a flow (Manning and Kay 2023). In the model each molecule crosses by itself. Simulated particles that only push each other away are enough for osmosis (Lion and Allen 2012). The picture gives the difference in a line, the guide in two.
+
+**Chance is large in so few.** With 28 sugars among 240 molecules, some runs showed less than nothing in the time there is: the swing from chance is the square root of what crosses. The sugar was made two fifths of its side, so that every one of ten seeds shows the same thing. The six runs drawn were chosen from those, for ending near the law. No real sugar water is that strong, and the notes say so.
+
+**Real numbers.** 1% sugar pushes at two thirds of an atmosphere, measured by Pfeffer in 1877 and given in van 't Hoff's Nobel lecture. That is 7 m of water, drawn beside a person. 0.9% salt is isotonic, and red cells start to burst at about half of that (Deng and others 2025).
+
+**The cells are Cell's**, by its own `osmosis`: the red cell keeps its membrane's area as it swells, and the plant cell draws in from its wall. In equal water the plant cell is limp, as a healthy one is firm in water less salty than itself. Arrows show the uneven flow only while the cells change. An `outline` goes round what is solid (the liquid, the plants, the slices, the glasses), and not round the arrows that count. The wilted plant is `Plant` with its `wilt`.
+
+**Read.** In full or in the passages used: Manning and Kay, van 't Hoff, Lang and others 2014 (plasmolysis), Beauzamy and others 2014 (turgor), Deng and others, and the pages of NOAA, USGS, DailyMed and the Exploratorium. As abstracts: Kramer and Myers, Lion and Allen, Jay and Canham 1977 (a red cell's membrane hardly stretches), and Petit and others 2006 (salty blood shrinks cells). `check-sources.ts` found 13 of the 14 credits the same as their records; the lecture is a PDF, which it doesn't read.
+
+_Judged:_ how many molecules, how large and how fast; how strong the sugar water; how much more urine than seawater; the drops on the cucumber, whose cells are drawn as a leaf's. **Left out:** the hormones that keep the body's water, by the brief; the kidney; osmosis in roots; and any advice but that seawater is never safe to drink.
+
+**Tested** (`scene/test/osmosis.test.ts`). Every crossing in every run is at a pore, and no sugar crosses a narrow one. A run made again is the same to the last bit. Long runs rest where the law, written out in the test, says. Every number is recounted from the discs drawn, on the side they are drawn on; each level from how many it holds; the chart from the levels. The wandering path never leaves the water. The arrows, the dots outside each cell and Cell's own states agree. And no words say that anything attracts, sucks or wants.
+
+**What it costs.** 0.2 to 2.5 ms of the processor's time a frame, and about 190 ms once, the first time a run is asked for, with the computer busy.
+
+**The guide** is a section of the page "photosynthesis", beside how enzymes work, as "membranes" has no room. The pages of the membrane and the cells name it.
+
+**What finds what.** "Osmosis", "osmotic pressure", "reverse osmosis", "hypotonic", "hypertonic", "isotonic", "pickling" and "why can't you drink seawater" find this, and so does "difference between diffusion and osmosis", which it alone draws side by side. "Diffusion", "cell membrane", "membrane", "aquaporins", "red blood cell", "plant cell", "turgor", "plasmolysis" and "why too much fertilizer burns plants" find what they found. The bare word "diffusion" came here at first, by the name of a part; it is held as something the drawing does, as the membrane holds it.
+
+**Measured**, with this drawing and without it. Of all 1,363 open questions six change their first answer. "What is osmosis", "difference between diffusion and osmosis" and "How does osmosis work in cells?" found the cell membrane, "hypertonic and hypotonic solutions" and "why does lettuce go limp" the plant cell, and "why shouldn't you drink sea water" the sea otter. Those questions now ask for this drawing, by the parts and the view that answer them. The comparison also found a word taken by mistake: titled "water crossing both ways", the drawing took "crossing over" from meiosis. It was retitled, and that is pinned. The count of species questions found first goes from 754 to 755, by the one about sea water.

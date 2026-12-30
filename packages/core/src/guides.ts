@@ -894,13 +894,14 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "photosynthesis",
-    when: "how a leaf makes sugar from water, carbon dioxide and light, in a cut leaf and in one chloroplast, atom by atom; and cell respiration, how a mitochondrion burns sugar with oxygen to make ATP, with the electron transport chain and ATP synthase; what ATP is, how splitting it gives a cell energy and moves a motor protein, and how much of it a person makes in a day; how fermentation gives a cell its NAD+ back, to ethanol and carbon dioxide or to lactic acid, why dough rises, how sauerkraut and yogurt turn sour, lactate in a working muscle, and anaerobic respiration beside it; how enzymes work, induced fit, activation energy, the Michaelis-Menten curve with Vmax and Km, inhibitors, heat and pH, and feedback inhibition",
+    when: "how a leaf makes sugar from water, carbon dioxide and light, in a cut leaf and in one chloroplast, atom by atom; and cell respiration, how a mitochondrion burns sugar with oxygen to make ATP, with the electron transport chain and ATP synthase; what ATP is, how splitting it gives a cell energy and moves a motor protein, and how much of it a person makes in a day; how fermentation gives a cell its NAD+ back, to ethanol and carbon dioxide or to lactic acid, why dough rises, how sauerkraut and yogurt turn sour, lactate in a working muscle, and anaerobic respiration beside it; how enzymes work, induced fit, activation energy, the Michaelis-Menten curve with Vmax and Km, inhibitors, heat and pH, and feedback inhibition; osmosis, why water crosses a membrane, what stops it, diffusion beside it, and cells, wilting and seawater",
     sections: [
       "PHOTOSYNTHESIS",
       "RESPIRATION",
       "ATP",
       "FERMENTATION",
       "HOW ENZYMES WORK",
+      "OSMOSIS",
     ],
     components: [
       "Photosynthesis",
@@ -908,6 +909,7 @@ const FIGURE_PARTS: readonly Part[] = [
       "Atp",
       "Fermentation",
       "EnzymeAction",
+      "Osmosis",
     ],
   },
   {
@@ -2061,6 +2063,7 @@ PITFALLS
       "FoodWeb",
       "CollapsedLung",
       "PredatorPrey",
+      "Osmosis",
       "Pcr",
       "Chromatin",
       "Telomere",
@@ -2665,7 +2668,7 @@ The blood's cells are "red_blood_cell", "neutrophil" and "lymphocyte", told apar
   {"add": {"id": "cell", "use": "Cell", "props": {"asset": "euglena_gracilis", "dark": {"$": "k"}}}}
   {"animate": "k", "from": 0, "to": 1, "at": "dark", "over": "line"}
 It doesn't swallow its food here: it soaks it up through its surface. Run back to 0 and the chloroplasts grow again, which takes about three days. They are green algae's, taken in by an ancestor long ago. The red eyespot doesn't see: it shades the light sensor beside it, and as the cell rolls the shade comes and goes, which tells it where the light is. It stays in place and doesn't roll; in life it swims 50 to 100 micrometers a second, turning over once or twice. Its flagellum's path beside it is simplified, its pellicle far too thick, with too few strips, and the food far too large.
-Why the water moves is the membrane's drawing (Membrane's "osmosis", figures/membranes): show that, then what it does to the cell, then, for a plant's, the whole plant wilting (Plant's "water" and "wilt", figures/plants). A red cell's membrane hardly stretches, so its ball is narrower than its disk and holds about half as much again. How far each cell shrinks, the number of spikes, the tear and the threads to the wall are drawn to be read, not to scale.
+Why the water moves is Osmosis (figures/photosynthesis), and the protein it goes through is Membrane's "osmosis" (figures/membranes): show that, then what it does to the cell, then, for a plant's, the whole plant wilting (Plant's "water" and "wilt", figures/plants). A red cell's membrane hardly stretches, so its ball is narrower than its disk and holds about half as much again. How far each cell shrinks, the number of spikes, the tear and the threads to the wall are drawn to be read, not to scale.
 42 of a neutrophil's granules are drawn of about 200, and 150 molecules of hemoglobin of about 300 million, all far too large.
 MuscleFiber draws a skeletal muscle at two scales. "form": "fiber" is one cell, its membrane cut back from the myofibrils that fill it and the net of sarcoplasmic reticulum around them; "sarcomere" is one unit of a myofibril up close, its filaments side by side. "contract" drives both, at rest on whole numbers: 1 the signal down the T tubules and calcium out of the net, onto the thin filaments, 2 shortened, 3 relaxed again, the calcium taken back; run on to repeat. The filaments slide and keep their lengths: the A band stays as wide, and the I bands and the H zone narrow. To explain how a nerve moves a muscle, show the neuron's signal, NeuromuscularJunction (figures/neuromuscular), the fiber's "contract", then the sarcomere's.
   {"add": {"id": "sar", "use": "MuscleFiber", "props": {"form": "sarcomere", "contract": {"$": "k"}}}}
@@ -2821,7 +2824,7 @@ MEMBRANES
 Membrane draws a stretch of a cell's membrane cut down through, the outside of the cell above it and the inside below: two layers of phospholipids, each with its head in the water and its two tails turned in to the other layer's, cholesterol among them, and the "proteins" you name, left to right: "glycoprotein", "channel", "carrier", "pump", "aquaporin", "symporter". "cell_membrane" has the first five; "sodium_potassium_pump" is the pump alone, larger; "sodium_glucose_symporter" is the pump and the symporter it drives.
 Each way across is a count of its own, at rest on whole numbers, and what it moves is in the water only while that count is given, even at 0: draw the membrane first, then give one.
 - "diffuse" (0 to 2): oxygen goes straight through the lipids, from the side with more to the side with less. At 1 both sides have as much, and to 2 as many go each way.
-- "osmosis" (0 to 1): water goes through the aquaporin to the side with more of what can't cross, and the membrane moves as that side fills. "tonicity" is the water outside: "hypotonic" (it goes in, and the cell swells) or "hypertonic" (it goes out, and the cell shrinks). What that does to a whole cell is Cell's "osmosis" (figures/cells).
+- "osmosis" (0 to 1): water goes through the aquaporin to the side with more of what can't cross, and the membrane moves as that side fills. "tonicity" is the water outside: "hypotonic" (it goes in, and the cell swells) or "hypertonic" (it goes out, and the cell shrinks). What that does to a whole cell is Cell's "osmosis" (figures/cells). Why it happens, and what stops it: Osmosis (figures/photosynthesis).
 - "flow" (0 to 2): the channel's gate opens, sodium goes in down its gradient, and it shuts.
 - "carry" (0 to 3): the carrier takes one glucose in, down its gradient, open to one side and then to the other, never both.
 - "pump" (0 to 2): one turn. Three sodium bind inside, ATP leaves its phosphate on the pump, it turns and lets them go outside, two potassium bind, the phosphate leaves, it turns back and lets them go inside. About 0.2 shows the sodium held, 0.45 the pump open to the outside, 0.7 the potassium held.
@@ -2969,6 +2972,19 @@ Say what is missed. An enzyme isn't used up, adds no energy, and doesn't move th
 Say which is which: Km, the dots and fructose as a competitor were measured, and so were the two hills; the other two inhibitors are made up to show their kinds. The equation takes the start of the reaction, with far more substrate than enzyme; the first enzyme of "control" has an S-shaped curve and doesn't follow it. The pig's curve of warmth is worked out from measured numbers, and how long an enzyme is kept hot matters too.
 Many medicines are inhibitors: say that at most, and none by name.
 Parts: "ez.bigHalf", "ez.smallHalf", "ez.activeSite", "ez.lockAndKey", "ez.inducedFit"; "ez.alone", "ez.withEnzyme", "ez.halves"; "ez.curve", "ez.here", "ez.working", "ez.waiting", "ez.measured", "ez.writtenOut", "ez.rival", "ez.stopper"; "ez.warmCurve", "ez.coldLoving", "ez.pepsin", "ez.invertase", "ez.trypsin"; "ez.threonine", "ez.firstEnzyme", "ez.otherEnzymes", "ez.isoleucine", "ez.feedback".
+
+OSMOSIS
+Osmosis draws why water crosses a membrane and what comes of it, in five views by "shows", each by "step", the first unless given.
+  {"add": {"id": "os", "use": "Osmosis", "props": {"asset": "osmosis", "step": 1, "time": {"$": "t"}}}}
+  {"animate": "t", "from": 0, "to": 100, "over": "line", "ease": "linear"}
+"crossing": 0 water alone on both sides, 1 sugar on the right, 2 one water molecule followed. "balance", a U-tube: 0 the sugar side climbs, 1 its pressure stops it, 2 how hard real sugar water pushes, 3 pushed harder, reverse osmosis. "beside": 0 diffusion and osmosis from the same start, 1 how they differ. "cells", a red blood cell and a plant cell in less salty, equal and saltier water: 0 put in, 1 after, 2 named. "life": 0 a plant wilts, 1 salted cucumber, 2 seawater and thirst.
+"time", 0 to 100, plays "crossing", "balance" and "beside", and only those: one run of moving molecules, the same each time. Left out, the run is over. Give it a long line or two, or it goes too fast to follow; hold it and change "step" to talk about what is there. The counts, the levels and the chart are taken from the molecules, so read them off and never state others.
+It writes its own titles, names and numbers, so give it the frame and don't label it again.
+Say what people get wrong. Salt and sugar don't pull water, and water doesn't want to even things out: every molecule wanders, and more happen to cross one way. It never stops crossing; at balance as many go each way. What counts is how many are dissolved, not what they are. Don't say that osmosis is just water diffusing to where there is less of it: that gives the right balance, but in a real pore the membrane, pushing back what can't cross, lowers the pressure there and drives the water through as a flow. The run is a simpler model, and says so.
+Isotonic is not empty of salt: 0.9% salt matches blood. A plant cell is healthy firm, not equal: in equal water it is limp. A plant cell doesn't burst, as its wall holds it. A wilted plant has lost water to dry air, not to salt.
+On seawater, say no more than that it leaves a person with less water, and is never safe to drink.
+For the protein water goes through, Membrane's "osmosis"; for one cell up close, Cell's.
+Parts: "os.water", "os.solute", "os.poredWall", "os.followed"; "os.rising", "os.riseChart", "os.howHard", "os.piston"; "os.wideTank" (diffusion), "os.narrowTank" (osmosis); "os.redCell0" to "os.redCell2" and "os.plantCell0" to "os.plantCell2", left to right; "os.firmPlant", "os.wiltedPlant", "os.freshSlice", "os.saltedSlice", "os.seaGlass", "os.bodyCell".
 
 ENZYMES
 For how enzymes work, with energy, speed and Km: EnzymeAction. Enzyme draws one enzyme and what it works on: lactase, which cuts lactose, the sugar in milk, into two smaller sugars, using a water. "react" goes through three sugars, three steps to each, at rest on whole numbers: 0 a lactose on its way, 1 in the pocket (the active site), the enzyme closed around it, 2 cut, 3 the two sugars let go and the enzyme as it was, then the next, to 9.
