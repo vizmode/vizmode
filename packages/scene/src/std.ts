@@ -256,6 +256,7 @@ import { Appendicitis } from "./appendicitis.ts";
 import { Splicing } from "./splicing.ts";
 import { LacOperon } from "./lac-operon.ts";
 import { SleepApnea } from "./sleep-apnea.ts";
+import { CardiacArrest } from "./cardiac-arrest.ts";
 import { Cataract } from "./cataract.ts";
 import { GramStain } from "./gram-stain.ts";
 import { KneeOsteoarthritis } from "./knee-osteoarthritis.ts";
@@ -5314,6 +5315,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["GramStain", GramStain],
   ["KneeOsteoarthritis", KneeOsteoarthritis],
   ["EnzymeAction", EnzymeAction],
+  ["CardiacArrest", CardiacArrest],
   ["Endocytosis", Endocytosis],
   ["Digestion", Digestion],
   ["Virus", Virus],

@@ -518,7 +518,12 @@ function signals(place: Place, pose: Pose, afib: boolean, t: number) {
     ]),
   ];
 }
-const beating = (place: Place, afib: boolean, t: number, top = 1.72) => {
+export const beating = (
+  place: Place,
+  afib: boolean,
+  t: number,
+  top = 1.72,
+): Element[] => {
   const pose = poseAt(afib, t);
   return [...heart(place, pose, top), ...signals(place, pose, afib, t)];
 };

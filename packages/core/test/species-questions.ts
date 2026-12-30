@@ -5258,7 +5258,7 @@ export const QUESTIONS: readonly Question[] = [
     "cap fibrin dyingMuscle",
     "clog",
   ),
-  // The clogged artery draws a heart attack; nothing draws the heart
+  // The clogged artery draws a heart attack, and the other the heart
   // stopping.
   {
     ...q(

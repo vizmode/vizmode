@@ -11980,3 +11980,47 @@ _Judged:_ the head's and the brain's outlines, how far they move, how many dots 
 **What finds what.** Concussion by any name, whether you pass out, how long it lasts, in children, "hit on the head", "bump on the head", "head injury", second impact syndrome and CTE find this first. "Brain", "skull", "headache", "stroke", "memory" and "CT scan" find what they found, and "helmet" still finds nothing. Ordinary words in the parts' names, such as "around", "fluid", "after", "years" and "head", took other questions at first: "why you feel dizzy after spinning around", "what does the fluid around the brain do", "why does atherosclerosis have no symptoms for years" and "why a baby turns head down before birth". The parts are named otherwise now.
 
 **Measured cold.** Of all 1,363 open questions one changes its first answer, "what a concussion is", which found a map of the brain and now finds this; it counts among anatomy's as drawn now, 62 conditions for 61. The counts held out are what they were.
+
+## 2026-12-29: Cardiac arrest (#240)
+
+"CPR", "AED" and "defibrillator" found nothing, "cardiac arrest" the heart's chambers, and "someone collapsed and is not breathing" sleep apnea. The species' questions already asked for this drawing beside the clogged artery's, for how a heart attack and a cardiac arrest differ. `CardiacArrest` ("cardiac_arrest"; `shows`, `step`) draws it in seven views.
+
+| `shows` | What is drawn | `step` |
+| --- | --- | --- |
+| "act", the default | what to do, on four cards | 0 check, 1 call, 2 push, 3 shock |
+| "stops" | a usual beat beside a heart that stops pumping, each over its trace | a clock, 0 to 6, a count being about a second |
+| "attack" | a heart attack beside a cardiac arrest | 0 the one, 1 the other, 2 how they are linked |
+| "pushes" | a chest cut through, and the blood that reaches the brain | 0 at rest, 1 pressed, 2 let up, 3 a pause |
+| "shock" | a heart between two pads, over its trace | 0 wild, 1 the shock, 2 its own beat, 3 a flat line |
+| "time" | how many live, by the minute | 0 no help, 1 with help, 2 shocks in casinos |
+| "who" | bars, and a hundred people | 0 by country, 1 who and why |
+
+**Someone may be asking in the middle of it.** So what to do is the picture that comes unasked, with all four cards there at every step, and a bar over them says to call first. Every other view says it in one line at the bottom. The guide has a page of its own, "cardiac-arrest", and its first line tells whoever reads it to say to call the emergency number before drawing anything. Sleep apnea's guide points here too, since "what to do if someone stops breathing" still finds that one first.
+
+Every page of the figures guide lists the others, so a new page's name took the insects' over 25,000 characters. A sentence there and one on the birds' page, 2 short of it, were tightened, with nothing they say lost.
+
+**Whose words.** The American Heart Association's: push at least 2 inches down, at 100 to 120 a minute, and go on until the person breathes or moves or help takes over. The NHS has no page of its own on CPR now: its address leads to St John Ambulance's, which says 5 to 6 cm at the same rate. They differ on one thing. Someone alone is told by the first to get an AED if one is near, and by the second not to leave the person. The picture says to send someone, and the guide says that whoever answers the call decides.
+
+**One account of the heart** (`heartAt`) gives the walls, the signal, the trace and the blood pushed out. At 2.1 the signal goes wild, and from then on the walls only quiver, the trace has no beat in it, and the count of pushes stops at 2 while the usual heart goes on to 6. The heart is the pacemaker's, and its usual beat atrial fibrillation's. The trace waves 4.6 times a second, as in people whose hearts were recorded in surgery (Nair and others 2012).
+
+**The push is to scale.** The breastbone goes down 5 cm in a chest 22 cm deep. The flow is about a quarter of the usual, in pigs' neck arteries (Steen and others 2003), and the picture says that it was in pigs. How it builds up over a minute, drops in a pause and builds up again is a sketch from a review of people and animals (Andreka and Frenneaux 2006).
+
+**A shock stops the signal, and doesn't start the heart.** The muscle can't be excited for a moment, the wild waves die out, and the heart's own signal can take over (Dosdall and others 2010). The heart and its line are read from one place, so neither runs ahead. A flat line has nothing to stop, and gets no shock.
+
+**Survival is a model,** Larsen and others' 1993 line: 67 of 100, less 2.3 for each minute to CPR, 1.1 to a shock and 2.1 to full care. The help drawn, at 2, 5 and 10 minutes, is an example put into it, which leaves 36 of 100 against 1. These were people whose chance was better than most, and the picture says so.
+
+**Countries are shown side by side and not compared.** They counted over other years and by other rules, and those helped differed in other ways too. The Danish authors leave the cause open, and the picture says that some of the difference may not come from the CPR.
+
+**What was read.** In full: the American Heart Association on what it is, its treatment, its causes and how a heart attack differs; St John Ambulance on CPR and on AEDs; the British Heart Foundation on cardiac arrest and on CPR; the National Heart, Lung, and Blood Institute on what it is and its causes; and the Cleveland Clinic on a flat line. Dosdall and others by its introduction. By abstract: Larsen and others 1993, Valenzuela and others 2000, Hasselqvist-Ax and others 2015, Wissenberg and others 2013, McNally and others 2011, Steen and others 2003, Andreka and Frenneaux 2006, Karam and others 2016, Weisfeldt and others 2011, Nair and others 2012. `check-sources.ts` found the papers and seven of the pages as credited. The American Heart Association's four pages refuse its reader, so their titles were read by eye.
+
+_Judged:_ the ways the wild signals take; where the artery is blocked; the chest's depth and the heart's shape in it; how steep the flow's rise and fall are. The people are signs with no faces. **Left out:** CPR for children, breaths, medicines, what hospitals do next, implanted defibrillators, and how to tell who is at risk.
+
+**Tested** (`scene/test/cardiac-arrest.test.ts`). What to do is in order and is what comes unasked; every other view says to call; the walls, the signal, the trace and the blood change together, measured on what is drawn; the breastbone goes down as far as it says; the flow is a quarter and a pause costs it; the heart follows its line through the shock at every moment; and the lines and bars are the studies' numbers.
+
+**What it costs.** A new state of "stops" takes 1.4 ms of the processor's time in the middle of 59, and 12 at the slowest, with the computer very busy.
+
+**Filed** as `cardiac_arrest`, a disease, by DOID:0060319, with MeSH D006323, D058687, D014693, D016887 and D047548.
+
+**What finds what.** "Cardiac arrest", "CPR" and "how to do CPR", "AED", "defibrillator", "ventricular fibrillation", "first aid", "someone collapsed and is not breathing", "flat line" and "why does the heart stop" find this. "Heart", "heart attack", "heartbeat", "pacemaker", "atrial fibrillation", "shock" and "sleep apnea" find what they found, and "ECG" still finds nothing. At first "how fast does the heart beat" found it, by a shock that "comes fast", and "trace" too; both were put right by naming.
+
+**Measured cold.** Of the 1,363 questions that may be read, none changes its first answer. "What is the difference between a heart attack and cardiac arrest" lists this second, after `atherosclerosis`, which are the two its answer key asks for. So 755 of the species' questions are found first, from 754, and 7 aren't drawn, from 8. The key had named this drawing before it was made. It comes third in three more lists: how the heart beats, whether cancer can be caught, and how caffeine keeps you awake, the last by its person "awake" beside a heart attack.

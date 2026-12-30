@@ -1,0 +1,179 @@
+{
+  "name": "cardiac_arrest",
+  "title": "Cardiac arrest, what to do first, and how a heart attack differs",
+  "plan": "CardiacArrest",
+  "build": {},
+  "person": true,
+  "notes": [
+    "What to do is for adults, from the American Heart Association and St John Ambulance, where the NHS sends its readers for first aid. They agree on the rate, the depth and the order. Someone alone with the person they tell different things about an AED: the first says to get one yourself if it is near, the second not to leave the person. The picture says to send someone",
+    "For a child, and after drowning, breaths matter too, and aren't drawn. Nor are 30 pushes to 2 breaths, which are for those trained in them, and the course they come from",
+    "In \"stops\" the signal is drawn wild in the lower chambers alone, as a few waves for many, and slowed. The traces are drawn and were recorded from no one. After the heart stops pumping, blood still runs down for some minutes until the pressures are even (Andreka and Frenneaux 2006); only what the heart pushes out is counted",
+    "In \"pushes\" the quarter is of pigs' neck arteries under a machine (Steen and others 2003), and the rise and fall is a sketch from a review. In people it differs with how the pushing is done. Whether the heart itself is squeezed or the whole chest is, is argued over; both may count",
+    "In \"shock\" the heart comes back at once. In life it may take several shocks, with pushing between, or fail",
+    "Larsen's model is a straight line through what happened to people with a better chance than most, in one county from 1976 on. The help drawn, at 2, 5 and 10 minutes, is an example put into it",
+    "The three countries counted over different years, and by different rules. Those helped by a bystander also differed in other ways, such as being found sooner",
+    "Not drawn: what hospitals do after, implanted defibrillators, medicines, and how to tell who is at risk"
+  ],
+  "terms": {
+    "common": [
+      "cardiac arrest",
+      "sudden cardiac arrest",
+      "CPR",
+      "cardiopulmonary resuscitation",
+      "defibrillator",
+      "AED",
+      "ventricular fibrillation"
+    ],
+    "mesh": [
+      "MESH:D006323",
+      "MESH:D058687",
+      "MESH:D016887",
+      "MESH:D047548",
+      "MESH:D014693"
+    ],
+    "doid": ["DOID:0060319"]
+  },
+  "sources": [
+    "aha_arrest",
+    "aha_arrest_treatment",
+    "aha_attack_or_arrest",
+    "aha_arrest_causes",
+    "sja_cpr",
+    "sja_aed",
+    "bhf_arrest",
+    "bhf_cpr",
+    "nhlbi_arrest",
+    "nhlbi_arrest_causes",
+    "larsen_1993",
+    "valenzuela_2000",
+    "hasselqvist_2015",
+    "wissenberg_2013",
+    "mcnally_2011",
+    "steen_2003",
+    "andreka_2006",
+    "dosdall_2010",
+    "karam_2016",
+    "weisfeldt_2011",
+    "nair_2012",
+    "cleveland_asystole"
+  ],
+  "cites": [
+    {
+      "source": "aha_arrest",
+      "url": "https://www.heart.org/en/health-topics/cardiac-arrest/about-cardiac-arrest",
+      "facts": "it happens when the heart suddenly stops pumping; in ventricular fibrillation, a common rhythm in it, the lower chambers beat chaotically and pump no blood; the signs are sudden loss of responsiveness and no normal breathing, or gasping; a heart attack may lead to it but isn't the same"
+    },
+    {
+      "source": "aha_arrest_treatment",
+      "url": "https://www.heart.org/en/health-topics/cardiac-arrest/emergency-treatment-of-cardiac-arrest",
+      "facts": "tap and shout; call 911 or your emergency number and send for an AED; no breathing or only gasping, start CPR; push hard and fast in the center of the chest, at least 2 inches down, 100 to 120 a minute, and let the chest come back; turn the AED on as soon as it comes and follow it; go on until the person starts to breathe or move or someone with more training takes over; about 10% survive one outside a hospital"
+    },
+    {
+      "source": "aha_attack_or_arrest",
+      "url": "https://www.heart.org/en/health-topics/heart-attack/about-heart-attacks/heart-attack-or-sudden-cardiac-arrest-how-are-they-different",
+      "facts": "a heart attack is a blocked artery, and the heart usually doesn't stop beating; a cardiac arrest is an electrical failure; it can come after a heart attack or during recovery, and a heart attack is a common cause of it; what to do for each"
+    },
+    {
+      "source": "aha_arrest_causes",
+      "url": "https://www.heart.org/en/health-topics/cardiac-arrest/causes-of-cardiac-arrest",
+      "facts": "rhythms too fast or chaotic, and some far too slow; scarred heart tissue, thickened heart muscle, inherited electrical disorders, breathing that stops"
+    },
+    {
+      "source": "sja_cpr",
+      "url": "https://www.sja.org.uk/first-aid-advice/cpr/",
+      "facts": "check, call 999 or 112 on speaker, ask a helper for a defibrillator; occasional irregular gasps are common early on and are not normal breathing; push about 5 to 6 cm at 100 to 120 a minute; breaths if trained, and pushing without a stop if not"
+    },
+    {
+      "source": "sja_aed",
+      "url": "https://www.sja.org.uk/first-aid-advice/how-to-use-a-defibrillator/",
+      "facts": "anyone can use one untrained; one pad under the collarbone on the person's right, the other on the lower left, below the armpit; it analyzes the rhythm, says whether a shock is needed, and says to go on with CPR for two minutes, shock or none"
+    },
+    {
+      "source": "bhf_arrest",
+      "url": "https://www.bhf.org.uk/informationsupport/conditions/cardiac-arrest",
+      "facts": "some rhythms don't respond to a shock, and CPR goes on; starting CPR at once keeps blood and oxygen moving to the brain; the machine talks you through, and no training is needed"
+    },
+    {
+      "source": "bhf_cpr",
+      "url": "https://www.bhf.org.uk/how-you-can-help/how-to-save-a-life/how-to-do-cpr",
+      "facts": "someone having a heart attack is usually still conscious and breathing, and it can lead to a cardiac arrest if it isn't treated; a broken rib can be treated"
+    },
+    {
+      "source": "nhlbi_arrest",
+      "url": "https://www.nhlbi.nih.gov/health/cardiac-arrest",
+      "facts": "half happen to people who did not know they had a heart problem; the main cause is ventricular fibrillation or ventricular tachycardia"
+    },
+    {
+      "source": "nhlbi_arrest_causes",
+      "url": "https://www.nhlbi.nih.gov/health/cardiac-arrest/causes",
+      "facts": "the risk rises with age, and most happen in men; in older adults coronary heart disease and other heart conditions are the main risks, and in children and young adults genetic disorders; sometimes the cause isn't known"
+    },
+    {
+      "source": "larsen_1993",
+      "url": "https://doi.org/10.1016/s0196-0644(05)81302-2",
+      "facts": "1,667 people in King County, Washington, with heart disease and ventricular fibrillation: survival is 67% less 2.3 for each minute to CPR, 1.1 to a shock and 2.1 to advanced care, so 5.5 a minute with none"
+    },
+    {
+      "source": "valenzuela_2000",
+      "url": "https://doi.org/10.1056/NEJM200010263431701",
+      "facts": "90 whose collapse was seen and whose heart was in ventricular fibrillation: 74% lived when shocked within 3 minutes and 49% when later"
+    },
+    {
+      "source": "hasselqvist_2015",
+      "url": "https://doi.org/10.1056/NEJMoa1405796",
+      "facts": "30,381 witnessed arrests, 1990 to 2011: 10.5% alive at 30 days with CPR before the ambulance came, 4.0% without; about twice the odds after allowing for other differences"
+    },
+    {
+      "source": "wissenberg_2013",
+      "url": "https://doi.org/10.1001/jama.2013.278483",
+      "facts": "2001 to 2010, witnessed: 19.4% alive at 30 days with CPR from a bystander and 6.1% without; the authors leave the cause open"
+    },
+    {
+      "source": "mcnally_2011",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/21796098/",
+      "facts": "31,689 arrests: mean age 64.0, 61.1% male; not seen by the ambulance crew, 11.2% left the hospital alive with a bystander's CPR and 7.0% without"
+    },
+    {
+      "source": "steen_2003",
+      "url": "https://doi.org/10.1016/s0300-9572(03)00265-x",
+      "facts": "pigs: the neck artery carried about 25% of its usual flow under compressions by a machine; the pressure that feeds the heart took two minutes to build and was lost when they stopped"
+    },
+    {
+      "source": "andreka_2006",
+      "url": "https://doi.org/10.1097/01.ccx.0000224861.70958.59",
+      "facts": "a review of people and animals: the neck artery's flow takes over a minute to level off, drops steeply in even a brief pause and takes a minute or so to recover; the heart's own arteries are fed while the chest comes up"
+    },
+    {
+      "source": "dosdall_2010",
+      "url": "https://doi.org/10.1146/annurev-bioeng-070909-105305",
+      "facts": "a shock leaves enough of the muscle unable to be excited for a moment that the uncoordinated waves die out, which lets the usual beat resume; how is still not fully understood"
+    },
+    {
+      "source": "karam_2016",
+      "url": "https://doi.org/10.1161/CIRCULATIONAHA.116.022954",
+      "facts": "452 of 8,112 people with one kind of heart attack (STEMI) in greater Paris, 2006 to 2010, 5.6%"
+    },
+    {
+      "source": "weisfeldt_2011",
+      "url": "https://doi.org/10.1056/NEJMoa1010663",
+      "facts": "10 North American communities, 2005 to 2007, arrests a bystander saw: ventricular fibrillation or tachycardia first in 60% in public and 35% at home"
+    },
+    {
+      "source": "nair_2012",
+      "url": "https://doi.org/10.1152/ajpheart.00471.2011",
+      "facts": "about 4.6 waves a second in early ventricular fibrillation, in people during heart surgery"
+    },
+    {
+      "source": "cleveland_asystole",
+      "url": "https://my.clevelandclinic.org/health/symptoms/22920-asystole",
+      "facts": "with no electrical activity the line is flat; only ventricular fibrillation and pulseless ventricular tachycardia can be shocked, and a shock may make a flat line's heart harder to restart"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-29",
+      "how": "drawn at each step and between, whole and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}
