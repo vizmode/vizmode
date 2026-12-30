@@ -1,0 +1,88 @@
+{
+  "name": "canada_lynx",
+  "title": "Canada lynx",
+  "plan": "Quadruped",
+  "build": {
+    "legs": "long",
+    "head": "round",
+    "ears": "pointy",
+    "tail": "brush",
+    "feet": "paws",
+    "whiskers": true,
+    "modeled": true,
+    "muzzleEnd": "pad",
+    "iris": "#c9a24a",
+    "gape": 36,
+    "earTips": "#4a423c",
+    "earTufts": true,
+    "cheekRuff": "#e4dccf",
+    "tailTip": "#4a423c",
+    "proportions": {
+      "height": 1.2,
+      "length": 1.02,
+      "girth": 1,
+      "neck": 0.85,
+      "neckWidth": 1,
+      "head": 0.98,
+      "snout": 0.42,
+      "jaw": 1.05,
+      "muzzle": 0.95,
+      "tail": 0.34,
+      "tailWidth": 1.1,
+      "limbs": 1.25,
+      "taper": 0.35,
+      "belly": 0,
+      "croup": 0.14,
+      "withers": -0.02,
+      "sway": 0,
+      "arch": 0.1,
+      "profile": -0.12,
+      "ears": 0.95,
+      "eyes": 1.05,
+      "rise": 48,
+      "tilt": 6,
+      "carriage": -10,
+      "flex": 1.1
+    },
+    "color": "#b3a58f",
+    "accent": "#5d5145",
+    "belly": "#ebe4d8",
+    "muzzleColor": "#efe8dc",
+    "walks": {
+      "lag": 0.25,
+      "down": 0.65
+    },
+    "underside": "tapered",
+    "runs": "rotary"
+  },
+  "terms": {
+    "common": ["Canada lynx", "lynx", "Canadian lynx"],
+    "scientific": ["Lynx canadensis"],
+    "ncbitaxon": ["NCBITaxon:61383"]
+  },
+  "sources": ["adw", "usfws_lynx", "biancardi_2012"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Lynx_canadensis/",
+      "facts": "670 to 1,067 mm of head and body and a tail of 50 to 130, tipped with black; 4.5 to 17.3 kg; yellowish brown with a frosted gray look above, many with dark spots; long, thick fur, longest on the neck in winter; triangular ears tipped with tufts of long black hairs; large, furry paws"
+    },
+    {
+      "source": "usfws_lynx",
+      "url": "https://www.fws.gov/species/canada-lynx-lynx-canadensis",
+      "facts": "exceptionally large paws, long hind legs, long black ear tufts and a short, black-tipped tail tell it from the bobcat; 75 to 90 cm long"
+    },
+    {
+      "source": "biancardi_2012",
+      "url": "https://doi.org/10.1242/jeb.073031",
+      "facts": "a rotary gallop, as every cat studied"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-29",
+      "how": "drawn by Quadruped with every listed part labeled, standing, walking, sitting and running, in both themes, read as itself; the ruff on its cheeks is drawn from what lynxes have and is not in the accounts read (notebooks/assets.md)"
+    }
+  ]
+}

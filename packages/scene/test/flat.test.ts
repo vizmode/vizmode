@@ -89,6 +89,8 @@ const FIGURES: [string, Record<string, unknown>][] = [
   ["Quadruped", { ...buildOf("north_american_beaver"), work: "dam", done: 1 }],
   ["Quadruped", { ...buildOf("red_deer"), year: 0.94 }],
   ["Quadruped", { ...buildOf("red_deer"), year: 0.6 }],
+  ["Quadruped", { ...buildOf("snowshoe_hare"), year: 0.35 }],
+  ["Quadruped", buildOf("canada_lynx")],
   ["Quadruped", { color: "black", ears: "pointy", whiskers: true, pant: 1 }],
   [
     "Quadruped",

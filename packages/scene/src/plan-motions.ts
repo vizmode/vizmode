@@ -85,7 +85,14 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     { set: { work: "dam" }, words: "build building" },
     {
       set: { year: 0.6 },
+      when: { horns: "antlers" },
       words: "shed shedding cast casting drop regrow year seasons",
+    },
+    {
+      // Its coat alone, brown for the summer and white for the winter.
+      set: { year: 0.4 },
+      when: { ears: "long" },
+      words: "molt molting moult winter coat camouflage change color",
     },
   ],
   Avian: [

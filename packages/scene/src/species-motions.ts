@@ -29,6 +29,7 @@ export const MOTION_WORDS: Readonly<
     ['work "tree"', "gnaw gnawing fell felling cut cutting"],
     ['work "dam"', "build building"],
     ["year", "shed shedding cast casting drop regrow year seasons"],
+    ["year", "molt molting moult winter coat camouflage change color"],
   ],
   Avian: [
     ["stride", "walk walking gait"],
@@ -912,6 +913,7 @@ export const SPECIES_MOTIONS: Readonly<
   california_sea_lion: ["Pinniped", 0, 2],
   california_two_spot_octopus: ["Cephalopod", 0, 1, 4, 5],
   cambrian_explosion: ["CambrianExplosion", 0, 1],
+  canada_lynx: ["Quadruped", 0, 1, 3, 6, 7, 8],
   cancer: ["Cancer", 0, 1, 2, 3, 4],
   carbon_cycle: ["CarbonCycle", 0, 1, 2, 3, 4, 5],
   cat: ["Quadruped", 0, 1, 3, 6, 7, 8],
@@ -1148,6 +1150,7 @@ export const SPECIES_MOTIONS: Readonly<
   smilodon: ["Quadruped", 0, 1, 3, 6, 7, 8],
   smooth_newt: ["Salamander", 0, 1, 4],
   sneeze: ["Sneeze", 0],
+  snowshoe_hare: ["Quadruped", 0, 1, 5, 7, 8, 17],
   sodium_glucose_symporter: ["Membrane", 0, 2, 5, 6],
   sodium_potassium_pump: ["Membrane", 0, 2, 5],
   southern_black_widow: ["Arachnid", 0],

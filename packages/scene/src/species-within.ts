@@ -380,6 +380,11 @@ export const SPECIES_WITHIN: Readonly<
     nose: ["head"],
     whiskers: ["head"],
   },
+  canada_lynx: {
+    earTip: ["ear"],
+    earTuft: ["ear"],
+    haunch: ["legBack"],
+  },
   cancer: {
     nuclei: ["descent"],
   },
@@ -1755,6 +1760,12 @@ export const SPECIES_WITHIN: Readonly<
     belly: ["body", "head", "tail"],
     pattern: ["body", "tail"],
     toes: ["foreleg", "forelegFar", "hindleg", "hindlegFar"],
+  },
+  snowshoe_hare: {
+    earTip: ["ear"],
+    haunch: ["legBack"],
+    legBackFar: ["legsFar"],
+    legFrontFar: ["legsFar"],
   },
   sodium_glucose_symporter: {
     betaSubunit: ["pump"],

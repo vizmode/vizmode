@@ -193,7 +193,9 @@ void suite("quadruped, modeled", () => {
       ["giraffe", ["horns", "cloven"], ["udder"]],
       ["cheetah", ["tears", "whiskers", "fangs"], ["mane"]],
       ["house_mouse", ["incisors", "whiskers"], ["fangs"]],
-      ["rabbit", ["incisors", "whiskers"], ["fangs"]],
+      ["rabbit", ["incisors", "whiskers"], ["fangs", "earTip"]],
+      ["snowshoe_hare", ["incisors", "earTip"], ["fangs", "earTuft"]],
+      ["canada_lynx", ["earTip", "earTuft", "cheekRuff", "fangs"], ["mane"]],
     ] as const) {
       const named = (JSON.parse(text(name)) as Asset).parts.map((p) => p.key);
       for (const part of has) {
@@ -319,6 +321,7 @@ void suite("quadruped, modeled", () => {
   const RUNNERS = {
     gallop: ["horse", "plains_zebra", "polar_bear"],
     rotary: [
+      "canada_lynx",
       "cat",
       "cheetah",
       "dog",
@@ -329,7 +332,7 @@ void suite("quadruped, modeled", () => {
       "tiger",
     ],
     bound: ["house_mouse"],
-    hop: ["rabbit"],
+    hop: ["rabbit", "snowshoe_hare"],
     singlefoot: ["african_bush_elephant"],
   } as const;
 

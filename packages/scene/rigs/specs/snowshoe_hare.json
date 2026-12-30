@@ -1,0 +1,77 @@
+{
+  "name": "snowshoe_hare",
+  "title": "Snowshoe hare",
+  "plan": "Quadruped",
+  "build": {
+    "legs": "short",
+    "head": "round",
+    "ears": "long",
+    "tail": "stub",
+    "feet": "paws",
+    "whiskers": true,
+    "modeled": true,
+    "teeth": "incisors",
+    "muzzleEnd": "pad",
+    "noseColor": "#a07a70",
+    "gape": 18,
+    "earTips": "#453c36",
+    "proportions": {
+      "height": 1.42,
+      "length": 0.82,
+      "girth": 1,
+      "neck": 0.78,
+      "neckWidth": 1,
+      "head": 0.9,
+      "snout": 0.5,
+      "jaw": 1.2,
+      "muzzle": 1.05,
+      "tail": 0.85,
+      "tailWidth": 1.15,
+      "limbs": 1.05,
+      "taper": 0.3,
+      "belly": -0.04,
+      "croup": 0.26,
+      "withers": -0.14,
+      "sway": -0.2,
+      "arch": 0,
+      "profile": 0.1,
+      "ears": 1,
+      "eyes": 1.2,
+      "rise": 50,
+      "tilt": 8,
+      "carriage": 60,
+      "hindFeet": 1.4
+    },
+    "accent": "#ddd5c8",
+    "color": "#8a6a4c",
+    "winterColor": "#f4f3ef",
+    "belly": "#f0ece4",
+    "gait": "hop",
+    "underside": "tapered"
+  },
+  "terms": {
+    "common": ["snowshoe hare", "hare", "varying hare", "snowshoe rabbit"],
+    "scientific": ["Lepus americanus"],
+    "ncbitaxon": ["NCBITaxon:48086"]
+  },
+  "sources": ["adw", "ghimirey_2025"],
+  "cites": [
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Lepus_americanus/",
+      "facts": "413 to 518 mm long, 39 to 52 of it tail, 1.43 to 1.55 kg; long, broad hind feet of 117 to 147 mm, densely furred beneath; ears of 62 to 70 mm with black tips; grayish or rusty brown in summer with a white belly, and almost entirely white in winter but for the ears' tips and the eyelids"
+    },
+    {
+      "source": "ghimirey_2025",
+      "url": "https://doi.org/10.1098/rsos.250662",
+      "facts": "at Kluane Lake in the Yukon the autumn molt began between September 28 and October 3 and was over between November 5 and 11; in spring it began between April 12 and 27 and was over between May 16 and 27"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-29",
+      "how": "drawn by Quadruped with every listed part labeled, standing, hopping and sitting, brown, white and halfway through its molt, in both themes, read as itself (notebooks/assets.md)"
+    }
+  ]
+}

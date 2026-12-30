@@ -12221,3 +12221,19 @@ _Judged:_ which living things to draw, the widths of the trees without a scale, 
 **What finds what.** "Phylogenetic tree", "tree of life", "cladogram", "phylogeny", "clade", "evolutionary tree", "is a fish a real group" and "are mushrooms closer to animals or plants" find this first. "Tree", "oak", "family tree", "evolution", "fossil", "DNA", "history of life", "common ancestor" and every animal's name find what they found. Named `tree_of_life` it took "tree" from the oak by half a point, so it is `cladogram`. "Are birds dinosaurs" still finds penguins and other birds, though this answers it: the search puts animals first where a question names animals, and that is the search's own rule. A part's name is searched too: parts called "ladder" and "whales" put this among the answers for DNA's ladder and for whales, so they are `ranked` and `seaKin`. "What are whales related to" therefore finds the whales, and not this. `Inheritance` has the pedigrees, and "family tree" doesn't find it, now or before.
 
 **Measured cold.** Of the 1,363 open questions, 45 change further down their lists and none changes its first answer. The counts held out are what they were.
+
+## 2026-12-29: The snowshoe hare and the Canada lynx (#240)
+
+Drawn for the lesson on how predators and prey rise and fall together, and each worth having alone: "hare" and "lynx" found nothing.
+
+Both are Quadruped, on its modeled body, begun from the rabbit's build and the cat's. Three things were missing, and are props now, refused in words on a body that isn't modeled:
+
+- `earTips` colors the ends of upright ears, and `earTufts` stands long hairs on them. A snowshoe hare's ears are tipped with black all year, and a lynx's have the tufts.
+- `cheekRuff` hangs long fur from the cheek to two points, with a dark mark in it.
+- `hindFeet`, in `proportions`, is the length of the hind feet. The Animal Diversity Web gives a snowshoe hare's as 117 to 147 mm on a body of 413 to 518.
+
+**The white coat** is `year`, which counted only a deer's antlers and now turns the coat of any animal with a `winterColor`. Its dates were set for the red deer. At Kluane Lake the autumn molt begins between September 28 and October 3 and is over between November 5 and 11, and the spring one runs from April 12 to 27 until May 16 to 27 (Ghimirey and others 2025). The same curve starts and ends inside both, so nothing was added, and a test holds it to those days.
+
+_Judged:_ the bodies' proportions, by eye against the sizes read; how far the ruff hangs, which neither account read describes; the hare's belly, drawn white in summer, and one color for its back and flanks, where a real one is grizzled. The lynx is drawn without the faint spots that many have. **Left out:** the lynx's own winter coat and its wide paws seen from above. The tufts are dark on a dark ground, and show less there.
+
+**What finds what.** "Hare", "snowshoe hare" and "why do snowshoe hares turn white" find the one, "lynx" and "ear tufts" the other. "Rabbit" and "cat" find what they did, and the hare comes second for "rabbit". Ten animals are listed for "hopping" and there are eleven now, so the strawberry poison frog, last by the alphabet, is off the end of that list. "Bobcat" and "jackrabbit" find nothing, and are not claimed.

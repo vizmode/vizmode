@@ -331,7 +331,7 @@ const FIGURE_PARTS: readonly Part[] = [
     name: "hoofed",
     when: "hoofed and heavy mammals, and the finer proportions and parts of Quadruped's modeled body: a fleece, humps, horns, a beard, a snout's disc, tusks and a wide gape, hooves, pads and toes, and the gaits: walk, trot, pace, gallop, bound and hop",
     holds:
-      "hoofed and heavy mammals; sloths, moles, beavers, hedgehogs, antlers",
+      "hoofed and heavy mammals; sloths, moles, beavers, hedgehogs, antlers, a hare turning white",
     sections: ["HOOFED AND HEAVY", "ONE THING AN ANIMAL DOES"],
     components: [],
   },
@@ -2201,6 +2201,7 @@ Some species do one thing no other can, and each keeps its room from the start, 
 - "dig" (asset european_mole) counts strokes of its broad hands, which work by turns; "tunnel": true draws the earth round it, cut through, the loose earth going back and up the shaft to the "molehill".
 - "work" (asset north_american_beaver) with "done", 0 to 1: "tree" gnaws one to a waist until it falls; "dam" steps back to the stream, where sticks and mud hold the water up until the pond is deep enough to hide the ways into the "lodge", whose room is dry. The dam is what makes deep water, and deep water is what keeps a hunter out.
 - "year" (asset red_deer) counts years from September. Antlers are bone, and only the male's here: cast in March, 0.54 to 0.58, grown again from April in "velvet", a skin full of blood, rubbed clean by August, 0.9 to 0.97. Horns are never cast.
+- "year" (asset snowshoe_hare) turns its coat white for the winter, 0.08 to 0.19, October into November, and brown again by late May, 0.62 to 0.73. Its ears keep their black tips. The turn goes mostly by the length of the day, so snow that comes late or leaves early finds a white hare on bare ground.
   {"add": {"id": "stag", "use": "Quadruped", "props": {"asset": "red_deer", "year": {"$": "y"}}}}
   {"animate": "y", "from": 0, "to": 1, "at": "year", "over": "line"}
 Parts: "stag.antlers", "stag.velvet", "stag.castAntlers", "stag.pedicle"; "dig.tunnel", "dig.spoil", "dig.claws"; "gnaw.incisors", "gnaw.stump", "gnaw.tail"; "dam.dam", "dam.pond", "dam.chamber", "dam.entrances".

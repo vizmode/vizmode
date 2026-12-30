@@ -316,6 +316,9 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
     "muzzleColor",
     "faceColor",
     "earColor",
+    "earTips",
+    "earTufts",
+    "cheekRuff",
     "eyePatch",
     "eyeStripe",
     // A coat for the winter, as its year goes round.
@@ -1395,6 +1398,9 @@ export const PLAN_PARTS: Readonly<
   Quadruped: [
     ["head", "head"],
     ["ear", "ear"],
+    ["earTip", "ear tip"],
+    ["earTuft", "ear tuft"],
+    ["cheekRuff", "cheek ruff"],
     ["eye", "eye"],
     ["lashes", "eyelashes"],
     ["nose", "nose"],

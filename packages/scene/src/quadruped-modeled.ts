@@ -137,6 +137,11 @@ export interface Modeled {
   readonly face: string | null;
   /** The ears', a ring round the eyes' and the whole legs' own colors. */
   readonly ears?: string;
+  /** The ears' ends, and whether long hairs stand on them, as a lynx's. */
+  readonly earTips?: string;
+  readonly earTufts?: boolean;
+  /** Long fur hanging from the cheek to a point, as a lynx's. */
+  readonly cheekRuff?: string;
   readonly eyePatch?: string;
   /** A dark stripe from before the eye back over the cheek. */
   readonly eyeStripe?: string;
@@ -185,6 +190,8 @@ export interface Modeled {
   readonly spines?: { readonly tip: string; readonly curl: number };
   /** How far through its strokes a digger is, counted. */
   readonly dig?: number;
+  /** The hind feet's length, as a factor: a snowshoe hare's. */
+  readonly hindFoot?: number;
   /** Its hind feet webbed. */
   readonly webbed?: boolean;
   /** A gnawer's incisors, in their own color. */
@@ -721,6 +728,60 @@ function earPlace(
   return { at: headPoint(h, root), angle };
 }
 
+/** The end of an upright ear in its own color, with the hairs that stand on it. */
+function earTip(b: ModeledBuild, e: number, far: boolean): Element[] {
+  const { earTips, earTufts } = b.modeled;
+  if (earTips === undefined || !["long", "pointy"].includes(b.ears)) {
+    return [];
+  }
+  const tone = tonesOf(earTips);
+  const fill = far ? tone.shade : tone.base;
+  const end: Vec[] =
+    b.ears === "long"
+      ? [
+          [-0.17, 1.36],
+          [-0.14, 1.62],
+          [-0.02, 1.83],
+          [0.1, 1.6],
+          [0.14, 1.34],
+          [-0.02, 1.4],
+        ]
+      : [
+          [-0.14, 0.66],
+          [-0.07, 0.88],
+          [0.02, 0.96],
+          [0.12, 0.68],
+          [0, 0.72],
+        ];
+  const at = (x: number, y: number): Vec => [x * e, y * e];
+  return [
+    path(
+      P.smooth(
+        end.map(([x, y]) => at(x, y)),
+        true,
+      ),
+      { key: "earTip", fill, stroke: null },
+    ),
+    ...(earTufts === true
+      ? [
+          path(
+            P.smooth(
+              [
+                at(-0.11, 0.8),
+                at(-0.09, 1.2),
+                at(-0.13, 1.62),
+                at(0.03, 1.28),
+                at(0.07, 0.82),
+              ],
+              true,
+            ),
+            { key: "earTuft", fill, stroke: null },
+          ),
+        ]
+      : []),
+  ];
+}
+
 /** An ear of a modeled head, from its root: a leaf, hanging or a small round one. */
 function drawEar(
   b: ModeledBuild,
@@ -812,6 +873,7 @@ function drawEar(
             },
           ),
         ]),
+    ...earTip(b, e, far),
   ]);
 }
 
@@ -1953,6 +2015,48 @@ function drawHead(
       ),
     );
   }
+  if (m.cheekRuff !== undefined) {
+    const t = tonesOf(m.cheekRuff);
+    over.push(
+      path(
+        P.smooth(
+          (
+            [
+              [-0.2, 0.0],
+              [-0.36, -0.16],
+              [-0.5, -0.38],
+              [-0.44, -0.72],
+              [-0.42, -0.74],
+              [-0.33, -0.56],
+              [-0.27, -0.66],
+              [-0.25, -0.66],
+              [-0.15, -0.46],
+              [-0.02, -0.34],
+              [-0.02, -0.2],
+            ] as Vec[]
+          ).map(hp),
+          true,
+        ),
+        { key: "cheekRuff", ...filled(t.base) },
+      ),
+      path(
+        P.smooth(
+          (
+            [
+              [-0.24, -0.1],
+              [-0.37, -0.28],
+              [-0.42, -0.5],
+              [-0.4, -0.6],
+              [-0.33, -0.42],
+              [-0.27, -0.24],
+            ] as Vec[]
+          ).map(hp),
+          true,
+        ),
+        { key: "ruffMark", fill: tonesOf(b.accent).base, stroke: null },
+      ),
+    );
+  }
   const ear = drawEar(b, r, h, f, "ear", b.modeled.ears ?? fur);
   over.push(
     ...(nasal || horned.over.length === 0
@@ -2366,6 +2470,11 @@ function ankleOf(near: number): number {
   return Math.max(0.05, near - 0.055);
 }
 
+/** How long a hind foot is, against a forefoot: a low animal stands on the whole of it. */
+function hindFootOf(b: ModeledBuild): number {
+  return (b.modeled.low ? 1.75 : 1) * (b.modeled.hindFoot ?? 1);
+}
+
 /** The thickness of a lower leg, as a radius. */
 function shankOf(b: ModeledBuild): number {
   return 0.1 * b.limbs * lerp(1, 0.66, b.modeled.taper);
@@ -2622,7 +2731,7 @@ function hindleg(
         r,
         paw,
         near,
-        b.modeled.low ? 1.75 : 1,
+        hindFootOf(b),
         lerp((standing + 80) * up, 3, r.foldHind),
       ),
       near,
@@ -2631,7 +2740,7 @@ function hindleg(
       t.shaded,
       0,
       // A low animal stands on the whole length of its hind feet.
-      b.modeled.low ? 1.75 : 1,
+      hindFootOf(b),
     ),
   ]);
 }

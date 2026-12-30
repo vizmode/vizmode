@@ -1935,11 +1935,12 @@ void suite("the catalog", () => {
       "barn_owl",
       "peregrine_falcon",
     ]);
-    // Eighteen carnivores, more than one answer lists: each it lists is
+    // Nineteen carnivores, more than one answer lists: each it lists is
     // one.
     const carnivores = new Set([
       "brown_bear",
       "california_sea_lion",
+      "canada_lynx",
       "cat",
       "cheetah",
       "dog",
@@ -3475,6 +3476,7 @@ void suite("the catalog", () => {
       ["jaguar", "leopard", "lion", "tiger"],
     );
     assert.deepEqual(await kinds("felid"), [
+      "canada_lynx",
       "cat",
       "cheetah",
       "jaguar",
@@ -4423,9 +4425,17 @@ void suite("the catalog", () => {
       "rabbit",
       "red_eyed_tree_frog",
       "red_kangaroo",
-      "strawberry_poison_frog",
+      "snowshoe_hare",
+      // The strawberry poison frog hops too: ten is as many as are listed.
     ]);
-    await best("hopping mammal", ["rabbit", "red_kangaroo"]);
+    await best("hopping mammal", ["rabbit", "red_kangaroo", "snowshoe_hare"]);
+    // The hare and the lynx by their names, and the rabbit and the cat by
+    // theirs.
+    await best("hare", ["snowshoe_hare"]);
+    await best("lynx", ["canada_lynx"]);
+    await best("why do snowshoe hares turn white", ["snowshoe_hare"]);
+    await best("rabbit", ["rabbit"]);
+    await best("cat", ["cat"]);
     await best("jumping insect", [
       "cat_flea",
       "common_field_grasshopper",

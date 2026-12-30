@@ -14966,4 +14966,21 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts only, read in the abstract; nothing of it is copied",
     note: "how often a needle in the lung lets air in",
   },
+  ghimirey_2025: {
+    id: "ghimirey_2025",
+    title:
+      "Seasonal coat-colour moulting phenology of snowshoe hares in a Yukon boreal forest undergoing climate change",
+    by: "Ghimirey YP and others (2025). R Soc Open Sci 12:250662",
+    url: "https://doi.org/10.1098/rsos.250662",
+    license: "CC BY 4.0; facts only, nothing of it is copied",
+    note: "when a snowshoe hare turns white and brown again",
+  },
+  usfws_lynx: {
+    id: "usfws_lynx",
+    title: "Canada Lynx (Lynx canadensis)",
+    by: "US Fish and Wildlife Service",
+    url: "https://www.fws.gov/species/canada-lynx-lynx-canadensis",
+    license: "public domain; facts only, nothing of it is copied",
+    note: "what tells a Canada lynx from a bobcat: its paws, hind legs, ear tufts and tail",
+  },
 };
