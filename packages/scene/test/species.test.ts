@@ -239,6 +239,7 @@ void suite("species", () => {
             "RadiationTherapy",
             "Migraine",
             "Concussion",
+            "Parkinsons",
             "Memory",
             "NeuromuscularJunction",
             "VentilationPerfusion",

@@ -734,9 +734,13 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "neuromuscular",
-    when: "how the neuromuscular junction works, where a nerve's end meets a muscle fiber: calcium in, acetylcholine let go, its receptors opening, the fiber's own signal, and acetylcholinesterase ending it; why one signal is always enough, unlike a synapse between two nerve cells; what myasthenia gravis changes, in words; and what happens in multiple sclerosis (MS), a demyelinating disease: what myelin does for a nerve signal, and how a signal slows or stops where it is lost (demyelination); immune cells that leave the blood for the brain and spinal cord and attacking myelin, and what is known in people and in mice; what Epstein-Barr virus has to do with it; why symptoms depend on where the damage is; how a relapse can pass; the courses it takes, slow worsening among them; and what treatments aim at",
-    sections: ["NEUROMUSCULAR JUNCTION", "MULTIPLE SCLEROSIS"],
-    components: ["NeuromuscularJunction", "MultipleSclerosis"],
+    when: "how the neuromuscular junction works, where a nerve's end meets a muscle fiber: calcium in, acetylcholine let go, its receptors opening, the fiber's own signal, and acetylcholinesterase ending it; why one signal is always enough, unlike a synapse between two nerve cells; what myasthenia gravis changes, in words; Parkinson's disease: the cells that make dopamine and are lost, the substantia nigra and the striatum, Lewy bodies, shaking, slowness and what isn't movement, who gets it, and what treatments aim at; and what happens in multiple sclerosis (MS), a demyelinating disease: what myelin does for a nerve signal, and how a signal slows or stops where it is lost (demyelination); immune cells that leave the blood for the brain and spinal cord and attacking myelin, and what is known in people and in mice; what Epstein-Barr virus has to do with it; why symptoms depend on where the damage is; how a relapse can pass; the courses it takes, slow worsening among them; and what treatments aim at",
+    sections: [
+      "NEUROMUSCULAR JUNCTION",
+      "MULTIPLE SCLEROSIS",
+      "PARKINSON'S DISEASE",
+    ],
+    components: ["NeuromuscularJunction", "MultipleSclerosis", "Parkinsons"],
   },
   {
     name: "memory",
@@ -1974,6 +1978,7 @@ PITFALLS
       "Colonoscopy",
       "Ivf",
       "Migraine",
+      "Parkinsons",
       "AutoimmuneDisease",
       "CeliacDisease",
       "MultipleSclerosis",
@@ -3615,6 +3620,22 @@ MultipleSclerosis draws what happens in multiple sclerosis (MS), for someone who
 Never say how it will go for someone, name no medicine to take or stop, and leave what to do to their medical team. New loss of sight, weakness or numbness needs a doctor soon, whatever its cause.
 A whole nerve cell and its signal, "neuron"; T cells at work, "killer_t_cell"; how immune cells answer a germ, "immune_response".
 Parts: in "signal" "ms.wrapped", "ms.slowed", "ms.stopped", "ms.speeds"; in "attack" "ms.vessel", "ms.tCells", "ms.clearingCells", "ms.bareFiber", "ms.cutFiber"; in "cause" "ms.without", "ms.after", "ms.thousand"; in "places" "ms.body", "ms.eyeNerve", "ms.brainstem", "ms.cerebellum", "ms.spinalCord", "ms.firstSigns"; in "recovery" "ms.swelling", "ms.mended", "ms.leftBare", "ms.cut", "ms.otherWay"; in "courses" "ms.comesAndGoes", "ms.laterSlow", "ms.slowFromStart", "ms.treated". It names what matters itself: put no label of your own on those.
+
+PARKINSON'S DISEASE
+Parkinsons draws what Parkinson's disease is, for someone who has it, for their family, or for anyone who asks. Say the idea first: cells deep in the brain that make dopamine are slowly lost, and movement gets slower and smaller. Be plain and kind: it is different in everyone, it goes slowly, and much can be done to ease it. "shows" is "lost" (as it comes), "where", "gone", "clumps", "signs", "who", "treated" or "years"; "step" goes through each, a line to a step.
+  {"add": {"id": "pd", "use": "Parkinsons", "props": {"asset": "parkinsons_disease", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"lost", 0 to 4: healthy; some cells gone, and nothing shows; about half gone, and movement starts to change; little dopamine; years later. The cells, the dopamine, the walking and the words move together. It is one example, and not how it goes for the person you talk with.
+"where", 0 to 3: the midbrain; the substantia nigra; the way up to the striatum; what dopamine does there.
+"gone", 0 to 2: how much is gone when signs begin, after death and on scans, and why the numbers differ. Give the range, about 40 to 80 of 100, and not one number.
+"clumps", 0 to 2: alpha-synuclein where it belongs; in clumps, or Lewy bodies; what isn't known. Never say that the clumps cause the disease.
+"signs", 0 to 3: in movement; that 23 of 100 had no shaking at rest; what isn't movement; what can come years before. All of the last are common, and most people who have them never get Parkinson's: say so whenever you name them.
+"who", 0 to 2: by age; a changed gene in 13 of 100; what else is known. For most people the cause isn't known, and nobody brought it on.
+"treated", 0 to 3: more dopamine or its likeness; deep brain stimulation, with its gain and its harms; exercise, by a review; that none has been shown to stop the loss of cells yet. Name no medicine to take and no dose.
+"years", 0 to 2: how it goes; thinking and memory, in two groups that can't be compared directly; when to get help.
+Say of no one that they have or don't have it, and give no test to do at home. If someone's medicines for it were stopped suddenly or cut back and they have a very high fever, are badly confused, or struggle to breathe, that is an emergency: say so first. Severe confusion, seeing or hearing things that aren't there, fainting, vomiting, or urges that are hard to control, with the medicines, are for the doctor right away, and nobody should stop them without the doctor. Signs that may be Parkinson's, that get worse or are new, or care at home that is no longer enough, are reasons to see a doctor.
+Scale: the brain and its parts are the figures' own; the cells and the dopamine are drawn far larger. For the basal ganglia themselves, "basal_ganglia"; for a synapse, "synapse"; for memory, Memory; for sleep, Sleep.
+Parts: in "lost" "pd.nigraCells", "pd.dopamineGap", "pd.now", "pd.walkingSteps"; in "where" "pd.brainInside", "pd.deepParts" (from 1), "pd.pathway" (from 2), "pd.does" (3); in "gone" "pd.afterDeath", "pd.onScans" (from 1), "pd.range" (2); in "clumps" "pd.nerveCell", "pd.lewyBody" and "pd.known" (from 1), "pd.unknown" (2); in "signs" "pd.person", "pd.movement", "pd.notAll" (from 1), "pd.elsewhere" (from 2), "pd.before" (3); in "who" "pd.byAge", "pd.genes" (from 1), "pd.causes" (2); in "treated" "pd.moreDopamine", "pd.stimulation" (from 1), "pd.exercise" (from 2), "pd.notYet" (3); in "years" "pd.slowly", "pd.thinking" (from 1), "pd.help" (2).
 
 CYSTIC FIBROSIS
 CysticFibrosis draws how cystic fibrosis (CF) works, for someone whose child has just been found to have it, or who has it. Say the idea first: CFTR is a door in the surface of cells that lets chloride, half of salt, through; with too little of it working, mucus gets thick and sticky. "shows" is "channel" (as it comes), "debate", "lungs", "body", "sweat", "inherited", "kinds" or "years".

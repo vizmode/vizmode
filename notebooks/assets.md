@@ -12068,3 +12068,56 @@ _Judged:_ which thirteen; the plants' shapes; how many termites, threads and dot
 **What finds what.** "Food chain", "food web", "producer", "consumer", "trophic level", "keystone species", "trophic cascade", "energy pyramid" and "10 percent rule" find this, where most found nothing. "Savanna" does too, where it found an elephant. "Predator", every animal by its own name, "what does an owl eat", "sea otter", "kelp", "spider web", "decomposition", "photosynthesis" and the two cycles find what they found. "Ecosystem" finds nothing, as before, and that was decided: an ecosystem is the place, the water and the weather as well as who eats whom. "Decomposer" still finds the nitrogen cycle, with this second. Three names were changed on the way: "rule" at the end of one took "base pairing rules" from DNA, "pyramid" the kidney's, and a part named for nutrients "how do trees share nutrients underground".
 
 **Measured cold.** Of the 1,363 open questions three change their first answer: "food chain in a pond", "food web in the ocean" and "what eats what in the savanna". They asked for any animal of the place, and ask for this now. It draws no pond, so the first is answered by how a chain works and not by who lives there.
+
+## 2026-12-29: Parkinson's disease (#240)
+
+"Parkinson's disease" found the basal ganglia, which are where it shows and not what it is, and "Parkinson's" alone nothing. `Parkinsons` ("parkinsons_disease") is eight drawings, by `shows`, each a few whole steps.
+
+| `shows`   | steps                                                                                   | what it shows                            |
+| --------- | --------------------------------------------------------------------------------------- | ---------------------------------------- |
+| `lost`    | healthy; some cells gone; about half, and signs begin; little dopamine; years later     | what is lost, and what that does         |
+| `where`   | the midbrain; the substantia nigra; the way to the striatum; what dopamine does there   | where in the brain                       |
+| `gone`    | after death; on scans; why the numbers differ                                           | how much is gone when it starts to show  |
+| `clumps`  | alpha-synuclein where it belongs; in clumps; what isn't known                           | the clumps in cells                      |
+| `signs`   | in movement; not everyone shakes; not in movement; years before                         | how it can show                          |
+| `who`     | by age; genes; what else is known                                                       | who gets it                              |
+| `treated` | more dopamine; deep brain stimulation; exercise; none stops it yet                      | what treatments aim at                   |
+| `years`   | slowly; thinking and memory; when to get help                                           | how it goes                              |
+
+**The brain is the one here already.** The brain cut down the middle is `brain_inside`'s and the parts deep in it `basal_ganglia`'s, held in parkinsons-shapes.ts, and a test compares every loop with the figure's.
+
+**One state moves everything.** `leftAt` gives how many cells are left, how much dopamine, and how someone walks, from the step. The cells are counted dots, a hundred in all, and the words are read from the same numbers (`wordsFor`). Walking stays as it was until dopamine is under 60 of 100, so at step 1 cells are gone and nothing shows. Only the 48 of 100 cells gone at step 2 are a study's number (Fearnley and Lees 1991). That the far ends go before the cells is Kordower and others 2013; how much at each step is judged, and the picture says that it is an example.
+
+**How much is gone** when it starts to show is told as one number nearly everywhere, and the numbers differ. So it has a view: 48 of 100 cells (Fearnley and Lees 1991) and about half of the striatum's supply (Scherman and others 1989), both worked out back from brains studied after death; 53 and 38 on the two sides, on scans of 8 people with signs on one side (Marek and others 1996); around 50 by the NHS and 60 to 80 in a review (Miller and O'Callaghan 2015). The picture says why they differ.
+
+**The clumps.** Two columns, known and not known. That it is unclear whether they help kill cells or are part of the response is MedlinePlus Genetics's own statement. How such proteins might pass from cell to cell is left out.
+
+**How it can show.** 23 of 100 people whose disease was confirmed after death had no shaking at rest (Hughes and others 1993). What came before is from UK records five years earlier: constipation noted 2.2 times as often, depression 1.8, tiredness 1.6, anxiety 1.4 (Schrag and others 2015). That invites people to read it as a forecast, so the picture says that these are common and that most people who have them never get it. It is an inference from how rare the disease is: of men in Honolulu with the poorest sense of smell about 5 of 1,000 a year got it (Ross and others 2008).
+
+**Who gets it.** 47 studies taken together, by age (Pringsheim and others 2014). A changed gene was found in 13 of 100 who chose to be tested (Cook and others 2024), most in a gene that raises the chance and doesn't cause it by itself.
+
+**Treatments** are named by what they aim at. Deep brain stimulation has its gain and its harms from one trial (Weaver and others 2009); the abstract says that serious harms were more often and gives no count, so none is given. Exercise is from a review of 60 trials (Ernst and others 2024), with the least change that matters to people as a line, and the kinds less sure in a paler color.
+
+**Over the years.** Dementia after ten years is given for two groups, 9 and 27 of 100 (Gallagher and others 2024), and the picture says that they can't be compared directly. An older study, with dementia in 83 of 100 survivors after 20 years, is widely repeated; the newer one finds it later or less often, and is used. Life expectancy is in the NHS's words, normal or nearly so for most.
+
+**When to get help** follows MedlinePlus's list, which has two levels. That stopping the medicines suddenly can bring on a dangerous reaction is there too, and what it is from a study of people in the hospital (Watanabe and others 2026). The picture puts that reaction first and says to call the emergency number for it, which is judged from the study and isn't in the list. The NHS's pages give only a visit to a doctor.
+
+**One color, one thing.** Pink is dopamine, orange what a medicine adds, dark brown the cells that make it, blue the striatum, purple the protein.
+
+**What was read.** Titles, authors, years and pages are from the registries' records. The papers were read as abstracts; the pages of the NHS, the WHO and MedlinePlus in full. The pages of the two US institutes for the brain and for aging refused the source checker, so nothing rests on them.
+
+**A person.** `person` is set: this is a person's brain, and a person is drawn from the front.
+
+_Judged:_ the shape of the nerve cell and of the gap, the size and number of the grains of dopamine and of the protein, where the cells lie in the nigra and in what order they go, how long a step is, and the ways' curves. **Left out:** how it is found, its stages, other illnesses like it, medicines' names, that acting out dreams often comes before an illness of this kind, with its number, and what might set it off that isn't settled.
+
+**Tested** (`scene/test/parkinsons.test.ts`). The cells, the dopamine, the walking and the words go together. The shapes are the figures', and each way runs from the nigra to the striatum. Dots and bars are measured against the studies' numbers. What the clumps do is never said to be known, no treatment is said to stop the disease, nothing reads as advice but when to get help, and no word touches another.
+
+**What it costs.** Drawing a new state takes 0.4 ms or less of the processor's time in the middle of 150, by view. Drawn as a whole scene and measured, 6 to 14 ms in the middle of 30.
+
+**The guide** is a section of the page "neuromuscular", after multiple sclerosis.
+
+**Filed** as `parkinsons_disease`, a disease, by DOID:14330, with MeSH D010300.
+
+**What finds what.** Every question about Parkinson's disease finds this first, and so do "Lewy bodies", "alpha-synuclein" and "deep brain stimulation"; "Parkinson's" and "what causes Parkinson's" found nothing, and "early signs of Parkinson's" a migraine. "Brain", "midbrain", "substantia nigra", "basal ganglia", "striatum", "dopamine", "memory", "sleep", "smell", "loss of smell", "constipation" and "exercise" find what they found. "Dopamine" stays with the basal ganglia, since what it does there is what is asked. "Tremor", "shaking", "stiffness" and "dementia" still find nothing: each has many causes, and an answer that is only this one could frighten. Parts named for shaking and stiffness took those two at first, and "brain disease" came from the title, so all three were named again.
+
+**Measured cold.** Of all 1,363 open questions one changes its first answer, "what Parkinson's disease is", which found the basal ganglia and now finds this. It counts among anatomy's as drawn, 63 conditions for 62, and 72 are placed. 358 of anatomy's questions, 754 of the species' and 150 of the 180 blind ones are found first, as before, and the counts held out are what they were. "What can come years before" and "how it goes over the years" took "why the flu changes every year" and "why does atherosclerosis have no symptoms for years", and say it otherwise now. "Disease" alone lists this third, after celiac and autoimmune disease. "Examples of diseases" gave `multiple_sclerosis` first, only since two of its parts were named "an example", which pushed `inheritance` out of the eight once this was here. Those two parts are named for what they show now, and its picture is as it was.

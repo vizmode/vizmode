@@ -187,6 +187,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "Ivf",
   "Migraine",
   "Concussion",
+  "Parkinsons",
   "Sepsis",
   "CellCycle",
   "Placenta",

@@ -1828,12 +1828,12 @@ void suite("the catalog", () => {
       [
         "celiac_disease",
         "autoimmune_disease",
+        "parkinsons_disease",
         "fatty_liver",
         "sickle_cell",
         "heartworm",
         "rh_pregnancy",
         "inheritance",
-        "decompression_sickness",
       ],
     );
     // What names a thing drawn finds that, and nothing that is only a disease.
@@ -3868,6 +3868,21 @@ void suite("the catalog", () => {
       ["why do cancer cells keep dividing", "cancer"],
       ["how do checkpoint inhibitors work", "immunotherapy"],
       ["menstrual cycle", "menstrual_cycle"],
+      // Parkinson's disease takes its own names, and leaves the brain, its
+      // parts, dopamine, memory, sleep and smell to what draws them.
+      ["Parkinson's", "parkinsons_disease"],
+      ["what is Parkinson's disease?", "parkinsons_disease"],
+      ["why do people with Parkinson's shake", "parkinsons_disease"],
+      ["Lewy bodies", "parkinsons_disease"],
+      ["deep brain stimulation", "parkinsons_disease"],
+      ["Parkinson's treatment", "parkinsons_disease"],
+      ["brain", "brain_base"],
+      ["basal ganglia", "basal_ganglia"],
+      ["substantia nigra", "basal_ganglia"],
+      ["dopamine", "basal_ganglia"],
+      ["memory", "memory"],
+      ["sleep", "sleep_stages"],
+      ["smell", "smell"],
       // An ear infection takes its own names, and earache; how we hear, the
       // eardrum, balance, a cold and infection are others' to answer.
       ["what is an ear infection?", "otitis_media"],

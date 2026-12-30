@@ -913,6 +913,7 @@ const VIEWS: Readonly<
   Ivf: ["section"],
   Migraine: ["section"],
   Concussion: ["section", "chart"],
+  Parkinsons: ["section", "chart"],
   Sepsis: ["section"],
   CellCycle: ["section"],
   Placenta: ["section"],

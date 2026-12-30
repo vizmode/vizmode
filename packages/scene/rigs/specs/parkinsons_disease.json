@@ -1,0 +1,178 @@
+{
+  "name": "parkinsons_disease",
+  "title": "Parkinson's disease: the cells that are lost, how it can show, and how it goes on",
+  "plan": "Parkinsons",
+  "build": {},
+  "person": true,
+  "notes": [
+    "The brain and the parts deep in it are the anatomy figures' own shapes. The cells, the gap between two and the grains of dopamine are drawn far larger than they are, and 100 cells stand for hundreds of thousands",
+    "In \"lost\" one course is drawn as an example: how fast it goes differs a lot from person to person. Only the cells at step 2, about half gone, are a study's number. That the far ends go before the cells is known, and how much dopamine is left at each step is judged",
+    "In \"gone\" the first two numbers are worked out back to when signs began, from brains studied after death, and the scans are of 8 people. They count different things, so none is the one right answer",
+    "In \"clumps\" what the clumps do isn't known. Say so, and don't say that they cause the disease",
+    "In \"signs\" nobody has all of them. What can come years before is common in people who never get Parkinson's disease, so it foretells nothing for one person",
+    "In \"who\" the people tested for genes chose to join, so the share may differ from that of everyone with the disease",
+    "In \"treated\" the exercise is measured on a score of the signs in movement, up to six weeks after the training. The trial of deep brain stimulation was of people with advanced disease",
+    "In \"years\" the two groups differ in age and in how they were found, so they can't be compared directly",
+    "Names no medicine to take, gives no dose, no advice and no test to do at home. When to get help is MedlinePlus's list, with a 2026 study on what stopping its medicines suddenly can do"
+  ],
+  "terms": {
+    "common": ["Parkinson's disease", "Parkinson disease", "Parkinson's"],
+    "mesh": ["MESH:D010300"],
+    "doid": ["DOID:14330"]
+  },
+  "sources": [
+    "hra",
+    "bodyparts3d",
+    "fearnley_1991",
+    "scherman_1989",
+    "marek_1996",
+    "kordower_2013",
+    "shahmoradian_2019",
+    "hughes_1993",
+    "schrag_2015_parkinsons",
+    "ross_2008_smell",
+    "pringsheim_2014",
+    "cook_2024",
+    "weaver_2009",
+    "ernst_2024",
+    "gallagher_2024",
+    "miller_2015",
+    "kalia_2024",
+    "watanabe_2026",
+    "nhs_2022_parkinsons_treatment",
+    "medlineplus_enc_parkinsons",
+    "medlineplus_genetics_parkinsons",
+    "medlineplus_genetics_snca",
+    "nhs_2022_parkinsons",
+    "who_parkinsons"
+  ],
+  "cites": [
+    {
+      "source": "hra",
+      "url": "https://humanatlas.io/3d-reference-library",
+      "facts": "the outlines of the substantia nigra, the caudate nucleus, the putamen and what is around them, as the figure basal_ganglia has them"
+    },
+    {
+      "source": "bodyparts3d",
+      "url": "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/",
+      "facts": "the outlines of the brain cut down the middle, as the figure brain_inside has them"
+    },
+    {
+      "source": "fearnley_1991",
+      "url": "https://doi.org/10.1093/brain/114.5.2283",
+      "facts": "36 people without it and 20 with it, studied after death: worked out, 48% of the cells of the caudal nigra gone when signs began, and about 5 years of loss before"
+    },
+    {
+      "source": "scherman_1989",
+      "url": "https://doi.org/10.1002/ana.410260409",
+      "facts": "49 people without it and 57 with it, studied after death: signs appear at about 50% of the usual supply at the age of 60"
+    },
+    {
+      "source": "marek_1996",
+      "url": "https://doi.org/10.1212/wnl.46.1.231",
+      "facts": "8 people with signs on one side and 8 without the disease: about 53% less uptake across from the side with signs and 38% less on the same side"
+    },
+    {
+      "source": "kordower_2013",
+      "url": "https://doi.org/10.1093/brain/awt192",
+      "facts": "28 people with it and 9 without, studied after death: the ends in the dorsal putamen nearly all gone by 4 years after it was found, and the loss of the dark cells lagging behind"
+    },
+    {
+      "source": "shahmoradian_2019",
+      "url": "https://doi.org/10.1038/s41593-019-0423-2",
+      "facts": "alpha-synuclein with crowded membranes, misshapen parts of the cell and fats"
+    },
+    {
+      "source": "hughes_1993",
+      "url": "https://doi.org/10.1001/archneur.1993.00540020018011",
+      "facts": "100 people whose disease was confirmed after death: 23% had no tremor at rest"
+    },
+    {
+      "source": "schrag_2015_parkinsons",
+      "url": "https://doi.org/10.1016/s1474-4422(14)70287-x",
+      "facts": "UK records, 5 years before, 4,769 people and 25,544 without it: constipation 2.24 times as often, depression 1.76, tiredness 1.56, anxiety 1.41"
+    },
+    {
+      "source": "ross_2008_smell",
+      "url": "https://doi.org/10.1002/ana.21291",
+      "facts": "2,267 men aged 71 to 95 in Honolulu: in the first 4 years, 54.5 of 10,000 a year with the poorest sense of smell got it, and about 8 with a better one"
+    },
+    {
+      "source": "pringsheim_2014",
+      "url": "https://doi.org/10.1002/mds.25945",
+      "facts": "47 studies, of 100,000: 41 at 40 to 49, 107 at 50 to 59, 428 at 60 to 69, 1,087 at 70 to 79 and 1,903 over 80"
+    },
+    {
+      "source": "cook_2024",
+      "url": "https://doi.org/10.1093/brain/awae142",
+      "facts": "8,301 people with results, seven genes: a change in 13%, in GBA1 in 7.7%, LRRK2 in 2.4% and PRKN in 2.1%"
+    },
+    {
+      "source": "weaver_2009",
+      "url": "https://doi.org/10.1001/jama.2008.929",
+      "facts": "255 people with advanced disease: after 6 months 4.6 more hours a day of good movement, and 0 with the best medicines; more serious harms with stimulation"
+    },
+    {
+      "source": "ernst_2024",
+      "url": "https://doi.org/10.1002/14651858.cd013856.pub3",
+      "facts": "60 trials, 2,721 people, against a passive group, on a score of the signs in movement: dance 10.18 points, gait, balance and functional training 7.50, several kinds 5.90, moderate confidence; endurance 5.76 and strength 4.96, low; the least that matters to people 2.5; stretching very uncertain"
+    },
+    {
+      "source": "gallagher_2024",
+      "url": "https://doi.org/10.1212/wnl.0000000000209699",
+      "facts": "417 people, 61.6 years old on average: 9% at 10 years; 389 at one US center, 69.3 years old: 27% at 10 years and 50% at 15; less often or later than earlier studies said"
+    },
+    {
+      "source": "miller_2015",
+      "url": "https://doi.org/10.1016/j.metabol.2014.10.030",
+      "facts": "a review: a loss of 60 to 80% of the nigra's dopamine cells over about 5 to 15 years before signs appear"
+    },
+    {
+      "source": "kalia_2024",
+      "url": "https://doi.org/10.1038/s41582-024-01023-0",
+      "facts": "people with it still lack treatments that change its course, and have ones that ease the signs"
+    },
+    {
+      "source": "watanabe_2026",
+      "url": "https://doi.org/10.1016/j.prdoa.2026.100447",
+      "facts": "a reaction with a very high fever that can kill, often set off when the medicines are stopped or cut back"
+    },
+    {
+      "source": "nhs_2022_parkinsons_treatment",
+      "url": "https://www.nhs.uk/conditions/parkinsons-disease/treatment/",
+      "facts": "medicines that raise dopamine or act in its place; at first often a dramatic improvement; later jerky movements nobody wants, and switching between being able to move and not; a wire that carries a tiny electric current into the brain"
+    },
+    {
+      "source": "medlineplus_enc_parkinsons",
+      "url": "https://medlineplus.gov/ency/article/000755.htm",
+      "facts": "tell the provider right away of severe side effects of its medicines: confusion, hallucinations, vomiting, fainting, behaviors that are hard to control such as gambling; contact the provider about signs of it, signs that get worse, new ones, or when care at home is no longer possible; can take decades; stopping some of the medicines may lead to a severe reaction; other treatments are being studied"
+    },
+    {
+      "source": "medlineplus_genetics_parkinsons",
+      "url": "https://medlineplus.gov/genetics/condition/parkinsons-disease/",
+      "facts": "about 15% have a family history; GBA1 raises the chance and doesn't cause it; unclear whether Lewy bodies help kill cells or are part of their response; Lewy bodies in most cases; often one side first; before 50 is early-onset"
+    },
+    {
+      "source": "medlineplus_genetics_snca",
+      "url": "https://medlineplus.gov/genetics/gene/snca/",
+      "facts": "found mainly at the tips of nerve cells; seems to help keep and let go of neurotransmitters; dopamine is critical for controlling the start and stop of movements"
+    },
+    {
+      "source": "nhs_2022_parkinsons",
+      "url": "https://www.nhs.uk/conditions/parkinsons-disease/",
+      "facts": "mild at first; men slightly more often than women; most now have a normal or near-normal life expectancy; the evidence on surroundings is inconclusive; around 50% of the nerve cell activity lost when it starts to show; trouble sleeping, sleepiness by day, loss of smell, pain, depression, constipation"
+    },
+    {
+      "source": "who_parkinsons",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/parkinson-disease",
+      "facts": "that it is contagious, or a normal part of aging, is a myth; medicines, surgery and rehabilitation can reduce symptoms, and there is no cure"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-29",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

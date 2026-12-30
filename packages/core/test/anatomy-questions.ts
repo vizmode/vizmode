@@ -905,10 +905,10 @@ export const QUESTIONS: readonly Question[] = [
       "patient",
       "brain",
       "what Parkinson's disease is",
-      "brain_deep brain_deep_top basal_ganglia",
-      "substantia_nigra",
+      "parkinsons_disease",
+      "nigraCells deepParts",
     ),
-    condition: "place",
+    condition: "drawn",
   },
   {
     ...q(
