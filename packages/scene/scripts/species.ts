@@ -984,6 +984,7 @@ const VIEWS: Readonly<
   Volcano: ["section", "chart"],
   Rocks: ["section", "chart"],
   EarthHistory: ["section", "chart"],
+  Light: ["section", "chart"],
   GelElectrophoresis: ["section", "chart"],
   Epidemic: ["section", "chart"],
   BackPain: ["section", "back", "chart"],

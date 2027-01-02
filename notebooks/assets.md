@@ -13688,3 +13688,62 @@ _Judged:_ the two surfaces close up; the rocket, the cars and the dummy; rubber'
 **Filed** as `forces`, by MeSH D055595.
 
 **What finds what.** "Gravity", "friction", "force", "newton's laws", "inertia", "acceleration", "momentum", "free fall", "mass and weight", "why do things fall", "why do astronauts float", "terminal velocity" and "seat belt" find this. "Orbit", "tides", "falling asleep", "muscle force", "blood pressure", "apple", "moon", "cat" and "feather" find what they did. The term is "weight and mass", and not the other way, so that "weight loss" isn't answered by physics. And it is "why objects fall", since "why things fall" took a child's "how ants carry heavy things".
+
+## 2027-01-02: Light and color (#240)
+
+"Why is the sky blue" found the great oxidation, "rainbow", "refraction" and "spectrum" nothing, and the library had almost no physics. `Light` ("light") is eight drawings, by `shows`, each a few whole steps. What light does is in `light-optics.ts`, apart from how it is drawn, for whatever physics comes next.
+
+| `shows`    | steps                                                             | what it shows                         |
+| ---------- | ----------------------------------------------------------------- | ------------------------------------- |
+| `spectrum` | two waves; every kind of light; the part we see                   | what light is                         |
+| `sky`      | sunlight; what air turns aside; why not violet; sunset; not the sea | why the sky is blue, and a sunset red |
+| `rainbow`  | the bow; one ray; many; what you see; each their own; the second bow | where 42 degrees comes from        |
+| `bending`  | a straw; why; no way out; a prism                                 | refraction                            |
+| `mirror`   | a candle; left and right; paper                                   | reflection                            |
+| `lens`     | the focus; an image; nearer; a magnifier                          | how a lens makes an image             |
+| `color`    | lights beside inks; an apple under four lamps; a screen's yellow  | how colors mix                        |
+| `photons`  | 20, 200 and 2,000 of them                                         | light as a wave and as particles      |
+
+**Light is shown in a dark room, in both themes.** A ray of white can't be seen on a white page, and lights add up only against the dark. The room, and the black sky of the Moon, are as dark in both, and white is white: the drawing is left out of the hold that presses a library drawing's whites under a ceiling on the light page (`held: false` on its group), as a gray in the place of white light would be wrong, and each color has a ground of its own here. The room stays as one picture leaves and the next comes, so the light page never shows through: nothing flashes, and a test holds it. What two steps share stays too: the drop grows out of the bow's sky and shrinks back into the rain, and the water, the mirror, the lens and the candle are the same ones. Pictures change into each other, and only their words wait.
+
+**The colors are worked out, and only near.** The eye's three cones are Stockman and Rider's formulae (2023, CC BY 4.0), read off every 10 nm. They give a screen's red, green and blue by the matrix in the same paper and sRGB's. Most pure colors are out of a screen's reach, and there a little white is added until it reaches. The picture says so. The strip darkens toward its ends as the eye does.
+
+**The sky.** The Sun's light as measured above the air (TSIS-1), times what air turns aside (Bodhaine and others 1999), into the three cones. Smith (2005) found that the sum looks like a pure blue of 474 nm with white in it. The same sum made here from other numbers finds 474 and a half, and the three cones answer to the sky and to Smith's mix within 2 parts in 100 of each other. So the answer to "why not violet" is drawn as what it is, two lights that do the same to the eye, and not only as "the eye sees blue better". What is usually said is there too: the Sun sends less violet.
+
+**Sunset** is the same sum with 38 times the air (Kasten and Young 1989) and 10 times the ozone layer: about a quarter of the deep red is left, and 1 part in 4,400 of the blue.
+
+**Every sky is worked out at each height** and a gradient carries it. By day there is more air toward the horizon, until all colors have been turned, and it is pale. At dusk each stretch of air along the way is lit by what sunlight gets there, past the Earth's round side. At first ozone was left out and the sky was green between the yellow and the blue. Serdyuchenko and others' measurements are free to use (CC BY 3.0), and with 300 Dobson units of it the green is nearly gone, as in the real sky. It is spread evenly from 15 to 35 km here, which is set by hand; NASA has nine tenths of it between 10 and 50.
+
+**The rainbow** is traced through a round drop with water's own index for each color. Nothing is set to 42 degrees: it is the widest that any ray comes back, and the test looks for a wider one in 999. The bow over the fields is that same sum: rays of 41 colors sent in all over a drop, each keeping what every surface leaves it, blurred by the Sun's half degree, into the red, green and blue of each tenth of a degree. So the brighter inside, the dark band between and the faint second bow come of themselves. Its light is shown stronger beside the sky than it is, or the second bow would hardly be seen. Each person's own bow is drawn from above, where it is two pairs of lines that end in different drops.
+
+**The land is made up** (`light-scene.ts`), lit from where the picture's Sun is, in the manner of Storms: gradients, soft edges and three tones to a tree.
+
+**Bending.** Where the straw's foot seems to be is where two rays a hair apart cross when carried back, so the seen straw is a little bent, as a real one is. The prism's glass is Schott's dense flint N-SF11, which spreads colors well; a drop of water spreads them far less.
+
+**A mirror swaps front and back.** The usual "left and right" is what one gets by comparing it with a person who has walked around to face you.
+
+**The lens** is thin: its two bends are drawn as one, and its rays meet exactly. Its first step says never to look at the Sun through one.
+
+**Yellow** on a screen is matched as Smith matched it: his mix of 640 and 540 nm for 580 is 1.64 of the red to 1, and it comes to 1.65 here. The drawing uses 572, which a screen shows as yellow and not as amber.
+
+**Photons** are placed by chance, as likely as the two slits' waves have it. They are no one's measurement, and the notes say so. Kolenderski and others (2014) counted real ones. It says "lands whole in one place" and "a wave through both slits says how likely", and neither that light is a tiny ball nor that a photon splits.
+
+**Colors.** White is white light, and each color of light is its own. Gray-blue dashes are what only seems to be there. Orange is the candle's and the faint lamp's light.
+
+**Not redrawn.** How the eye focuses, its parts, its cones, and how eyes evolved are others', and the guide sends there.
+
+**Read.** Fifteen pages of NASA, NIST, NOAA, the Weather Service, the Met Office, NIWA, the nanotechnology office and W3C; twelve papers, and the data of one, on ozone: Smith's, Bodhaine's, Stockman's and Kolenderski's in the parts used, Newton's letter of 1672 as the Newton Project gives it, and the rest in the abstract or the record; and refractiveindex.info, whose database is in the public domain, for water and flint. Kasten and Young's formula was read in the open library pvlib.
+
+_Judged:_ the two things' colors under the lamps, which are a simple red and a simple green; the perfect inks; the bumps of the paper. _Left out:_ polarization, diffraction by one slit, light turned aside twice, real drops' shapes and sizes, lasers, the photoelectric effect, and color blindness, which has no drawing of its own yet.
+
+**Tested.** Air against the published table; the sky's match and the yellow's against Smith; both laws at every face a ray meets in a drop and in the prism; the widest angle of each bow, and where its light is when it is added up; the day's sky and the dusk's; where the straw seems to be; which rays get out of water; that a mirror's image is as far behind; that a lens's rays meet where its rule says; that a drop is lit only at its color's angle; and that the photons lie in the wave's bands.
+
+**Cost.** Drawing it takes about 5 ms of processor time or less; a whole frame takes 6 to 20 ms, on this computer while others were working. The bows' light is added up once, for the first picture of them, in about 50 ms.
+
+**Filed** under MeSH's Light, Color and Optical Phenomena, as a "history", the kind for what has no better one.
+
+**What finds what.** "Light", "rainbow", "why is the sky blue", "why are sunsets red", "refraction", "reflection", "prism", "spectrum", "color", "mirror" and "photons" find this. "Lens" and "how does a lens work" stay with how eyes evolved, as a pin has it, and find this second; this would be the better answer to the second, but no true name for a part parts the two. "Convex lens" and "magnifying glass" find this. "How does the eye focus" and "lens of the eye" stay with the eye, as "eye", "vision" and "cataract" do. "Color blindness" stays with inheritance, "sunburn" with the skin, and "waves" with sleep.
+
+A test of the search put "rainbow" after each part's name as a word that no drawing has. One has it now, so the word is "zeppelin", and the test checks that no drawing has that.
+
+**Measured cold.** Of all 1,363 open questions none changes its first answer. One did at first, why boys are more likely to be color blind: it was called "light and color" besides its title, and a part "how likely each place is". It no longer has the first name, and the part is "the chance of a photon in each place".

@@ -447,9 +447,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "physics",
-    when: "forces, motion and gravity: Newton's laws, inertia, acceleration, pairs of forces, falling and air resistance, mass and weight, why astronauts float, orbits, friction, momentum and a seat belt; electricity: what moves in a wire, voltage, current and resistance, Ohm's law, how a battery works, series and parallel circuits, static electricity, the power grid, and what to do about a fallen wire or a shock",
-    sections: ["FORCES AND MOTION", "ELECTRICITY"],
-    components: ["Forces", "Electricity"],
+    when: "light and color: what light is, and the whole spectrum; why the sky is blue and a sunset red; how a rainbow forms; why light bends, a straw in water, a prism; mirrors; how a lens makes an image; mixing lights and mixing paints, and how a screen shows yellow; light as a wave and as photons; forces, motion and gravity: Newton's laws, inertia, acceleration, pairs of forces, falling and air resistance, mass and weight, why astronauts float, orbits, friction, momentum and a seat belt; electricity: what moves in a wire, voltage, current and resistance, Ohm's law, how a battery works, series and parallel circuits, static electricity, the power grid, and what to do about a fallen wire or a shock",
+    sections: ["LIGHT AND COLOR", "FORCES AND MOTION", "ELECTRICITY"],
+    components: ["Light", "Forces", "Electricity"],
   },
   {
     name: "birds",
@@ -2146,6 +2146,7 @@ PITFALLS
       "EarthHistory",
       "Storms",
       "Electricity",
+      "Light",
       "Osmosis",
       "Pcr",
       "Chromatin",
@@ -2593,6 +2594,13 @@ EarthHistory draws the Earth's age and its story. "shows" is "age" (as it comes)
   {"animate": "s", "from": 0, "to": 1, "over": "line"}
 "age", 0 to 3: the oldest rock, the oldest grains, lead in meteorites, the Earth's lead. "guesses", 0 to 2: Kelvin's sum, what he missed, uranium. "squares", 0 to 2: 4,540 squares of a million years; the last opened, in thousands of years; its last, in years. "story", 0 to 8: melted rock, the Moon, oceans, life, oxygen, snowball Earth, animals, Pangaea, ice ages. "continents", 0 to 4: 500, 300, 200 and 100 million years ago, and today. "names", 0 to 2: eons, eras, periods. "next", 0 to 2: the brightening Sun, the oceans, the Sun's end.
 Say each date with its doubt, as the picture does. Kelvin missed that the inside flows, not radioactive heat, whatever is usually told. Keep what comes next calm: none of it is near. Where the story meets another drawing, go on to that: oxygen to Oxygenation, animals to CambrianExplosion, the ages' borders to MassExtinctions, why lands move to Plates. Parts people ask for: in "age" "eh.leadChart" (2); in "continents" "eh.oneSide"; in "story" "eh.theEarth", "eh.whereWeAre"; the rest are in the library's entry.
+
+LIGHT AND COLOR
+Light draws what light is and does. "shows" is "spectrum" (as it comes), "sky", "rainbow", "bending", "mirror", "lens", "color" or "photons"; "step" goes through each, a line to a step.
+  {"add": {"id": "li", "use": "Light", "props": {"asset": "light", "shows": "sky", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"spectrum", 0 to 2: two waves, every kind of light from gamma rays to radio, the slice we see. "sky", 0 to 4: sunlight, what air turns aside, why it isn't violet, sunset, and that it isn't the sea. "rainbow", 0 to 5: the bow over wet fields, one ray in a drop, many rays, what you see, each person's own, the second bow. "bending", 0 to 3: a straw in water, why, light that can't get out, a prism. "mirror", 0 to 2: a candle, left and right, paper. "lens", 0 to 3: the focus, an image, a nearer candle, a magnifier. "color", 0 to 2: lights added beside inks mixed, an apple under four lamps, yellow on a screen. "photons", 0 to 2: 20, 200 and 2,000 of them land.
+Every ray and color is worked out, not drawn by eye. Say that a screen only comes near the colors of real light. Two things often told wrong: the sky isn't blue from the sea, and a mirror swaps front and back, not left and right. A photon is no tiny ball: it lands whole in one place, and a wave through both slits says how likely each place is. For what the eye does, go on to Anatomy's "eye_focus", "eye_inside" and "retina", and to EyeEvolution; for a sky of your own, to Sun, Planet and Orbit (figures/things). Parts people ask for: in "sky" "li.lightChart", "li.blueSky" (1); in "rainbow" "li.firstBow", "li.secondBow" (0); in "bending" "li.thePrism" (3); in "lens" "li.candleImage" (1); in "color" "li.addingLight", "li.mixingInk" (0); the rest are in the library's entry.
 
 NATURAL SELECTION
 

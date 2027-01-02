@@ -1649,7 +1649,6 @@ void suite("the catalog", () => {
       ["dwarf planet", "solar_system"],
       ["helium", "mri_scanner"],
       ["carbon", "carbon_cycle"],
-      ["light", "eye_pupil"],
       // Why things move and fall, where most found nothing. The Moon, sleep, a
       // muscle, the blood and an apple keep what they found.
       ["gravity", "forces"],
@@ -4160,12 +4159,14 @@ void suite("the catalog", () => {
     // for one of the body's systems or a view, and so for no part.
     const asksElse = /^(bones?|muscles?|vessels|base)$/;
     for (const e of species) {
+      // The word put after them is one that no species has.
+      assert.ok(!(scoreOf(e, parseQuery("zeppelin")) > 0), e.name);
       for (const p of e.parts) {
         const [word, noun, more] = p.name.split(" ");
         if (noun !== undefined && more === undefined && !asksElse.test(noun)) {
           assert.ok(
-            scoreOf(e, parseQuery(`${word} rainbow`)) <=
-              scoreOf(e, parseQuery(`${p.name} rainbow`)),
+            scoreOf(e, parseQuery(`${word} zeppelin`)) <=
+              scoreOf(e, parseQuery(`${p.name} zeppelin`)),
             `${e.name}: ${p.name}`,
           );
         }
@@ -4652,6 +4653,46 @@ void suite("the catalog", () => {
       ["glaciers", "ecological_succession"],
       ["evolution", "eye_evolution"],
       ["dinosaurs", "stegosaurus"],
+      // Light and color, the first of physics: "why is the sky blue" found the
+      // great oxidation and "rainbow" nothing. A lens by itself is the eye's, and
+      // a convex one light's; color blindness, sunburn and waves of other kinds
+      // stay where they were.
+      ["light", "light"],
+      ["what is light", "light"],
+      ["why is the sky blue", "light"],
+      ["why are sunsets red", "light"],
+      ["rainbow", "light"],
+      ["how does a rainbow form", "light"],
+      ["double rainbow", "light"],
+      ["refraction", "light"],
+      ["reflection", "light"],
+      ["prism", "light"],
+      ["spectrum", "light"],
+      ["visible light", "light"],
+      ["color", "light"],
+      ["mixing colors", "light"],
+      ["primary colors", "light"],
+      ["electromagnetic spectrum", "light"],
+      ["wavelength", "light"],
+      ["photons", "light"],
+      ["double slit", "light"],
+      ["how does a mirror work", "light"],
+      ["convex lens", "light"],
+      ["how does a lens work", "eye_evolution"],
+      ["magnifying glass", "light"],
+      ["total internal reflection", "light"],
+      ["eye", "eye_inside"],
+      ["vision", "retina"],
+      ["how does the eye work", "eye_inside"],
+      ["how does the eye focus", "eye_focus"],
+      ["lens of the eye", "eye_evolution"],
+      ["color blindness", "inheritance"],
+      ["why are boys more likely to be color blind", "inheritance"],
+      ["sunburn", "skin_layers"],
+      ["photosynthesis", "photosynthesis"],
+      ["waves", "sleep_stages"],
+      ["why are leaves green", "photosynthesis"],
+      ["cataract", "cataract"],
       // An ear infection takes its own names, and earache; how we hear, the
       // eardrum, balance, a cold and infection are others' to answer.
       ["what is an ear infection?", "otitis_media"],

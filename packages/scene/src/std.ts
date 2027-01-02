@@ -284,6 +284,7 @@ import { Osmosis } from "./osmosis.ts";
 import { Plates } from "./plates.ts";
 import { Rocks } from "./rocks.ts";
 import { EarthHistory } from "./earth-history.ts";
+import { Light } from "./light.ts";
 import { Volcano } from "./volcano.ts";
 import { GelElectrophoresis } from "./gel-electrophoresis.ts";
 import { BackPain } from "./back-pain.ts";
@@ -5371,6 +5372,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Volcano", Volcano],
   ["Rocks", Rocks],
   ["EarthHistory", EarthHistory],
+  ["Light", Light],
   ["GelElectrophoresis", GelElectrophoresis],
   ["Epidemic", Epidemic],
   ["BackPain", BackPain],

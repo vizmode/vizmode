@@ -1,0 +1,199 @@
+{
+  "name": "light",
+  "title": "Light: color and the spectrum, the blue sky, a rainbow, refraction, a mirror and a lens",
+  "plan": "Light",
+  "build": {},
+  "notes": [
+    "The colors are only near those of real light. A screen mixes three lights, and most pure colors are out of its reach. Say so when a color is the point",
+    "In \"spectrum\" each square doubles the wavelength, from a trillionth of a meter to a kilometer. Radio waves go on far past the last",
+    "In \"sky\" the columns and every sky's color are worked out from the Sun's measured light, clean air, its ozone and the eye's three cones. Dust, and light that is turned aside twice, are left out. The land is made up. The sky isn't blue from the sea",
+    "In \"rainbow\" the bows' light is added up from rays through round drops, with the Sun as wide as it is, and is shown stronger than it is beside the sky. Real drops are a little flattened. The land is made up, and its Sun is 24 degrees up",
+    "In \"bending\" the straw, the ray and where its foot seems to be are worked out for one eye in the place where it is drawn",
+    "In \"lens\" the lens is thin, so both of its bends are drawn as one and every ray meets in one point. A real lens blurs a little. Never look at the Sun through one",
+    "In \"color\" the inks are perfect ones, and the apple is a simple red. In \"photons\" each photon is placed by chance, as likely in a place as the wave has it, and isn't from a measurement",
+    "Say of a photon that it lands whole in one place, and that a wave through both slits says how likely each place is. Don't say that it is a tiny ball, or that it splits in two",
+    "The eye's own lens, its cones and how it changes focus have drawings of their own"
+  ],
+  "terms": {
+    "common": [
+      "optics",
+      "electromagnetic radiation",
+      "visible light",
+      "wave-particle duality"
+    ],
+    "mesh": ["MESH:D008027", "MESH:D003116", "MESH:D055620"]
+  },
+  "sources": [
+    "nist_light_speed",
+    "nist_planck",
+    "nasa_spectrum_table",
+    "nasa_visible_light",
+    "nasa_wave_behaviors",
+    "nasa_xrays",
+    "nasa_microwaves",
+    "nano_size",
+    "css_color_4",
+    "niwa_sunsets",
+    "met_office_sky",
+    "nasa_black_sky",
+    "noaa_ocean_blue",
+    "nws_rainbow",
+    "coddington_2021",
+    "stockman_rider_2023",
+    "smith_2005",
+    "bodhaine_1999",
+    "kasten_young_1989",
+    "daimon_2007",
+    "polyanskiy_2024",
+    "haussmann_2016",
+    "newton_1672",
+    "kolenderski_2014",
+    "rueckner_2013",
+    "nasa_dobson",
+    "serdyuchenko_2014"
+  ],
+  "cites": [
+    {
+      "source": "nist_light_speed",
+      "url": "https://physics.nist.gov/cgi-bin/cuu/Value?c",
+      "facts": "299,792,458 meters a second, exactly"
+    },
+    {
+      "source": "nist_planck",
+      "url": "https://physics.nist.gov/cgi-bin/cuu/Value?h",
+      "facts": "6.62607015e-34 joules to a hertz, exactly; so a watt of green light is about 3 billion billion photons a second, which is worked out"
+    },
+    {
+      "source": "nasa_spectrum_table",
+      "url": "https://imagine.gsfc.nasa.gov/science/toolbox/spectrum_chart.html",
+      "facts": "in meters: gamma rays under 1e-11, X-rays to 1e-8, ultraviolet to 4e-7, visible to 7e-7, infrared to 1e-3, microwaves to 1e-1, radio longer"
+    },
+    {
+      "source": "nasa_visible_light",
+      "url": "https://science.nasa.gov/ems/09_visiblelight/",
+      "facts": "typically 380 to 700 nanometers, violet shortest and red longest"
+    },
+    {
+      "source": "nasa_wave_behaviors",
+      "url": "https://science.nasa.gov/ems/03_behaviors/",
+      "facts": "it bounces, is taken in, bends or is scattered; a thing's color is the light it sends back"
+    },
+    {
+      "source": "nasa_xrays",
+      "url": "https://science.nasa.gov/ems/11_xrays/",
+      "facts": "bones, as they take in more than what is around them"
+    },
+    {
+      "source": "nasa_microwaves",
+      "url": "https://science.nasa.gov/ems/06_microwaves/",
+      "facts": "they heat food by turning its water, and carry signals"
+    },
+    {
+      "source": "nano_size",
+      "url": "https://www.nano.gov/about-nanotechnology/just-how-small-is-nano/",
+      "facts": "a hair is 80,000 to 100,000 nanometers wide, a gold atom about a third of one"
+    },
+    {
+      "source": "css_color_4",
+      "url": "https://www.w3.org/TR/css-color-4/",
+      "facts": "sRGB's curve, and the matrix from the eye's coordinates to its red, green and blue"
+    },
+    {
+      "source": "niwa_sunsets",
+      "url": "https://niwa.co.nz/news/seen-stunning-sunrise-or-sunset-lately-tongan-volcano-may-be-cause",
+      "facts": "particles high up scatter light to a glow of blue, purple and violet, for months after Pinatubo"
+    },
+    {
+      "source": "met_office_sky",
+      "url": "https://weather.metoffice.gov.uk/learn-about/weather/optical-effects/why-is-the-sky-blue",
+      "facts": "less violet in sunlight, and an eye more sensitive to blue"
+    },
+    {
+      "source": "nasa_black_sky",
+      "url": "https://starchild.gsfc.nasa.gov/docs/StarChild/questions/question52.html",
+      "facts": "black by day too on the Moon"
+    },
+    {
+      "source": "noaa_ocean_blue",
+      "url": "https://oceanservice.noaa.gov/facts/oceanblue.html",
+      "facts": "water takes in the red of light and leaves the blue"
+    },
+    {
+      "source": "nws_rainbow",
+      "url": "https://www.weather.gov/fgz/Rainbow",
+      "facts": "42 degrees, where the rays crowd; the second bow at about 50, after two bounces, with its colors turned over; none with the Sun more than 42 degrees up"
+    },
+    {
+      "source": "coddington_2021",
+      "url": "https://doi.org/10.1029/2020gl091709",
+      "facts": "measured above the air; from 380 to 780 nanometers it is strongest near 480"
+    },
+    {
+      "source": "stockman_rider_2023",
+      "url": "https://doi.org/10.1002/col.22879",
+      "facts": "formulae for the standard observer, with the matrix to the eye's coordinates; tops near 569, 544 and 443 nanometers"
+    },
+    {
+      "source": "smith_2005",
+      "url": "https://doi.org/10.1119/1.1858479",
+      "facts": "the three cones answer to skylight as to a pure blue of 474 nanometers with white in it, and to 476 for a sky as measured; a yellow of 580 is matched by 640 and 540, 1.64 of the red to 1"
+    },
+    {
+      "source": "bodhaine_1999",
+      "url": "https://doi.org/10.1175/1520-0426(1999)016<1854:orodc>2.0.co;2",
+      "facts": "a formula for it at sea level: 0.2211 at 450 nanometers and 0.0492 at 650"
+    },
+    {
+      "source": "kasten_young_1989",
+      "url": "https://doi.org/10.1364/ao.28.004735",
+      "facts": "about 38 times as much from the horizon as from overhead"
+    },
+    {
+      "source": "daimon_2007",
+      "url": "https://doi.org/10.1364/ao.46.003811",
+      "facts": "1.3434 times at 400 nanometers, 1.3334 at 589 and 1.3304 at 700, at 20 degrees Celsius"
+    },
+    {
+      "source": "polyanskiy_2024",
+      "url": "https://doi.org/10.1038/s41597-023-02898-2",
+      "facts": "Daimon and Masumura's water, and Schott's dense flint N-SF11, 1.785 at 588 nanometers"
+    },
+    {
+      "source": "haussmann_2016",
+      "url": "https://doi.org/10.1088/0143-0807/37/6/063001",
+      "facts": "real drops are flattened and of many sizes, which the plain account leaves out"
+    },
+    {
+      "source": "newton_1672",
+      "url": "https://doi.org/10.1098/rstl.1671.0072",
+      "facts": "one color taken out of a prism's spectrum goes through a second prism unchanged"
+    },
+    {
+      "source": "kolenderski_2014",
+      "url": "https://doi.org/10.1038/srep04685",
+      "facts": "single photons through two slits, each counted in one place, build up the bands of a wave"
+    },
+    {
+      "source": "rueckner_2013",
+      "url": "https://doi.org/10.1119/1.4819882",
+      "facts": "single photons show the bands; marking which slit each went through takes the bands away"
+    },
+    {
+      "source": "nasa_dobson",
+      "url": "https://ozonewatch.gsfc.nasa.gov/facts/dobson_SH.html",
+      "facts": "about 300 Dobson units on average, a layer 3 mm thick if it were all at the ground"
+    },
+    {
+      "source": "serdyuchenko_2014",
+      "url": "https://doi.org/10.5194/amt-7-625-2014",
+      "facts": "most near 600 nanometers, 5.0e-21 square centimeters to a molecule; 1.7e-22 at 450"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2027-01-02",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}
