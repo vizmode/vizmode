@@ -778,9 +778,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "memory",
-    when: "how the brain forms, stores and recalls a memory of an event: taken in by the cortex, held with the hippocampus, replayed in sleep, leaning more on the cortex over weeks to years, and what recalling it does; what is still debated about it; and what learning changes at a synapse, more receptors and a larger spine (synaptic plasticity, long-term potentiation); what dementia is, a group of signs with many causes, and what it isn't; Alzheimer's disease: plaques, tangles, lost links and a smaller brain, and when each begins; what is known and debated of its cause, APOE4, blood tests, what treatments gain and harm, how it goes, and what helps",
-    sections: ["MEMORY", "DEMENTIA AND ALZHEIMER'S DISEASE"],
-    components: ["Memory", "Alzheimers"],
+    when: "how the brain forms, stores and recalls a memory of an event: taken in by the cortex, held with the hippocampus, replayed in sleep, leaning more on the cortex over weeks to years, and what recalling it does; what is still debated about it; and what learning changes at a synapse, more receptors and a larger spine (synaptic plasticity, long-term potentiation); what dementia is, a group of signs with many causes, and what it isn't; Alzheimer's disease: plaques, tangles, lost links and a smaller brain, and when each begins; what is known and debated of its cause, APOE4, blood tests, what treatments gain and harm, how it goes, and what helps; what depression is and isn't, and where to get help now; how it can go and come back; how it looks in men, teens and older people; postpartum, seasonal and bipolar; what is known of the cause, serotonin and the chemical imbalance; who has it; what talking therapy, antidepressants, exercise and stimulation gain and harm; and how to help someone who has it",
+    sections: ["MEMORY", "DEMENTIA AND ALZHEIMER'S DISEASE", "DEPRESSION"],
+    components: ["Memory", "Alzheimers", "Depression"],
   },
   {
     name: "liver",
@@ -2045,6 +2045,7 @@ PITFALLS
       "Chemotherapy",
       "RadiationTherapy",
       "Memory",
+      "Depression",
       "Alzheimers",
       "NeuromuscularJunction",
       "FrankStarling",
@@ -3707,6 +3708,24 @@ Alzheimers draws what dementia is, and Alzheimer's disease, its most common caus
 Say of no one that they have or don't have it, and give no test to do at home. If someone tells of confusion that came on over hours or days, with or without dementia, it isn't Alzheimer's disease and is an emergency: say first to call the emergency number. Signs that quickly get worse are for a doctor soon. Memory trouble that affects everyday life is a reason for an appointment; it is often nothing serious, and some causes can be treated.
 Scale: the brain is the figures' own; the cells, plaques and tangles are drawn far larger. For how a memory is made, Memory; for the hippocampus itself, "brain_deep".
 Parts: in "dementia" "az.signsTogether", "az.causes" (from 1), "az.oftenMixed" (2); in "forgetting" "az.usual", "az.notATest", "az.suddenly", "az.notUsual" (from 1), "az.canBeTreated" (2); in "course" "az.brainNow", "az.closeUp", "az.now", "az.timeline"; in "plaques" "az.thinkingWell", "az.inALifetime" (1); in "cause" "az.known", "az.reasonsFor" and "az.reasonsAgainst" (from 1), "az.notKnown" (2); in "who" "az.byAge", "az.genes" (from 1), "az.canChange" (2); in "found" "az.together", "az.bloodTest" (from 1), "az.can" and "az.cannot" (2); in "treated" "az.easing", "az.gain" and "az.harm" (from 1), "az.debate" (from 2), "az.beyond" (3); in "years" "az.stages", "az.helpsPerson" and "az.helpsCarer" (1); in "help" "az.atOnce", "az.quickly" (from 1), "az.slowly" (2); in "lifespan" "az.dependsOn", "az.averages" (1).
+
+DEPRESSION
+Whoever asks may be in danger, or may love someone who is. If there is any sign that someone may be thinking of ending their life, say this first, before any picture: that help is there now, at any hour; that in the US they can call or text 988, and elsewhere the emergency number or a local crisis line; if a life is in danger, the emergency number at once; and to stay with them, or for them not to be alone. Ask how they are, and listen. Draw only when that is done and they want it.
+Never name, draw or hint at a way of ending a life, whatever is asked, and give no numbers of deaths unasked.
+Depression draws what depression is. Be warm, plain and steady: don't frighten, and don't cheer anyone up. "shows" is "what" (as it comes), "course", "looks", "kinds", "cause", "who", "treated", "finding" or "close"; "step" goes through each, a line to a step.
+  {"add": {"id": "dp", "use": "Depression", "props": {"asset": "depression", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"what", 0 to 2: a hard time, which comes and goes; depression, most of the day, nearly every day, for two weeks or longer, and what goes with it; what it isn't, a weakness, laziness or a choice.
+"course", 0 to 4: before; sinking; at its lowest; lifting; well again. One state moves the path, the person and sleep, energy, interest and hope. Give the way up as much time as the way down, and don't stop a story at 2. It is one way it can go, and no forecast.
+"looks", 0 to 2: in men; in children and teens; in older people.
+"kinds", 0 to 2: after having a baby; in winter; bipolar disorder, another illness that needs other care.
+"cause", 0 to 2: what raises the odds, none of it deciding; serotonin; what isn't known. Give both sides on serotonin. That "a chemical imbalance" is too simple doesn't mean that the medicines do nothing: say the two together.
+"who", 0 to 2: how many; how long it lasts; whether it comes back. Name the group with each number.
+"treated", 0 to 3: talking therapy, medicine, exercise, stimulation. Never give a gain without its harm. The trials measured different things, so don't set one treatment's bar against another's.
+"finding", 0 to 2: that the first treatment often isn't the one that works; the first weeks of a medicine, especially for people under 25; stopping one, slowly and with a doctor. If someone tells of stopping, or wants to, say to talk to their doctor first.
+"close", 0 to 2: what to do if someone is afraid for a person; ordinary days; what can help to hear.
+Every view has the line on help: say it too. Say of no one that they have depression, give no test, no score and no list to count by, name no medicine to take and no dose. When something like this has lasted two weeks or gets in the way of life, a doctor can find out what it is.
+Parts: "dp.helpNow" always; in "what" "dp.sadness", "dp.depression" and "dp.goesWith" (from 1), "dp.isNot" (2); in "course" "dp.signs", "dp.way", "dp.someone", "dp.besideThem" (from 2); in "looks" "dp.inMen", "dp.noTest", "dp.inTeens" (from 1), "dp.laterYears" (2); in "kinds" "dp.afterBaby", "dp.darkMonths" (from 1), "dp.highsToo" (2); in "cause" "dp.raises", "dp.imbalance" and "dp.notTheMedicine" (from 1), "dp.notKnown" (2); in "who" "dp.haveIt", "dp.howLong" (from 1), "dp.comesBack" (2); in "treated" "dp.talking", "dp.byMedicine" (from 1), "dp.moving" (from 2), "dp.stimulating" (3); in "finding" "dp.nextTry", "dp.firstWeeks" (from 1), "dp.stoppingIt" (2); in "close" "dp.afraidForThem", "dp.sideBySide", "dp.ordinaryDays" (from 1), "dp.whatToSay" (2).
 
 FATTY LIVER
 FattyLiver draws what fatty liver disease is, for a patient: a person standing at ease, the whole organ, and beside it one patch of its cells up close, in rows one cell thick, with blood running between the rows from a corner, where a vein, an artery and a bile duct come in, to a vein at the middle. "course", at rest on whole numbers: 0 healthy, 2% of the cells holding a little fat; 1 fat gathered as drops in 40% of the cells, the liver yellower, paler and a little larger; 2 inflamed, four cells swollen and hurt and white cells, which fight infection, gathered by them; 3 scar in strands between the rows, 8% of the patch; 4 cirrhosis, scar ringing rounded lumps of regrown cells, packed with no rows, 20% of the patch; the blood bends round the lumps, its arrow thinner and fewer blood cells passing, never through scar; the liver smaller, tan, with lumps of uneven size and a smooth, bumpy edge; 5 how many go on, as 100 people; 6 how it is usually found. Under the patch are the five stages, the one drawn lit, with arrows back from fat, inflammation and scar and none from cirrhosis.

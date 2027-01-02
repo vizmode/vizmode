@@ -271,6 +271,7 @@ import { EnzymeAction } from "./enzyme-action.ts";
 import { WaterCycle } from "./water-cycle.ts";
 import { FoodWeb } from "./food-web.ts";
 import { PredatorPrey } from "./predator-prey.ts";
+import { Depression } from "./depression.ts";
 import { Osmosis } from "./osmosis.ts";
 import { GelElectrophoresis } from "./gel-electrophoresis.ts";
 import { Epidemic } from "./epidemic.ts";
@@ -5340,6 +5341,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["CollapsedLung", CollapsedLung],
   ["Hernia", Hernia],
   ["PredatorPrey", PredatorPrey],
+  ["Depression", Depression],
   ["Osmosis", Osmosis],
   ["GelElectrophoresis", GelElectrophoresis],
   ["Epidemic", Epidemic],

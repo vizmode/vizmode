@@ -12716,3 +12716,53 @@ _Judged:_ the coast, its slopes and its clouds; that one of the two drops that c
 **What it costs.** Drawing a new state takes 0.6 ms or less of the processor's time in the middle of 150, by view. As a whole scene, 52 ms for `cycle`, 36 for `wrong` and 5 to 18 for the others, where `FoodWeb`'s web took 42 in the same run, with the computer very busy.
 
 **Measured cold.** Of the 1,363 open questions none finds this first, so none changes its first answer. None of them asks for the water cycle.
+
+## 2027-01-01: Depression (#240)
+
+"Depression" found the migraine, by the wave called cortical spreading depression, and "sadness", "antidepressants" and "bipolar" found nothing. "Suicide" found how a cell dies. `Depression` ("depression") is nine drawings, by `shows`, each a few whole steps.
+
+| `shows`   | steps                                                                  | what it shows                         |
+| --------- | ---------------------------------------------------------------------- | ------------------------------------- |
+| `what`    | a hard time; depression, day by day; what it isn't                     | what depression is, and isn't         |
+| `course`  | before; sinking; at its lowest; lifting; well again                    | how it can go, and come back          |
+| `looks`   | in men; in children and teens; in older people                         | that it doesn't always look sad       |
+| `kinds`   | after having a baby; in winter; bipolar disorder                       | related kinds                         |
+| `cause`   | what raises the odds; serotonin; what isn't known                      | what is known of the cause            |
+| `who`     | how many; how long it lasts; whether it comes back                     | who has it                            |
+| `treated` | talking therapy; medicine; exercise; stimulation                       | what treatments gain and harm         |
+| `finding` | one try after another; the first weeks of a medicine; stopping one     | finding what works                    |
+| `close`   | if they may be in danger; ordinary days; what can help to hear         | what someone close can do             |
+
+**Help is there first.** Whoever asks may be in danger, so the same line stands in the same place under every view, at every step and at full strength: call or text 988 in the US, the emergency number, or a crisis line. It is a calm teal and not an alarm's red, since it has to be read by someone who has little strength to read. The guide begins with it, before a word on drawing, with staying with the person. Nothing here names, draws or hints at a way of ending a life, nor do the spec and the sources' notes, and a test reads all of them for it. No number of deaths is given, and the guide says to give none unasked.
+
+**Sadness and depression are told apart by days,** in two calendars of four weeks: seven low days that come and go, and twenty-two with hardly a break. That is the measure the sources use, most of the day, nearly every day, for at least two weeks, and it is shown and not given as a test.
+
+**One state moves everything in `course`** (`levelAt`). It is the height of the path, how bowed the person is, and sleep, energy, interest and hope, each of which follows it a little later than the one before. So they sink together, and on the way up sleep is back before hope is, as the National Institute of Mental Health says of people who start a medicine. The way up is as plain as the way down: it takes two of the four steps and ends as high as it began, with one stretch that slips back. From the lowest point on, someone walks beside them. Its months are drawn by hand, and the picture says that it is one way it can go and no forecast.
+
+**The cause.** Four bars on one scale: a hard event in the month it happens, 5.6 times (twin sisters, Kendler and others 1999); a parent, brother or sister who had it, 2.8 (Sullivan and others 2000); often feeling lonely, 2.3 (Mann and others 2022); lasting trouble sleeping, 2.3 (Li and others 2016). None decides it, and the title line says so. Then serotonin: a review found no steady link (Moncrieff and others 2023), others answer that it left much out (Jauhar and others 2023), and a small scan study found less of it released (Erritzoe and others 2023). Beside it, never without it, stands that this says nothing against the medicines, since whether they help is found by trying them against a placebo.
+
+**How long, and whether it comes back.** Of adults in the Netherlands with a new episode half were over it in three months and about 80 of 100 in two years (Spijker and others 2002). After a first episode about half never had another, 35 of 100 did, and 15 were never free of it for a year (92 people in Baltimore, Eaton and others 2008).
+
+**Treatments** are gain beside harm, on tracks of one length, each over its placebo or usual care. They can't be set against each other: talking therapy's 41 of 100 is of people with at least half of it gone, medicine's 24.5 of people with a large change. So a line under the panels says to compare a bar only with the one below it, and the first title line says that they do about as well when they are compared directly (Cuijpers and others 2023). No trial read gives a share for exercise, so its panel is in words of the same size, and says that how much it helps is uncertain (Clegg and others 2026).
+
+**The first treatment often isn't the one.** 37 of 100 were well after the first and 31 of those who went on after the second (Rush and others 2006). The study's sum of 67 of 100 was counted again as 35 (Pigott and others 2023), and the picture gives both. The sentence on thoughts of suicide in people under 25 is the National Institute of Mental Health's own, in quotation marks.
+
+**What someone close can do** opens on being afraid for someone. That asking about suicide doesn't put the thought there is by the National Institute of Mental Health.
+
+**One color, one thing.** Blue-violet is a low mood and the person who has it, gold an ordinary day, ochre whoever is beside them, magenta a high, teal green a gain, rust a harm, deep teal where help is.
+
+**What was read.** Titles, authors, years and pages are from the registries' records. The papers were read as abstracts, and the answer on serotonin, which has none, in its first part. The pages of the 988 Lifeline, the National Institute of Mental Health, the NHS and the WHO were read in full.
+
+**A person.** `person` is set.
+
+_Judged:_ the days of the calendars, the path and its months, how far behind the state each sign is, the moods in `kinds`, and the people. **Left out:** how many people die of it; medicines' names; ketamine; psychosis, and depression that lasts for years at a lower level; premenstrual dysphoric disorder; and grief, which isn't an illness and deserves its own drawing.
+
+**Tested** (`scene/test/depression.test.ts`, 12 tests). Help is under every view at every quarter of a step, at full strength and in one place. No way of ending a life is named in the picture, the guide, the spec or the sources. The path, the person and the signs are measured against the one state, and each sign ends as high as it began. Dots and bars are measured against the numbers. No gain is there without its harm, and both sides on serotonin come together. Nothing reads as a test, a dose or a medicine to take, and no word touches another.
+
+**The guide** is a section of the page "memory".
+
+**Filed** as `depression`, a disease, by DOID:1596 and DOID:1470, with MeSH D003863, D003865 and D003866.
+
+**What finds what.** Every question about depression finds this first, and so do "sadness", "low mood", "mental illness", "mental health", "antidepressants", "bipolar disorder", "loneliness" and "crisis line". "Suicide" and "suicidal thoughts" find it too: someone who types that may need the line under it, so the title says that help is there with such thoughts. "Cell suicide" and "apoptosis" still find how a cell dies, "cortical spreading depression" and "migraine" the migraine, "long-term depression" memory, and "serotonin", "sleep", "stress", "brain", "winter", "walking" and "exercise" what they found. Four parts took words that aren't theirs at first, "walking", "winter", "friend" and "getting older", and are named again.
+
+**What it costs.** Drawing a new state takes 0.2 ms or less of the processor's time in the middle of 150, by view. Drawn as a whole scene and measured, 7 to 12 ms in the middle of 30.

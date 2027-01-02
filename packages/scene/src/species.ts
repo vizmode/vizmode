@@ -205,6 +205,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   CollapsedLung: "disease",
   Hernia: "disease",
   PredatorPrey: "history",
+  Depression: "disease",
   Osmosis: "process",
   GelElectrophoresis: "procedure",
   Epidemic: "crowd",
@@ -254,7 +255,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Endometriosis", "EarInfection", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Gallstones", "Appendicitis", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease", "CeliacDisease", "Stroke", "Pneumonia", "AtrialFibrillation", "Splicing", "LacOperon", "SleepApnea", "Eczema", "Cataract", "GramStain", "KneeOsteoarthritis", "EnzymeAction", "Concussion", "CardiacArrest", "FoodWeb", "Parkinsons", "CollapsedLung", "TreeOfLife", "PredatorPrey", "KneeInjuries", "Osmosis", "Alzheimers", "GelElectrophoresis", "Hernia", "Epidemic", "Seizures", "GeneticDrift", "WaterCycle" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Endometriosis", "EarInfection", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Gallstones", "Appendicitis", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease", "CeliacDisease", "Stroke", "Pneumonia", "AtrialFibrillation", "Splicing", "LacOperon", "SleepApnea", "Eczema", "Cataract", "GramStain", "KneeOsteoarthritis", "EnzymeAction", "Concussion", "CardiacArrest", "FoodWeb", "Parkinsons", "CollapsedLung", "TreeOfLife", "PredatorPrey", "KneeInjuries", "Osmosis", "Alzheimers", "GelElectrophoresis", "Hernia", "Epidemic", "Seizures", "GeneticDrift", "WaterCycle", "Depression" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -1142,6 +1143,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   CollapsedLung: [],
   Hernia: [],
   PredatorPrey: [],
+  Depression: [],
   Osmosis: [],
   GelElectrophoresis: [],
   Epidemic: [],
@@ -5899,6 +5901,51 @@ export const PLAN_PARTS: Readonly<
     ["lowers", "what lowers the risk of SUDEP"],
     ["inAYear", "how rare SUDEP is"],
   ],
+  Depression: [
+    ["sadness", "sadness in a hard time, which comes and goes"],
+    ["depression", "depression, day after day"],
+    ["goesWith", "what goes with depression"],
+    ["isNot", "what depression isn't: weakness, laziness or a choice"],
+    ["signs", "what sinks in depression and comes back"],
+    ["way", "one way depression can go, month by month"],
+    ["someone", "someone on the way down and up again"],
+    ["besideThem", "a second person beside them"],
+    ["inMen", "depression in men"],
+    ["inTeens", "depression in children and teens"],
+    ["laterYears", "depression in later years"],
+    ["noTest", "that this is no test"],
+    ["afterBaby", "postpartum (postnatal) depression"],
+    ["darkMonths", "seasonal affective disorder, in the dark months"],
+    ["highsToo", "bipolar disorder"],
+    ["raises", "what raises the odds: hard events, family, loneliness"],
+    ["imbalance", "whether depression is a chemical imbalance"],
+    ["notTheMedicine", "what that means for antidepressants"],
+    ["notKnown", "what isn't known of its cause"],
+    ["haveIt", "how many people have depression"],
+    ["howLong", "how soon people get over it"],
+    ["comesBack", "how often depression comes back"],
+    ["talking", "talking therapy, its gain and its harm"],
+    [
+      "byMedicine",
+      "antidepressants (SSRIs and others), their gain and their side effects",
+    ],
+    ["moving", "exercise for depression"],
+    ["stimulating", "magnetic and electric stimulation for depression"],
+    ["nextTry", "when the first treatment doesn't work"],
+    ["firstWeeks", "the first weeks on an SSRI or another antidepressant"],
+    ["stoppingIt", "stopping an antidepressant"],
+    [
+      "afraidForThem",
+      "what to do when someone may be suicidal, or is thinking about suicide",
+    ],
+    ["sideBySide", "two people side by side"],
+    ["ordinaryDays", "how to support someone with depression"],
+    ["whatToSay", "what to say to someone with depression"],
+    [
+      "helpNow",
+      "where to get help now: 988, or another suicide prevention or crisis line",
+    ],
+  ],
   Osmosis: [
     ["water", "water, one molecule at a time"],
     ["solute", "sugar, dissolved and held back"],
@@ -8150,6 +8197,17 @@ export const PLAN_SHOWS: Readonly<
     ...[0, 1, 2, 3].map((step) => ({ shows: "treated", step })),
     ...[0, 1, 2].map((step) => ({ shows: "living", step })),
     ...[0, 1].map((step) => ({ shows: "rare", step })),
+  ],
+  Depression: [
+    ...[0, 1, 2].map((step) => ({ step })),
+    ...[0, 1, 2, 3, 4].map((step) => ({ shows: "course", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "looks", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "kinds", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "cause", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "who", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "treated", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "finding", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "close", step })),
   ],
   Osmosis: [
     ...[1, 2].map((step) => ({ step })),

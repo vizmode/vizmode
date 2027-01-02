@@ -972,6 +972,7 @@ const VIEWS: Readonly<
   CollapsedLung: ["section", "chart"],
   Hernia: ["section", "chart"],
   PredatorPrey: ["section", "chart"],
+  Depression: ["section", "chart"],
   Osmosis: ["section", "chart"],
   GelElectrophoresis: ["section", "chart"],
   Epidemic: ["section", "chart"],

@@ -1,0 +1,250 @@
+{
+  "name": "depression",
+  "title": "Depression, a mental illness of low mood: how it differs from sadness, how it can go and come back, what is known of the cause, what helps, and where help is now with thoughts of suicide",
+  "plan": "Depression",
+  "build": {},
+  "person": true,
+  "notes": [
+    "Every view, at every step, has a line on where help is now: call or text 988 in the US, the emergency number, or a crisis line. Names no way of ending a life, and never should",
+    "In \"what\" the days and in \"kinds\" the moods are drawn by hand",
+    "In \"course\" one state moves the path, the person's bearing and the four signs, each of them a little behind the one before. It is one way it can go, drawn by hand, and no forecast. That sleep often gets better before mood is by the National Institute of Mental Health, of people who start a medicine",
+    "In \"cause\" three of the four are odds and the fourth, for trouble sleeping, how many times as likely. About a third of the link with a hard event isn't caused by the event, by the study's own count",
+    "In \"cause\" both sides of the debate on serotonin are told. Don't say that depression is a chemical imbalance, nor that serotonin has no part, nor that the medicines do nothing",
+    "In \"who\" the 80 of 100 is worked out from nearly 20 who hadn't recovered, and the 50, 35 and 15 are of 92 people",
+    "In \"treated\" the trials measured different things, so a bar is compared with the one below it and not with another panel's. The side effects of magnetic stimulation have no number for a sham here",
+    "In \"finding\" the sentence on people under 25 is the National Institute of Mental Health's own",
+    "Names no medicine to take, gives no dose, no score and no test, and says of no one that they have it"
+  ],
+  "terms": {
+    "common": [
+      "depression",
+      "major depression",
+      "clinical depression",
+      "depressive disorder",
+      "major depressive disorder"
+    ],
+    "mesh": ["MESH:D003863", "MESH:D003866", "MESH:D003865"],
+    "doid": ["DOID:1596", "DOID:1470"]
+  },
+  "sources": [
+    "lifeline_988_help",
+    "nimh_five_steps",
+    "nimh_depression",
+    "nhs_depression_adults",
+    "nhs_depression_treatment",
+    "nhs_depression_causes",
+    "nhs_helping_others",
+    "nhs_postnatal_depression",
+    "nhs_seasonal_depression",
+    "nhs_bipolar",
+    "who_depression",
+    "nimh_brain_stimulation",
+    "martin_2013",
+    "kendler_1999",
+    "sullivan_2000",
+    "mann_2022",
+    "li_2016_insomnia",
+    "moussavi_2007",
+    "moncrieff_2023",
+    "jauhar_2023",
+    "erritzoe_2023",
+    "spijker_2002",
+    "eaton_2008",
+    "cuijpers_2021",
+    "cuijpers_2023",
+    "stone_2022",
+    "henssler_2024",
+    "clegg_2026",
+    "berlim_2014",
+    "janicak_2008",
+    "anand_2023",
+    "rush_2006",
+    "pigott_2023",
+    "lewis_2021",
+    "kalfas_2025"
+  ],
+  "cites": [
+    {
+      "source": "lifeline_988_help",
+      "url": "https://988lifeline.org/help-someone-else/",
+      "facts": "ask directly, listen, don't judge, don't keep it a secret, get help; 988 at any time if a friend is struggling"
+    },
+    {
+      "source": "nimh_five_steps",
+      "url": "https://www.nimh.nih.gov/health/publications/5-action-steps-to-help-someone-having-thoughts-of-suicide",
+      "facts": "ask, be there, help keep them safe, help them connect, follow up; asking doesn't raise suicidal thoughts"
+    },
+    {
+      "source": "nimh_depression",
+      "url": "https://www.nimh.nih.gov/health/publications/depression",
+      "facts": "most of the day, nearly every day, for at least 2 weeks; men may seem angry or irritable and are less likely to recognize it or seek help; teens and older adults; medicines take 4 to 8 weeks, with sleep, appetite and concentration often better before mood; the sentence quoted on people under 25; call or text 988"
+    },
+    {
+      "source": "nhs_depression_adults",
+      "url": "https://www.nhs.uk/mental-health/conditions/depression-in-adults/overview/",
+      "facts": "a real illness, not weakness or something to snap out of; most people can make a full recovery with the right treatment and support"
+    },
+    {
+      "source": "nhs_depression_treatment",
+      "url": "https://www.nhs.uk/mental-health/conditions/depression-in-adults/treatment/",
+      "facts": "2 or more may have to be tried; medicines go on for months after feeling better; withdrawal symptoms when stopped suddenly, and not addictive; nausea, headaches, sleep, sex"
+    },
+    {
+      "source": "nhs_depression_causes",
+      "url": "https://www.nhs.uk/mental-health/conditions/depression-in-adults/causes/",
+      "facts": "no single cause; stressful events, family history, birth, loneliness, alcohol, illness; family history doesn't always mean it will come"
+    },
+    {
+      "source": "nhs_helping_others",
+      "url": "https://www.nhs.uk/every-mind-matters/supporting-others/helping-others/",
+      "facts": "chores, a walk, going along to appointments, listening, not forcing anyone, telling them they don't have to deal with it alone, being kind to oneself"
+    },
+    {
+      "source": "nhs_postnatal_depression",
+      "url": "https://www.nhs.uk/mental-health/conditions/postnatal-depression/",
+      "facts": "during pregnancy or up to a year after birth; the baby blues go within 2 weeks; fathers and partners too; more likely to get better with treatment"
+    },
+    {
+      "source": "nhs_seasonal_depression",
+      "url": "https://www.nhs.uk/mental-health/conditions/seasonal-affective-disorder-sad/",
+      "facts": "in winter and gone in summer; eating and sleeping more; thought to be linked to less daylight, and not known exactly"
+    },
+    {
+      "source": "nhs_bipolar",
+      "url": "https://www.nhs.uk/mental-health/conditions/bipolar-disorder/",
+      "facts": "high moods with much energy, little sleep, racing thoughts and risks, and low moods; medicines to help stabilize moods"
+    },
+    {
+      "source": "who_depression",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/depression",
+      "facts": "322 million people in 2023; 5.2% of adults, 4.1% of men and 6.2% of women, 5.4% at 70 and older; more than 10% of women in pregnancy and after birth; about a third treated in high-income countries; abuse, losses and other events raise the odds"
+    },
+    {
+      "source": "nimh_brain_stimulation",
+      "url": "https://www.nimh.nih.gov/health/topics/brain-stimulation-therapies/brain-stimulation-therapies",
+      "facts": "ECT under general anesthesia; memory loss that usually improves over days and weeks"
+    },
+    {
+      "source": "martin_2013",
+      "url": "https://doi.org/10.1001/jamapsychiatry.2013.1985",
+      "facts": "in a US survey men told more often of anger, of alcohol and drugs, and of taking risks"
+    },
+    {
+      "source": "kendler_1999",
+      "url": "https://doi.org/10.1176/ajp.156.6.837",
+      "facts": "female twins: odds 5.64 times in the month of a stressful event, 3.58 within identical pairs; about a third of the link isn't causal"
+    },
+    {
+      "source": "sullivan_2000",
+      "url": "https://doi.org/10.1176/appi.ajp.157.10.1552",
+      "facts": "odds 2.84 times in parents, brothers, sisters and children; about 37% of the differences in liability from genes"
+    },
+    {
+      "source": "mann_2022",
+      "url": "https://doi.org/10.1007/s00127-022-02261-7",
+      "facts": "odds of new depression 2.33 times in adults who were often lonely, from 8 cohorts"
+    },
+    {
+      "source": "li_2016_insomnia",
+      "url": "https://doi.org/10.1186/s12888-016-1075-3",
+      "facts": "34 cohorts, 172,077 people: 2.27 times as likely with insomnia"
+    },
+    {
+      "source": "moussavi_2007",
+      "url": "https://doi.org/10.1016/s0140-6736(07)61415-9",
+      "facts": "245,404 people in 60 countries: 9.3% to 23.0% of those with a chronic disease had depression too"
+    },
+    {
+      "source": "moncrieff_2023",
+      "url": "https://doi.org/10.1038/s41380-022-01661-0",
+      "facts": "17 reviews and large studies: no consistent evidence that depression goes with less serotonin"
+    },
+    {
+      "source": "jauhar_2023",
+      "url": "https://doi.org/10.1038/s41380-023-02095-y",
+      "facts": "that the review's methods were weak, that it left data out and made its conclusion too strong"
+    },
+    {
+      "source": "erritzoe_2023",
+      "url": "https://doi.org/10.1016/j.biopsych.2022.10.012",
+      "facts": "17 people with depression and 20 without: less serotonin released on a scan after a challenge"
+    },
+    {
+      "source": "spijker_2002",
+      "url": "https://doi.org/10.1192/bjp.181.3.208",
+      "facts": "adults in the Netherlands with a new episode: 50% recovered within 3 months, 63% within 6, 76% within 12, and nearly 20% not at 24"
+    },
+    {
+      "source": "eaton_2008",
+      "url": "https://doi.org/10.1001/archpsyc.65.5.513",
+      "facts": "92 people with a first episode in Baltimore, up to 23 years: about 50% recovered with no other, 35% had it again, 15% never had a year free of it"
+    },
+    {
+      "source": "cuijpers_2021",
+      "url": "https://doi.org/10.1111/acps.13335",
+      "facts": "228 trials, about 2 months: at least half of the symptoms gone in 41%, and 17% with usual care; worse in 5%, and 12% to 13% without; no clear difference between kinds"
+    },
+    {
+      "source": "cuijpers_2023",
+      "url": "https://doi.org/10.1002/wps.21069",
+      "facts": "no clear difference from medicine at first, and larger effects after 6 to 12 months, in few trials"
+    },
+    {
+      "source": "stone_2022",
+      "url": "https://doi.org/10.1136/bmj-2021-067606",
+      "facts": "232 trials, 73,388 people: a large response in 24.5% with a medicine and 9.6% with a placebo"
+    },
+    {
+      "source": "henssler_2024",
+      "url": "https://doi.org/10.1016/s2215-0366(24)00133-0",
+      "facts": "79 studies, 21,002 people: at least one symptom in 31% after stopping a medicine and 17% after a placebo; severe in 2.8% and 0.6%"
+    },
+    {
+      "source": "clegg_2026",
+      "url": "https://doi.org/10.1002/14651858.cd004366.pub7",
+      "facts": "73 trials, at least 4,985 people: less depression, with low certainty and a smaller gain in the 7 most careful trials; little to no difference from talking therapy in 10 trials; harms not common, among them injured muscles and joints"
+    },
+    {
+      "source": "berlim_2014",
+      "url": "https://doi.org/10.1017/s0033291713000512",
+      "facts": "29 trials, 1,371 people: a response in 29.3%, and 10.4% with a sham"
+    },
+    {
+      "source": "janicak_2008",
+      "url": "https://doi.org/10.4088/jcp.v69n0208",
+      "facts": "325 people: headaches and a sore scalp most often; 4.5% stopped because of side effects"
+    },
+    {
+      "source": "anand_2023",
+      "url": "https://doi.org/10.1056/nejmoa2302399",
+      "facts": "170 people given ECT: a response in 41.2%; worse recall after 3 weeks, gradually recovered"
+    },
+    {
+      "source": "rush_2006",
+      "url": "https://doi.org/10.1176/ajp.2006.163.11.1905",
+      "facts": "3,671 adults: remission in 36.8%, 30.6%, 13.7% and 13.0% at each of four steps, and 67% in all"
+    },
+    {
+      "source": "pigott_2023",
+      "url": "https://doi.org/10.1136/bmjopen-2022-063095",
+      "facts": "35.0% in all by the study's own plan, and not 67%"
+    },
+    {
+      "source": "lewis_2021",
+      "url": "https://doi.org/10.1056/nejmoa2106356",
+      "facts": "478 adults who felt well after long treatment: depressed again within 52 weeks in 39% who stayed on it and 56% who stopped"
+    },
+    {
+      "source": "kalfas_2025",
+      "url": "https://doi.org/10.1001/jamapsychiatry.2025.1362",
+      "facts": "50 trials, 17,828 people: about one more symptom than without, dizziness and nausea most often"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2027-01-01",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}
