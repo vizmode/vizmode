@@ -245,6 +245,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "PredatorPrey",
   "Osmosis",
   "GelElectrophoresis",
+  "Epidemic",
   "Endocytosis",
   "Digestion",
   "Virus",

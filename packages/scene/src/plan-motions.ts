@@ -1212,6 +1212,7 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
   PredatorPrey: [],
   Osmosis: [{ set: { shows: "beside", step: 1 }, words: "diffusion compare" }],
   GelElectrophoresis: [],
+  Epidemic: [],
   Endocytosis: [],
   Heartworm: [
     { set: { course: 1 }, words: "bite bites bitten biting" },
@@ -1324,7 +1325,7 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     { set: { grow: 2 }, words: "grow growing growth" },
     {
       set: { release: 0.4 },
-      words: "release releasing dispersal reproduction",
+      words: "release releasing spread spreading dispersal reproduction",
     },
     {
       set: { feed: 0.5 },

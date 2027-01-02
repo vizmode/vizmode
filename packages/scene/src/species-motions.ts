@@ -831,7 +831,7 @@ export const MOTION_WORDS: Readonly<
   ],
   Fungus: [
     ["grow", "grow growing growth"],
-    ["release", "release releasing dispersal reproduction"],
+    ["release", "release releasing spread spreading dispersal reproduction"],
     [
       "feed",
       "feed feeding eating digest digesting digestion decompose decomposing decomposition",

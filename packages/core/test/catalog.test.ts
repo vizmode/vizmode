@@ -1457,6 +1457,33 @@ void suite("the catalog", () => {
       ["rabbit", "rabbit"],
       ["cat", "cat"],
       ["cycle", "carbon_cycle"],
+      // How an epidemic goes through a crowd has a drawing of its own. Who a
+      // germ can reach past the vaccinated, what a vaccine does, each virus
+      // and a cancer's spread are where they were.
+      ["epidemic", "epidemic"],
+      ["how does an epidemic spread", "epidemic"],
+      ["how do diseases spread", "epidemic"],
+      ["how do germs spread", "epidemic"],
+      ["R0", "epidemic"],
+      ["basic reproduction number", "epidemic"],
+      ["contagious", "epidemic"],
+      ["how contagious is measles", "epidemic"],
+      ["outbreak", "epidemic"],
+      ["pandemic", "epidemic"],
+      ["flatten the curve", "epidemic"],
+      ["SIR model", "epidemic"],
+      ["superspreader", "epidemic"],
+      ["herd immunity", "herd_immunity"],
+      ["herd immunity threshold", "herd_immunity"],
+      ["infection", "herd_immunity"],
+      ["crowd", "herd_immunity"],
+      ["vaccine", "vaccination"],
+      ["virus", "influenza_a_virus"],
+      ["how does a virus spread", "influenza_a_virus"],
+      ["flu", "influenza_a_virus"],
+      ["covid-19 pandemic", "sars_cov_2"],
+      ["population growth", "population_cycle"],
+      ["is eczema contagious", "eczema"],
       // Enzymes in general have a drawing of their own, by what they do and
       // the names it goes by, and leave lactase, digestion's enzymes, and
       // what heat or acid is elsewhere, where they were.

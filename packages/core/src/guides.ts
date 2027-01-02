@@ -886,9 +886,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "viruses",
-    when: "a virus cut open to its genome or whole, a coronavirus, the flu, HIV, rabies, an adenovirus or a bacteriophage, and one infecting a cell: attaching, entering, being copied and leaving; the lytic and the lysogenic cycle, a phage asleep in a bacterium and woken",
-    sections: ["VIRUSES"],
-    components: ["Virus"],
+    when: "a virus cut open to its genome or whole, a coronavirus, the flu, HIV, rabies, an adenovirus or a bacteriophage, and one infecting a cell: attaching, entering, being copied and leaving; the lytic and the lysogenic cycle, a phage asleep in a bacterium and woken; how an epidemic spreads through a crowd, who infects whom, R0 and R, flattening the curve, luck and superspreading, the SIR equations, and a real school's flu beside them",
+    sections: ["VIRUSES", "HOW AN EPIDEMIC SPREADS"],
+    components: ["Virus", "Epidemic"],
   },
   {
     name: "malaria",
@@ -2095,6 +2095,7 @@ PITFALLS
       "Allergy",
       "Vaccination",
       "HerdImmunity",
+      "Epidemic",
       "Antibiotic",
       "AntibioticResistance",
       "Fever",
@@ -3945,7 +3946,7 @@ Parts: "vx.bCell", "vx.tCell", "vx.timeline", "vx.illness", "vx.antibodyLevel", 
 HerdImmunity is a crowd, one person ill in the middle, each person meeting those beside them. "spread" counts the times the germ is passed on, 0 to 5: each time it reaches those beside the ill who aren't vaccinated, and stops at those who are. "vaccinated" is the share of the crowd vaccinated, 0 to 1, 0.8 unless given. Two babies, too young for a vaccine, stand at the corners. With most vaccinated the germ finds no way to them, and that is herd immunity: who the germ can reach, not anyone's own defense. With "vaccinated": 0 it reaches everyone.
   {"add": {"id": "hd", "use": "HerdImmunity", "props": {"asset": "herd_immunity", "spread": {"$": "s"}}}}
   {"animate": "s", "from": 0, "to": 5, "at": "first", "over": "line"}
-For a comparison, two nodes on one param, "vaccinated" 0.2 and 0.9. Say that it doesn't help the one already ill, who stays ill at every count, and that how large a share is enough depends on the germ, 1 - 1/R0 of the crowd where R0 is how many one person infects in a crowd with no immunity: about 92 to 95 in a hundred for measles. Who is vaccinated is one fixed order, not chosen; a real crowd mixes far more than neighbors do.
+For a comparison, two nodes on one param, "vaccinated" 0.2 and 0.9. Say that it doesn't help the one already ill, who stays ill at every count, and that how large a share is enough depends on the germ, 1 - 1/R0 of the crowd where R0 is how many one person infects in a crowd with no immunity: about 92 to 95 in a hundred for measles. Who is vaccinated is one fixed order, not chosen; a real crowd mixes far more than neighbors do. For how many are sick day by day, R0, and what flattens the curve, Epidemic (figures/viruses).
 Parts: "hd.firstCase", "hd.contacts", "hd.babies"; while they are there "hd.immune", "hd.susceptible", "hd.infected", "hd.passed", "hd.blocked". Anchors "firstCase", "babies".
 
 ANTIBIOTICS
@@ -4066,6 +4067,20 @@ Parts: "tmv.rod", "tmv.capsid", "tmv.coatProtein", "tmv.turn", "tmv.rna" and "tm
 The rabies virus is the bullet, about 180 nanometers long and 75 across, lying with its round end to the right. Cut, it shows its five proteins: the glycoprotein in about 400 spikes, which hold a cell, on all of it but the flat end; the matrix, a layer under the envelope; the nucleoprotein, some 1,300 of them in one coil with the RNA, nine letters to each, one drawn gold; and on the coil the polymerase, which copies the RNA, and the phosphoprotein, which helps it. Say what is simplified: the RNA is a line drawn on the coil, where in life the protein covers it; seven polymerases are drawn, to show where they are and not how many; the coil's 32 turns and the spikes' length are judged. It refuses "infect": its life in a cell isn't drawn. Say that it infects the nerve cells of mammals, and that a vaccine prevents it.
 Parts: "rabies.envelope", "rabies.spikes", and not "whole" "rabies.matrix", "rabies.nucleocapsid", "rabies.nucleoprotein", "rabies.rna", "rabies.polymerase", "rabies.phosphoprotein". Anchors "flatEnd", "roundEnd".
 To set viruses side by side at their true sizes, give their nodes heights in these proportions: rabies 100, the coronavirus 134, the flu 157, the adenovirus 159, HIV 163, lambda 243, T4 244, the tobacco mosaic virus 312 (its whole rod; what is up close beside it is larger).
+
+HOW AN EPIDEMIC SPREADS
+Epidemic draws a germ going through a crowd of 300, from age 10 to high school, in six views by "shows", each by "step", the first unless given.
+  {"add": {"id": "ep", "use": "Epidemic", "props": {"asset": "epidemic", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"crowd", the people and how many are sick each day: 0 one sick, 1 it multiplies, 2 the peak, 3 why it turns, 4 the end. "tree": 0 who caught it from whom, 1 R0 counted from that, 2 R falling below 1, 3 the R0 of real germs, 4 why their ranges are wide. "changes", the same crowd with one thing changed: 0 nothing, 1 fewer meetings, 2 staying home when sick, 3 masks or cleaner air, 4 a vaccine beforehand, 5 all four, 6 fewer meetings but only until day 25. "chance": 0 the same start twelve times, 1 when a few infect many, 2 how many each one infected, 3 SARS. "equations", the SIR model: 0 three boxes, 1 the equations, 2 beside the crowd, 3 where it turns, 4 what it leaves out. "school", flu at an English school in 1978: 0 the boys in bed, 1 the model, 2 where it misses.
+In "crowd" the step moves the days, so animate it over a line. In "changes" and "chance", "time", 0 to 100, plays the days at the step you are at, and 100 is the end.
+  {"set": "ep", "props": {"shows": "changes", "step": 1, "time": {"$": "t"}}}
+  {"animate": "t", "from": 0, "to": 100, "over": "line", "ease": "linear"}
+For a child, "crowd" and "changes" 1 to 4. For a class add "tree" and "chance"; "equations" and "school" are for high school. It writes its own titles, names and numbers, so give it the frame and don't label it again.
+Say what is missed. It turns because the sick run short of people who can still catch it, well before everyone has had it. R0 isn't a fixed property of a germ, nor how bad it is or how fast. Flattening the curve means a lower peak, and mostly a later one. Whether fewer catch it in all depends: if the change lasts, yes; if it is lifted while most can still catch it, hardly. And much is luck: half of these twelve outbreaks died out by themselves.
+Every count is taken from the run, which is the same each time. The germ and the sizes of the changes are made up, so don't rank masks against a vaccine by them, and give no advice from them. Don't use it to forecast an outbreak that is going on, and take no side on what a country should do: what a measure costs isn't in it. The real numbers are the R0s, SARS and the school.
+HerdImmunity (figures/medicines) is for who a germ can reach in a crowd partly vaccinated, and why babies are safer there, with people passing it only to those beside them. This is for how many are sick as the days go by, where anyone may meet anyone. One virus and how it gets into a cell is Virus, above.
+Parts: "ep.people", "ep.well", "ep.sick", "ep.past", "ep.sickLine"; "tree" "ep.firstTen", "ep.rFalls", "ep.publishedR0"; "changes" "ep.vaccinated", "ep.beforeLine", "ep.compared"; "chance" "ep.sars"; "equations" "ep.boxes", "ep.modelLine"; "school" "ep.schoolSick", "ep.totals". Anchors "wellOne", "sickOne", "pastOne", "now" (on the line), "firstCase", "measles", "schoolPeak".
 
 MALARIA
 Plasmodium draws a malaria parasite, Plasmodium falciparum, through its life in a red blood cell, seen face on and through, as on a slide. The parasite is not a virus and not a bacterium: it is a cell, with a nucleus of its own, living inside another cell, which has none.

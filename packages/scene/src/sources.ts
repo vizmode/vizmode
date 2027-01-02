@@ -15973,4 +15973,116 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts only, nothing of it is copied",
     note: "what a herniated disc is, which is no hernia of this kind",
   },
+  delamater_2019: {
+    id: "delamater_2019",
+    title: "Complexity of the Basic Reproduction Number (R0)",
+    by: "Delamater PL and others (2019). Emerg Infect Dis 25:1-4",
+    url: "https://doi.org/10.3201/eid2501.171901",
+    license: "CC BY 4.0; only its facts are used",
+    note: "what R0 is and isn't, and why measles's ranges so widely",
+  },
+  guerra_2017: {
+    id: "guerra_2017",
+    title: "The basic reproduction number (R0) of measles: a systematic review",
+    by: "Guerra FM and others (2017). Lancet Infect Dis 17:e420-e428",
+    url: "https://doi.org/10.1016/S1473-3099(17)30307-9",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "the R0 of measles",
+  },
+  biggerstaff_2014: {
+    id: "biggerstaff_2014",
+    title:
+      "Estimates of the reproduction number for seasonal, pandemic, and zoonotic influenza: a systematic review of the literature",
+    by: "Biggerstaff M and others (2014). BMC Infect Dis 14:480",
+    url: "https://doi.org/10.1186/1471-2334-14-480",
+    license: "CC BY 4.0; only its facts are used",
+    note: "how many one person with the flu infects",
+  },
+  muzembo_2024: {
+    id: "muzembo_2024",
+    title:
+      "The basic reproduction number (R0) of ebola virus disease: A systematic review and meta-analysis",
+    by: "Muzembo BA and others (2024). Travel Med Infect Dis 57:102685",
+    url: "https://doi.org/10.1016/j.tmaid.2023.102685",
+    license: "CC BY 4.0; only its facts are used, read in the abstract",
+    note: "the R0 of Ebola",
+  },
+  liu_2020_r0: {
+    id: "liu_2020_r0",
+    title:
+      "The reproductive number of COVID-19 is higher compared to SARS coronavirus",
+    by: "Liu Y and others (2020). J Travel Med 27:taaa021",
+    url: "https://doi.org/10.1093/jtm/taaa021",
+    license: "CC BY-NC 4.0; only its facts are used",
+    note: "the R0 of COVID-19 as first estimated",
+  },
+  lloyd_smith_2005: {
+    id: "lloyd_smith_2005",
+    title:
+      "Superspreading and the effect of individual variation on disease emergence",
+    by: "Lloyd-Smith JO and others (2005). Nature 438:355-359",
+    url: "https://doi.org/10.1038/nature04153",
+    license: "facts only, nothing of it is copied",
+    note: "that a few infect many, and what it does to an outbreak",
+  },
+  hatchett_2007: {
+    id: "hatchett_2007",
+    title:
+      "Public health interventions and epidemic intensity during the 1918 influenza pandemic",
+    by: "Hatchett RJ, Mecher CE, Lipsitch M (2007). Proc Natl Acad Sci U S A 104:7582-7587",
+    url: "https://doi.org/10.1073/pnas.0610941104",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "peaks and totals in U.S. cities in 1918",
+  },
+  anderson_2020: {
+    id: "anderson_2020",
+    title:
+      "How will country-based mitigation measures influence the course of the COVID-19 epidemic?",
+    by: "Anderson RM and others (2020). Lancet 395:931-934",
+    url: "https://doi.org/10.1016/S0140-6736(20)30567-5",
+    license: "facts only, nothing of it is copied",
+    note: "that holding contacts down flattens an epidemic, and that it comes back when that stops",
+  },
+  ma_2006: {
+    id: "ma_2006",
+    title:
+      "Generality of the final size formula for an epidemic of a newly invading infectious disease",
+    by: "Ma J, Earn DJ (2006). Bull Math Biol 68:679-702",
+    url: "https://doi.org/10.1007/s11538-005-9047-7",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "how many catch it in all, and that superspreaders don't change it",
+  },
+  kermack_1927: {
+    id: "kermack_1927",
+    title: "A contribution to the mathematical theory of epidemics",
+    by: "Kermack WO, McKendrick AG (1927). Proc R Soc Lond A 115:700-721",
+    url: "https://doi.org/10.1098/rspa.1927.0118",
+    license: "named only, by its record; not read",
+    note: "where the SIR model is from",
+  },
+  outbreaks_1978: {
+    id: "outbreaks_1978",
+    title: "Influenza in a boarding school in England, 1978",
+    by: "Jombart T, Frost S, and others. The R package outbreaks",
+    url: "https://rdrr.io/cran/outbreaks/man/influenza_england_1978_school.html",
+    license: "MIT; its counts are used as numbers",
+    note: "how many boys were in bed each day",
+  },
+  avilov_2024: {
+    id: "avilov_2024",
+    title:
+      "The 1978 English boarding school influenza outbreak: where the classic SEIR model fails",
+    by: "Avilov KK and others (2024). J R Soc Interface 21:20240394",
+    url: "https://doi.org/10.1098/rsif.2024.0394",
+    license: "facts only, nothing of it is copied",
+    note: "what a simple model of the school's flu gets wrong",
+  },
+  cdc_respiratory: {
+    id: "cdc_respiratory",
+    title: "Preventing Respiratory Illnesses",
+    by: "Centers for Disease Control and Prevention",
+    url: "https://www.cdc.gov/respiratory-viruses/prevention/index.html",
+    license: "public domain (U.S. government); only its facts are used",
+    note: "what slows the spread of a respiratory germ",
+  },
 };

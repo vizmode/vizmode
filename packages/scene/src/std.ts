@@ -271,6 +271,7 @@ import { FoodWeb } from "./food-web.ts";
 import { PredatorPrey } from "./predator-prey.ts";
 import { Osmosis } from "./osmosis.ts";
 import { GelElectrophoresis } from "./gel-electrophoresis.ts";
+import { Epidemic } from "./epidemic.ts";
 import { Endocytosis } from "./endocytosis.ts";
 import { Gluconeogenesis } from "./gluconeogenesis.ts";
 import { LoopOfHenle } from "./loop-of-henle.ts";
@@ -5336,6 +5337,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["PredatorPrey", PredatorPrey],
   ["Osmosis", Osmosis],
   ["GelElectrophoresis", GelElectrophoresis],
+  ["Epidemic", Epidemic],
   ["Endocytosis", Endocytosis],
   ["Digestion", Digestion],
   ["Virus", Virus],

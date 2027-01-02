@@ -12512,3 +12512,50 @@ _Judged:_ the layers' thickness, the weak spot's width and how far the loop come
 **What finds what.** "Hernia", "groin hernia", "lump in my groin", and inguinal, femoral, umbilical, incisional, ventral and hiatal hernia find this. "Groin" and "inguinal canal" still find `inguinal_canal`, "groin pain" the thigh's muscles, "abdomen" the belly's arteries, "acid reflux" `acid_reflux`, "diaphragm" `diaphragm`, "stomach" `stomach`, "herniated disc" `herniated_disk`, and "cough" `cough`. At first this took "groin pain", "emergency", "wait", "why are my legs sore two days after a hike" and "how big my baby is at 20 weeks", by the words of its title and of four parts. All were put right by naming.
 
 **Measured cold.** Of all 1,363 open questions two change their first answer, "what a hernia is" and "what a hiatal hernia is", which found healthy parts and now find this. Both count among anatomy's as drawn, 69 conditions for 67, and 67 are placed for 69. 360 of anatomy's questions are found first, as before. Two more list it third.
+
+## 2027-01-01: How an epidemic spreads (#240)
+
+"How does an epidemic spread" found how an embryo folds, and "R0", "contagious", "outbreak" and "pandemic" nothing. `Epidemic` ("epidemic") is the lesson, from age 10 to high school, in six views, by `shows`.
+
+| `shows` | steps | what it shows |
+| --- | --- | --- |
+| `crowd` | one sick; it multiplies; the peak; why it turns; the end | 300 people, and the line of how many are sick, counted from them |
+| `tree` | who from whom; R0; R falls; real germs; why the ranges are wide | the first ten and the 26 they infected |
+| `changes` | nothing; fewer meetings; home when sick; masks or cleaner air; a vaccine; all four; lifted on day 25 | the same crowd, with its peak and its total counted again |
+| `chance` | twelve times; a few infect many; who infected how many; SARS | luck, and unevenness |
+| `equations` | three boxes; the equations; beside the crowd; where it turns; what is left out | the SIR model |
+| `school` | the boys in bed; the model; where it misses | flu in an English boarding school, 1978 |
+
+**Where herd immunity ends and this begins.** `HerdImmunity` is who a germ can reach in a crowd partly vaccinated, by its contacts, with people who meet only those beside them and no days. This is how many are sick as the days go by, where anyone may meet anyone. It borrows HerdImmunity's people and its three colors, with a fourth for those past it. Each guide names the other.
+
+**One run** (`epidemic-run.ts`). A sick person meets ten others a day, any of the 300, passes it on once in 20 meetings, and is sick five days on average, so R0 is 2.5. All a person's luck comes from the seed and who they are: how long they would be sick, whom they would meet and when, and which meetings would pass it on. So a change to one thing leaves the rest of the luck as it was, which is what "one thing changed" has to mean. With one stream of random numbers, the first meeting not held would have shuffled everything after it.
+
+**Held to the law, over many seeds.** Of 500 outbreaks, as many die out as a branching process says, 2 in 5, or about 3 in 4 when a fifth of the people do most of it. Those that take hold reach the share z that solves z = 1 - exp(-R0 z), 89 in 100, even or uneven, which is the finding of Ma and Earn (2006).
+
+**Which seeds.** `crowd` and `tree` are seed 10, chosen from those near the average. `chance` is the first twelve there are, and seed 10 is one of them: 6 die out where the law expects 5, and 9 when uneven where it expects 9. `changes` starts from five sick and not one, since from one most changed runs died by luck, which would have flattered every change. Its seed, 201, was chosen of 300 because its runs come out near the average of their kind, except that the one lifted on day 25 peaks later than most, on day 47 where the average is 30.
+
+**The changes are the same size on purpose.** Each takes what one sick person infects at the start from 2.5 to about 1.5, and a test holds it. They don't say which measure is better, and the picture says the sizes were made up. The vaccine's total is the lowest because those who have it can't catch it at all, which no real one manages.
+
+**When flattening lowers the total.** Kept up, fewer meetings took the peak from 78 to 26 and the total from 262 to 176. Lifted on day 25, the peak was 41, on day 47 and not 14, and the total 255. The middle of 300 such crowds is 251 in all, and in about a quarter of them it came back to fewer than 230, by luck. So the peak is lower, and mostly later, either way, and the total is much lower only if the change lasts. Beside it stands what was found in U.S. cities in 1918: peaks about half as high where they acted early, and totals about a fifth lower, less surely (Hatchett and others 2007).
+
+**R0 is not a germ's own.** Delamater and others (2019) say so, and that a vaccine doesn't change it, so the drawing says "how many each sick person infects" where it speaks of the changes. Measles's 12 to 18 is from data of 1912 to 1979; a review in 2017 found 3.7 to 203.3. Flu's are R and not R0, since some people were immune, and the picture says that.
+
+**The school.** 3 to 298 boys in bed over 14 days, of 763, by the R package outbreaks, read off the printed chart of 1978. SIR fitted by least squares has R0 3.9 and is 16 boys off on average, as Avilov and others (2024) find for models like it. It has 747 catching it, and 512 fell ill. Their fuller model fits both, with an R0 of 8.1. So the same numbers give 3.9 and 8.1, which is also the clearest case of why the ranges are wide.
+
+**What was read.** In full or in the passages used: Delamater, Biggerstaff, Liu, Lloyd-Smith, Anderson, Avilov (the accepted manuscript) and the CDC's page. As abstracts: Guerra, Muzembo, Hatchett, Ma and Earn. Kermack and McKendrick 1927 is named by its record only. The BMJ's own page of 1978 would not open, so its two totals are from the package and from Avilov.
+
+_Judged:_ the germ's numbers; the size of each change; that a fifth are 16 times as likely to pass it on; the ten and the six spans R is counted over; and the day the change is lifted. **Left out:** how a germ travels from one person to the next, and anything on what makes one spread more easily; the days before one can pass it on; age, families and towns; deaths; immunity that wears off; what a measure costs; and any outbreak going on now.
+
+**Tested** (`scene/test/epidemic.test.ts`). Every infection is by someone sick then, of someone who could catch it. A run made again is the same to the last bit. The people are counted in each color at 52 moments against the run, the line against the people, the tree against who infected whom, and each bar and number against both. The equations lose nobody, turn at N over R0, and end where the law says; no rates near the school's come nearer. And no words forecast or recommend.
+
+**Found on the way.** The line of the sick was read four times a day and missed the peak by two people, so the peak's own day was added. The tree's lines ran under the numbers, which showed only as it faded.
+
+**The guide** is a section of the page "viruses".
+
+**Filed** as `epidemic`, a crowd as herd immunity is, by the NCI Thesaurus's C171452, Epidemic Disorder, and C173777, Basic Reproduction Number, and by MeSH D058872, Epidemics, and D050936.
+
+**What it costs.** 0.1 to 3.5 ms of the processor's time to work out a frame, and up to 50 once, the first time a view's runs are asked for, with the computer busy. It was 13 to 17 until each run kept its own peak.
+
+**What finds what.** "Epidemic", "how do diseases spread", "how do germs spread", "R0", "contagious", "how contagious is measles", "outbreak", "pandemic", "flatten the curve", "SIR model" and "superspreader" find this. "Herd immunity" and its threshold, "infection" and "crowd" find herd immunity; "vaccine" and "how do vaccines prevent the spread of disease" the vaccine; "virus", "flu" and "covid" each virus; "population growth" the hares and lynx; "how does cancer spread" the cancer. Two of the vaccine's questions came here at first, by the names of parts, which were changed. So did "how do spores spread", and that was the fungi's own gap: what they do with their spores was "release" and never "spread", so it says both now, and three fungi answer it. "Measles" alone still finds nothing: there is no drawing of it, and this only names its R0.
+
+**Measured.** None of the 1,363 open questions asks for an epidemic. All of them were asked with the drawing in the catalog, and then, after the last names were changed, those that had listed it. One changes its first answer: "What are germs and how do they make me sick?" found the amoeba and finds this. Neither is what it asks for, a virus or the immune response, and the word that takes it, "germs", is what brings "how do germs spread" here, which found an embryo folding. Three others changed on the way, and were put back, two by naming parts otherwise: a part called `turning` and another `inBed` had taken "why turning over in bed makes the room spin" from the ear's crystals.

@@ -774,6 +774,10 @@ export const SPECIES_WITHIN: Readonly<
     pore: ["stomata"],
     veins: ["blade", "flower"],
   },
+  epidemic: {
+    sick: ["people"],
+    well: ["people"],
+  },
   european_garden_spider: {
     fang: ["chelicera"],
     pattern: ["abdomen"],

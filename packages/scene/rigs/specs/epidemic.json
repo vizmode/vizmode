@@ -1,0 +1,129 @@
+{
+  "name": "epidemic",
+  "title": "How an epidemic spreads",
+  "plan": "Epidemic",
+  "build": {},
+  "notes": [
+    "Six views. \"crowd\": one run, day by day; \"tree\": who infected whom, R0 and R; \"changes\": the same crowd with one thing changed; \"chance\": twelve runs; \"equations\": the SIR model; \"school\": flu in an English boarding school in 1978",
+    "The germ is made up. A sick person meets 10 people a day, any of 300, passes it on once in 20 meetings with someone who can catch it, and is sick for 5 days on average, so its R0 is 2.5",
+    "Each run comes from a seed and is the same each time. \"crowd\" and \"tree\" are seed 10, chosen from those near the average; \"chance\" is the first 12 seeds, not picked; \"changes\" is seed 201 with five sick at the start, chosen because its runs come out near the average of many",
+    "The sizes of the changes are made up, each taking what one sick person infects from 2.5 to about 1.5. They don't rank real measures. The vaccine here works wholly in those who have it, which real ones don't",
+    "The equations are worked out by the fourth-order Runge-Kutta method. The school's line is the SIR model fitted to the boys in bed by least squares, which is the usual reading and a wrong one in part, as the last step says",
+    "R0 of flu is given as R, with some people already immune. Published ranges are of different kinds: the middle half of the estimates for flu, the first twelve for COVID-19, the means by country for Ebola, and the range often cited for measles",
+    "Not drawn: how a germ travels, time between catching it and passing it on, age, households and travel, deaths, immunity that wears off, and what any measure costs"
+  ],
+  "terms": {
+    "common": [
+      "epidemic",
+      "outbreak",
+      "pandemic",
+      "how diseases spread",
+      "how germs spread",
+      "contagion",
+      "contagious",
+      "R0",
+      "R naught",
+      "basic reproduction number",
+      "reproduction number",
+      "flatten the curve",
+      "flattening the curve",
+      "SIR model",
+      "superspreader",
+      "superspreading",
+      "social distancing",
+      "quarantine",
+      "epidemiology"
+    ],
+    "ncit": ["NCIT:C171452", "NCIT:C173777"],
+    "mesh": ["MESH:D058872", "MESH:D050936"]
+  },
+  "sources": [
+    "delamater_2019",
+    "guerra_2017",
+    "biggerstaff_2014",
+    "muzembo_2024",
+    "liu_2020_r0",
+    "lloyd_smith_2005",
+    "hatchett_2007",
+    "anderson_2020",
+    "ma_2006",
+    "kermack_1927",
+    "outbreaks_1978",
+    "avilov_2024",
+    "cdc_respiratory"
+  ],
+  "cites": [
+    {
+      "source": "delamater_2019",
+      "url": "https://doi.org/10.3201/eid2501.171901",
+      "facts": "R0 is the mean number one case infects where all can catch it; it isn't a constant of a germ, a rate over time or a measure of how severe a disease is, and a vaccine doesn't change it; it depends on where people live and how they behave, is rarely measured directly, and differs by model; measles's 12 to 18 is from data of 1912 to 1928 and 1944 to 1979, and a review in 2017 found 3.7 to 203.3"
+    },
+    {
+      "source": "guerra_2017",
+      "url": "https://doi.org/10.1016/S1473-3099(17)30307-9",
+      "facts": "R0 of measles is often given as 12 to 18, and 58 estimates in 18 studies vary more; measles is among the most contagious infections"
+    },
+    {
+      "source": "biggerstaff_2014",
+      "url": "https://doi.org/10.1186/1471-2334-14-480",
+      "facts": "median R and its middle half: seasonal flu 1.28 (1.19 to 1.37), the pandemic of 1918 1.80 (1.47 to 2.27)"
+    },
+    {
+      "source": "muzembo_2024",
+      "url": "https://doi.org/10.1016/j.tmaid.2023.102685",
+      "facts": "pooled mean R0 of Ebola 1.95; means by country from 1.1 to 10.0"
+    },
+    {
+      "source": "liu_2020_r0",
+      "url": "https://doi.org/10.1093/jtm/taaa021",
+      "facts": "12 estimates of January 1 to February 7, 2020: 1.4 to 6.49, median 2.79"
+    },
+    {
+      "source": "lloyd_smith_2005",
+      "url": "https://doi.org/10.1038/nature04153",
+      "facts": "SARS in Singapore in 2003: 73% of cases had an expected number of under 1 and 6% of over 8; where infecting is uneven, dying out is more likely and outbreaks are rarer and more explosive; isolating a share of the sick fully works better than lowering everyone's infecting by the same share"
+    },
+    {
+      "source": "hatchett_2007",
+      "url": "https://doi.org/10.1073/pnas.0610941104",
+      "facts": "U.S. cities that took several measures early in 1918 had peak death rates about 50% lower, and totals about 20% lower, which was less certain; few kept them longer than six weeks, and spread was renewed when they stopped"
+    },
+    {
+      "source": "anderson_2020",
+      "url": "https://doi.org/10.1016/S0140-6736(20)30567-5",
+      "facts": "social distancing flattens an epidemic and pushes its peak later, which gives health services time; kept for a limited time it is typically followed by a resurgence"
+    },
+    {
+      "source": "ma_2006",
+      "url": "https://doi.org/10.1007/s11538-005-9047-7",
+      "facts": "the formula for an epidemic's final size holds however long people are sick, and with superspreaders"
+    },
+    {
+      "source": "kermack_1927",
+      "url": "https://doi.org/10.1098/rspa.1927.0118",
+      "facts": "published in 1927"
+    },
+    {
+      "source": "outbreaks_1978",
+      "url": "https://rdrr.io/cran/outbreaks/man/influenza_england_1978_school.html",
+      "facts": "boys in bed each day, January 22 to February 4, 1978: 3, 8, 26, 76, 225, 298, 258, 233, 189, 128, 68, 29, 14, 4, read off a figure; 512 of 763 became ill"
+    },
+    {
+      "source": "avilov_2024",
+      "url": "https://doi.org/10.1098/rsif.2024.0394",
+      "facts": "read in the authors' accepted manuscript: SIR and SEIR models fitted to the boys in bed have nearly all of them infected, where 67% were; those in bed are a later stage than those who infect; a fuller model fits, with an R0 of 8.14"
+    },
+    {
+      "source": "cdc_respiratory",
+      "url": "https://www.cdc.gov/respiratory-viruses/prevention/index.html",
+      "facts": "immunization, hygiene, cleaner air and staying home when sick as core strategies, masks and distancing as further ones"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2027-01-01",
+      "how": "drawn at each step of each view and between, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}
