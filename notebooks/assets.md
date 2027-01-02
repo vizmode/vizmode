@@ -13601,3 +13601,47 @@ _Judged:_ the layers inside a star; the shells' widths; how the two rings are dr
 **What finds what.** "Star" means one in the sky to nearly everyone who types it alone, and the sea stars have whole names of their own. The library took it for an animal's name, since "star" is the last word of "ochre star", and a question of an animal puts the animals first. So one rule was made narrower, in `organismsNamed`: a word that is the whole name of something else drawn, and only part of an animal's, doesn't name the animal, unless the question says more of its name. "Star", "stars", "how do stars die" and "what are stars made of" find this. "Sea star", "starfish", "brittle star" and "how do sea stars eat" find what they did. Over all 6,971 names, terms and words in the catalog, it changes the first answer to two: "star" and "stars".
 
 "Black hole", "supernova", "red giant", "white dwarf", "neutron star", "nuclear fusion", "how long will the sun last", "gravitational waves", "night sky", "Sirius" and "where does gold come from" find this too. "Sun" is the seasons', "helium" the MRI scanner's and "gravity" nobody's. The terms "when the Sun will die" and "stars you can see" were dropped, since they made this the answer to "will I die" and "can't see". So "when will the sun die" finds the seasons by the alphabet, with this beside it.
+
+## 2027-01-02: Electricity (#240)
+
+"How does electricity work" found the electric eel, and "how does a battery work" nothing. `Electricity` ("electricity") is eight drawings, by `shows`, each a few whole steps. "time", 0 to 100, moves the electrons. `Circuit` draws a schematic an author lays out, and the guide of each points to the other's use.
+
+| `shows`    | steps                                                                     | what it shows                                |
+| ---------- | ------------------------------------------------------------------------- | -------------------------------------------- |
+| `moves`    | free electrons; the drift; an hour of it; all at once                     | slow electrons and a fast push               |
+| `ohm`      | beside water; twice the volts; twice the ohms; where water fails          | voltage, current and resistance              |
+| `battery`  | fresh; zinc gives; copper takes; run out                                  | what goes on inside a cell                   |
+| `circuits` | open; closed; two in series; two in parallel; one taken out of each       | how bright bulbs are, by Ohm's law           |
+| `usedUp`   | the question; the same; what the bulb takes                               | that current isn't used up                   |
+| `static`   | even; rubbed; on a wall; a spark                                          | charge that moves and stays                  |
+| `grid`     | the long way; why high voltage; back and forth                            | from the power station to a lamp             |
+| `safety`   | one                                                                       | a fallen wire, a shock, and at home          |
+
+**Every number is worked out** (electric-model.ts) from constants read at their source, and the test works each out again by another way.
+
+- _The drift._ Copper weighs 8.89 g for each cubic cm and lets one electron go from each atom, which makes 8.4 × 10²⁸ in a cubic meter. Half an amp, a 60-watt lamp's, in 18-gauge cord (0.826 mm²) is then 0.045 mm a second, or 16 cm in an hour. On alternating current each electron swings about 0.0003 mm.
+- _The bulbs._ Six volts, and twelve ohms each. One takes 3 watts; two in series 0.75 each; two in parallel 3 each, and the battery gives twice the current. Brightness is the power, and the light around a bulb is as strong as that.
+- _The cell._ Zinc and copper differ by 1.10 volts. Each zinc atom gives two electrons and each copper ion takes two, and a sulfate crosses the wall for each, so the counts always match. The zinc plate wears thin and the copper one thickens.
+- _The line._ Ten million watts through five ohms loses half at 10,000 volts and a two-hundredth at 100,000. The line is made up, and the picture says so.
+
+**What the electrons do is the model's.** They stand evenly on every wire and go as fast as their current is against the others. Side by side, each bulb has a stream of its own, and where the two share a wire each goes twice as fast. The two ways differ by whole spaces, so they meet again evenly; the first drawing got that wrong, and the electrons came back in pairs.
+
+**Where the picture of water fails** has a step of its own: cut a wire and nothing runs out, the push is everywhere at once, and the electrons are part of the metal. HyperPhysics says plainly that the two are different things.
+
+**Nothing flashes.** The test walks every view in sixtieths of a step, and four in hundredths of "time", and holds that no light, color or strength jumps. The spark grows once and stays. The lamp on alternating current keeps one brightness, as a real filament nearly does.
+
+**What to do** is from the American Red Cross (35 feet from a fallen line), the Electrical Safety Foundation and MedlinePlus. MedlinePlus also says how to push someone free with something that doesn't conduct. That is left out, since it is easy to do wrong: the picture says not to touch, to cut the power if that is safe, and to call.
+
+**What was read.** In full: the pages by HyperPhysics, MedlinePlus, the Red Cross, the Safety Foundation and the Department of Energy. In parts: the copper tables, The Physics Classroom's lessons and the grid primer.
+
+_Judged:_ the made-up line, twelve atoms of each kind, the colors, and wool for the cloth, where the source has fur. **Not found at a source, and so not said:** the 50 hertz and 230 volts of other countries. **Left out:** magnets, motors, generators at work, semiconductors, capacitors, and how energy travels in the fields beside a wire.
+
+**What it costs.** At most 1,600 curves besides its words. On a busy computer a state takes 0.3 ms in the middle of 576 to draw, and 10 with the checks a commit makes; 14 and 417 at the slowest.
+
+**The guide** begins the page "physics".
+
+**Filed** as `electricity`, by MeSH D004560, electricity, D011211, electric power supplies, and D055672, static electricity.
+
+**What finds what.** "Electricity", "electric current", "voltage", "resistance", "Ohm's law", "battery", "series and parallel circuits", "static electricity", "light bulb", "power lines" and "electric shock" find this first. So does "electric circuit": nothing else in the catalog draws one, and `Circuit` is a component with a guide of its own. "Electric eel", "lightning", "nerve", "action potential", "heart conduction", "antibiotic resistance" and "insulin resistance" find what they found, and "ECG" finds nothing, as before. Common names are weighed most. "Electric shock" as one took "shock" from sepsis, "electric current" took "ocean current" from the biomes, and "electrons" a question about an electron microscope, so none of them is one; "electric" in the title brings them here instead. "What to do if someone is electrocuted" still finds epilepsy, and "electrocution" this.
+
+**Measured cold.** Of the 1,363 open questions none changes its first answer.

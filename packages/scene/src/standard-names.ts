@@ -251,6 +251,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "PopulationGrowth",
   "Climate",
   "Storms",
+  "Electricity",
   "Osmosis",
   "Plates",
   "Volcano",

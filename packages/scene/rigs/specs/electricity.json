@@ -1,0 +1,194 @@
+{
+  "name": "electricity",
+  "title": "Electricity and electric circuits",
+  "plan": "Electricity",
+  "build": {},
+  "notes": [
+    "Eight views. \"moves\": electrons in a wire; \"ohm\": voltage, current and resistance, beside water; \"battery\": inside a cell; \"circuits\": one bulb, two in series, two in parallel; \"usedUp\": the same current on both sides of a bulb; \"static\": a balloon, a wall and a spark; \"grid\": from the power station to a lamp; \"safety\": what to do",
+    "Every number is worked out: the drift from copper's density and the electron's charge, the bulbs from Ohm's law, the cell from its two metals, and the power line from its current",
+    "Electrons are drawn far larger and fewer than they are. \"time\" moves them as fast as their currents are against one another, and not as fast as real ones, which creep",
+    "Bulbs are worked out as if their resistance stayed the same. A real filament's is lower when cooler",
+    "The cell draws twelve atoms of each kind, and stands for any number. Its zinc plate wears thin and its copper plate thickens",
+    "Nothing flashes. A bulb comes on as slowly as the step moves, the spark is drawn once and stays, and alternating current is drawn far too slowly and says so",
+    "Not drawn: magnets, motors and generators at work, semiconductors, capacitors, and how energy travels in the fields beside a wire"
+  ],
+  "terms": {
+    "common": [
+      "electricity",
+      "voltage",
+      "volts",
+      "amps",
+      "resistance",
+      "ohms",
+      "Ohm's law",
+      "battery",
+      "series circuit",
+      "parallel circuit",
+      "series and parallel circuits",
+      "electric circuit",
+      "light bulb",
+      "static electricity",
+      "power grid",
+      "power lines",
+      "electrical safety",
+      "watts",
+      "electrocution"
+    ],
+    "mesh": ["MESH:D004560", "MESH:D011211", "MESH:D055672"]
+  },
+  "sources": [
+    "nbs_copper",
+    "codata_e",
+    "codata_na",
+    "codata_c",
+    "nist_copper_weight",
+    "hp_ohm_micro",
+    "hp_water_wrong",
+    "hp_electrochem",
+    "hp_potentials",
+    "hp_batteries",
+    "doe_batteries",
+    "pc_misconceptions",
+    "pc_resistance",
+    "pc_series",
+    "pc_parallel",
+    "hp_household",
+    "pc_friction",
+    "pc_polarization",
+    "hp_air_breakdown",
+    "doe_grid_primer",
+    "hp_transformer",
+    "redcross_outage",
+    "esfi_power_lines",
+    "medlineplus_shock"
+  ],
+  "cites": [
+    {
+      "source": "nbs_copper",
+      "url": "https://nvlpubs.nist.gov/nistpubs/Legacy/hb/nbshandbook100.pdf",
+      "facts": "density 8.89 g/cm³ at 20 °C; 18 AWG is 0.00128 square inches, which is 0.826 mm²"
+    },
+    {
+      "source": "codata_e",
+      "url": "https://physics.nist.gov/cgi-bin/cuu/Value?e",
+      "facts": "1.602176634e-19 C, exact"
+    },
+    {
+      "source": "codata_na",
+      "url": "https://physics.nist.gov/cgi-bin/cuu/Value?na",
+      "facts": "6.02214076e23 per mole, exact"
+    },
+    {
+      "source": "codata_c",
+      "url": "https://physics.nist.gov/cgi-bin/cuu/Value?c",
+      "facts": "299,792,458 m/s, exact"
+    },
+    {
+      "source": "nist_copper_weight",
+      "url": "https://physics.nist.gov/cgi-bin/Compositions/stand_alone.pl?ele=Cu",
+      "facts": "63.546"
+    },
+    {
+      "source": "hp_ohm_micro",
+      "url": "http://hyperphysics.phy-astr.gsu.edu/hbase/electric/ohmmic.html",
+      "facts": "one free electron for each copper atom; electrons fly about at a million m/s, drift far more slowly, and the signal goes on the order of the speed of light"
+    },
+    {
+      "source": "hp_water_wrong",
+      "url": "http://hyperphysics.phy-astr.gsu.edu/hbase/electric/watcir3.html",
+      "facts": "water in a pipe and current in a wire are profoundly different, and the picture must fail at some point"
+    },
+    {
+      "source": "hp_electrochem",
+      "url": "http://hyperphysics.phy-astr.gsu.edu/hbase/Chemical/electrochem.html",
+      "facts": "zinc is oxidized and copper reduced; sulfate must cross to keep the charges even; 1.1 volts; it ends when the electrolyte or the electrodes are used"
+    },
+    {
+      "source": "hp_potentials",
+      "url": "http://hyperphysics.phy-astr.gsu.edu/hbase/Tables/electpot.html",
+      "facts": "Zn -0.76 V, Cu +0.34 V"
+    },
+    {
+      "source": "hp_batteries",
+      "url": "http://hyperphysics.phy-astr.gsu.edu/hbase/electric/battery.html",
+      "facts": "the carbon-zinc cell oxidizes zinc, as the Daniell cell does"
+    },
+    {
+      "source": "doe_batteries",
+      "url": "https://www.energy.gov/science/doe-explainsbatteries",
+      "facts": "electrons move through the circuit while ions move through the electrolyte; some batteries can be recharged"
+    },
+    {
+      "source": "pc_misconceptions",
+      "url": "https://www.physicsclassroom.com/class/circuits/Lesson-2/Common-Misconceptions-Regarding-Electric-Circuits",
+      "facts": "charge isn't used up in a bulb; a dead battery is out of energy, and not of charge"
+    },
+    {
+      "source": "pc_resistance",
+      "url": "https://www.physicsclassroom.com/class/circuits/Lesson-3/Resistance",
+      "facts": "longer and thinner wires resist more; for most materials resistivity rises with heat"
+    },
+    {
+      "source": "pc_series",
+      "url": "https://www.physicsclassroom.com/class/circuits/Lesson-4/Series-Circuits",
+      "facts": "one path, the same current through each bulb, and the voltage shared"
+    },
+    {
+      "source": "pc_parallel",
+      "url": "https://www.physicsclassroom.com/class/circuits/Lesson-4/Parallel-Circuits",
+      "facts": "a path for each bulb, each with the battery's whole voltage, and the currents add up"
+    },
+    {
+      "source": "hp_household",
+      "url": "http://hyperphysics.phy-astr.gsu.edu/hbase/electric/hsehld.html",
+      "facts": "120-volt outlets in US homes are wired in parallel"
+    },
+    {
+      "source": "pc_friction",
+      "url": "https://www.physicsclassroom.com/class/estatics/Lesson-2/Charging-by-Friction",
+      "facts": "a balloon rubbed with fur takes electrons from it; the amounts of charge match"
+    },
+    {
+      "source": "pc_polarization",
+      "url": "https://www.physicsclassroom.com/class/estatics/Lesson-1/Polarization",
+      "facts": "a charged balloon shifts the charges in a neutral surface and is drawn to it"
+    },
+    {
+      "source": "hp_air_breakdown",
+      "url": "https://hyperphysics.gsu.edu/hbase/electric/airionize.html",
+      "facts": "3.4 million volts per meter for long gaps"
+    },
+    {
+      "source": "doe_grid_primer",
+      "url": "https://www.energy.gov/sites/prod/files/2015/12/f28/united-states-electricity-industry-primer.pdf",
+      "facts": "generated at 5 to 34.5 kV and transmitted at 69 to 765 kV; 60 Hz; at constant power a higher voltage needs less current"
+    },
+    {
+      "source": "hp_transformer",
+      "url": "http://hyperphysics.phy-astr.gsu.edu/hbase/magnetic/transf.html",
+      "facts": "raises or lowers AC voltages, by Faraday's law"
+    },
+    {
+      "source": "redcross_outage",
+      "url": "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/power-outage.html",
+      "facts": "at least 35 feet from fallen power lines and anything they touch"
+    },
+    {
+      "source": "esfi_power_lines",
+      "url": "https://www.kcc.ks.gov/images/PDFs/electric/ESFI-Downed-Power-Lines.pdf",
+      "facts": "you can't tell by looking whether a line is live; don't touch a person in contact with one; stay in a car a line touches, and call for help"
+    },
+    {
+      "source": "medlineplus_shock",
+      "url": "https://medlineplus.gov/ency/article/000053.htm",
+      "facts": "turn the current off by the plug, fuse or breaker if it is safe; don't touch the person; keep away until high-voltage power is off; not when wet or touching a faucet; cords out of children's reach, and safety plugs in outlets"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2027-01-02",
+      "how": "drawn at each step of each view and between, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

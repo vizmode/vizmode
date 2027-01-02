@@ -446,6 +446,12 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["SolarSystem", "Stars"],
   },
   {
+    name: "physics",
+    when: "electricity: what moves in a wire, voltage, current and resistance, Ohm's law, how a battery works, series and parallel circuits, static electricity, the power grid, and what to do about a fallen wire or a shock",
+    sections: ["ELECTRICITY"],
+    components: ["Electricity"],
+  },
+  {
     name: "birds",
     formerly: ["birds-and-bats"],
     when: "birds from their build, perching, flying, wading and swimming, whose bodies show how they feel; a wing feather by feather, over the bones that carry them; a feather, its barbs and their hooks close up, its vane splitting and zipped again; how a bird knows when to migrate and which way, by the day's length, the sun, the stars and the magnetic field",
@@ -2138,6 +2144,7 @@ PITFALLS
       "Rocks",
       "EarthHistory",
       "Storms",
+      "Electricity",
       "Osmosis",
       "Pcr",
       "Chromatin",
@@ -2521,6 +2528,20 @@ Say what isn't settled, as it does: how charge parts, how a flash starts, and wh
 Keep calm: hurt no one, wreck no town, and give no death counts unless asked. What to do first stands in a red bar in each storm's view. If someone may be in a storm now, give what to do first, from "safety", and send them to their own weather service.
 Why it warms is Climate, above. Where rain comes from and goes is WaterCycle (figures/planet). Monsoons are Seasons (figures/planet). Seizures draws a seizure.
 Parts: "st.stormCloud", "st.updraft", "st.sinkingAir", "st.bolt", "st.sound", "st.funnel", "st.cutThrough", "st.mayGo", "st.surge", by view. Anchors "struck", "calmMiddle", "inFiveDays".
+
+ELECTRICITY
+Electricity is the lesson, from age 9 to a first college course, in eight views by "shows", each by "step", the first unless given. A schematic of your own is a Circuit (diagrams/circuits), for after it.
+  {"add": {"id": "el", "use": "Electricity", "props": {"asset": "electricity", "shows": "circuits", "step": {"$": "s"}, "time": {"$": "t"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+  {"animate": "t", "from": 0, "to": 100, "over": "line", "ease": "linear"}
+"moves": 0 free electrons in metal, 1 the drift, 2 an hour's drift, 3 why the lamp lights at once. "ohm": 0 a circuit beside a loop of water, 1 twice the volts, 2 twice the ohms, 3 where water misleads. "battery": 0 a fresh cell, 1 zinc gives electrons, 2 copper takes them, 3 run out. "circuits": 0 switch open, 1 closed, 2 two in series, 3 two in parallel, 4 one taken out of each. "usedUp": 0 what two meters will show, 1 the same, 2 what the bulb takes. "static": 0 even, 1 rubbed, 2 on a wall, 3 a spark. "grid": 0 the long way, 1 why high voltage, 2 alternating current. "safety": 0.
+"time", 0 to 100, moves the electrons, each current as fast as it is against the others: play it over a line in "moves", "ohm", "circuits" and "usedUp". In "battery" the step moves them.
+For a child, "circuits", "static" and "safety". Before "usedUp" 1, ask, and leave a pause. It writes its own titles, names and numbers, so give it the frame and don't label it again.
+Say what is missed. Current isn't used up: as much leaves a bulb as goes in, and what it takes is energy. Electrons creep, and it is the push that is fast. A dead battery is out of push, and not of electrons. Say where the picture of water ends when you use it.
+Nothing flashes: bring a bulb on over a line, and never blink, pulse or repeat one.
+Experiments are for batteries, never a wall outlet. If someone may be in danger now, give "safety" first and tell them to call for help.
+Lightning is Storms (figures/climate). Electricity in the body is the neuron and the heart's conduction, and in a fish the electric eel. Magnets and motors aren't drawn here.
+Parts: "el.metal", "el.waterLoop", "el.zincCopperCell", "el.single", "el.inARow", "el.sideBySide", "el.meter1", "el.hill", "el.balloon", "el.spark", "el.longWay", by view. Anchors "onlyBulb", "betweenThem".
 
 ECOLOGICAL SUCCESSION
 

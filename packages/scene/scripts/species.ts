@@ -978,6 +978,7 @@ const VIEWS: Readonly<
   PopulationGrowth: ["section", "chart"],
   Climate: ["section", "chart"],
   Storms: ["section", "chart"],
+  Electricity: ["section", "chart"],
   Osmosis: ["section", "chart"],
   Plates: ["section", "chart"],
   Volcano: ["section", "chart"],

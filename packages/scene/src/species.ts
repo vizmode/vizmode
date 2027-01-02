@@ -211,6 +211,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   PopulationGrowth: "history",
   Climate: "history",
   Storms: "history",
+  Electricity: "history",
   Osmosis: "process",
   Plates: "history",
   Volcano: "history",
@@ -271,7 +272,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Endometriosis", "EarInfection", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Gallstones", "Appendicitis", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease", "CeliacDisease", "Stroke", "Pneumonia", "AtrialFibrillation", "Splicing", "LacOperon", "SleepApnea", "Eczema", "Cataract", "GramStain", "KneeOsteoarthritis", "EnzymeAction", "Concussion", "CardiacArrest", "FoodWeb", "Parkinsons", "CollapsedLung", "TreeOfLife", "PredatorPrey", "KneeInjuries", "Osmosis", "Alzheimers", "GelElectrophoresis", "Hernia", "Epidemic", "Seizures", "GeneticDrift", "WaterCycle", "Depression", "PopulationGrowth", "Menopause", "Seasons", "Plates", "Biomes", "Volcano", "Climate", "Moon", "BackPain", "Rocks", "SolarSystem", "Mimicry", "EarthHistory", "Storms", "Copd", "Stars" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Endometriosis", "EarInfection", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Gallstones", "Appendicitis", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease", "CeliacDisease", "Stroke", "Pneumonia", "AtrialFibrillation", "Splicing", "LacOperon", "SleepApnea", "Eczema", "Cataract", "GramStain", "KneeOsteoarthritis", "EnzymeAction", "Concussion", "CardiacArrest", "FoodWeb", "Parkinsons", "CollapsedLung", "TreeOfLife", "PredatorPrey", "KneeInjuries", "Osmosis", "Alzheimers", "GelElectrophoresis", "Hernia", "Epidemic", "Seizures", "GeneticDrift", "WaterCycle", "Depression", "PopulationGrowth", "Menopause", "Seasons", "Plates", "Biomes", "Volcano", "Climate", "Moon", "BackPain", "Rocks", "SolarSystem", "Mimicry", "EarthHistory", "Storms", "Copd", "Stars", "Electricity" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -1165,6 +1166,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   PopulationGrowth: [],
   Climate: [],
   Storms: [],
+  Electricity: [],
   Osmosis: [],
   Plates: [],
   Volcano: [],
@@ -6002,6 +6004,38 @@ export const PLAN_PARTS: Readonly<
     ["soon", "postmenopausal bleeding, and when it needs a doctor"],
     ["doctor", "when to ask about it"],
   ],
+  Electricity: [
+    ["metal", "copper wire seen into, its atoms in rows"],
+    ["free", "free electrons in the metal"],
+    ["driftArrow", "the way the electrons drift"],
+    ["anHour", "electron drift in an hour, on a ruler"],
+    ["atOnce", "a cord whose electrons all start together"],
+    ["waterLoop", "a loop of water, with a pump and a narrow pipe"],
+    ["whereItFails", "where the picture of water misleads"],
+    ["zincCopperCell", "a zinc and copper battery cell"],
+    ["zincPlate", "the zinc plate"],
+    ["copperPlate", "the copper plate"],
+    ["sulfates", "sulfate that goes through the wall"],
+    ["single", "a circuit with one light bulb"],
+    ["switch", "a switch"],
+    ["inARow", "a series circuit, two bulbs in a row"],
+    ["sideBySide", "a parallel circuit, two bulbs side by side"],
+    ["takenOut", "both circuits with one bulb taken out"],
+    ["meter1", "an ammeter ahead of the bulb"],
+    ["meter2", "an ammeter past the bulb"],
+    ["guesses", "three guesses about the current"],
+    ["hill", "voltage along the way around a circuit"],
+    ["balloon", "a balloon"],
+    ["wool", "a wool cloth"],
+    ["rubbedOff", "electrons rubbed off the wool"],
+    ["spark", "an electric spark"],
+    ["longWay", "the power grid, from power station to house"],
+    ["losses", "power lost as heat at two voltages"],
+    ["backAndForth", "alternating current"],
+    ["wireDown", "what to do about a fallen power line"],
+    ["beingShocked", "what to do for an electric shock"],
+    ["atHome", "electrical safety at home"],
+  ],
   Storms: [
     ["risingAir", "warm, damp air going up, and its cloud"],
     ["dampBubble", "a bubble of damp air, its vapor turning to drops"],
@@ -8931,6 +8965,16 @@ export const PLAN_SHOWS: Readonly<
     ...[0, 1, 2, 3].map((step) => ({ shows: "hormones", step })),
     ...[0, 1].map((step) => ({ shows: "others", step })),
     ...[0, 1, 2].map((step) => ({ shows: "help", step })),
+  ],
+  Electricity: [
+    ...[1, 2, 3].map((step) => ({ step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "ohm", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "battery", step })),
+    ...[0, 1, 2, 3, 4].map((step) => ({ shows: "circuits", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "usedUp", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "static", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "grid", step })),
+    ...[0].map((step) => ({ shows: "safety", step })),
   ],
   Storms: [
     ...[1, 2, 3].map((step) => ({ step })),
