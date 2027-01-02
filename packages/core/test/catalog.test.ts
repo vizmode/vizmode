@@ -1418,6 +1418,27 @@ void suite("the catalog", () => {
       ["pyruvate", "cellular_respiration"],
       ["citric acid cycle", "cellular_respiration"],
       ["how is sugar made", "photosynthesis"],
+      // Water going around has a drawing of its own, with each change in it
+      // by name, and leaves the other cycles, a plant drinking or giving off
+      // water, osmosis, the sea's animals and a beaver's dam where they were.
+      ["water cycle", "water_cycle"],
+      ["hydrologic cycle", "water_cycle"],
+      ["evaporation", "water_cycle"],
+      ["condensation", "water_cycle"],
+      ["precipitation", "water_cycle"],
+      ["groundwater", "water_cycle"],
+      ["why does it rain", "water_cycle"],
+      ["rain", "water_cycle"],
+      ["cloud", "water_cycle"],
+      ["river", "water_cycle"],
+      ["how much water is on earth", "water_cycle"],
+      ["carbon cycle", "carbon_cycle"],
+      ["nitrogen cycle", "nitrogen_cycle"],
+      ["how do plants drink", "raffles_pitcher_plant"],
+      ["what is transpiration", "apple"],
+      ["osmosis", "osmosis"],
+      ["dam", "north_american_beaver"],
+      ["sea", "nitrogen_cycle"],
       // Who eats whom has a drawing of its own, and leaves each animal, the
       // cycles of matter and a spider's web where they were.
       ["food chain", "food_web"],

@@ -967,6 +967,7 @@ const VIEWS: Readonly<
   KneeInjuries: ["section", "chart"],
   EnzymeAction: ["section", "chart"],
   CardiacArrest: ["section", "chart"],
+  WaterCycle: ["section", "chart"],
   FoodWeb: ["section", "chart"],
   CollapsedLung: ["section", "chart"],
   Hernia: ["section", "chart"],

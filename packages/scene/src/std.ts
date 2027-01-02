@@ -268,6 +268,7 @@ import { GramStain } from "./gram-stain.ts";
 import { KneeInjuries } from "./knee-injuries.ts";
 import { KneeOsteoarthritis } from "./knee-osteoarthritis.ts";
 import { EnzymeAction } from "./enzyme-action.ts";
+import { WaterCycle } from "./water-cycle.ts";
 import { FoodWeb } from "./food-web.ts";
 import { PredatorPrey } from "./predator-prey.ts";
 import { Osmosis } from "./osmosis.ts";
@@ -5334,6 +5335,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["KneeInjuries", KneeInjuries],
   ["EnzymeAction", EnzymeAction],
   ["CardiacArrest", CardiacArrest],
+  ["WaterCycle", WaterCycle],
   ["FoodWeb", FoodWeb],
   ["CollapsedLung", CollapsedLung],
   ["Hernia", Hernia],

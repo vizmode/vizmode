@@ -391,9 +391,10 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "earth",
-    when: "Earth and its life as one: the carbon cycle, between the air, plants, soil, the ocean and fossil fuels; the nitrogen cycle, bacteria fixing nitrogen in root nodules, nitrification, denitrification, and fertilizer; how composting works, a heap of scraps heating up, who rots it at each stage, and where its weight goes; food chains and food webs, who eats whom on the Serengeti, producers, consumers and decomposers, how little energy each step passes on, and what happened when sea otters went; why hares and lynx rise and fall together, and the Lotka-Volterra model; ecological succession, bare ground becoming a forest by stages, each changing the soil and shade for the next",
+    when: "Earth and its life as one: the carbon cycle, between the air, plants, soil, the ocean and fossil fuels; the nitrogen cycle, bacteria fixing nitrogen in root nodules, nitrification, denitrification, and fertilizer; the water cycle, evaporation, clouds, rain, rivers and groundwater, where Earth's water is, how long it stays, and what people change; how composting works, a heap of scraps heating up, who rots it at each stage, and where its weight goes; food chains and food webs, who eats whom on the Serengeti, producers, consumers and decomposers, how little energy each step passes on, and what happened when sea otters went; why hares and lynx rise and fall together, and the Lotka-Volterra model; ecological succession, bare ground becoming a forest by stages, each changing the soil and shade for the next",
     sections: [
       "THE CYCLES OF MATTER",
+      "THE WATER CYCLE",
       "FOOD CHAINS AND WEBS",
       "HUNTER AND PREY, RISING AND FALLING",
       "ECOLOGICAL SUCCESSION",
@@ -401,6 +402,7 @@ const FIGURE_PARTS: readonly Part[] = [
     components: [
       "CarbonCycle",
       "NitrogenCycle",
+      "WaterCycle",
       "FoodWeb",
       "PredatorPrey",
       "Compost",
@@ -2077,6 +2079,7 @@ PITFALLS
       "LacOperon",
       "GramStain",
       "EnzymeAction",
+      "WaterCycle",
       "FoodWeb",
       "CollapsedLung",
       "Hernia",
@@ -2309,6 +2312,18 @@ Compost is a heap of kitchen scraps and leaves cut in half, a cubic yard of it, 
   {"animate": "h", "from": 0, "to": 2, "at": "heats", "over": "line"}
 Two things surprise people. The heat is the microbes' own breath: they burn the scraps with oxygen as we burn food, and the heap holds the heat in. And most of what goes in doesn't become compost: 49 kg of the 100 is water that dries off, driven by that heat, and 15 is breathed out, mostly as carbon dioxide. Worms don't make the heat, and stay out until it has passed. For how to do it, say this: about 25 to 30 parts of carbon to one of nitrogen, damp as a wrung-out sponge, and turned to let air in. Too wet or packed, it runs out of air and smells; too much that is dry and brown, and it stays cold. A small heap stays cool and works more slowly. Where the carbon and nitrogen go next is CarbonCycle and NitrogenCycle.
 Parts: "heap.scraps", "heap.crumbs", "heap.heat", "heap.thermometer", "heap.temperature", "heap.warmMicrobes", "heap.heatLovers", "heap.actinomycetes", "heap.fungi", "heap.worms", "heap.woodlice", "heap.airIn", "heap.waterVapor", "heap.carbonDioxide", "heap.firstSize", "heap.leftInHeap", "heap.driedOff", "heap.breathedOut".
+
+THE WATER CYCLE
+WaterCycle draws how water goes around between sea, air and land, from age 8 to high school, in six views by "shows", each by "step", the first unless given.
+  {"add": {"id": "wc", "use": "WaterCycle", "props": {"asset": "water_cycle", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"cycle", one coast and 23 drops that are never added to or lost, counted beside it: 0 at rest, 1 the sun lifts them (evaporation, transpiration), 2 they make clouds (condensation), 3 the wind carries two inland, 4 they fall (precipitation), 5 down the hill and into the ground (runoff, infiltration), 6 back as they began. "close", each change before and after: 0 to 1 evaporation, 2 to 3 condensation, 4 to 5 transpiration, 6 to 7 infiltration. "where", all Earth's water as 1,000 squares: 0 the sea, 1 ice and underground, 2 the rest magnified, 3 how much is fresh. "flow": 0 a year's arrows, 1 in and out, 2 why nine days in the air, 3 four places on a line of time. "wrong": 0 the usual picture, 1 no lake underground, 2 most rain falls on the sea, 3 no people. "people": 0 wells, 1 farms, 2 dams, 3 paving, 4 a warmer world, 5 how sure each is.
+For a child, "cycle" a step a line, and a pair of "close" where they ask how. Since 6 is the same as 0, it can go around again. For a class add "where", "flow" and "wrong".
+It writes its own titles, names and numbers, so give it the frame and don't label it again.
+Say what is missed. Water vapor can't be seen: a cloud is drops already. Most rain falls back into the sea, and what blows inland, one part in ten, is what keeps rivers running. Groundwater isn't a lake but wet sand or cracked rock, and it moves slowly. A year's flows balance, so nothing is used up, but a place can still run short. How long water stays is what is there divided by what leaves.
+On people, give each number with its place and year, as the picture does. Say what was measured and how sure its cause is, and leave what to do about it to them.
+Carbon and nitrogen have cycles of their own; how a plant drinks is any plant's drawing, as "common_sunflower", and water through a cell's skin is "osmosis".
+Parts: "cycle" "wc.moving", "wc.sea", "wc.river", "wc.groundwater", "wc.snowcap", "wc.oak", "wc.seaCloud"; "flow" "wc.seaUp", "wc.seaRain", "wc.landRain", "wc.landUp", "wc.carried", "wc.runoff".
 
 FOOD CHAINS AND WEBS
 FoodWeb draws who eats whom, from age 8 to high school, in five views by "shows", each by "step", the first unless given.

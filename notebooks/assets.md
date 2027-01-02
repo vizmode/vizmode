@@ -12673,3 +12673,46 @@ _Judged:_ the numbers of beetles, generations and runs, a tenth as the pull of s
 **What finds what.** "Genetic drift", "founder effect", "population bottleneck", "Hardy-Weinberg", "allele frequency", "gene pool", "population genetics" and "why do small populations lose genetic diversity" find this first. "Evolution", "natural selection", "speciation", "inheritance", "Punnett square", "alleles", "gene" and "population" find what they found. "Difference between genetic drift and natural selection" finds natural selection and then this, at one score. "Northern elephant seal" finds the harbor seal, as before, since this is no drawing of the animal. "Gene drive" finds DNA, as before. Part names are searched: a part called "legs" took "why are my legs sore two days after a hike" from the muscles, and "Iceland", "island" and "beetle" came here too, so the parts are `bothAtOnce`, `settlers`, `founderPairs` and populations "of ten" and "of two hundred".
 
 **Measured cold.** Of the 1,363 open questions none changes its first answer, and 31 change further down their lists. The counts held out are what they were.
+
+## 2027-01-01: The water cycle (#240)
+
+"Water cycle" found the carbon cycle, and "why does it rain" natural selection. `WaterCycle` ("water_cycle") is one of the first things taught in school, from age 8 to high school, in six views, by `shows`.
+
+| `shows` | steps | what it shows |
+| --- | --- | --- |
+| `cycle` | at rest; up; clouds; wind; falling; downhill and into the ground; back | one coast, and 23 drops going around it |
+| `close` | before and after, four times | evaporation, condensation, transpiration and infiltration, by molecules and grains |
+| `where` | the sea; ice and underground; the rest magnified; what is fresh | all the water there is, as 1,000 squares |
+| `flow` | a year; in and out; nine days; four places | arrows as wide as what they carry, and how long water stays |
+| `wrong` | the usual picture; no lake; rain on the sea; no people | what most pictures of it get wrong |
+| `people` | wells; farms; dams; paving; warming; how sure | five changes, each with its place and year |
+
+**A drop is 23,000 cubic kilometers,** because that makes a year's flows whole: 19.5 drops go up from the sea, 3.1 from the land, 17.5 and 5.1 come down, and 2 cross each way. Rounded, they still balance: 20 up, 18 back and 2 inland; 5 down on the land, 3 up and 2 home. So the number of drops that blow inland is a measured one, and the last step is the first again. One function says where every drop is at every moment; the picture, the clouds and the counts beside it are read from it. A cloud is as big as the drops in it, and is there only while they are.
+
+**The flows** are Rodell and others (2015), which balance, where Dorigo and others (2021) say that theirs don't. The paper itself was read as an abstract. Its four numbers were read in van der Ent and Tuinenburg (2017), whose figure gives the runoff as 49.5; the difference of their own numbers is 45.9, and that is used. **The stores** are Dorigo's table. It has no rivers, so the squares have none, and say so.
+
+**How long water stays** is worked out as store over flow: 9 days in the air, 2 months in the soil, 1,700 years underground and 3,000 in the sea. Two were checked against others' figures: 8.9 days for the air (van der Ent), and for the sea over 3,000 (UCAR) or about 3,300 (Stephens and others). Ice has no bar, since what leaves the ice sheets in a year isn't in the table.
+
+**What pictures get wrong.** The brief had three faults and one study. They are from three places, and the picture names each. Abbott and others (2019) counted people in 15% of 464 diagrams, and a changing climate or pollution in 2%. That groundwater is taken for a lake is from Bair (2008), who asked over 500 students. That most rain falls on the sea is from the flows, 39 drops of 50. Abbott's abstract says that 95% of diagrams show a single river basin, which hides the sea's part, but not how many leave out its rain, so that isn't claimed.
+
+**What people change.** High Plains wells, 5 meters down on average and 81 at most, about 1950 to 2019 (US Geological Survey 2024). The Aral Sea, 88% of its area gone from 1960 to 2009 (Micklin 2016); the paper's table says 89. Dams, 10,800 cubic kilometers by 2008 (Chao and others). Paving, 3.3% more flood for each percent, in the United States (Blum and others 2020). Warmer air, 7% more vapor a degree (Stephens), and moister air over the sea since 1988, which people caused (Santer and others 2007). The last step says how sure each is, and nothing says what to do.
+
+**What was read.** In full: Dorigo, van der Ent, Stephens, the Survey's report in part, Micklin's tables and English abstract, Bair's abstract, which is all there is of it, and the four teaching pages. As abstracts: Rodell, Abbott, Wei, Chao, Blum and Santer. Abbott's own copy is behind a page that checks for robots, and the Survey's water school and the IPCC refused too, so none of them is used.
+
+_Judged:_ the coast, its slopes and its clouds; that one of the two drops that cross comes home by river and the other underground, where about a third of what runs off sinks first; which drop is snow; how many molecules there are, and how they move; and the sizes of the sand. **Left out:** fog, dew, hail, glaciers, pollution and salt.
+
+**The coast** is its own, and not the carbon cycle's. That one is flat, and here water has to run down a hill. The colors, the tree and the way the ground is cut open are the same.
+
+**Tested** (`scene/test/water-cycle.test.ts`). Twenty-three drops are drawn and counted at every sixteenth of a step; none jumps, and none rises once it is falling. Arrows, squares, bars, wells and the Aral Sea are measured in the drawing. No molecule is lost close up, and no drop goes through a grain of sand. No word touches another and no shape lies on one.
+
+**The guide** is a section of the page "earth", after carbon and nitrogen.
+
+**Filed** as `water_cycle`, by MeSH D058438, Water Cycle.
+
+**What finds what.** "Water cycle", "hydrologic cycle", "evaporation", "condensation", "precipitation", "infiltration", "groundwater", "aquifer", "why does it rain" and "how much water is on earth" find this, where most found nothing or something far off. So do "cloud", which found an octopus and its ink, "river", which found a hippopotamus, "rain", which found natural selection, and "water" alone, just ahead of osmosis. "Carbon cycle", "nitrogen cycle", "cycle", "how do plants drink", "osmosis", "dam" and "sea" find what they found. So does "what is transpiration": the plants' own drawings lift water through the whole plant, which answers it better than a close-up of one leaf, so that part is named for what it shows. "Ecosystem", "biome", "weather" and "flood" find nothing, as before.
+
+**Three questions were taken, and given back.** "What lives in a drop of pond water" came here for a part named the drops, "how does water get to the top of a tree" for a part named a tree, and "why do mushrooms come up after rain" for "rain" as a name of the whole. The parts are named now for what they are, water that moves and an oak giving off vapor, and rain is in the title, as one of the things the cycle makes. "Rain" alone finds this by that, level with natural selection, whose title has the rains of 1982.
+
+**What it costs.** Drawing a new state takes 0.6 ms or less of the processor's time in the middle of 150, by view. As a whole scene, 52 ms for `cycle`, 36 for `wrong` and 5 to 18 for the others, where `FoodWeb`'s web took 42 in the same run, with the computer very busy.
+
+**Measured cold.** Of the 1,363 open questions none finds this first, so none changes its first answer. None of them asks for the water cycle.

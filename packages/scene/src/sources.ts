@@ -16388,4 +16388,142 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "facts only, read in the abstract; nothing of it is copied",
     note: "how rare sudden death in epilepsy is",
   },
+  dorigo_2021: {
+    id: "dorigo_2021",
+    title:
+      "Closing the Water Cycle from Observations across Scales: Where Do We Stand?",
+    by: "Dorigo W and others (2021). Bull Am Meteorol Soc 102:E1897-E1935",
+    url: "https://doi.org/10.1175/BAMS-D-19-0316.1",
+    license: "facts only; its table of stores is used as numbers",
+    note: "how much water there is in each place, and how sure that is",
+  },
+  rodell_2015: {
+    id: "rodell_2015",
+    title:
+      "The Observed State of the Water Cycle in the Early Twenty-First Century",
+    by: "Rodell M and others (2015). J Clim 28:8289-8318",
+    url: "https://doi.org/10.1175/JCLI-D-14-00555.1",
+    license:
+      "facts only, read in the abstract and in two papers that quote it; its fluxes are used as numbers",
+    note: "how much water moves in a year",
+  },
+  van_der_ent_2017: {
+    id: "van_der_ent_2017",
+    title: "The residence time of water in the atmosphere revisited",
+    by: "van der Ent RJ, Tuinenburg OA (2017). Hydrol Earth Syst Sci 21:779-790",
+    url: "https://doi.org/10.5194/hess-21-779-2017",
+    license: "CC BY 3.0; facts only, nothing of it is copied",
+    note: "how long water stays in the air, worked out as store over flow",
+  },
+  stephens_2020: {
+    id: "stephens_2020",
+    title: "Earth's water reservoirs in a changing climate",
+    by: "Stephens GL and others (2020). Proc R Soc A 476:20190458",
+    url: "https://doi.org/10.1098/rspa.2019.0458",
+    license: "facts only, nothing of it is copied",
+    note: "how much groundwater is fresh and young, and how air holds more as it warms",
+  },
+  abbott_2019: {
+    id: "abbott_2019",
+    title:
+      "Human domination of the global water cycle absent from depictions and perceptions",
+    by: "Abbott BW and others (2019). Nat Geosci 12:533-540",
+    url: "https://doi.org/10.1038/s41561-019-0374-y",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "what pictures of the water cycle leave out",
+  },
+  bair_2008: {
+    id: "bair_2008",
+    title:
+      "Student Difficulties with Groundwater and Oil Storage: Do Textbook Visualizations Support (Mis)Conceptions?",
+    by: "Bair A (2008). Geological Society of America, Joint Meeting, Paper No. 18",
+    url: "https://gsa.confex.com/gsa/2008AM/webprogram/Paper152124.html",
+    license: "facts only, nothing of it is copied",
+    note: "how many students think that groundwater lies in caves and lakes",
+  },
+  wrrc_groundwater: {
+    id: "wrrc_groundwater",
+    title: "Making Groundwater Visible",
+    by: "Water Resources Research Center, University of Arizona",
+    url: "https://wrrc.arizona.edu/making-groundwater-visible",
+    license: "facts only, nothing of it is copied",
+    note: "where groundwater is, and why it is pictured as a lake",
+  },
+  wei_2017: {
+    id: "wei_2017",
+    title:
+      "Revisiting the contribution of transpiration to global terrestrial evapotranspiration",
+    by: "Wei Z and others (2017). Geophys Res Lett 44:2792-2801",
+    url: "https://doi.org/10.1002/2016GL072235",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "how much of what the land gives back goes through plants",
+  },
+  ucar_water_cycle: {
+    id: "ucar_water_cycle",
+    title: "The Water Cycle",
+    by: "UCAR Center for Science Education",
+    url: "https://scied.ucar.edu/learning-zone/how-weather-works/water-cycle",
+    license: "facts only, nothing of it is copied",
+    note: "evaporation, condensation, transpiration and how long water stays",
+  },
+  ucar_clouds: {
+    id: "ucar_clouds",
+    title: "How Clouds Form",
+    by: "UCAR Center for Science Education",
+    url: "https://scied.ucar.edu/learning-zone/clouds/how-clouds-form",
+    license: "facts only, nothing of it is copied",
+    note: "how vapor condenses on dust",
+  },
+  nasa_water_cycle: {
+    id: "nasa_water_cycle",
+    title: "The Water Cycle",
+    by: "NASA Earth Observatory",
+    url: "https://science.nasa.gov/earth/earth-observatory/the-water-cycle/",
+    license: "public domain; facts only, nothing of it is copied",
+    note: "that plants take water in by their roots and let it out through pores under their leaves",
+  },
+  mcguire_2024: {
+    id: "mcguire_2024",
+    title:
+      "Water-level and recoverable water in storage changes, High Plains Aquifer, predevelopment to 2019 and 2017 to 2019",
+    by: "McGuire VL, Strauch KR (2024). US Geological Survey SIR 2023-5143",
+    url: "https://doi.org/10.3133/sir20235143",
+    license: "public domain; facts only, nothing of it is copied",
+    note: "how far the water has sunk under the High Plains",
+  },
+  micklin_2016: {
+    id: "micklin_2016",
+    title: "Possible the Future of the Aral Sea Residual Water Bodies Fauna",
+    by: "Micklin P and others (2016). Proc Zool Inst RAS 320:221-244",
+    url: "https://doi.org/10.31610/trudyzin/2016.320.2.221",
+    license: "facts only, nothing of it is copied",
+    note: "what became of the Aral Sea",
+  },
+  chao_2008: {
+    id: "chao_2008",
+    title:
+      "Impact of artificial reservoir water impoundment on global sea level",
+    by: "Chao BF, Wu YH, Li YS (2008). Science 320:212-214",
+    url: "https://doi.org/10.1126/science.1154580",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "how much water dams hold back",
+  },
+  blum_2020: {
+    id: "blum_2020",
+    title:
+      "Causal Effect of Impervious Cover on Annual Flood Magnitude for the United States",
+    by: "Blum AG, Ferraro PJ, Archfield SA, Ryberg KR (2020). Geophys Res Lett 47:e2019GL086480",
+    url: "https://doi.org/10.1029/2019GL086480",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "how paving changes floods",
+  },
+  santer_2007: {
+    id: "santer_2007",
+    title:
+      "Identification of human-induced changes in atmospheric moisture content",
+    by: "Santer BD and others (2007). Proc Natl Acad Sci U S A 104:15248-15253",
+    url: "https://doi.org/10.1073/pnas.0702872104",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "that the air over the sea has grown moister, and why",
+  },
 };
