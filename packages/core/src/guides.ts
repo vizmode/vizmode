@@ -413,14 +413,15 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "planet",
-    when: "the Earth as a planet: why there are seasons, Earth's tilt, day length, the Sun's path, midnight sun, wet and dry seasons; the water cycle, evaporation, clouds, rain, rivers and groundwater, where Earth's water is, how long it stays, and what people change; why the ground moves: plate tectonics and continental drift, what is inside the Earth, earthquakes, magnitude, tsunamis and why rock melts into magma, and what to do when the ground shakes; how a volcano erupts, its magma chamber, conduit and crater, lava or ash, kinds of volcano, and what to do",
+    when: "the Earth as a planet: why there are seasons, Earth's tilt, day length, the Sun's path, midnight sun, wet and dry seasons; the Moon: its phases, why we see one side, eclipses, and the tides; the water cycle, evaporation, clouds, rain, rivers and groundwater, where Earth's water is, how long it stays, and what people change; why the ground moves: plate tectonics and continental drift, what is inside the Earth, earthquakes, magnitude, tsunamis and why rock melts into magma, and what to do when the ground shakes; how a volcano erupts, its magma chamber, conduit and crater, lava or ash, kinds of volcano, and what to do",
     sections: [
       "SEASONS",
+      "THE MOON",
       "THE WATER CYCLE",
       "PLATES, EARTHQUAKES AND VOLCANOES",
       "HOW A VOLCANO ERUPTS",
     ],
-    components: ["Seasons", "WaterCycle", "Plates", "Volcano"],
+    components: ["Seasons", "Moon", "WaterCycle", "Plates", "Volcano"],
   },
   {
     name: "climate",
@@ -2087,6 +2088,7 @@ PITFALLS
       "WesternBlot",
       "GelElectrophoresis",
       "Seasons",
+      "Moon",
       "ApoptosisPathways",
       "LoopOfHenle",
       "Gluconeogenesis",
@@ -2366,6 +2368,18 @@ Say what is missed. Nothing tips back and forth: the axis points one way, and Ea
 Day lengths and the Sun's heights are worked out for 2026 and agree with the US Naval Observatory's. Sunlight is above the air; clouds and air take a good part. What was measured and what is a sketch is written in each picture.
 For Earth, Sun and orbit as parts of a scene of your own, use Sun, Planet and Orbit (guide: figures/things). Birds going by day length are "bird_migration"; leaves changing color is a tree's own drawing, such as "english_oak".
 Parts: "se.earth", "se.sun", "se.orbit", "se.months"; "slant" "se.beam"; "warmth" "se.boxes", "se.sunlight", "se.temperatures"; "sky" "se.dome", "se.path", "se.person"; "lag" "se.temperature", "se.balance"; "wet" "se.belt"; "scale" "se.ring". Anchor: "se.northEnd", the end of the axis in "tilt".
+
+THE MOON
+Moon draws the Moon's phases, its one face, eclipses and the tides, from age 8 to a first college course, in eight views by "shows". "day", 0 to 59, moves the Moon: days from the new moon of August 12, 2026. 7.4 is first quarter, 15.4 full, 22.6 last quarter, 29.4 new again. It is a real month that has passed, so say so, and never give its dates as what is coming.
+  {"add": {"id": "mo", "use": "Moon", "props": {"asset": "moon", "day": {"$": "d"}}}}
+  {"animate": "d", "from": 0, "to": 15.4, "over": "line"}
+"phases", the default: the Moon going around, always half lit, its face as the north and the south see it, turned over from each other, and when it is up in each. "shadow": "step" 0 that Earth's shadow makes the phases, the most common mistake, beside what we see, which differs most at day 11, 1 where the shadow is. "face": 0 why we see one side, and the far side's own day, 1 a Moon that doesn't turn. "solar": 0 partial, 1 total, 2 a ring (annular). "lunar": 0 before, 1 almost covered, 2 fully covered and red. "level", why there isn't an eclipse each month: 0 most months, 1 lined up, 2 every new and full moon of 2026. "tides": 0 the Moon's pull, 1 two bulges and why there is one on the far side, 2 spring and neap tides by "day", beside Boston's, 3 Boston and Pensacola. "scale": how far the Moon is, in Earths.
+For a child, "phases" from new to full in one slow line and back in another, then "scale". For a class, "shadow" first: ask what makes the phases, and let them guess. "day" moves "phases", "shadow", "face", "scale" and "tides" at step 2.
+It writes its own titles, names and numbers, so give it the frame and don't label it again.
+An eclipse of the Sun can blind. Whenever you show "solar", give the warning that is in the picture, in words: never look at the Sun without eclipse glasses or a viewer made for it, and sunglasses aren't enough; only while it is fully covered, and only where the eclipse is total, may they come off, and they go back on as soon as any of it shows. An eclipse of the Moon is safe to look at. For a coming eclipse give no date or place from memory: send them to NASA's list.
+Say what is missed. Half of the Moon is always lit. The far side isn't the dark side. A full moon rises near sunset, and a last quarter moon near midnight. The far bulge isn't water thrown out or pulled by something else: the Moon pulls it less than it pulls Earth. Real tides depend on the coast, so for swimming, boating or walking on a beach they need its own tide table, and not this.
+For the seasons "seasons"; for the sky as parts of your own scene, Sun, Planet with "kind": "moon", and Orbit (guide: figures/things).
+Parts: "mo.moon", "mo.earth", "mo.orbit", "mo.facing", "mo.northFace", "mo.southFace", "mo.month"; "shadow" "mo.earthShadow", "mo.guess"; "face" "mo.flag", "mo.towardUs", "mo.awayFromUs"; "solar" "mo.sunFace", "mo.moonDisc", "mo.corona", "mo.carePlate"; "lunar" "mo.moonFace", "mo.fullShadow", "mo.halfShadow"; "level" "mo.path", "mo.wave"; "tides" "mo.pulls", "mo.water", "mo.ranges", "mo.coasts"; "scale" "mo.between".
 
 FOOD CHAINS AND WEBS
 FoodWeb draws who eats whom, from age 8 to high school, in five views by "shows", each by "step", the first unless given.

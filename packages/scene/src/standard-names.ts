@@ -257,6 +257,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "Seizures",
   "Menopause",
   "Seasons",
+  "Moon",
   "Endocytosis",
   "Digestion",
   "Virus",

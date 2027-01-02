@@ -20,6 +20,7 @@ import { circle, group, path } from "./draw.ts";
 import type { Vec } from "./geometry.ts";
 import * as libm from "./libm.ts";
 import * as P from "./path.ts";
+import type { Layer } from "./planet.ts";
 import { earth } from "./planet.ts";
 import { RAD, clipLineToDisc, clipToDisc, viewFrom } from "./sphere.ts";
 
@@ -206,6 +207,11 @@ export interface Globe extends Pose {
   readonly longitude?: number;
   /** How dark the night side is, 0 for none. */
   readonly night?: number;
+  /** What it is, when it isn't Earth: its ground, and what is on it. */
+  readonly surface?: {
+    readonly ground: string;
+    readonly layers: readonly Layer[];
+  };
 }
 
 /** A turn about the middle, in degrees, as a function. */
@@ -249,15 +255,19 @@ function nightSide(r: number, [x, y, z]: Globe["sun"]): P.Path {
   return P.polyline(pts.map(turning(a / RAD)), true);
 }
 
-/** A flat Earth in space: its land and ice, and its night side. */
+/** A flat Earth in space, or another world: what is on it, and its night side. */
 export function globe(g: Globe): Element {
   const view = viewFrom(g.longitude ?? 15, g.latitude);
   const turn = turning(g.tilt);
   const { r } = g;
   const night = g.night ?? 0.72;
   return group({ key: g.key, at: [...g.at] }, [
-    circle(r, { key: "ocean", fill: SPACE.ocean, stroke: null }),
-    ...earth().map((layer) =>
+    circle(r, {
+      key: g.surface === undefined ? "ocean" : "ground",
+      fill: g.surface?.ground ?? SPACE.ocean,
+      stroke: null,
+    }),
+    ...(g.surface?.layers ?? earth()).map((layer) =>
       path(
         layer.polygons
           .flatMap((p) => clipToDisc(p, view))
@@ -273,7 +283,12 @@ export function globe(g: Globe): Element {
           ),
         {
           key: layer.key,
-          fill: layer.key === "ice" ? SPACE.ice : SPACE.land,
+          fill:
+            g.surface !== undefined
+              ? layer.color
+              : layer.key === "ice"
+                ? SPACE.ice
+                : SPACE.land,
           stroke: null,
         },
       ),

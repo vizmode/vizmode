@@ -319,7 +319,7 @@ export const hoursSaid = (hours: number): string => {
       : `${Math.floor(min / 60)} h ${min % 60} min`;
 };
 const tenths = (v: number): string => v.toFixed(1);
-const clock = (hour: number): string => {
+export const clock = (hour: number): string => {
   const min = Math.round(hour * 60) % 1440;
   if (min % 720 === 0) {
     return min === 0 ? "midnight" : "noon";

@@ -106,7 +106,7 @@ export function earth(): readonly Layer[] {
  * east-west and north-south, wobbling a little by its seed so it reads
  * as ground, not a stamp. Counterclockwise, as outlines are.
  */
-function patch(
+export function patch(
   lon: number,
   lat: number,
   rx: number,

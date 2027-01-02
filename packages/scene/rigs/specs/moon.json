@@ -1,0 +1,203 @@
+{
+  "name": "moon",
+  "title": "The Moon: why it changes shape, why we see one side, eclipses, and the tides",
+  "plan": "Moon",
+  "build": {},
+  "notes": [
+    "Eight views. \"phases\": a month from above, the Moon's face from both halves of the world, and when it is up; \"shadow\": that Earth's shadow doesn't make the phases; \"face\": why we see one side; \"solar\" and \"lunar\": eclipses; \"level\": why there isn't one each month; \"tides\"; \"scale\": how far it is",
+    "One number, the day, moves the Moon through a real month that has passed, 12 August to 11 September 2026. It began with a total eclipse of the Sun and had a partial one of the Moon at its middle",
+    "Each phase is within about ten minutes of the US Naval Observatory's, and moonrise and moonset within two. They are for 45 degrees north and south, in average Sun time, as a clock shows in the middle of its time zone",
+    "The Moon's dark plains are ovals within their official bounds, with made-up coasts. Its slight rocking, which shows a little past each edge, isn't drawn",
+    "Seen from above, sizes and distances aren't to scale. In \"level\", at steps 0 and 1, and in \"scale\" they are",
+    "At right in \"solar\" and \"lunar\" the sizes of the Sun, the Moon and the shadow are true to each eclipse. At left they aren't",
+    "The tidal bulges are a sketch, far too tall. The differences in pull are worked out, and drawn 12 times over",
+    "The tides at Boston and Pensacola are NOAA's predictions for that month, and not for use at a beach",
+    "Not drawn: how the Moon formed, its craters' names, landings, earthshine, and the Moon looking larger near the horizon"
+  ],
+  "terms": {
+    "common": [
+      "moon",
+      "phases of the moon",
+      "full moon",
+      "new moon",
+      "crescent moon",
+      "half moon",
+      "waxing and waning",
+      "solar eclipse",
+      "lunar eclipse",
+      "eclipse",
+      "blood moon",
+      "far side of the moon",
+      "dark side of the moon",
+      "tides",
+      "high tide and low tide",
+      "spring tide",
+      "neap tide",
+      "tidal bulge",
+      "distance to the Moon",
+      "moonrise"
+    ],
+    "mesh": ["MESH:D016081"]
+  },
+  "sources": [
+    "schlyter_planets",
+    "usno_phases",
+    "trundle_2002",
+    "kavanagh_2005",
+    "nasa_moon_phases",
+    "nasa_moon_questions",
+    "nasa_tidal_locking",
+    "iau_gazetteer",
+    "nasa_moon_facts",
+    "nasa_moon_page",
+    "nasa_eclipses_moon",
+    "nasa_eclipse_types",
+    "nasa_eclipse_safety",
+    "nasa_solar_decade",
+    "nasa_lunar_decade",
+    "nws_eclipses",
+    "nasa_tides",
+    "noaa_tides_cause",
+    "noaa_tides_spring",
+    "noaa_tides_cycles",
+    "noaa_tides_shape",
+    "noaa_predictions",
+    "usno_day",
+    "nasa_earth_facts",
+    "nasa_sun_facts"
+  ],
+  "cites": [
+    {
+      "source": "schlyter_planets",
+      "url": "https://stjarnhimlen.se/comp/ppcomp.html",
+      "facts": "the Moon's path leans 5.1454 degrees; an ellipse of eccentricity 0.0549 that turns, with twelve corrections to its longitude, five to its latitude and two to its distance, good to one or two sixtieths of a degree"
+    },
+    {
+      "source": "usno_phases",
+      "url": "https://aa.usno.navy.mil/data/MoonPhases",
+      "facts": "99 phases of 2026 and 2027, among them new moon on 12 August 2026 at 17:37, first quarter on 20 August at 02:46, full on 28 August at 04:18, last quarter on 4 September at 07:51 and new on 11 September at 03:27, universal time"
+    },
+    {
+      "source": "trundle_2002",
+      "url": "https://doi.org/10.1002/tea.10039",
+      "facts": "78 people training to teach elementary school; without the instruction most were likely to hold another idea of the cause of the phases, and those who had it were much more likely to hold the scientific one"
+    },
+    {
+      "source": "kavanagh_2005",
+      "url": "https://doi.org/10.3847/AER2005002",
+      "facts": "in the most prevalent misconception, children and adults assume that phases occur when the Moon enters Earth's shadow"
+    },
+    {
+      "source": "nasa_moon_phases",
+      "url": "https://science.nasa.gov/moon/moon-phases/",
+      "facts": "the Sun always lights half of the Moon, and how much of that half we see changes as it goes around; the phases repeat about every 29.5 days; each day it rises a little later; it goes around in about 27.3 days"
+    },
+    {
+      "source": "nasa_moon_questions",
+      "url": "https://science.nasa.gov/moon/top-moon-questions/",
+      "facts": "in the other hemisphere the Moon is in the same phase and appears upside down; at new moon the far side is fully lit"
+    },
+    {
+      "source": "nasa_tidal_locking",
+      "url": "https://science.nasa.gov/moon/tidal-locking/",
+      "facts": "the Moon turns once each time it goes around Earth; all the solar system's large moons are locked to their planets in this way; a moon's turning falls into step early on, as energy leaves it"
+    },
+    {
+      "source": "iau_gazetteer",
+      "url": "https://planetarynames.wr.usgs.gov/Page/MOON/target",
+      "facts": "the west, east, south and north bounds of 18 maria and the crater Tsiolkovskiy, and the centers of Tycho, Copernicus, Kepler and Aristarchus"
+    },
+    {
+      "source": "nasa_moon_facts",
+      "url": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html",
+      "facts": "mean radius 1,737.4 kilometers; 384,400 kilometers away, 363,300 at its nearest and 405,500 at its farthest on average; its path leans 5.145 degrees; 27.3217 days to go around and 29.53 from new moon to new moon"
+    },
+    {
+      "source": "nasa_moon_page",
+      "url": "https://science.nasa.gov/moon/facts/",
+      "facts": "30 Earth-sized planets could fit between Earth and the Moon; calling the far side the dark side is misleading, since both sides have day and night"
+    },
+    {
+      "source": "nasa_eclipses_moon",
+      "url": "https://science.nasa.gov/moon/eclipses/",
+      "facts": "the Moon's tilted path is why eclipses are occasional; a lunar eclipse is seen from half of Earth; blue light is scattered by the air, and the red that gets through lights the Moon; solar eclipses happen only at new moon"
+    },
+    {
+      "source": "nasa_eclipse_types",
+      "url": "https://science.nasa.gov/eclipses/types/",
+      "facts": "an annular eclipse is when the Moon is near its farthest and looks smaller than the Sun; people outside the inner shadow see a partial one"
+    },
+    {
+      "source": "nasa_eclipse_safety",
+      "url": "https://science.nasa.gov/eclipses/safety/",
+      "facts": "except while the Moon completely covers the Sun it is never safe to look without eclipse glasses or a safe viewer; regular sunglasses aren't safe; the glasses go back on as soon as any of the Sun shows"
+    },
+    {
+      "source": "nasa_solar_decade",
+      "url": "https://eclipse.gsfc.nasa.gov/SEdecade/SEdecade2021.html",
+      "facts": "17 February 2026, annular, magnitude 0.963, over Antarctica; 12 August 2026, total, magnitude 1.039, 2 minutes 18 seconds, the Arctic, Greenland, Iceland and Spain"
+    },
+    {
+      "source": "nasa_lunar_decade",
+      "url": "https://eclipse.gsfc.nasa.gov/LEdecade/LEdecade2021.html",
+      "facts": "3 March 2026, total, magnitude 1.151, 58 minutes total; 28 August 2026, partial, magnitude 0.930"
+    },
+    {
+      "source": "nws_eclipses",
+      "url": "https://www.weather.gov/fsd/suneclipse",
+      "facts": "lunar eclipses are safe to view with the naked eye, binoculars or a telescope; a solar eclipse isn't"
+    },
+    {
+      "source": "nasa_tides",
+      "url": "https://science.nasa.gov/moon/tides/",
+      "facts": "the Moon pulls at every point of Earth, strongest on the points nearest it and weakest on those farthest away; the water ends up bulging on both sides; the bulges run a little ahead of the Moon; the tides at a shore depend on the continents' shape too"
+    },
+    {
+      "source": "noaa_tides_cause",
+      "url": "https://oceanservice.noaa.gov/education/tutorial_tides/tides02_cause.html",
+      "facts": "the Sun's tide-generating force is about half that of the Moon"
+    },
+    {
+      "source": "noaa_tides_spring",
+      "url": "https://oceanservice.noaa.gov/education/tutorial_tides/tides06_variations.html",
+      "facts": "at new and full moon the solar tide adds to the lunar one, a spring tide; when the two are at right angles it partly cancels it, a neap tide"
+    },
+    {
+      "source": "noaa_tides_cycles",
+      "url": "https://oceanservice.noaa.gov/education/tutorial_tides/tides07_cycles.html",
+      "facts": "most places have two high and two low tides a day; the continents block the bulges; the Gulf of Mexico has one of each"
+    },
+    {
+      "source": "noaa_tides_shape",
+      "url": "https://oceanservice.noaa.gov/education/tutorial_tides/tides08_othereffects.html",
+      "facts": "the shape of the shore can magnify a tide; islands in mid-ocean have tides of a meter or less"
+    },
+    {
+      "source": "noaa_predictions",
+      "url": "https://tidesandcurrents.noaa.gov/noaatidepredictions.html",
+      "facts": "Boston, station 8443970, and Pensacola, 8729840, 10 August to 13 September 2026, over mean lower low water: at Boston 3.74 meters from low to high on 13 August and 2.26 on 22 August; at Pensacola one high and one low water on most days"
+    },
+    {
+      "source": "usno_day",
+      "url": "https://aa.usno.navy.mil/data/RS_OneDay",
+      "facts": "the Moon's rising and setting at 45 degrees north and south, 90 west, on five days of August 2026, such as 2:15 pm to 10:28 pm in the north on the 20th; and that 56% of it was lit that day"
+    },
+    {
+      "source": "nasa_earth_facts",
+      "url": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html",
+      "facts": "mean radius 6,371 kilometers; 149.598 million kilometers from the Sun"
+    },
+    {
+      "source": "nasa_sun_facts",
+      "url": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/sunfact.html",
+      "facts": "mean radius 695,700 kilometers"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2027-01-02",
+      "how": "drawn at each step of each view and through the month, whole and enlarged, in both themes, against the cited facts and the almanac (notebooks/assets.md)"
+    }
+  ]
+}

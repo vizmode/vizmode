@@ -13126,3 +13126,59 @@ _Judged:_ 14 °C as the ground before industry, a round number near NASA's 15 fo
 **What finds what.** "Greenhouse effect", "greenhouse gas", "climate change", "global warming", "sea level rise", "sea ice", "ice core", "Keeling curve", "ozone hole" and "weather and climate" find this first. "Carbon cycle", "fossil fuels", "succession", "temperature", "heat", "sunlight" and "feedback" find what they found, and so do "carbon dioxide", "water cycle" and "ocean acidification", which isn't drawn here. Part names are searched: a part named for what "comes back down" took "why is down so warm" from the down feather, "800,000 years" and a "20-year average" took "why the flu changes every year", and "temperature", "ocean" and "carbon dioxide" came here too, so the names say CO2, sea and warming. "Why is the sea level rising" and "why is the earth getting warmer" found osmosis and the great oxidation, and find this by a common name and by what a part is called. "Getting older" and "earth's core" are others', so neither "getting warmer" nor "ice core" is a term.
 
 **Measured cold.** Of the 1,363 open questions none changes its first answer.
+
+## 2027-01-02: The Moon (#240)
+
+"Phases of the moon" found a jellyfish, and "tides" and "eclipse" nothing. `Moon` ("moon") is the Moon's phases, its one face, eclipses and the tides, from age 8 to a first college course, in eight views, by `shows`.
+
+| `shows` | steps | what it shows |
+| --- | --- | --- |
+| `phases` | | a month from above, the face from the north and the south, and when it is up |
+| `shadow` | the guess; where the shadow is | that Earth's shadow doesn't make the phases |
+| `face` | as it is; if it didn't turn | why we see one side, and the far side's day |
+| `solar` | partial; total; a ring | an eclipse of the Sun, and how to look |
+| `lunar` | before; almost covered; red | an eclipse of the Moon |
+| `level` | most months; lined up; all of 2026 | why there isn't one each month |
+| `tides` | the pull; two bulges; spring and neap; two coasts | why two, and how real coasts differ |
+| `scale` | | Earth, the Moon and the distance, to one scale |
+
+**A real month.** `day` counts from the new moon of August 12, 2026, which covered the Sun, through the full moon of August 28, which Earth's shadow almost covered. The pictures say that it has passed, and the guide says never to give its dates as coming.
+
+**Held to the almanac.** The Moon's place is Schlyter's short method (`moon-almanac.ts`). Against the US Naval Observatory:
+
+| | theirs | drawn |
+| --- | --- | --- |
+| the 99 phases of 2026 and 2027 | | within 10 minutes, 3 on average |
+| August 20 at 45° north | up 2:15 pm to 10:28 pm, 56% lit | the same |
+| August 16 at 45° south | up 8:29 am to 10:16 pm, 19% lit | the same |
+| the eclipses of 2026 | Feb 17, Mar 3, Aug 12, Aug 28 | the same four, of 25 new and full moons |
+
+Nothing was told which months have eclipses. The four are those whose Moon is within 1.3 degrees of level, and the next nearest is 1.6 off. Nor was it told which is a ring: the Moon's full shadow comes out 87 kilometers in radius at Earth on August 12, and on February 17 it has come to its point before it gets here.
+
+**The mistake.** Kavanagh and others (2005) call Earth's shadow the most prevalent wrong idea. Trundle and others (2002) asked 78 people training to teach. The view puts the bite a shadow would take beside what we see, with as much of each lit: a shadow's edge can only curve in, so it can never leave a gibbous moon.
+
+**What the tests changed.** The full shadow in the drawing of the total eclipse ended just short of Earth, which is a ring's shadow. It reaches now, and a test holds both.
+
+**The face** (`moon-face.ts`) has the 18 maria and four bright craters at the bounds that the International Astronomical Union's gazetteer gives. Their coasts are made up. `Planet`'s moon still has the older, smaller patches.
+
+**An eclipse of the Sun can blind.** The warning is a bar across the picture at every step and between, in NASA's terms: eclipse glasses or a viewer made for the Sun, sunglasses aren't enough, and only while it is wholly covered, where the eclipse is total, may they come off. A test reads it at every eighth of a step. The guide asks for it in words as well. A lunar eclipse is safe with bare eyes (US National Weather Service).
+
+**The tides.** The pull is worked out: 3.4% more on the near side than at Earth's middle and 3.2% less on the far one. The far bulge is explained as NASA has it, by the weaker pull there, and not as water thrown outward. The bulges are a sketch. Boston's range by day, from NOAA's predictions, is largest at 3.74 meters a day after new moon and smallest at 2.26 two and a half days after first quarter. Pensacola has one high water a day and under 0.6 meters.
+
+**To scale or not.** `scale`, and `level` at its first two steps, are wholly to scale, the lean included, so there the Moon is a dot in a ring. At right in `solar` and `lunar` the sizes are each eclipse's own. Everything seen from above isn't to scale, and says so.
+
+**What was read.** In full: Schlyter's page, and those of the Observatory, NASA and NOAA that the spec cites, with NOAA's tables, the Weather Service's, and the gazetteer's table. As abstracts: Trundle and Kavanagh. `check-sources.ts` can't open the gazetteer, whose certificate Node doesn't trust here; its title was read with curl.
+
+_Judged:_ the maria's coasts, the corona's shape, how dark each shadow is and how red the Moon gets, and how tall the bulges are. **Left out:** the Moon's slight rocking, how it formed, landings, earthshine, and why it looks larger near the horizon.
+
+**Tested** (`scene/test/moon.test.ts`). The almanac, as above; half of the ball is always lit, and as much of the face as the words say; the two faces are each other turned over; the flag points at Earth on every day; the eclipses go as deep as NASA's tables; the tides turn within six days after each phase; and the scale is one.
+
+**The guide** is a section of the page "seasons", so no page's list grew.
+
+**What it costs.** A new day takes 0.5 to 1.3 ms of the processor's time, and 7 to 18 as a whole scene.
+
+**Filed** as `moon`, by MeSH D016081.
+
+**What finds what.** "Moon", "phases of the moon", "full moon", "eclipse", "solar eclipse", "tides", "tide", "blood moon", "shadow" and "how far away is the moon" find this. The jellyfish keep "moon jelly" and "jellyfish", `menstrual_cycle` keeps "menstrual cycle and the moon", and `seasons` keeps "sun" and "how far away is the sun", for which it has one term more.
+
+**Measured cold.** "What happens in each phase of mitosis?" found this at first, for its phases in the title. The title says "why it changes shape" now, which is what people ask, and the question finds the cell again. The pin of "hot" to `reflex_arc` came out: since `menopause` landed beside it the two tie, and either will do. "Winter" was pinned twice, to `seasons` and, from before it, to `snowshoe_hare`; the older pin came out.

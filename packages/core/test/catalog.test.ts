@@ -1528,6 +1528,30 @@ void suite("the catalog", () => {
       ["why do leaves change color", "dog_rose"],
       ["migration", "bird_migration"],
       ["how do birds know when to migrate", "bird_migration"],
+      // The Moon, its eclipses and the tides, where a jellyfish and nothing
+      // were found. The jellyfish keep their own, and so do a phase of
+      // mitosis, a cycle that is as long as a month, and the Sun.
+      ["moon", "moon"],
+      ["phases of the moon", "moon"],
+      ["why does the moon change shape", "moon"],
+      ["full moon", "moon"],
+      ["dark side of the moon", "moon"],
+      ["how far away is the moon", "moon"],
+      ["eclipse", "moon"],
+      ["solar eclipse", "moon"],
+      ["lunar eclipse", "moon"],
+      ["blood moon", "moon"],
+      ["tides", "moon"],
+      ["tide", "moon"],
+      ["high tide", "moon"],
+      ["shadow", "moon"],
+      ["how far away is the sun", "seasons"],
+      ["moon jelly", "moon_jelly"],
+      ["jellyfish", "lions_mane_jellyfish"],
+      ["menstrual cycle and the moon", "menstrual_cycle"],
+      ["coronavirus", "sars_cov_2"],
+      ["What happens in each phase of mitosis?", "animal_cell"],
+      ["month", "heartworm"],
       // Hunter and hunted rising and falling together: this, with a lynx in
       // it, for a predator of no kind named, where a hundred animals tied and
       // the alphabet gave a penguin. Each animal, the birds of prey, food
