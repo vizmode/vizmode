@@ -435,9 +435,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "climate",
-    when: "the greenhouse effect and climate change: which gases and why, what is measured, how it is known to be people, feedbacks, and what is expected by 2100",
-    sections: ["THE GREENHOUSE EFFECT AND CLIMATE CHANGE"],
-    components: ["Climate"],
+    when: "the greenhouse effect and climate change: which gases and why, what is measured, how it is known to be people, feedbacks, and what is expected by 2100; storms: why warm, damp air rises, thunderstorms, lightning and thunder, tornadoes, hurricanes and storm surge, the forecast cone, and what to do in each",
+    sections: ["THE GREENHOUSE EFFECT AND CLIMATE CHANGE", "STORMS"],
+    components: ["Climate", "Storms"],
   },
   {
     name: "space",
@@ -2135,6 +2135,7 @@ PITFALLS
       "Climate",
       "Rocks",
       "EarthHistory",
+      "Storms",
       "Osmosis",
       "Pcr",
       "Chromatin",
@@ -2493,6 +2494,18 @@ Say what is missed. The heat isn't trapped for good: the ground warms until as m
 Give each number with its year and whose it is, as the picture does, and say how sure it is. Say what follows from what people do, and not what they should do: take no side on policy, blame no country, neither frighten nor play it down. A path is no forecast.
 Where the carbon comes from and goes is CarbonCycle (figures/earth).
 Parts: "effect" "cl.sunlight", "cl.gasLayer", "cl.fromGround", "cl.backAgain", "cl.ways" (2); the rest by view, as "cl.warmed", "cl.withAndWithout", "cl.fivePaths". Anchors "groundTop", "gasMiddle", "latest".
+
+STORMS
+Storms draws thunderstorms, tornadoes and hurricanes, from age 8 to high school, in eight views by "shows", each by "step", the first unless given.
+  {"add": {"id": "st", "use": "Storms", "props": {"asset": "storms", "shows": "thunder", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"rise", the engine of them all: 0 warm, damp air, 1 a cloud begins, 2 heat from making drops drives it on, 3 the same air dry. "thunder": 0 growing, 1 full grown, 2 dying. "lightning": 0 hail and crystals bump, 1 charge in layers, 2 lightning, 3 thunder, 5 seconds a mile. "tornado": 0 rolling air, 1 the storm turns, 2 a tornado, 3 two of ten. "hurricane": 0 cut through, 1 over land, 2 from above, north and south, 3 categories, 4 storm surge. "forecast": 0 the cone, 1 how wide the storm is, 2 how far off forecasts were. "climate": 0, what the IPCC says. "safety": 0 thunder, 1 tornado, 2 hurricane.
+"rise", "thunder", "lightning", "tornado" and the first step of "hurricane" move with the step, so animate it over a line. For a child, "thunder", "lightning" from 1 and "safety". It writes its own titles, names and numbers, so give it the frame and don't label it again.
+Lightning is drawn once and stays. Never make it flash, pulse or blink, or repeat it: flashing can set off a seizure.
+Say what isn't settled, as it does: how charge parts, how a flash starts, and why one storm makes a tornado and the next doesn't. Say that a category is wind alone and that water does most of the harm, and that the cone is where the middle may go and not how wide the storm is.
+Keep calm: hurt no one, wreck no town, and give no death counts unless asked. What to do first stands in a red bar in each storm's view. If someone may be in a storm now, give what to do first, from "safety", and send them to their own weather service.
+Why it warms is Climate, above. Where rain comes from and goes is WaterCycle (figures/planet). Monsoons are Seasons (figures/planet). Seizures draws a seizure.
+Parts: "st.stormCloud", "st.updraft", "st.sinkingAir", "st.bolt", "st.sound", "st.funnel", "st.cutThrough", "st.mayGo", "st.surge", by view. Anchors "struck", "calmMiddle", "inFiveDays".
 
 ECOLOGICAL SUCCESSION
 

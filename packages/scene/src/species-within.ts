@@ -1838,6 +1838,9 @@ export const SPECIES_WITHIN: Readonly<
     shin: ["legBack"],
     thigh: ["legBack"],
   },
+  storms: {
+    dampBubble: ["risingAir"],
+  },
   strawberry_poison_frog: {
     mouth: ["head"],
     nostril: ["head"],

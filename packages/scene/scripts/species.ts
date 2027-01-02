@@ -977,6 +977,7 @@ const VIEWS: Readonly<
   Depression: ["section", "chart"],
   PopulationGrowth: ["section", "chart"],
   Climate: ["section", "chart"],
+  Storms: ["section", "chart"],
   Osmosis: ["section", "chart"],
   Plates: ["section", "chart"],
   Volcano: ["section", "chart"],

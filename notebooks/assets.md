@@ -13440,3 +13440,52 @@ _Judged:_ the gneiss and the grain, the melted ball, the first islands, the ice 
 **What finds what.** "How old is the Earth", "history of the Earth", "geological time", "deep time", "ice age" and "how did the Earth form" find this. "How did the Moon form" does too, as the Moon's own drawing says nothing of its birth; "moon" alone stays with it. "Pangaea" found the mass extinctions, which only name it, and finds the maps. "Continental drift" and "plate tectonics" stay with the plates, which say why lands move, and "Earth" alone with the solar system. "History of life on Earth" is now a name of `mass_extinctions`, since "history of the earth" here had begun to take it. "Old age" found this at first, by "how old" and "age of the Earth"; its parts say "first" and "dates" now, and that is osteoporosis's again.
 
 **Measured cold.** Of all 1,363 open questions none changes its first answer.
+
+## 2027-01-01: Storms (#240)
+
+"Hurricane", "tornado" and "thunder" found nothing, and "lightning" the nitrogen cycle and a firefly. `Storms` ("storms") is eight drawings, by `shows`, each a few whole steps.
+
+| `shows`     | steps                                                                        | what it shows                              |
+| ----------- | ---------------------------------------------------------------------------- | ------------------------------------------ |
+| `rise`      | warm, damp air; a cloud begins; the heat of making drops; the same air dry   | the engine that drives the rest            |
+| `thunder`   | growing; full grown; dying                                                   | a thunderstorm's life                      |
+| `lightning` | hail and crystals bump; charge in layers; lightning; thunder                 | how charge parts, and how far off it is    |
+| `tornado`   | rolling air; the storm turns; a tornado; two of ten                          | a turning storm, and why most make none    |
+| `hurricane` | cut through; over land; from above; categories; storm surge                  | its fuel, its turning, its wind and water  |
+| `forecast`  | the cone; how wide the storm is; past misses                                 | how to read a forecast                     |
+| `climate`   | what the IPCC says                                                           | what is known, with what confidence        |
+| `safety`    | thunder; a tornado warning; a hurricane                                      | what to do, the most urgent first          |
+
+**Lightning never flashes.** Flashing light can set off a seizure, so the bolt is a thin line that is drawn once, from the cloud down, a little at a time, and stays to the end of the view. The sky behind it is one shape, as bright all through. The test walks the view in hundredths of a step and holds that the bolt only grows, by no more than a quarter of a unit at a time, and that the sky never changes. In every view, no part comes and goes more than once. The guide tells authors never to make it flash, pulse or repeat. What a story does with a view, such as going back and forth over a step, is its author's: the drawing can't stop that.
+
+**The clouds are drawn as they look** (storm-cloud.ts). The first ones were a pale column under a bar, and taught less than they should: a thunderhead is a sight a child ought to know at once. Now one is 42 masses placed by hand, each with a few small billows that break its edge, in up to four flat tones lit from the upper left. The far ones are drawn first, so the bright top of one stands against the shade of the next. Its foot is flat and dark, and its anvil grows out of the towers, thick there, crisp upwind, and thinned to streaks downwind. One set of masses makes them all, so a cloud grows, spreads and falls apart as one cloud: the test walks four views in sixtieths of a step and holds that no point, color or strength jumps. It found a zero-size billow that emptied whole frames between steps, which no picture of a step would have shown.
+
+- A supercell is the same cloud, leaning, with smooth bands around its turning middle and a wall cloud under its foot, which the funnel comes from. The ten small ones draw one mass in four.
+- A hurricane from above is 54 tapered bands on a true spiral, which crosses every circle at one angle, from a fixed seed, mirrored for the south. In the cut the eyewall leans outward with height and opens into one sheet of high cloud, and its far side shows across the eye. The storm on the forecast map is the same one, at the map's scale.
+- Rain is a curtain that fades at its sides, under a darker sky.
+
+**Rising air is worked out, not sketched.** A bubble at 33 °C with a dew point of 25 rises through air that is 30 °C at the ground and 7 °C colder for each km. Dry, it cools by 9.8 °C for each km and stops at 1.07 km. Damp, its vapor starts to turn to drops at 1.02 km, by Bolton's formula for vapor pressure (1980), and the heat of that carries it to 14 km. Nothing was set to make it so but the day itself, which was chosen with the two heights near each other, so that the vapor alone tells the two apart. The test holds its energy, heat and height and vapor, within 8 kJ in each kg from bottom to top. Real air mixes with the air around it, and the picture says so.
+
+**What isn't settled is said:** how charge parts and how a flash starts (the National Severe Storms Laboratory calls both debated), how a tornado forms, and why one supercell makes one and the next doesn't. "As few as 20 percent" of supercells do, by the laboratory's page; Trapp and others (2005) have 26 in 100 of the turning parts seen by radar, known here from its record alone and not cited.
+
+**The cone** is the National Hurricane Center's for the Atlantic in 2026, on a made-up map, and its circles are the published radii. The hurricane drawn on it is of average width, 340 miles, at the same scale.
+
+**How far off forecasts were** is worked out from the Hurricane Center's own list of every Atlantic forecast since 1970: three days ahead, 384 nautical miles on average in the 1970s, and 86 from 2020 to 2025. The Center's own average for 2021 to 2025 is 86.4, with weaker storms counted too.
+
+**What to do** is from the National Weather Service and Ready.gov. The first thing to do stands in a red bar, as in the earthquake and volcano drawings, under every step of each storm's view, whole at every moment. The three safety views open with it and list the rest in large words.
+
+**Calm.** No one is hurt, no building is harmed and no deaths are counted. The test refuses "killed", "deaths", "destroyed", "devastating" and their like in every state. That water is the greatest danger is said in so many words.
+
+**What was read.** In full: the pages by the Storms Laboratory, the Weather Service, the Hurricane Center, NASA, NOAA's Ocean Service, NCAR and Ready.gov. In parts: the IPCC's chapter 11 and summary, the Storm Prediction Center's questions, and two guides by the Weather Service and the Hurricane Center. Bolton's paper only as a record: its formula is known from other works.
+
+_Judged:_ the made-up day, the shapes of the clouds, vapor and drops as 26 dots, and the colors, red for air that is warm and rising and blue for air that is cold and sinking. **Left out:** blizzards, hailstones, downbursts, waterspouts, how tornadoes are rated, storm names, and any real storm.
+
+**What it costs.** A state is 200 to 6,300 curves besides its words: a thundercloud alone 4,100, the ten small supercells 6,300 together, and a hurricane from above 2,600. On a busy computer one takes 5 to 11 ms to draw at most, which is all that playing it needs. With the checks a commit makes the clouds take far longer than most drawings, 80 to 145 ms in the middle of 12, and on a very busy one up to 650 for the ten storms: most of it goes to testing what covers what.
+
+**The guide** is a section of the page "climate".
+
+**Filed** as `storms`, by MeSH D055867, cyclonic storms, D055869, tornadoes, and D008030, lightning.
+
+**What finds what.** "Storm", "thunder", "lightning", "how does lightning form", "tornado", "how do tornadoes form", "hurricane", "typhoon", "storm surge", "eye of the storm", "cone of uncertainty", "what to do in a tornado", "flood" and "weather" find this first. "Weather vs climate" finds climate change, "rain", "cloud" and "water cycle" the water cycle, "monsoon" the seasons, "tsunami" the plates, "firefly" the firefly and "seizure" epilepsy, as before. "Wind" now finds this, and then the water cycle, which it found. Part names are searched: one called "the cone of uncertainty" took "cone" from the Scots pine, and would from the volcano, which has it now, so it is "the area of uncertainty", and "cone of uncertainty" still finds it. A part called "downdraft" took "why is down so warm" from the down feather, since a word is matched by its start, so it is `sinkingAir`. "Storms in a warming climate" and "severe weather" together took "weather vs climate", so the first says "as it warms".
+
+**Measured cold.** Of the 1,363 open questions none changes its first answer.

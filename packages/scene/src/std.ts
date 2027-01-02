@@ -277,6 +277,7 @@ import { PredatorPrey } from "./predator-prey.ts";
 import { Depression } from "./depression.ts";
 import { PopulationGrowth } from "./population-growth.ts";
 import { Climate } from "./climate.ts";
+import { Storms } from "./storms.ts";
 import { Osmosis } from "./osmosis.ts";
 import { Plates } from "./plates.ts";
 import { Rocks } from "./rocks.ts";
@@ -5359,6 +5360,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Depression", Depression],
   ["PopulationGrowth", PopulationGrowth],
   ["Climate", Climate],
+  ["Storms", Storms],
   ["Osmosis", Osmosis],
   ["Plates", Plates],
   ["Volcano", Volcano],

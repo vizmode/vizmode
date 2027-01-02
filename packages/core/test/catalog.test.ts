@@ -1662,6 +1662,26 @@ void suite("the catalog", () => {
       ["rabbit", "rabbit"],
       ["cat", "cat"],
       ["cycle", "carbon_cycle"],
+      // Hurricane found nothing, and lightning a firefly.
+      ["thunderstorm", "storms"],
+      ["thunder", "storms"],
+      ["storm", "storms"],
+      ["lightning", "storms"],
+      ["how does lightning form", "storms"],
+      ["why does thunder come after lightning", "storms"],
+      ["tornado", "storms"],
+      ["how do tornadoes form", "storms"],
+      ["hurricane", "storms"],
+      ["how do hurricanes form", "storms"],
+      ["typhoon", "storms"],
+      ["storm surge", "storms"],
+      ["eye of the storm", "storms"],
+      ["cone of uncertainty", "storms"],
+      ["what to do in a tornado", "storms"],
+      ["cone", "volcano"],
+      ["pine cone", "scots_pine"],
+      ["firefly", "common_eastern_firefly"],
+      ["electric charge", "electric_eel"],
       // The greenhouse effect found an antihistamine, and climate change
       // genetic drift. Where carbon goes, body heat and the carbon dioxide
       // that leaves take in are where they were.

@@ -1,0 +1,227 @@
+{
+  "name": "storms",
+  "title": "Storms: thunderstorms, tornadoes and hurricanes",
+  "plan": "Storms",
+  "build": {},
+  "notes": [
+    "Eight views. \"rise\": why warm, damp air goes up; \"thunder\": a thunderstorm's three stages; \"lightning\": how charge parts, lightning and thunder; \"tornado\": a storm that turns; \"hurricane\": a cut through one, its category and its water; \"forecast\": the cone; \"climate\": storms as it warms; \"safety\": what to do",
+    "Lightning never flashes. It is drawn once, as a thin line from the cloud down, a little at a time, and stays. The sky behind it never changes. No part of any view comes and goes more than once",
+    "The bubble of air in \"rise\" follows the laws of rising air on a made-up day: 30 °C at the ground, 7 °C colder for each km up to 12 km, a bubble at 33 °C with a dew point of 25. Mixing with the air around it is left out, so its top is the highest it could be",
+    "The cone is the Atlantic's for 2026, on a made-up map. The misses are averages of every Atlantic forecast in the Hurricane Center's record, by decade",
+    "Clouds, winds and heights aren't to scale with one another. Every cloud is made from one set of masses, lit from the upper left, and a hurricane from above is bands on a spiral from a fixed seed; none is of a real storm. A tornado can also form in storms that don't turn as a whole",
+    "The safety views say what the US National Weather Service and Ready.gov say. Other countries have their own advice",
+    "Not drawn: blizzards, hailstones, downbursts, waterspouts, the ratings of tornadoes, how storm names are given, and any real storm or the harm it did"
+  ],
+  "terms": {
+    "common": [
+      "thunderstorm",
+      "storm",
+      "thunder",
+      "lightning",
+      "tornado",
+      "twister",
+      "hurricane",
+      "typhoon",
+      "tropical cyclone",
+      "storm surge",
+      "supercell",
+      "eye of the storm",
+      "hurricane category",
+      "Saffir-Simpson scale",
+      "hurricane forecast",
+      "storm safety"
+    ],
+    "mesh": ["MESH:D055867", "MESH:D055869", "MESH:D008030"]
+  },
+  "sources": [
+    "nssl_thunderstorms",
+    "nws_storm_guide",
+    "nws_electrification",
+    "nssl_lightning",
+    "nssl_lightning_types",
+    "nws_thunder",
+    "nssl_tornadoes",
+    "nssl_tornado_types",
+    "nssl_storm_types",
+    "spc_tornado_faq",
+    "nos_hurricanes_form",
+    "nasa_hurricanes",
+    "ncar_hurricanes",
+    "nos_coriolis",
+    "nhc_wind_scale",
+    "nws_hurricane_safety",
+    "nhc_cone",
+    "nhc_products",
+    "nhc_errors",
+    "bolton_1980",
+    "ipcc_2021_ch11",
+    "nws_lightning_outdoors",
+    "nws_lightning_indoors",
+    "ready_thunderstorms",
+    "nws_tornado_during",
+    "nws_tornado_alerts",
+    "ready_tornadoes",
+    "ready_hurricanes",
+    "nws_hurricane_action",
+    "ipcc_2021_spm"
+  ],
+  "cites": [
+    {
+      "source": "nssl_thunderstorms",
+      "url": "https://www.nssl.noaa.gov/education/svrwx101/thunderstorms/",
+      "facts": "three stages: developing, little or no rain but occasional lightning; mature, updraft and downdraft; dissipating, the gust front cuts off the warm, moist air and lightning remains a danger"
+    },
+    {
+      "source": "nws_storm_guide",
+      "url": "https://www.weather.gov/media/owlie/ttl6-10.pdf",
+      "facts": "the typical thunderstorm is 15 miles across and lasts an average of 30 minutes"
+    },
+    {
+      "source": "nws_electrification",
+      "url": "https://www.weather.gov/safety/lightning-science-electrification",
+      "facts": "rising ice crystals become positive and soft hail negative as they collide; top positive, middle to lower part negative, ground below positive; the exact details are still being studied"
+    },
+    {
+      "source": "nssl_lightning",
+      "url": "https://www.nssl.noaa.gov/education/svrwx101/lightning/",
+      "facts": "air is an insulator until the charges build up enough; still debate about exactly how a cloud builds up charge and how lightning forms; the air explodes outward, which is heard as thunder"
+    },
+    {
+      "source": "nssl_lightning_types",
+      "url": "https://www.nssl.noaa.gov/education/svrwx101/lightning/types/",
+      "facts": "5 to 10 times as many flashes stay in the cloud as reach the ground; the channel comes down in less time than a blink"
+    },
+    {
+      "source": "nws_thunder",
+      "url": "https://www.weather.gov/safety/lightning-science-thunder",
+      "facts": "about 5 seconds for each mile; if you can hear thunder you are within striking distance; count from a safe place"
+    },
+    {
+      "source": "nssl_tornadoes",
+      "url": "https://www.nssl.noaa.gov/education/svrwx101/tornadoes/",
+      "facts": "a narrow, violently rotating column of air from a thunderstorm to the ground; how they form isn't fully understood"
+    },
+    {
+      "source": "nssl_tornado_types",
+      "url": "https://www.nssl.noaa.gov/education/svrwx101/tornadoes/types/",
+      "facts": "winds that differ with height roll a tube of air, which rising air tilts upright; as few as 20 percent of supercells make a tornado"
+    },
+    {
+      "source": "nssl_storm_types",
+      "url": "https://www.nssl.noaa.gov/education/svrwx101/thunderstorms/types/",
+      "facts": "a supercell's rotating updraft is as large as 10 miles in diameter"
+    },
+    {
+      "source": "spc_tornado_faq",
+      "url": "https://www.spc.noaa.gov/faq/tornado/",
+      "facts": "most tornadoes last less than 10 minutes"
+    },
+    {
+      "source": "nos_hurricanes_form",
+      "url": "https://oceanservice.noaa.gov/facts/how-hurricanes-form.html",
+      "facts": "water at least 26.5 °C over a depth of 50 m; condensing water gives off more heat to power the storm"
+    },
+    {
+      "source": "nasa_hurricanes",
+      "url": "https://spaceplace.nasa.gov/hurricanes/en/",
+      "facts": "air sinks in the eye, which is calm and clear; counterclockwise in the north, clockwise in the south; weaker over land, without the warm sea's energy, but rain goes far inland"
+    },
+    {
+      "source": "ncar_hurricanes",
+      "url": "https://scied.ucar.edu/learning-zone/storms/hurricanes",
+      "facts": "340 miles (547 km) across on average; the most intense winds in the eyewall"
+    },
+    {
+      "source": "nos_coriolis",
+      "url": "https://oceanservice.noaa.gov/education/tutorial_currents/04currents1.html",
+      "facts": "moving air is deflected to the right in the Northern Hemisphere and to the left in the Southern"
+    },
+    {
+      "source": "nhc_wind_scale",
+      "url": "https://www.nhc.noaa.gov/aboutsshws.php",
+      "facts": "74-95, 96-110, 111-129, 130-156 and 157 mph or higher, with km/h; wind only, not surge, rain or tornadoes; all categories can bring deadly surge and floods"
+    },
+    {
+      "source": "nws_hurricane_safety",
+      "url": "https://www.weather.gov/safety/hurricane",
+      "facts": "storm surge is historically the leading danger to life in the US, and flooding from rain the second, often hundreds of miles inland"
+    },
+    {
+      "source": "nhc_cone",
+      "url": "https://www.nhc.noaa.gov/aboutcone.shtml",
+      "facts": "the probable track of the center; circles of 25, 39, 49, 62, 77, 95, 134 and 200 nautical miles at 12 to 120 hours for the Atlantic in 2026, holding two-thirds of the errors of 2021 to 2025"
+    },
+    {
+      "source": "nhc_products",
+      "url": "https://www.nhc.noaa.gov/outreach/presentations/K0311_U2_NWS_Products_508_2025.pdf",
+      "facts": "impacts can occur well outside the cone, and the center is outside it a third of the time"
+    },
+    {
+      "source": "nhc_errors",
+      "url": "https://www.nhc.noaa.gov/verification/verify7.shtml",
+      "facts": "Atlantic tropical storms and hurricanes: averages of every forecast's error, by decade; at 72 hours 384.2 nautical miles in the 1970s and 86.5 in 2020 to 2025"
+    },
+    {
+      "source": "bolton_1980",
+      "url": "https://doi.org/10.1175/1520-0493(1980)108<1046:TCOEPT>2.0.CO;2",
+      "facts": "vapor pressure over water, 6.112 exp(17.67 T / (T + 243.5)) hPa"
+    },
+    {
+      "source": "ipcc_2021_ch11",
+      "url": "https://doi.org/10.1017/9781009157896.013",
+      "facts": "low confidence in past trends in hail and severe winds"
+    },
+    {
+      "source": "nws_lightning_outdoors",
+      "url": "https://www.weather.gov/safety/lightning-outdoors",
+      "facts": "wait 30 minutes after the last thunder; not picnic shelters, tents or under isolated trees"
+    },
+    {
+      "source": "nws_lightning_indoors",
+      "url": "https://www.weather.gov/safety/lightning-indoors",
+      "facts": "stay off corded phones, plumbing and plugged-in equipment, and away from windows; a metal-topped car with its windows closed is safe"
+    },
+    {
+      "source": "ready_thunderstorms",
+      "url": "https://www.ready.gov/thunderstorms-lightning",
+      "facts": "when thunder roars, go indoors: into a building or a car with a roof"
+    },
+    {
+      "source": "nws_tornado_during",
+      "url": "https://www.weather.gov/safety/tornado-during",
+      "facts": "a basement, safe room, or interior room away from windows; a mobile home or a vehicle isn't safe"
+    },
+    {
+      "source": "nws_tornado_alerts",
+      "url": "https://www.weather.gov/safety/tornado-ww",
+      "facts": "a watch means be prepared, a warning means take action"
+    },
+    {
+      "source": "ready_tornadoes",
+      "url": "https://www.ready.gov/tornadoes",
+      "facts": "use your arms to protect your head and neck"
+    },
+    {
+      "source": "ready_hurricanes",
+      "url": "https://www.ready.gov/hurricanes",
+      "facts": "evacuate at once if told to; do not walk, swim or drive through flood waters; know your evacuation zone"
+    },
+    {
+      "source": "nws_hurricane_action",
+      "url": "https://www.weather.gov/safety/hurricane-action",
+      "facts": "if not ordered to evacuate, a small interior room on the lowest level, away from windows"
+    },
+    {
+      "source": "ipcc_2021_spm",
+      "url": "https://doi.org/10.1017/9781009157896.001",
+      "facts": "likely that the share of category 3 to 5 has grown over four decades; low confidence in long-term trends in the number of all; high confidence that people's warming makes their rain heavier; high confidence that the share of category 4 and 5 and the strongest winds rise with warming"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2027-01-01",
+      "how": "drawn at each step of each view and between, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}
