@@ -13790,3 +13790,35 @@ _Judged:_ the colors of the poles, how far iron's patches grow, the 20 microtesl
 **What finds what.** "Magnet", "magnets", "how do magnets work", "magnetism", "magnetic field", "electromagnet", "motor", "electric motor", "generator", "compass", "electromagnetic induction" and "why does a compass point north" find this first. "Magnets" found the MRI scanner, and its pin changes for that. "MRI", "MRI magnet", "bird migration", "motor neuron", "motor cortex", "motor protein", "alternating current" and "iron" find what they found. The title is "Magnets and magnetism" alone: with motors in it, it took "motor protein". "Motor" is a name only as "electric motor". "Motor unit" and "fine motor skills" found a map of the brain and now find this first, and that second.
 
 **Measured cold.** Of the 1,363 open questions none changes its first answer. A part named by what the Earth's field "looks like" took "what does a chromosome look like" from the chromatin, so it is named otherwise.
+
+## 2027-01-02: Heat and temperature (#240)
+
+"States of matter" found the brain, "boiling", "convection", "entropy" and "steam" found nothing, and "why does ice float" found Forces, for its floating astronauts. `Heat` (`packages/scene/src/heat.ts`, asset "heat") draws them in seven views.
+
+**The box is run, not drawn.** 72 flat particles pull and push by the Lennard-Jones force, cut off at 2.5 widths, in a box of 24 by 17 with a light weight on each. They start as a crystal and are warmed evenly over 240 units of time by small random knocks. It uses only sums, products and roots, and its dice are whole numbers, so it comes out the same on every computer; a test holds one place late in the run to four decimals. It takes some 110 milliseconds of one processor, once, the first time the view is drawn. Nothing tells it to melt. How many others each has close by falls from 5.0 to 3.5 around 36 on its scale of 100, and to under 2 past 68, and the marks beside its thermometer stand there. A test counts both.
+
+- _What turning it means._ The temperature picks a moment of that one warming. So any turn, either way, is smooth, and a turn down plays it back. Starting a fresh run at each temperature would have been truer, but two runs that begin a hair apart soon differ everywhere, and the picture would have jumped as the number turned. "t" runs on from there for up to 10 units, in which it warms by under 4 in 100.
+- _What it isn't._ Real particles aren't flat, and how flat crystals melt is still debated (Li and Ciamarra 2020). The note calls it a model, and its scale isn't degrees.
+- _The seed._ Six were tried at two weights, and the one with the evenest pool was kept. All six melt and boil at about the same place.
+
+**Water** is worked out for a kilogram at the pressure of the air by the sea: 2.10 kilojoules a degree for ice, 333 to melt it (IAPWS), 419 from 0 to 100 °C and 2,257 to boil it away (NIST). So boiling it away takes 5.4 times what bringing it to a boil did.
+
+**Boiling by height** joins NASA's model of the air to NIST's table of boiling pressures. It agrees with New Mexico State's 202 °F at 5,000 feet to within a degree. On Everest the model gives 70 °C, but the pressure measured there, 253 torr, is higher (West 1999), and gives 72. Both are drawn.
+
+**Why metal feels colder.** Where two thick things meet, their touching faces go at once to a temperature between theirs, nearer the one that draws heat more strongly. Bhattacharjee and others (2020) give how strongly: a finger 1,450, pine 331, aluminum 23,664. With a finger at 32 °C and blocks at 21, skin on pine is at 30 and on aluminum at 22, and metal takes its heat 5.07 times as fast: five arrows to one. In their test, people took cooled wood for metal 94 times in 100.
+
+**The spoons** follow the same numbers along 20 centimeters, by the sum that solves the law, held in a test to the law walked in small steps. They lose no heat to the air, and the note says that a real metal one is cooler. In a metal, loose electrons carry heat as well as the jiggling (HyperPhysics), and the picture says so.
+
+**Why ice floats.** 40 particles as rings and 44 loose fill the same square, which is the 917 to 1,000 of their weights. The rings are a flat sketch of a structure with depth.
+
+**Why things cool** is two blocks of 36 atoms trading 108 bits of energy with a neighbor by chance. Then the ways are counted, exactly: for 10 atoms each and 20 bits, 1 way in 6,882 has them all back on the left.
+
+**What is chosen.** The lake (100 by 100 meters, 2 deep), the cup, the thermometer's pace, the soup, the finger at 32 °C and the pond. The turning water in the pot, the waves and the fire are sketches.
+
+**What was left out.** That ice splits rock by swelling: it is often told, and wasn't checked here. Conduction in the pot's own walls, sweating and wind chill, gas pressure, engines, plasma.
+
+**Burns.** Every view with boiling water has a red bar: cool running water for 20 minutes, by the NHS. The American Red Cross says 5 to 20, and that ice may further damage the skin. It names no medicine.
+
+**How it looks** (`heat-art.ts`). Things are drawn as they are: ice and water in glass, a pot on its flames, a mug, a lake, a mountain with a stove on its side, a fire at night, a finger on metal and on wood, a pond cut open.
+
+**Found.** "States of matter", "solid liquid gas", "melting", "boiling", "temperature", "heat", "heat transfer", "conduction", "convection", "why does ice float", "absolute zero" and "thermometer" find it. "Evaporation" stays with the water cycle, which draws it outdoors, and this comes second. "Fever", "burns", "heart conduction", "heat stroke" and "radiation therapy" keep what they found. "Temperature" was pinned to the fever, for want of anything else, and now finds this, with the fever second. "A cold" stays with antibiotics, so no part here ends in "cold". Both sides are pinned.

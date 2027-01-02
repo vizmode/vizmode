@@ -1,0 +1,235 @@
+{
+  "name": "heat",
+  "title": "Heat and temperature: states of matter, melting, boiling, conduction, convection, radiation, ice, and absolute zero",
+  "plan": "Heat",
+  "build": {},
+  "notes": [
+    "Seven views. \"states\": one box of particles whose temperature is a number to turn; \"melting\": water from ice to steam, where the heat goes, and boiling on a mountain; \"measure\": temperature and heat, and what a thermometer does; \"moves\": conduction, convection and radiation, and why metal feels cold; \"ice\": why it floats, and a pond in winter; \"scale\": absolute zero, and how cold and hot things are; \"evens\": why heat goes from hot to cold",
+    "The box is a run of 72 particles that pull and push by the Lennard-Jones force, flat, with a light weight, from a fixed start, warmed slowly and evenly. That it melts and boils is its own doing. Where it does is read off the run, and its temperature is on a scale of its own, from 0 to 100, and not in degrees",
+    "Turning the temperature moves along one slow warming, so turning it down plays it back. A real gas cooled would settle into a solid of another shape",
+    "Water's heats are measured ones at the pressure of the air by the sea, with one number for a degree of each of ice, water and steam",
+    "Boiling by height is for an average day, by NASA's model of the air. On Mount Everest the measured pressure is higher than the model's, so water boils nearly 2 degrees warmer there",
+    "The spoons lose no heat to the air, so a real metal one is cooler at the top. The finger and blocks are taken as thick, which holds for the first moments of a touch",
+    "The turning water, the waves of light and water's particles in ice are sketches. Real ice is not flat",
+    "The two blocks trade whole bits of energy by chance, 320,000 tries in all. The ways are counted exactly",
+    "Not drawn: pressure and volume of a gas, engines and refrigerators, sweating and wind chill, the triple point, and plasma"
+  ],
+  "terms": {
+    "common": [
+      "states of matter",
+      "solid, liquid and gas",
+      "phases of matter",
+      "melting",
+      "boiling",
+      "boiling point",
+      "evaporation of a liquid",
+      "temperature",
+      "heat",
+      "temperature and heat",
+      "thermometer",
+      "Celsius and Fahrenheit",
+      "kelvin",
+      "heat transfer",
+      "conduction",
+      "convection",
+      "radiation of heat",
+      "insulation",
+      "why ice floats",
+      "why metal feels colder than wood",
+      "heating curve",
+      "latent heat",
+      "absolute zero",
+      "entropy",
+      "second law of thermodynamics",
+      "thermodynamics",
+      "steam",
+      "cooking at high altitude",
+      "melting and freezing",
+      "why things cool"
+    ],
+    "mesh": ["MESH:D006358", "MESH:D013696"]
+  },
+  "sources": [
+    "nist_fluids",
+    "iapws_ice",
+    "nasa_phases",
+    "nasa_thermal_equilibrium",
+    "nasa_heat_transfer",
+    "nasa_second_law",
+    "nasa_air_model",
+    "nasa_infrared",
+    "nasa_waves",
+    "nist_kelvin",
+    "nist_avogadro",
+    "wmo_hottest_air",
+    "wmo_coldest_air",
+    "nasa_wmap",
+    "deppner_2021",
+    "usgs_lava",
+    "nws_lightning",
+    "usgs_water_density",
+    "bhattacharjee_2020",
+    "hyperphysics_conductivity",
+    "fpl_wood_handbook",
+    "west_1999",
+    "nmsu_altitude",
+    "li_2020",
+    "nhs_burns",
+    "red_cross_burns",
+    "nasa_sun"
+  ],
+  "cites": [
+    {
+      "source": "nist_fluids",
+      "url": "https://webbook.nist.gov/cgi/fluid.cgi?Action=Data&Wide=on&ID=C7732185&Type=IsoBar&Digits=5&P=0.101325&THigh=130&TLow=0&TInc=2&RefState=DEF&TUnit=C&PUnit=MPa&DUnit=kg%2Fm3&HUnit=kJ%2Fkg&WUnit=m%2Fs&VisUnit=uPa*s&STUnit=N%2Fm",
+      "facts": "at the pressure of the air: 999.84 kilograms a cubic meter near 0 °C, 999.97 at 4, 998.2 at 20 and 971.8 at 80; 419.06 kilojoules a kilogram when it boils as a liquid and 2,675.5 as steam; it boils at 31.2 kilopascals at 70 °C and at 101.42 at 100"
+    },
+    {
+      "source": "nist_fluids",
+      "url": "https://webbook.nist.gov/cgi/fluid.cgi?TLow=-196&THigh=-196&TInc=1&Digits=5&ID=C7727379&Action=Data&Type=SatP&PLow=0.101325&PHigh=0.101325&PInc=1&RefState=DEF&TUnit=C&PUnit=MPa&DUnit=kg/m3&HUnit=kJ/kg&WUnit=m/s&VisUnit=uPa*s&STUnit=N/m",
+      "facts": "at -196 °C under nearly the pressure of the air, 98.9 kilopascals"
+    },
+    {
+      "source": "iapws_ice",
+      "url": "https://iapws.org/technical-guidance/release/Ice-2009",
+      "facts": "where it melts under the air: 916.72 kilograms a cubic meter, 2.0967 kilojoules for a kilogram and a degree, and 333.35 below water at the same temperature"
+    },
+    {
+      "source": "nasa_phases",
+      "url": "https://www.grc.nasa.gov/www/k-12/airplane/state.html",
+      "facts": "a solid's molecules are closely bound, and it holds its shape; in a liquid the forces are weaker; water becomes ice below 0 °C and vapor above 100"
+    },
+    {
+      "source": "nasa_thermal_equilibrium",
+      "url": "https://www.grc.nasa.gov/www/k-12/airplane/thermo0.html",
+      "facts": "things that touch come to the same temperature as heat goes between them, and a thermometer shows it by what heat changes in it"
+    },
+    {
+      "source": "nasa_heat_transfer",
+      "url": "https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/heat-transfer/",
+      "facts": "always from what is at the higher temperature to what is at the lower; how much goes with the difference and with what the thing takes for a degree"
+    },
+    {
+      "source": "nasa_second_law",
+      "url": "https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/second-law-entropy/",
+      "facts": "a hot thing cools and a cold one warms until they are even; the other way would break no first law, and the second law, by entropy, rules it out"
+    },
+    {
+      "source": "nasa_air_model",
+      "url": "https://www.grc.nasa.gov/www/k-12/airplane/atmosmet.html",
+      "facts": "below 11,000 meters: 15.04 °C less 0.00649 for each meter, and 101.29 kilopascals times the temperature's share of 288.08 kelvins to the power 5.256"
+    },
+    {
+      "source": "nasa_infrared",
+      "url": "https://science.nasa.gov/ems/07_infraredwaves/",
+      "facts": "warm things such as people give off only infrared, and those as hot as a fire visible light too"
+    },
+    {
+      "source": "nasa_waves",
+      "url": "https://science.nasa.gov/ems/02_anatomy/",
+      "facts": "such waves need nothing to travel in: they go through air, solids and the vacuum of space"
+    },
+    {
+      "source": "nist_kelvin",
+      "url": "https://www.nist.gov/si-redefinition/kelvin-introduction",
+      "facts": "a kelvin is as big as a degree Celsius; at absolute zero the only motion left is quantum mechanics' zero-point motion"
+    },
+    {
+      "source": "nist_avogadro",
+      "url": "https://physics.nist.gov/cgi-bin/cuu/Value?na",
+      "facts": "6.02214076e23 a mole, exactly"
+    },
+    {
+      "source": "wmo_hottest_air",
+      "url": "https://wmo.int/asu-map?map=Temp_001",
+      "facts": "56.7 °C, or 134 °F, at Furnace Creek in California on July 10, 1913"
+    },
+    {
+      "source": "wmo_coldest_air",
+      "url": "https://wmo.int/asu-map?map=Temp_020",
+      "facts": "-89.2 °C, or -128.6 °F, at Vostok in Antarctica"
+    },
+    {
+      "source": "nasa_wmap",
+      "url": "https://science.nasa.gov/mission/wmap/",
+      "facts": "its faint glow is at 2.7251 kelvins in one part of the sky, and 2.7249 in another"
+    },
+    {
+      "source": "deppner_2021",
+      "url": "https://doi.org/10.1103/PhysRevLett.127.100401",
+      "facts": "the motion left in some 101,000 atoms came to 38 picokelvins"
+    },
+    {
+      "source": "usgs_lava",
+      "url": "https://www.usgs.gov/faqs/how-hot-hawaiian-volcano",
+      "facts": "Kilauea's is at some 1,170 °C, or 2,140 °F, as it comes out"
+    },
+    {
+      "source": "nws_lightning",
+      "url": "https://www.weather.gov/safety/lightning-temperature",
+      "facts": "up to 50,000 °F"
+    },
+    {
+      "source": "usgs_water_density",
+      "url": "https://www.usgs.gov/special-topics/water-science-school/science/water-density",
+      "facts": "ice's particles stand in a regular lattice, more spread out than in the liquid, so it is some 9 percent less dense; water is densest near 4 °C, which sinks below colder water; were it densest at 0, lakes could freeze from the bottom"
+    },
+    {
+      "source": "bhattacharjee_2020",
+      "url": "https://arxiv.org/abs/2012.02176",
+      "facts": "how strongly each draws heat, in J/(m² K √s): a finger 1,450, pine 331, aluminum 23,664; where two meet, by those and their temperatures; 32 people took cooled wood for metal in 93.8 percent of trials"
+    },
+    {
+      "source": "hyperphysics_conductivity",
+      "url": "http://hyperphysics.phy-astr.gsu.edu/hbase/Tables/thrcn.html",
+      "facts": "in W/(m K): aluminum 205, wood 0.04 to 0.12, still air 0.024"
+    },
+    {
+      "source": "hyperphysics_conductivity",
+      "url": "http://hyperphysics.phy-astr.gsu.edu/hbase/thermo/thercond.html",
+      "facts": "in a solid that isn't a metal, atoms that jiggle harder pass energy to their neighbors; a metal's loose electrons carry heat as well, so it conducts far better"
+    },
+    {
+      "source": "fpl_wood_handbook",
+      "url": "https://research.fs.usda.gov/treesearch/62243",
+      "facts": "chapter 4: structural softwood, across the grain: 0.10 to 0.14 W/(m K)"
+    },
+    {
+      "source": "west_1999",
+      "url": "https://doi.org/10.1152/jappl.1999.86.3.1062",
+      "facts": "253 torr at the top, 8,848 meters up, in 1981 and within about 1 of it in 1997"
+    },
+    {
+      "source": "nmsu_altitude",
+      "url": "https://pubs.nmsu.edu/_e/E215/",
+      "facts": "water boils about 1 °F lower for each 500 feet up; a 3-minute soft-boiled egg may take 5 to 6 minutes high up"
+    },
+    {
+      "source": "li_2020",
+      "url": "https://doi.org/10.1103/PhysRevE.102.062101",
+      "facts": "when it is cool it melts at once from solid to liquid; just how flat crystals melt is still debated"
+    },
+    {
+      "source": "nhs_burns",
+      "url": "https://www.nhs.uk/conditions/burns-and-scalds/treatment/",
+      "facts": "cool running water for 20 minutes, as soon as possible and within 3 hours; go to the emergency department for one that is very large or deep"
+    },
+    {
+      "source": "red_cross_burns",
+      "url": "https://www.redcross.org/take-a-class/resources/learn-first-aid/burns",
+      "facts": "clean, cool, running water for 5 to 20 minutes; ice may further damage the skin"
+    },
+    {
+      "source": "nasa_sun",
+      "url": "https://science.nasa.gov/sun/facts/",
+      "facts": "its surface is at some 5,500 °C, or 10,000 °F, and its core over 15 million °C, or 27 million °F; it is about 150 million kilometers away"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2027-01-02",
+      "how": "drawn at each step of each view, at other temperatures, times, heats and heights, whole and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

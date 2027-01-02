@@ -1679,6 +1679,34 @@ void suite("the catalog", () => {
       ["frank starling", "frank_starling"],
       ["kepler's laws", "solar_system"],
       ["swimmer's ear", "ear"],
+      // Heat and the states of matter, where "states of matter" found the
+      // brain. Evaporation outdoors is the water cycle's, and a fever, the
+      // heart's conduction, a stroke and a cancer's radiation are where they
+      // were.
+      ["states of matter", "heat"],
+      ["solid liquid gas", "heat"],
+      ["melting", "heat"],
+      ["boiling", "heat"],
+      ["boiling point", "heat"],
+      ["temperature", "heat"],
+      ["heat", "heat"],
+      ["heat transfer", "heat"],
+      ["conduction", "heat"],
+      ["convection", "heat"],
+      ["why does ice float", "heat"],
+      ["why does metal feel cold", "heat"],
+      ["why do things cool down", "heat"],
+      ["absolute zero", "heat"],
+      ["thermometer", "heat"],
+      ["entropy", "heat"],
+      ["evaporation", "water_cycle"],
+      ["fever", "fever"],
+      ["burns", "plant_cell"],
+      ["heart conduction", "heart_conduction"],
+      ["heat stroke", "stroke"],
+      ["radiation therapy", "radiation_therapy"],
+      ["gas exchange", "gas_exchange"],
+      ["compost", "compost_heap"],
       // Hunter and hunted rising and falling together: this, with a lynx in
       // it, for a predator of no kind named, where a hundred animals tied and
       // the alphabet gave a penguin. Each animal, the birds of prey, food
@@ -1815,8 +1843,6 @@ void suite("the catalog", () => {
       ["carbon dioxide", "photosynthesis"],
       ["fossil fuels", "carbon_cycle"],
       ["succession", "ecological_succession"],
-      ["temperature", "fever"],
-      ["heat", "compost_heap"],
       ["sunlight", "euglena_gracilis"],
       ["carbon", "carbon_cycle"],
       ["feedback", "blood_sugar_balance"],
@@ -1866,7 +1892,6 @@ void suite("the catalog", () => {
       ["digestive enzyme", "digestive_enzymes"],
       ["pepsin", "digestive_enzymes"],
       ["protein", "cell_membrane"],
-      ["temperature", "fever"],
       ["what does the liver do", "liver"],
       ["heart bypass", "coronary_arteries"],
       // The loop of Henle concentrates urine, and is not all that is said

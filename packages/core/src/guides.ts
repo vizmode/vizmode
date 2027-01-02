@@ -447,14 +447,15 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "physics",
-    when: "light and color: what light is, and the whole spectrum; why the sky is blue and a sunset red; how a rainbow forms; why light bends, a straw in water, a prism; mirrors; how a lens makes an image; mixing lights and mixing paints, and how a screen shows yellow; light as a wave and as photons; forces, motion and gravity: Newton's laws, inertia, acceleration, pairs of forces, falling and air resistance, mass and weight, why astronauts float, orbits, friction, momentum and a seat belt; electricity: what moves in a wire, voltage, current and resistance, Ohm's law, how a battery works, series and parallel circuits, static electricity, the power grid, and what to do about a fallen wire or a shock; magnets, compasses, electromagnets, motors and generators",
+    when: "light and color: what light is, and the whole spectrum; why the sky is blue and a sunset red; how a rainbow forms; why light bends, a straw in water, a prism; mirrors; how a lens makes an image; mixing lights and mixing paints, and how a screen shows yellow; light as a wave and as photons; forces, motion and gravity: Newton's laws, inertia, acceleration, pairs of forces, falling and air resistance, mass and weight, why astronauts float, orbits, friction, momentum and a seat belt; electricity: what moves in a wire, voltage, current and resistance, Ohm's law, how a battery works, series and parallel circuits, static electricity, the power grid, and what to do about a fallen wire or a shock; magnets, compasses, electromagnets, motors and generators; heat and temperature: solid, liquid and gas as particles, melting and boiling, conduction, convection and radiation, why ice floats, absolute zero, and why things cool",
     sections: [
       "LIGHT AND COLOR",
       "FORCES AND MOTION",
+      "HEAT AND TEMPERATURE",
       "ELECTRICITY",
       "MAGNETS, MOTORS AND GENERATORS",
     ],
-    components: ["Light", "Forces", "Electricity", "Magnetism"],
+    components: ["Light", "Forces", "Heat", "Electricity", "Magnetism"],
   },
   {
     name: "birds",
@@ -2121,6 +2122,7 @@ PITFALLS
       "SolarSystem",
       "Stars",
       "Forces",
+      "Heat",
       "ApoptosisPathways",
       "LoopOfHenle",
       "Gluconeogenesis",
@@ -2471,6 +2473,20 @@ It writes its own titles and numbers, so give it the frame and don't label it ag
 Say what is missed. Motion needs no push to go on; a push changes it. The two halves of a pair are on different things, so they never cancel, and a book's weight and the table's push are not a pair. Heavy things don't fall faster, but for the air. There is gravity at the Space Station: astronauts float because they are falling. Talk of a crash calmly: it is a test dummy, and no one is hurt.
 For a motion of your own, work it out in a param rather than by eye: a falling thing is 4.9 times the time times itself, in meters, and "integral" (guide: motion) adds up a speed. Plot draws a graph beside it. For planets, "falling" in SolarSystem and "hole" in Stars go on from "gravity".
 Parts: "keep" "fo.onGround", "fo.onIce", "fo.inSpace"; "push" "fo.cart1", "fo.cart2", "fo.cart4", "fo.velocity", "fo.turning"; "pairs" "fo.swimmer", "fo.onWall", "fo.onSwimmer", "fo.rocket", "fo.gas", "fo.book", "fo.tablePush", "fo.bookWeight", "fo.onEarth"; "fall" "fo.inAir", "fo.noAir", "fo.fallingPerson", "fo.fallingCat", "fo.fallingAnt", "fo.diver", "fo.airPush"; "weight" "fo.moonWeight", "fo.station", "fo.floater"; "gravity" "fo.earthPullsYou", "fo.youPullEarth", "fo.shotLine"; "friction" "fo.touches", "fo.rubber", "fo.tire"; "crash" "fo.change", "fo.withBelt", "fo.withoutBelt".
+
+HEAT AND TEMPERATURE
+Heat draws the states of matter and how heat moves, from age 8 to a first college course, in seven views by "shows", each by "step", 0 unless given.
+  {"add": {"id": "he", "use": "Heat", "props": {"asset": "heat", "shows": "states", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 2, "over": "line"}
+"states", the default, one box of particles: 0 solid, 1 liquid, 2 gas. "melting": 0 a kilogram of ice warmed to steam, 1 where the heat goes while the thermometer stands still, 2 boiling on a mountain. "measure": 0 a hot cup and a cool lake, 1 what a thermometer does. "moves": 0 along a spoon, 1 rising water, 2 across empty space, 3 why metal feels colder than wood. "ice": 0 why it floats, 1 a pond in winter. "scale": 0 absolute zero and up, in °C and °F, 1 from empty space to the middle of the Sun. "evens": 0 a hot block and a cold one, 1 why heat goes that way.
+The box runs by itself: turn "temperature" from 0 to 100 and it melts near 36 and boils near 68. That is its own scale, not degrees. Give the turn a whole line, then let "t" run from 0 to 10 to watch it stay there:
+  {"set": "he", "props": {"shows": "states", "step": 1, "temperature": {"$": "h"}, "t": {"$": "t"}}}
+"heat" is kilojoules in "melting" 0, 0 to 3,092: it melts from 42 to 375 and boils from 794 to 3,051. "height" is meters up in "melting" 2, to 8,848. "t" is minutes in the soup in "moves" 0 (to 10), seconds in the water in "measure" 1 (to 30), 0 to 100 in "evens" 0, and seconds for flames, steam and the turning water.
+For a child, "states" 0 to 2, then "ice". For a class, "melting", "moves", "measure". For why coffee cools, "evens". It writes its own titles and numbers, so give it the frame and don't label it again.
+Say what is missed. Temperature is how hard the particles jiggle, and heat is energy on its way from hot to cold, so a cool lake can have taken far more heat than a hot cup. While ice melts or water boils it gets no hotter. Cold isn't a thing that flows: a cold block draws heat out of you. The particles themselves don't melt or swell; they only move and stand farther apart. Call the box a model.
+The bar about burns is in every "melting" step, because there is boiling water. Leave it in view, and say no more about treatment than it does.
+Water going around the Earth, with evaporation outdoors, is WaterCycle. A thundercloud, warm damp air rising, and the Earth's own balance of sunlight and infrared are Storms and Climate (figures/climate). A star's heat is Stars.
+Parts: "states" "he.box", "he.solid", "he.liquid", "he.gas"; "melting" "he.heatNow", "he.iceMelts", "he.waterBoils", "he.jar", "he.toMelt", "he.toBoil", "he.upHigh", "he.boilsNow", "he.burnHelp"; "measure" "he.cup", "he.lake", "he.reader"; "moves" "he.metalSpoon", "he.woodSpoon", "he.warmUp", "he.sinksLeft", "he.sunlight", "he.infrared", "he.metalBlock", "he.woodBlock"; "ice" "he.floatingIce", "he.asIce", "he.asWater", "he.pond", "he.heaviest"; "scale" "he.absoluteZero", "he.coldestAir", "he.lavaIs", "he.lightningIs", "he.sunCore"; "evens" "he.hotBlock", "he.coolerBlock", "he.waysBars".
 
 FOOD CHAINS AND WEBS
 FoodWeb draws who eats whom, from age 8 to high school, in five views by "shows", each by "step", the first unless given.

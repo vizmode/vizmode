@@ -482,6 +482,7 @@ export const ASSET_PROPS: Readonly<Record<string, string>> = {
   SolarSystem: "asset",
   Stars: "asset",
   Forces: "asset",
+  Heat: "asset",
   Endocytosis: "asset",
   Digestion: "asset",
   Virus: "asset",
