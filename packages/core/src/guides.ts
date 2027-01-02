@@ -447,9 +447,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "physics",
-    when: "electricity: what moves in a wire, voltage, current and resistance, Ohm's law, how a battery works, series and parallel circuits, static electricity, the power grid, and what to do about a fallen wire or a shock",
-    sections: ["ELECTRICITY"],
-    components: ["Electricity"],
+    when: "forces, motion and gravity: Newton's laws, inertia, acceleration, pairs of forces, falling and air resistance, mass and weight, why astronauts float, orbits, friction, momentum and a seat belt; electricity: what moves in a wire, voltage, current and resistance, Ohm's law, how a battery works, series and parallel circuits, static electricity, the power grid, and what to do about a fallen wire or a shock",
+    sections: ["FORCES AND MOTION", "ELECTRICITY"],
+    components: ["Forces", "Electricity"],
   },
   {
     name: "birds",
@@ -2115,6 +2115,7 @@ PITFALLS
       "Moon",
       "SolarSystem",
       "Stars",
+      "Forces",
       "ApoptosisPathways",
       "LoopOfHenle",
       "Gluconeogenesis",
@@ -2451,6 +2452,18 @@ Say what is missed. Blue is hotter than red. Large stars live the shortest. The 
 A supernova is a curve here and never a flash: keep it so in a scene of your own.
 For a star in a scene of your own use Sun, whose "color" also takes a heat in kelvins, for the color an eye in space would see: {"color": 3600} is Betelgeuse, 5772 the Sun and 9850 Sirius.
 Parts: "shine" "st.core", "st.weight", "st.push", "st.massStar", "st.lifeLine"; "color" each star by name, as "st.sirius"; "chart" "st.nearStars", "st.sunPath", "st.sunHere"; "sun" "st.sunNow", "st.giant", "st.whiteDwarf"; "massive" "st.onion", "st.coreBefore", "st.blastLine", "st.neutronStar"; "atoms" "st.fromGreatStars", "st.fromSmallStars", "st.fromBigBang", "st.fromNeutronStars"; "hole" "st.horizon", "st.withSun", "st.withHole"; "seen" "st.starS2", "st.darkPoint", "st.ringM87", "st.ringOurs", "st.waveLine"; "far" "st.domes".
+
+FORCES AND MOTION
+Forces draws how and why things move, by Newton's laws, from age 9 to a first college course, in eight views by "shows", each by "step", 0 unless given.
+  {"add": {"id": "fo", "use": "Forces", "props": {"asset": "forces", "shows": "keep", "t": {"$": "t"}}}}
+  {"animate": "t", "from": 0, "to": 11, "over": "line"}
+"keep", the default: 0 one puck on concrete, on ice and in space, 1 their speeds as lines, 2 why a car needs its engine. "push": 0 one push on three masses, 1 speed, velocity and acceleration, on a bend. "pairs": 0 a swimmer off a wall, 1 a rocket, 2 a book on a table. "fall": 0 a hammer and a feather, in air and without, 1 how fast a person, a cat and an ant fall at most, 2 why the speed stops growing. "weight": 0 one person on the Earth, the Moon and Jupiter, 1 gravity at the Space Station, 2 why astronauts float. "gravity": 0 the pull between any two things, 1 by distance, 2 Newton's cannon. "friction": 0 close up, 1 it holds and then slides, 2 a wheel, and how far cars slide. "crash": 0 the same stop in less time or more, 1 a seat belt.
+Everything moves by the laws, so animate what the picture is of. "t" is seconds in "keep" 0 and 1 (to 12), "push" 0 (to 2) and 1, and "fall" (0 to 1, and on to 3.6 for the feather; 0 to 15 at steps 1 and 2), and minutes in "weight" 2, where 93 is once around. "push" is the push on the carts in newtons. "pull", 0 to 80, is the pull on the block: it lets go past 49. "height" is kilometers up in "weight" 1, "far" is Earth's radii in "gravity" 1, "speed" is the cannon's, from 2 to 12: 6.7 goes around and 9.5 away. "stop" is seconds in "crash" 0, from 0.02 to 0.2.
+For a child, "keep" 0, "fall" 0, then "weight" 2. For a class, "keep", "push", "pairs", "gravity". For why things fall, "fall" 0 and "gravity" 0.
+It writes its own titles and numbers, so give it the frame and don't label it again. Arrows are to the scale each picture gives: blue is a pull, red a push, green a grip, orange a speed.
+Say what is missed. Motion needs no push to go on; a push changes it. The two halves of a pair are on different things, so they never cancel, and a book's weight and the table's push are not a pair. Heavy things don't fall faster, but for the air. There is gravity at the Space Station: astronauts float because they are falling. Talk of a crash calmly: it is a test dummy, and no one is hurt.
+For a motion of your own, work it out in a param rather than by eye: a falling thing is 4.9 times the time times itself, in meters, and "integral" (guide: motion) adds up a speed. Plot draws a graph beside it. For planets, "falling" in SolarSystem and "hole" in Stars go on from "gravity".
+Parts: "keep" "fo.onGround", "fo.onIce", "fo.inSpace"; "push" "fo.cart1", "fo.cart2", "fo.cart4", "fo.velocity", "fo.turning"; "pairs" "fo.swimmer", "fo.onWall", "fo.onSwimmer", "fo.rocket", "fo.gas", "fo.book", "fo.tablePush", "fo.bookWeight", "fo.onEarth"; "fall" "fo.inAir", "fo.noAir", "fo.fallingPerson", "fo.fallingCat", "fo.fallingAnt", "fo.diver", "fo.airPush"; "weight" "fo.moonWeight", "fo.station", "fo.floater"; "gravity" "fo.earthPullsYou", "fo.youPullEarth", "fo.shotLine"; "friction" "fo.touches", "fo.rubber", "fo.tire"; "crash" "fo.change", "fo.withBelt", "fo.withoutBelt".
 
 FOOD CHAINS AND WEBS
 FoodWeb draws who eats whom, from age 8 to high school, in five views by "shows", each by "step", the first unless given.

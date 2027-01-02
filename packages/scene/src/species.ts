@@ -227,6 +227,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Moon: "history",
   SolarSystem: "history",
   Stars: "history",
+  Forces: "history",
   Endocytosis: "process",
   Digestion: "process",
 };
@@ -272,7 +273,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Endometriosis", "EarInfection", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Gallstones", "Appendicitis", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease", "CeliacDisease", "Stroke", "Pneumonia", "AtrialFibrillation", "Splicing", "LacOperon", "SleepApnea", "Eczema", "Cataract", "GramStain", "KneeOsteoarthritis", "EnzymeAction", "Concussion", "CardiacArrest", "FoodWeb", "Parkinsons", "CollapsedLung", "TreeOfLife", "PredatorPrey", "KneeInjuries", "Osmosis", "Alzheimers", "GelElectrophoresis", "Hernia", "Epidemic", "Seizures", "GeneticDrift", "WaterCycle", "Depression", "PopulationGrowth", "Menopause", "Seasons", "Plates", "Biomes", "Volcano", "Climate", "Moon", "BackPain", "Rocks", "SolarSystem", "Mimicry", "EarthHistory", "Storms", "Copd", "Stars", "Electricity" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Endometriosis", "EarInfection", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Gallstones", "Appendicitis", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease", "CeliacDisease", "Stroke", "Pneumonia", "AtrialFibrillation", "Splicing", "LacOperon", "SleepApnea", "Eczema", "Cataract", "GramStain", "KneeOsteoarthritis", "EnzymeAction", "Concussion", "CardiacArrest", "FoodWeb", "Parkinsons", "CollapsedLung", "TreeOfLife", "PredatorPrey", "KneeInjuries", "Osmosis", "Alzheimers", "GelElectrophoresis", "Hernia", "Epidemic", "Seizures", "GeneticDrift", "WaterCycle", "Depression", "PopulationGrowth", "Menopause", "Seasons", "Plates", "Biomes", "Volcano", "Climate", "Moon", "BackPain", "Rocks", "SolarSystem", "Mimicry", "EarthHistory", "Storms", "Copd", "Stars", "Electricity", "Forces" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -1182,6 +1183,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Moon: [],
   SolarSystem: [],
   Stars: [],
+  Forces: [],
   Endocytosis: [],
   Digestion: ["enzymes"],
   Virus: [
@@ -5751,6 +5753,53 @@ export const PLAN_PARTS: Readonly<
     ["first", "the trial of 1996"],
     ["second", "the trial of 2026"],
   ],
+  Forces: [
+    ["onGround", "a puck on concrete"],
+    ["onIce", "a puck on ice"],
+    ["inSpace", "a puck in space"],
+    ["speedNow", "each puck's speed"],
+    ["steadyCar", "a car at a steady speed"],
+    ["cart1", "a cart of 1 kilogram"],
+    ["cart2", "a cart of 2 kilograms"],
+    ["cart4", "a cart of 4 kilograms"],
+    ["velocity", "velocity, as an arrow"],
+    ["turning", "acceleration, as an arrow"],
+    ["swimmer", "a swimmer, off a wall"],
+    ["onWall", "the swimmer's push on the wall"],
+    ["onSwimmer", "the wall's push on the swimmer"],
+    ["rocket", "a rocket"],
+    ["gas", "the gas it throws down"],
+    ["book", "a book on a table"],
+    ["tablePush", "the table's push on the book"],
+    ["bookWeight", "the Earth's pull on the book"],
+    ["onEarth", "the book's pull on the Earth"],
+    ["inAir", "a hammer and a feather in air"],
+    ["noAir", "a hammer and a feather without air"],
+    ["fallingPerson", "a skydiver"],
+    ["fallingCat", "a falling cat"],
+    ["fallingAnt", "a falling ant"],
+    ["diver", "a skydiver, with the forces"],
+    ["airPush", "air resistance, or drag"],
+    ["earthWeight", "weight on the Earth"],
+    ["moonWeight", "weight on the Moon"],
+    ["jupiterWeight", "weight on Jupiter"],
+    ["station", "the Space Station"],
+    ["pullNow", "gravity at a height"],
+    ["floater", "an astronaut, floating"],
+    ["earthPullsYou", "the Earth's pull on you"],
+    ["youPullEarth", "your pull on the Earth"],
+    ["farNow", "gravity at a distance"],
+    ["shotLine", "the path of Newton's cannonball"],
+    ["touches", "where two surfaces touch"],
+    ["rubber", "a block of rubber"],
+    ["gripLine", "friction, by how hard you pull"],
+    ["tire", "a tire on the road"],
+    ["dryStop", "how far a car slides on dry concrete"],
+    ["iceStop", "how far a car slides on ice"],
+    ["change", "a change of momentum"],
+    ["withBelt", "a stop with a seat belt"],
+    ["withoutBelt", "a stop without a seat belt"],
+  ],
   Stars: [
     ["cutStar", "a star, cut open"],
     ["core", "its core, where it fuses"],
@@ -8884,6 +8933,16 @@ export const PLAN_SHOWS: Readonly<
     ...[0, 1, 2, 3].map((step) => ({ shows: "why", step })),
     ...[0, 1].map((step) => ({ shows: "who", step })),
     ...[0, 1, 2, 3, 4].map((step) => ({ shows: "operation", step })),
+  ],
+  Forces: [
+    ...[1, 2].map((step) => ({ step })),
+    ...[0, 1].map((step) => ({ shows: "push", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "pairs", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "fall", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "weight", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "gravity", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "friction", step })),
+    ...[0, 1].map((step) => ({ shows: "crash", step })),
   ],
   Stars: [
     ...[1, 2].map((step) => ({ step })),

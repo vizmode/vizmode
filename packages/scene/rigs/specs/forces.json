@@ -1,0 +1,202 @@
+{
+  "name": "forces",
+  "title": "Forces and motion: Newton's laws, gravity, falling, weight and mass, friction, and momentum in a crash",
+  "plan": "Forces",
+  "build": {},
+  "notes": [
+    "Eight views. \"keep\": things keep going unless something stops them; \"push\": force, mass and acceleration, and speed and velocity; \"pairs\": forces come in pairs; \"fall\": falling with air and without; \"weight\": mass and weight, and why astronauts float; \"gravity\": the pull between any two things, and Newton's cannon; \"friction\"; \"crash\": momentum and a seat belt",
+    "Every motion is worked out from the laws in closed form at the time given, and every arrow with a number is to the scale its picture gives. Where arrows have no number, only their being equal is meant",
+    "Friction is taken as a fixed share of the weight, and air's push as the square of the speed. Both are good rules and not laws; the air's rule is poor for a very small ant, whose speed was measured",
+    "The feather is worked out as a flat plate of 1 gram, 20 by 3 centimeters, and the hammer as one of 1.32 kilograms. A real feather flutters",
+    "Jupiter's gravity is that at its cloud tops, where there is no ground",
+    "Newton's cannon is 2,500 kilometers up, so that its paths show. Lower down it takes more speed to go around, 7.7 kilometers a second at the Space Station",
+    "The crash is an example with a test dummy and steady forces: 60 centimeters for the car's front and 5 for a dashboard are chosen, not measured",
+    "Stopping distances are for tires that slide. Real ones depend on the tire, the road and the brakes",
+    "Not drawn: work and energy, turning forces, springs and pendulums, and what relativity changes"
+  ],
+  "terms": {
+    "common": [
+      "gravity",
+      "friction",
+      "force",
+      "Newton's laws",
+      "Newton's first law",
+      "Newton's second law",
+      "Newton's third law",
+      "laws of motion",
+      "inertia",
+      "acceleration",
+      "speed and velocity",
+      "momentum",
+      "why objects fall",
+      "free fall",
+      "weight and mass",
+      "why astronauts float",
+      "weightlessness",
+      "zero gravity",
+      "air resistance",
+      "terminal velocity",
+      "Newton's cannon",
+      "how rockets work",
+      "seat belt",
+      "car crash",
+      "action and reaction"
+    ],
+    "mesh": ["MESH:D055595"]
+  },
+  "sources": [
+    "nasa_newton",
+    "nasa_free_fall",
+    "nasa_terminal",
+    "nasa_drag_shapes",
+    "nasa_hammer_feather",
+    "nist_g",
+    "nist_big_g",
+    "nasa_jupiter_facts",
+    "nasa_microgravity",
+    "nasa_station",
+    "nasa_sls",
+    "nasa_voyager_facts",
+    "ucsd_friction",
+    "physics_world_ice",
+    "urbakh_2004",
+    "clement_1982",
+    "low_wilson_2017",
+    "david_2022",
+    "pidokrajt_2021",
+    "bischoff_cats",
+    "tschinkel_2023",
+    "iihs_belts",
+    "nasa_earth_facts",
+    "nasa_moon_facts"
+  ],
+  "cites": [
+    {
+      "source": "nasa_newton",
+      "url": "https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/newtons-laws-of-motion/",
+      "facts": "an object stays at rest or moves straight at one speed unless a force from outside acts; force is mass times acceleration; for every force there is an equal and opposite one, on the other object"
+    },
+    {
+      "source": "nasa_free_fall",
+      "url": "https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/motion-of-free-falling-object/",
+      "facts": "every object falls alike, whatever its weight, size and shape; 9.8 meters a second more each second, and half of that times the time squared"
+    },
+    {
+      "source": "nasa_terminal",
+      "url": "https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/termvel/",
+      "facts": "where drag equals weight: the root of twice the weight over the drag coefficient, the air's density and the area"
+    },
+    {
+      "source": "nasa_drag_shapes",
+      "url": "https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/shape-effects-on-drag/",
+      "facts": "a drag coefficient of 1.28 for a flat plate"
+    },
+    {
+      "source": "nasa_hammer_feather",
+      "url": "https://nssdc.gsfc.nasa.gov/planetary/lunar/apollo_15_feather_drop.html",
+      "facts": "a hammer of 1.32 kilograms and a falcon feather, let go together by David Scott from some 1.6 meters, fell at the same rate; feathers mostly have 0.3 to 3 grams"
+    },
+    {
+      "source": "nist_g",
+      "url": "https://physics.nist.gov/cgi-bin/cuu/Value?gn",
+      "facts": "9.80665 meters a second squared, exactly"
+    },
+    {
+      "source": "nist_big_g",
+      "url": "https://physics.nist.gov/cgi-bin/cuu/Value?bg",
+      "facts": "6.67430e-11 cubic meters per kilogram and second squared"
+    },
+    {
+      "source": "nasa_jupiter_facts",
+      "url": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/jupiterfact.html",
+      "facts": "25.92 meters a second squared on average where the pressure is 1 bar"
+    },
+    {
+      "source": "nasa_microgravity",
+      "url": "https://www.nasa.gov/centers-and-facilities/glenn/what-is-microgravity/",
+      "facts": "gravity some 250 miles up is 88.8 percent of what it is on the ground; astronauts, station and apple fall around the Earth together; Newton pictured a cannon on a very tall mountain"
+    },
+    {
+      "source": "nasa_station",
+      "url": "https://www.nasa.gov/reference/international-space-station/",
+      "facts": "between 370 and 460 kilometers"
+    },
+    {
+      "source": "nasa_sls",
+      "url": "https://www.nasa.gov/reference/space-launch-system/",
+      "facts": "8.8 million pounds of thrust at most, and 5.75 million pounds of weight when fueled"
+    },
+    {
+      "source": "nasa_voyager_facts",
+      "url": "https://science.nasa.gov/mission/voyager/fast-facts/",
+      "facts": "some 3.6 astronomical units a year"
+    },
+    {
+      "source": "ucsd_friction",
+      "url": "https://cass.ucsd.edu/archive/physics/ph11/lectures/lect08_03.html",
+      "facts": "rubber on dry concrete 1.0 holding and 0.80 sliding; on wet concrete 0.30 and 0.25"
+    },
+    {
+      "source": "physics_world_ice",
+      "url": "https://physicsworld.com/a/physics-on-ice/",
+      "facts": "about 0.1 for a puck on ice"
+    },
+    {
+      "source": "urbakh_2004",
+      "url": "https://doi.org/10.1038/nature02750",
+      "facts": "much about it is still found out, from experiments joined to theory"
+    },
+    {
+      "source": "clement_1982",
+      "url": "https://doi.org/10.1119/1.12989",
+      "facts": "many physics students hold that motion needs a force, much as Galileo described, and it is hard to change"
+    },
+    {
+      "source": "low_wilson_2017",
+      "url": "https://eric.ed.gov/?id=EJ1148872",
+      "facts": "fewer than one in ten high-achieving new physics students across Australia could name the other half of an object's weight; most named the push from below"
+    },
+    {
+      "source": "david_2022",
+      "url": "https://doi.org/10.3389/fspor.2022.936695",
+      "facts": "18 national swimmers of 68.6 kilograms on average; a peak push of 1,061 newtons in men and 1,044 in women"
+    },
+    {
+      "source": "pidokrajt_2021",
+      "url": "https://arxiv.org/abs/2105.08041",
+      "facts": "typically 200 kilometers an hour belly down, and over 400 head down"
+    },
+    {
+      "source": "bischoff_cats",
+      "url": "https://www.scientificamerican.com/article/why-do-cats-land-on-their-feet-physics-explains/",
+      "facts": "worked out for 4 kilograms, 0.075 square meters and a drag coefficient of 0.8: 32.68 meters a second"
+    },
+    {
+      "source": "tschinkel_2023",
+      "url": "https://waltertschinkel.substack.com/p/falling-while-small",
+      "facts": "a worker of Pheidole adrianoi hung in a rising stream of air at 0.53 meters a second"
+    },
+    {
+      "source": "iihs_belts",
+      "url": "https://www.iihs.org/topics/seat-belts",
+      "facts": "it slows people down with the car as its crush zone folds; without one they go on at the same speed; it cuts the risk of fatal injury to those in front by 45% in a car"
+    },
+    {
+      "source": "nasa_earth_facts",
+      "url": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html",
+      "facts": "mass 5.9722e24 kilograms, mean radius 6,371 kilometers, air of 1.217 kilograms a cubic meter at the ground"
+    },
+    {
+      "source": "nasa_moon_facts",
+      "url": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html",
+      "facts": "surface gravity 1.62 meters a second squared; 384,400 kilometers from Earth"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2027-01-02",
+      "how": "drawn at each step of each view, at other times, pushes, heights, distances and speeds, whole and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

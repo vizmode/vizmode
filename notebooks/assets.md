@@ -13645,3 +13645,46 @@ _Judged:_ the made-up line, twelve atoms of each kind, the colors, and wool for 
 **What finds what.** "Electricity", "electric current", "voltage", "resistance", "Ohm's law", "battery", "series and parallel circuits", "static electricity", "light bulb", "power lines" and "electric shock" find this first. So does "electric circuit": nothing else in the catalog draws one, and `Circuit` is a component with a guide of its own. "Electric eel", "lightning", "nerve", "action potential", "heart conduction", "antibiotic resistance" and "insulin resistance" find what they found, and "ECG" finds nothing, as before. Common names are weighed most. "Electric shock" as one took "shock" from sepsis, "electric current" took "ocean current" from the biomes, and "electrons" a question about an electron microscope, so none of them is one; "electric" in the title brings them here instead. "What to do if someone is electrocuted" still finds epilepsy, and "electrocution" this.
 
 **Measured cold.** Of the 1,363 open questions none changes its first answer.
+
+## 2027-01-02: Forces and motion (#240)
+
+"Gravity", "friction", "inertia" and "acceleration" found nothing, and "newton's laws" a law about the heart. `Forces` ("forces") is how and why things move, from age 9 to a first college course, in eight views, by `shows`.
+
+| `shows` | steps | what it shows |
+| --- | --- | --- |
+| `keep` | three pucks; their speeds; a car | things keep going unless something stops them |
+| `push` | three masses; a bend | force, mass and acceleration; speed and velocity |
+| `pairs` | a swimmer; a rocket; a book | forces come in pairs, on two things |
+| `fall` | a hammer and a feather; how fast at most; why | falling, with air and without |
+| `weight` | three worlds; the Space Station; floating | mass and weight, and why astronauts float |
+| `gravity` | any two things; by distance; Newton's cannon | what holds a person, the Moon and a satellite |
+| `friction` | close up; holding and sliding; a wheel | what it is, and what it is for |
+| `crash` | momentum and time; a seat belt | the same stop in less time or more |
+
+**Worked out, never by eye** (`force-laws.ts`). Each motion is a closed form: a steady slowing for a puck, the hyperbolic tangent for a fall through air, and a piece of an ellipse for the cannonball. A test walks each law in small steps of time and holds the closed form to it, the cannon's at six speeds to within 60 kilometers of a path thousands long.
+
+**Arrows are to scale.** Each picture gives the length of an amount, and the tests read the arrows back: a pair is equal and opposite, a push on three carts is one length, and the skydiver's two arrows meet as the speed stops growing. Where a force has no number, as for a car at a steady speed, the note says that only their being equal is meant.
+
+**The book on the table** is the view to read twice. Its weight and the table's push are equal, and both are on the book, so they balance and aren't a pair. Low and Wilson (2017) found that fewer than one in ten high-achieving new physics students across Australia could name the other half of an object's weight, which is its pull on the Earth. So the left shows the balance, and the right each pair on its two things.
+
+**The cannon stands 2,500 kilometers up.** From the Space Station's height the paths hugged the ground and taught nothing. The note says that it takes more lower down: 7.7 kilometers a second at the Station, and 6.7 here.
+
+**How fast things fall.** A person's 200 kilometers an hour is Pidokrajt's, for a skydiver belly down. A cat's 33 meters a second is worked out by Bischoff for a flat cat, and comes to the same here. An ant's 0.53 was measured by Walter Tschinkel, who hung one in a rising stream of air: it is a very small kind, and larger ants fall faster. The rule that air pushes as the square of the speed is poor for so small a thing, so only its top speed is meant.
+
+**How it looks** (`force-art.ts`). The first view is three places and not three strips: a yard of concrete with its joints and grit, a rink with its boards and shine, and open space with the puck in it. The swimmer and the skydiver are drawn here, in profile. They were a `Person` turned on their side, whose face looked out at us. The cat is at full stretch, from its own run.
+
+**What is chosen.** The crash is an example: 50 kilometers an hour, 60 centimeters for the car's front and 5 for a dashboard, with steady forces and a test dummy. In life the force rises and falls. The feather is a flat plate of 1 gram, 20 by 3 centimeters, and real ones flutter.
+
+**What was read.** In full: NASA's pages, the grip table from UC San Diego, Physics World on the puck, NIST, the swimmers' paper, and Tschinkel, Bischoff and Pidokrajt. As abstracts: Clement, Urbakh, and Low and Wilson. That things touch only at their highest points is common knowledge here and not a number.
+
+_Judged:_ the two surfaces close up; the rocket, the cars and the dummy; rubber's grip on ice, 0.1, used for a car's tires as well as for the puck. **Left out:** work and energy, turning forces, springs, pendulums and pressure.
+
+**What the library has beside it.** `falling` in `SolarSystem` is why planets stay up, and `hole` in `Stars` that an orbit needs only mass. The guide sends authors to both, to Plot for a graph and to "integral" for a motion of their own.
+
+**Tested** (`scene/test/forces.test.ts`), as above, with the Station's height against the Earth's curve, where the cannonball lands, and the box of a stop, always one size.
+
+**The guide** starts a page, "physics", at 4,697 characters. The manual is as it was: a page of drawings costs it nothing.
+
+**Filed** as `forces`, by MeSH D055595.
+
+**What finds what.** "Gravity", "friction", "force", "newton's laws", "inertia", "acceleration", "momentum", "free fall", "mass and weight", "why do things fall", "why do astronauts float", "terminal velocity" and "seat belt" find this. "Orbit", "tides", "falling asleep", "muscle force", "blood pressure", "apple", "moon", "cat" and "feather" find what they did. The term is "weight and mass", and not the other way, so that "weight loss" isn't answered by physics. And it is "why objects fall", since "why things fall" took a child's "how ants carry heavy things".
