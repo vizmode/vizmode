@@ -311,9 +311,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "animals",
-    when: "four-legged animals and whales from their build, whose bodies show how they feel",
-    sections: ["FOUR LEGS"],
-    components: ["Quadruped", "Cetacean"],
+    when: "four-legged animals and whales from their build, whose bodies show how they feel; camouflage and mimicry: how animals hide, who sees them, warning colors and how birds learn them, harmless copies, the viceroy, the peppered moth, and animals that change color",
+    sections: ["CAMOUFLAGE AND MIMICRY", "FOUR LEGS"],
+    components: ["Quadruped", "Cetacean", "Mimicry"],
   },
   {
     name: "fish",
@@ -2115,6 +2115,7 @@ PITFALLS
       "EnzymeAction",
       "WaterCycle",
       "FoodWeb",
+      "Mimicry",
       "Biomes",
       "CollapsedLung",
       "Hernia",
@@ -2240,6 +2241,21 @@ For a change that follows a param, drive numbers: "amount" (0 to 1) carries the 
   "props": {"pose": "hug", "amount": {"$": "close"}, "face": {"smile": {"$": "2 * close - 1"}}}
 "reach" puts a hand or a foot on a point, {"reach": {"handR": "box.top"}}, and "stride" counts the steps of a walk, as on a Rig.
 A person's anchors (mouth, head, handR, …) and keyed parts (torso, armL, legR, …) can be labeled with Callouts, pointed at by a Connector or a Bubble, focused and pulsed.
+
+CAMOUFLAGE AND MIMICRY
+
+Mimicry draws how animals hide, warn and copy each other. "shows" picks the picture and "step" goes through it, at rest on whole numbers; left out, it is all there.
+  {"add": {"id": "mi", "use": "Mimicry", "props": {"asset": "mimicry", "shows": "hide", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 2, "at": "hide", "over": "line"}
+"hide" (as it comes), a moth on bark: 0 pale; 1 the bark's color; 2 its outline broken, and it is gone; 3 found again, a line around it. Ask the user to find it at 2 before you show 3. "shade", a round body lit from above: 0 one color; 1 a dark back and a pale belly cancel the light; 2 upside down. "stick", a caterpillar among twigs and a seadragon among weed: 0 hidden; 1 found.
+"eyes", one tiger: 0 as a person sees it; 1 as a deer does, orange and green alike; 2 as a bird does. Deer have two kinds of cone, measured; the picture is worked out from people with two, so say "likely". Stripes and stillness hide it too.
+"warn": 0 six animals whose colors warn; 1 a bird eats a monarch, is sick, and leaves the next alone. "copies": 0 a wasp and a hoverfly, a harmless copy (Batesian mimicry); 1 a wasp and a bumblebee, two that sting and share one warning (Müllerian), with a worked sum.
+"few", a model of why copies must be few: 0 1 in 10 are copies; 1 half; 2 9 in 10; 3 a real test with clay snakes: ringed ones were safe only where coral snakes live. How many are drawn shows which way; give no numbers. "rhyme": 0 red touches yellow; 1 where it fails. Never tell anyone that a snake is safe by its colors: say to leave it alone, and that a bite needs a hospital at once.
+"viceroy": 0 it and the monarch, and how to tell them; 1 what was long taught, a harmless copy; 2 what birds ate in 1991; 3 both are bad to eat, and how bad depends on the place. Tell it as science correcting itself.
+"steps", a model of small steps: 0 pale moths on dark bark; 1 five generations on; 2 twenty; 3 beside moths taken at random. No moth tries to change: those left have the young. "moth", the peppered moth: 0 pale and black on clean bark and sooty; 1 what was doubted from 1998; 2 how Majerus met it; 3 what birds ate of 4,864 moths, and the black form falling. Its black came in one change, and not small steps. The doubts were about method, and were answered: don't call it a fraud, or still open.
+"change": 0 a cuttlefish on sand; 1 matched, in as little as a fifth of a second; 2 a chameleon, whose boldest changes are signals. "hunt": an orchid mantis, which drew more insects than flowers did, and an anglerfish, which is seldom seen hunting.
+An octopus's skin up close is Cephalopod's, "close": "skin"; selection in Darwin's finches is NaturalSelection's; each animal alone is its own drawing.
+Parts: "hide" "mi.moth", "mi.trunk", "mi.found" (3); "shade" "mi.grub", "mi.sunlight", "mi.paint", "mi.light", "mi.seen"; "stick" "mi.looper", "mi.twigs", "mi.dragon"; "eyes" "mi.prowler", "mi.tigerSwatch", "mi.grassSwatch"; "warn" "mi.bold" (0), "mi.lesson" (1); "copies" "mi.model", "mi.mimic" (0), "mi.apartWarnings", "mi.sharedWarning" (1); "few" "mi.modelSaid" (to 2), "mi.clay" (3); "rhyme" "mi.coralSnake", "mi.kingSnake", "mi.rhymeFails" (1); "viceroy" "mi.monarchHere", "mi.viceroyHere", "mi.tasted" (from 2); "steps" "mi.generation", "mi.looksLine" (from 1), "mi.byChance" (3); "moth" "mi.trees" (0), "mi.doubts" (1, 2), "mi.answers" (2), "mi.counted" (3); "change" "mi.sea" (to 1), "mi.lizards" (2); "hunt" "mi.mantis", "mi.angler".
 
 FOUR LEGS
 Quadruped dresses the four-legged body in fur. Start from a species, or compose one from its build, the parts it has and the proportions it needs, each scaled from 1. "asset" names a species, a ready build kept in the catalog: scene_library {"assets": "…"} finds species by their names or what they are a kind of, and says which component draws each and its parts. Props given beside "asset" change only what they name, so "pose", "mood", a "color" or "proportions": {"tail": 1.3} keep the rest of its build. Composing one, give "modeled": true: body, neck and head are one smooth outline on tapered legs, as every species is drawn, where without it they are plain shapes set together. It starts with long legs, paws, floppy ears and a brush tail, and "muzzleEnd": "pad" gives it a nose pad. A slim build with a short face, and a tall hoofed one with a long neck and a long, deep head:

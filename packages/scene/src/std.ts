@@ -271,6 +271,7 @@ import { KneeOsteoarthritis } from "./knee-osteoarthritis.ts";
 import { EnzymeAction } from "./enzyme-action.ts";
 import { WaterCycle } from "./water-cycle.ts";
 import { FoodWeb } from "./food-web.ts";
+import { Mimicry } from "./mimicry.ts";
 import { Biomes } from "./biomes.ts";
 import { PredatorPrey } from "./predator-prey.ts";
 import { Depression } from "./depression.ts";
@@ -5349,6 +5350,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["CardiacArrest", CardiacArrest],
   ["WaterCycle", WaterCycle],
   ["FoodWeb", FoodWeb],
+  ["Mimicry", Mimicry],
   ["Biomes", Biomes],
   ["CollapsedLung", CollapsedLung],
   ["Hernia", Hernia],

@@ -13340,3 +13340,57 @@ _Judged:_ small craters, the edges of belts and plains, and clouds; how deep eac
 **Filed** as `solar_system`, by MeSH D016082.
 
 **What finds what.** "Solar system", "planets", each planet's name, "pluto", "retrograde", "comet", "asteroid", "red spot" and "how big is the sun" find this. "Sun", "seasons", "moon", "orbit", "star" and "rings" find what they found. "Earth" alone finds this too, where Earth is drawn close up with the other planets; it found the seasons, and would have found the plates. For what is in it, "what is inside the earth" and "layers of the earth" are now names of `plate_tectonics`, and so is "plates", which found the placenta. "Retrograde" alone was `endometriosis`'s, for retrograde menstruation, which still finds it.
+
+## 2027-01-01: Camouflage and mimicry (#240)
+
+"Mimicry", "viceroy" and "countershading" found nothing, and "camouflage" found an octopus. `Mimicry` ("mimicry") is thirteen drawings, by `shows`, each a few whole steps. `NaturalSelection` draws Darwin's finches and no moth, so the peppered moth is here.
+
+| `shows`   | steps                                                            | what it shows                                          |
+| --------- | ---------------------------------------------------------------- | ------------------------------------------------------ |
+| `hide`    | pale; the bark's color; the outline broken; found again          | matching, and breaking up a shape                      |
+| `shade`   | one color; a dark back; upside down                              | shading that makes a round body look flat              |
+| `stick`   | hidden; found                                                    | a caterpillar like a twig, a seadragon like weed       |
+| `eyes`    | a person; a deer; a bird                                         | one tiger to three kinds of eye                        |
+| `warn`    | six that warn; a bird learns                                     | what bold colors mean, and how it is learned           |
+| `copies`  | a wasp and a hoverfly; a wasp and a bumblebee                    | Batesian and Müllerian mimicry                         |
+| `few`     | 1 copy in 10; 5; 9; clay snakes                                  | why copies must be few: a model, then a field test     |
+| `rhyme`   | where it works; where it fails                                   | the coral snake rhyme isn't safe                       |
+| `viceroy` | the two; what was taught; what birds ate; by place               | science correcting itself                              |
+| `steps`   | the first; 5 generations; 20; at random                          | small steps add up when something chooses              |
+| `moth`    | found; doubted; answered; counted                                | the peppered moth, tested again                        |
+| `change`  | a cuttlefish; matched; a chameleon                               | fast camouflage, and change as a signal                |
+| `hunt`    | one                                                              | a mantis like a flower, an anglerfish's light          |
+
+**It vanishes because it is painted so.** In `hide` the bark is laid by a seed. The moth takes the bark's own color, and then marks of its own. Where a furrow of the bark goes under its edge, a mark of its own meets it there, as wide, and runs on its own way to its own tip; lichen that lies across its edge goes on over it, a little otherwise; and the rest of its wings has marks from another seed, smaller ones on the right wing. Without the marks that meet, every furrow ended on one clean line along its wings, and gave it away. Its ground stops a hair inside its marks, or a seam would show. At the last step only a line around it is added.
+
+**The shading is worked out.** Light from an even sky falls on a round body as (1 + h) / 2 by height, over a quarter that comes from all around. A paint that is that light's inverse gives back one shade, which is the leaf's behind it. Upside down, the two multiply instead. Cuthill and others (2016) found with model caterpillars and wild birds that shading suited to the light helps, smooth under cloud and sharp in sun.
+
+**What a deer sees.** Deer have two kinds of cone (Newman and D'Angelo 2024). Each color in the picture is passed through the sum of Viénot, Brettel and Mollon (1999) for people without the cone for red, whose two are much like a deer's. Fennell and others (2019) did the same with a photograph of a tiger. So the picture says that it is worked out from people. For a bird it says that ultraviolet is left out.
+
+**The two models run from fixed seeds and say what they are.** In `few` a bird eats what is banded until it is stung, then leaves the next 8 alone. With 1, 5 and 9 copies in 10 it eats 12, 19 and 55 of every 100 copies, over 50 birds; the sum for a long run is 12, 20 and 56. In `steps` 24 moths differ a little, the 8 farthest from the bark's shade are taken, and the rest have young within 0.06 of their own shade. With 8 taken at random the moths stay about as far from the bark as they were. Bond and Kamil (2002) did it with real blue jays and moths on a screen.
+
+**The clay snakes** show only which way it goes. Pfennig and others (2001) say, in the letter's summary, that predators avoid the look-alikes only when the real thing is around. Its numbers could not be read, so one of six is drawn bitten on one side and four on the other, and the picture says that it gives no counts. Scientific American reported some, but its site is closed to readers such as this one, so they aren't used.
+
+**The rhyme** is drawn to be doubted. Poison Control says that in Central and South America a snake whose red touches black might be venomous, the Orianne Society that odd-colored ones break the rule, and Reptiles Magazine that harmless shovel-nosed snakes of the West can have red against yellow. The words say to leave any ringed snake alone.
+
+**The viceroy.** Ritland and Brower (1991) found it as unpalatable as the monarch; Ritland (1991) that blackbirds ate whole 40% of viceroys' bodies, 65% of queens' and 98% of other butterflies'. Prudic and others (2019) found that it is worse to eat where queens are few. Animal Diversity Web still calls the question divided, so the last step says that it depends on the place.
+
+**The peppered moth.** The counts are added from the study's own table (Cook and others 2012, CC BY 3.0): 963 of 4,522 pale moths eaten, 21%, and 100 of 342 black, 29%. The black form fell from 12% to 1% of those caught nearby from 2001 to 2007. Three doubts are set beside what Majerus did about each. The black form came from one change in the DNA about 1819 (van't Hof and others 2016), and the picture says that it isn't a case of small steps. Majerus's own teaching paper of 2009 is under a noncommercial license, and nothing is taken from it.
+
+**The animals are the library's own,** eleven of them, which a test holds to their files. The hoverfly is built on the plan of its fly, the viceroy on its monarch with the line added, and the orchid mantis on its mantis with lobes on its legs. An insect is given an empty scene to draw in, as it can't be borrowed while another component draws without one. Each is kept with the corners that no eye could tell dropped, about half of an insect's.
+
+**What was read.** In full, or the passages used: Cook and others, Walton and Stevens, Cook and Saccheri, Fennell, Newman and D'Angelo, Eacock, Prudic, Stuart-Fox and Moussalli, Reiter, and the eight pages. As abstracts: Cuthill and Székely, Skelhorn, Hart, Thorogood, Holloway, Penney, Kapan, both of Ritland's, Bond and Kamil, van't Hof, Mäthger, Ligon and O'Hanlon; Cuthill 2016 and Ligon also as passages. Viénot's as a record: its sum is the one in common use, and the test checks that grays stay gray.
+
+_Judged:_ the bark, the twigs and the weed; that the light from all around is a quarter; the rules and numbers of both models; 10 as the tries it takes to learn; the blue jay's look; and how wide the snakes' rings are. **Left out:** camouflage by movement or by smell, transparent animals and mirrors, dazzle, eggs and cuckoos, plants that mimic, and ultraviolet, which no screen shows. No pattern repeats finely enough to shimmer.
+
+**Color.** Magenta is what is eaten or can hurt, and teal what is safe or answered.
+
+**What it costs.** Drawn as played, a new state takes 0.6 to 2.3 ms in the middle of 150, by view, and 14 at the slowest. With the checks a commit makes, 11 to 36 for most, and 75 to 107 for `warn`, `stick` and `copies`, whose animals have many shapes, on a computer busy with other work; `Pneumonia`'s "filled" took 12 in the middle in an earlier run like it. Dropping corners and joining neighbors drawn alike changes at most 0.5% of an animal's pixels, each on an edge.
+
+**The guide** is a section of the page "animals", first on it: about 21,300 characters of 25,000. No new page's name was needed.
+
+**Filed** as `mimicry`, by MeSH D000220, biological adaptation, and D000067558, biological mimicry.
+
+**What finds what.** "Mimicry", "camouflage", "warning colors", "viceroy", "peppered moth", "countershading", "aposematism", "hoverfly", "coral snake rhyme", "animals that change color", "how do animals hide" and "moth" find this first. "Octopus", "how does an octopus change color", "monarch butterfly", "chameleon", "how a chameleon changes color", "cuttlefish", "tiger", "snake", "natural selection" and "evolution" find what they did. "Coral snake" alone still finds a coral and a garter snake, since the library has none.
+
+**Measured cold.** Of the 1,363 open questions none changes its first answer, and 47 change further down their lists. Before its names were made plainer it took five, among them "parts of a flower" and why boys are more often color blind, and "belly pain" by a caterpillar's belly. The counts held out are what they were.

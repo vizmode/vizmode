@@ -1209,6 +1209,7 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
   CardiacArrest: [],
   WaterCycle: [],
   FoodWeb: [],
+  Mimicry: [],
   Biomes: [],
   CollapsedLung: [],
   Hernia: [],

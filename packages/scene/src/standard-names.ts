@@ -242,6 +242,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "CardiacArrest",
   "WaterCycle",
   "FoodWeb",
+  "Mimicry",
   "Biomes",
   "CollapsedLung",
   "Hernia",

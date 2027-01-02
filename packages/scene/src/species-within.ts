@@ -1298,6 +1298,9 @@ export const SPECIES_WITHIN: Readonly<
     look: ["sight"],
     thalamus: ["brain"],
   },
+  mimicry: {
+    found: ["moth"],
+  },
   moon_jelly: {
     ringCanal: ["canals"],
   },
