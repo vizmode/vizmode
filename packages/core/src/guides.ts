@@ -994,9 +994,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "fungi",
-    when: "a mushroom, bracket, puffball, mold or lichen: its mycelium, growth from a spore, spores let go, feeding, and trading with a tree's roots",
-    sections: ["FUNGI"],
-    components: ["Fungus"],
+    when: "a mushroom, bracket, puffball, mold or lichen: its mycelium, growth from a spore, spores let go, feeding, and trading with a tree's roots; symbiosis: who gains and who pays when two kinds live together; pollination: how flowers make seeds, who pollinates what, and the bees' decline",
+    sections: ["LIVING TOGETHER, AND POLLINATION", "FUNGI"],
+    components: ["Fungus", "Symbiosis"],
   },
   {
     name: "herbs",
@@ -2156,6 +2156,7 @@ PITFALLS
       "WaterCycle",
       "FoodWeb",
       "Mimicry",
+      "Symbiosis",
       "Biomes",
       "CollapsedLung",
       "Hernia",
@@ -4587,6 +4588,22 @@ Fermentation draws how a cell goes on getting ATP from sugar without sending ele
 "oxygen", "step" 0 to 2: yeast with a little sugar respires it all; with plenty it ferments too, with oxygen there; later it burns the ethanol. Why is debated.
 The ten steps of glycolysis, and lactate's way around by the liver: "gluconeogenesis". The chain itself: "cellular_respiration". A yeast cell: "budding_yeast". The same acid on teeth: "tooth_decay".
 Parts: in "loop" "fm.cell", "fm.carriers", "fm.split", "fm.handOver", "fm.atpMade"; in "kinds" "fm.toEthanol", "fm.toLactate"; in "beside" "fm.noChain", "fm.withOxygen", "fm.otherTaker"; in "dough" "fm.loaf", "fm.inDough", "fm.bubbles", "fm.yeasts", "fm.drivenOff"; in "jar" "fm.jar", "fm.makers", "fm.others", "fm.sourness"; in "muscle" "fm.workingMuscle", "fm.bloodstream", "fm.lactates", "fm.twoRuns"; in "oxygen" "fm.littleSugar", "fm.plentySugar". It names what matters itself: put no label of your own on those.
+
+LIVING TOGETHER, AND POLLINATION
+
+Symbiosis draws two kinds of living thing that live together, and how flowers are pollinated. "shows" picks the picture and "step" goes through it, at rest on whole numbers; left out, it is all there.
+  {"add": {"id": "sy", "use": "Symbiosis", "props": {"asset": "symbiosis", "shows": "ways", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 2, "at": "pays", "over": "line"}
+"ways" (as it comes), one bar for each side, and one step moves both: 0 both gain (mutualism), clownfish and anemone; 1 one gains and the other isn't troubled (commensalism), barnacles on a whale; 2 one gains and the other pays (parasitism), fleas on a cat. The bars say which way, not how much.
+"slide", the same pair and the line moving, measured: 0 aphids in a lab do as well with ants as without, 146 and 147 after a week; 1 when the ants have young to feed, 119. Say that the three ways are a scale that a pair moves along, not three boxes.
+"pairs", what each gives and gets: 0 clownfish and anemone; 1 a lichen's fungus and alga; 2 coral and its algae; 3 whistling thorn trees and ants; 4 cleaner wrasse; 5 roots and fungi; 6 our gut and its bacteria. Neither side means to be kind: each takes what it needs.
+"flower", cut open beside another of its kind: 0 its parts; 1 a bee gets dusty; 2 pollen rubs off on the next stigma, pollination; 3 a tube grows to each egg, fertilization; 4 petals gone, a fruit with seeds. Pollination and fertilization are two things: keep them apart.
+"pay": 0 nectar and pollen for the ride; 1 an orchid that gives nothing; 2 a bumblebee that bites in from behind. "who", the visitor and the flower that suits it: 0 bee, 1 hawkmoth, 2 hummingbird, 3 bat, 4 wind. The signs are a rough guide: tests of them disagree.
+"crops": 0 of 115 leading crops, 87 give more when animals visit; 1 but by weight they are 35 of every 100 tons; 2 with no pollinators, 3 to 8 percent less. So don't say that a third of our food would vanish, or that it wouldn't matter: what would be short is fruit, vegetables and seeds.
+"bees", what is known, and how surely: 0 honey bee hives, up 85 percent from 1961 to 2017; 1 US bumblebees, 4 of 8 kinds down steeply; 2 Britain's wild bees, in a quarter fewer places; 3 the world, fewer kinds on record. Say which bees and where. Don't say "the bees are dying out", or that honey bees are.
+"darwin": 0 1862, he says a moth must exist; 1 1903, it is found; 2 1997, it is filmed at the orchid; 3 two ideas of how they came to fit, a race and a change of visitor. "gone": 0 reefs, half without cleaner fish; 1 after 8.5 years; 2 thorn trees after 10 years without elephants.
+A lichen cut open is Fungus's, "exchange"; an apple's flower, the reef, the honey bee's hive and each animal alone are their own drawings; an orchid mantis, and warning colors, are Mimicry's.
+Parts: "ways" "sy.guestTrack", "sy.hostTrack", "sy.bothGain" (0), "sy.oneGains" (1), "sy.onePays" (2); "slide" "sy.honeydew", "sy.antHere", "sy.calmDots", "sy.brood", "sy.hungryAnts" (1); "pairs", one a step, "sy.stingHome", "sy.lichenBody", "sy.coralBody", "sy.thornGuards", "sy.cleaning", "sy.rootTrade", "sy.insideUs"; "flower" "sy.firstBloom", "sy.nextBloom", "sy.beeHere" (1); "pay", one a step, "sy.honest", "sy.falseBloom", "sy.robber"; "who", one a step, "sy.byBee", "sy.byMoth", "sy.byBird", "sy.byBat", "sy.byWind"; "crops" "sy.cropsGain", "sy.cropsNone", "sy.weighed" (from 1), "sy.lost" (2); "bees" "sy.hives", "sy.bumblebees" (from 1), "sy.britishBees" (from 2), "sy.worldBees" (3); "darwin" "sy.starOrchid", "sy.dates" (to 2), "sy.longMoth" (1, 2), "sy.race" (3); "gone" "sy.cleanerTest" (to 1), "sy.savanna" (2).
 
 FUNGI
 Fungus draws a fungus as its threads (hyphae), their mass (the mycelium) in what it feeds on, cut open, and the fruiting body they put up to make spores. What most people call the fungus is that body alone, so show the mycelium first: it is the living thing, and a mushroom is to it as an apple is to a tree. "form" is mushroom, bracket, puffball, mold or lichen. "grow" takes each through the same stages, 0 a spore and 1 its threads in a lens, 2 the mycelium spread, 3 a young fruiting body, 4 ripe:

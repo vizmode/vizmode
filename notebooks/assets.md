@@ -13929,3 +13929,46 @@ _Judged:_ the land, the bell, and how far apart its rings are; that the lost ten
 **What finds what.** "Sound", "pitch", "loudness", "decibel", "frequency", "echo", "Doppler effect", "speed of sound", "resonance" and "musical notes" find this, as does why thunder comes after lightning. "Thunder" alone is for the drawing of storms. "Wavelength" stays with light, whose first picture is about it. "Waves" alone stays with sleep, as two pins have it, and finds this second. "Hearing", "ear", "voice", "bat", "ultrasound" and "MRI" keep what they found. "What makes a sound" was pinned to the ear, before there was anything else. To the search it is the one word "sound", so it finds this now, and its pin says so.
 
 **Measured cold.** Of all 1,363 open questions none changes its first answer.
+
+## 2027-01-02: Living together, and pollination (#240)
+
+"Symbiosis" found a lichen, "pollination" a fruit bat and a house fly, "how do flowers reproduce" a virus, and "mutualism", "commensalism" and "parasitism" nothing. `Symbiosis` ("symbiosis") is ten drawings, by `shows`, each a few whole steps. They are in one because pollination is the partnership that most people have met, and how a flower pays, who cheats and what happens when one side goes are the same questions twice.
+
+| `shows`  | steps                                                     | what it shows                                 |
+| -------- | --------------------------------------------------------- | --------------------------------------------- |
+| `ways`   | both gain; one gains; one pays                            | mutualism, commensalism, parasitism           |
+| `slide`  | ants with no young to feed; with young                    | one pair, and the line between them moving    |
+| `pairs`  | clownfish; lichen; coral; thorn tree; cleaner; roots; gut | what each gives, and what it gets             |
+| `flower` | its parts; a bee; pollination; fertilization; seeds       | how a flower makes seeds                      |
+| `pay`    | honest; a flower that cheats; a bee that cheats           | the trade, and what breaks it                 |
+| `who`    | bee; hawkmoth; hummingbird; bat; wind                     | the visitor, and the flower that suits it     |
+| `crops`  | by kind; by weight; with no pollinators                   | what our food owes to them                    |
+| `bees`   | hives; US bumblebees; Britain; the world                  | what is known of their decline, how surely    |
+| `darwin` | 1862; 1903; 1997; two ideas                               | a moth foretold, and how two come to fit      |
+| `gone`   | a test on reefs; after 8.5 years; thorn trees             | when one partner goes, measured               |
+
+**One state moves both sides.** In `ways` a step between whole numbers carries each side's bar from one way of living to the next, so a viewer sees the host's go from gain, through nothing, to loss while the guest's stays. The bars are of no measured height, and the picture says so.
+
+**The case where the line moves** is ants and aphids in a lab (Oliver, Leather and Cook 2012, CC BY 3.0). After a week there were 147 aphids with no ants, 146 with ants that had no larvae, and 119 where the ants had larvae to feed. Nothing hunted the aphids, so a guard was worth nothing, and the words say that. It is one pair and one change of condition, and every aphid is drawn.
+
+**What was told too simply.** 87 of 115 leading crops give more when animals visit, but these are 35 of every 100 tons grown, 60 come from crops that don't need it and 5 from crops nobody had checked (Klein and others 2007). With no pollinators the world would grow 3 to 8 percent less (Aizen and others 2009). Only 13 crops can't do without. So the picture counts crops, then tons, and then what would be lost, and says which foods it would be. The hundred tons stand empty beside the first count, to be guessed at.
+
+**The bees.** "Are the bees dying out" is asked of four counts, strongest first and each with how far to trust it. Hives rose by 85 percent from 1961 to 2017 and fell by a fifth for each person (Phiri and others 2022). Of eight US bumblebees four fell, by up to 96 percent (Cameron and others 2011). In Britain 139 kinds of wild bee are in a quarter fewer places than in 1980, while those that visit crops rose by 12 percent (Powney and others 2019). All four are named from the first step, so a viewer sees that there are four answers. For the world only the direction is drawn: the study's author says that people shouldn't fixate on a number, and there is none.
+
+**Which flower for whom** is called a rough guide, since the two tests read disagree. In six communities the most common visitor of two plants in three wasn't the one the signs foretold (Ollerton and others 2009); over 417 species the signs did foretell the most effective one (Rosas-Guerrero and others 2014).
+
+**Nectar robbing** is told as it changed. A sum of the studies in 2001 found that it costs a plant seed, and one in 2025 that holes cost nectar and, on average, no seed.
+
+**Darwin's moth.** The dates are those read: 1862, 1903 and a tongue of 22 cm from Whittall and Hodges (2007), and 1997 from Wasserthal, whose summary says that the pollination was described for the first time, with night video and with moths caught carrying the orchid's pollen. An earlier sighting is often given as 1992. It couldn't be read, and isn't drawn. No length is given for the orchid's tube.
+
+**When one goes.** On nine of 18 small reefs at Lizard Island the cleaner wrasses were taken out for 8.5 years (Waldie and others 2011, CC BY). Young visiting fish were 11.6 a reef and not 33.2, and the kinds that live there 15.5 and not 20.1, drawn to the nearest whole fish. The two reefs are drawn alike at the start, and the picture says that it is because they were picked by chance. Whistling thorns fenced from elephants for ten years (Palmer and others 2008) made less nectar and fewer homes; trees held by the ants that took over died twice as often.
+
+**Left out.** That a third of orchids cheat is given as what books say, with a check in 2020 that found little behind it. "Colony collapse" isn't in it. Nor is a share of the gut's work, which was read only under a noncommercial license.
+
+**The living things are the library's own,** seventeen of them, which a test holds to their files. The anemone and the cleaner wrasse are built on the plans of its anemones and its fish; the thorn tree, polyp, gut, orchids and hawkmoths are drawn for this. The lichen, the apple's flower, the reef and the hive stay where they were, and the guide points to them. The cards, arrows and borrowing that this and `Mimicry` share are now in `cards.ts`, and nothing in `Mimicry` changed by it.
+
+**What the names of its parts took.** They first told what each partner gives, in everyday words, and a part was keyed for the whale. Then "whale" found this, and so did "fertilization", "how ants carry heavy things", "why do some people sneeze at pollen" and "what gives skin its color". The parts are now named for what they are, and each of those finds what it did. So do "bumblebee nest", "reef fish" and "how do trees reproduce", which a list of questions written about the partners caught. "Corn pollination" came here too, until "pollination" was said only in the title: a farmer who asks wants the tassel and the silks, which corn's own drawing has.
+
+**What was read.** In full, or the passages used: Oliver, Nazem-Bokaee, Waldie, Sender, Klein, Aizen, Phiri, Powney, Tong, Ollerton 2009, NOAA's two pages, the Pollinator Partnership's table, the page by the world study's author, and the cat flea's. As abstracts: the rest.
+
+**Measured cold.** Of the 1,363 open questions none changes its first answer, and 31 changed further down their lists with the names it first had. With those names one of the questions held out about species, found first before, was found lower. Someone who neither draws nor tunes the search read that question and both answers, and judged the new one worse, by one of this drawing's common names. Three of those claimed more than it shows, and were changed without knowing which was at fault. "How plants reproduce" is now "how flowers reproduce", "clownfish and anemone" is the clownfish's, and "living things that live together" is made of words that match anything alive. The held-out counts are what they were.

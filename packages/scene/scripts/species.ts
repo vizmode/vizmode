@@ -970,6 +970,7 @@ const VIEWS: Readonly<
   WaterCycle: ["section", "chart"],
   FoodWeb: ["section", "chart"],
   Mimicry: ["section", "chart"],
+  Symbiosis: ["section", "chart"],
   Biomes: ["section", "chart"],
   CollapsedLung: ["section", "chart"],
   Hernia: ["section", "chart"],

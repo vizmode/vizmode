@@ -1,0 +1,289 @@
+{
+  "name": "symbiosis",
+  "title": "Symbiosis and pollination: living together, who gains and who pays",
+  "plan": "Symbiosis",
+  "build": {},
+  "notes": [
+    "The bars for gain and loss show which way it goes, and not how much",
+    "The ants and aphids were in a lab, where nothing hunted the aphids. Outdoors a guard can be worth more",
+    "Which flower suits which visitor is a rough guide. One test in six places missed the main visitor of two plants in three, and a review of 417 kinds found that the signs do point to the best one",
+    "The crops are 115 leading food crops. What would be lost counts what is grown, and not vitamins or money",
+    "The bees' decline is known well for some kinds and places, and poorly for most. The count for the world is least sure, and its authors ask that no number be made of it",
+    "The fish on the two reefs are drawn alike at the start because the reefs were picked by chance. Only the counts after 8.5 years are measured",
+    "The flower that is cut open is a plain one, and no one kind. The anemone, cleaner wrasse, thorn tree, orchids and hawkmoths are drawn for this; the other living things are the library's own. Nothing is to one scale"
+  ],
+  "terms": {
+    "common": [
+      "symbiosis",
+      "mutualism",
+      "commensalism",
+      "parasitism",
+      "symbiotic relationships",
+      "pollinators",
+      "nectar robbing",
+      "bee decline",
+      "are the bees dying out",
+      "crops that need pollinators",
+      "coevolution",
+      "Darwin's orchid",
+      "Darwin's moth",
+      "cleaner wrasse",
+      "cleaner fish",
+      "whistling thorn",
+      "acacia",
+      "how flowers reproduce"
+    ],
+    "mesh": ["MESH:D013559", "MESH:D054817"]
+  },
+  "sources": [
+    "holbrook_2005_anemones",
+    "roopin_2008_anemones",
+    "rees_2019_barnacles",
+    "oliver_2012_ants_aphids",
+    "vantaux_2011_ants_aphids",
+    "nazem_bokaee_2021_lichens",
+    "palmer_2008_thorn_trees",
+    "goheen_2010_elephants",
+    "waldie_2011_cleaners",
+    "bshary_2008_cleaners",
+    "brundrett_2018_roots",
+    "parniske_2008_roots",
+    "sender_2016_cells",
+    "barki_2026_fatty_acids",
+    "pereira_2021_pollen_tube",
+    "molesini_2020_fruit",
+    "vaudo_2015_bees",
+    "jersakova_2006_orchids",
+    "shrestha_2020_orchids",
+    "irwin_2001_robbers",
+    "leal_2025_robbers",
+    "rosas_guerrero_2014_syndromes",
+    "ollerton_2009_syndromes",
+    "tong_2023_animal_pollination",
+    "fleming_2009_bats",
+    "lunau_2011_red_flowers",
+    "stockl_2019_hawkmoths",
+    "klein_2007_crops",
+    "aizen_2009_crops",
+    "phiri_2022_hives",
+    "cameron_2011_bumblebees",
+    "powney_2019_british_bees",
+    "zattara_2021_bees",
+    "whittall_2007_columbines",
+    "wasserthal_1997_moth",
+    "noaa_coral_algae",
+    "noaa_coral_bleaching",
+    "pollinator_partnership_syndromes",
+    "indiana_2021_wild_bees",
+    "adw"
+  ],
+  "cites": [
+    {
+      "source": "holbrook_2005_anemones",
+      "url": "https://doi.org/10.1007/s00338-004-0432-8",
+      "facts": "over 36 months anemones with anemonefish grew three times as fast, and undefended ones died more often"
+    },
+    {
+      "source": "roopin_2008_anemones",
+      "url": "https://doi.org/10.1007/s00227-008-0948-5",
+      "facts": "anemones take up ammonia that their anemonefish let out"
+    },
+    {
+      "source": "rees_2019_barnacles",
+      "url": "https://doi.org/10.1016/j.cub.2019.04.053",
+      "facts": "barnacles on whales and turtles feed by straining the water and do their host no harm that is known; one kind, on sharks, feeds on its host"
+    },
+    {
+      "source": "oliver_2012_ants_aphids",
+      "url": "https://doi.org/10.3390/insects3010120",
+      "facts": "after 7 days: 147.41 aphids with no ants, 145.6 with ants without larvae, 118.52 with ants that had larvae to feed; Lasius niger and Aphis fabae"
+    },
+    {
+      "source": "vantaux_2011_ants_aphids",
+      "url": "https://doi.org/10.1016/j.jinsphys.2011.08.014",
+      "facts": "honeydew for protection"
+    },
+    {
+      "source": "nazem_bokaee_2021_lichens",
+      "url": "https://doi.org/10.3389/fmicb.2021.667864",
+      "facts": "the fungus gives shelter and minerals and the alga carbon from the air; other fungi, algae and bacteria live there too"
+    },
+    {
+      "source": "palmer_2008_thorn_trees",
+      "url": "https://doi.org/10.1126/science.1151579",
+      "facts": "after 10 years fenced from large plant eaters, trees cut nectar and homes for ants, a worse partner spread, beetles bored in, growth slowed and deaths doubled"
+    },
+    {
+      "source": "goheen_2010_elephants",
+      "url": "https://doi.org/10.1016/j.cub.2010.08.015",
+      "facts": "elephants avoid trees with ants, and damage those without"
+    },
+    {
+      "source": "waldie_2011_cleaners",
+      "url": "https://doi.org/10.1371/journal.pone.0021201",
+      "facts": "18 reefs at Lizard Island, 9 without cleaners for 8.5 years: residents 37% fewer, 15.5 kinds and not 20.1, young visitors 11.6 and not 33.2"
+    },
+    {
+      "source": "bshary_2008_cleaners",
+      "url": "https://doi.org/10.1038/nature07184",
+      "facts": "cleaners eat parasites but prefer mucus, and clients often leave when they are cheated"
+    },
+    {
+      "source": "brundrett_2018_roots",
+      "url": "https://doi.org/10.1111/nph.14976",
+      "facts": "of vascular plants about 72% have arbuscular fungi, 2% ectomycorrhizal, 1.5% ericoid and 10% orchid ones"
+    },
+    {
+      "source": "parniske_2008_roots",
+      "url": "https://doi.org/10.1038/nrmicro1987",
+      "facts": "water, phosphate and nitrogen for carbon from light"
+    },
+    {
+      "source": "sender_2016_cells",
+      "url": "https://doi.org/10.1371/journal.pbio.1002533",
+      "facts": "about 38 trillion bacteria, most in the colon, and 30 trillion human cells"
+    },
+    {
+      "source": "barki_2026_fatty_acids",
+      "url": "https://doi.org/10.1042/bst20260261",
+      "facts": "short-chain fatty acids, which help keep the gut's lining whole and its defenses in order"
+    },
+    {
+      "source": "pereira_2021_pollen_tube",
+      "url": "https://doi.org/10.3390/ijms22052603",
+      "facts": "a pollen tube grows from the stigma down the style to an ovule, carrying two sperm cells, one of which joins the egg; then a seed develops"
+    },
+    {
+      "source": "molesini_2020_fruit",
+      "url": "https://doi.org/10.3390/genes11121441",
+      "facts": "fruit set is the start of the ovary's growth after fertilization"
+    },
+    {
+      "source": "vaudo_2015_bees",
+      "url": "https://doi.org/10.1016/j.cois.2015.05.008",
+      "facts": "nectar for carbohydrate, and pollen for protein and lipids"
+    },
+    {
+      "source": "jersakova_2006_orchids",
+      "url": "https://doi.org/10.1017/s1464793105006986",
+      "facts": "many orchids offer no reward: some look like food flowers, and some like a mate"
+    },
+    {
+      "source": "shrestha_2020_orchids",
+      "url": "https://doi.org/10.1111/plb.13113",
+      "facts": "the number repeated in many papers rests on thin evidence, though deceit is common"
+    },
+    {
+      "source": "irwin_2001_robbers",
+      "url": "https://doi.org/10.1007/s004420100739",
+      "facts": "taken together, the studies then showed that robbing and theft of nectar lower the seed a plant sets"
+    },
+    {
+      "source": "leal_2025_robbers",
+      "url": "https://doi.org/10.1002/ecy.70036",
+      "facts": "taken together, the studies since show that robbing through holes lowers nectar and not, on average, a plant's seed or pollen success; theft through the flower's mouth lowers both"
+    },
+    {
+      "source": "rosas_guerrero_2014_syndromes",
+      "url": "https://doi.org/10.1111/ele.12224",
+      "facts": "over 417 plant species, the traits predict the most effective pollinator"
+    },
+    {
+      "source": "ollerton_2009_syndromes",
+      "url": "https://doi.org/10.1093/aob/mcp031",
+      "facts": "in six communities, the most common pollinator of about two-thirds of species wasn't the one the traits foretold"
+    },
+    {
+      "source": "tong_2023_animal_pollination",
+      "url": "https://doi.org/10.1093/nsr/nwad219",
+      "facts": "about 90% of species; the rest use wind or water"
+    },
+    {
+      "source": "fleming_2009_bats",
+      "url": "https://doi.org/10.1093/aob/mcp197",
+      "facts": "about 528 species of flowering plant, mostly in the tropics"
+    },
+    {
+      "source": "lunau_2011_red_flowers",
+      "url": "https://doi.org/10.1242/jeb.052688",
+      "facts": "red flowers that hummingbirds visit reflect little ultraviolet and are hard for bees to make out; hummingbirds have no inborn liking for red, and use white flowers too"
+    },
+    {
+      "source": "stockl_2019_hawkmoths",
+      "url": "https://doi.org/10.1007/s00359-019-01328-2",
+      "facts": "most drink nectar while hovering, and most fly at night"
+    },
+    {
+      "source": "klein_2007_crops",
+      "url": "https://doi.org/10.1098/rspb.2006.3721",
+      "facts": "87 leading crops depend on animal pollination and 28 don't; by volume 35% of production comes from crops that depend, 60% from crops that don't, and 5% isn't known; essential for 13"
+    },
+    {
+      "source": "aizen_2009_crops",
+      "url": "https://doi.org/10.1093/aob/mcp076",
+      "facts": "3% to 8% of the world's agricultural production"
+    },
+    {
+      "source": "phiri_2022_hives",
+      "url": "https://doi.org/10.1038/s41598-022-25290-3",
+      "facts": "from 1961 to 2017 managed colonies rose by 85.0% and colonies per person fell by 19.9%"
+    },
+    {
+      "source": "cameron_2011_bumblebees",
+      "url": "https://doi.org/10.1073/pnas.1014743108",
+      "facts": "the shares of four of eight species fell by up to 96%, and their ranges shrank by 23% to 87%; over 73,000 museum records against more than 16,000 caught"
+    },
+    {
+      "source": "powney_2019_british_bees",
+      "url": "https://doi.org/10.1038/s41467-019-08974-9",
+      "facts": "from 1980 to 2013, 139 kinds of wild bee lost about a quarter of their places, mostly after 2007; those that pollinate crops rose by 12%"
+    },
+    {
+      "source": "zattara_2021_bees",
+      "url": "https://doi.org/10.1016/j.oneear.2020.12.005",
+      "facts": "fewer kinds have been recorded each year since the 1990s, though there are more records"
+    },
+    {
+      "source": "whittall_2007_columbines",
+      "url": "https://doi.org/10.1038/nature05857",
+      "facts": "Darwin foretold the moth in 1862, and it was found in 1903 with a tongue 22 cm long; columbine spurs grew in jumps as pollinators changed"
+    },
+    {
+      "source": "wasserthal_1997_moth",
+      "url": "https://doi.org/10.1111/j.1438-8677.1997.tb00650.x",
+      "facts": "the first record of it: night video, and moths caught with the orchid's pollen on them"
+    },
+    {
+      "source": "noaa_coral_algae",
+      "url": "https://oceanservice.noaa.gov/education/tutorial_corals/coral02_zooxanthellae.html",
+      "facts": "the coral gives a protected place and what the algae need for photosynthesis; up to 90 percent of the organic matter they make goes to the coral"
+    },
+    {
+      "source": "noaa_coral_bleaching",
+      "url": "https://oceanservice.noaa.gov/facts/coral_bleach.html",
+      "facts": "in water that is too warm corals expel their algae and turn white; they can recover, and if it lasts they die"
+    },
+    {
+      "source": "pollinator_partnership_syndromes",
+      "url": "https://dnr.illinois.gov/content/dam/soi/en/web/dnr/pollinatorresources/documents/pollinator-syndromes-170624-115009.pdf",
+      "facts": "the color, scent, nectar, pollen and shape of flowers that suit bats, bees, birds, moths and the wind"
+    },
+    {
+      "source": "indiana_2021_wild_bees",
+      "url": "https://bio.indiana.edu/news-events/news/2021/wild-bee-decline.html",
+      "facts": "records from 1946 to 2015 hold fewer kinds each year since the 1990s; the records have many biases, and the authors do not want people to fixate on a value"
+    },
+    {
+      "source": "adw",
+      "url": "https://animaldiversity.org/accounts/Ctenocephalides_felis/",
+      "facts": "adult cat fleas drink the blood of cats and other mammals, and carry a tapeworm that infects cats and dogs"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2027-01-02",
+      "how": "drawn in each view, at each step, between steps and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}
