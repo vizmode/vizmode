@@ -2,7 +2,8 @@
  * Shaping text and math into glyph outlines.
  *
  * Text is shaped by fontkit with the font's kerning, ligatures and
- * contextual features. Math is typeset by MathJax 4 and read back as
+ * contextual features, but that the point in a number is never kerned
+ * (number-marks.ts). Math is typeset by MathJax 4 and read back as
  * paths. Both produce keyed glyphs in scene units, y-up, with the origin
  * on the baseline at the start of the first line. Nothing here needs a
  * DOM, so shaping runs the same in Node, a browser and a Worker.
@@ -28,6 +29,7 @@ import {
   scriptFontsFor,
 } from "./font-files.ts";
 import type { Path } from "./path.ts";
+import { placedNumbers } from "./number-marks.ts";
 import { PathBuilder, parseSvgPath, transformPath } from "./path.ts";
 import type { FontFamily, FontWeight } from "./element.ts";
 import type { LiteElement } from "@mathjax/src/js/adaptors/lite/Element.js";
@@ -702,6 +704,7 @@ export class Shaper {
         undefined,
         rtl ? "rtl" : "ltr",
       );
+      const positions = placedNumbers(laid);
       const scale = o.size / choice.font.unitsPerEm;
       const n = laid.glyphs.length;
       const seqs: number[] = new Array<number>(n);
@@ -726,7 +729,7 @@ export class Shaper {
       const middle = ((mono.ascent + mono.descent) / 2) * units;
       const half = ((o.leading * font.unitsPerEm) / 2) * (1 + JOIN_OVERLAP);
       const pieces = laid.glyphs.map((glyph, v): Piece => {
-        const pos = laid.positions[v]!;
+        const pos = positions[v]!;
         const piece = {
           glyph,
           pos,

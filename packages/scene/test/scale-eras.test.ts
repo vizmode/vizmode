@@ -40,13 +40,15 @@ const EGGS = [
 
 /**
  * Scales as they were drawn before #207, with the digest of each frame:
- * its marks, the node's box and its anchors.
+ * its marks, the node's box and its anchors. The one with "5.5°" was made
+ * again when a number's point came clear of its digits (number-marks.ts):
+ * its four letters moved, and nothing else did.
  */
 const BEFORE: [Record<string, unknown>, string][] = [
   [{ stages: EGGS, width: 10 }, "94908cbcf4d192ab"],
   [{ stages: EGGS, width: 10, value: 6.4, label: "now" }, "c6680e8e1a02a519"],
   [{ stages: EGGS, width: 10, value: 4, lit: "reached" }, "21a4e0831d8d32cf"],
-  [{ stages: EGGS, value: 5.5, numbers: true, unit: "°" }, "5f4105edd2df2012"],
+  [{ stages: EGGS, value: 5.5, numbers: true, unit: "°" }, "1d94379560ddcd7c"],
   [
     { stages: ["a", "b", "c", "d"], value: 2.5, width: 8, from: 0 },
     "9b670855eda331c5",

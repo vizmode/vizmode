@@ -318,13 +318,7 @@ export const hoursSaid = (hours: number): string => {
       ? "none"
       : `${Math.floor(min / 60)} h ${min % 60} min`;
 };
-/**
- * A number to one place. The font draws a point so close to the 7 before
- * it, and to the 1 after it, that it is lost, so it is kept from making a
- * pair with either.
- */
-const tenths = (v: number): string =>
-  v.toFixed(1).replace(".", "\u200c.\u200c");
+const tenths = (v: number): string => v.toFixed(1);
 const clock = (hour: number): string => {
   const min = Math.round(hour * 60) % 1440;
   if (min % 720 === 0) {

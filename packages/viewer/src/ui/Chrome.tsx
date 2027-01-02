@@ -1132,7 +1132,14 @@ function Caption({
     p.space ? (
       p.text
     ) : (
-      <span key={i} className={p.word <= word ? "said" : undefined}>
+      <span
+        key={i}
+        className={
+          [p.word <= word && "said", p.number && "number"]
+            .filter(Boolean)
+            .join(" ") || undefined
+        }
+      >
         {p.text}
       </span>
     );

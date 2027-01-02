@@ -15,6 +15,7 @@
  */
 
 import * as fontkit from "fontkit";
+import { placedNumbers } from "@vizmode/scene/number-marks";
 import type { CardFacts } from "./card.ts";
 import { CARD_HEIGHT, CARD_WIDTH, runningTime } from "./card.ts";
 
@@ -323,8 +324,9 @@ export class Typeface {
     for (const run of this.#runs(text)) {
       const k = size / run.face.unitsPerEm;
       const laid = run.face.layout(run.text);
+      const positions = placedNumbers(laid);
       laid.glyphs.forEach((glyph, i) => {
-        const pos = laid.positions[i]!;
+        const pos = positions[i]!;
         draw?.(glyph, x + pos.xOffset * k, pos.yOffset * k, k);
         x += pos.xAdvance * k + this.#tracking * size;
       });

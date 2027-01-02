@@ -16,6 +16,11 @@ export interface CaptionPiece {
   readonly space: boolean;
   /** The index of the first word the piece holds, as anchors count. */
   readonly word: number;
+  /**
+   * Whether it holds a number with a point or a comma in it, "27.1",
+   * which the sans's kerning would hide (style.css).
+   */
+  readonly number: boolean;
 }
 
 export function captionPieces(text: string): CaptionPiece[] {
@@ -35,6 +40,7 @@ export function captionPieces(text: string): CaptionPiece[] {
       text: part,
       space,
       word: found < 0 ? starts.length : found,
+      number: /\p{Nd}[.,]\p{Nd}/u.test(part),
     });
     at += part.length;
   }

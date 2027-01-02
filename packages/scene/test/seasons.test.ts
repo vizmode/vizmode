@@ -241,10 +241,7 @@ void suite("seasons, drawn", () => {
       return Math.hypot(x - u, y - v);
     };
     near(far(187) / far(3), 152.1 / 147.095, 0.002);
-    assert.match(
-      said({ shows: "mistake", day: 3 }),
-      /147\u200c\.\u200c1 million km/,
-    );
+    assert.match(said({ shows: "mistake", day: 3 }), /147\.1 million km/);
     const light = 152.1 / 147.095;
     near(100 * (light * light - 1), 7, 0.5, "percent of sunlight");
     const [north, south] = [S.PLACES.minneapolis, S.PLACES.dunedin];
@@ -280,7 +277,7 @@ void suite("seasons, drawn", () => {
       // The beam's own width is the patch's, seen from the Sun.
       near(patch * libm.sin((h * Math.PI) / 180), 1.1, 0.01);
       assert.ok(said(b).includes(`Sun ${h.toFixed(0)}° high`));
-      const times = E.spread(h).toFixed(1).replace(".", "\u200c.\u200c");
+      const times = E.spread(h).toFixed(1);
       assert.ok(said(b).includes(`covers ${times} square meters`));
     }
     assert.match(

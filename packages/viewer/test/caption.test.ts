@@ -26,6 +26,15 @@ void suite("caption", () => {
     assert.equal(lit(text, 1), "Slow — then");
   });
 
+  void test("knows a number with a point or a comma, which is set apart", () => {
+    assert.deepEqual(
+      captionPieces("In 2,079 of them, 27.1 in 100. At 7. Then 11:30.")
+        .filter((p) => p.number)
+        .map((p) => p.text),
+      ["2,079", "27.1"],
+    );
+  });
+
   void test("keeps the spaces, so the caption wraps as written", () => {
     assert.equal(
       captionPieces("a  b")

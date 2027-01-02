@@ -12915,7 +12915,7 @@ _Judged:_ the belt of storms, whose width, wave and place follow the two towns' 
 
 **Tested** (`scene/test/seasons.test.ts`). The almanac and the satellites, as above; the axis is the same on all 365 days and the lit side is the Sun's; the lit part of a place's circle is its day; the patch is as wide as the beam's slant makes it; the box's area is the day's sunlight; sizes and distance in `scale` are to scale; the year joins up at its end, and a day moves Earth less than a tenth of a unit.
 
-**A flaw in the lettering.** The font sets a point so close to a 7 before it and a 1 after it that "147.1" reads as 1471. Here a mark of no width on each side keeps them apart. It is so in every drawing with such a number, and is the shaper's to fix.
+**A flaw in the lettering.** The font sets a point so close to a 7 before it and a 1 after it that "147.1" reads as 1471. Here a mark of no width on each side keeps them apart. It was so in every drawing with such a number. (Since fixed in the shaper, and the marks are gone: notebooks/scene.md, 2027-01-02.)
 
 **The guide** is a page of its own, `figures/seasons`. A page's name is listed on all the others of its guide, and "insects" had 15 characters left of 25,000. Four repeats came out of the pages "insects" and "birds", which have 53 and 89 left now.
 

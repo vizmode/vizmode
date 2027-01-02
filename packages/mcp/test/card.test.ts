@@ -151,6 +151,18 @@ void suite("the card's column, in the real faces", () => {
     });
   }
 
+  void test("a number in a title keeps its point clear of its digits", () => {
+    // Each of the three takes its own room: no kerning hides the point.
+    const own = (text: string): number =>
+      Array.from(text).reduce((sum, c) => sum + kit.title.width(c, 40), 0);
+    const tracked = kit.title.width("00", 40) - own("00");
+    for (const text of ["7.1", "7,3", "1,7", "7.7"]) {
+      const gaps = text.length - 1;
+      const wide = own(text) + gaps * tracked;
+      assert.ok(Math.abs(kit.title.width(text, 40) - wide) < 1e-6, text);
+    }
+  });
+
   void test("a symbol the display cut lacks comes from a fallback", () => {
     for (const ch of ["ℝ", "Ω", "ü", "ⁿ"]) {
       assert.ok(kit.title.width(ch, 40) > 0, ch);

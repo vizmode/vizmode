@@ -16,7 +16,7 @@ export const CARD_HEIGHT = 630;
  * changing how a card is drawn draws every card again as it is next
  * asked for.
  */
-export const CARD_DESIGN = "card-1";
+export const CARD_DESIGN = "card-2";
 
 /** The title a card gives a story that has none, as its page does. */
 export const UNTITLED = "A VizMode story";

@@ -152,6 +152,12 @@ body {
 .caption .said {
   color: var(--vm-ink);
 }
+/* Inter's kerning tucks a point under the 7 before it, so that 27.1
+   reads as 271. Its figures of one width are kerned with nothing, and
+   drawings set their numbers apart too (scene's number-marks.ts). */
+.caption .number {
+  font-variant-numeric: tabular-nums;
+}
 /* A story told to a child: captions a reader of picture books reads. */
 .caption.large {
   font-size: var(--vm-size-caption-large);

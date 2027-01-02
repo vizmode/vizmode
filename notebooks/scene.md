@@ -1443,3 +1443,31 @@ None is slower by more than 20% plus a millisecond. The highbush blueberry, 296 
 **Who it reaches.** Every story with a person in it, since a component isn't pinned. Two of the library's drawings render one: `Decompression` (its divers, the person who hurts and the one lying in the chamber) and `Atp`. They were looked at before and after, with a person standing, in profile, walking, sitting, kneeling, crouching, riding, a child, and outlined.
 
 **Tested** (`figures.test.ts`): at four ages, from in front, in profile either way and at five points of a walk, the planted sole is within 0.004 of the ground and no trouser is below it.
+
+## 2027-01-02: the point in a number (#240)
+
+"147.1" read as 1471, in `menopause` "27.1 of 100" as 271 and "27,347 women" as 27347. A lost point changes a fact by ten.
+
+**Why.** Inter's kerning is for words. It tucks a point or a comma under the slant of a 7 and the flag of a 1, which looks well at a sentence's end. Measured by pair, in thousandths of the type's size, the same for "." and ",":
+
+| face | before the mark, by digit | after the mark, by digit |
+| --- | --- | --- |
+| regular, italic | 0: -51, 3: -45, 4: -67, 5: -54, 6: -67, 7: -250, 8: -45, 9: -51 | 0: -51, 1: -173, 3: -54, 5: -28, 6: -51, 7: -28, 8: -45, 9: -14 |
+| semibold | 0: -56, 3: -43, 4: -67, 5: -49, 6: -63, 7: -250, 8: -43, 9: -56 | 0: -56, 1: -178, 3: -49, 5: -19, 6: -56, 7: -43, 8: -53, 9: -21 |
+| bold | 0: -59, 3: -42, 4: -67, 5: -46, 6: -60, 7: -250, 8: -42, 9: -59 | 0: -59, 1: -181, 3: -46, 5: -13, 6: -59, 7: -51, 8: -57, 9: -25 |
+
+So "7.1" lost 0.42 to 0.43 of the type's size, and its 7 and 1 ran into each other. New Computer Modern, JetBrains Mono and every script's own digits kern none of these pairs. Formulas are MathJax's and were never so.
+
+**The rule** (`number-marks.ts`, used where the shaper reads the positions of a run): a point or a comma between two digits is kerned with neither. The text isn't touched, so it is copied, read and searched as written. Elsewhere the kerning is the face's: "at 7." still tucks its point.
+
+**How clear is clear.** The ink of the point never touched the 7, so a distance between outlines passes the old picture. It lay under it: side to side, 0.12 to 0.13 inside the 7's own width. The test measures that, a slanted face stood upright first: for all 100 pairs, both marks and nine faces, at least 0.09 of the type's size on each side. The least found is 0.095, "7," in bold.
+
+**Other marks between digits, left alone.** A colon and a semicolon are drawn 0.067 nearer after a 7, where a colon still has 0.05 clear and a semicolon 0.03. A hyphen, a minus and a plus are nearer before a 2, a 3 or a 7, and have 0.048 or more. A degree sign is nearer a 4 after it and has 0.015, and nobody writes one there. A dash, a slash, a percent sign, a times and an equals sign aren't kerned. An apostrophe goes under a digit after it, as in ’47, and hides nothing. A point with no digit before it, ".1", is kerned to the 1 still; the library writes "0.1".
+
+**What moved.** Every text with such a number is wider, by up to 0.43 of its size a mark. The old shaper and the new were run over all 2,079 pictures of the flat test: 479 have such a number, in 71 drawings, and none has a new warning or two labels that now touch. Nor has any in 1,377 states of those drawings at their steps and between, held to a stricter gap and to words on lines as well. With the marks or the numbers made too wide, both sweeps find them.
+
+**Share cards** shape their titles themselves and follow the same rule now. `CARD_DESIGN` is "card-2", so each card is drawn again when it is next asked for.
+
+**What is stored.** A drawing's digest is mostly of its elements, where a text is its words. One golden is of a whole frame with such a number in it, `Scale`'s "5.5°" in `scale-eras.test.ts`, and was made again: of its 40 marks the four letters of that number moved, and its box, anchors and issues are the same. Posters and films already made keep their old lettering until their story changes or they are made again. The docs' pictures are made in a browser and weren't made again here.
+
+**Not fixed here.** Captions and the site's pages are set by the browser, in Inter, with its own kerning. `font-variant-numeric: tabular-nums` takes the kerning away in Inter, measured here in fontkit, and not yet tried in a browser.
