@@ -236,6 +236,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Heat: "history",
   Atoms: "history",
   Cosmos: "history",
+  Reactions: "history",
   Endocytosis: "process",
   Digestion: "process",
 };
@@ -281,7 +282,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Endometriosis", "EarInfection", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Gallstones", "Appendicitis", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease", "CeliacDisease", "Stroke", "Pneumonia", "AtrialFibrillation", "Splicing", "LacOperon", "SleepApnea", "Eczema", "Cataract", "GramStain", "KneeOsteoarthritis", "EnzymeAction", "Concussion", "CardiacArrest", "FoodWeb", "Parkinsons", "CollapsedLung", "TreeOfLife", "PredatorPrey", "KneeInjuries", "Osmosis", "Alzheimers", "GelElectrophoresis", "Hernia", "Epidemic", "Seizures", "GeneticDrift", "WaterCycle", "Depression", "PopulationGrowth", "Menopause", "Seasons", "Plates", "Biomes", "Volcano", "Climate", "Moon", "BackPain", "Rocks", "SolarSystem", "Mimicry", "EarthHistory", "Storms", "Copd", "Stars", "Electricity", "Forces", "Light", "Magnetism", "Heat", "Atoms", "SoundWaves", "Symbiosis", "Machines", "Cosmos" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Endometriosis", "EarInfection", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Gallstones", "Appendicitis", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease", "CeliacDisease", "Stroke", "Pneumonia", "AtrialFibrillation", "Splicing", "LacOperon", "SleepApnea", "Eczema", "Cataract", "GramStain", "KneeOsteoarthritis", "EnzymeAction", "Concussion", "CardiacArrest", "FoodWeb", "Parkinsons", "CollapsedLung", "TreeOfLife", "PredatorPrey", "KneeInjuries", "Osmosis", "Alzheimers", "GelElectrophoresis", "Hernia", "Epidemic", "Seizures", "GeneticDrift", "WaterCycle", "Depression", "PopulationGrowth", "Menopause", "Seasons", "Plates", "Biomes", "Volcano", "Climate", "Moon", "BackPain", "Rocks", "SolarSystem", "Mimicry", "EarthHistory", "Storms", "Copd", "Stars", "Electricity", "Forces", "Light", "Magnetism", "Heat", "Atoms", "SoundWaves", "Symbiosis", "Machines", "Cosmos", "Reactions" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -1200,6 +1201,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Heat: [],
   Atoms: [],
   Cosmos: [],
+  Reactions: [],
   Endocytosis: [],
   Digestion: ["enzymes"],
   Virus: [
@@ -6067,6 +6069,51 @@ export const PLAN_PARTS: Readonly<
     ["mergeCard", "made as neutron stars collide"],
     ["madeCard", "made by people"],
   ],
+  Reactions: [
+    ["gasFlame", "gas alight under a pan"],
+    ["zoomedIn", "its molecules, seen large"],
+    ["sameAtoms", "the atoms, moving to new places"],
+    ["tallied", "the atoms, counted before and after"],
+    ["equation", "how it is written down"],
+    ["startsAt", "what it starts with"],
+    ["bondsBroken", "what goes in"],
+    ["bondsMade", "what is given back"],
+    ["leftOver", "what is given off or taken in"],
+    ["theHill", "the energy to be climbed"],
+    ["hillsBefore", "the higher ways, left faint"],
+    ["matchLit", "what starts it"],
+    ["byEnergy", "which molecules can climb it"],
+    ["modelBox", "two kinds of molecule, in a box"],
+    ["wentThrough", "how many meetings worked"],
+    ["cutFinely", "one block, whole and in pieces"],
+    ["tank", "the water"],
+    ["acidSide", "what gives H+"],
+    ["baseSide", "what gives OH−"],
+    ["wall", "the wall between the two"],
+    ["litmus", "the litmus paper"],
+    ["newWater", "the new waters, ringed"],
+    ["scaleBar", "from 0 to 14"],
+    ["theThings", "lemon juice, soap and the rest, where they stand"],
+    ["tenTimes", "each step ten times more"],
+    ["bothEnds", "the two ends that harm"],
+    ["theNail", "a nail in damp air"],
+    ["zoomedToIron", "its surface, seen large"],
+    ["rustAtoms", "iron, oxygen and water"],
+    ["rustTally", "those, counted"],
+    ["theGlass", "where it fizzes"],
+    ["zoomedToBoth", "a molecule of each, seen large"],
+    ["fizzAtoms", "their atoms"],
+    ["itsProton", "the H+ that is handed over"],
+    ["fizzTally", "their atoms, counted"],
+    ["theBottle", "a bottle of soda"],
+    ["theModel", "what is in it, seen large"],
+    ["joining", "how many join"],
+    ["fallingApart", "how many split again"],
+    ["redBar", "the warning"],
+    ["neverMix", "what never to mix"],
+    ["splash", "what to do for a splash"],
+    ["getHelp", "who to call"],
+  ],
   Seasons: [
     ["earth", "the Earth, half of it in the dark"],
     ["sun", "the Sun"],
@@ -9371,6 +9418,18 @@ export const PLAN_SHOWS: Readonly<
     ...[0, 1, 2].map((step) => ({ shows: "gaps", step })),
     ...[0, 1, 2].map((step) => ({ shows: "bonds", step })),
     ...[0, 1, 2, 3, 4].map((step) => ({ shows: "origins", step })),
+  ],
+  Reactions: [
+    ...[0, 1, 2, 3].map((step) => ({ shows: "burn", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "energy", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "hill", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "speed", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "acids", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "scale", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "rust", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "fizz", step })),
+    ...[0, 1].map((step) => ({ shows: "bothWays", step })),
+    ...[0].map((step) => ({ shows: "safety", step })),
   ],
   Seasons: [
     { shows: "tilt", day: 355 },

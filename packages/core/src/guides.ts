@@ -469,9 +469,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "chemistry",
-    when: "atoms, elements and the periodic table: what an atom is made of and how empty it is, how the picture of it changed, protons, neutrons, electrons, isotopes and ions, all 118 elements and why the table has its shape, trends, Mendeleev's gaps, covalent, ionic and metallic bonds, and where the elements came from",
-    sections: ["ATOMS AND ELEMENTS"],
-    components: ["Atoms"],
+    when: "atoms, elements and the periodic table: what an atom is made of and how empty it is, how the picture of it changed, protons, neutrons, electrons, isotopes and ions, all 118 elements and why the table has its shape, trends, Mendeleev's gaps, covalent, ionic and metallic bonds, and where the elements came from; chemical reactions: what happens to the atoms, balanced equations, burning, why some give heat, activation energy and catalysts, what makes one faster, acids, bases and the pH scale, rust, baking soda and vinegar, equilibrium, and what never to mix",
+    sections: ["ATOMS AND ELEMENTS", "CHEMICAL REACTIONS"],
+    components: ["Atoms", "Reactions"],
   },
   {
     name: "birds",
@@ -2141,6 +2141,7 @@ PITFALLS
       "Heat",
       "Atoms",
       "Cosmos",
+      "Reactions",
       "ApoptosisPathways",
       "LoopOfHenle",
       "Gluconeogenesis",
@@ -2460,8 +2461,23 @@ For a child, "atom" and then "count"; for a class, "table" a row to a line, then
 Say what is missed. An atom's electrons are no planets. An isotope is the same element. In salt no two atoms are a pair. Colors here tell things apart, and never say what an element looks like.
 For a molecule's shape in 3D, Molecule (diagrams/molecules). For how stars make the elements, Stars with "shows": "atoms"; for half-lives, Rocks with "shows": "clock"; for radiation as a treatment, "radiation_therapy"; for the protons in an MRI, "mri_scanner".
 It writes its own titles, names and numbers, so give it the frame and don't label it again.
-Not drawn: quarks, the shapes of the s, p, d and f clouds, nuclear reactions, and reactions between molecules.
+Not drawn: quarks, the shapes of the s, p, d and f clouds, and nuclear reactions. For reactions between molecules, Reactions.
 Parts: "atom" "at.zoomedIn", "at.hidden" (to 2), "at.proton", "at.howWide", "at.pea"; "models" "at.thomson" (0), "at.rutherford" (from 1), "at.bohrRings" (2), "at.cloudy" (3), "at.electrons" (to 2), "at.forced0" to "at.forced3" in turn, "at.whenEach"; "count" "at.protons", "at.neutrons", "at.electrons", "at.countRings", "at.counters", "at.itsCard"; "table" "at.elements", "at.newest", "at.toCome" (to 5), "at.rowLong"; "trends" "at.roomChart", "at.holdChart" (from 1), "at.bothCharts" (2); "gaps" "at.theGaps", "at.gallium", "at.germanium"; "bonds" "at.waterDrawn", "at.sharing", "at.saltDrawn", "at.giving", "at.metalDrawn", "at.electronSea"; "origins" "at.smallTable", "at.bangCard", "at.starsCard", "at.burstCard", "at.mergeCard", "at.madeCard".
+
+CHEMICAL REACTIONS
+Reactions draws what happens to atoms when things react, and acids and bases, from age 10 to a first college course, in ten views by "shows", each by "step", the first unless given.
+  {"add": {"id": "re", "use": "Reactions", "props": {"asset": "reactions", "step": {"$": "s"}, "t": {"$": "t"}}}}
+  {"animate": "s", "from": 0, "to": 2, "over": "line"}
+  {"animate": "t", "from": 0, "to": 6, "over": "line", "ease": "linear"}
+"burn" (as it comes): 0 gas alight, and its molecules, 1 apart, 2 in new company, 3 as a balanced equation. "energy": 0 bonds broken, 1 bonds made, 2 what is left over, 3 splitting water, which takes more than it gives. "hill": 0 why a match is needed, 1 hydrogen peroxide's own hill, 2 with platinum, 3 with an enzyme. "speed", a model: 0 as it is, 1 warmer, 2 more crowded, 3 cut finely. "acids": 0 pure water, 1 an acid, 2 a base, 3 together. "scale": 0 what stands where on the pH scale, 1 each step ten times, 2 both ends harm. "rust" and "fizz" (baking soda and vinegar): 0 before, 1 on the way, 2 after. "bothWays": 0 one way, 1 both at once. "safety": 0 what never to mix, and what to do.
+"t", in seconds, moves the flame and the bubbles. Nothing flashes, so never blink or repeat one.
+For a child, "burn" 0 to 2, "fizz", "rust" and "safety". For a class, "burn" to 3, "energy", "hill", then "acids" and "scale". In "speed" ask first which will be faster.
+Say what is missed. Atoms are never used up; they change company. Breaking a bond takes energy, and making one gives it. A catalyst changes how fast, never how much. Balance with the large numbers, never the small ones. A strong base burns as a strong acid does. At equilibrium nothing has stopped.
+If someone may be hurt now, give "safety" first, and tell them to rinse and to call for help. Never give amounts, or say how to make anything that harms, and don't name or draw what forms when cleaners are mixed: say that it is dangerous, and what to do. Don't suggest that anyone taste, heat or mix things to find out.
+It writes its own titles, names and numbers, so give it the frame and don't label it again.
+What an enzyme does is "enzyme_action"; the acid in the stomach, "stomach_acid"; food burned in cells, "cellular_respiration"; a battery's reaction, Electricity with "shows": "battery"; how a fire's heat reaches you, Heat with "shows": "moves"; why atoms bond at all, Atoms with "shows": "bonds".
+Not drawn: moles, oxidation numbers, buffers, and the ocean's acid.
+Parts: "burn" "re.gasFlame", "re.zoomedIn", "re.tallied" (to 2), "re.sameAtoms", "re.equation" (3); "energy" "re.startsAt", "re.bondsBroken", "re.bondsMade" (from 1), "re.leftOver" (from 2); "hill" "re.theHill", "re.matchLit" (0), "re.byEnergy" (from 1), "re.hillsBefore" (from 2); "speed" "re.modelBox", "re.wentThrough" (to 2), "re.cutFinely" (3); "acids" "re.tank", "re.acidSide", "re.baseSide", "re.litmus", "re.wall" (to 2), "re.newWater" (3); "scale" "re.scaleBar", "re.theThings" (0 and 2), "re.tenTimes" (1), "re.bothEnds" (2); "rust" "re.theNail", "re.zoomedToIron", "re.rustAtoms", "re.rustTally"; "fizz" "re.theGlass", "re.zoomedToBoth", "re.fizzAtoms", "re.itsProton", "re.fizzTally"; "bothWays" "re.theBottle", "re.theModel", "re.joining", "re.fallingApart"; "safety" "re.redBar", "re.neverMix", "re.splash", "re.getHelp".
 
 THE MOON
 Moon draws the Moon's phases, its one face, eclipses and the tides, from age 8 to a first college course, in eight views by "shows". "day", 0 to 59, moves the Moon: days from the new moon of August 12, 2026. 7.4 is first quarter, 15.4 full, 22.6 last quarter, 29.4 new again. It is a real month that has passed, so say so, and never give its dates as what is coming.

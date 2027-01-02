@@ -14058,3 +14058,51 @@ _Judged:_ the stone, the plank and the other loads, the coaster's track and its 
 **Names that took too much.** "Hubble tension" took the cohesion-tension theory of plants, "how likely" a question about color blindness, "helium" the MRI scanner, and the keys "ourGalaxy" and "fromOurs" a question about our relatives. Each was reworded.
 
 **Found.** All of the brief's searches find it. "Stars", "black hole", "solar system", "light year", "milk" and "how far is the nearest star" keep what they found. Both sides are pinned.
+
+## 2027-01-02: Chemical reactions, acids and bases (#240)
+
+"Chemical reaction" found PCR, "acids and bases" DNA, "base" the skull, and "pH", "combustion" and "exothermic" nothing. `Reactions` ("reactions"; `shows`, `step`, `t`) is the lesson, from age 10 to a first college course, in ten views, on the same spheres as `Atoms` (`atom-art.ts`), with what else it shows in `reaction-art.ts`.
+
+| `shows` | What is drawn | `step` |
+| --- | --- | --- |
+| "burn", the default | a gas ring alight, and its molecules in a round window | 0 before, 1 apart, 2 new company, 3 the balanced equation |
+| "energy" | what goes in and what comes out, to one scale | 0 bonds broken, 1 made, 2 what is left over, 3 splitting water |
+| "hill" | activation energy | 0 why a match is needed, 1 hydrogen peroxide alone, 2 with platinum, 3 with catalase |
+| "speed" | a model of two kinds of molecule | 0 as it is, 1 warmer, 2 twice as crowded, 3 a block cut finely |
+| "acids" | a tank of water with a wall across it | 0 water, 1 an acid, 2 a base, 3 the wall gone |
+| "scale" | the pH scale | 0 what stands where, 1 ten times at each step, 2 both ends harm |
+| "rust", "fizz" | a nail; baking soda and vinegar | 0 before, 1 on the way, 2 after |
+| "bothWays" | a bottle of soda, and a model of it | 0 one way, 1 both, evenly |
+| "safety" | the warnings | 0 |
+
+**No atom can be lost.** The atoms of a reaction are one list (`BURNS`, `RUSTS`, `FIZZES`), and each has a place for every step. So the same carbon that was methane is the one in the carbon dioxide, and the count before and after is read from the list. The test counts them in the drawing at each quarter of a step, and checks that what comes out is the molecules the equation names.
+
+**The energies are worked out, and checked against another source.** Broken and made are CODATA's heats of formation, with Purdue's 1,662 kilojoules to take methane apart. They leave 804 for methane, and Purdue gives 802 from the whole reaction. The picture says 2,660, 3,460 and 800. Splitting water is the same picture the other way around, so that "some take heat" is seen with the same arrows.
+
+**A hill needs real heights.** Methane's own hill has no one height, since it burns in hundreds of steps, so it is drawn with a match and said not to be to scale. The heights that are measured are hydrogen peroxide's: 75 kilojoules a mole alone, 49 with platinum and under 8 with catalase, all from one page. The 40 molecules beside it are a model.
+
+**The model in "speed" was wrong before it was right.** With the first seed the warmer box met less often than the cool one, and the words said more. Two things were at fault: it counted only meetings of pairs that hadn't reacted yet, and one seed is a small sample. Over sixty seeds the three boxes meet 41, 58 and 192 times, and 2.5, 7.2 and 9.6 go through. The seed used is the one nearest that: 3 of 42, 8 of 64 and 11 of 208. The test holds the words to it.
+
+**Safety.** The warnings are from ATSDR, MedlinePlus and the National Capital Poison Center. No view names or draws what forms when cleaners are mixed, and none gives an amount; the test checks that. "acids" says not to neutralize a splash, since that is the mistake the picture beside it could teach. "scale" says that a strong base burns as a strong acid does.
+
+**Numbers, and where they were read.**
+
+| Number | From |
+| --- | --- |
+| heats of formation | CODATA's key values, 1989 |
+| methane's 802 and 1,662 kilojoules | Purdue University |
+| hydrogen peroxide's 75, 49 and under 8, and 98 given off | Purdue University |
+| twice as fast for 10 °C | Purdue University, "as a rule" |
+| 537 °C for methane to catch by itself | the ILO and WHO's safety card |
+| 325 steps in a gas flame | GRI-Mech 3.0 |
+| 2 in a billion of water's molecules split | Purdue University |
+| where things stand on the scale | the EPA's teacher's guide, its picture read to whole numbers, and the Department of Energy for baking soda |
+| 15 minutes of rinsing | MedlinePlus |
+
+**Left out, or not used.** The American Chemical Society, Argonne's thermochemical tables and the CDC's own pages turned the reader or the source check away. The EPA's picture sets sea water near 9 where it is nearer 8, so sea water isn't on the scale. Not drawn: moles, oxidation numbers, buffers and the ocean's acid.
+
+**What finds what.** "Activation energy" stays with "enzyme_action", which is a hair ahead and explains it well; the guide sends each to the other. "Burns" and "burn" keep the body's own, so "why do things burn" still finds nothing good: a name with "burn" in it would take the injury's searches too. "Uric acid", "nucleic acid" and "acid rain" found the stomach's acid and now find this, and neither is right.
+
+"Acid" was the stomach's and is now this lesson's, with the stomach's next. Part names had taken questions that weren't theirs: "the paper that changes color" took what gives skin its color, "what keeps the two apart" how we keep our balance, and "close up" acid coming up into the throat. They are named for what they are now. `Atoms` had a part "made as stars burn", which took "burns"; it is "made inside stars".
+
+**Measured cold.** Of the 1,363 open questions none changes its first answer, and two list this third or second: how a gecko climbs glass, and the steps of the polymerase chain reaction.

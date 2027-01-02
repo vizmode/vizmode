@@ -1,0 +1,197 @@
+{
+  "name": "reactions",
+  "title": "Chemical reactions, acids and bases: fire, rust, fizz, catalysts and the pH scale",
+  "plan": "Reactions",
+  "build": {},
+  "notes": [
+    "In each reaction the atoms are one list, and each has a place at each step, so none is made or lost. Where they go between is judged. In a real flame they never all come apart at once: one account of it counts 325 steps",
+    "Atoms are spheres in colors that only tell them apart, and their sizes are judged. Water's angle is 104.5 degrees",
+    "In \"energy\" the arrows are to one scale, from heats of formation at 25 degrees C: 2,659 kilojoules in and 3,463 out for 16 grams of methane, with the water as steam, and 1,854 and 1,370 for splitting 36 grams of steam",
+    "In \"hill\" the first hill, for methane, isn't to scale. The others are hydrogen peroxide's, in kilojoules a mole, and the shape of the way between is judged. The 40 molecules are a model whose energies fall off evenly; of real ones far fewer have so much",
+    "In \"speed\" the box is a model from a fixed seed. Of sixty seeds tried it is the one nearest the averages: 41, 58 and 192 meetings, of which 2.5, 7.2 and 9.6 went through. A block is drawn flat, so 28 of its 64 are at an edge",
+    "In \"acids\" far more of the water is split than is true, and H+ is drawn alone, though a water molecule carries it. The acid is hydrochloric and the base sodium hydroxide, one of each to one",
+    "In \"scale\" each thing stands at its nearest whole number. The colors are litmus's, and say nothing of the thing's own",
+    "In \"rust\" how the atoms sit in rust is a scheme, and its two stages are drawn as one",
+    "In \"bothWays\" the 50 molecules, and the odds that one joins or falls apart, are chosen so that both ways show",
+    "Not drawn: what forms when cleaners are mixed, which is only warned of; oxidation numbers, moles, buffers and mechanisms"
+  ],
+  "terms": {
+    "common": [
+      "chemical reaction",
+      "chemical equation",
+      "balancing equations",
+      "balanced equation",
+      "combustion",
+      "fire",
+      "flame",
+      "methane",
+      "catalyst",
+      "activation energy",
+      "exothermic",
+      "endothermic",
+      "reaction rate",
+      "acid",
+      "base",
+      "acids and bases",
+      "alkaline",
+      "pH",
+      "pH scale",
+      "litmus",
+      "neutralization",
+      "rust",
+      "rusting",
+      "corrosion",
+      "baking soda and vinegar",
+      "carbonic acid",
+      "chemical equilibrium",
+      "reversible reaction",
+      "hydrogen peroxide",
+      "bleach",
+      "household chemicals"
+    ],
+    "mesh": [
+      "MESH:D055598",
+      "MESH:D000143",
+      "MESH:D006863",
+      "MESH:D002384",
+      "MESH:D003343"
+    ]
+  },
+  "sources": [
+    "gonzaga_water",
+    "purdue_energy",
+    "codata_key_values",
+    "purdue_activation",
+    "purdue_peroxide",
+    "icsc_methane",
+    "gri_mech",
+    "afdc_gas",
+    "purdue_acids",
+    "purdue_strength",
+    "usgs_ph",
+    "epa_acid_guide",
+    "doe_acids",
+    "purdue_rust",
+    "purdue_carbon",
+    "purdue_kinetics",
+    "purdue_soda",
+    "purdue_hydrogen",
+    "atsdr_chlorine",
+    "medline_chemical_burn",
+    "poison_bleach"
+  ],
+  "cites": [
+    {
+      "source": "gonzaga_water",
+      "url": "https://web02.gonzaga.edu/faculty/cronk/CHEM101pub/water.html",
+      "facts": "104.5 degrees between its two bonds"
+    },
+    {
+      "source": "purdue_energy",
+      "url": "https://chemed.chem.purdue.edu/genchem/topicreview/bp/ch5/energy.php",
+      "facts": "burning methane gives off 802.4 kJ a mole, with the water as steam; 1662.09 kJ to take CH4 apart into atoms; bond energies are always positive, because it takes energy to break a bond; exothermic is below zero, endothermic above"
+    },
+    {
+      "source": "codata_key_values",
+      "url": "https://codata.info/resources/databases/key1.html",
+      "facts": "enthalpies of formation at 298.15 K in kJ/mol: H 217.998, C 716.68, O 249.18, CO2 -393.51, H2O as gas -241.826 and as liquid -285.830, OH- -230.015, HCO3- -689.93, H+ 0"
+    },
+    {
+      "source": "purdue_activation",
+      "url": "https://chemed.chem.purdue.edu/genchem/topicreview/bp/ch22/activate.html",
+      "facts": "only a small fraction of collisions react; as a rule the rate doubles for every 10 degrees C; warmer molecules move faster, collide more often and with more energy; a catalyst gives a new mechanism with a smaller activation energy, isn't consumed, and leaves the equilibrium where it was"
+    },
+    {
+      "source": "purdue_peroxide",
+      "url": "https://chemed.chem.purdue.edu/demos/demosheets/19.6.html",
+      "facts": "activation energy about 75 kJ/mol with no catalyst, about 49 with platinum, below 8 with catalase, which is in blood; 196.1 kJ given off for two moles, so 98 a mole"
+    },
+    {
+      "source": "icsc_methane",
+      "url": "https://chemicalsafety.ilo.org/dyn/icsc/showcard.display?p_lang=en&p_card_id=0291&p_version=2",
+      "facts": "auto-ignition temperature 537 degrees C"
+    },
+    {
+      "source": "gri_mech",
+      "url": "http://combustion.berkeley.edu/gri-mech/version30/text30.html",
+      "facts": "its account of natural gas burning has 325 reactions among 53 species"
+    },
+    {
+      "source": "afdc_gas",
+      "url": "https://afdc.energy.gov/fuels/natural-gas-basics",
+      "facts": "natural gas is predominantly methane, CH4"
+    },
+    {
+      "source": "purdue_acids",
+      "url": "https://chemed.chem.purdue.edu/genchem/topicreview/bp/ch11/acidbase.php",
+      "facts": "acids taste sour and turn litmus red, and alkalies turn it blue; an acid gives H+ to water, and a base gives OH- or takes H+; together they make water; only about 2 parts in a billion of water's molecules are split at room temperature; H+ is carried by a water molecule"
+    },
+    {
+      "source": "purdue_strength",
+      "url": "https://chemed.chem.purdue.edu/genchem/topicreview/bp/ch11/conjugat.php",
+      "facts": "muriatic acid is strong, since it is very good at giving H+ to water, and vinegar is weak"
+    },
+    {
+      "source": "usgs_ph",
+      "url": "https://www.usgs.gov/water-science-school/science/ph-and-water",
+      "facts": "0 to 14, with 7 neutral, acid below and basic above; each number is a tenfold change"
+    },
+    {
+      "source": "epa_acid_guide",
+      "url": "https://www.epa.gov/sites/default/files/2017-03/documents/teachersguide.pdf",
+      "facts": "its picture of the scale, page 5, read to the nearest whole number: battery acid 1, lemon juice 2, vinegar 3, cola 4, coffee 5, milk 6, water 7, soap 10, ammonia 12, lye 13; drain cleaners often contain lye, which could burn you; very acidic and very basic chemicals alike can cause severe burns"
+    },
+    {
+      "source": "doe_acids",
+      "url": "https://www.energy.gov/sites/default/files/2023-02/STEM_Activity_Acids%20and%20Bases_FINAL.pdf",
+      "facts": "baking soda around 8, lemon juice around 2, vinegar around 3, water around 7"
+    },
+    {
+      "source": "purdue_rust",
+      "url": "https://chemed.chem.purdue.edu/genchem/topicreview/bp/ch19/oxred_1.php",
+      "facts": "iron corrodes at room temperature only with both oxygen and water; first 2 Fe + O2 + 2 H2O to 2 FeO.H2O, then 4 FeO.H2O + O2 + 2 H2O to 2 Fe2O3.3H2O, which add up to 4 Fe + 3 O2 + 6 H2O; cars tend to rust where water collects"
+    },
+    {
+      "source": "purdue_carbon",
+      "url": "https://chemed.chem.purdue.edu/genchem/topicreview/bp/ch10/carbon.php",
+      "facts": "HCO3- + H+ to H2CO3 to H2O + CO2; carbon dioxide in water makes carbonic acid; as much as 3.5 liters of it dissolve in a liter of soft drink"
+    },
+    {
+      "source": "purdue_kinetics",
+      "url": "https://chemed.chem.purdue.edu/genchem/topicreview/bp/ch22/react.php",
+      "facts": "a reaction reaches equilibrium when its rate forward equals its rate back"
+    },
+    {
+      "source": "purdue_soda",
+      "url": "https://extension.purdue.edu/4-H/_docs/get-involved/discovery-programs/discovery_media/5thbakingsoda1.pdf",
+      "facts": "one mole of each gives one mole of carbon dioxide, about 22.4 liters; the closed bottle weighs the same after; too much can burst it"
+    },
+    {
+      "source": "purdue_hydrogen",
+      "url": "https://chemed.chem.purdue.edu/genchem/topicreview/bp/ch10/hydrogen.php",
+      "facts": "an electric current splits 2 H2O into 2 H2 + O2"
+    },
+    {
+      "source": "atsdr_chlorine",
+      "url": "https://wwwn.cdc.gov/TSp/PHS/PHS.aspx?phsid=683&toxid=36",
+      "facts": "never mix bleach with acids, such as some toilet cleaners, with ammonia, or with household cleaners: each can give off a dangerous gas"
+    },
+    {
+      "source": "medline_chemical_burn",
+      "url": "https://medlineplus.gov/ency/article/000059.htm",
+      "facts": "flush the skin with cool running water for 15 minutes or more; flush eyes with water right away for at least 15 minutes and get medical help; don't try to neutralize a chemical without asking poison control; call for help if someone has trouble breathing or is unconscious"
+    },
+    {
+      "source": "poison_bleach",
+      "url": "https://www.poison.org/articles/what-is-bleach",
+      "facts": "bleach and ammonia make a poisonous gas; for fumes, go to fresh air, and open doors and windows; 1-800-222-1222"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2027-01-02",
+      "how": "drawn at each step of each view and between, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

@@ -140,6 +140,7 @@ import { Membrane } from "./membrane.ts";
 import { Dna } from "./dna.ts";
 import { OpenChromatin } from "./open-chromatin.ts";
 import { Pcr } from "./pcr.ts";
+import { Reactions } from "./reactions.ts";
 import { Ribosome } from "./ribosome.ts";
 import { Telomere } from "./telomere.ts";
 import { Antibody } from "./antibody.ts";
@@ -5398,6 +5399,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Heat", Heat],
   ["Atoms", Atoms],
   ["Cosmos", Cosmos],
+  ["Reactions", Reactions],
   ["Endocytosis", Endocytosis],
   ["Digestion", Digestion],
   ["Virus", Virus],

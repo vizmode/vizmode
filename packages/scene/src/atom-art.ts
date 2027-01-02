@@ -1,5 +1,5 @@
 /**
- * What the drawings of chemistry are drawn with (atoms.ts): atoms and
+ * What the drawings of chemistry are drawn with (atoms.ts, reactions.ts): atoms and
  * their particles as spheres lit from the upper left, an electron's
  * cloud as it would be seen through, and light on a dark ground.
  *
@@ -29,6 +29,7 @@ export const ATOM: Readonly<
     | "oxygen"
     | "sodium"
     | "chlorine"
+    | "iron"
     | "proton"
     | "neutron"
     | "pudding",
@@ -36,10 +37,11 @@ export const ATOM: Readonly<
   >
 > = {
   hydrogen: ["#ffffff", "#dde4ec", "#8594a5"],
-  carbon: ["#9aa4b0", "#4f5a67", "#262e38"],
+  carbon: ["#bcc6d0", "#66727f", "#323b46"],
   oxygen: ["#ffc2b6", "#dc5f51", "#992f26"],
   sodium: ["#eadcfb", "#a987d6", "#68459a"],
   chlorine: ["#dcf5cf", "#86c46f", "#3f7a35"],
+  iron: ["#eceff2", "#8f9aa5", "#48525d"],
   proton: ["#ffb9ae", "#d9493e", "#8f241d"],
   neutron: ["#e9eef4", "#98a2ae", "#56616e"],
   pudding: ["#ffe2c9", "#eda878", "#b26a3d"],
@@ -166,25 +168,35 @@ export const cloud = (
     container: false,
   });
 
-/** Light around a point, fading to nothing. */
+/** Light around a point, fading to nothing, kept inside a box where one is given. */
 export const glow = (
   key: string,
   at: Vec,
   r: number,
   color: string,
   strength = 0.6,
-): Element =>
-  path(P.circle(at[0], at[1], r), {
-    key,
-    fill: radial(at, r, [
-      [0, `${color}${hex(strength)}`],
-      [0.35, `${color}${hex(0.5 * strength)}`],
-      [0.7, `${color}${hex(0.13 * strength)}`],
-      [1, `${color}00`],
-    ]),
-    stroke: null,
-    container: false,
-  });
+  within?: readonly [x0: number, y0: number, x1: number, y1: number],
+): Element => {
+  const [x0, y0, x1, y1] = within ?? [-Infinity, -Infinity, Infinity, Infinity];
+  const [a, b] = [Math.max(x0, at[0] - r), Math.max(y0, at[1] - r)];
+  const [c, d] = [Math.min(x1, at[0] + r), Math.min(y1, at[1] + r)];
+  return path(
+    within === undefined
+      ? P.circle(at[0], at[1], r)
+      : P.rect(a, b, c - a, d - b, 0),
+    {
+      key,
+      fill: radial(at, r, [
+        [0, `${color}${hex(strength)}`],
+        [0.35, `${color}${hex(0.5 * strength)}`],
+        [0.7, `${color}${hex(0.13 * strength)}`],
+        [1, `${color}00`],
+      ]),
+      stroke: null,
+      container: false,
+    },
+  );
+};
 
 /** The dark round window the smallest things are seen in, and its rim. */
 export const NIGHT = ["#22344f", "#141d2b"] as const;
