@@ -12917,7 +12917,7 @@ _Judged:_ the belt of storms, whose width, wave and place follow the two towns' 
 
 **A flaw in the lettering.** The font sets a point so close to a 7 before it and a 1 after it that "147.1" reads as 1471. Here a mark of no width on each side keeps them apart. It was so in every drawing with such a number. (Since fixed in the shaper, and the marks are gone: notebooks/scene.md, 2027-01-02.)
 
-**The guide** is a page of its own, `figures/seasons`. A page's name is listed on all the others of its guide, and "insects" had 15 characters left of 25,000. Four repeats came out of the pages "insects" and "birds", which have 53 and 89 left now.
+**The guide** is a page of its own, `figures/seasons`. A page's name is listed on all the others of its guide, and "insects" had 15 characters left of 25,000. Four repeats came out of the pages "insects" and "birds", which have 53 and 89 left now. The page is `figures/planet` now: with ecosystems and biomes, "earth" came to 28,000 characters, so the water cycle and the plates moved here, beside the seasons, and "earth" keeps life and the cycles of matter.
 
 **Filed** as `seasons`, by MeSH D012621.
 
