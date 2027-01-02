@@ -1410,6 +1410,33 @@ void suite("the catalog", () => {
       ["sea urchin", "purple_sea_urchin"],
       ["spider web", "european_garden_spider"],
       ["decomposition", "compost_heap"],
+      // Sorting DNA by length in a gel has a drawing of its own, with what it
+      // is used for, and leaves the blot, its proteins' gel, PCR, DNA itself
+      // and plasmids where they were.
+      ["gel electrophoresis", "gel_electrophoresis"],
+      ["agarose gel", "gel_electrophoresis"],
+      ["DNA ladder", "gel_electrophoresis"],
+      // Alone it found the helix, which is only like one: a gel's is called
+      // a ladder.
+      ["ladder", "gel_electrophoresis"],
+      ["how to read a gel", "gel_electrophoresis"],
+      ["restriction enzyme", "gel_electrophoresis"],
+      ["restriction digest", "gel_electrophoresis"],
+      ["DNA fingerprinting", "gel_electrophoresis"],
+      ["DNA profiling", "gel_electrophoresis"],
+      ["short tandem repeat", "gel_electrophoresis"],
+      ["western blot", "western_blot"],
+      ["SDS-PAGE", "western_blot"],
+      ["blot", "western_blot"],
+      ["PCR", "pcr"],
+      ["PCR test", "pcr"],
+      // Of whose it is, as people ask for one, before a virus looked for.
+      ["DNA test", "gel_electrophoresis"],
+      ["paternity test", "gel_electrophoresis"],
+      ["DNA", "dna"],
+      ["plasmid", "e_coli"],
+      ["how CRISPR cuts DNA", "dna"],
+      ["enzyme", "enzyme_action"],
       // Hunter and hunted rising and falling together: this, with a lynx in
       // it, for a predator of no kind named, where a hundred animals tied and
       // the alphabet gave a penguin. Each animal, the birds of prey, food
@@ -1503,7 +1530,6 @@ void suite("the catalog", () => {
       ["immunoblot", "western_blot"],
       ["SDS-PAGE", "western_blot"],
       ["loading control", "western_blot"],
-      ["gel electrophoresis", "western_blot"],
       ["western", "western_diamondback_rattlesnake"],
       ["western gorilla", "western_gorilla"],
       ["western honey bee", "western_honey_bee"],
@@ -1511,7 +1537,6 @@ void suite("the catalog", () => {
       ["protein folding", "cell_membrane"],
       ["membrane", "gas_exchange"],
       ["band", "iliotibial_band"],
-      ["ladder", "dna"],
       ["PCR", "pcr"],
       // Complement is not all of immunity, nor complementary strands, nor a vertebra.
       ["complement system", "complement"],

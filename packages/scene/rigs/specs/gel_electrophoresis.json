@@ -1,0 +1,131 @@
+{
+  "name": "gel_electrophoresis",
+  "title": "Gel electrophoresis: sorting DNA by length, and reading the gel",
+  "plan": "GelElectrophoresis",
+  "build": {},
+  "notes": [
+    "Five views. \"run\": pieces of three lengths going through a mesh; \"read\": a ladder, and a piece of unknown size; \"uses\": PCR, a cut plasmid, proteins; \"profile\": DNA profiles, then and now; \"wrong\": four faults",
+    "In \"run\" each of 24 pieces is a chain of 4, 8 or 16 links worked out move by move in the holes of a mesh, the same every time, and each band is where its pieces are. It is a model: a real gel has far more holes, and its bands are far sharper",
+    "In the other views bands stand where pieces of their size ran on one real gel of 1% agarose, and between measured sizes by the logarithm of size. Sizes under 300 or over 10,000 weren't measured and aren't drawn",
+    "The piece read off as about 760 base pairs is from another lane of the same gel, and its makers give it as 750",
+    "A band's glow is drawn by how much DNA is in it, except in \"wrong\". The ladder's three bright bands are at the sizes that are brightest in the real one",
+    "The PCR products are of the sizes in a teaching article, drawn at the distances of this gel and not of theirs",
+    "The family of 1985 is a sketch with made-up bands. The repeats compared are real, of anonymous people whose DNA is a reference material; that one of them left the sample is made up",
+    "Not drawn: the box, the power supply and the buffer, how a gel is made or loaded, the dye that is carried along to show how far it has run, and gels whose pull changes direction"
+  ],
+  "terms": {
+    "common": [
+      "gel electrophoresis",
+      "agarose gel electrophoresis",
+      "agarose gel",
+      "DNA gel",
+      "DNA ladder",
+      "restriction digest",
+      "restriction enzyme digest",
+      "DNA fingerprinting",
+      "DNA profiling",
+      "DNA profile",
+      "forensic DNA profile",
+      "DNA paternity test",
+      "short tandem repeat",
+      "STR profile"
+    ],
+    "ncit": ["NCIT:C18091"],
+    "mesh": ["MESH:D004587", "MESH:D016172"]
+  },
+  "sources": [
+    "henrici_2017",
+    "lee_2012_agarose",
+    "stellwagen_2009",
+    "smith_1989_gel",
+    "rubinstein_1987",
+    "sanderson_2014",
+    "dube_gel_trouble",
+    "uiuc_gel_photo",
+    "jeffreys_1985_case",
+    "roewer_2013",
+    "karantzali_2019",
+    "nist_srm_2391d",
+    "sessa_2023",
+    "mahmood_yang_2012"
+  ],
+  "cites": [
+    {
+      "source": "henrici_2017",
+      "url": "https://doi.org/10.1038/s41598-017-02693-1",
+      "facts": "log of fragment size against mobility on 1% agarose, Figure 6: the 2-log ladder's 17 sizes from 10,000 to 300 base pairs at 0.278 to 0.936, and the 750 base pair piece of the EcoRV ladder at 0.701. pPSU1, of 10,000 base pairs, is cut by EcoRV into 5000, 2000, 1500, 1000 and 500. In Figure 4 the lane of it glows less the shorter the piece, and the ladder's 3000, 1000 and 500 are brightest"
+    },
+    {
+      "source": "lee_2012_agarose",
+      "url": "https://doi.org/10.3791/3923",
+      "facts": "agarose is from seaweed and sets as a network whose pores sieve; the phosphate backbone is negatively charged, so DNA goes to the positive end; distance goes with the log of size; the leading end goes forward and pulls the rest; the dye lets the amount in a band be judged by its intensity; PCR products of 765, 880 and 1022 base pairs; supercoiled, linear and open circular plasmid run differently"
+    },
+    {
+      "source": "stellwagen_2009",
+      "url": "https://doi.org/10.1016/j.chroma.2008.11.090",
+      "facts": "molecules larger than the pores thread their way end-on (reptation); larger ones are stretched along the field, and then separation by size is not possible"
+    },
+    {
+      "source": "smith_1989_gel",
+      "url": "https://doi.org/10.1126/science.2911733",
+      "facts": "seen in a microscope, DNA went lengthwise through the gel, shrinking and stretching, and was often hooked around obstacles in a U shape for a long time"
+    },
+    {
+      "source": "rubinstein_1987",
+      "url": "https://doi.org/10.1103/PhysRevLett.59.1946",
+      "facts": "the model of links in a mesh's holes, published in 1987"
+    },
+    {
+      "source": "sanderson_2014",
+      "url": "https://doi.org/10.1016/j.ab.2014.03.003",
+      "facts": "heating broadens, slants and compresses bands and makes the center run faster than the sides, which is called smiling"
+    },
+    {
+      "source": "dube_gel_trouble",
+      "url": "https://bio.davidson.edu/courses/molbio/tips/trblDNAgel.html",
+      "facts": "faint or no bands: too little DNA, DNA broken down, or DNA run off the gel; smears: DNA broken down, too much of it, or too much voltage"
+    },
+    {
+      "source": "uiuc_gel_photo",
+      "url": "https://life.illinois.edu/molbio/geldigest/photo.html",
+      "facts": "with equal numbers of each, the larger piece is brighter; a band is also brighter when there are more copies in it; a ring that is supercoiled, open or cut runs differently though its size is the same"
+    },
+    {
+      "source": "jeffreys_1985_case",
+      "url": "https://doi.org/10.1038/317818a0",
+      "facts": "DNA fingerprints settled an immigration case in which a family relationship was in doubt"
+    },
+    {
+      "source": "roewer_2013",
+      "url": "https://doi.org/10.1186/2041-2223-4-22",
+      "facts": "the first case, in March 1985, was one of immigration and kept a young boy from being deported; slab gels gave way to capillary electrophoresis; profiles are now of short tandem repeats; a match is to be put as the probability of it if the sample came from someone else, unrelated, at most one in a billion; identical twins share a profile"
+    },
+    {
+      "source": "karantzali_2019",
+      "url": "https://doi.org/10.1016/j.fsigen.2019.07.008",
+      "facts": "the FBI's core set was expanded to 20 STRs"
+    },
+    {
+      "source": "nist_srm_2391d",
+      "url": "https://tsapps.nist.gov/srmext/certificates/2391d.pdf",
+      "facts": "components A, B and C, single-source anonymous donors: D8S1179 12,13; 12,15; 12,15. D3S1358 17,17; 15,17; 14,18. D5S818 10,11; 12,12; 13,15. D13S317 9,12; 11,11; 12,14. D21S11 29,30; 28,29; 29,31"
+    },
+    {
+      "source": "sessa_2023",
+      "url": "https://doi.org/10.3390/genes14122153",
+      "facts": "DNA can be carried to an object by somebody or something else, by how much a person sheds, and how long and how close the contact is"
+    },
+    {
+      "source": "mahmood_yang_2012",
+      "url": "https://doi.org/10.4103/1947-2714.100998",
+      "facts": "proteins are given a negative charge by a coat of SDS, go toward the positive end, and small ones go farther through the gel"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2026-12-29",
+      "how": "drawn at each step of each view and between, whole and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

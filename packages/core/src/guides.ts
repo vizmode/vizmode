@@ -678,9 +678,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "western_blot",
-    when: "how a Western blot (immunoblot) works: SDS-PAGE, the move to a membrane, blocking, the two antibodies and the band; comparing lanes with a loading control; what a band can't tell; and how it differs from Southern and Northern blots and ELISA",
-    sections: ["WESTERN BLOT"],
-    components: ["WesternBlot"],
+    when: "gel electrophoresis: why DNA sorts by length in a gel, a ladder, reading a size, a PCR product or a cut plasmid checked, DNA fingerprints and profiles, and what a smear or a missing band means; how a Western blot (immunoblot) works: SDS-PAGE, the move to a membrane, blocking, the two antibodies and the band; comparing lanes with a loading control; what a band can't tell; and how it differs from Southern and Northern blots and ELISA",
+    sections: ["GEL ELECTROPHORESIS", "WESTERN BLOT"],
+    components: ["GelElectrophoresis", "WesternBlot"],
   },
   {
     name: "complement",
@@ -2046,6 +2046,7 @@ PITFALLS
       "Gastrulation",
       "Complement",
       "WesternBlot",
+      "GelElectrophoresis",
       "ApoptosisPathways",
       "LoopOfHenle",
       "Gluconeogenesis",
@@ -3357,6 +3358,19 @@ BCL-2 is one that holds; BAX and BAK are ones that open. The numbers are example
 Not drawn: the adapter FADD, the messengers from damaged DNA (p53 and what it calls on), other death receptors, and what is cut one by one.
 For a killer T cell killing with its granules "killer_t_cell"; for what cytochrome c does in a living cell "cellular_respiration"; for the checks before a cell divides "cell_cycle". The clotting of blood has an extrinsic and an intrinsic pathway too, and they are nothing to do with these: for a clot "blood_clot".
 Parts: in "ways" "ap.sender", "ap.receptors", "ap.nucleus", "ap.proteins", "ap.firstSwitch", "ap.secondSwitch"; in "ways" and "link" "ap.caspase8", "ap.mitochondrion", "ap.wheel", "ap.caspase9", "ap.cutters"; there and in "balance" "ap.openers", "ap.cytochromeC"; in "link" "ap.direct", "ap.linked", "ap.bid", "ap.held", "ap.smac"; in "balance" "ap.membrane", "ap.holders", "ap.scale"; in "cell" "ap.apoptosis", "ap.necrosis", "ap.spill", "ap.eaters", "ap.whiteCells"; in "body" "ap.hand", "ap.webCells", "ap.vessel", "ap.whiteCell", "ap.eater". It names what matters itself: put no label of your own on those.
+
+GEL ELECTROPHORESIS
+GelElectrophoresis draws how a gel sorts DNA by length and how to read one, from age 12 to a first college course, in five views by "shows", each by "step", the first unless given.
+  {"add": {"id": "ge", "use": "GelElectrophoresis", "props": {"asset": "gel_electrophoresis", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"run", the mesh close up beside the whole lane: 0 the pieces in the well and why they are pulled, 1 the power on, 2 three bands, and how far each length went. "read": 0 a ladder with its pieces beside it to length, 1 a band of unknown size, 2 the curve through the ladder, 3 the same by the logarithm, nearly straight, and the size read off, 4 what brightness says. "uses": 0 PCR products checked, 1 a plasmid and where an enzyme cuts it, 2 its five pieces on the gel, 3 proteins. "profile": 0 a family's bands, as in 1985, 1 repeats read by a machine as peaks, 2 a sample beside two people, 3 what a match does and doesn't mean. "wrong", a good gel beside a bad one: 0 the good one, 1 too much voltage, 2 run too long, 3 a smear, 4 no band.
+Give "run" 0 to 1 and 1 to 2 a slow line each: the pieces move all the way, and the bands form from them. For a class, "run" then "read"; "wrong" is for someone with a gel of their own to understand.
+It writes its own titles, names and numbers, so give it the frame and don't label it again.
+Say what is missed. Shorter goes farther, so the biggest are at the top. DNA of every length has the same pull for its weight; the mesh is what sorts it. Brightness is how much DNA, not how long. Distance goes with the logarithm of size, but only over a range: here it bends above about 2,000 base pairs. A band says a size, not a sequence.
+On a profile, take care. Courts now use the number of repeats at about 20 places, read by machine, not bands judged by eye. A match is put as how unlikely it would be if the DNA came from someone else, unrelated. That isn't the chance that a person is guilty, and a match doesn't say how or when the DNA got there. Never weigh a real person's case or result.
+It is the idea, and no lab protocol: give no recipes, amounts, times or voltages. "Run" is a model with few holes, so its bands are wide; "read" stands on distances measured on one real gel.
+For how DNA is copied "pcr"; for proteins and the blot "western_blot"; for the helix "dna".
+Parts: "ge.gel"; "run" "ge.lane", "ge.ends", "ge.shortPieces", "ge.longPieces", "ge.shortBand", "ge.middleBand", "ge.longBand"; "read" "ge.ladder", "ge.unknown", "ge.curve", "ge.reading"; "uses" "ge.plasmid"; "profile" "ge.mother", "ge.child", "ge.father"; "wrong" "ge.good", "ge.bad".
 
 WESTERN BLOT
 WesternBlot draws how a Western blot (an immunoblot) works. Say the idea first: it finds one protein among the thousands in a sample, and says roughly how big it is and how much of it there is next to another sample. "shows" is "steps" (as it comes), "lanes" or "limits", each by "step". Give "step" a clock and take it a line at a time.

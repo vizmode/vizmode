@@ -12415,3 +12415,41 @@ _Judged:_ the shapes of the cells, plaques and tangles and how many are drawn, h
 **Measured cold.** Of all 1,363 open questions one changes its first answer, "what Alzheimer's disease does to the brain", which found the brain's deep parts and now finds this. It counts among anatomy's as drawn, 67 conditions for 66, and 69 are placed. The other counts, the ones held out too, are what they were. "Disease" alone lists this third, before Parkinson's disease.
 
 **Asked for several diseases.** A test held that "diseases" and "examples of diseases" find `inheritance` and `heartworm`, which stood for "several diseases" while the library had few. With this one and Parkinson's disease `inheritance` comes ninth of eight. The test says what it means now: all eight are there, and each is a disease by its kind or by one of its names. That is stricter, since one wrong result among them fails it. "Infectious diseases" passes it too, though most of the eight aren't infectious: the search has no way yet to tell which are.
+
+## 2026-12-29: Gel electrophoresis (#240)
+
+"Gel electrophoresis" found the Western blot, and "restriction enzyme" the lesson on enzymes. `GelElectrophoresis` ("gel_electrophoresis") is how DNA is sorted by length and how a gel is read, from age 12 to a first college course, in five views, by `shows`.
+
+| `shows` | steps | what it shows |
+| --- | --- | --- |
+| `run` | in the well; the power on; the bands | 24 pieces of three lengths going through a mesh, beside the whole lane |
+| `read` | the ladder; an unknown; the curve; by the logarithm; brightness | one real gel, and a size read off it |
+| `uses` | PCR; a plasmid; its pieces; proteins | three products, and a ring of 10,000 base pairs cut in five |
+| `profile` | 1985; repeats by machine; two people; what a match means | a DNA profile, then and now |
+| `wrong` | a good gel; too much voltage; run too long; a smear; no band | each beside the good one |
+
+**The run is worked out, not drawn.** Each piece is a chain of 4, 8 or 16 links in the holes of a mesh, as in Rubinstein's model of 1987: neighboring links are in one hole or in two side by side, an end may move into any hole around it, and a link between two others only follows them. So a chain goes through lengthwise and can hang over a strand by its middle, as single molecules were seen to do (Smith and others 1989). A move against the pull is taken seven times in ten. After 6,000 turns the lengths are 430, 215 and 146 holes down on average, and no piece of one is among another's. The chance is a fixed run of numbers, so it plays the same every time. Each line of a band in the lane is one piece, at the middle of its links. That the longest are close to the middle ones came out of it, and was not put in. Real gels do it too, though for a further reason: long pieces are stretched along the pull (Stellwagen and Stellwagen 2009).
+
+**The distances are measured.** Henrici and others (2017, CC BY) plot the size of each piece of a common ladder against how far it ran in 1% agarose. The marks were found in the picture of their Figure 6 and set against its axes: 17 sizes from 300 to 10,000. Their heights fit the logarithms of the sizes to within a pixel, which says that each mark was matched to its size. Every band outside `run` stands at a distance read between those, by the logarithm. Nothing smaller or larger is drawn. The fit is close to straight from 300 to 2,000 and a third as steep above 5,000, and the picture says where it bends.
+
+**The unknown is a real one.** A piece of 750 base pairs ran in another lane of the same gel, at 0.701. Read off the ladder's curve it comes to about 760. The picture gives both.
+
+**The cut plasmid** is pPSU1, from the same paper: EcoRV cuts it into 5,000, 2,000, 1,500, 1,000 and 500, which add up to the ring. There is one of each piece in every ring, so the longer glow more, as they do in the photograph.
+
+**The profile.** The first case, in March 1985, was one of immigration (Jeffreys and others 1985; Roewer 2013). Its bands here are made up, and the picture says so. The repeats are real: three anonymous people whose DNA the US standards agency sells for labs to test themselves (SRM 2391d). Two of them have 12 and 15 at the first place, so it shows a match by chance. That one of them left the sample is made up. The words follow Roewer: how unlikely a match would be if the DNA came from somebody else, unrelated. The first draft had it the other way around, as how unlikely it is that the DNA is somebody else's, which is the well-known mistake.
+
+**What was read.** In full: Henrici, Lee, Stellwagen, Sanderson, Roewer, the certificate, and the two teaching pages. As abstracts: Smith, Jeffreys, Karantzali and Sessa. Rubinstein is named by its record only, and the rules of its model are from what is commonly known of it. `check-sources.ts` can't open the certificate, a PDF.
+
+_Judged:_ how likely a move against the pull is, and how many links and turns; how far a hot gel curves and blurs; how the smear looks; how bright the ladder's plain bands are; and the proteins' shapes. **Left out:** the box, the liquid and the power supply; making and loading a gel; the dye that is carried along; and gels whose pull changes direction, for very long DNA. There are no amounts, times or voltages.
+
+**Tested** (`scene/test/gel-electrophoresis.test.ts`). No chain ever breaks or leaves the holes, and its place at the end is known; each line of a band is at its piece; the ladder, the points and the read-off size agree; the ring's pieces add up and are the bands; the repeats are the certificate's; each fault does to the bands what its words say. No word touches another and no shape lies on one.
+
+**The guide** is a section of the page "western_blot", which had room and is where its proteins go on.
+
+**Filed** as `gel_electrophoresis`, a procedure, by NCIT C18091 and MeSH D004587, with D016172, DNA Fingerprinting.
+
+**What it costs.** The run is worked out once, in about 100 ms of the processor's time, the first time that view is drawn. After that a new state takes 1 ms of it in the middle of 150, and 0.2 or less in the other views. As a whole scene, 29 ms for `run` and 5 to 11 for the others, where `FoodWeb`'s web took 39 in the same run, with the computer very busy.
+
+**What finds what.** "Gel electrophoresis", "gel", "DNA ladder", "restriction enzyme", "restriction digest", "DNA fingerprinting", "short tandem repeat" and "paternity test" find this. "DNA test" does too, where it found PCR: who asks for one mostly means whose DNA it is. So does "ladder" alone, where it found the helix: a gel's is called one, and DNA is only like one. "PCR", "PCR test", "DNA", "plasmid", "Western blot", "SDS-PAGE" and "enzyme" find what they found. "DNA profile" finds the helix, and this second, since the search takes "profile" for a side view, which the helix has. "DNA profiling" finds this.
+
+**Measured cold.** Of the 1,363 open questions none changes its first answer. "How CRISPR cuts DNA" did at first, for a part named a ring that an enzyme cuts; the part has another name now, and the question finds the helix, which draws CRISPR's cut.

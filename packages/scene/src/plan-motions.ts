@@ -1210,6 +1210,7 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
   CollapsedLung: [],
   PredatorPrey: [],
   Osmosis: [{ set: { shows: "beside", step: 1 }, words: "diffusion compare" }],
+  GelElectrophoresis: [],
   Endocytosis: [],
   Heartworm: [
     { set: { course: 1 }, words: "bite bites bitten biting" },
