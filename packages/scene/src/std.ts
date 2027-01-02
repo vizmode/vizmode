@@ -277,6 +277,7 @@ import { Depression } from "./depression.ts";
 import { PopulationGrowth } from "./population-growth.ts";
 import { Osmosis } from "./osmosis.ts";
 import { Plates } from "./plates.ts";
+import { Volcano } from "./volcano.ts";
 import { GelElectrophoresis } from "./gel-electrophoresis.ts";
 import { Epidemic } from "./epidemic.ts";
 import { Seizures } from "./seizures.ts";
@@ -5351,6 +5352,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["PopulationGrowth", PopulationGrowth],
   ["Osmosis", Osmosis],
   ["Plates", Plates],
+  ["Volcano", Volcano],
   ["GelElectrophoresis", GelElectrophoresis],
   ["Epidemic", Epidemic],
   ["Seizures", Seizures],

@@ -13032,3 +13032,55 @@ _Judged:_ which biomes to join, the places and animals, the sizes in `sizes`, an
 **What finds what.** "Ecosystem", "biome", "biodiversity", "habitat", "taiga", "prairie", "steppe", "chaparral", "grassland", "boreal forest", "temperate forest", "world map", "ocean zones" and "how many species are there" find this first. So do "tundra", "rainforest" and "ocean", which found a bear, an elephant and a paramecium. "Food web" and "savanna" find the food web, "coral reef" the reef, "forest" succession, "desert" the desert locust and "pond" the beaver, as before. "What is a desert" finds the locust too, though this answers it better: a part or a name said as "desert" would have taken the bare word. "Rain" finds the water cycle, and then this.
 
 **Measured cold.** Of the 1,363 open questions none changes its first answer, and 25 change further down their lists. With a pond in its title and trees among its parts it took three, what lives in a drop of pond water among them, so those words are gone from them. The counts held out are what they were.
+
+## 2027-01-01: How a volcano erupts (#240)
+
+"Ash", "caldera" and "stratovolcano" found nothing, "eruption" the carbon cycle, and "volcano" the plates, which say why rock melts and not how it comes out. `Volcano` ("volcano") is nine drawings, by `shows`, each a few whole steps. It takes its titles, lists, arrows and pens from `plates.ts`, which now exports them.
+
+| `shows`   | steps                                                              | what it shows                          |
+| --------- | ------------------------------------------------------------------ | -------------------------------------- |
+| `inside`  | quiet; magma rises; it erupts; a new layer                         | a volcano cut open                     |
+| `gas`     | the magma's top 6.2 km down; 3; 1.4; out                           | why it erupts, beside a bottle of soda |
+| `kinds`   | quiet; magma rises; both erupt                                     | Kīlauea beside Mount St. Helens        |
+| `sticky`  | Kīlauea's magma; more silica; cooler; water in it; the water gone  | what makes magma runny or sticky       |
+| `shapes`  | a shield; a cone of layers; a caldera; a cinder cone               | four real volcanoes, to one scale      |
+| `reach`   | lava; hot flows; mudflows; ash                                     | how fast and how far each goes         |
+| `watch`   | the signs; when they worked; how they fool                         | what is measured before an eruption    |
+| `cooling` | up; around the Earth; cooler                                       | Pinatubo and the weather               |
+| `act`     | each of three cards' pictures lit in turn, every word there        | what to do                             |
+
+**One state is the eruption.** `cutOpen` draws a volcano at a step: how high the magma stands, how large its bubbles are, what comes out, and the layer it leaves. `inside` calls it once and `kinds` twice, with one thing changed, the magma. So the two volcanoes can't drift apart, and a test holds that the sticky one never runs and the runny one never throws ash.
+
+**The bubbles are worked out.** The magma of Mount St. Helens held 4.6 parts of water in 100 (Carey and Sigurdsson 1985). How much such a melt can hold at a pressure is a formula by Liu and others (2005), and the rest is steam, taken as an ideal gas under the weight of the rock above. That gives no bubbles below about 5.7 km, a fifth of the magma at 3 km, half at 1.4, and three quarters at 600 m, which is about when an old and simple rule has it break up. In the picture the share of each row that is bubbles is that share, and a test measures it. Real magma loses gas on the way and doesn't always rise in balance, so the picture says "worked out".
+
+**Runny or sticky is worked out too**, with the formula of Giordano and others (2008), whose worked example is a test. The two magmas are analyses of real glass: lava from Kīlauea collected on July 28, 1990, and melt kept in a crystal of May 18, 1980. Changing one thing at a time taught something the brief hadn't asked: water dissolved in magma makes it about a thousand times runnier, so deep down that of Mount St. Helens is only about 30 times as thick as Kīlauea's. It is as the water leaves that it turns about 100,000 times as thick, and the steam is trapped in it. The bars have lines ten times apart, which the picture says.
+
+**A magma chamber is mostly crystals** (Cashman and others 2017), so it is drawn as crystals with liquid between them and some liquid on top, and a test measures that they are more than half. How full of crystals Kīlauea's is wasn't read, and both chambers are drawn alike; the notes say so.
+
+**Four shapes to one scale** are heights read from the US Geological Survey's elevation service along a line across Mauna Loa, Mount Rainier, Crater Lake and Sunset Crater (`volcano-shapes.ts`), stretched in no direction. They are far flatter than anyone draws them, the cut ones here included, and the picture says it. Mount Fuji would be known to more people, but that service covers only the United States. Sunset Crater is a speck, so it is there again ten times larger.
+
+**What comes out** is on a scale whose lines are ten times apart, as 8 km and 1,500 km fit on no other. Lava is first because it is slowest, and ash last because it goes farthest.
+
+**What is watched** says what worked, Pinatubo and seven eruptions in a row at Mount St. Helens, and then what didn't. Long Valley rose nearly 80 cm and hasn't erupted. Of 194 eruptions from 1990 to 2013 an official warning had been raised before only about 19 in 100 (Winson and others 2014), many of them small or at volcanoes little watched. Without that number "often" would promise too much.
+
+**The cooling** is half a degree at the most, by September 1992. The Geological Survey's own page on climate says half a degree Fahrenheit, and its fact sheet on Pinatubo 0.5 degrees Celsius; the second agrees with the measured lower air (Dutton and Christy 1992), and is used. That volcanoes don't cause today's warming is said in the picture, as people ask.
+
+**What to do** is from Ready.gov and the Geological Survey: leave when told or before, keep out of valleys, and if not told to leave stay in, out of the ash. The urgent line is under `inside`, `reach` and `watch` too, and `reach` says to go up from a mudflow.
+
+**Calm.** What glows keeps its color, the cloud spreads over most of a step, and a test measures that nothing goes far in a twentieth of one. Nobody is near an eruption but a person walking away from it, no town is drawn, and no deaths are given.
+
+**Colors.** Red is molten rock everywhere, pale yellow is gas, brown a flow of hot ash, darker brown mud, gray ash in the air, buff the ash in old layers and dark the lava in them. Blue is water, in the soda, the sea and the magma, and a stronger blue is the lake and the cold.
+
+**Read.** Twenty-one pages of the US Geological Survey, the US National Park Service and Ready.gov, three of its publications, and twelve papers, of which the three with formulas or counts in full and the rest in the abstract. The CDC's page on ash refused the reader, and the university library's copy of Zhang and others (2007) too; that paper was read from its author's own page.
+
+_Judged:_ the shape of the cut volcano, how wide its conduit is and how near its chamber, the cloud, the fountain and the flows, the trace of earthquakes, the swelling's size, and 50 km for "tens of kilometers" of lava. _Left out:_ lava domes, eruptions through water and ice, landslides, volcanic gas that gathers in hollows, geysers, supervolcanoes, and other planets.
+
+**Tested.** The thickness formula against the paper's own worked example; that each change in `sticky` changes one thing; each row of bubbles against the share worked out for its depth; that no two bubbles touch or leave the pipe; the order of an eruption in both magmas; the crystals' share of the chamber; the four shapes and the distances against their numbers; that nothing jolts; and that every word of what to do is there at every step.
+
+**Cost.** Drawing it takes at most 0.8 ms of processor time, and a whole frame of it 5 to 16 ms, on this computer while others were working.
+
+**Filed** under MeSH's Volcanic Eruptions, as a "history", as the plates are.
+
+**What finds what.** "Volcano", "why do volcanoes erupt", "lava", "eruption" and "ash" find this, and so do "caldera", "stratovolcano", "lahar", "Mount St. Helens", "types of volcanoes" and "do volcanoes affect the climate". The plates gave up "volcano" among their terms and took "magma", which is what their `volcano` view is about; they keep "magma", "earthquake", "mountains", "plate tectonics" and "hot spot". "Bubbles", "gas", "crystals", "layers", "shield" and "chamber" find what they found.
+
+**Measured cold.** Of all 1,363 open questions none changes its first answer, as none of them asks about a volcano.

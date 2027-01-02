@@ -1,0 +1,249 @@
+{
+  "name": "volcano",
+  "title": "Volcano, how volcanoes erupt: lava or ash, the crater and vent, and what to do",
+  "plan": "Volcano",
+  "build": {},
+  "notes": [
+    "In \"inside\" the volcano is no real one, and steeper than any; its chamber is drawn far too near and its conduit too wide. How full of crystals a chamber is differs from one to another. Lava domes and eruptions through water are left out",
+    "In \"gas\" the bubbles are worked out for the liquid part of the magma of Mount St. Helens, as if the weight on it were that of the rock above and no gas got away. Where such magma breaks up differs from eruption to eruption: about three quarters of bubbles is an old and simple rule",
+    "In \"kinds\" the same steps move both. The two chambers are drawn alike, which real ones aren't. Kilauea has had explosive eruptions too, when water got in",
+    "In \"sticky\" the thickness is a published formula's, for the liquid alone. Say about: it is good to a few times more or less",
+    "In \"shapes\" the heights are measured, along one line across each, so the summit can be missed by a little. The lake's floor is drawn flat at its greatest depth",
+    "In \"reach\" each line is ten times the last. Lava's 50 km stands for tens of kilometers. Hot flows have gone farther elsewhere",
+    "In \"watch\" the trace of earthquakes is drawn, not recorded. Never say that an eruption can always be foreseen",
+    "In \"cooling\" half a degree is the most it came to, on average over the Earth",
+    "\"act\" is by US agencies. Where local advice differs, follow that",
+    "Gives no number of deaths, and none should be added unasked"
+  ],
+  "terms": {
+    "common": ["volcano", "volcanic eruption", "lava", "volcanic ash"],
+    "mesh": ["MESH:D018707"]
+  },
+  "sources": [
+    "ready_volcanoes",
+    "usgs_volcano_hazards",
+    "usgs_lava_flows",
+    "usgs_pyroclastic_flows",
+    "usgs_lahars",
+    "usgs_volcano_climate",
+    "usgs_pinatubo",
+    "usgs_pinatubo_benefits",
+    "usgs_helens_2000",
+    "usgs_helens_1980",
+    "usgs_volcano_types",
+    "usgs_volcano_nature",
+    "usgs_volcano_glossary",
+    "usgs_ash_components",
+    "usgs_mauna_loa",
+    "nps_shields",
+    "usgs_rainier",
+    "usgs_crater_lake",
+    "nps_sunset_crater",
+    "usgs_3dep",
+    "usgs_kilauea",
+    "usgs_when_erupt",
+    "mangan_1995",
+    "blundy_2008",
+    "carey_1985",
+    "giordano_2008",
+    "liu_2005",
+    "zhang_2007_magma",
+    "greenland_1985",
+    "gerlach_1986",
+    "cashman_2017",
+    "swanson_1983",
+    "hill_2006",
+    "winson_2014",
+    "bluth_1992",
+    "dutton_1992"
+  ],
+  "cites": [
+    {
+      "source": "ready_volcanoes",
+      "url": "https://www.ready.gov/volcanoes",
+      "facts": "follow orders to leave, and early; avoid areas downwind and river valleys downstream; stay in, close windows, doors and vents; outside a well-fitting mask such as N95; don't drive in heavy ash or get on the roof; go back when the authorities say; care with breathing problems; a plan for pets"
+    },
+    {
+      "source": "usgs_volcano_hazards",
+      "url": "https://pubs.usgs.gov/publication/fs00297",
+      "facts": "the more silica, the less easily lava flows; pyroclastic flows at 100 to 150 miles an hour; lahars at 20 to 40 miles an hour and more than 50 miles; heavy ash can collapse buildings; sulfur dioxide becomes droplets that reflect sunlight"
+    },
+    {
+      "source": "usgs_lava_flows",
+      "url": "https://www.usgs.gov/programs/VHP/lava-flows-destroy-everything-their-path",
+      "facts": "fluid flows extend tens of kilometers, and typically advance less than 1 km an hour on gentle slopes; most move slowly enough for people to move out of the way"
+    },
+    {
+      "source": "usgs_pyroclastic_flows",
+      "url": "https://www.usgs.gov/programs/VHP/pyroclastic-flows-move-fast-and-destroy-everything-their-path",
+      "facts": "200 to 700 degrees Celsius, along valleys; heed warnings to leave"
+    },
+    {
+      "source": "usgs_lahars",
+      "url": "https://www.usgs.gov/programs/VHP/lahars-move-rapidly-down-valleys-rivers-concrete",
+      "facts": "water and rock, by melted snow and ice or by rain, also long after an eruption; on a valley floor seek high ground"
+    },
+    {
+      "source": "usgs_volcano_climate",
+      "url": "https://www.usgs.gov/programs/VHP/volcanoes-can-affect-climate",
+      "facts": "ash falls within days to weeks; sulfur dioxide becomes fine droplets that reflect sunlight; volcanoes release less than a percent of the carbon dioxide people do"
+    },
+    {
+      "source": "usgs_pinatubo",
+      "url": "https://pubs.usgs.gov/fs/1997/fs113-97/",
+      "facts": "the ash cloud rose 35 km; nearly 20 million tons of sulfur dioxide; global temperatures dropped from 1991 through 1993 by about 0.5 degrees Celsius"
+    },
+    {
+      "source": "usgs_pinatubo_benefits",
+      "url": "https://pubs.usgs.gov/fs/1997/fs115-97/",
+      "facts": "first signs in early April 1991; about 20,000 highlanders and more than 15,000 servicemen and dependents evacuated before June 15, and many others"
+    },
+    {
+      "source": "usgs_helens_2000",
+      "url": "https://pubs.usgs.gov/fs/2000/fs036-00/",
+      "facts": "a column more than 15 miles high in 15 minutes; the blast went as far as 17 miles"
+    },
+    {
+      "source": "usgs_helens_1980",
+      "url": "https://www.usgs.gov/volcanoes/mount-st.-helens/science/1980-cataclysmic-eruption",
+      "facts": "the bulge grew about 2 m a day; pyroclastic flows at 80 to 130 km an hour, to 8 km; nine hours; ash seen to fall more than 1,500 km away; a lahar about 80 km downstream"
+    },
+    {
+      "source": "usgs_volcano_types",
+      "url": "https://pubs.usgs.gov/gip/volc/types.html",
+      "facts": "cinder cones, composite volcanoes of alternating layers with a conduit and a crater, among them Fuji, Rainier and St. Helens; shields of fluid lava, flow on flow; calderas by collapse"
+    },
+    {
+      "source": "usgs_volcano_nature",
+      "url": "https://pubs.usgs.gov/gip/volc/nature.html",
+      "facts": "gas leaves magma as the pressure falls, as in a bottle being opened; quietly from thin lava, with violence from thick"
+    },
+    {
+      "source": "usgs_volcano_glossary",
+      "url": "https://www.usgs.gov/glossary/volcano-hazards-program-glossary",
+      "facts": "silica tends to form chains of molecules, which makes magma more viscous; conduit, vent, crater, tephra"
+    },
+    {
+      "source": "usgs_ash_components",
+      "url": "https://volcanoes.usgs.gov/volcanic_ash/components_ash.html",
+      "facts": "bits of volcanic glass, the walls of burst gas bubbles, with minerals and rock"
+    },
+    {
+      "source": "usgs_mauna_loa",
+      "url": "https://www.usgs.gov/volcanoes/mauna-loa",
+      "facts": "more than 4 km above the sea, and 5 km more to the sea floor"
+    },
+    {
+      "source": "nps_shields",
+      "url": "https://www.nps.gov/articles/000/shield-volcanoes.htm",
+      "facts": "Mauna Loa 4,169 m above the sea; Kilauea beside it, a shield too"
+    },
+    {
+      "source": "usgs_rainier",
+      "url": "https://www.usgs.gov/volcanoes/mount-rainier",
+      "facts": "4,392 m, glaciated"
+    },
+    {
+      "source": "usgs_crater_lake",
+      "url": "https://www.usgs.gov/volcanoes/crater-lake",
+      "facts": "a basin of 8 by 10 km, by collapse about 7,700 years ago; the lake 594 m deep"
+    },
+    {
+      "source": "nps_sunset_crater",
+      "url": "https://www.nps.gov/sucr/learn/nature/geology.htm",
+      "facts": "cinders piled up around the vent in an eruption around 1085"
+    },
+    {
+      "source": "usgs_3dep",
+      "url": "https://www.usgs.gov/3d-elevation-program",
+      "facts": "heights along a line across each, read from its elevation service on January 1, 2027"
+    },
+    {
+      "source": "usgs_kilauea",
+      "url": "https://www.usgs.gov/volcanoes/kilauea",
+      "facts": "from 1983 to 2018 nearly continuous"
+    },
+    {
+      "source": "usgs_when_erupt",
+      "url": "https://www.usgs.gov/faqs/how-can-we-tell-when-a-volcano-will-erupt",
+      "facts": "earthquakes, ground that deforms, changes in gas and springs; the signs can subside with no eruption; steam blasts with little or no warning"
+    },
+    {
+      "source": "mangan_1995",
+      "url": "https://pubs.usgs.gov/publication/ofr95496",
+      "facts": "the glass of sample 1261: 50.91 parts of silica and 6.56 of magnesia in 100, which is 1,146 degrees Celsius by 20.1 times the magnesia and 1,014"
+    },
+    {
+      "source": "blundy_2008",
+      "url": "https://pubs.usgs.gov/publication/pp175033",
+      "facts": "an inclusion of May 18, 1980, KC518PFB 33A2: 68.48 parts of silica and 4.60 of water in 100; magma from 5 to 11 km down"
+    },
+    {
+      "source": "carey_1985",
+      "url": "https://doi.org/10.1029/jb090ib04p02948",
+      "facts": "a reservoir 7 to 10 km down, 920 to 940 degrees Celsius, 4.6 parts of water in the melt"
+    },
+    {
+      "source": "giordano_2008",
+      "url": "https://doi.org/10.1016/j.epsl.2008.03.038",
+      "facts": "the formula and its 17 numbers, read in full; its worked example is a test here"
+    },
+    {
+      "source": "liu_2005",
+      "url": "https://doi.org/10.1016/j.jvolgeores.2004.09.019",
+      "facts": "354.94 P^0.5 + 9.623 P - 1.5223 P^1.5 over the temperature, and 0.0012439 P^1.5, P in megapascals, read in full"
+    },
+    {
+      "source": "zhang_2007_magma",
+      "url": "https://doi.org/10.1029/2006rg000216",
+      "facts": "an early proposal is at about 74 parts of bubbles in 100, and it happens over a wide range"
+    },
+    {
+      "source": "greenland_1985",
+      "url": "https://doi.org/10.1016/0016-7037(85)90196-6",
+      "facts": "0.32 parts in 100 as it arrives at the shallow reservoir"
+    },
+    {
+      "source": "gerlach_1986",
+      "url": "https://doi.org/10.1029/jb091ib12p12177",
+      "facts": "most water stays dissolved until 100 to 150 m down"
+    },
+    {
+      "source": "cashman_2017",
+      "url": "https://doi.org/10.1126/science.aag3055",
+      "facts": "shallow chambers are gathered from larger systems rich in crystals, and are not long-lived bodies of melt"
+    },
+    {
+      "source": "swanson_1983",
+      "url": "https://doi.org/10.1126/science.221.4618.1369",
+      "facts": "the last seven of thirteen, from April 1981, between 3 days and 3 weeks ahead, by earthquakes, the ground and gas"
+    },
+    {
+      "source": "hill_2006",
+      "url": "https://doi.org/10.1144/gsl.sp.2006.269.01.02",
+      "facts": "from the late 1970s swarms of earthquakes and a rise of nearly 80 cm, with no eruption"
+    },
+    {
+      "source": "winson_2014",
+      "url": "https://doi.org/10.1186/s13617-014-0014-6",
+      "facts": "of 194 eruptions from 1990 to 2013 the level was raised before 19 in 100, and oftener where more was measured; read in full"
+    },
+    {
+      "source": "bluth_1992",
+      "url": "https://doi.org/10.1029/91gl02792",
+      "facts": "about 22 days; about 20 million tons of sulfur dioxide"
+    },
+    {
+      "source": "dutton_1992",
+      "url": "https://doi.org/10.1029/92gl02495",
+      "facts": "by September 1992 the global lower air had cooled by 0.5 degrees Celsius"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2027-01-01",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

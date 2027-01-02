@@ -413,13 +413,14 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "planet",
-    when: "the Earth as a planet: why there are seasons, Earth's tilt, day length, the Sun's path, midnight sun, wet and dry seasons; the water cycle, evaporation, clouds, rain, rivers and groundwater, where Earth's water is, how long it stays, and what people change; why the ground moves: plate tectonics and continental drift, what is inside the Earth, earthquakes, magnitude, tsunamis, volcanoes and magma, and what to do when the ground shakes",
+    when: "the Earth as a planet: why there are seasons, Earth's tilt, day length, the Sun's path, midnight sun, wet and dry seasons; the water cycle, evaporation, clouds, rain, rivers and groundwater, where Earth's water is, how long it stays, and what people change; why the ground moves: plate tectonics and continental drift, what is inside the Earth, earthquakes, magnitude, tsunamis and why rock melts into magma, and what to do when the ground shakes; how a volcano erupts, its magma chamber, conduit and crater, lava or ash, kinds of volcano, and what to do",
     sections: [
       "SEASONS",
       "THE WATER CYCLE",
       "PLATES, EARTHQUAKES AND VOLCANOES",
+      "HOW A VOLCANO ERUPTS",
     ],
-    components: ["Seasons", "WaterCycle", "Plates"],
+    components: ["Seasons", "WaterCycle", "Plates", "Volcano"],
   },
   {
     name: "birds",
@@ -2103,6 +2104,7 @@ PITFALLS
       "PredatorPrey",
       "PopulationGrowth",
       "Plates",
+      "Volcano",
       "Osmosis",
       "Pcr",
       "Chromatin",
@@ -2424,8 +2426,16 @@ If the ground may be shaking now, say first: drop to hands and knees, cover your
 Plates draws why the ground moves. "shows" is "plates" (as it comes), "inside", "moves", "borders", "quake", "magnitude", "tsunami", "volcano", "found" or "act"; "step" goes through each, a line to a step.
   {"add": {"id": "pt", "use": "Plates", "props": {"asset": "plate_tectonics", "shows": "quake", "step": {"$": "s"}}}}
   {"animate": "s", "from": 0, "to": 1, "over": "line"}
-"plates", 0 to 2: borders; speeds, about a fingernail's; where strong earthquakes begin. "inside", 0 to 3: the layers to scale; an earthquake's waves after 7 minutes and after 22; the mantle creeping. "moves", 0 to 2: one cut from the Pacific to Africa, now, in 5 and in 10 million years. "borders", 0 to 3: Iceland, Chile, the Himalaya, California. "quake", 0 to 3: stuck, bent, slipped, waves. "magnitude", 0 to 2. "tsunami", 0 to 2: the floor lifts, out at sea, at the coast. "volcano", 0 to 2: less weight at a ridge, water over a sinking plate, more heat at a hot spot. "found", 0 to 3: coasts, fossils, why Wegener wasn't believed, stripes. "act", 0 to 2: drop, cover, hold on, every word there throughout.
+"plates", 0 to 2: borders; speeds, about a fingernail's; where strong earthquakes begin. "inside", 0 to 3: the layers to scale; an earthquake's waves after 7 minutes and after 22; the mantle creeping. "moves", 0 to 2: one cut from the Pacific to Africa, now, in 5 and in 10 million years. "borders", 0 to 3: Iceland, Chile, the Himalaya, California. "quake", 0 to 3: stuck, bent, slipped, waves. "magnitude", 0 to 2. "tsunami", 0 to 2: the floor lifts, out at sea, at the coast. "volcano", 0 to 2, why rock melts: less weight at a ridge, water over a sinking plate, more heat at a hot spot; for an eruption draw Volcano, below. "found", 0 to 3: coasts, fossils, why Wegener wasn't believed, stripes. "act", 0 to 2: drop, cover, hold on, every word there throughout.
 The mantle is solid rock that creeps: never say that plates float on magma. Nobody can say the day of an earthquake. Keep it calm: shake nothing, and give no number of deaths unasked. Parts people ask for: in "plates" "pt.plateBorders"; in "inside" "pt.earthLayers", "pt.quakeWaves" (from 1); in "moves" "pt.movingPlates", "pt.meltRises"; in "quake" "pt.faultLine", "pt.spreading" (3); the rest are in the library's entry.
+
+HOW A VOLCANO ERUPTS
+If a volcano may be erupting near someone now, say first: leave at once if told to, by the way the authorities say; stay out of valleys, and go up to high ground if a mudflow may be coming; otherwise stay in, out of the ash. In danger, call the local emergency number. Then draw, with "act".
+Volcano draws how a volcano erupts. "shows" is "inside" (as it comes), "gas", "kinds", "sticky", "shapes", "reach", "watch", "cooling" or "act"; "step" goes through each, a line to a step.
+  {"add": {"id": "vo", "use": "Volcano", "props": {"asset": "volcano", "shows": "inside", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"inside", 0 to 3: quiet, magma rises, it erupts, a new layer. "gas", 0 to 3: bubbles by depth, beside a bottle being opened. "kinds", 0 to 2: the same steps in Kīlauea's runny magma and the sticky magma of Mount St. Helens. "sticky", 0 to 4: silica, heat and water changed one at a time. "shapes", 0 to 3: a shield, a cone of layers, a caldera, a cinder cone, to one scale. "reach", 0 to 3: lava, hot flows, mudflows, ash. "watch", 0 to 2: the signs, when they worked, how they fool. "cooling", 0 to 2: Pinatubo. "act", 0 to 2: what to do, every word there throughout.
+The water dissolved in magma makes it runnier, and as steam it bursts it: say both. A magma chamber is mostly crystals, no lake of fire. Lava is the slowest thing that comes out. Never say that an eruption can always be foreseen. Keep it calm, and give no number of deaths unasked. Parts people ask for: in "inside" "vo.magmaChamber", "vo.magmaPipe" (the conduit), "vo.oldLayers", "vo.comesOut" (2); in "gas" "vo.magmaFroth"; the rest are in the library's entry.
 
 NATURAL SELECTION
 

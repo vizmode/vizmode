@@ -977,6 +977,7 @@ const VIEWS: Readonly<
   PopulationGrowth: ["section", "chart"],
   Osmosis: ["section", "chart"],
   Plates: ["section", "chart"],
+  Volcano: ["section", "chart"],
   GelElectrophoresis: ["section", "chart"],
   Epidemic: ["section", "chart"],
   Seizures: ["section", "chart"],

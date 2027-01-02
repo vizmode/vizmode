@@ -4255,6 +4255,7 @@ void suite("the catalog", () => {
       ["illness", "decompression_sickness"],
       ["having a baby", "baby_in_womb"],
       // The Earth's plates take earthquakes, volcanoes and tsunamis, which
+      // The Earth's plates take earthquakes, magma and tsunamis, which
       // found nothing or the placenta. Drift in genes, the reef, the cycle of
       // carbon and a snail's mantle are others' to draw.
       ["plate tectonics", "plate_tectonics"],
@@ -4265,8 +4266,6 @@ void suite("the catalog", () => {
       ["what to do in an earthquake", "plate_tectonics"],
       ["richter scale", "plate_tectonics"],
       ["san andreas fault", "plate_tectonics"],
-      ["volcano", "plate_tectonics"],
-      ["why do volcanoes erupt", "plate_tectonics"],
       ["magma", "plate_tectonics"],
       ["tsunami", "plate_tectonics"],
       ["subduction", "plate_tectonics"],
@@ -4283,6 +4282,38 @@ void suite("the catalog", () => {
       ["fossils", "cambrian_explosion"],
       ["pangaea", "mass_extinctions"],
       ["ground", "medium_ground_finch"],
+      // A volcano takes its eruption, what comes out of it and its kinds.
+      // Magma and mountains stay with the plates, and a cone, a shield and
+      // bubbles of other kinds with what they found.
+      ["volcano", "volcano"],
+      ["why do volcanoes erupt", "volcano"],
+      ["how does a volcano erupt", "volcano"],
+      ["volcanic eruption", "volcano"],
+      ["eruption", "volcano"],
+      ["lava", "volcano"],
+      ["ash", "volcano"],
+      ["magma chamber", "volcano"],
+      ["types of volcanoes", "volcano"],
+      ["caldera", "volcano"],
+      ["stratovolcano", "volcano"],
+      ["shield volcano", "volcano"],
+      ["mount st. helens", "volcano"],
+      ["pyroclastic flow", "volcano"],
+      ["lahar", "volcano"],
+      ["can eruptions be predicted", "volcano"],
+      ["what to do when a volcano erupts", "volcano"],
+      ["do volcanoes affect the climate", "volcano"],
+      ["hot spot", "plate_tectonics"],
+      ["atoll", "coral_reef"],
+      ["bubbles", "decompression_sickness"],
+      ["gas", "gas_exchange"],
+      ["shield", "common_brittle_star"],
+      ["crystals", "ear_crystals"],
+      ["layers", "skin_layers"],
+      ["chamber", "heart_chambers"],
+      ["valley", "grooved_brain_coral"],
+      ["sunlight", "euglena_gracilis"],
+      ["mask", "sleep_apnea"],
       // An ear infection takes its own names, and earache; how we hear, the
       // eardrum, balance, a cold and infection are others' to answer.
       ["what is an ear infection?", "otitis_media"],

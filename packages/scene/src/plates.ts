@@ -3,7 +3,7 @@
  * volcanoes"): inside the Earth, and how anyone knows; the plates, their
  * borders and measured speeds; one cut from the Pacific to Africa whose
  * plates move; the kinds of border; an earthquake; magnitude; a tsunami;
- * three reasons why rock melts; how it was found out; and what to do when
+ * three reasons why rock melts (how a volcano erupts is volcano.ts's); how it was found out; and what to do when
  * the ground shakes.
  *
  * What is measured is drawn from data: coasts, borders and earthquakes
@@ -98,12 +98,12 @@ export const HUE = {
 const BEHIND = { container: false } as const;
 type Box = readonly [x0: number, y0: number, x1: number, y1: number];
 
-const titles = (title: string, line: string): Element[] => [
+export const titles = (title: string, line: string): Element[] => [
   word("title", title, [-7.45, 3.85], 0.44, "left"),
   word("subtitle", line, [-7.45, 3.35], 0.31, "left"),
 ];
 /** Lines of words, one under another. */
-const small = (
+export const small = (
   key: string,
   says: readonly string[],
   [x, y]: Vec,
@@ -112,29 +112,29 @@ const small = (
   says.map((s, i) =>
     word(`${key}${i}`, s, [x, y - i * 0.34], 0.25, "left", fill),
   );
-const head = (says: string, at: Vec): Element =>
+export const head = (says: string, at: Vec): Element =>
   word("head", says, at, 0.29, "left");
 /** What is said while a step is on its way is what it is on its way to. */
-const saidAt = (step: number): number => Math.ceil(step - 1e-6);
+export const saidAt = (step: number): number => Math.ceil(step - 1e-6);
 /** How plain something is that comes with a step: slowly, over most of it. */
-const comes = (step: number, n: number): number =>
+export const comes = (step: number, n: number): number =>
   n === 0 ? 1 : clamp((step - n + 0.9) / 0.8);
 /** How far a step has got, slowly in and out. */
-const into = (step: number, n: number): number =>
+export const into = (step: number, n: number): number =>
   eased(step - n + 1, 0.05, 0.95);
-const pen = (
+export const pen = (
   ls: readonly (readonly Vec[])[],
   stroke: string,
   width: number,
   key: string,
 ): Element => lines(ls, width, { key, stroke });
-const fill = (
+export const fill = (
   key: string,
   ls: readonly (readonly Vec[])[],
   hue: string,
 ): Element => facets(ls, hue, { key, ...BEHIND });
 /** An arrow from one place to another; nothing when it is too short to draw. */
-function arrow(
+export function arrow(
   key: string,
   a: Vec,
   b: Vec,
@@ -164,7 +164,7 @@ function arrow(
   ];
 }
 /** A heading under a colored band, with lines under it. */
-const listed = (
+export const listed = (
   key: string,
   heading: string,
   says: readonly string[],
