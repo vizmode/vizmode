@@ -987,6 +987,7 @@ const VIEWS: Readonly<
   Menopause: ["section", "chart"],
   Seasons: ["section", "chart"],
   Moon: ["section", "chart"],
+  SolarSystem: ["section", "chart"],
   Endocytosis: ["section", "chart"],
   // The trip shows the child's insides from the front, and its throat
   // from the side; the food up close (enzymes) is drawn as neither, and

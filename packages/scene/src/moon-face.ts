@@ -7,8 +7,8 @@
  */
 
 import * as libm from "./libm.ts";
-import type { Layer } from "./planet.ts";
-import { patch } from "./planet.ts";
+import type { Layer } from "./surface.ts";
+import { patch } from "./surface.ts";
 import { RAD } from "./sphere.ts";
 
 /** West, east, south and north, in degrees, east and north above 0. */

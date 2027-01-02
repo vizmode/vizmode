@@ -431,6 +431,12 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Climate"],
   },
   {
+    name: "space",
+    when: "the solar system: how big and how far the planets are, where they are, why they stay up, retrograde motion, what they are made of, each one close up, Pluto, asteroids, comets and the edge",
+    sections: ["THE SOLAR SYSTEM"],
+    components: ["SolarSystem"],
+  },
+  {
     name: "birds",
     formerly: ["birds-and-bats"],
     when: "birds from their build, perching, flying, wading and swimming, whose bodies show how they feel; a wing feather by feather, over the bones that carry them; a feather, its barbs and their hooks close up, its vane splitting and zipped again; how a bird knows when to migrate and which way, by the day's length, the sun, the stars and the magnetic field",
@@ -2091,6 +2097,7 @@ PITFALLS
       "GelElectrophoresis",
       "Seasons",
       "Moon",
+      "SolarSystem",
       "ApoptosisPathways",
       "LoopOfHenle",
       "Gluconeogenesis",
@@ -2383,6 +2390,18 @@ An eclipse of the Sun can blind. Whenever you show "solar", give the warning tha
 Say what is missed. Half of the Moon is always lit. The far side isn't the dark side. A full moon rises near sunset, and a last quarter moon near midnight. The far bulge isn't water thrown out or pulled by something else: the Moon pulls it less than it pulls Earth. Real tides depend on the coast, so for swimming, boating or walking on a beach they need its own tide table, and not this.
 For the seasons "seasons"; for the sky as parts of your own scene, Sun, Planet with "kind": "moon", and Orbit (guide: figures/things).
 Parts: "mo.moon", "mo.earth", "mo.orbit", "mo.facing", "mo.northFace", "mo.southFace", "mo.month"; "shadow" "mo.earthShadow", "mo.guess"; "face" "mo.flag", "mo.towardUs", "mo.awayFromUs"; "solar" "mo.sunFace", "mo.moonDisc", "mo.corona", "mo.carePlate"; "lunar" "mo.moonFace", "mo.fullShadow", "mo.halfShadow"; "level" "mo.path", "mo.wave"; "tides" "mo.pulls", "mo.water", "mo.ranges", "mo.coasts"; "scale" "mo.between".
+
+THE SOLAR SYSTEM
+SolarSystem draws the planets and what goes around the Sun with them, from age 8 to a first college course, in eight views by "shows", each by "step", 0 unless given.
+  {"add": {"id": "ss", "use": "SolarSystem", "props": {"asset": "solar_system", "shows": "orbits", "step": {"$": "s"}, "day": {"$": "d"}}}}
+  {"animate": "d", "from": 0, "to": 687, "over": "line"}
+"sizes", the default: 0 the planets to one scale beside the edge of the Sun, 1 their distances to one scale, 2 the Sun as a soccer ball in a street. "orbits", from above: 0 the inner four, 1 all eight (between them it zooms out), 2 whether they ever line up. "falling": 0 why they don't fall into the Sun, 1 how fast each goes, 2 Kepler's third law, all eight on one line. "backward": 0 why Mars goes backward in the sky, from above and from Earth at once, 1 the old wheel on a wheel, and how the loops showed that Earth moves. "made": 0 rock, gas and ice, 1 the disk and why the rocky ones are close in, 2 what meteorites say and what is still open. "pluto": 0 the three tests of 2006, 1 what people still debate. "rest": 0 how empty the asteroid belt is, 1 Halley's comet, 2 where the edge is, with Voyager 1. "planet": one close up, by "planet": mercury, venus, earth, mars, jupiter, saturn, uranus, neptune or pluto.
+"day" counts from January 1, 2027, from -82910 (1800) to 8400 (2050), and moves "orbits", "backward" and the comet. Earth goes around in 365, Mars in 687, Jupiter in 4331. For "backward" go from -90 to 130: Mars turns on day 10 and again on day 91. For "orbits" at step 2, day -76542 is the nearest to a line in 250 years, in June 1817. For the comet, -14925 is February 1986. The dates are worked out, and the picture says so: give them as that.
+For a child, "sizes" 0 to 2, then a few of "planet". For someone who asks about one planet, go straight to "planet". For a class, "sizes", "orbits", "falling", and "made".
+It writes its own titles, names and numbers, so give it the frame and don't label it again.
+Say what is missed. No picture holds sizes and distances both, so each says which of them is true. Planets in a line in our sky aren't lined up in space. Falling and orbiting are the same thing. Retrograde is how it looks from a moving Earth, and it has no effect on anyone. An eye would see Neptune pale, and not deep blue. Pluto didn't change, the word did: give both sides, and don't say which is right. Say what is measured, what is the best guess (Jupiter first) and what is open (how far the giants moved, whether the belt was ever full).
+For one planet as a part of a scene of your own, use Planet, whose "kind" draws all of these, with Sun and Orbit (guide: figures/things). The Moon is "moon", and Earth's tilt and year are "seasons".
+Parts: each planet by name in "sizes", "orbits" and "falling", as "ss.jupiter"; "sizes" "ss.sunSide", "ss.ball", "ss.stops"; "orbits" "ss.sun", "ss.orbitLines", "ss.wedge"; "backward" "ss.sight", "ss.trail", "ss.smallWheel"; "made" "ss.rocky", "ss.gassy", "ss.icy", "ss.disk", "ss.iceLine", "ss.clock"; "pluto" "ss.plutoOrbit", "ss.eris"; "rest" "ss.rocks", "ss.comet", "ss.voyagerMark", "ss.oortCloud"; "planet" "ss.portrait", and on Jupiter "ss.redSpot", on Saturn "ss.ringB".
 
 FOOD CHAINS AND WEBS
 FoodWeb draws who eats whom, from age 8 to high school, in five views by "shows", each by "step", the first unless given.
@@ -4451,7 +4470,7 @@ Sun is a light that glows; Planet is a sphere lit from one side, its day side tu
            {"id": "orbit", "use": "Orbit", "props": {"r": 3.6, "squash": 0.7, "arrows": 3}, "place": {"origin": "sun"}},
            {"id": "earth", "use": "Planet", "props": {"light": "sun", "spin": {"$": "365 * t"}}, "place": {"along": "orbit.path", "param": "t"}}]}
   {"animate": "t", "to": 1, "at": "year", "over": "line", "ease": "linear"}
-As t runs from 0 to 1 the Earth goes once round, its night side always away from the sun, and spin turns its continents into the dark; the orbit is squashed, seen from above, so on its far side the Earth shows its day and on the near side its night. For seasons, "tilt": -23.4 with "axis": true and "poles": true leans its axis the same way all year round, and @earth.north is its north pole. "shine" from 1 to 0 puts a Sun out to a cold ember that still shows; a Planet's "lit" from 1 to 0 lets night fall on its day side too, as when that light goes out. The moon's phases are a moon lit from beside and behind or in front: {"kind": "moon", "light": 0, "elevation": -50} is a crescent, 50 a gibbous moon, 90 a full one. Orbit's "from" and "to" (degrees) draw part of one; a rider sets off at "from" and goes the way it goes.
+As t runs from 0 to 1 the Earth goes once round, its night side always away from the sun, and spin turns its continents into the dark; the orbit is squashed, seen from above, so on its far side the Earth shows its day and on the near side its night. For seasons, "tilt": -23.4 with "axis": true and "poles": true leans its axis the same way all year round, and @earth.north is its north pole. "kind" draws any planet, its belts, spots and rings where they are: {"kind": "saturn", "r": 1, "tilt": -20}. "shine" from 1 to 0 puts a Sun out to a cold ember that still shows; a Planet's "lit" from 1 to 0 lets night fall on its day side too, as when that light goes out. The moon's phases are a moon lit from beside and behind or in front: {"kind": "moon", "light": 0, "elevation": -50} is a crescent, 50 a gibbous moon, 90 a full one. Orbit's "from" and "to" (degrees) draw part of one; a rider sets off at "from" and goes the way it goes.
 
 PHOTOGRAPHS AND PICTURES
 ${PICTURE_WAYS}

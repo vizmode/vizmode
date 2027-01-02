@@ -13291,3 +13291,52 @@ _Judged:_ the colors and sizes of grains, the landscape and the piece's way thro
 **What finds what.** "Rock cycle", "igneous", "sedimentary", "metamorphic", "how do fossils form", "carbon dating", "half-life", "minerals", "rock layers" and "Grand Canyon" find this. "Crystals" alone does too, where it found the ear's: someone who asks for crystals means the ones in rock, and who has loose ones in the ear says so; "ear crystals" finds those as before. "Fossil" and "fossils" found the Cambrian explosion, which has fossils in it, and find this, which says what one is; the Cambrian explosion comes second. "Dinosaurs", "magma", "mountains", "bone", "limestone" and "trilobite" keep what they found.
 
 **Measured cold.** Of all 1,363 open questions none changes its first answer. Two did at first, a chromosome's and a gill's: a part called "what the piece looks like" took every question that asks what something looks like, and was given its rocks' names.
+
+## 2027-01-02: The solar system (#240)
+
+"Solar system", "planets" and "pluto" found nothing, and "mars" the nitrogen cycle. `SolarSystem` ("solar_system") is the planets and what goes around the Sun with them, from age 8 to a first college course, in eight views, by `shows`.
+
+| `shows` | steps | what it shows |
+| --- | --- | --- |
+| `sizes` | sizes; distances; a street | each to one scale, and why no picture holds both |
+| `orbits` | the inner four; all eight; lined up? | where they are on a date, from above |
+| `falling` | falling and missing; speeds; Kepler's law | why they stay up |
+| `backward` | why; what it showed | Mars's loop, from above and from Earth at once |
+| `made` | rock, gas, ice; the disk; how it is known | what they are, and how they formed |
+| `pluto` | three tests; the debate | why it was reclassified in 2006 |
+| `rest` | the belt; a comet; the edge | the rest, out to the nearest star |
+| `planet` | | one of nine, close up, by `planet` |
+
+**Where they are.** `solar-almanac.ts` has the Jet Propulsion Laboratory's elements for 1800 to 2050. Against its full ephemeris, Horizons, on eight dates from 2000 to 2038, the worst is Saturn, 0.14 degrees off, then Jupiter, 0.09. The rest are within 0.02.
+
+**They don't line up.** The narrowest slice around the Sun that holds all eight was worked out for each day of the 250 years. It is never under 83.1 degrees, on June 9, 1817. Between now and 2050 the best is 111, in January 2036. On January 1, 2027, it is 223. A row of planets in our sky is the plane they share.
+
+**Mars.** It turns back on January 11, 2027, and forward again on April 2. One `day` moves both pictures. In the second step Earth is in the middle and Mars rides a wheel on a wheel: these are the two real orbits added together, so the line of sight is the same to a degree, and a test holds it. That Ptolemy's small wheels are Earth's own orbit is from Fitzpatrick's text on the *Almagest*.
+
+**What they look like** (`worlds.ts`). Each has its belts, spots, plains, craters and caps at their real places, how flat it is, and its rings. Saturn's are to NASA's radii, with the Cassini Division and the Encke gap. Neptune is pale, as Irwin and others (2024) show it: the deep blue is from pictures whose contrast was raised. `Planet` has seven new kinds from the same file, mercury, venus, jupiter, saturn, uranus, neptune and pluto, and its `earth`, `moon`, `mars` and `plain` are drawn as they were. `mars` here has more on it than `Planet`'s, which stays for the stories that have it.
+
+**Files that moved.** `Planet`'s patch of ground is in `surface.ts` and Earth's coastlines are in `earth-ground.ts`, so that the worlds and `Planet` can both use them.
+
+**The sizes.** For a ball of 22 centimeters Earth is 2.0 millimeters across and 24 meters away, and Neptune 7.8 and 714, nine blocks of 80 meters. The nearest star is another ball 6,400 kilometers off. For Earth to be a dot of one millimeter a picture would be 354 meters wide.
+
+**The belt.** NASA counts 1.1 to 1.9 million asteroids wider than a kilometer. In a belt from 2.1 to 3.3 times Earth's distance and one thick, each has a cube 3.6 million kilometers on a side, nine times the way to the Moon.
+
+**The edge.** Voyager 1 was 172.82 astronomical units from the Sun on January 2, 2027 (Horizons), and had passed a light-day from Earth on November 18, 2026 (NASA).
+
+**What is known and what is open.** The oldest solids, 4,567.3 million years, are Connelly and others (2012). Jupiter first is Kruijer and others (2017), and the picture calls it the best guess. Open, and said so: how far the giants moved; whether the belt was ever full (Chambers and Wetherill 2001 against Raymond and Izidoro 2017); and whether the ice giants are mostly ice (Teanby and others 2020).
+
+**Pluto.** The three tests are the resolution's own words, by way of NASA. The case against is Metzger and others (2022). Both are given and neither is called right.
+
+**What the tests changed.** The fact sheet's year for Neptune is 163.7 of ours, and NASA's own page says 165. JPL's elements give 164.8, and every year here but Pluto's is from them, which is also why all eight are on Kepler's line to half a percent. Planets' names ran into each other as the planets passed, so a name makes way while another goes by.
+
+**What was read.** In full: the JPL and NASA pages, MacTutor on Ptolemy, and Fitzpatrick's chapter. As abstracts: the ten papers. `check-sources.ts` can't open Fitzpatrick's page, whose certificate Node doesn't trust here. The International Astronomical Union's own pages didn't answer, so its resolution is as NASA quotes it.
+
+_Judged:_ small craters, the edges of belts and plains, and clouds; how deep each layer inside goes; the size of the Great Red Spot, a little wider than Earth; the belt's thickness; and the seeds and fruits of the street. **Left out:** the planets' moons, the other giants' faint rings, other dwarf planets, and planets of other stars. A comet's date can be months out, since its orbit is held still here.
+
+**Tested** (`scene/test/solar-system.test.ts`). The ephemeris, as above; sizes, distances and the street to their scales; each planet on its orbit at its date; Mars's turns day by day; Kepler's line; the slice, day by day; the tail away from the Sun; and the marks and rings in place.
+
+**The guide** is a page of its own, "space", for what is beyond the Earth and the Moon, which are on "planet". The stars go there next. The manual had 5 characters to spare, and `Planet`'s longer list of kinds took 10, so its first sentence is shorter.
+
+**Filed** as `solar_system`, by MeSH D016082.
+
+**What finds what.** "Solar system", "planets", each planet's name, "pluto", "retrograde", "comet", "asteroid", "red spot" and "how big is the sun" find this. "Sun", "seasons", "moon", "orbit", "star" and "rings" find what they found. "Earth" alone finds this too, where Earth is drawn close up with the other planets; it found the seasons, and would have found the plates. For what is in it, "what is inside the earth" and "layers of the earth" are now names of `plate_tectonics`, and so is "plates", which found the placenta. "Retrograde" alone was `endometriosis`'s, for retrograde menstruation, which still finds it.

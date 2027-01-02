@@ -20,8 +20,8 @@ import { circle, group, path } from "./draw.ts";
 import type { Vec } from "./geometry.ts";
 import * as libm from "./libm.ts";
 import * as P from "./path.ts";
-import type { Layer } from "./planet.ts";
-import { earth } from "./planet.ts";
+import { earth } from "./earth-ground.ts";
+import type { Layer } from "./surface.ts";
 import { RAD, clipLineToDisc, clipToDisc, viewFrom } from "./sphere.ts";
 
 const TAU = 2 * Math.PI;

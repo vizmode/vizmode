@@ -1781,6 +1781,20 @@ export const SPECIES_WITHIN: Readonly<
   sodium_potassium_pump: {
     betaSubunit: ["pump"],
   },
+  solar_system: {
+    ball: [
+      "earth",
+      "jupiter",
+      "mars",
+      "mercury",
+      "neptune",
+      "saturn",
+      "uranus",
+      "venus",
+    ],
+    redSpot: ["ball", "jupiter"],
+    ringB: ["saturn"],
+  },
   southern_black_widow: {
     fang: ["chelicera"],
     pattern: ["abdomen"],

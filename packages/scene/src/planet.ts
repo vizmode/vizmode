@@ -30,26 +30,21 @@ import type { RenderContext } from "./component.ts";
 import { component, z } from "./component.ts";
 import type { Element } from "./draw.ts";
 import { circle, group, line, path, text } from "./draw.ts";
-import { LAND } from "./earth.ts";
+import { earth } from "./earth-ground.ts";
 import type { Vec } from "./geometry.ts";
 import { apply, invert } from "./geometry.ts";
 import { along, radial } from "./gradient.ts";
 import { clamp } from "./kit.ts";
-import { decode } from "./map.ts";
 import * as P from "./path.ts";
 import { splitPart } from "./scene.ts";
-import type { Polygon } from "./sphere.ts";
-import { RAD, clipToDisc, ringArea, simplify, viewFrom } from "./sphere.ts";
+import type { Layer } from "./surface.ts";
+import { patch } from "./surface.ts";
+import type { Ring, World } from "./worlds.ts";
+import { WORLDS, ringsOf } from "./worlds.ts";
+import { RAD, clipToDisc, viewFrom } from "./sphere.ts";
 import * as libm from "./libm.ts";
 
 // ----- Surfaces -------------------------------------------------------------
-
-/** Features of one color on a surface, such as all of Earth's ice. */
-export interface Layer {
-  readonly key: string;
-  readonly color: string;
-  readonly polygons: readonly Polygon[];
-}
 
 interface Surface {
   /** The sphere's own color: Earth's ocean, the Moon's highlands. */
@@ -60,80 +55,7 @@ interface Surface {
   /** The point that faces the viewer, before any spin. */
   readonly longitude: number;
   readonly latitude: number;
-}
-
-/** Degrees a globe's coastlines are simplified to. */
-const COAST_TOLERANCE = 0.45;
-
-/** Land smaller than this, in square degrees, is too small for a globe. */
-const SMALLEST_LAND = 1.2;
-
-let earthLayers: readonly Layer[] | undefined;
-
-/**
- * Earth's land and ice, decoded and simplified the first time a globe
- * needs them: Antarctica and Greenland are ice, the rest is land.
- */
-export function earth(): readonly Layer[] {
-  if (earthLayers !== undefined) {
-    return earthLayers;
-  }
-  const land: Polygon[] = [];
-  const ice: Polygon[] = [];
-  for (const entry of LAND) {
-    const lines = entry.split(" ").map(decode);
-    const rings = lines
-      .map((l) => simplify(l.pts, COAST_TOLERANCE))
-      .filter((r, i) => r.length >= 8 && (i === 0 || ringArea(r) > 0.5));
-    const outline = rings[0];
-    const line = lines[0]!;
-    if (outline === undefined || ringArea(outline) < SMALLEST_LAND) {
-      continue;
-    }
-    const greenland =
-      line.west > -75 && line.east < -10 && line.south > 58 && line.north > 75;
-    (line.north < -60 || greenland ? ice : land).push(rings);
-  }
-  earthLayers = [
-    { key: "land", color: "#5f9b4c", polygons: land },
-    { key: "ice", color: "#e8eef2", polygons: ice },
-  ];
-  return earthLayers;
-}
-
-/**
- * A patch on a sphere: an outline round a center at angular radii
- * east-west and north-south, wobbling a little by its seed so it reads
- * as ground, not a stamp. Counterclockwise, as outlines are.
- */
-export function patch(
-  lon: number,
-  lat: number,
-  rx: number,
-  ry: number,
-  seed: number,
-  turn = 0,
-): Float64Array {
-  const out: number[] = [];
-  const n = 36;
-  const c = libm.cos(turn * RAD);
-  const s = libm.sin(turn * RAD);
-  for (let i = 0; i < n; i++) {
-    const t = (2 * Math.PI * i) / n;
-    const w =
-      1 +
-      0.12 * libm.sin(3 * t + seed) +
-      0.07 * libm.sin(5 * t + 2.3 * seed) +
-      0.04 * libm.sin(9 * t + 0.7 * seed);
-    const e = rx * w * libm.cos(t);
-    const nn = ry * w * libm.sin(t);
-    const east = e * c - nn * s;
-    const north = e * s + nn * c;
-    // East degrees widen toward the poles; a patch past a pole is not
-    // needed by any surface here.
-    out.push(lon + east / Math.max(0.2, libm.cos(lat * RAD)), lat + north);
-  }
-  return Float64Array.from(out);
+  readonly rings?: readonly Ring[];
 }
 
 /** A cap round the north pole, down to about a latitude, its edge ragged. */
@@ -146,6 +68,16 @@ function northCap(down: number, seed: number): Float64Array {
   }
   return Float64Array.from(out);
 }
+
+/** A world of worlds.ts, as a surface here. */
+const fromWorld = (w: World, atmosphere: boolean): Surface => ({
+  base: w.ground,
+  layers: w.layers,
+  atmosphere,
+  longitude: w.longitude,
+  latitude: w.latitude,
+  ...(w.rings === undefined ? {} : { rings: w.rings }),
+});
 
 const SURFACES: Readonly<Record<string, Surface>> = {
   earth: {
@@ -209,6 +141,13 @@ const SURFACES: Readonly<Record<string, Surface>> = {
     longitude: 20,
     latitude: 15,
   },
+  mercury: fromWorld(WORLDS.mercury, false),
+  venus: fromWorld(WORLDS.venus, true),
+  jupiter: fromWorld(WORLDS.jupiter, false),
+  saturn: fromWorld(WORLDS.saturn, false),
+  uranus: fromWorld(WORLDS.uranus, false),
+  neptune: fromWorld(WORLDS.neptune, false),
+  pluto: fromWorld(WORLDS.pluto, false),
   plain: {
     base: "#58a6e8",
     layers: () => [],
@@ -359,7 +298,21 @@ const AIR = "#9fd2ff";
 const props = z.object({
   /** The sphere's radius. */
   r: z.number().positive().default(0.6),
-  kind: z.enum(["earth", "moon", "mars", "plain"]).default("earth"),
+  kind: z
+    .enum([
+      "earth",
+      "moon",
+      "mars",
+      "plain",
+      "mercury",
+      "venus",
+      "jupiter",
+      "saturn",
+      "uranus",
+      "neptune",
+      "pluto",
+    ])
+    .default("earth"),
   /** A plain sphere's color. */
   color: z.string().optional(),
   /**
@@ -406,6 +359,8 @@ const props = z.object({
    */
   orbit: z.string().optional(),
   atmosphere: z.boolean().optional(),
+  /** Saturn's rings, and Uranus's thin one: false leaves them out. */
+  rings: z.boolean().optional(),
 });
 
 type Props = z.infer<typeof props>;
@@ -547,6 +502,14 @@ function poleMarks(poles: Poles, axis: Axis | undefined, r: number): Element[] {
   return out;
 }
 
+/** Its rings, when it has some, seen from over the latitude that faces you. */
+function ringsFor(p: Props): ReturnType<typeof ringsOf> | undefined {
+  const { rings, latitude } = SURFACES[p.kind]!;
+  return rings === undefined || p.rings === false
+    ? undefined
+    : ringsOf(rings, p.r, p.latitude ?? latitude);
+}
+
 function drawPlanet(p: Props, ctx: RenderContext): Element[] {
   const surface = SURFACES[p.kind]!;
   const r = p.r;
@@ -663,12 +626,26 @@ function drawPlanet(p: Props, ctx: RenderContext): Element[] {
   if (p.poles === true) {
     after.push(...poleMarks(poles, axis, r));
   }
-  return [...before, group({ key: "planet", trueColor: true }, out), ...after];
+  // Rings go round the whole ball, leaning with the axis.
+  const rings = ringsFor(p);
+  const ringed =
+    rings === undefined
+      ? out
+      : [
+          group({ key: "ringsBehind", rotate: p.tilt }, rings.behind),
+          ...out,
+          group({ key: "rings", rotate: p.tilt }, rings.front),
+        ];
+  return [
+    ...before,
+    group({ key: "planet", trueColor: true }, ringed),
+    ...after,
+  ];
 }
 
 export const Planet = component({
   describe:
-    'A sphere lit from one side: day and night on Earth, the phases of the moon, a world gone dark. kind: earth (real continents and ice, and air along its lit edge), moon, mars or plain (with color). light names the node the light comes from, such as a Sun, and the lit side faces it from wherever the planet is, so a planet riding an Orbit turns its day side to the sun all the way round; or give degrees in the picture (0 from the right, 90 from above). Without light, it is lit softly from the upper left, a globe at rest. elevation (degrees, -90 to 90) brings the light round in front (a full moon at 90) or behind (a crescent below 0); 0, the default with a light, is half day, half night. lit (0 to 1) is how much light falls: 0 is night all over, for a sun gone dark. night (0 to 1) is how dark the night side is. spin turns it on its axis, eastward: animate it by 360 for a day. longitude and latitude are the point facing you; tilt leans its axis from upright, in degrees counterclockwise (23.4 leans the north pole left, -23.4 right); axis: true draws it through the poles and past them ({"length", "color"} to set them), and poles: true marks N and S. Riding a squashed Orbit (placed along its path), it is lit from in front on the far side and from behind on the near side; orbit names the Orbit for a planet set at a point of one without riding it. r is its radius; its layout box is the sphere. Keyed parts: body, surface (land, ice, maria), night, dusk, atmosphere, axis. Anchors: day and night, the points of its limb toward and away from the light; north and south, its poles.',
+    'A sphere lit from one side: any planet by day and night, or the phases of the moon. kind: earth (real continents and ice, and air along its lit edge), moon, mars, mercury, venus, jupiter (its belts and Great Red Spot), saturn (with its rings, to their real radii), uranus, neptune, pluto (its heart) or plain (with color). light names the node the light comes from, such as a Sun, and the lit side faces it from wherever the planet is, so a planet riding an Orbit turns its day side to the sun all the way round; or give degrees in the picture (0 from the right, 90 from above). Without light, it is lit softly from the upper left, a globe at rest. elevation (degrees, -90 to 90) brings the light round in front (a full moon at 90) or behind (a crescent below 0); 0, the default with a light, is half day, half night. lit (0 to 1) is how much light falls: 0 is night all over, for a sun gone dark. night (0 to 1) is how dark the night side is. spin turns it on its axis, eastward: animate it by 360 for a day. longitude and latitude are the point facing you; tilt leans its axis from upright, in degrees counterclockwise (23.4 leans the north pole left, -23.4 right); axis: true draws it through the poles and past them ({"length", "color"} to set them), and poles: true marks N and S. Riding a squashed Orbit (placed along its path), it is lit from in front on the far side and from behind on the near side; orbit names the Orbit for a planet set at a point of one without riding it. r is its radius; its layout box is the sphere, and the rings of Saturn reach 2.27 r, which the box takes in; rings: false leaves them out. Keyed parts: body, surface (land, ice, maria), night, dusk, atmosphere, axis. Anchors: day and night, the points of its limb toward and away from the light; north and south, its poles.',
   props,
   nodeProps: ["light", "orbit"],
   render: (p: Props, ctx: RenderContext) => drawPlanet(p, ctx),
@@ -682,5 +659,18 @@ export const Planet = component({
       south: poles.south,
     };
   },
-  bounds: (p: Props) => [-p.r, -p.r, p.r, p.r],
+  bounds: (p: Props) => {
+    const surface = SURFACES[p.kind]!;
+    if (surface.rings === undefined || p.rings === false) {
+      return [-p.r, -p.r, p.r, p.r];
+    }
+    // The widest ring is an ellipse, leaned by the tilt.
+    const wide = p.r * Math.max(...surface.rings.map((g) => g.to));
+    const tall =
+      wide * Math.abs(libm.sin((p.latitude ?? surface.latitude) * RAD));
+    const [s, c] = [libm.sin(p.tilt * RAD), libm.cos(p.tilt * RAD)];
+    const x = Math.max(p.r, Math.hypot(wide * c, tall * s));
+    const y = Math.max(p.r, Math.hypot(wide * s, tall * c));
+    return [-x, -y, x, y];
+  },
 });
