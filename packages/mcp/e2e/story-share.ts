@@ -33,6 +33,25 @@ export async function playerShown(page: Page): Promise<void> {
     );
 }
 
+/** What the page heard, by openStoryShare's count. */
+interface Heard {
+  /** The player's words that Share was pressed. */
+  asked: number;
+  /** Presses on the page itself, its frame among what it holds. */
+  pressed: number;
+}
+
+/** What the player's page took, by openStoryShare's count. */
+interface Pressed {
+  /** Presses and clicks on Share. */
+  down: number;
+  click: number;
+  /** Presses anywhere else in the player. */
+  elsewhere: number;
+  /** The button, as it was before the press. */
+  readonly button: Element;
+}
+
 /**
  * Opens a story page's share sheet from the player's Share, and waits
  * until `opened` (by default the sheet, by its role) shows. The player
@@ -41,7 +60,8 @@ export async function playerShown(page: Page): Promise<void> {
  * the player shows. It used to press again when the page never heard
  * the first press, which hid a press made as the player's frame began
  * taking presses, and lost there (notebooks/ci.md, 2026-12-16). It
- * presses once, and fails saying whether the page heard the press.
+ * presses once, and fails saying where the press went and whether the page
+ * heard it.
  */
 export async function openStoryShare(
   page: Page,
@@ -55,25 +75,53 @@ export async function openStoryShare(
   }
   await playerShown(page);
   // Counts the player's words that Share was pressed, as the page hears
-  // them (share-asked.ts's event).
+  // them (share-asked.ts's event), and where the press itself went: to
+  // the button, or, as Chromium gives a press the frame misses, to the
+  // page, on the frame (notebooks/ci.md, 2026-12-16).
   const key = `shares${Math.random().toString(36).slice(2)}`;
   await page.evaluate((k) => {
-    const w = window as unknown as Record<string, number>;
-    w[k] = 0;
-    addEventListener("vizmode:share", () => w[k]!++);
+    const w = window as unknown as Record<string, Heard>;
+    const heard: Heard = { asked: 0, pressed: 0 };
+    w[k] = heard;
+    addEventListener("vizmode:share", () => heard.asked++);
+    addEventListener("pointerdown", () => heard.pressed++, true);
+  }, key);
+  await share.evaluate((button, k) => {
+    const w = window as unknown as Record<string, Pressed>;
+    const pressed: Pressed = { down: 0, click: 0, elsewhere: 0, button };
+    w[k] = pressed;
+    addEventListener(
+      "pointerdown",
+      (e) =>
+        button.contains(e.target as Node)
+          ? pressed.down++
+          : pressed.elsewhere++,
+      true,
+    );
+    button.addEventListener("click", () => pressed.click++, true);
   }, key);
   await share.click();
   try {
     await opened.waitFor({ state: "visible", timeout: 20_000 });
   } catch (error) {
-    const n = await page.evaluate(
-      (k) => (window as unknown as Record<string, number>)[k],
+    const { asked, pressed } = await page.evaluate(
+      (k) => (window as unknown as Record<string, Heard>)[k]!,
       key,
     );
+    const player = await playerShare(page)
+      .evaluate((button, k) => {
+        const p = (window as unknown as Record<string, Pressed>)[k];
+        return p === undefined
+          ? "loaded again since"
+          : `its Share took ${p.down} press(es) and ${p.click} click(s), and the rest of it ${p.elsewhere}${p.button === button ? "" : "; the button was drawn anew"}`;
+      }, key)
+      .catch((e: unknown) => `can't say: ${String(e)}`);
     throw new Error(
-      n === 0
-        ? "the page never heard the player's Share"
-        : `the page heard the player's Share ${n} time(s), and its sheet isn't open`,
+      `${
+        asked === 0
+          ? "the page never heard the player's Share"
+          : `the page heard the player's Share ${asked} time(s), and its sheet isn't open`
+      } (the page itself took ${pressed} press(es); the player: ${player})`,
       { cause: error },
     );
   }
