@@ -12453,3 +12453,62 @@ _Judged:_ how likely a move against the pull is, and how many links and turns; h
 **What finds what.** "Gel electrophoresis", "gel", "DNA ladder", "restriction enzyme", "restriction digest", "DNA fingerprinting", "short tandem repeat" and "paternity test" find this. "DNA test" does too, where it found PCR: who asks for one mostly means whose DNA it is. So does "ladder" alone, where it found the helix: a gel's is called one, and DNA is only like one. "PCR", "PCR test", "DNA", "plasmid", "Western blot", "SDS-PAGE" and "enzyme" find what they found. "DNA profile" finds the helix, and this second, since the search takes "profile" for a side view, which the helix has. "DNA profiling" finds this.
 
 **Measured cold.** Of the 1,363 open questions none changes its first answer. "How CRISPR cuts DNA" did at first, for a part named a ring that an enzyme cuts; the part has another name now, and the question finds the helix, which draws CRISPR's cut.
+
+## 2027-01-01: What a hernia is (#240)
+
+"What a hernia is" found the canal in the groin, and "hiatal hernia" the diaphragm, both healthy. `Hernia` ("hernia"; `shows`, `step`) draws it in nine short views.
+
+| `shows` | What is drawn | `step` |
+| --- | --- | --- |
+| "bulge", the default | the belly's wall cut through, and the pressure inside | 0 at rest, 1 a cough, the wall whole, 2 a weak spot, 3 the same cough, and the bulge, 4 it slides back |
+| "where" | the belly's muscles from the front, with each place | 0 the scar, the navel, the groin, 1 the diaphragm too |
+| "groin" | a right groin, and who has one | 0 before birth, 1 the way closed, 2 left open |
+| "hiatal" | the gullet, the stomach and the diaphragm | 0 usual, 1 slid up |
+| "trapped" | the same wall, with the loop held | 0 it slides, 1 stuck, 2 swollen, 3 its blood cut off |
+| "help" | three levels, and babies | 0 an emergency, 1 the same day, 2 a doctor |
+| "wait" | bars | 0 after 2 years, 1 later |
+| "repair" | the same wall, mended | 0 the hernia, 1 open, 2 keyhole |
+| "results" | bars | 0 mesh, 1 open and keyhole, 2 how often one comes back |
+
+**One account of a hernia** (`outAt`): how far the bulge comes out is the weakness of the wall times how far the pressure is above rest. So the cough at 1 and the cough at 3 are the same cough, and only the wall differs. One function draws the wall (`drawnWall`) for the hernia that comes and goes, the one that is trapped and the one that is mended.
+
+**Trapped in order** (`heldAt`): held first, then swollen, and only then without blood. The loop goes dark last, and its artery stops at the gap.
+
+**The shapes are the figures'.** `hernia-shapes.ts` holds the outlines of `abdominal_muscles`, `inguinal_canal` and `acid_reflux`, simplified. The wall cut through is a scheme.
+
+**A hiatal hernia is told apart.** It is ringed in another color, called a different thing, and has its own view and its own red line: what squeezes or crushes in the chest can be a heart attack. A herniated disc has one line, and the guide hands over to `herniated_disk`.
+
+**Numbers, each with its group.**
+
+| Number | Who | From |
+| --- | --- | --- |
+| 20 mm of mercury standing, 108 coughing, 171 jumping | 20 healthy people aged 18 to 30 | Cobb and others 2005 |
+| 27 of 100 men and 3 of 100 women have one repaired in their life | the Oxford area of England, 1976 to 1986 | Primatesta and Goldacre 1996 |
+| 97 of 100 groin hernias are inguinal, 90 of 100 of them in men and boys; 70 of 100 femoral ones are in women and girls | 46,717 repairs in Denmark | Burcharth and others 2013 |
+| 12 of 100 with the way open had a repair, and 3 of 100 without | 337 adults in the Netherlands, over about 5 years | van Veen and others 2007 |
+| 13 of 100 have one at a scar down the middle | 14,618 people, 56 studies | Bosanquet and others 2015 |
+| 5 of 100 inguinal repairs were emergencies, and 36 of 100 femoral ones | the Swedish Hernia Register | Dahlstrand and others 2009 |
+| 23 of 100 watched men had a repair within 2 years, and 68 within 11½ | men with few symptoms, North America | Fitzgibbons and others 2006, 2013 |
+| 64 of 100 within 12 years | men of 50 and older, the Netherlands | van den Dop and others 2023 |
+| 9 of 100 had pain 5 years after keyhole surgery, and 19 after open | 1,370 men in Sweden | Eklund and others 2010 |
+| 10 of 100 came back after keyhole surgery, and 5 after open | 1,696 US veterans | Neumayer and others 2004 |
+
+**Mesh, at one size.** The Cochrane review (Lockhart and others 2018) gives each gain and harm as the number of people treated for one more or one fewer. The bars are 1,000 over those numbers: 22 fewer came back and 45 fewer had a nerve, a vessel or an organ hurt; 14 more had a swelling filled with fluid, and 5 more an infected wound, which the picture marks unsure. The review could not compare lasting pain, and the picture says so.
+
+**Help comes first.** "help" joins four lists: the NHS's for any hernia, and for femoral and umbilical ones, and the National Institute of Diabetes and Digestive and Kidney Diseases' for one that is stuck. They differ: the NHS gives vomiting with any hernia the same day, and with a femoral one an emergency room. People often can't tell which they have, so the more urgent level is kept. No view says to push one back, and a test holds that.
+
+**Does lifting cause one?** The sources disagree, and the first picture says so: the Merck Manual says it only makes one show, and a study of 1.5 million Danish men found more repairs of one kind with years of lifting and standing, and not of the other (Vad and others 2012).
+
+**What was read.** In full: four pages of the NHS on hernias and one on the repair, its page on a slipped disc, the National Institute of Diabetes and Digestive and Kidney Diseases, MedlinePlus on hernias and on heartburn, the Merck Manual on both, and the Cleveland Clinic. By abstract: the 17 papers named in the spec.
+
+_Judged:_ the layers' thickness, the weak spot's width and how far the loop comes out; how far the stomach slides; the diaphragm's outline; the testicle's way, drawn with its pocket of lining as one line. **Left out:** direct and indirect inguinal hernias apart, rarer kinds, repairs in children, a sports hernia, which is a tear, and how to examine one.
+
+**Tested** (`scene/test/hernia.test.ts`). The skin, the lining and the loop are measured at every eighth of a step: nothing comes out of a whole wall or at rest, the loop never leaves its lining, and the skin goes back. The trapped loop swells before it darkens. Every bar is a study's number, and mesh's four are at one size.
+
+**The guide** is a section of the page "digestion", after appendicitis.
+
+**Filed** as `hernia`, a disease, by DOID:0060320, 0060321 and 12642, with MeSH D006547 and five narrower headings.
+
+**What finds what.** "Hernia", "groin hernia", "lump in my groin", and inguinal, femoral, umbilical, incisional, ventral and hiatal hernia find this. "Groin" and "inguinal canal" still find `inguinal_canal`, "groin pain" the thigh's muscles, "abdomen" the belly's arteries, "acid reflux" `acid_reflux`, "diaphragm" `diaphragm`, "stomach" `stomach`, "herniated disc" `herniated_disk`, and "cough" `cough`. At first this took "groin pain", "emergency", "wait", "why are my legs sore two days after a hike" and "how big my baby is at 20 weeks", by the words of its title and of four parts. All were put right by naming.
+
+**Measured cold.** Of all 1,363 open questions two change their first answer, "what a hernia is" and "what a hiatal hernia is", which found healthy parts and now find this. Both count among anatomy's as drawn, 69 conditions for 67, and 67 are placed for 69. 360 of anatomy's questions are found first, as before. Two more list it third.

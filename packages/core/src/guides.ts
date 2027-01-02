@@ -594,9 +594,21 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "digestion",
-    when: "where food goes after you eat it: one bite chewed, swallowed past the flap over the windpipe, squeezed down the food pipe, churned in the stomach, joined by the juices of the liver, gallbladder and pancreas, taken into the blood in the small intestine, dried in the large intestine and out as poop, and how long each part takes; and, for a student, how enzymes break food down on the way: amylase on starch, pepsin on protein in the stomach's acid, the pancreas's enzymes, bile, which is no enzyme, and the wall's own enzymes; how the gut talks to the brain, the gut-brain axis: the gut's own nerves (the enteric nervous system), signals up the vagus nerve and the spinal nerves, gut hormones in the blood, hunger and fullness, what the brain sends down, why the gut's serotonin stays out of the brain, and what is known about microbes in people and only in animals; what the gallbladder does and what gallstones are: how they form in bile, cholesterol and pigment stones, why they hurt, an inflamed gallbladder, a blocked bile duct and pancreatitis, who gets them, and living without a gallbladder; and what appendicitis is: how an appendix gets inflamed, where it lies, why the pain often moves from the belly button to the lower right, a burst appendix, peritonitis, who gets it, and surgery or antibiotics first",
-    sections: ["DIGESTION", "GUT AND BRAIN", "GALLSTONES", "APPENDICITIS"],
-    components: ["Digestion", "GutBrain", "Gallstones", "Appendicitis"],
+    when: "where food goes after you eat it: one bite chewed, swallowed past the flap over the windpipe, squeezed down the food pipe, churned in the stomach, joined by the juices of the liver, gallbladder and pancreas, taken into the blood in the small intestine, dried in the large intestine and out as poop, and how long each part takes; and, for a student, how enzymes break food down on the way: amylase on starch, pepsin on protein in the stomach's acid, the pancreas's enzymes, bile, which is no enzyme, and the wall's own enzymes; how the gut talks to the brain, the gut-brain axis: the gut's own nerves (the enteric nervous system), signals up the vagus nerve and the spinal nerves, gut hormones in the blood, hunger and fullness, what the brain sends down, why the gut's serotonin stays out of the brain, and what is known about microbes in people and only in animals; what the gallbladder does and what gallstones are: how they form in bile, cholesterol and pigment stones, why they hurt, an inflamed gallbladder, a blocked bile duct and pancreatitis, who gets them, and living without a gallbladder; and what appendicitis is: how an appendix gets inflamed, where it lies, why the pain often moves from the belly button to the lower right, a burst appendix, peritonitis, who gets it, and surgery or antibiotics first; and hernias: what pushes through a weak spot in the belly's wall, where and why, the hiatal kind, how one is trapped, when to get help, and what waiting, mesh, open and keyhole surgery did in trials",
+    sections: [
+      "DIGESTION",
+      "GUT AND BRAIN",
+      "GALLSTONES",
+      "APPENDICITIS",
+      "HERNIAS",
+    ],
+    components: [
+      "Digestion",
+      "GutBrain",
+      "Gallstones",
+      "Appendicitis",
+      "Hernia",
+    ],
   },
   {
     name: "genes",
@@ -2064,6 +2076,7 @@ PITFALLS
       "EnzymeAction",
       "FoodWeb",
       "CollapsedLung",
+      "Hernia",
       "PredatorPrey",
       "Osmosis",
       "Pcr",
@@ -3192,6 +3205,23 @@ Appendicitis draws what appendicitis is and what is done about it, for someone w
 Say of no one that they have or don't have appendicitis, and give no way to judge or test their pain. If someone tells of belly pain that gets worse, doesn't go away or moves to the lower right, they need help the same day; severe belly pain, confusion, blotchy or paler skin or trouble breathing is an emergency.
 Scale: bacteria and cells are drawn far too large, and the nerves beside the person are a diagram. Not drawn: appendicitis in pregnancy, how it is found, a tumor of the appendix. For the organs as they are, "digestive_system" and "intestines"; for how antibiotics work, "antibiotic"; for sepsis, "sepsis".
 Parts: in "inflamed" "ap.cecumCut", "ap.appendixCut", "ap.block" (1 and 2), "ap.stoolFound" (from 3), "ap.unknown" (4); in "place" and "pain" "ap.person", "ap.inBelly"; in "place", "bursts" and "treated" "ap.cecum", "ap.smallEnd"; in "place" "ap.appendixLarge", "ap.lies" (from 2), "ap.use" (3); in "pain" "ap.cord", "ap.ownNerves", "ap.wallNerves", "ap.feltFirst" (1), "ap.feltLater" (from 2), "ap.notEveryone" (from 3); in "bursts" "ap.space", "ap.hole" (from 1), "ap.abscess" (2), "ap.howOften" (from 4), "ap.help" (5); in "bursts" and "treated" "ap.appendixSore", but not at 1 of "treated"; in "who" "ap.byAge", "ap.newCases" (from 1), "ap.lifetime" (from 2), "ap.changing" (3); in "treated" "ap.takenOut" (1), "ap.antibioticsFirst" (from 2), "ap.afterBurst" (3); in "trials" "ap.usTrial", "ap.finnishTrial" (from 1), "ap.childrenTrial" (2). It names what matters itself: put no label of your own on those.
+
+HERNIAS
+Hernia draws what a hernia is, for someone who has one, may have one, or cares for a person who does. Whoever asks may be worried or embarrassed: be plain. If a bulge is stuck, suddenly larger or changing color, or there is very bad belly pain, vomiting, fever or a blocked bowel with it, say first that it is for an emergency room now, with someone else driving. Never tell anyone to push one back in. "shows" picks the picture, and "step" goes through each, at rest on whole numbers, and is the last unless given.
+  {"add": {"id": "he", "use": "Hernia", "props": {"asset": "hernia", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 2, "to": 3, "over": "line"}
+"bulge" (as it comes), 0 to 4: the belly's wall cut through; a cough against it whole; a weak spot; the same cough, and the bulge; it slides back, and the weak spot stays. Beside it, the pressure inside the belly: 20 standing, 108 coughing, 171 jumping, in 20 healthy people (Cobb 2005).
+"where", 0 to 1: a scar, the navel, the groin and just below it; then the one through the diaphragm.
+"groin", 0 to 2: before birth, the testicle leaving the belly through a canal; the way closed behind it; the way left open, and bowel following. 27 of 100 men and 3 of 100 women have one repaired in their life (Primatesta 1996).
+"hiatal", 0 to 1: the top of the stomach sliding up into the chest. It has no bulge, and mostly the signs of acid reflux. Chest pain that squeezes or crushes can be a heart attack: call the emergency number.
+"trapped", 0 to 3: it slides; it is stuck; it swells, since blood comes in and can't leave; its blood is cut off.
+"help", 0 to 2: an emergency, the same day, a doctor, the most urgent first. Show it whenever someone asks what to do. In a baby a bulge in the groin needs a doctor soon.
+"wait", 0 to 1: watching one compared with repairing it, in men with few symptoms: as good after 2 years, and most had it repaired in the end. It says nothing of women, or of femoral hernias, which are trapped far more often.
+"repair", 0 to 2: the hernia, an open repair, a keyhole one. "results", 0 to 2: mesh compared with stitches alone, its gain and its harm at one size; open compared with keyhole surgery, in lasting pain and in coming back, from two trials; how often one at the navel or a scar comes back. Say who was in each.
+Say of no one that they have one, or how it will go, and give no test to try. Whether and when to repair one, and how, is up to the person and their surgeon.
+Same-day help, by the NHS: any other pain in or around it, a bloated belly or constipation. A doctor should see any new lump.
+Not drawn: rarer kinds, repairs in children, and a sports hernia, which is a tear and no hernia. A herniated disc is another thing: Anatomy's "herniated_disk". For the healthy parts, "inguinal_canal", "abdominal_muscles" and "diaphragm"; for acid reflux, "acid_reflux".
+Parts: in "bulge" "he.wall", "he.bowel", "he.lining", "he.pressure", in a cough "he.push", from 2 "he.weakSpot"; in "where" "he.trunk", "he.scar", "he.navel", "he.inguinal", "he.femoral", at 1 "he.upInside"; in "groin" "he.groinWall", "he.canal", "he.testicle", "he.lifetime" (0 and 1), at 2 "he.follows", "he.stayedOpen"; in "hiatal" "he.stomach", "he.slid", "he.diaphragm", "he.itsSigns"; in "trapped" "he.wall", "he.bowel", "he.lining", "he.slides", "he.stuck", "he.swells", "he.starves"; in "help" "he.cantWait", "he.urgent", "he.doctor", "he.babies"; in "wait" "he.twoYears" (0), "he.later" (1); in "repair" "he.wall", "he.bowel", "he.lining", "he.openWay", "he.keyholeWay", "he.either", "he.openMesh" (1), "he.keyholeMesh" (2); in "results" "he.meshFor" (0), "he.ways" (1), "he.returns" (2). It names what matters itself: put no label of your own on those.
 
 AIRWAY
 Airway draws a small bronchus of the lung cut across, in the air sacs round it, its wall's layers at their true thickness beside one another, and beside it a piece of the wall twenty times larger, cell by cell. "asthma" goes through asthma, at rest on whole numbers: 0 a healthy airway; 1 asthma between attacks, the wall thickened, its muscle and the membrane under the lining thicker, more mucus cells, some swelling, and eosinophils in it; 2 an attack, the muscle tightened round the airway, the lining swollen and folded, mucus in it; 3 a reliever inhaler, in minutes, the muscle relaxed and the airway open, the swelling and the mucus still there; 4 weeks of a preventer inhaler, the swelling, the eosinophils and the mucus down, the thickened muscle and membrane as they were. "copd" goes through COPD: 0 healthy; 1 chronic bronchitis, the mucus glands larger, more mucus cells and fewer cilia, the wall scarred, mucus in the airway; 2 emphysema round it as well, the walls between the air sacs destroyed, leaving larger spaces; 3 a bronchodilator inhaler, the muscle relaxed and the airway a little wider, the mucus, the scar and the destroyed walls as they were. Give one of them at a time.

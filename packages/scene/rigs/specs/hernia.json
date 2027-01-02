@@ -1,0 +1,228 @@
+{
+  "name": "hernia",
+  "title": "What a hernia is, where one forms and why, how one gets trapped, and what is done",
+  "plan": "Hernia",
+  "build": {},
+  "person": true,
+  "notes": [
+    "The belly's wall, the groin, the gullet and the stomach are the shapes of the figures abdominal_muscles, inguinal_canal and acid_reflux. The canal and the ligament over it were laid by landmark for the second, not modeled from a body",
+    "The wall cut through is a scheme: how thick its layers are, how wide the weak spot is and how far the loop comes out are judged",
+    "In \"bulge\" how far it comes out follows the pressure, from none at rest to all of it at a cough. Real ones differ, and many are out on standing. The pressures are averages of 20 healthy people from 18 to 30",
+    "In \"groin\" the testicle's way is simplified: the pocket of lining that goes down with it, and its cord, are drawn as one line",
+    "In \"hiatal\" only the sliding kind is drawn. How far it slides, and the diaphragm's outline, are judged",
+    "\"help\" joins four lists: the NHS's for any hernia, and for femoral and umbilical ones, and the NIDDK's for a stuck inguinal one. Where they differ the more urgent level is kept",
+    "In \"results\" the bars for mesh are 1,000 over the Cochrane review's number of people treated for one more or one fewer. The trials' groups differ, so no trial's bars are compared with another's",
+    "Not drawn: rarer hernias, a direct and an indirect inguinal hernia apart, a sports hernia, which is a tear and no hernia, repairs in children, and how to examine one"
+  ],
+  "terms": {
+    "common": [
+      "hernia",
+      "inguinal hernia",
+      "femoral hernia",
+      "umbilical hernia",
+      "incisional hernia",
+      "ventral hernia",
+      "hiatal hernia"
+    ],
+    "mesh": [
+      "MESH:D006547",
+      "MESH:D006552",
+      "MESH:D006550",
+      "MESH:D006554",
+      "MESH:D000069290",
+      "MESH:D006551"
+    ],
+    "doid": ["DOID:0060320", "DOID:0060321", "DOID:12642"]
+  },
+  "sources": [
+    "bodyparts3d",
+    "cobb_2005",
+    "vad_2012",
+    "primatesta_1996",
+    "burcharth_2013",
+    "van_veen_2007",
+    "bosanquet_2015",
+    "dahlstrand_2009",
+    "fitzgibbons_2006",
+    "fitzgibbons_2013",
+    "van_den_dop_2023",
+    "lockhart_2018",
+    "eklund_2010",
+    "neumayer_2004",
+    "herniasurge_2018",
+    "kaufmann_2018",
+    "luijendijk_2000",
+    "zamakhshary_2008",
+    "nhs_hernia",
+    "nhs_femoral_hernia",
+    "nhs_umbilical_hernia",
+    "nhs_hiatus_hernia",
+    "nhs_hernia_repair",
+    "niddk_inguinal_hernia",
+    "medlineplus_hernia",
+    "merck_hernias",
+    "merck_hiatus_hernia",
+    "medlineplus_heartburn",
+    "cleveland_inguinal_hernia",
+    "nhs_slipped_disc"
+  ],
+  "cites": [
+    {
+      "source": "bodyparts3d",
+      "url": "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/desc.html",
+      "facts": "the belly's muscles, the hip bones, the groin's vessels, the gullet and the stomach, as the figures draw them, simplified"
+    },
+    {
+      "source": "cobb_2005",
+      "url": "https://doi.org/10.1016/j.jss.2005.06.015",
+      "facts": "20 healthy adults from 18 to 30, averages in millimeters of mercury: standing 20, coughing 107.6, jumping 171, and 25.5 at most in lifting 10-pound weights or bending the knees"
+    },
+    {
+      "source": "vad_2012",
+      "url": "https://doi.org/10.1136/oemed-2012-100787",
+      "facts": "1,545,987 Danish men from 18 to 65: more repairs of lateral inguinal hernias with more years of lifting and standing, odds up to about 1.4 times; in general no such link for medial ones"
+    },
+    {
+      "source": "primatesta_1996",
+      "url": "https://doi.org/10.1093/ije/25.4.835",
+      "facts": "30,675 repairs in the Oxford area of England from 1976 to 1986: at those rates 27% of men and 3% of women in a lifetime"
+    },
+    {
+      "source": "burcharth_2013",
+      "url": "https://doi.org/10.1371/journal.pone.0054367",
+      "facts": "46,717 repairs in Denmark over five years: 97% inguinal, of which 90.2% in men and boys, and 3% femoral, of which 70.2% in women and girls"
+    },
+    {
+      "source": "van_veen_2007",
+      "url": "https://doi.org/10.1007/s00464-006-0012-9",
+      "facts": "337 adults in the Netherlands, 28% men, seen from inside in keyhole surgery for other reasons: the way was still open in 12%; over a mean of 5.5 years 12% of those had a hernia repaired, and 3% of the others"
+    },
+    {
+      "source": "bosanquet_2015",
+      "url": "https://doi.org/10.1371/journal.pone.0138745",
+      "facts": "56 papers, 14,618 patients: 12.8% at a mean of about two years, from 0 to 35.6% by group"
+    },
+    {
+      "source": "dahlstrand_2009",
+      "url": "https://doi.org/10.1097/SLA.0b013e31819ed943",
+      "facts": "the Swedish Hernia Register, 1992 to 2006, people 15 and older: 35.9% of 3,980 femoral repairs were emergencies, and 4.9% of 138,309 inguinal ones"
+    },
+    {
+      "source": "fitzgibbons_2006",
+      "url": "https://doi.org/10.1001/jama.295.3.285",
+      "facts": "720 men with few symptoms, at 5 centers in North America: after 2 years pain limited activities in 5.1% watched and 2.2% repaired (P = .06); 23% of the 364 watched had had it repaired; one had his trapped within 2 years"
+    },
+    {
+      "source": "fitzgibbons_2013",
+      "url": "https://doi.org/10.1097/SLA.0b013e3182a19725",
+      "facts": "254 of the same men, followed for up to 11.5 years: an estimated 68% had it repaired, most often for pain"
+    },
+    {
+      "source": "van_den_dop_2023",
+      "url": "https://doi.org/10.1016/j.eclinm.2023.102207",
+      "facts": "men of 50 and older: of 258 watched an estimated 64.2% had it repaired within 12 years; it was trapped in 10 of 255; of 200 who were asked, 37.7% of those watched and 18.0% of those repaired regretted it"
+    },
+    {
+      "source": "lockhart_2018",
+      "url": "https://doi.org/10.1002/14651858.CD011517.pub2",
+      "facts": "25 trials, 6,293 adults: one hernia kept from coming back for every 46 mesh repairs (moderate certainty); one fewer hurt nerve, vessel or organ for every 22 (high); one more swelling filled with fluid for every 72 (moderate); one more wound infection for every 200, which could be chance (low). Chronic pain could not be compared"
+    },
+    {
+      "source": "eklund_2010",
+      "url": "https://doi.org/10.1002/bjs.6904",
+      "facts": "1,370 men in Sweden: any pain at 5 years in 18.8% after open and 9.4% after keyhole surgery; moderate or severe in 3.5% and 1.9% (P = 0.092)"
+    },
+    {
+      "source": "neumayer_2004",
+      "url": "https://doi.org/10.1056/NEJMoa040093",
+      "facts": "1,696 men followed for two years at 14 US Veterans Affairs centers: back in 4.9% after open and 10.1% after keyhole surgery; less pain at first after keyhole surgery"
+    },
+    {
+      "source": "herniasurge_2018",
+      "url": "https://doi.org/10.1007/s10029-017-1668-x",
+      "facts": "clinically significant chronic pain, bothersome in daily life for at least 3 months, in 10 to 12%, lessening with time; probably about 100 supervised keyhole repairs to match open mesh surgery"
+    },
+    {
+      "source": "kaufmann_2018",
+      "url": "https://doi.org/10.1016/S0140-6736(18)30298-8",
+      "facts": "300 adults with one 1 to 4 cm wide, in the Netherlands, Germany and Italy: back within 30 months in 4% with mesh and 12% with stitches"
+    },
+    {
+      "source": "luijendijk_2000",
+      "url": "https://doi.org/10.1056/NEJM200008103430603",
+      "facts": "154 people with a first repair of one at a cut down the middle, under 6 cm: back within three years in 24% with mesh and 43% with stitches"
+    },
+    {
+      "source": "zamakhshary_2008",
+      "url": "https://doi.org/10.1503/cmaj.070923",
+      "facts": "1,065 children under 2 who had an inguinal hernia repaired: in 11.9% it was trapped first"
+    },
+    {
+      "source": "nhs_hernia",
+      "url": "https://www.nhs.uk/conditions/hernia/",
+      "facts": "part of an organ pushing through a gap or weak area in muscle; same-day help for pain in or around it, a bloated belly, vomiting, constipation, fever or sudden confusion; see a doctor if you think you have one"
+    },
+    {
+      "source": "nhs_femoral_hernia",
+      "url": "https://www.nhs.uk/conditions/femoral-hernia/",
+      "facts": "an emergency for very bad belly pain, feeling or being sick, not being able to pass gas or stool, a high temperature or shivering, or sudden confusion; have someone else drive"
+    },
+    {
+      "source": "nhs_umbilical_hernia",
+      "url": "https://www.nhs.uk/conditions/umbilical-hernia/",
+      "facts": "common in babies, and usually gone by the age of 5; in adults unlikely to get better by itself; an emergency for very bad belly pain that stays, being sick, a hernia more swollen with skin that changes color, or not being able to pass gas or stool"
+    },
+    {
+      "source": "nhs_hiatus_hernia",
+      "url": "https://www.nhs.uk/conditions/hiatus-hernia/",
+      "facts": "part of the stomach moves up into the chest; often with no signs, else those of acid reflux; surgery usually only when other treatment hasn't worked"
+    },
+    {
+      "source": "nhs_hernia_repair",
+      "url": "https://www.nhs.uk/tests-and-treatments/inguinal-hernia-repair/",
+      "facts": "one larger cut, or a few small ones with a camera; mesh over the gap, or sometimes only stitches; usually home the same day; up to 4 to 6 weeks to recover, or longer; possible infection, swelling, lasting pain or numbness, return, and harm to bowel, vessels or bladder"
+    },
+    {
+      "source": "niddk_inguinal_hernia",
+      "url": "https://www.niddk.nih.gov/health-information/digestive-diseases/inguinal-hernia",
+      "facts": "the canals' openings usually close before birth, and may not; or the wall weakens with age; seek help right away for a bulge suddenly larger or that no longer goes back, fever, redness, sudden or severe pain, or signs of a blocked bowel"
+    },
+    {
+      "source": "medlineplus_hernia",
+      "url": "https://medlineplus.gov/ency/article/000960.htm",
+      "facts": "a sac of the belly's lining coming through a weak place; surgery is the only treatment that fixes one for good; those at a scar are more likely to return"
+    },
+    {
+      "source": "merck_hernias",
+      "url": "https://www.merckmanuals.com/home/digestive-disorders/gastrointestinal-emergencies/abdominal-wall-hernias",
+      "facts": "heavy lifting or straining may make one more obvious but doesn't cause it; trapped bowel can be blocked; with its blood cut off it can begin to die in as few as 6 hours; surgery is done at once"
+    },
+    {
+      "source": "merck_hiatus_hernia",
+      "url": "https://www.merckmanuals.com/home/digestive-disorders/esophageal-and-swallowing-disorders/hiatus-hernia",
+      "facts": "in the sliding kind the join of gullet and stomach goes up, and most people notice nothing; in the other, part of the stomach goes up beside the gullet and can be trapped, with chest pain, bloating or trouble swallowing"
+    },
+    {
+      "source": "medlineplus_heartburn",
+      "url": "https://medlineplus.gov/ency/article/003114.htm",
+      "facts": "urgent care for a burning feeling with squeezing, crushing or pressure in the chest"
+    },
+    {
+      "source": "cleveland_inguinal_hernia",
+      "url": "https://my.clevelandclinic.org/health/diseases/16266-inguinal-hernia",
+      "facts": "the testicle passes through the canal on its way down, which leaves a place that is easier to open; in women the canal is narrower, and the ligament of the womb in it strengthens the wall"
+    },
+    {
+      "source": "nhs_slipped_disc",
+      "url": "https://www.nhs.uk/conditions/slipped-disc/",
+      "facts": "a soft cushion between the bones of the spine pushes out, and may press on a nerve"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2027-01-01",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

@@ -968,6 +968,7 @@ const VIEWS: Readonly<
   CardiacArrest: ["section", "chart"],
   FoodWeb: ["section", "chart"],
   CollapsedLung: ["section", "chart"],
+  Hernia: ["section", "chart"],
   PredatorPrey: ["section", "chart"],
   Osmosis: ["section", "chart"],
   GelElectrophoresis: ["section", "chart"],

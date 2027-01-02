@@ -1340,20 +1340,20 @@ export const QUESTIONS: readonly Question[] = [
       "patient",
       "abdomen",
       "what a hernia is",
-      "inguinal_canal torso_muscles",
-      "external_oblique inguinal_canal",
+      "hernia",
+      "wall bowel weakSpot",
     ),
-    condition: "place",
+    condition: "drawn",
   },
   {
     ...q(
       "patient",
       "abdomen",
       "what a hiatal hernia is",
-      "diaphragm",
-      "diaphragm stomach esophagus",
+      "hernia",
+      "slid diaphragm",
     ),
-    condition: "place",
+    condition: "drawn",
   },
   // ----- Digestive
   q(

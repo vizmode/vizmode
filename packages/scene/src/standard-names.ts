@@ -241,6 +241,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "CardiacArrest",
   "FoodWeb",
   "CollapsedLung",
+  "Hernia",
   "PredatorPrey",
   "Osmosis",
   "GelElectrophoresis",

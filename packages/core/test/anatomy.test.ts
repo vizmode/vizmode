@@ -134,7 +134,7 @@ void suite("what people ask of the anatomy figures", () => {
         found[x.condition] += 1;
       }
     }
-    assert.deepEqual(found, { drawn: 67, place: 69 });
+    assert.deepEqual(found, { drawn: 69, place: 67 });
   });
 
   // A title is read by its words, so what each is taken to be of is held
@@ -179,6 +179,12 @@ void suite("what people ask of the anatomy figures", () => {
       sleep_apnea: ["sleep apnea", "snoring"],
       stroke: ["hemorrhagic stroke", "ischemic stroke", "stroke"],
       knee_injuries: ["torn meniscus"],
+      hernia: [
+        "hiatal hernia",
+        "inguinal hernia",
+        "umbilical hernia",
+        "ventral hernia",
+      ],
       osteoarthritis: ["knee osteoarthritis", "knee replacement"],
       pneumonia: ["pneumonia"],
       tooth_decay: ["cavities", "dental caries", "tooth decay"],

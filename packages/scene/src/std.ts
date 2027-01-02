@@ -225,6 +225,7 @@ import { BeatingHeart } from "./beating-heart.ts";
 import { HighBloodPressure } from "./high-blood-pressure.ts";
 import { Pacemaker } from "./pacemaker.ts";
 import { CollapsedLung } from "./collapsed-lung.ts";
+import { Hernia } from "./hernia.ts";
 import { Colonoscopy } from "./colonoscopy.ts";
 import { RadiationTherapy } from "./radiation-therapy.ts";
 import { Alzheimers } from "./alzheimers.ts";
@@ -5331,6 +5332,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["CardiacArrest", CardiacArrest],
   ["FoodWeb", FoodWeb],
   ["CollapsedLung", CollapsedLung],
+  ["Hernia", Hernia],
   ["PredatorPrey", PredatorPrey],
   ["Osmosis", Osmosis],
   ["GelElectrophoresis", GelElectrophoresis],
