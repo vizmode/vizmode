@@ -1,0 +1,204 @@
+{
+  "name": "biomes",
+  "title": "Ecosystems, biomes and biodiversity: the world's biomes by warmth and rain, and how many species there are",
+  "plan": "Biomes",
+  "build": {},
+  "notes": [
+    "The biomes are those of the Ecoregions 2017 map, its 14 taken as ten: two dry or coniferous tropical forests as one, two temperate forests as one, flooded grassland with savanna, and mangroves with rainforest. It maps what would grow without people, who farm and build over much of it. Biomes blend, and have no sharp line between them",
+    "A tile has one biome, the one that covers most of it, and its average warmth and rain, by a model fed with measurements. The eight places are measured at weather stations, so a place can be drier or wetter than the tile it is in",
+    "In \"without\" the direction of each change is from the study. How many of each are drawn is made up",
+    "In \"mountain\" the order of the bands is from the survey, and where each begins is rough. Sunlight and seasons differ between a mountain and the far north, so the two aren't the same",
+    "In \"sea\" the room for life on land is taken as a layer 100 m thick. Life in rock and in air is left out",
+    "In \"change\" each number is of one place and time, and none stands for the rest of the world",
+    "Most animals are the library's own drawings, and not to one scale. The pond's fish, insects and flowers, and the trees and grasses but for the oak, saguaro and sunflower, are drawn here"
+  ],
+  "terms": {
+    "common": [
+      "ecosystem",
+      "biome",
+      "world biomes",
+      "biomes of the world",
+      "biodiversity",
+      "species richness",
+      "habitat",
+      "pond ecosystem",
+      "taiga",
+      "boreal forest",
+      "chaparral",
+      "prairie",
+      "steppe",
+      "temperate grassland",
+      "temperate forest",
+      "Whittaker biome diagram",
+      "ocean zones",
+      "midnight zone",
+      "number of species on Earth",
+      "latitudinal diversity gradient",
+      "tundra biome",
+      "desert biome",
+      "world biome map"
+    ],
+    "mesh": ["MESH:D017753", "MESH:D044822"]
+  },
+  "sources": [
+    "knight_2005_ponds",
+    "dinerstein_2017_ecoregions",
+    "savric_2018_equal_earth",
+    "whittaker_niering_1965_catalinas",
+    "kubodera_2005_giant_squid",
+    "watwood_2006_sperm_whales",
+    "mora_2011_species",
+    "costello_2013_species",
+    "li_wiens_2023_species",
+    "locey_2016_microbes",
+    "li_2025_named_species",
+    "cazzolla_gatti_2022_trees",
+    "brown_2014_tropics",
+    "pontarp_2019_gradient",
+    "gaggiotti_2018_levels",
+    "simpson_1949_diversity",
+    "hallmann_2017_insects",
+    "crowther_2015_trees",
+    "hughes_2018_reefs",
+    "zerbini_2019_humpbacks",
+    "nasa_power_climatology",
+    "dwd_climat_normals",
+    "noaa_us_normals",
+    "noaa_ocean_light",
+    "noaa_ocean_depth"
+  ],
+  "cites": [
+    {
+      "source": "knight_2005_ponds",
+      "url": "https://doi.org/10.1038/nature03962",
+      "facts": "fish cut the number of young dragonflies, so fewer adults hunt and scare off pollinators nearby, and plants by ponds with fish get more visits and are less short of pollen"
+    },
+    {
+      "source": "dinerstein_2017_ecoregions",
+      "url": "https://doi.org/10.1093/biosci/bix014",
+      "facts": "846 ecoregions of 14 biomes; its map, Ecoregions 2017, is CC BY 4.0"
+    },
+    {
+      "source": "savric_2018_equal_earth",
+      "url": "https://doi.org/10.1080/13658816.2018.1504949",
+      "facts": "the formulas of Equal Earth, an equal-area projection of the world"
+    },
+    {
+      "source": "whittaker_niering_1965_catalinas",
+      "url": "https://doi.org/10.2307/1934875",
+      "facts": "from about 900 m to 2,750 m in the Santa Catalina Mountains: desert, desert grassland, open oak woodland, pine-oak woodland and forest, pine forest, and fir forest"
+    },
+    {
+      "source": "kubodera_2005_giant_squid",
+      "url": "https://doi.org/10.1098/rspb.2005.3158",
+      "facts": "photographed attacking bait at 900 m off the Ogasawara Islands"
+    },
+    {
+      "source": "watwood_2006_sperm_whales",
+      "url": "https://doi.org/10.1111/j.1365-2656.2006.01101.x",
+      "facts": "the deepest point of a dive averaged 985 m in the Atlantic, 644 m in the Gulf of Mexico and 827 m in the Ligurian Sea"
+    },
+    {
+      "source": "mora_2011_species",
+      "url": "https://doi.org/10.1371/journal.pbio.1001127",
+      "facts": "8.7 million, give or take 1.3 million, with cells like ours; 1,244,360 were cataloged, 194,409 of them in the sea"
+    },
+    {
+      "source": "costello_2013_species",
+      "url": "https://doi.org/10.1126/science.1230318",
+      "facts": "5 million species, give or take 3 million"
+    },
+    {
+      "source": "li_wiens_2023_species",
+      "url": "https://doi.org/10.1093/sysbio/syac069",
+      "facts": "563 million to 2.2 billion species, with bacteria and others unique to each insect counted"
+    },
+    {
+      "source": "locey_2016_microbes",
+      "url": "https://doi.org/10.1073/pnas.1521291113",
+      "facts": "upward of 1 trillion species of microbes"
+    },
+    {
+      "source": "li_2025_named_species",
+      "url": "https://doi.org/10.1126/sciadv.adz3071",
+      "facts": "1,962,217 living species with a clear year of description, to 2020"
+    },
+    {
+      "source": "cazzolla_gatti_2022_trees",
+      "url": "https://doi.org/10.1073/pnas.2115329119",
+      "facts": "about 73,274 tree species: South America 31,112, Eurasia 16,264, Africa 11,875, North America 11,131, Oceania 8,235"
+    },
+    {
+      "source": "brown_2014_tropics",
+      "url": "https://doi.org/10.1111/jbi.12228",
+      "facts": "still little consensus; lists of ideas grew from 6 in 1966 to 32 in a textbook of 2010; energy, time and the pace of life are the main ones"
+    },
+    {
+      "source": "pontarp_2019_gradient",
+      "url": "https://doi.org/10.1016/j.tree.2018.11.009",
+      "facts": "no consensus on what causes the gradient of diversity with latitude"
+    },
+    {
+      "source": "gaggiotti_2018_levels",
+      "url": "https://doi.org/10.1111/eva.12593",
+      "facts": "from genes through species to ecosystems"
+    },
+    {
+      "source": "simpson_1949_diversity",
+      "url": "https://doi.org/10.1038/163688a0",
+      "facts": "the chance that two picked at random are of one kind"
+    },
+    {
+      "source": "hallmann_2017_insects",
+      "url": "https://doi.org/10.1371/journal.pone.0185809",
+      "facts": "76% less by weight over 27 years, 1989 to 2016, in 63 nature protection areas; weather, land use and habitat don't explain it"
+    },
+    {
+      "source": "crowther_2015_trees",
+      "url": "https://doi.org/10.1038/nature14967",
+      "facts": "about 3.04 trillion trees; 46% fewer, by their model, since the start of civilization"
+    },
+    {
+      "source": "hughes_2018_reefs",
+      "url": "https://doi.org/10.1038/s41586-018-0041-2",
+      "facts": "on the Great Barrier Reef, 29% of 3,863 reefs changed their mix of corals within eight months of the heat"
+    },
+    {
+      "source": "zerbini_2019_humpbacks",
+      "url": "https://doi.org/10.1098/rsos.190368",
+      "facts": "the western South Atlantic's: from nearly 27,000 in 1830 to about 450 in the 1950s, and now 93% of that first number, 73 to 100%"
+    },
+    {
+      "source": "nasa_power_climatology",
+      "url": "https://registry.opendata.aws/nasa-power/",
+      "facts": "mean temperature at 2 meters and corrected precipitation over 2001 to 2020, on a grid of half a degree by five eighths, from a model fed with measurements"
+    },
+    {
+      "source": "dwd_climat_normals",
+      "url": "https://opendata.dwd.de/climate_environment/CDC/observations_global/CLIMAT/multi_annual/",
+      "facts": "stations 82331 Manaus, 61291 Bamako, 72274 Tucson, 07650 Marseille, 72764 Bismarck, 12295 Białystok, 70261 Fairbanks and 70026 Utqiagvik"
+    },
+    {
+      "source": "noaa_us_normals",
+      "url": "https://www.ncei.noaa.gov/products/land-based-station/us-climate-normals",
+      "facts": "Tucson airport, 777 m, 21.4 °C and 269.5 mm; Oracle 2 SE, 1,375 m, 16.8 °C and 551.2 mm; Mt. Lemmon Willow Canyon, 2,142 m, 13.3 °C"
+    },
+    {
+      "source": "noaa_ocean_light",
+      "url": "https://oceanservice.noaa.gov/facts/light_travel.html",
+      "facts": "rarely any significant light beyond 200 m, and none below 1,000; midnight zone to 4,000 m, abyss to 6,000 m; anglerfish shown below 1,000 m"
+    },
+    {
+      "source": "noaa_ocean_depth",
+      "url": "https://oceanservice.noaa.gov/facts/oceandepth.html",
+      "facts": "3,682 m on average; its area is about 360 million square kilometers"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2027-01-01",
+      "how": "drawn in each view, at each step, between steps and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

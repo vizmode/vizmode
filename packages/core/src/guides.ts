@@ -391,10 +391,11 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "earth",
-    when: "Earth and its life as one: the carbon cycle, between the air, plants, soil, the ocean and fossil fuels; the nitrogen cycle, bacteria fixing nitrogen in root nodules, nitrification, denitrification, and fertilizer; how composting works, a heap of scraps heating up, who rots it at each stage, and where its weight goes; food chains and food webs, who eats whom on the Serengeti, producers, consumers and decomposers, how little energy each step passes on, and what happened when sea otters went; why hares and lynx rise and fall together, and the Lotka-Volterra model; how populations grow, doubling, carrying capacity, overshoot, population pyramids, the world's people and the UN's projections, and the exponential and logistic equations; ecological succession, bare ground becoming a forest by stages, each changing the soil and shade for the next",
+    when: "Earth and its life as one: the carbon cycle, between the air, plants, soil, the ocean and fossil fuels; the nitrogen cycle, bacteria fixing nitrogen in root nodules, nitrification, denitrification, and fertilizer; how composting works, a heap of scraps heating up, who rots it at each stage, and where its weight goes; food chains and food webs, who eats whom on the Serengeti, producers, consumers and decomposers, how little energy each step passes on, and what happened when sea otters went; what an ecosystem is, the world's biomes on a map and by warmth and rain, the sea's zones, biodiversity, and how many species there are; why hares and lynx rise and fall together, and the Lotka-Volterra model; how populations grow, doubling, carrying capacity, overshoot, population pyramids, the world's people and the UN's projections, and the exponential and logistic equations; ecological succession, bare ground becoming a forest by stages, each changing the soil and shade for the next",
     sections: [
       "THE CYCLES OF MATTER",
       "FOOD CHAINS AND WEBS",
+      "ECOSYSTEMS AND BIOMES",
       "HUNTER AND PREY, RISING AND FALLING",
       "HOW POPULATIONS GROW",
       "ECOLOGICAL SUCCESSION",
@@ -403,6 +404,7 @@ const FIGURE_PARTS: readonly Part[] = [
       "CarbonCycle",
       "NitrogenCycle",
       "FoodWeb",
+      "Biomes",
       "PredatorPrey",
       "PopulationGrowth",
       "Compost",
@@ -2095,6 +2097,7 @@ PITFALLS
       "EnzymeAction",
       "WaterCycle",
       "FoodWeb",
+      "Biomes",
       "CollapsedLung",
       "Hernia",
       "PredatorPrey",
@@ -2365,6 +2368,21 @@ Say what is missed. The arrow means "is eaten by" and points to the eater; it is
 Every link in "web" is from one study, which left out birds and insects. "Ten percent" is a rule of thumb: here it was 16, 11 and 5, and over many studies about 6, with 1.5 on land. Otters, urchins and kelp are among the best-shown cases, but around an island off California the same was weaker, and why Alaska's otters went, likely killer whales, is debated. Other famous cases are debated more, so name none as settled.
 An animal alone is its own drawing; the cycles are "carbon_cycle" and "nitrogen_cycle", and rot up close "compost_heap".
 Parts: "fw.grass", "fw.zebra", "fw.lion", "fw.sun"; "web" "fw.giraffe", "fw.elephant", "fw.wildebeest", "fw.gazelle", "fw.cheetah", "fw.leopard", "fw.baboon", "fw.mouse", "fw.bush", "fw.thornTree", and a link by its two, "fw.zebraToLion"; "energy" "fw.plants", "fw.plantEaters", "fw.hunters", "fw.topHunters"; "soil" "fw.dung", "fw.deadGrass", "fw.dungBeetle", "fw.termites", "fw.fungi", "fw.bacteria"; "missing" "fw.otters", "fw.urchins", "fw.kelp".
+
+ECOSYSTEMS AND BIOMES
+
+Biomes draws what an ecosystem is, the world's biomes and biodiversity. "shows" picks the picture and "step" goes through it, at rest on whole numbers; left out, it is all there.
+  {"add": {"id": "bm", "use": "Biomes", "props": {"asset": "biomes", "shows": "world", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "at": "chart", "over": "line"}
+"pond" (as it comes), an ecosystem: 0 what lives there; 1 the place, and how each changes the other. "without", a real finding at ponds in Florida: 0 with fish; 1 without, where more dragonflies mean fewer bees and fewer seeds on the bank. How many are drawn shows the direction; give no numbers. "sizes", a log, a pond, a forest and a biome, one more a step, 0 to 3: an ecosystem has no set size and no sharp edge.
+"chart", one real place in each of eight biomes, its warmth and rain measured: 0 Manaus, rainforest; 1 Bamako, savanna; 2 Tucson, desert; 3 Marseille, Mediterranean scrub; 4 Bismarck, grassland; 5 Białystok, temperate forest; 6 Fairbanks, taiga; 7 Utqiagvik, tundra. Move it a place at a time: the ring crosses the chart, and what grows changes.
+"world", the land as 2,932 tiles of one area on an equal-area map: 0 the map, with each biome's share; 1 every tile moved to its own warmth and rain. Animate it. "bands", why they run in bands: 0 the map and how warm it is; 1 rain by latitude; 2 air rising at the equator and sinking near 30 degrees. "mountain", Arizona's Santa Catalinas: 0 desert to firs; 1 as going north.
+"sea": 0 the zones by light and depth, to scale; 1 who lives there; 2 of 100 parts of the room for life, 94 are dark sea.
+"measure", biodiversity: 0 genes, species, ecosystems; 1 two places with four kinds each; 2 how evenly they share it. "species": 0 about 2 million named; 1 estimates of several million; 2 with microbes, billions or more. "trees": 0 kinds of tree by continent; 1 three ideas of why the tropics have most, none agreed.
+"change", one more a step, 0 to 3: insects in German reserves, the world's trees, the Great Barrier Reef in 2016, and humpback whales coming back. Say the place, the year and how sure each is, as the picture does, and take no side on what to do.
+Biomes blend into one another, and people farm and build over much of each: the map shows what would grow. Animals are the biome's, and not that town's.
+Who eats whom is FoodWeb's, above; where rain comes from, WaterCycle's (figures/planet); bare ground becoming forest, Succession's, below; how a reef is built, CoralReef's; the cycles of carbon and nitrogen, those drawings'.
+Parts: "pond" "bm.living", "bm.place" (1); "without" "bm.fishIn", "bm.fishOut" (1); "sizes" "bm.smallest", "bm.pondToo", "bm.woodToo", "bm.widest", in turn; "chart" "bm.marker", "bm.places"; "world" "bm.tiles", "bm.shares"; "bands" "bm.tileMap", "bm.rainByBand" (from 1), "bm.air" (2); "mountain" "bm.slopeBands", "bm.measuredAt", "bm.alike" (1); "sea" "bm.zones", "bm.divers" (from 1), "bm.roomFor" (2); "measure" "bm.levels" (0), "bm.twoPlaces" (from 1); "species" "bm.named", "bm.middleEstimate" (from 1), "bm.mostEstimate" (2); "trees" "bm.byContinent", "bm.why" (1); "change" "bm.insectsLeft", "bm.leftStanding", "bm.reefsLeft", "bm.cameBack", in turn.
 
 HUNTER AND PREY, RISING AND FALLING
 PredatorPrey draws why snowshoe hares and lynx go up and down together, from age 10 to high school, in five views by "shows", each by "step", the first unless given.

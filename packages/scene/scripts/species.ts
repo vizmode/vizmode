@@ -969,6 +969,7 @@ const VIEWS: Readonly<
   CardiacArrest: ["section", "chart"],
   WaterCycle: ["section", "chart"],
   FoodWeb: ["section", "chart"],
+  Biomes: ["section", "chart"],
   CollapsedLung: ["section", "chart"],
   Hernia: ["section", "chart"],
   PredatorPrey: ["section", "chart"],

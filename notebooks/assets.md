@@ -12979,3 +12979,56 @@ _Judged:_ the blocks in `borders`, the creeping arrows, how soft the rock by the
 **What it costs.** Drawing a new state takes 1.9 ms of the processor's time in the middle of 150 for the waves through the Earth, and 0.5 or less for the rest. Drawn as a whole scene and measured, 5 to 19 ms in the middle of 30.
 
 **Measured cold.** Of all 1,363 open questions none changes its first answer: none of them asks about the ground.
+
+## 2027-01-01: Ecosystems and biomes (#240)
+
+"Ecosystem", "biome" and "biodiversity" found nothing. `Biomes` ("biomes") is twelve drawings, by `shows`, each a few whole steps.
+
+| `shows`    | steps                                                            | what it shows                                          |
+| ---------- | ---------------------------------------------------------------- | ------------------------------------------------------ |
+| `pond`     | the living things; the place                                     | what an ecosystem is                                   |
+| `without`  | a pond with fish; one without                                    | take one thing away, and flowers on land set less seed |
+| `sizes`    | a log; a pond; a forest; a biome                                 | no set size, and no sharp edge                         |
+| `chart`    | Manaus to Utqiagvik, a place at each                             | warmth and rain decide what grows                      |
+| `world`    | the map; the chart                                               | where the biomes are, and why                          |
+| `bands`    | the map and its warmth; rain by latitude; the air                | why they run in bands                                  |
+| `mountain` | desert to firs; as going north                                   | why a mountain repeats them                            |
+| `sea`      | zones by depth; who lives there; the room for life               | the sea's own, to scale                                |
+| `measure`  | three levels; two places; how they compare                       | what biodiversity counts                               |
+| `species`  | named; estimates; with microbes                                  | how many, and how wide the guesses are                 |
+| `trees`    | by continent; why                                                | where there is most, and that the reason isn't agreed  |
+| `change`   | insects; trees; reefs; whales                                    | four numbers, each with place, year and how sure       |
+
+**One set of tiles.** The world is 2,932 squares of 50,000 square kilometers (`biomes-tiles.ts`, 10 KB), so a share of the land is a count. Each has a place on the map and another on the chart of warmth and rain, and `world` moves every tile from one to the other. The chart is Whittaker's idea, drawn here from the tiles and copied from no figure.
+
+**How the tiles were made.** A square grid on Equal Earth (Šavrič and others 2018), a projection that keeps areas, was laid over the Ecoregions 2017 map (Dinerstein and others 2017, CC BY 4.0), 25 points to a tile. A tile is land where 13 or more of its points are, and has the biome most of them have. Each got the mean warmth and rain of 2001 to 2020 at the same points, from NASA POWER's climatology (CC BY 4.0), read from its open bucket. The tiles add up to 146.6 million square kilometers. The library's `Map` has no equal-area projection, and was left as it is.
+
+**The map's 14 biomes are drawn as ten,** and ice: dry and coniferous tropical forest as one, broadleaf and coniferous temperate forest as one, flooded grassland with savanna, and mangroves, one tile, with rainforest. It is a map of what would grow, not of what people have made of it, which the asset's notes and the guide say.
+
+**The eight places are measured,** at weather stations, 1991 to 2020 (DWD's world averages, CC BY 4.0), and each station was looked up on the ecoregions map to see that it lies in its biome. The tiles are a model's averages over 50,000 square kilometers, so a place and its tile can differ: Fairbanks has 296 mm, and its tile, with mountains in it, 743.
+
+**The pond** is Knight and others' (2005): fish eat young dragonflies, dragonflies hunt and scare off bees, so flowers by a pond with fish get more visits. Only the abstract could be read, so the number of each drawn is made up, and the picture says that it shows only the direction.
+
+**The mountain** is the Santa Catalinas, which Whittaker and Niering surveyed (1965). From Tucson to Willow Canyon it is 8.1 °C colder in 1,365 meters. By the tiles' own averages between 30 and 60 degrees north, as much takes about 1,400 kilometers, so a meter up is like a kilometer north. The picture says it is worked out. The order of the bands is the survey's; where each begins is rough.
+
+**The sea** is to scale, which makes the lit layer as thin as it is. Of 100 parts of the room for life 94 are dark sea, 5 lit sea and 1 land, if life on land is a layer 100 m thick. That is worked out here, from NOAA's area and mean depth, and the picture says so, and that only about 1 in 6 of the species named by 2011 live there.
+
+**How many species.** 1,962,217 living ones are named with a clear year (Li and others 2025). Estimates run from 2 million to a trillion, and are drawn on one scale, each mark ten times the last. Of the reasons the tropics have most, three are given and none is favored (Brown 2014; Pontarp and others 2019).
+
+**What is changing** is four numbers of four places, one of them a recovery, each with how sure it is beside it. None is given for the world but the trees', which is a model's and is called the least sure. What to do about any of it isn't said.
+
+**What was read.** In full, or the passages used: Mora, Cazzolla Gatti, Li, Hallmann, Zerbini and Brown, and NOAA's two pages. As abstracts: Knight, Whittaker and Niering, Dinerstein, Costello, Li and Wiens, Locey, Pontarp, Gaggiotti, Crowther, Hughes, Kubodera and Watwood. Simpson's paper as a record: its measure is checked in the test by counting every pair. The climate of the University of Delaware, NASA POWER's web service and NOAA's archive of world stations were passed over, since their sites' robots.txt closes them to automated readers.
+
+_Judged:_ which biomes to join, the places and animals, the sizes in `sizes`, and the layer of 100 m. **Left out:** rivers and lakes as biomes, soils, seasons, ocean currents, fire and grazing as what keeps some grassland from being forest, and what people have changed on the map.
+
+**Color.** A biome has one color on the map, the chart and the places. In `change` red is a loss and teal a recovery.
+
+**What it costs.** Drawn as played, a new state takes 0.5 to 3.1 ms in the middle of 150, by view, and 19 at the slowest. With the checks a commit makes, 2.2 to 41.9, and 149 at the slowest. `Pneumonia`'s "filled" took 1.6 and 13.3 in the middle in the same run. The library's own bees and dragonflies have 150 shapes each, and made the pond take 107 with checks, so the pond's are drawn simply.
+
+**The guide** is a section of the page "earth", after food webs: with the water cycle there too it is about 22,000 characters of 25,000.
+
+**Filed** as `biomes`, by MeSH D017753, ecosystem, and D044822, biodiversity.
+
+**What finds what.** "Ecosystem", "biome", "biodiversity", "habitat", "taiga", "prairie", "steppe", "chaparral", "grassland", "boreal forest", "temperate forest", "world map", "ocean zones" and "how many species are there" find this first. So do "tundra", "rainforest" and "ocean", which found a bear, an elephant and a paramecium. "Food web" and "savanna" find the food web, "coral reef" the reef, "forest" succession, "desert" the desert locust and "pond" the beaver, as before. "What is a desert" finds the locust too, though this answers it better: a part or a name said as "desert" would have taken the bare word. "Rain" finds the water cycle, and then this.
+
+**Measured cold.** Of the 1,363 open questions none changes its first answer, and 25 change further down their lists. With a pond in its title and trees among its parts it took three, what lives in a drop of pond water among them, so those words are gone from them. The counts held out are what they were.
