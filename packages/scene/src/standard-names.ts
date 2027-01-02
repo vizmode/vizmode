@@ -275,6 +275,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "Forces",
   "Heat",
   "Atoms",
+  "Cosmos",
   "Endocytosis",
   "Digestion",
   "Virus",

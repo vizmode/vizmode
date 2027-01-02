@@ -1002,6 +1002,7 @@ const VIEWS: Readonly<
   Forces: ["section", "chart"],
   Heat: ["section", "chart"],
   Atoms: ["section", "chart"],
+  Cosmos: ["section", "chart"],
   Endocytosis: ["section", "chart"],
   // The trip shows the child's insides from the front, and its throat
   // from the side; the food up close (enzymes) is drawn as neither, and

@@ -14015,3 +14015,46 @@ _Judged:_ the stone, the plank and the other loads, the coaster's track and its 
 **What finds what.** "Simple machines", "lever", "pulley", "inclined plane", "wedge", "screw", "wheel and axle", "gears", "how do bicycle gears work", "mechanical advantage", "work", "energy", "kinetic energy", "potential energy", "conservation of energy", "power", "pendulum" and "roller coaster" find this first. "Energy" found cellular respiration, and its pin changes: alone, the word is a question of physics, and respiration comes second. "Energy in food", "ATP", "cellular respiration", "food web", "elbow", "finger tendons", "power grid", "battery" and "how does the eye work" find what they found. "Where does energy come from" now finds this, and then respiration.
 
 **Measured cold.** Of the 1,363 open questions none changes its first answer.
+
+## 2027-01-02: Galaxies and the Big Bang (#240)
+
+"Galaxy", "universe", "redshift" and "andromeda" found nothing, and "the big bang" a mention in the stars. `Cosmos` (`packages/scene/src/cosmos.ts`, asset "cosmos") draws them in eight views.
+
+**Whose data.** Each was checked at its maker before use.
+
+- Used: Hubble's table of 1929, read in the paper, now in the public domain. NASA's map of the microwave background (WMAP, nine years) and its spectrum (COBE's FIRAS), from NASA's LAMBDA archive. The Dark Energy Survey's 1,829 supernovae, which its working group put on Zenodo under CC BY 4.0. Andromeda's turning, from a table in Zhang and others 2024, CC BY 4.0. Shapes from NASA's 2MASS.
+- _Judged: two sets left out._ SPARC's turning curves and the Pantheon+ supernovae are on Zenodo, marked CC BY 4.0. But both were put there by one person who isn't among their authors, and one record gives an author a wrong name. Pantheon+'s own repository states no license. So that mark isn't theirs to give.
+
+**The Milky Way** (`galaxy-art.ts`) is one set of some 3,700 stars in three dimensions. Its arms bend where Reid and others (2019) measured them, the Sun is 8.15 kiloparsecs out, and the bar is 5 to each side, turned 30 degrees. It is then seen from above, from the side and from the Sun. So the band in our sky is not drawn: it is where those stars fall. A test finds over 90% of them low in the sky. Each arm was measured on our side only and is carried on at the same winding, which the picture says.
+
+**The other galaxies** have their measured flatness, and their arms wind by the pitch measured in the infrared (Díaz-García 2019): 19.2 degrees for M101, 14.7 for NGC 1300. Andromeda is tilted by its measured 77 degrees, and its arms are judged, since it is seen too nearly from the side.
+
+**The walk** is one window whose width is a number, a power of ten. The Sun stays in its middle from the planets on, so our galaxy stands off to one side. What is there is at its true distance. What would be too small to see is drawn bigger, and the note says which.
+
+**Lemaître before Hubble.** Georges Lemaître found in 1927, from Einstein's equations and galaxies already measured, that the universe grows (Nussbaumer 2014). Astronomers voted in 2018 to put both names on the law (Nature's report; the union's own page couldn't be read). The view of Hubble's points says so, and the guide.
+
+**What is worked out** takes Planck's numbers (2018): a growth of 67.4, and matter 0.315 of everything. That gives 13.79 billion years, an edge 46.1 billion light-years off, and a fog that cleared at 372,000 years. It puts the oldest galaxy at 282 million years, where its finders say 280. None of these was fitted here.
+
+**The glow.** 43 points lie on Planck's law for 2.725 kelvins to within 0.4 of 384, which is what rounding the colors to a hundredth does. At 2.6 or 2.85 it misses by over 20. The map is NASA's own oval, averaged into 96 by 48 cells, and its spots are traced as contours. They spread by 52 millionths of a degree.
+
+**Andromeda's turning** is worked out from the paper's own masses. With the halo it matches the points to within their doubt, and without it misses by far. The halo outweighs the stars 10.4 to one.
+
+**The supernovae** are averaged 73 at a time. Only how dim they are beside each other counts, so they are shifted together until the nearest three agree with the line. Matter alone then misses by half a magnitude.
+
+**Still argued, and told evenly.**
+
+- How fast it grows: 67.4 from the glow, 70.39 by red giants, 73.04 by pulsing stars, and 73.50 by many ways together.
+- Whether dark energy changes: DESI's hint of 2025 was up to 4.2 sigma. With the supernovae recalibrated it is 3.2 (Popovic 2026), which its authors call weak. The picture says it isn't a finding yet.
+- Whether we meet Andromeda: about even within 10 billion years (Sawala 2025). It was long told as certain. What is drawn is one way it could go, with two soft masses and 2,000 stars that only follow.
+
+**What is a model.** The web is Zel'dovich's rule from a made-up start, and no map. The walk uses it too, and says so.
+
+**Said with care.** The Big Bang is never an explosion at a place. What came before is "nobody knows", and the guide asks the teller to leave room for what people believe.
+
+**Left out.** Quasars, lensing, the sizes of the map's spots, how it may all end. A line that everything once fit in less than an atom was cut, since it leans on physics nobody has tested. Instead it says that at one second old, all we see filled some 20 light-years, which is worked out from the heat then.
+
+**How heavy.** The largest pictures were 9 MB as marks. With contours traced as loops, lengths rounded to a thousandth and small galaxies drawn with fewer points, none is over 5, of which 1.4 is words.
+
+**Names that took too much.** "Hubble tension" took the cohesion-tension theory of plants, "how likely" a question about color blindness, "helium" the MRI scanner, and the keys "ourGalaxy" and "fromOurs" a question about our relatives. Each was reworded.
+
+**Found.** All of the brief's searches find it. "Stars", "black hole", "solar system", "light year", "milk" and "how far is the nearest star" keep what they found. Both sides are pinned.

@@ -1714,6 +1714,31 @@ void suite("the catalog", () => {
       ["frank starling", "frank_starling"],
       ["kepler's laws", "solar_system"],
       ["swimmer's ear", "ear"],
+      // Galaxies and the universe, where "galaxy" and "universe" found nothing
+      // and "the big bang" a mention in the stars. A star, a black hole, the
+      // planets, the Earth's story, a light year and milk are where they were.
+      ["galaxy", "cosmos"],
+      ["galaxies", "cosmos"],
+      ["milky way", "cosmos"],
+      ["andromeda", "cosmos"],
+      ["the big bang", "cosmos"],
+      ["big bang theory", "cosmos"],
+      ["universe", "cosmos"],
+      ["how big is the universe", "cosmos"],
+      ["expansion of the universe", "cosmos"],
+      ["redshift", "cosmos"],
+      ["dark matter", "cosmos"],
+      ["dark energy", "cosmos"],
+      ["cosmic microwave background", "cosmos"],
+      ["how old is the universe", "cosmos"],
+      ["stars", "stars"],
+      ["black hole", "stars"],
+      ["light year", "stars"],
+      ["how far is the nearest star", "stars"],
+      ["supernova", "stars"],
+      ["solar system", "solar_system"],
+      ["milk", "lactase"],
+      ["spider web", "european_garden_spider"],
       // Heat and the states of matter, where "states of matter" found the
       // brain. Evaporation outdoors is the water cycle's, and a fever, the
       // heart's conduction, a stroke and a cancer's radiation are where they

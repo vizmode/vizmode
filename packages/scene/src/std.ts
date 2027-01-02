@@ -301,6 +301,7 @@ import { SolarSystem } from "./solar-system.ts";
 import { Stars } from "./stars.ts";
 import { Forces } from "./forces.ts";
 import { Heat } from "./heat.ts";
+import { Cosmos } from "./cosmos.ts";
 import { Endocytosis } from "./endocytosis.ts";
 import { Gluconeogenesis } from "./gluconeogenesis.ts";
 import { LoopOfHenle } from "./loop-of-henle.ts";
@@ -5396,6 +5397,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Forces", Forces],
   ["Heat", Heat],
   ["Atoms", Atoms],
+  ["Cosmos", Cosmos],
   ["Endocytosis", Endocytosis],
   ["Digestion", Digestion],
   ["Virus", Virus],

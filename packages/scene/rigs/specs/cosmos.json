@@ -1,0 +1,330 @@
+{
+  "name": "cosmos",
+  "title": "Galaxies and the Big Bang: the Milky Way, the universe and how it grows, dark matter and dark energy",
+  "plan": "Cosmos",
+  "build": {},
+  "notes": [
+    "Eight views. \"home\": the Milky Way; \"far\": a walk outward; \"kinds\": kinds of galaxies, Andromeda, and whether we meet it; \"grows\": how we know the universe grows; \"began\": the Big Bang and its time line; \"glow\": the cosmic microwave background; \"dark\": dark matter and dark energy; \"unknown\": what isn't known",
+    "The Milky Way's arms, bar, disk and Sun are in their measured places, and the same drawn stars make all three of its pictures. Nobody has seen it from outside. Each arm was measured on our side only, and is carried on around at the same winding",
+    "How flat each other galaxy is and how its arms wind are measured. Where each star is isn't",
+    "The points on the charts are measured ones. The lines are worked out, for the universe's age and growth from Planck's numbers, and for Andromeda from its paper's masses",
+    "The supernovae are averaged 73 at a time, and shifted together so that the nearest agree with the line, as only how dim they are beside each other counts",
+    "The map of the oldest light is NASA's own, averaged into cells some 4 degrees wide",
+    "The web is made up, by a real rule, and is no map. The meeting of the Milky Way and Andromeda is one way it could go",
+    "The numbers for how fast the universe grows disagree, and are shown as each team gives them",
+    "Not drawn: quasars, lensing, how elements formed in the first minutes, the sizes of the map's spots and what they say, and how it may all end"
+  ],
+  "terms": {
+    "common": [
+      "galaxy",
+      "galaxies",
+      "Milky Way",
+      "Andromeda",
+      "Andromeda galaxy",
+      "Big Bang",
+      "Big Bang theory",
+      "universe",
+      "size of the universe",
+      "edge of the universe",
+      "expansion of the universe",
+      "expanding universe",
+      "Hubble's law",
+      "Hubble constant",
+      "redshift",
+      "dark matter",
+      "dark energy",
+      "cosmic microwave background",
+      "age of the universe",
+      "spiral galaxy",
+      "elliptical galaxy",
+      "cosmology",
+      "cosmic web",
+      "powers of ten",
+      "observable universe",
+      "cosmic inflation",
+      "types of galaxies"
+    ],
+    "mesh": ["MESH:D055585"]
+  },
+  "sources": [
+    "reid_2019",
+    "bland_hawthorn_2016",
+    "nasa_milky_way_stars",
+    "nasa_galaxies",
+    "nasa_galaxy_types",
+    "nasa_m87",
+    "nasa_m102",
+    "nasa_m101",
+    "nasa_ngc1300",
+    "esa_ngc4449",
+    "twomass_shapes",
+    "diaz_garcia_2019",
+    "sawala_2025",
+    "hubble_1929",
+    "des_sn5yr",
+    "des_2024",
+    "davis_2004",
+    "nist_hydrogen",
+    "nasa_big_bang",
+    "pdg_bbn",
+    "planck_2018",
+    "naidu_2025",
+    "wmap_ilc",
+    "firas_monopole",
+    "fixsen_1996",
+    "penzias_1965",
+    "zeldovich_1970",
+    "zhang_m31_2024",
+    "rubin_ford_1970",
+    "nasa_dark_matter",
+    "nasa_dark_energy",
+    "chandra_bullet",
+    "lz_2024",
+    "desi_2025",
+    "popovic_2026",
+    "freedman_2024",
+    "riess_2022",
+    "h0dn_2026",
+    "nasa_andromeda",
+    "nasa_moon_facts",
+    "nasa_planet_facts",
+    "nasa_m32",
+    "nasa_m110",
+    "nussbaumer_2014",
+    "gibney_2018"
+  ],
+  "cites": [
+    {
+      "source": "reid_2019",
+      "url": "https://doi.org/10.3847/1538-4357/ab4a11",
+      "facts": "about 200 distances by parallax; each arm's bend, how far out it is and how it winds; the Sun 8.15 kiloparsecs from the middle, going around at 236 kilometers a second"
+    },
+    {
+      "source": "bland_hawthorn_2016",
+      "url": "https://doi.org/10.1146/annurev-astro-081915-023441",
+      "facts": "a bar 5.0 kiloparsecs to each side, turned 28 to 33 degrees from our view; the thin disk falls off over some 300 parsecs up and down"
+    },
+    {
+      "source": "nasa_milky_way_stars",
+      "url": "https://imagine.gsfc.nasa.gov/science/objects/milkyway1.html",
+      "facts": "approximately 100 billion"
+    },
+    {
+      "source": "nasa_galaxies",
+      "url": "https://science.nasa.gov/universe/galaxies/",
+      "facts": "ours is a spiral over 100,000 light-years across, seen from the Earth as a milky band; most large galaxies have a supermassive black hole in the middle"
+    },
+    {
+      "source": "nasa_galaxy_types",
+      "url": "https://science.nasa.gov/universe/galaxies/types/",
+      "facts": "spirals, two-thirds of them barred, as the Milky Way and Andromeda are; round to oval ellipticals; lenticulars with old stars and no arms; irregulars"
+    },
+    {
+      "source": "nasa_m87",
+      "url": "https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-87/",
+      "facts": "an elliptical of several trillion stars, 54 million light-years away in Virgo"
+    },
+    {
+      "source": "nasa_m102",
+      "url": "https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-102/",
+      "facts": "seen from its edge, 44 million light-years away"
+    },
+    {
+      "source": "nasa_m101",
+      "url": "https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-101/",
+      "facts": "seen from above, 25 million light-years away"
+    },
+    {
+      "source": "nasa_ngc1300",
+      "url": "https://science.nasa.gov/asset/hubble/barred-spiral-galaxy-ngc-1300/",
+      "facts": "roughly 69 million light-years away; its arms start from the ends of a straight bar of stars"
+    },
+    {
+      "source": "esa_ngc4449",
+      "url": "https://esahubble.org/images/heic0711a/",
+      "facts": "a dwarf galaxy 12 million light-years away"
+    },
+    {
+      "source": "twomass_shapes",
+      "url": "https://irsa.ipac.caltech.edu/Missions/2mass.html",
+      "facts": "width over length: M87 0.99, M102 0.46, M101 0.98, NGC 1300 0.46, NGC 4449 0.63, M31 0.47"
+    },
+    {
+      "source": "diaz_garcia_2019",
+      "url": "https://doi.org/10.1051/0004-6361/201936000",
+      "facts": "pitch angles of 19.2 degrees for M101 and 14.7 for NGC 1300"
+    },
+    {
+      "source": "sawala_2025",
+      "url": "https://doi.org/10.1038/s41550-025-02563-1",
+      "facts": "close to 50 percent that they don't merge in the next 10 billion years; M33 makes a merger more likely and the Large Magellanic Cloud less"
+    },
+    {
+      "source": "hubble_1929",
+      "url": "https://doi.org/10.1073/pnas.15.3.168",
+      "facts": "24 galaxies with their distances, to 2 million parsecs, and speeds, from -220 to 1,090 kilometers a second"
+    },
+    {
+      "source": "nussbaumer_2014",
+      "url": "https://doi.org/10.1140/epjh/e2013-40037-6",
+      "facts": "in 1927 Lemaître found from Einstein's equations, and from distances and speeds already measured, that the universe grows, and published it in a little known Belgian journal"
+    },
+    {
+      "source": "gibney_2018",
+      "url": "https://doi.org/10.1038/d41586-018-07234-y",
+      "facts": "in 2018 members of the astronomers' union voted to change the Hubble law's name to recognize Lemaître"
+    },
+    {
+      "source": "des_sn5yr",
+      "url": "https://zenodo.org/records/12720778",
+      "facts": "how dim 1,829 supernovae look and how much their light is stretched, from 2.5 to 112 percent"
+    },
+    {
+      "source": "des_2024",
+      "url": "https://doi.org/10.3847/2041-8213/ad6f9f",
+      "facts": "supernovae alone call for it with over 5 sigma"
+    },
+    {
+      "source": "davis_2004",
+      "url": "https://doi.org/10.1071/AS03040",
+      "facts": "things held together by gravity don't join in; the edge of what can be seen is about 46 billion light-years off"
+    },
+    {
+      "source": "nist_hydrogen",
+      "url": "https://physics.nist.gov/PhysRefData/Handbook/Tables/hydrogentable2.htm",
+      "facts": "656.28, 486.13, 434.05 and 410.17 nanometers in air"
+    },
+    {
+      "source": "nasa_big_bang",
+      "url": "https://science.nasa.gov/universe/overview/",
+      "facts": "10 billion °C after one second; helium within minutes; around 380,000 years the first whole atoms, and light went free; 13.8 billion years in all"
+    },
+    {
+      "source": "pdg_bbn",
+      "url": "https://pdg.lbl.gov/2024/reviews/rpp2024-rev-bbang-nucleosynthesis.pdf",
+      "facts": "the light elements made by the end of the first three minutes agree well with what is seen, over nine powers of ten; helium is 0.245 of ordinary matter by weight"
+    },
+    {
+      "source": "planck_2018",
+      "url": "https://doi.org/10.1051/0004-6361/201833910",
+      "facts": "a growth of 67.4 with 0.5 either way, matter 0.315 of everything, and an age of 13.8 billion years; the fog cleared when all was 1,090 times smaller"
+    },
+    {
+      "source": "naidu_2025",
+      "url": "https://arxiv.org/abs/2505.11263",
+      "facts": "280 million years after the Big Bang"
+    },
+    {
+      "source": "wmap_ilc",
+      "url": "https://lambda.gsfc.nasa.gov/product/wmap/dr5/ilc_map_get.html",
+      "facts": "its warmth over the whole sky, as an oval"
+    },
+    {
+      "source": "firas_monopole",
+      "url": "https://lambda.gsfc.nasa.gov/product/cobe/firas_monopole_get.html",
+      "facts": "how bright it is at 43 colors, and how unsure"
+    },
+    {
+      "source": "fixsen_1996",
+      "url": "https://doi.org/10.1086/178173",
+      "facts": "within 50 millionths of its peak"
+    },
+    {
+      "source": "penzias_1965",
+      "url": "https://doi.org/10.1086/148307",
+      "facts": "an excess heard from every direction"
+    },
+    {
+      "source": "zeldovich_1970",
+      "url": "https://ui.adsabs.harvard.edu/abs/1970A%26A.....5...84Z",
+      "facts": "each bit of matter goes on the way it was first drawn, and they pile up in sheets and threads"
+    },
+    {
+      "source": "zhang_m31_2024",
+      "url": "https://doi.org/10.1093/mnras/stae025",
+      "facts": "its speed from 2 to 124 kiloparsecs out, and the masses of its middle, disk and halo that fit; its disk tilted 77 degrees"
+    },
+    {
+      "source": "rubin_ford_1970",
+      "url": "https://doi.org/10.1086/150317",
+      "facts": "its turning, measured cloud by cloud"
+    },
+    {
+      "source": "nasa_dark_matter",
+      "url": "https://science.nasa.gov/dark-matter/",
+      "facts": "ordinary matter 5 percent, dark matter 27, dark energy 68; Zwicky in 1933, and Rubin in the 1970s"
+    },
+    {
+      "source": "nasa_dark_energy",
+      "url": "https://science.nasa.gov/dark-energy/",
+      "facts": "two teams in 1998 found far supernovae dimmer than expected, and won the 2011 Nobel Prize; the universe is some 13.8 billion years old"
+    },
+    {
+      "source": "chandra_bullet",
+      "url": "https://chandra.harvard.edu/press/06_releases/press_082106.html",
+      "facts": "most of the pull parted from the hot gas, which most other ideas of gravity can't explain"
+    },
+    {
+      "source": "lz_2024",
+      "url": "https://doi.org/10.1103/4dyc-z8zf",
+      "facts": "280 days of running, and no sign"
+    },
+    {
+      "source": "desi_2025",
+      "url": "https://doi.org/10.1103/tr6y-kpc6",
+      "facts": "over 14 million galaxies and quasars; a changing dark energy is favored by 2.8 to 4.2 sigma, by which supernovae are used"
+    },
+    {
+      "source": "popovic_2026",
+      "url": "https://arxiv.org/abs/2511.07517",
+      "facts": "3.2 sigma, down from 4.2, and by common yardsticks only a weak preference"
+    },
+    {
+      "source": "freedman_2024",
+      "url": "https://arxiv.org/abs/2408.06153",
+      "facts": "70.39, with 1.22, 1.33 and 0.70 of three kinds of doubt"
+    },
+    {
+      "source": "riess_2022",
+      "url": "https://doi.org/10.3847/2041-8213/ac5c5b",
+      "facts": "73.04, with 1.04 either way"
+    },
+    {
+      "source": "h0dn_2026",
+      "url": "https://doi.org/10.1051/0004-6361/202557993",
+      "facts": "73.50, with 0.81 either way"
+    },
+    {
+      "source": "nasa_andromeda",
+      "url": "https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-31/",
+      "facts": "2.5 million light-years away, and seen by eye in a dark sky"
+    },
+    {
+      "source": "nasa_m32",
+      "url": "https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-32/",
+      "facts": "a compact elliptical, one of two satellite galaxies orbiting Andromeda"
+    },
+    {
+      "source": "nasa_m110",
+      "url": "https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-110/",
+      "facts": "an elliptical, a satellite galaxy of Andromeda"
+    },
+    {
+      "source": "nasa_moon_facts",
+      "url": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html",
+      "facts": "384,400 kilometers from the Earth"
+    },
+    {
+      "source": "nasa_planet_facts",
+      "url": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/",
+      "facts": "how far each planet is from the Sun"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2027-01-02",
+      "how": "drawn at each step of each view, at other sizes, times, heats and scales, whole and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

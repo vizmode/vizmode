@@ -441,9 +441,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "space",
-    when: "the solar system: how big and how far the planets are, where they are, why they stay up, retrograde motion, what they are made of, each one close up, Pluto, asteroids, comets and the edge; the stars: why they shine, color and heat, the Sun's life, supernovas, where atoms come from, black holes, and the stars an eye can see",
-    sections: ["THE SOLAR SYSTEM", "THE STARS"],
-    components: ["SolarSystem", "Stars"],
+    when: "the solar system: how big and how far the planets are, where they are, why they stay up, retrograde motion, what they are made of, each one close up, Pluto, asteroids, comets and the edge; the stars: why they shine, color and heat, the Sun's life, supernovas, where atoms come from, black holes, and the stars an eye can see; galaxies and the Big Bang: the Milky Way, how far things are by powers of ten, kinds of galaxies, Andromeda, how the universe grows, redshift, the cosmic microwave background, dark matter and dark energy",
+    sections: ["THE SOLAR SYSTEM", "THE STARS", "GALAXIES AND THE BIG BANG"],
+    components: ["SolarSystem", "Stars", "Cosmos"],
   },
   {
     name: "physics",
@@ -2140,6 +2140,7 @@ PITFALLS
       "Forces",
       "Heat",
       "Atoms",
+      "Cosmos",
       "ApoptosisPathways",
       "LoopOfHenle",
       "Gluconeogenesis",
@@ -2498,6 +2499,18 @@ Say what is missed. Blue is hotter than red. Large stars live the shortest. The 
 A supernova is a curve here and never a flash: keep it so in a scene of your own.
 For a star in a scene of your own use Sun, whose "color" also takes a heat in kelvins, for the color an eye in space would see: {"color": 3600} is Betelgeuse, 5772 the Sun and 9850 Sirius.
 Parts: "shine" "st.core", "st.weight", "st.push", "st.massStar", "st.lifeLine"; "color" each star by name, as "st.sirius"; "chart" "st.nearStars", "st.sunPath", "st.sunHere"; "sun" "st.sunNow", "st.giant", "st.whiteDwarf"; "massive" "st.onion", "st.coreBefore", "st.blastLine", "st.neutronStar"; "atoms" "st.fromGreatStars", "st.fromSmallStars", "st.fromBigBang", "st.fromNeutronStars"; "hole" "st.horizon", "st.withSun", "st.withHole"; "seen" "st.starS2", "st.darkPoint", "st.ringM87", "st.ringOurs", "st.waveLine"; "far" "st.domes".
+
+GALAXIES AND THE BIG BANG
+Cosmos draws galaxies and the universe, from age 9 to a first college course, in eight views by "shows", each by "step", 0 unless given.
+  {"add": {"id": "co", "use": "Cosmos", "props": {"asset": "cosmos", "shows": "far", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"home", the default, the Milky Way: 0 from above, 1 from the side, 2 the band it makes in our sky. From 0 to 1 it tips over, so give that a line. "far", a walk outward, each step a scale: 0 the Earth, 1 the Moon, 2 the planets, 3 the nearest stars, 4 our galaxy, 5 the near galaxies, 6 a web of them, 7 the edge of what can be seen. One step a line, or set "out", the power of ten of meters from the window's middle to its side, from 7.1 to 26.7, to go without stops. "kinds": 0 five kinds of galaxy, 1 Andromeda, 2 whether it and the Milky Way will meet, where "t" is billions of years from now: run it from 0 to 8.
+"grows": 0 Hubble's own points beside today's, 1 redshift, where "stretch" is how much the light was stretched, 0 to 1.3, 2 the same galaxies seen from two of them, 3 what grows and what doesn't. In 2 and 3 "size", 0.5 to 2, is the universe's size beside today's: animate it from 1 to 1.6. "began": 0 it was everywhere, 1 a time line with how sure each part is. "glow": 0 a real map of the oldest light, 1 that it fits Planck's law, where "kelvins" redraws the law, 2 faint spots becoming a web, with "size" from 0.02 to 1. "dark": 0 Andromeda's turning, where "halo" is how much of its dark matter is counted, 0 to 1, 1 what the universe is made of, 2 that it grows faster and faster, 3 the argument about how fast. "unknown" is what nobody knows.
+For a child, "home", "far" a step a line, and "kinds" 0. For a class, "grows", "began", "glow". For college, "dark" too. It writes its own titles and numbers, so give it the frame and don't label it again.
+Say what is missed. Nobody has seen the Milky Way from outside. Georges Lemaître worked out from Einstein's theory in 1927 that the universe grows, two years before Hubble's chart, and since a vote of astronomers in 2018 it is called the Hubble-Lemaître law. The Big Bang wasn't an explosion at a place: it was everywhere, and there is no center. Galaxies don't fly through space so much as the space between them grows, and things held together don't grow. Looking far is looking back. That the universe grows and began hot is as sure as science gets; what came before the first instant isn't known.
+Dark matter and dark energy are names for what is missing. Give the evidence, say that nobody knows what they are, and take no side on the two numbers in "dark" 3, nor on whether dark energy changes: that hint is not yet a finding. Don't promise that Andromeda will hit us: it is about even. If someone asks what was there before, or who started it, say that science doesn't know, and leave room for what they believe.
+For one star's life and black holes, Stars, above; the planets, SolarSystem; the Earth's own story, "history of the earth".
+Parts: "home" "co.milkyWay", "co.theSun", "co.armNames", "co.wholeSky"; "far" "co.theEarth", "co.theMoon", "co.thePlanets", "co.nearStars", "co.homeGalaxy", "co.nearGalaxies", "co.theWeb", "co.theEdge"; "kinds" "co.elliptical", "co.lenticular", "co.spiral", "co.barred", "co.irregular", "co.andromeda", "co.falling", "co.odds"; "grows" "co.hubbles", "co.todays", "co.there", "co.fromOne", "co.fromOther", "co.growing"; "began" "co.patchNow", "co.patchFog", "co.atHelium", "co.atGlow", "co.atGalaxies", "co.atToday"; "glow" "co.glowMap", "co.law", "co.glowPoints", "co.web"; "dark" "co.turning", "co.starsOnly", "co.withHalo", "co.ordinary", "co.darkMatter", "co.darkEnergy", "co.supernovae", "co.speeding", "co.byGlow", "co.byCepheids".
 
 FORCES AND MOTION
 Forces draws how and why things move, by Newton's laws, from age 9 to a first college course, in eight views by "shows", each by "step", 0 unless given.
