@@ -973,6 +973,7 @@ const VIEWS: Readonly<
   Hernia: ["section", "chart"],
   PredatorPrey: ["section", "chart"],
   Depression: ["section", "chart"],
+  PopulationGrowth: ["section", "chart"],
   Osmosis: ["section", "chart"],
   GelElectrophoresis: ["section", "chart"],
   Epidemic: ["section", "chart"],

@@ -391,12 +391,13 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "earth",
-    when: "Earth and its life as one: the carbon cycle, between the air, plants, soil, the ocean and fossil fuels; the nitrogen cycle, bacteria fixing nitrogen in root nodules, nitrification, denitrification, and fertilizer; the water cycle, evaporation, clouds, rain, rivers and groundwater, where Earth's water is, how long it stays, and what people change; how composting works, a heap of scraps heating up, who rots it at each stage, and where its weight goes; food chains and food webs, who eats whom on the Serengeti, producers, consumers and decomposers, how little energy each step passes on, and what happened when sea otters went; why hares and lynx rise and fall together, and the Lotka-Volterra model; ecological succession, bare ground becoming a forest by stages, each changing the soil and shade for the next",
+    when: "Earth and its life as one: the carbon cycle, between the air, plants, soil, the ocean and fossil fuels; the nitrogen cycle, bacteria fixing nitrogen in root nodules, nitrification, denitrification, and fertilizer; the water cycle, evaporation, clouds, rain, rivers and groundwater, where Earth's water is, how long it stays, and what people change; how composting works, a heap of scraps heating up, who rots it at each stage, and where its weight goes; food chains and food webs, who eats whom on the Serengeti, producers, consumers and decomposers, how little energy each step passes on, and what happened when sea otters went; why hares and lynx rise and fall together, and the Lotka-Volterra model; how populations grow, doubling, carrying capacity, overshoot, population pyramids, the world's people and the UN's projections, and the exponential and logistic equations; ecological succession, bare ground becoming a forest by stages, each changing the soil and shade for the next",
     sections: [
       "THE CYCLES OF MATTER",
       "THE WATER CYCLE",
       "FOOD CHAINS AND WEBS",
       "HUNTER AND PREY, RISING AND FALLING",
+      "HOW POPULATIONS GROW",
       "ECOLOGICAL SUCCESSION",
     ],
     components: [
@@ -405,6 +406,7 @@ const FIGURE_PARTS: readonly Part[] = [
       "WaterCycle",
       "FoodWeb",
       "PredatorPrey",
+      "PopulationGrowth",
       "Compost",
       "Succession",
     ],
@@ -2085,6 +2087,7 @@ PITFALLS
       "CollapsedLung",
       "Hernia",
       "PredatorPrey",
+      "PopulationGrowth",
       "Osmosis",
       "Pcr",
       "Chromatin",
@@ -2347,8 +2350,23 @@ For a child, "cycle", a step a line. For a class add "lag" and "fences"; "model"
 It writes its own titles, names and numbers, so give it the frame and don't label it again.
 Say what is missed. The lynx's peak comes after the hares', since hares must be plenty first and lynx starve only once they are gone. The furs are animals sold, not counted, and the famous chart joins hares and lynx from different parts of Canada, so take no lag from it. The model isn't the reason: it shows that two rules are enough to make a cycle, and real hares have more than two.
 How sure: that being hunted drives the fall is well shown, by coyotes, owls and hawks as well as lynx. Hares cycle on an island with no lynx. With both food added and hunters kept out there were 11 times the hares, but from one plot. How much food matters is still debated, so don't give "lynx eat the hares" as the whole story.
-Each animal alone is "snowshoe_hare" or "canada_lynx"; who eats whom is "food_web".
+Each animal alone is "snowshoe_hare" or "canada_lynx"; who eats whom is "food_web"; one kind and what limits it is PopulationGrowth, below.
 Parts: "pp.hares", "pp.lynx", "pp.causes", "pp.haresLine", "pp.lynxLine"; "lag" "pp.lag"; "model" "pp.haresRule", "pp.lynxRule", "pp.now", "pp.loop"; "fences" "pp.leftAlone", "pp.fenced", "pp.fed", "pp.both".
+
+HOW POPULATIONS GROW
+PopulationGrowth draws how a number of living things grows and what stops it, from age 10 to high school, in seven views by "shows", each by "step", the first unless given.
+  {"add": {"id": "pg", "use": "PopulationGrowth", "props": {"asset": "population_growth", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"doubling", harmless bacteria in a dish, each one drawn: 0 one, 1 five hours, 2 nine hours, 3 the same count on a log scale, 4 if it went on. "limits", the same with room and food running short: 0 plenty, 1 births fall and deaths rise, 2 where they meet, the carrying capacity, 3 it moves, 4 overshoot. "reindeer", St. Matthew Island: 0 the counts, 1 the story as told, 2 what is disputed. "ages": 0 a crowd where couples have four children, 1 now two, 2 thirty years on, 3 after 65, 4 the world. "people": 0 the world since 1700, 1 growth slowing, 2 Sweden since 1750, 3 four countries, 4 how far off past projections were, 5 the newest. "equations": 0 doubling, 1 the logistic, 2 fastest in the middle, 3 what is left out. "strategies": 0 many young or few, 1 both can hold steady, 2 why r and K is too simple.
+In "doubling", in "limits" to 2 and in "ages" the step moves the hours or years, so animate it over a line. In "limits", "time", 0 to 100, plays the 24 hours at any step, as for 3 and 4:
+  {"set": "pg", "props": {"shows": "limits", "step": 4, "time": {"$": "t"}}}
+  {"animate": "t", "from": 0, "to": 100, "over": "line", "ease": "linear"}
+For a child, "doubling" 0 to 2 and "limits" 0 to 2. For a class add "reindeer", "ages" and "people"; "equations", and 3 of "doubling", are for high school. It writes its own titles, names and numbers, so give it the frame and don't label it again.
+Say what is missed. Doubling isn't slow first and fast later: it is the same all the way. Carrying capacity is no wall but where births and deaths are equal, and it moves. Overshoot comes from a limit felt late. And births falling to two for each couple doesn't stop growth for decades, since the young are many.
+How sure: the reindeer are the famous case, and how much was hunger and how much one hard winter is disputed, so don't tell it as proof. The bacteria and the crowd of "ages" are made up; the herd, the countries, the world and the projections are real.
+On people, give the numbers and take no side: growth has slowed since the 1960s, as women have fewer children. Blame no country, call no number of people too many or too few, and give a projection as the UN's, with the year it was made.
+Two kinds that hold each other down are PredatorPrey, above. A germ using up the people it can reach is Epidemic (figures/viruses). How one cell divides is Cell with "divide".
+Parts: "pg.dish", "pg.cells", "pg.newest"; "limits" "pg.birthsRule", "pg.deathsRule", "pg.holdsAt" and "pg.meet" (from 2); "reindeer" "pg.herdCounts", "pg.herdYoung" (2); "ages" "pg.ageShape", "pg.parentAges", "pg.crowdLine", "pg.bornAndDied"; "people" "pg.worldCount", "pg.growthRate", "pg.sweden", "pg.countries", "pg.projections", "pg.newestUN"; "strategies" "pg.salmon", "pg.elephant". Anchors "firstCell", "lineEnd", "herdPeak", "parents".
 
 ECOLOGICAL SUCCESSION
 

@@ -206,6 +206,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Hernia: "disease",
   PredatorPrey: "history",
   Depression: "disease",
+  PopulationGrowth: "history",
   Osmosis: "process",
   GelElectrophoresis: "procedure",
   Epidemic: "crowd",
@@ -255,7 +256,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Endometriosis", "EarInfection", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Gallstones", "Appendicitis", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease", "CeliacDisease", "Stroke", "Pneumonia", "AtrialFibrillation", "Splicing", "LacOperon", "SleepApnea", "Eczema", "Cataract", "GramStain", "KneeOsteoarthritis", "EnzymeAction", "Concussion", "CardiacArrest", "FoodWeb", "Parkinsons", "CollapsedLung", "TreeOfLife", "PredatorPrey", "KneeInjuries", "Osmosis", "Alzheimers", "GelElectrophoresis", "Hernia", "Epidemic", "Seizures", "GeneticDrift", "WaterCycle", "Depression" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Endometriosis", "EarInfection", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Gallstones", "Appendicitis", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease", "CeliacDisease", "Stroke", "Pneumonia", "AtrialFibrillation", "Splicing", "LacOperon", "SleepApnea", "Eczema", "Cataract", "GramStain", "KneeOsteoarthritis", "EnzymeAction", "Concussion", "CardiacArrest", "FoodWeb", "Parkinsons", "CollapsedLung", "TreeOfLife", "PredatorPrey", "KneeInjuries", "Osmosis", "Alzheimers", "GelElectrophoresis", "Hernia", "Epidemic", "Seizures", "GeneticDrift", "WaterCycle", "Depression", "PopulationGrowth" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -1144,6 +1145,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Hernia: [],
   PredatorPrey: [],
   Depression: [],
+  PopulationGrowth: [],
   Osmosis: [],
   GelElectrophoresis: [],
   Epidemic: [],
@@ -5771,6 +5773,39 @@ export const PLAN_PARTS: Readonly<
     ["schoolSick", "the sick of a real school, day by day"],
     ["totals", "those who fell ill there, and the model's number"],
   ],
+  PopulationGrowth: [
+    ["dish", "the dish"],
+    ["cells", "harmless bacteria, each one drawn"],
+    ["newest", "those split off in the last hour"],
+    ["countChart", "the count of cells, hour by hour"],
+    ["logScale", "a logarithmic scale"],
+    ["ifItWentOn", "the numbers if doubling never stopped"],
+    ["birthsRule", "how often one splits, as the dish fills"],
+    ["deathsRule", "how often one dies, as the dish fills"],
+    ["holdsAt", "the carrying capacity"],
+    ["meet", "where births and deaths are equal"],
+    ["unchanged", "the same dish with nothing changed"],
+    ["herdCounts", "the four counts of reindeer on St. Matthew Island"],
+    ["herdGrowth", "the herd's steady growth"],
+    ["herdYoung", "how the herd's young did, 1957 and 1963"],
+    ["ageShape", "a population pyramid"],
+    ["parentAges", "those of an age to have children"],
+    ["crowdLine", "the crowd's number over a century"],
+    ["bornAndDied", "births and deaths in five years"],
+    ["worldCount", "the world population since 1700"],
+    ["growthRate", "how fast the world population has grown"],
+    ["sweden", "births and deaths in Sweden since 1750"],
+    ["countries", "births and deaths in Kenya, Bangladesh, Mexico and Japan"],
+    ["projections", "how far off the UN's past projections were"],
+    ["newestUN", "the UN's projection to 2100"],
+    ["exponential", "the exponential growth equation"],
+    ["logistic", "the logistic growth equation"],
+    ["added", "cells added in an hour, as the dish fills"],
+    ["leftOut", "what the equations leave out"],
+    ["salmon", "a salmon, which has very many young"],
+    ["elephant", "an elephant, which has few"],
+    ["rAndK", "what is wrong with r and K"],
+  ],
   PredatorPrey: [
     ["hares", "hares, one for every ten counted"],
     ["lynx", "lynx, one for every ten tracks counted"],
@@ -8164,6 +8199,15 @@ export const PLAN_SHOWS: Readonly<
     ...[0, 1, 2, 3].map((step) => ({ shows: "chance", step })),
     ...[0, 1, 2, 3, 4].map((step) => ({ shows: "equations", step })),
     ...[0, 1, 2].map((step) => ({ shows: "school", step })),
+  ],
+  PopulationGrowth: [
+    ...[1, 2, 3, 4].map((step) => ({ step })),
+    ...[0, 1, 2, 3, 4].map((step) => ({ shows: "limits", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "reindeer", step })),
+    ...[0, 1, 2, 3, 4].map((step) => ({ shows: "ages", step })),
+    ...[0, 1, 2, 3, 4, 5].map((step) => ({ shows: "people", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "equations", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "strategies", step })),
   ],
   PredatorPrey: [
     ...[1, 2, 3, 4].map((step) => ({ step })),

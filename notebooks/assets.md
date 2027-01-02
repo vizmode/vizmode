@@ -12766,3 +12766,53 @@ _Judged:_ the days of the calendars, the path and its months, how far behind the
 **What finds what.** Every question about depression finds this first, and so do "sadness", "low mood", "mental illness", "mental health", "antidepressants", "bipolar disorder", "loneliness" and "crisis line". "Suicide" and "suicidal thoughts" find it too: someone who types that may need the line under it, so the title says that help is there with such thoughts. "Cell suicide" and "apoptosis" still find how a cell dies, "cortical spreading depression" and "migraine" the migraine, "long-term depression" memory, and "serotonin", "sleep", "stress", "brain", "winter", "walking" and "exercise" what they found. Four parts took words that aren't theirs at first, "walking", "winter", "friend" and "getting older", and are named again.
 
 **What it costs.** Drawing a new state takes 0.2 ms or less of the processor's time in the middle of 150, by view. Drawn as a whole scene and measured, 7 to 12 ms in the middle of 30.
+
+## 2027-01-01: How populations grow (#240)
+
+"Exponential growth" found how muscle mends, "population growth" the hares and lynx, and "carrying capacity" a lung test. `PopulationGrowth` ("population_growth") is the lesson, from age 10 to high school, in seven views, by `shows`.
+
+| `shows` | steps | what it shows |
+| --- | --- | --- |
+| `doubling` | one; five hours; nine; a log scale; if it went on | harmless bacteria in a dish, each one drawn and counted |
+| `limits` | plenty; births fall and deaths rise; where they meet; it moves; overshoot | the same cells with room and food running short |
+| `reindeer` | the counts; the story; what is disputed | St. Matthew Island, 1944 to 1966 |
+| `ages` | four children each; now two; after 30 years; after 65; the world | why growth goes on after births fall |
+| `people` | since 1700; growth slowing; Sweden; four countries; past projections; the newest | the world's numbers |
+| `equations` | doubling; the logistic; fastest in the middle; what is left out | both beside the same cells |
+| `strategies` | many or few; both hold steady; r and K | a salmon and an elephant |
+
+**Where the others end.** `PredatorPrey` is two kinds that hold each other down, in a cycle. An epidemic is a germ using up the people it can reach. This is one kind and what it lives on, and it settles. The hares' guide and this one name each other.
+
+**One state** (`population-run.ts`). A cell takes its turn about once an hour. The share of room and food left is its chance to split, and 0.6 of the share that is gone its chance to die. So births fall, deaths rise, and they are equal where K = room / 1.6. That is the carrying capacity: nothing stops the count there, and the cells don't know the number. Over 20 runs it holds within a fortieth of it, for two sizes of dish. A cell's luck comes from the seed and its line of descent, so the limited cells split just as the free ones did while there were few, and a change leaves the rest as it was.
+
+**Overshoot is one change.** The share left is felt three hours late, and nothing else. The cells go to 756 where the dish holds 375, fall to 247, and settle at the same number. That is the lesson of it: not greed, but a limit felt late.
+
+**The dots on the rule's lines are counted.** In `limits`, how often cells split and died in this dish is measured from its own turns, by how many were there, and lies on the two lines it was run by.
+
+**A log scale in front of you.** At step 3 of `doubling` the same line straightens as the scale changes under it. Its logarithms are the project's own; a test holds that twice as many is the same way up from wherever it starts.
+
+**The reindeer were to be the real case of overshoot, and can't be told as proof.** The counts are well known: 29, 1,350, 6,000 and 42. Miller, Barry and Calvert (2005) went back to them. The herd was growing by 1.32 times a year until the end, with about 60 calves for 100 cows in 1957 and in 1963. Nearly all died in one winter, and they find no support for a lack of lichen as the main cause. Klein, who counted the herd and gave the famous account in 1968, later worked out with two climatologists that an extreme winter probably pushed a stressed herd over. So the view gives the counts, then the story as told, then what is disputed.
+
+**The shape of ages.** A made-up crowd of 1,000 has the ages that four children for each couple give. Births fall to two at once, and it still grows to 1,585 in 65 years. The test works out where it must settle from how many children those alive have yet to have, and gets the same. Keyfitz (1971) has about 1.6 for values then typical. The UN gives 79 in 100 of the world's growth to 2054 to this.
+
+**People.** The numbers are the UN's and historians', by way of Our World in Data. Growth was most in 1963, at 2.3% a year, and is 0.9%. The dip around 1960 is a famine, which the picture says and the notes place. Sweden has the longest record, and shows deaths falling for 70 years before births did. The four countries are from four parts of the world, and no order is put on them. Nothing calls any number too many.
+
+**How projections have done** was first drawn as six lines on one chart, and nobody could have told them apart: they were all within 6 in 100. Drawn as how far off each was, it is clear. That of 1968 was 5 too high for the year 2000, that of 1998 was 5 too low for 2020, and they fall on both sides.
+
+**r and K.** Reznick, Bryant and Bashey (2002) say the idea led the field through the 1970s and was seen as archaic by the early 1980s; who dies at what age took its place. The view says so. A first draft said that most of an elephant's calves must live. By Moss's numbers one who lives to 50 has about nine, so two of nine is what holds a number steady.
+
+**What was read.** In full or in the passages used: the UN's summary of 2024, the Geophysical Institute's article, NOAA's page, and Our World in Data's tables. As abstracts: Miller, Keyfitz, Gibson, Sayre, Moss and Reznick. Klein 1968, Pearl and Reed 1920, and Bacaër's chapter of 2011, whose title gives Verhulst's year, are named by their records only.
+
+_Judged:_ the cells' hour, that it varies by a fifth, and 0.6 as how fast deaths rise; the dish's sizes and when it shrinks; three hours as how late; the ages at which the crowd has children and dies; and which years and countries are drawn. **Left out:** people moving between countries; what any number of people means for the land; other limits; populations cut into groups; and any way of growing bacteria.
+
+**Tested** (`scene/test/population-growth.test.ts`). Every cell comes from one that was alive, and has a place of its own. Runs double each hour, and hold where the two chances, found apart, are equal. The cells, bars, dots and words are counted against the runs and the published numbers. The logistic line obeys its own equation. And no words blame, threaten or recommend.
+
+**What it costs.** 0.1 to 2.3 ms of the processor's time to work out a frame, and up to 150 once, the first time the cells are asked for, with the computer busy.
+
+**The guide** is a section of the page "earth", after the hares.
+
+**Filed** as `population_growth`, by MeSH D011158, Population Growth.
+
+**What finds what.** "Population", "population growth", "exponential growth", "logistic growth", "carrying capacity", "doubling time", "overshoot", "population pyramid", "demographic transition", "world population", "birth rate" and "r and K selection" find this. "Predator and prey", "Lotka-Volterra", "population cycle" and "boom and bust" find the hares and lynx; "cell division", "mitosis" and "binary fission" the cells; "bacteria" and "how fast do bacteria multiply" *E. coli*; "salmon" and "elephant" their own. "Population" alone was moved, by decision: it asks for how numbers of a living thing change, and the hares are one case of that.
+
+**Measured.** None of the 1,363 open questions asks for this, and none changes its first answer. Five did on the way, by the names of parts: "every year" took the flu's and the antlers' questions, "calves for every 100 cows" one about a cow, "a salmon and its eggs" the one about what is inside an egg, and a part called `beforeLine` "how a baby gets food before birth". The last was missed by asking again only those that had listed this. The anatomy test caught it, and all the questions were then asked a second time.

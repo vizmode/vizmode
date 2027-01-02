@@ -1,0 +1,169 @@
+{
+  "name": "population_growth",
+  "title": "How populations grow, and what limits them",
+  "plan": "PopulationGrowth",
+  "build": {},
+  "notes": [
+    "Seven views. \"doubling\": cells in a dish; \"limits\": the same with room and food running short; \"reindeer\": St. Matthew Island; \"ages\": why growth goes on after births fall; \"people\": the world; \"equations\": exponential and logistic; \"strategies\": many young or few",
+    "The bacteria are a made-up, harmless kind, and no way of growing any is given. Each takes a turn about once an hour. Its chance to split is the share of room and food left, and its chance to die is 0.6 of the share that is gone, so the two are equal at 375 in a dish with room for 600",
+    "The run is seed 5 throughout, the same each time. In the last step of \"limits\" the share left is felt about three hours late and nothing else is changed",
+    "The reindeer were counted four times in 22 years. The line between is 1.32 times as many each year. Why nearly all died in one winter is disputed: hunger, the weather, or both",
+    "The crowd in \"ages\" is made up. Everyone lives to at least 50, and births fall from four for each couple to two at once, which no real country has done",
+    "The world's numbers before 1950 are estimates. The dip in growth around 1960 is the famine in China of 1958 to 1962. Projections are the UN's middle ones. None is a forecast of ours, and the four countries were chosen from four parts of the world and not as examples of anything else",
+    "An elephant's nine calves are worked out from averages, for one who lives to 50",
+    "Not drawn: people moving between countries, what any number of people means for the land, other limits than food and room, and populations cut into groups"
+  ],
+  "terms": {
+    "common": [
+      "population growth",
+      "exponential growth",
+      "logistic growth",
+      "carrying capacity",
+      "doubling time",
+      "overshoot",
+      "population crash",
+      "population momentum",
+      "population pyramid",
+      "demographic transition",
+      "world population",
+      "human population",
+      "overpopulation",
+      "birth rate",
+      "death rate",
+      "fertility rate",
+      "limits to growth",
+      "bacterial growth",
+      "bacterial growth curve",
+      "age structure",
+      "r and K selection",
+      "r-selected and K-selected species",
+      "life history strategies"
+    ],
+    "mesh": ["MESH:D011158"]
+  },
+  "sources": [
+    "miller_2005",
+    "klein_1968",
+    "gi_reindeer",
+    "wpp_2024",
+    "owid_population",
+    "owid_growth_rate",
+    "owid_births_deaths",
+    "owid_sweden",
+    "owid_fertility",
+    "owid_projections",
+    "owid_famines",
+    "keyfitz_1971",
+    "gibson_2018",
+    "sayre_2008",
+    "pearl_1920",
+    "moss_2001",
+    "noaa_salmon",
+    "reznick_2002",
+    "bacaer_2011"
+  ],
+  "cites": [
+    {
+      "source": "miller_2005",
+      "url": "https://doi.org/10.7557/2.25.4.1783",
+      "facts": "29 yearlings in 1944, 1350 in summer 1957, 6000 in summer 1963, 42 by summer 1966; 1.32 times as many each year for 19 years; the whole die-off in the winter of 1963 to 1964; about 60 calves for 100 cows in both 1957 and 1963, so no decline before the crash; a lack of lichens is not supported as a main cause"
+    },
+    {
+      "source": "klein_1968",
+      "url": "https://doi.org/10.2307/3798981",
+      "facts": "published in 1968"
+    },
+    {
+      "source": "gi_reindeer",
+      "url": "https://www.gi.alaska.edu/alaska-science-forum/bitter-weather-may-have-wiped-out-reindeer-0",
+      "facts": "the US Coast Guard set 29 free in August 1944 and its men never shot one; a classic story of boom and bust; Klein, with two climatologists, found that an extreme winter probably pushed the stressed animals to their deaths"
+    },
+    {
+      "source": "wpp_2024",
+      "url": "https://population.un.org/wpp/assets/Files/WPP2024_Summary-of-Results.pdf",
+      "facts": "a peak of about 10.3 billion in the mid-2080s and 10.2 billion in 2100; 80% likely to peak within the century, where it was about 30% a decade before; the young ages of today's people give 79% of the growth to 2054; replacement is about 2.1 births for each woman"
+    },
+    {
+      "source": "owid_population",
+      "url": "https://ourworldindata.org/grapher/population",
+      "facts": "millions: 595 in 1700, 983 in 1800, 1627 in 1900, 2493 in 1950, 8092 in 2023; 1 billion about 1805, 2 in 1927, 8 in 2022"
+    },
+    {
+      "source": "owid_growth_rate",
+      "url": "https://ourworldindata.org/grapher/population-growth-rates",
+      "facts": "2.28% in 1963, the most, and 0.87% in 2023"
+    },
+    {
+      "source": "owid_births_deaths",
+      "url": "https://ourworldindata.org/grapher/birth-rate-vs-death-rate",
+      "facts": "births and deaths for every 1,000 people in Kenya, Bangladesh, Mexico and Japan, every five years from 1950, and in 2023"
+    },
+    {
+      "source": "owid_sweden",
+      "url": "https://ourworldindata.org/grapher/demographic-transition-sweden",
+      "facts": "births and deaths for every 1,000 people each year from 1749, averaged here over ten years"
+    },
+    {
+      "source": "owid_fertility",
+      "url": "https://ourworldindata.org/grapher/children-per-woman-un",
+      "facts": "5.3 births for each woman in the world in 1963, and 2.25 in 2023"
+    },
+    {
+      "source": "owid_projections",
+      "url": "https://ourworldindata.org/grapher/world-population-projections-by-un-prospects-revision",
+      "facts": "the world's number as expected in the revisions of 1968, 1980, 1990, 1998, 2012 and 2024, and as since estimated"
+    },
+    {
+      "source": "owid_famines",
+      "url": "https://ourworldindata.org/famines",
+      "facts": "the famine in China from 1958 to 1962 took an estimated 36 million lives"
+    },
+    {
+      "source": "keyfitz_1971",
+      "url": "https://doi.org/10.2307/2060339",
+      "facts": "if births fall at once to replacement, a population that was growing goes on growing, to about 1.6 times as many for values then typical"
+    },
+    {
+      "source": "gibson_2018",
+      "url": "https://doi.org/10.1098/rspb.2018.0789",
+      "facts": "doubling times in the wild are much longer than in the laboratory, and differ by orders of magnitude"
+    },
+    {
+      "source": "sayre_2008",
+      "url": "https://doi.org/10.1080/00045600701734356",
+      "facts": "carrying capacity has been taken as ideal, static and a number, which holds less well for larger and more variable systems"
+    },
+    {
+      "source": "pearl_1920",
+      "url": "https://doi.org/10.1073/pnas.6.6.275",
+      "facts": "published in 1920"
+    },
+    {
+      "source": "moss_2001",
+      "url": "https://doi.org/10.1017/S0952836901001212",
+      "facts": "elephants of Amboseli: 14.1 years at the first calf and 4.5 years between calves, on average; the population has grown since 1979"
+    },
+    {
+      "source": "noaa_salmon",
+      "url": "https://www.fisheries.noaa.gov/species/atlantic-salmon",
+      "facts": "females lay an average of 7,500 eggs"
+    },
+    {
+      "source": "reznick_2002",
+      "url": "https://doi.org/10.2307/3071970",
+      "facts": "r- and K-selection led the field through the 1970s and by the early 1980s was seen as archaic; models of who dies at what age took its place, with crowding and food as part of them; guppies in Trinidad are explained so"
+    },
+    {
+      "source": "bacaer_2011",
+      "url": "https://doi.org/10.1007/978-0-85729-115-8_6",
+      "facts": "Verhulst's logistic equation, 1838, by its title"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2027-01-01",
+      "how": "drawn at each step of each view and between, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}
