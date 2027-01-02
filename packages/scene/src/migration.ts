@@ -37,6 +37,7 @@ import type { Element } from "./draw.ts";
 import { circle, group, line, named, path, rect, text } from "./draw.ts";
 import { RenderError } from "./flatten.ts";
 import type { Vec } from "./geometry.ts";
+import { sunStands } from "./earth-sun.ts";
 import * as libm from "./libm.ts";
 import { mapProjection } from "./map-frame.ts";
 import * as P from "./path.ts";
@@ -81,18 +82,7 @@ export function sunAt(
   day: number,
   hour: number,
 ): { altitude: number; azimuth: number } {
-  const d = declination(day) * DEG;
-  const f = lat * DEG;
-  const h = (hour - 12) * 15 * DEG;
-  const alt = libm.asin(
-    libm.sin(f) * libm.sin(d) + libm.cos(f) * libm.cos(d) * libm.cos(h),
-  );
-  // East of the meridian in the morning, west in the afternoon.
-  const az = libm.atan2(
-    -libm.sin(h) * libm.cos(d),
-    libm.sin(d) * libm.cos(f) - libm.cos(d) * libm.sin(f) * libm.cos(h),
-  );
-  return { altitude: alt / DEG, azimuth: (((az / DEG) % 360) + 360) % 360 };
+  return sunStands(lat, declination(day), hour);
 }
 
 /** The dip of a dipole's field at a latitude, degrees, down toward the pole. */

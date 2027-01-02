@@ -12871,3 +12871,58 @@ _Judged:_ how high and how low estrogen and FSH go; the gaps between the periods
 **What finds what.** "Menopause", "perimenopause", "hot flashes", "hormone replacement therapy", "HRT", "early menopause" and "postmenopausal bleeding" find this. "Menstrual cycle", "estrogen", "FSH", "follicles" and "period pain" still find `menstrual_cycle`, "ovary" the pelvis from the side, "osteoporosis" `osteoporosis`, "thermostat" `fever` and "bleeding" `blood_clot`. "FSH", "thermostat", "why the flu changes every year" and "what is inside an egg before the chick hatches" found this at first, by its title and its parts' names.
 
 **Measured cold.** None of the 1,363 open questions asks about menopause, and none changes its first answer. A few list it second or third: "what happens during a period" and "how does chemotherapy work", which can bring it on.
+
+## 2027-01-01: Seasons (#240)
+
+"Why do we have seasons" found torn knees, and "sun" a bird's compass. `Seasons` ("seasons") is why there are seasons, from age 8 to a first college course, in nine views, by `shows`.
+
+| `shows` | steps | what it shows |
+| --- | --- | --- |
+| `mistake` | the guess; the distance; opposite seasons | that summer isn't when Earth is nearest |
+| `tilt` | the axis as it is; standing straight up | Earth on its orbit, the axis leaning one way |
+| `slant` | | one beam of sunlight on the ground at noon |
+| `daylight` | | a place's circle through day and night, and its day length all year |
+| `warmth` | a day; a year; temperatures | both together, at five places |
+| `sky` | | the Sun's path for someone standing there |
+| `lag` | | why the hottest weeks come after the longest day |
+| `wet` | | wet and dry seasons near the equator |
+| `scale` | | the Sun, the distance, and how small Earth is |
+
+**One state.** `day` moves every view: Earth, the light on it, the beam, the clock, the path and the mark on each chart. `place` is one of five, and `hour` moves the Sun in `sky`. Earth doesn't turn as the year goes by, since it would spin; a day of turning is `hour`'s.
+
+**Parts for the next one.** `earth-sun.ts` has the almanac (where the Sun is on a day, day length, noon height, the Sun's place at an hour, a day's sunlight), how Earth is seen from its orbit or from beside it, and a flat globe, Sun, axis and line of latitude. The globe has the coastlines of `Planet` and `Map`. `Planet` stays the shaded one for an author's own scene. `Migration`'s Sun is this one now, to the last bit, and its picture hasn't changed.
+
+**Held to the almanac.** The Sun's place is the US Naval Observatory's short formula, good to about a sixtieth of a degree. All sines and cosines are `libm.ts`'s, so every machine draws the same. Against the Observatory's own tables for 2026, in 22 rows at six latitudes, day length is within a minute and a half up to 46 degrees, and noon height within a quarter of a degree everywhere. At 71 degrees north on August 6 day length is 8 minutes long: the Sun crosses the horizon at a slant there, and its height changes within the day.
+
+| | the almanac | drawn |
+| --- | --- | --- |
+| 45° north, June 21 | 15 h 37 min, 68.4° high | 15 h 37 min, 68.4° |
+| 45° north, December 21 | 8 h 46 min, 21.6° | 8 h 46 min, 21.6° |
+| Dunedin, June 21 | 8 h 39 min, 20.7° | 8 h 39 min, 20.7° |
+| Utqiagvik, August 6 | 20 h 58 min, 35.2° | 21 h 6 min, 35.3° |
+
+**Held to what was measured.** Sunlight is worked out from the axis and the distance alone, above the air. NASA's POWER record gives it by month for 2001 to 2025, and all 60 months of the five places agree to within 0.12 kilowatt-hours on a square meter. The rings in the picture are that record. At the ground there is less, about half at Singapore.
+
+**What the numbers changed.** I had written that a summer day in the middle brings "about four times" a winter one. It is 4.0 at Minneapolis and 4.8 at Dunedin, since Earth is nearest in the south's summer, and a test said so: it is "four or five" now. Near the poles a midsummer day brings more than any day at Singapore.
+
+**The mistake.** Atwood and Atwood (1996) asked 49 people training to teach elementary school, in writing and then with models. Each time one of them gave the scientific cause, and distance was the most common wrong one. The picture has 49 dots, one of them filled.
+
+**Temperatures and rain** are averages from weather services: US normals for Minneapolis and Utqiagvik, the World Meteorological Organization's for Singapore, Dunedin, Bamako and Darwin, and the British Antarctic Survey's table for Davis, averaged here over 1991 to 2020. Bamako and Darwin are 12.5 degrees north and 12.4 south, and their rains are half a year apart.
+
+**What was read.** In full: the Observatory's three pages, NASA's four, the two of NOAA, UCAR's on monsoons, and the tables. As abstracts: Atwood, and Trenberth (1983), who gives the lag as 27.5 days over the United States and 44 in the south's middle latitudes.
+
+_Judged:_ the belt of storms, whose width, wave and place follow the two towns' rain; the sizes of the arrows in `lag`, worked out from how fast it warms; the north's seasons as whole months, June to August being summer; and that an axis standing straight up would leave "almost" no seasons. **Left out:** the slow change of the lean over thousands of years, the seasons of other planets, and why leaves fall or animals sleep.
+
+**Tested** (`scene/test/seasons.test.ts`). The almanac and the satellites, as above; the axis is the same on all 365 days and the lit side is the Sun's; the lit part of a place's circle is its day; the patch is as wide as the beam's slant makes it; the box's area is the day's sunlight; sizes and distance in `scale` are to scale; the year joins up at its end, and a day moves Earth less than a tenth of a unit.
+
+**A flaw in the lettering.** The font sets a point so close to a 7 before it and a 1 after it that "147.1" reads as 1471. Here a mark of no width on each side keeps them apart. It is so in every drawing with such a number, and is the shaper's to fix.
+
+**The guide** is a page of its own, `figures/seasons`. A page's name is listed on all the others of its guide, and "insects" had 15 characters left of 25,000. Four repeats came out of the pages "insects" and "birds", which have 53 and 89 left now.
+
+**Filed** as `seasons`, by MeSH D012621.
+
+**What it costs.** A new day takes 0.1 to 2.2 ms of the processor's time, and 3 to 13 as a whole scene.
+
+**What finds what.** "Season", "summer", "winter", "tilt", "equinox", "solstice", "midnight sun", "sunrise", "monsoon" and "rainy season" find this. So do "sun", which found a bird finding its way, and "day length", which a bird's drawing has in one corner. "Spring", "day", "night", "axis", "hot", "migration" and "why do leaves change color" find what they found.
+
+**Measured cold.** No open question changes its first answer to this, and all 968 pins of the catalog's test are as they were.

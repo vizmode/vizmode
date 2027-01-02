@@ -45,7 +45,7 @@ import * as libm from "./libm.ts";
 // ----- Surfaces -------------------------------------------------------------
 
 /** Features of one color on a surface, such as all of Earth's ice. */
-interface Layer {
+export interface Layer {
   readonly key: string;
   readonly color: string;
   readonly polygons: readonly Polygon[];
@@ -74,7 +74,7 @@ let earthLayers: readonly Layer[] | undefined;
  * Earth's land and ice, decoded and simplified the first time a globe
  * needs them: Antarctica and Greenland are ice, the rest is land.
  */
-function earth(): readonly Layer[] {
+export function earth(): readonly Layer[] {
   if (earthLayers !== undefined) {
     return earthLayers;
   }
