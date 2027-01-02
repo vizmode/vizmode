@@ -1876,7 +1876,21 @@ void suite("the catalog", () => {
       ["what is spirometry", "spirometry"],
       ["what happens in a lung function test", "spirometry"],
       ["asthma", "airway_wall"],
-      ["copd", "airway_wall"],
+      // COPD is drawn, and leaves asthma, the air sacs, the lungs and the
+      // test of them where they were.
+      ["copd", "copd"],
+      ["chronic obstructive pulmonary disease", "copd"],
+      ["emphysema", "copd"],
+      ["chronic bronchitis", "copd"],
+      ["barrel chest", "copd"],
+      ["trapped air", "copd"],
+      ["smoking", "copd"],
+      ["how the lungs take in air", "lungs"],
+      ["asthma attack", "airway_wall"],
+      ["lung", "lungs"],
+      ["pneumonia", "pneumonia"],
+      ["collapsed lung", "collapsed_lung"],
+      ["spirometry", "spirometry"],
       ["lungs", "lungs"],
       ["how do lungs work", "lungs_inside"],
       ["breathing", "chest_inside"],
@@ -4260,7 +4274,7 @@ void suite("the catalog", () => {
     }
     for (const [query, name] of [
       ["what asthma does", "airway_wall"],
-      ["what chronic bronchitis is", "airway_wall"],
+      ["what chronic bronchitis is", "copd"],
       ["mucus", "airway_wall"],
       ["breath", "chest_inside"],
     ] as const) {

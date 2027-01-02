@@ -163,6 +163,7 @@ void suite("what people ask of the anatomy figures", () => {
       eczema: ["eczema"],
       collapsed_lung: ["collapsed lung", "pneumothorax"],
       concussion: ["concussion"],
+      copd: ["COPD", "emphysema"],
       fatty_liver: ["cirrhosis", "fatty liver"],
       colonoscopy: ["colonoscopy"],
       endometriosis: ["endometriosis"],

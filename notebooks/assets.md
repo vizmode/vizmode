@@ -13489,3 +13489,69 @@ _Judged:_ the made-up day, the shapes of the clouds, vapor and drops as 26 dots,
 **What finds what.** "Storm", "thunder", "lightning", "how does lightning form", "tornado", "how do tornadoes form", "hurricane", "typhoon", "storm surge", "eye of the storm", "cone of uncertainty", "what to do in a tornado", "flood" and "weather" find this first. "Weather vs climate" finds climate change, "rain", "cloud" and "water cycle" the water cycle, "monsoon" the seasons, "tsunami" the plates, "firefly" the firefly and "seizure" epilepsy, as before. "Wind" now finds this, and then the water cycle, which it found. Part names are searched: one called "the cone of uncertainty" took "cone" from the Scots pine, and would from the volcano, which has it now, so it is "the area of uncertainty", and "cone of uncertainty" still finds it. A part called "downdraft" took "why is down so warm" from the down feather, since a word is matched by its start, so it is `sinkingAir`. "Storms in a warming climate" and "severe weather" together took "weather vs climate", so the first says "as it warms".
 
 **Measured cold.** Of the 1,363 open questions none changes its first answer.
+
+## 2027-01-02: COPD, emphysema and chronic bronchitis (#240)
+
+`airway_wall` has had COPD in it, as one larger airway cut across, cell by cell. Nothing drew how it breathes, who gets it, what helps, or when to get help. "Barrel chest" and "smoker's lung" found healthy parts, and "smoking" nothing. `Copd` ("copd"; `shows`, `step`) draws it in ten short views. The line on what can't wait is in every one.
+
+| `shows` | What is drawn | `step` |
+| --- | --- | --- |
+| "sacs", the default | a small airway and the air sacs around it, healthy and with COPD | 0 healthy, 1 the airway narrowed, 2 walls lost |
+| "breath" | two chests side by side, the liters in each, and a small airway | 0 out, 1 in, 2 out, 3 in while hurrying, 4 out |
+| "who" | 100 people, and what brings it on | 0 how many never smoked, 1 how many who smoke get it |
+| "found" | 100 people; a table | 0 how many had never been told, 1 asthma beside it |
+| "quitting" | the classic curve, and a later measure | 0 never smoked, 1 goes on, 2 stops |
+| "helps" | bars | 0 the gains, 1 the harms beside them, 2 rehabilitation, 3 oxygen |
+| "flare" | the airway in a flare-up, and how long one lasts | 0 in one, 1 after |
+| "help" | three levels | 0 an emergency, 1 today, 2 a doctor |
+| "goes" | what can and can't be changed, and bars | 0 how often it flares up, 1 two ways to it |
+| "years" | how long people live with it | none |
+
+**The surface is measured in the picture** (`patchAt`, `wallsOf`). The sacs are a honeycomb cut flat around a small airway. The surface for oxygen is the length of their walls, and the bar under the picture is that length. It falls to 55 of 100, as the alveolar surface did in moderate COPD (Koo and others 2018). The airway narrows before the walls go, and the picture says that many people have both.
+
+**One account of a breath** (`breathAt`). Both chests' lungs, their columns and their words come from one count of liters, to one scale, and a test measures all three. With COPD, 4.5 liters stay in after a quiet breath out and 7.2 is full, averages of 30 people (Niérat and others 2017). The healthy chest is what would be expected of those same people, 3.3 and 6.1, from the percentages the paper gives. Hurrying, 0.37 liters more stay in with COPD (O'Donnell and others 2001) and 0.06 without (Ofir and others 2008).
+
+**Tried first:** the room left for the next breath, beside each chest. In those 30 people it is nearly the same, 2.7 liters and 2.8, since their lungs are larger when full as well. So it would have taught nothing true, and the extra air that stays in is told instead.
+
+**The classic curve is a sketch.** Fletcher and Peto's paper of 1977 could be read only as its abstract. Its shape is drawn from what that says: breath falls slowly in everyone, faster in smokers who are easily harmed, and in one who stops it doesn't come back and then falls as usual. A test holds the last two to the year. It has no numbers, and says so. Beside it are the Lung Health Study's measured falls.
+
+**Numbers, each with its group.**
+
+| Number | Who | From |
+| --- | --- | --- |
+| 33 and 45 of 100 of the surface lost in mild and moderate COPD, 40 and 43 of the smallest airways | the lungs of 34 people who had surgery | Koo and others 2018 |
+| 23 of 100 with moderate or worse COPD never smoked | 14 countries | Lamprecht and others 2011 |
+| 81 of 100 had never been told | 30,874 people of 40 and over, 27 countries | Lamprecht and others 2015 |
+| 30.2 milliliters a year lost after stopping, 66.1 going on; 10 and 38 of 100 with badly reduced breath | men, and men and women, with early narrowing, over 11 years | Anthonisen and others 2002 |
+| 13 of 100 gained more than 10 kilograms in a year after stopping | 62 studies | Aubin and others 2012 |
+| 1 fewer of 16 with a flare-up in a year, with a daily inhaler that opens the airways | 23,309 people, 22 trials | Karner and others 2014 |
+| a dry mouth in 4.0 of 100 with that inhaler, and 1.7 with a placebo | 24,555 people, 35 trials | Halpin and others 2015 |
+| 1.13 flare-ups a year, and 0.85 with a steroid as well; pneumonia in 12 and 20 of 100 | 6,112 people over 3 years | Calverley and others 2007 |
+| 6.9 points better in daily life with rehabilitation, where 4 matter | 3,822 people, 65 trials | McCarthy and others 2015 |
+| no gain from oxygen where blood oxygen was a little low | 738 people | the Long-Term Oxygen Treatment Trial 2016 |
+| 75 of 100 flare-ups over, by the breath, in 5 weeks | 504 flare-ups in 101 people | Seemungal and others 2000 |
+| half had begun with normal breath and fallen fast, half had begun low | 332 people with COPD | Lange and others 2015 |
+
+**Gain beside harm, at one size.** Each of five things has what it did for 100 people and what it can do wrong, at one length to a person. They were counted in different ways, so the picture and the guide say to rank nothing by them. Two harms weren't counted per hundred people, and have words and no bar. Stopping smoking is from people who stopped beside people who went on, and not from a draw.
+
+**Deaths with one device, and why the picture is silent.** The review of the daily inhaler (Karner and others 2014) found more deaths than with a placebo in the trials of its soft mist device, and not of its dry powder one. A trial made to settle that gave 17,135 people one or the other for 2.3 years (Wise and others 2013), and as many died with each: 0.96 times the risk, somewhere between 0.84 and 1.09. So it is told here and not in the picture. Nor does the row say "no clear difference in serious side effects", for that isn't the same as no harm: its bar is the dry mouth, which was counted.
+
+**On their side.** The first picture of who gets it is of those who never smoked. No view says "smokers who", "fault" or "blame", and a test holds that. The view that says few smokers get it also says that no one chooses their lungs.
+
+**How long people live** is in a view of its own. No other view speaks of it or leads to it, and a test holds that too. The guide says to show it only to someone who asks. The two old trials of oxygen found that people lived longer, and are told so, with no count of deaths.
+
+**What was read.** In full: the NHS on COPD and on asthma, the National Heart, Lung, and Blood Institute, the Cleveland Clinic, the World Health Organization, the Merck Manual, MedlinePlus Genetics, and the papers of Niérat, of Shavelle, of Halpin and of the oxygen trial. By abstract: the 24 other papers named in the spec. The Global Burden of Disease's shares of each cause are under a noncommercial license, and weren't used.
+
+_Judged:_ which walls are lost and how narrow the airway gets, how deep each breath is, when the small airways shut, and the chests' outlines. **Left out:** surgery, valves and transplants, breathing exercises, the stages by number, and any medicine by name or amount.
+
+**Tested** (`scene/test/copd.test.ts`): the wall, the liters and the lungs' areas at every eighth of a step; the small airway shuts only with COPD and only on the way out; who stops gets nothing back; every bar is a study's number.
+
+**The guide** is a section of the page "spirometry", after the test. The airway's own section hands over to it.
+
+**Filed** as `copd`, a disease, by DOID:3083 and DOID:9675, with MeSH D029424, D004646 and D029481.
+
+**What finds what.** "COPD", "emphysema", "chronic bronchitis", "barrel chest", "trapped air", "air trapping", "hyperinflation", "smoking" and "air pollution" find this. "Asthma", "asthma attack", "inhaler", "mucus" and "air sacs" still find `airway_wall`, "lungs" and "lung" `lungs`, "spirometry" `spirometry`, "pneumonia" `pneumonia`, "collapsed lung" `collapsed_lung` and "chest" `chest_inside`. "What is COPD doing to my lungs", "what emphysema does to the lungs" and "why an inhaler can't cure COPD" stay `airway_wall`'s, which draws that, and whose guide hands over to this.
+
+**It has no "lungs" among its names,** nor its full medical name, whose "pulmonary" is read as the lungs. With either, and with "trapped air", it came first for "how the lungs take in air", and a healthy question must not be answered with an illness. So "smoker's lung" still finds the healthy lungs. "Air sacs", "shortness of breath" and "what happens to oxygen in the lungs" were taken by the words of its parts, and naming put those right.
+
+**Measured cold.** Of the 1,363 open questions two change their first answer, "what COPD does to the airways" and "what chronic bronchitis is", which found `airway_wall` and now find this. Six more list it second or third, three of them about something else. Anatomy's counts are as they were, for `airway_wall` was already a drawing of COPD.

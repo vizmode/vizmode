@@ -988,6 +988,7 @@ const VIEWS: Readonly<
   BackPain: ["section", "back", "chart"],
   Seizures: ["section", "chart"],
   Menopause: ["section", "chart"],
+  Copd: ["section", "chart"],
   Seasons: ["section", "chart"],
   Moon: ["section", "chart"],
   SolarSystem: ["section", "chart"],

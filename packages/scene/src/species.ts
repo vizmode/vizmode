@@ -221,6 +221,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   BackPain: "disease",
   Seizures: "disease",
   Menopause: "process",
+  Copd: "disease",
   Seasons: "history",
   Moon: "history",
   SolarSystem: "history",
@@ -269,7 +270,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Endometriosis", "EarInfection", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Gallstones", "Appendicitis", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease", "CeliacDisease", "Stroke", "Pneumonia", "AtrialFibrillation", "Splicing", "LacOperon", "SleepApnea", "Eczema", "Cataract", "GramStain", "KneeOsteoarthritis", "EnzymeAction", "Concussion", "CardiacArrest", "FoodWeb", "Parkinsons", "CollapsedLung", "TreeOfLife", "PredatorPrey", "KneeInjuries", "Osmosis", "Alzheimers", "GelElectrophoresis", "Hernia", "Epidemic", "Seizures", "GeneticDrift", "WaterCycle", "Depression", "PopulationGrowth", "Menopause", "Seasons", "Plates", "Biomes", "Volcano", "Climate", "Moon", "BackPain", "Rocks", "SolarSystem", "Mimicry", "EarthHistory", "Storms" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Endometriosis", "EarInfection", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Gallstones", "Appendicitis", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease", "CeliacDisease", "Stroke", "Pneumonia", "AtrialFibrillation", "Splicing", "LacOperon", "SleepApnea", "Eczema", "Cataract", "GramStain", "KneeOsteoarthritis", "EnzymeAction", "Concussion", "CardiacArrest", "FoodWeb", "Parkinsons", "CollapsedLung", "TreeOfLife", "PredatorPrey", "KneeInjuries", "Osmosis", "Alzheimers", "GelElectrophoresis", "Hernia", "Epidemic", "Seizures", "GeneticDrift", "WaterCycle", "Depression", "PopulationGrowth", "Menopause", "Seasons", "Plates", "Biomes", "Volcano", "Climate", "Moon", "BackPain", "Rocks", "SolarSystem", "Mimicry", "EarthHistory", "Storms", "Copd" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -1173,6 +1174,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   BackPain: [],
   Seizures: [],
   Menopause: [],
+  Copd: [],
   Seasons: [],
   Moon: [],
   SolarSystem: [],
@@ -5992,6 +5994,44 @@ export const PLAN_PARTS: Readonly<
     ["insideRoomPlan", "what to do in severe weather: a tornado warning"],
     ["leaveInTime", "what to do about a hurricane"],
   ],
+  Copd: [
+    ["healthyPatch", "the patch around one small airway, as it should be"],
+    ["copdPatch", "the same with COPD, walls lost and the way narrowed"],
+    ["wallLeft", "how much surface is left"],
+    ["wayLeft", "how wide the way through still is"],
+    ["measured", "what was measured in people who had surgery"],
+    ["healthyChest", "a healthy chest, breathing"],
+    ["copdChest", "one with COPD, a barrel chest, breathing beside it"],
+    ["healthyLiters", "how full the healthy one is"],
+    ["copdLiters", "how full it is with COPD, and what is trapped"],
+    ["healthyAirway", "a small airway that stays open"],
+    ["copdAirway", "one that falls shut on the way out"],
+    ["people", "how many never smoked"],
+    ["smokers", "how many who smoke get it"],
+    [
+      "causes",
+      "what brings it on: tobacco, cooking fires, dust, dirty air, childhood, genes",
+    ],
+    ["missed", "how many had never been told"],
+    ["asthmaBeside", "how asthma differs"],
+    ["sketch", "a classic curve with age"],
+    ["goesOn", "the line of going on smoking"],
+    ["trial", "what was measured over 11 years"],
+    ["gains", "how many each treatment helped"],
+    ["harms", "how many each one harmed"],
+    ["rehabilitation", "what exercise with a team does for daily life"],
+    ["richerAir", "whom breathing it at home helps, and whom not"],
+    ["narrower", "the airway on a usual day and in a flare"],
+    ["lasts", "how long one lasts"],
+    ["rightAway", "what comes before all else"],
+    ["sameDay", "what is for the same day"],
+    ["doctor", "when to ask about it"],
+    ["honestly", "what can't be undone, and what can be changed"],
+    ["flaresOften", "how many have two or more a year"],
+    ["twoWays", "two ways to the same illness"],
+    ["yearsFewer", "how long people live with it, only when asked"],
+    ["averages", "what averages can't tell"],
+  ],
   Climate: [
     ["heatFlow", "sunlight in and infrared out, with the ground between"],
     ["sunlight", "sunlight that the ground takes in"],
@@ -8844,6 +8884,18 @@ export const PLAN_SHOWS: Readonly<
     ...[0, 1, 2].map((step) => ({ shows: "forecast", step })),
     ...[0].map((step) => ({ shows: "climate", step })),
     ...[0, 1, 2].map((step) => ({ shows: "safety", step })),
+  ],
+  Copd: [
+    ...[0, 1, 2].map((step) => ({ shows: "sacs", step })),
+    ...[0, 1, 2, 3, 4].map((step) => ({ shows: "breath", step })),
+    ...[0, 1].map((step) => ({ shows: "who", step })),
+    ...[0, 1].map((step) => ({ shows: "found", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "quitting", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "helps", step })),
+    ...[0, 1].map((step) => ({ shows: "flare", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "help", step })),
+    ...[0, 1].map((step) => ({ shows: "goes", step })),
+    ...[0].map((step) => ({ shows: "years", step })),
   ],
   Climate: [
     ...[1, 2, 3, 4, 5].map((step) => ({ step })),

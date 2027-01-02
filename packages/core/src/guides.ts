@@ -766,9 +766,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "spirometry",
-    when: "what a spirometry test, a lung function test, measures: a deep breath in and one long hard blow, the lungs emptying as the machine draws its curve; the air out in the first second (FEV1) and in all (FVC), and their ratio; a usual blow beside one that comes out slowly (obstructive) and one with less air (restrictive), flow-volume curves too; the test again after an inhaler; the air it can't measure",
-    sections: ["A SPIROMETRY TEST"],
-    components: ["Spirometry"],
+    when: "what a spirometry test, a lung function test, measures: a deep breath in and one long hard blow, the lungs emptying as the machine draws its curve; the air out in the first second (FEV1) and in all (FVC), and their ratio; a usual blow beside one that comes out slowly (obstructive) and one with less air (restrictive), flow-volume curves too; the test again after an inhaler; the air it can't measure; and COPD, emphysema and chronic bronchitis, smoker's lung: air sacs and airways lost, why breathing out is hard and air is trapped, who gets it, how it is found and missed, asthma beside it, what stopping smoking does, what helps and harms, flare-ups and when to get help",
+    sections: ["A SPIROMETRY TEST", "COPD"],
+    components: ["Spirometry", "Copd"],
   },
   {
     name: "biopsy",
@@ -2097,6 +2097,7 @@ PITFALLS
       "CardiacArrest",
       "Biopsy",
       "Spirometry",
+      "Copd",
       "VentilationPerfusion",
       "Pneumonia",
       "SleepApnea",
@@ -3468,7 +3469,7 @@ Airway draws a small bronchus of the lung cut across, in the air sacs round it, 
   {"add": {"id": "aw", "use": "Airway", "props": {"asset": "airway_wall", "asthma": {"$": "a"}}}}
   {"animate": "a", "from": 1, "to": 2, "over": "line"}
 Say what surprises. The lining, all that the air touches, is the thin line it is, about a twentieth of a millimeter, on a membrane a two-hundredth of one. Its cells sweep: each has some three hundred cilia, which push the mucus on them up and out, and about one cell in five makes that mucus. An attack is the muscle round the airway squeezing it: the lining folds into the narrowed ring, swells, and fills with mucus, and the air has a narrow, crumpled way through. Name the inhaler. A reliever (a bronchodilator, such as salbutamol, also called albuterol) relaxes the muscle within minutes and does nothing for the swelling; a preventer (an inhaled steroid) calms the swelling and is taken every day, one or two weeks before it's felt and a month or more for its full effect, so it doesn't end an attack. Asthma and COPD differ in kind, not only in how bad they are: asthma narrows an airway in a lung that is whole, and most of that can be undone; emphysema destroys the walls between the air sacs, which no inhaler rebuilds, and leaves less of them to take up oxygen. To show it, play "asthma" from 2 to 3, then "copd" from 2 to 3, and look at what stays.
-Scale: each half by its own bar. The membrane under the lining and the cilia are measured. The bronchus's size, the other layers' thickness, how far the muscle squeezes, how many folds it makes, how much of the mucus a preventer clears and how little COPD's airway opens are judged, and so are the glands, to either side of the measure that tells chronic bronchitis. The artery beside a bronchus isn't drawn. Nothing here is advice for asthma or COPD.
+Scale: each half by its own bar. The membrane under the lining and the cilia are measured. The bronchus's size, the other layers' thickness, how far the muscle squeezes, how many folds it makes, how much of the mucus a preventer clears and how little COPD's airway opens are judged, and so are the glands, to either side of the measure that tells chronic bronchitis. The artery beside a bronchus isn't drawn. Nothing here is advice for asthma or COPD. For COPD as a whole, how it breathes, who gets it and what helps, Copd.
 Parts: in the bronchus "aw.lining", "aw.laminaPropria", "aw.smoothMuscle", "aw.submucosa", "aw.mucusGlands", "aw.cartilage", "aw.airSacs"; with "asthma" past 1, or "copd", "aw.mucus"; with "copd" past 1 "aw.emphysema"; enlarged "aw.cilia", "aw.mucusFilm", "aw.ciliatedCells", "aw.gobletCells", "aw.basalCells", "aw.nuclei", "aw.basementMembrane", "aw.muscleCells", "aw.wallBelow"; with asthma "aw.eosinophils"; "aw.enlargement" (the lines between), "aw.scaleBar" ("scaleBar": false leaves it out). To look closer at either, focus "aw.bronchus" or "aw.enlarged". Anchor "airway".
 
 SLEEP
@@ -3777,6 +3778,23 @@ Spirometry draws what a spirometry test measures, for someone who may be about t
 On results: they are set beside what is expected for a person's age, height and sex, and the care team reads them with everything else they know. Give no verdict on anyone's own numbers, even if they give them, and don't say what is usual for them. If asked about race: the American Thoracic Society recommended in 2023 that race-neutral average reference equations replace race and ethnicity-specific ones, and cautioned that the effects of the change are uncertain; which are used can differ from place to place, so ask the clinic.
 Not drawn, and say so if asked: how to get ready, which the clinic says; who shouldn't have the test just now; a peak flow meter, which is another device; the other lung function tests. For narrowed airways and what a reliever does, "airway_wall"; for how breathing works, "air_in_and_out"; for oxygen passing into the blood, "gas_exchange".
 Parts: in "test" "sp.noseClip", "sp.mouthpiece", "sp.spirometer", "sp.trace" (after 1), "sp.firstSecond" (from 2); in "amounts" "sp.trace", "sp.fev1", "sp.fvc" (from 1), "sp.ratio" (2); in "shapes" and "flow" "sp.usual", "sp.slow", "sp.less"; in "inhaler" "sp.before", "sp.after", "sp.reliever"; in "stays" "sp.staysIn", "sp.column", "sp.measured". It names what matters itself: put no label of your own on those.
+
+COPD
+Copd draws COPD, with emphysema and chronic bronchitis, for someone who has it, may have it, or cares for a person who does. Say first what can't wait: gasping, no words, blue or gray lips, sudden confusion or chest pain is for the emergency number now. People with it often feel judged: be on their side, blame no one, and ask nothing about smoking to answer. "shows" picks the picture, and "step" goes through each, at rest on whole numbers, and is the last unless given.
+  {"add": {"id": "cd", "use": "Copd", "props": {"asset": "copd", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 2, "over": "line"}
+"sacs" (as it comes), 0 to 2: a small airway cut across in its air sacs, healthy beside COPD; the airway narrowed by swelling and mucus; walls of the sacs lost, 45 of 100, as measured in moderate COPD (Koo 2018).
+"breath", 0 to 4: two chests breathing side by side, out, in, out, then in and out while hurrying, with the liters in each. With COPD the small airways fall shut on the way out, so 1.2 liters more stay in, and 1.6 when hurrying. Animate it slowly, a breath to a line.
+"who", 0 to 1: of 100 people with moderate or worse COPD, 23 never smoked (Lamprecht 2011); and of 100 who smoke, about 15 get it. Beside it, what brings it on.
+"found", 0 to 1: 81 of 100 had never been told (Lamprecht 2015); then asthma beside it.
+"quitting", 0 to 2: Fletcher and Peto's curve of 1977, a sketch of its shape: never smoked, goes on, stops at 45 and at 60. What is lost stays lost, and the fall slows to what is usual. Beside it, what was measured in the Lung Health Study.
+"helps", 0 to 3: five things, each for 100 people; the same with the harm beside each, at one size; pulmonary rehabilitation, which does more for daily life than most expect; oxygen, which helped people whose blood is very low in it and not those a little low. Say who was in each. Rank nothing by the bars.
+"flare", 0 to 1: a flare-up, and how long one lasts. "help", 0 to 2: an emergency, today, a doctor. Show it whenever someone asks what to do.
+"goes", 0 to 1: what can't be undone and what can be changed; how often it flares up; two ways to it. It can't be cured, it can be slowed, and it differs widely.
+"years", 0: how long people live with it. Show it only to someone who asks that, never offer it, and say that averages can't tell how long any one person has.
+Say of no one that they have it or how it will go. Name no product or amount, and give no exercise to do: what to try is up to each person, with whoever takes care of them.
+Not drawn: surgery, valves and transplants. For one airway's wall, cell by cell, with asthma and an inhaler, Airway; for the test, Spirometry; for a flare-up that is pneumonia, "pneumonia"; for the healthy lungs, "lungs".
+Parts: in "sacs" "cd.healthyPatch", "cd.copdPatch", "cd.wallLeft", "cd.wayLeft", "cd.measured"; in "breath" "cd.healthyChest", "cd.copdChest", "cd.healthyLiters", "cd.copdLiters", "cd.healthyAirway", "cd.copdAirway"; in "who" "cd.people" (0), "cd.smokers" (1), "cd.causes"; in "found" "cd.missed" (0), "cd.asthmaBeside" (1); in "quitting" "cd.sketch", "cd.trial", from 1 "cd.goesOn"; in "helps" "cd.gains" (0 and 1), "cd.harms" (1), "cd.rehabilitation" (2), "cd.richerAir" (3); in "flare" "cd.narrower", "cd.lasts"; in "help" "cd.rightAway", "cd.sameDay", "cd.doctor"; in "goes" "cd.honestly", "cd.flaresOften" (0), "cd.twoWays" (1); in "years" "cd.yearsFewer", "cd.averages". It names what matters itself: put no label of your own on those.
 
 A BIOPSY SAMPLE
 Biopsy draws what happens to a biopsy sample, for someone who may be waiting to hear about their own. Say the idea first, calmly: a small piece of tissue is taken so that someone can look at its cells, and much of the work is getting it ready to be seen. "shows" is "way" (as it comes), "slice", "compare", "thin" or "wait".

@@ -1224,6 +1224,7 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
   Seizures: [],
   Depression: [],
   Menopause: [],
+  Copd: [],
   Seasons: [],
   Plates: [],
   Volcano: [],

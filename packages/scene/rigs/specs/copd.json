@@ -1,0 +1,251 @@
+{
+  "name": "copd",
+  "title": "COPD, emphysema and chronic bronchitis: what they are, how they are found, and what helps",
+  "plan": "Copd",
+  "build": {},
+  "person": true,
+  "notes": [
+    "In \"sacs\" the patch of air sacs is a scheme, a honeycomb cut flat, and the wall it loses is 45 of 100, as measured in moderate COPD. Which walls go, and how narrow the airway gets, are judged",
+    "In \"breath\" the lungs' areas and the columns are to the liters. The healthy lung is what the same 30 people would be expected to have, their averages over the percentages given. How deep each breath is, when the small airways shut and the chest's outline are judged",
+    "In \"quitting\" the curve is a sketch of the shape Fletcher and Peto described, and has none of their numbers, for only the abstract could be read. The lines beside it are measured",
+    "In \"helps\" each bar is for 100 people or 100 people a year, and each from its own trials: no ranking. 28 is 38 less 10; 6 is one in 16; 28 is 1.13 less 0.85 flare-ups; 12 is one in 8; 37 is 0.37 flare-ups. The dry mouth is 4.0 less 1.7 of 100. Stopping smoking is from people who stopped beside people who didn't, not from a draw",
+    "In \"goes\" the two lines' slopes are measured and where they start is a sketch",
+    "\"help\" joins three lists and keeps the more urgent level where they differ",
+    "\"years\" stands alone: no other view speaks of how long people live but for the trials of oxygen, which give no numbers of it",
+    "Not drawn: surgery, valves and transplants, breathing exercises, and any medicine by name or amount"
+  ],
+  "terms": {
+    "common": [
+      "COPD",
+      "emphysema",
+      "chronic bronchitis",
+      "barrel chest",
+      "trapped air",
+      "air trapping",
+      "hyperinflation"
+    ],
+    "doid": ["DOID:3083", "DOID:9675"],
+    "mesh": ["MESH:D029424", "MESH:D004646", "MESH:D029481"]
+  },
+  "sources": [
+    "koo_2018",
+    "hogg_2004",
+    "nierat_2017",
+    "odonnell_2001",
+    "ofir_2008",
+    "lamprecht_2011",
+    "salvi_2009",
+    "lamprecht_2015",
+    "diab_2018",
+    "fletcher_1977",
+    "anthonisen_2002",
+    "aubin_2012",
+    "karner_2014",
+    "halpin_2015",
+    "wise_2013",
+    "calverley_2007",
+    "walters_2017",
+    "kopsaftis_2018",
+    "mccarthy_2015",
+    "weber_2026",
+    "nott_1980",
+    "mrc_1981",
+    "lott_2016",
+    "seemungal_2000",
+    "seemungal_2001",
+    "hurst_2010",
+    "lange_2015",
+    "shavelle_2009",
+    "nhs_copd",
+    "nhlbi_copd_symptoms",
+    "cleveland_copd",
+    "who_copd",
+    "merck_copd",
+    "nhs_asthma",
+    "medlineplus_alpha1"
+  ],
+  "cites": [
+    {
+      "source": "koo_2018",
+      "url": "https://doi.org/10.1016/S2213-2600(18)30196-6",
+      "facts": "lungs of 34 people who had surgery: against smokers with normal lung function, 33% and 45% less alveolar surface in mild and moderate COPD, 40% and 43% fewer terminal bronchioles, and the airways left with thicker walls and narrower openings"
+    },
+    {
+      "source": "hogg_2004",
+      "url": "https://doi.org/10.1056/NEJMoa032158",
+      "facts": "small airways of 159 people: the worse the COPD, the thicker their walls and the more mucus in them"
+    },
+    {
+      "source": "nierat_2017",
+      "url": "https://doi.org/10.3389/fphys.2017.00316",
+      "facts": "30 people with COPD, averages: 7.2 liters full, 119% of what is predicted for them, and 4.5 after a quiet breath out, 137% of it"
+    },
+    {
+      "source": "odonnell_2001",
+      "url": "https://doi.org/10.1164/ajrccm.164.5.2012122",
+      "facts": "105 people with COPD cycling: the room to breathe in fell by 0.37 liters, and 80% of them trapped more air"
+    },
+    {
+      "source": "ofir_2008",
+      "url": "https://doi.org/10.1164/rccm.200707-1064OC",
+      "facts": "21 healthy people cycling: 0.06 liters more stayed in, and 0.54 in 21 with mild COPD"
+    },
+    {
+      "source": "lamprecht_2011",
+      "url": "https://doi.org/10.1378/chest.10-1253",
+      "facts": "14 countries: 240 of 1,031 people with moderate or worse COPD, 23.3%, had never smoked"
+    },
+    {
+      "source": "salvi_2009",
+      "url": "https://doi.org/10.1016/S0140-6736(09)61303-9",
+      "facts": "an estimated 25 to 45% of people with COPD never smoked; smoke of burning wood, dung and crops, dust and gases at work, childhood infections, asthma, polluted air"
+    },
+    {
+      "source": "lamprecht_2015",
+      "url": "https://doi.org/10.1378/chest.14-2535",
+      "facts": "30,874 people of 40 and over in 27 countries: 81.4% of those whose test showed it hadn't been told, and 26.4% had ever had a lung function test"
+    },
+    {
+      "source": "diab_2018",
+      "url": "https://doi.org/10.1164/rccm.201804-0621CI",
+      "facts": "about 70% may be missed; 30 to 60% of people told by a doctor that they have COPD don't"
+    },
+    {
+      "source": "fletcher_1977",
+      "url": "https://doi.org/10.1136/bmj.1.6077.1645",
+      "facts": "London working men: the breath of one second falls slowly over life; in susceptible smokers faster; one who stops doesn't get it back, and then loses at the normal rate"
+    },
+    {
+      "source": "anthonisen_2002",
+      "url": "https://doi.org/10.1164/rccm.2112096",
+      "facts": "over 11 years men who quit lost 30.2 milliliters a year and men who went on 66.1; less than 60% of the expected breath in 10% of those who stayed stopped and 38% of those who went on"
+    },
+    {
+      "source": "aubin_2012",
+      "url": "https://doi.org/10.1136/bmj.e4439",
+      "facts": "62 studies: 4.67 kilograms on average in a year, and more than 10 in 13%"
+    },
+    {
+      "source": "karner_2014",
+      "url": "https://doi.org/10.1002/14651858.CD009285.pub3",
+      "facts": "22 trials, 23,309 people: one fewer with a flare-up in a year for every 16 treated, 2.89 points better on a scale of daily life, and serious side effects not clearly more common"
+    },
+    {
+      "source": "halpin_2015",
+      "url": "https://doi.org/10.2147/COPD.S75146",
+      "facts": "35 trials with a placebo, 24,555 people: a dry mouth in 519 of 12,929 (4.0%) with the medicine and 196 of 11,626 (1.7%) with the placebo; constipation and trouble passing urine also more often; fewer serious side effects"
+    },
+    {
+      "source": "wise_2013",
+      "url": "https://doi.org/10.1056/NEJMoa1303342",
+      "facts": "17,135 people followed for 2.3 years: no more deaths with the soft mist inhaler than with the dry powder one (hazard ratio 0.96, 0.84 to 1.09)"
+    },
+    {
+      "source": "calverley_2007",
+      "url": "https://doi.org/10.1056/NEJMoa063070",
+      "facts": "6,112 people over 3 years: 0.85 flare-ups a year and 1.13 with a placebo; pneumonia in 19.6% and 12.3%"
+    },
+    {
+      "source": "walters_2017",
+      "url": "https://doi.org/10.1002/14651858.CD001390.pub4",
+      "facts": "12 trials, 2,171 people: one fewer with a flare-up for every 8 vaccinated, and one fewer with pneumonia for every 21"
+    },
+    {
+      "source": "kopsaftis_2018",
+      "url": "https://doi.org/10.1002/14651858.CD002733.pub3",
+      "facts": "two trials of 180 people: 0.37 fewer flare-ups a person; more sore arms, mild and short"
+    },
+    {
+      "source": "mccarthy_2015",
+      "url": "https://doi.org/10.1002/14651858.CD003793.pub3",
+      "facts": "65 trials, 3,822 people: 6.89 points better on a scale of daily life, where 4 matter to people, 43.9 meters farther in 6 minutes, and less breathless and tired"
+    },
+    {
+      "source": "weber_2026",
+      "url": "https://doi.org/10.1002/14651858.CD005305.pub5",
+      "facts": "13 trials, 1,229 people: the odds of going back into the hospital about half"
+    },
+    {
+      "source": "nott_1980",
+      "url": "https://doi.org/10.7326/0003-4819-93-3-391",
+      "facts": "203 people with low blood oxygen: fewer died with oxygen around the clock than with it at night"
+    },
+    {
+      "source": "mrc_1981",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/6110912/",
+      "facts": "87 people with severely low blood oxygen: fewer died in 5 years with oxygen for 15 hours a day than with none"
+    },
+    {
+      "source": "lott_2016",
+      "url": "https://doi.org/10.1056/NEJMoa1604344",
+      "facts": "738 people followed for 1 to 6 years: no difference in time to death or first hospital stay, in flare-ups, in the walk or in quality of life; of 368 with oxygen, 23 reports of tripping over the equipment and 6 of fires or burns"
+    },
+    {
+      "source": "seemungal_2000",
+      "url": "https://doi.org/10.1164/ajrccm.161.5.9908022",
+      "facts": "504 flare-ups in 101 people: symptoms settled in 7 days in the middle case; breath back to what it was in 75.2% by 35 days, and not by 91 days in 7.1%"
+    },
+    {
+      "source": "seemungal_2001",
+      "url": "https://doi.org/10.1164/ajrccm.164.9.2105011",
+      "facts": "83 people: 64% of flare-ups came with a cold in the 18 days before"
+    },
+    {
+      "source": "hurst_2010",
+      "url": "https://doi.org/10.1056/NEJMoa0909883",
+      "facts": "2,138 people: two or more in the first year in 22%, 33% and 47% with moderate, severe and very severe COPD; what best told it was having had them before"
+    },
+    {
+      "source": "lange_2015",
+      "url": "https://doi.org/10.1056/NEJMoa1411532",
+      "facts": "332 people with COPD after about 22 years: about half had begun with normal breath and lost 53 milliliters a year, and half had begun low and lost 27"
+    },
+    {
+      "source": "shavelle_2009",
+      "url": "https://doi.org/10.2147/copd.s5237",
+      "facts": "US adults first seen from 1988 to 1994; years fewer at 65 in men with moderate and with severe or very severe COPD: 0.7 and 1.3 if they never smoked, 1.4 and 5.6 if they had, 2.2 and 5.8 if they did, besides 3.5 for smoking"
+    },
+    {
+      "source": "nhs_copd",
+      "url": "https://www.nhs.uk/conditions/chronic-obstructive-pulmonary-disease-copd/",
+      "facts": "an emergency for gasping, choking or no words, a tight or heavy chest, pain spreading to the arms, neck or jaw, lips or skin pale, blue or gray, or sudden confusion; urgent for more shortness of breath than usual, coughing up blood, pain or swelling in one leg, or palpitations; a doctor for breathlessness in things that were easy, a cough of 3 weeks, or repeated chest infections"
+    },
+    {
+      "source": "nhlbi_copd_symptoms",
+      "url": "https://www.nhlbi.nih.gov/health/copd/symptoms",
+      "facts": "call for trouble catching breath or talking, blue or gray lips or nails, not being mentally alert, a very fast heartbeat, or a treatment that isn't working"
+    },
+    {
+      "source": "cleveland_copd",
+      "url": "https://my.clevelandclinic.org/health/diseases/8709-chronic-obstructive-pulmonary-disease-copd",
+      "facts": "changed, bloody or more mucus, fever, worse breathing; an emergency for sudden or severe trouble breathing or confusion"
+    },
+    {
+      "source": "who_copd",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/chronic-obstructive-pulmonary-disease-(copd)",
+      "facts": "smoking and polluted air are the most common causes; household fires, work, early life, asthma in childhood, and alpha-1 antitrypsin deficiency; symptoms from midlife on; some people have asthma too; more risk of depression and anxiety"
+    },
+    {
+      "source": "merck_copd",
+      "url": "https://www.merckmanuals.com/home/lung-and-airway-disorders/chronic-obstructive-pulmonary-disease-copd/chronic-obstructive-pulmonary-disease-copd",
+      "facts": "small airways are held open by the walls of the air sacs, and collapse on breathing out when those are destroyed; trapped air, and over time a barrel chest; about 15% of people who smoke get it; asthma's narrowing is completely reversible in most people; rehabilitation doesn't improve lung function"
+    },
+    {
+      "source": "nhs_asthma",
+      "url": "https://www.nhs.uk/conditions/asthma/",
+      "facts": "usually starts in children, and can at any age; symptoms come and go; well treated, there should be none"
+    },
+    {
+      "source": "medlineplus_alpha1",
+      "url": "https://medlineplus.gov/genetics/condition/alpha-1-antitrypsin-deficiency/",
+      "facts": "about 1 in 1,500 to 3,500 people of European ancestry"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2027-01-02",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}
