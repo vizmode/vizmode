@@ -1466,3 +1466,15 @@ Every tool waits, `scene_guide` too, which needs no story: one rule, and the eng
 **Next door.** `view` sets no exit code once it listens, and a port it can't have fails before it does. The other commands open no server, and end the engine's process in `finally`. A command that meets an engine too slow to start now prints the sentence, without a stack.
 
 **Tested** (`host-local/test/serve-exit.test.ts`), with the first starts given 1 ms (`VIZMODE_TEST_ENGINE_START_MS`), so neither a wait nor a load is needed: the handshake is answered, calls are refused in words, a later one is served, and closing the input ends it with code 0. A damaged story ends it with code 1 while its input is still open. On the old code both got nothing in 30 s.
+
+## 2027-01-02: a window that asked before the story was open
+
+**What happened.** No run of the browser lane on main finished between December 29, 13:53 UTC, and January 2. The mcp and auth jobs passed. host-local's ran out of its 40 minutes each time, and a job that runs out is "cancelled", not "failed", with no list of what failed. Its log had the same fourteen tests of `live.e2e.ts` failing in each run, most after the two minutes a test waits for a state.
+
+**Found** by running two of the fourteen alone on two commits at once, each on a branch of its own: the last that had passed, 965634ca3, passed again, and main's failed. Alone, the test had time to say why: `could not open the session: the session could not be loaded (404)`.
+
+**Why.** Since "`vizmode serve` serves or ends" (2026-12-29, above) the client is answered first and the story opened behind it. The web server was listening all the while. A window that asked for a new story in between was told there was none, since it isn't on disk until it is open, and a window takes that as final. The tests open their window as soon as the client is connected. A person's window opens with the first beat, after the story is open, so few people can have met it: one who reloaded a window as its server came up could.
+
+**Now** the server knows which story it is opening (`LocalServer.opening`), and what is asked about it waits until it is. If the engine is too slow to start, the window waits as the tools do, and the next call that opens the story answers it. If the story can't be opened at all, the process ends, and the window's connection with it.
+
+**Tested** in `serve-exit.test.ts`, where the first starts are given 1 ms: a window asks at once, has no answer while calls are refused, and gets the story when it opens. On the old code it is told 404 at once.

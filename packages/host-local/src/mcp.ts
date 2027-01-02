@@ -147,6 +147,8 @@ async function serveWith(
   options: ServeOptions,
 ): Promise<void> {
   const id = options.session ?? process.env.VIZMODE_SESSION ?? newSessionId();
+  // It opens behind the client's answer, and a window may ask before then.
+  server.opening(id);
   const url = await server.start();
   const viewer = (sid: string, beat?: string) =>
     `${url}/s/${sid}${beat === undefined ? "" : `?beat=${beat}`}`;

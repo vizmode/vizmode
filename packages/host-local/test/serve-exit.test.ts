@@ -12,7 +12,9 @@
 
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { once } from "node:events";
 import fs from "node:fs/promises";
+import net from "node:net";
 import path from "node:path";
 import { suite, test } from "node:test";
 import { tempDir } from "./temp.ts";
@@ -21,6 +23,16 @@ const cli = new URL("../src/cli.ts", import.meta.url).pathname;
 
 /** How long the server has to end, or to answer, in milliseconds. */
 const SOON_MS = 30_000;
+
+/** A port nothing is listening on, for a server asked before it says its own. */
+async function freePort(): Promise<number> {
+  const server = net.createServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const { port } = server.address() as net.AddressInfo;
+  server.close();
+  await once(server, "close");
+  return port;
+}
 
 interface Answer {
   readonly id?: number;
@@ -129,16 +141,25 @@ void suite("vizmode serve", () => {
   );
 
   void test(
-    "answers while the engine's process is slow to start, refuses calls in words, and serves once it starts",
+    "answers while the engine's process is slow to start, refuses calls in words, and serves them and a window once it starts",
     { timeout: 240_000 },
     async () => {
       // Limits no process can meet, as on a very busy computer: the start
       // at launch, the story's, and at least one call's.
-      const s = started(await tempDir("vizmode-serve-slow-"), {
-        VIZMODE_TEST_ENGINE_START_MS: "1,1,1,1",
-      });
+      const port = await freePort();
+      const s = started(
+        await tempDir("vizmode-serve-slow-"),
+        { VIZMODE_TEST_ENGINE_START_MS: "1,1,1,1" },
+        ["-s", "slow", "--port", String(port)],
+      );
       try {
         await s.handshake();
+        // A window opened now asks for a story that isn't open yet.
+        let shown: number | undefined;
+        const window = fetch(`http://127.0.0.1:${port}/api/sessions/slow`).then(
+          (res) => (shown = res.status),
+        );
+        void window.catch(() => undefined);
         const get = async () =>
           (await s.ask("tools/call", { name: "scene_get", arguments: {} }))
             .result;
@@ -150,9 +171,11 @@ void suite("vizmode serve", () => {
           assert.match(said, /Try again/);
           assert.doesNotMatch(said, /^\s+at |\.ts\b/m, "no stack");
           assert.ok(++refused <= 4, "each call tries again");
+          assert.equal(shown, undefined, "the window waits for the story");
         }
         assert.ok(refused > 0, "a call was refused");
         assert.match(r?.content?.[0]?.text ?? "", /^session: /m);
+        assert.equal(await window, 200, "and gets it once it is open");
         assert.doesNotMatch(s.stderr(), /^\s+at /m, "no stack");
         s.child.stdin.end();
         assert.equal(await s.ended(), 0, s.stderr());

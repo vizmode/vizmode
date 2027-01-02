@@ -101,6 +101,11 @@ export class LocalServer {
     string,
     { session: Session; channel: SocketChannel }
   >();
+  /** Sessions this process is opening: what waits for each, and its end. */
+  readonly #opening = new Map<
+    string,
+    { readonly opened: Promise<void>; readonly done: () => void }
+  >();
   readonly #channels = new Map<string, SocketChannel>();
   readonly #options: ServerOptions;
   /**
@@ -134,12 +139,28 @@ export class LocalServer {
     return c;
   }
 
+  /**
+   * Says that this process is opening a session, until it is attached. A
+   * window may ask for it meanwhile, and a new one is not on disk yet:
+   * what is asked about it waits, and is not told that there is no such
+   * session, which the window would take as final.
+   */
+  opening(id: string): void {
+    if (this.#live.has(id) || this.#opening.has(id)) {
+      return;
+    }
+    const { promise, resolve } = Promise.withResolvers<void>();
+    this.#opening.set(id, { opened: promise, done: resolve });
+  }
+
   /** Makes a session live: its viewers get changes, and their events reach it. */
   attach(session: Session): void {
     this.#live.set(session.record.id, {
       session,
       channel: this.channel(session.record.id),
     });
+    this.#opening.get(session.record.id)?.done();
+    this.#opening.delete(session.record.id);
   }
 
   async start(): Promise<string> {
@@ -254,9 +275,12 @@ export class LocalServer {
       res.end(`refused: ${why}`);
       return;
     }
+    if ((m = /^\/api\/sessions\/([\w-]+)/.exec(p)) !== null) {
+      await this.#opening.get(m[1]!)?.opened;
+    }
     if (p === "/") {
       res.writeHead(302, {
-        location: `/s/${[...this.#live.keys()][0] ?? "dev"}`,
+        location: `/s/${[...this.#live.keys(), ...this.#opening.keys()][0] ?? "dev"}`,
       });
       res.end();
       return;
