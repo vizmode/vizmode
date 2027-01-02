@@ -979,6 +979,7 @@ const VIEWS: Readonly<
   Climate: ["section", "chart"],
   Storms: ["section", "chart"],
   Electricity: ["section", "chart"],
+  Magnetism: ["section", "chart"],
   Osmosis: ["section", "chart"],
   Plates: ["section", "chart"],
   Volcano: ["section", "chart"],

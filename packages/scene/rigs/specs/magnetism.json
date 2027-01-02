@@ -1,0 +1,198 @@
+{
+  "name": "magnetism",
+  "title": "Magnets and magnetism",
+  "plan": "Magnetism",
+  "build": {},
+  "notes": [
+    "Eight views. \"magnet\": poles, a magnet cut up, filings and lines; \"iron\": why iron, and what undoes a magnet; \"earth\": a compass and the Earth's field; \"current\": a wire, a coil and an electromagnet; \"motor\": a loop that turns; \"generator\": the same one turned by hand; \"induction\": a magnet through a coil; \"safety\": what to do if a child ate a magnet, and magnets near implants",
+    "Every line, filing and needle follows a field worked out from an exact formula, and equal shares of the field lie between neighboring lines. They are in the flat slice through the magnet's middle",
+    "The Earth's field is drawn as a simple two-pole one, leaning 9.21 degrees. The real one is uneven",
+    "The iron's patches are a diagram: how far each grows is made up. So are the atoms' arrows in aluminum and in hot iron, which only say \"every way\"",
+    "The electromagnet is worked out for a coil of 200 turns and 1 amp and a soft iron bolt, as if the bolt were a long ellipsoid",
+    "The motor has one loop, drawn very slowly. Real ones have many",
+    "Nothing flashes",
+    "Not drawn: superconductors, magnets in motion through metal plates, alternating-current motors, magnetic recording, and the aurora"
+  ],
+  "terms": {
+    "common": [
+      "magnet",
+      "magnets",
+      "magnetism",
+      "magnetic field",
+      "magnetic poles",
+      "electromagnet",
+      "electric motor",
+      "generator",
+      "compass",
+      "electromagnetic induction",
+      "electromagnetism",
+      "iron filings",
+      "Earth's magnetic field",
+      "magnetic north pole",
+      "commutator",
+      "why a compass points north"
+    ],
+    "mesh": ["MESH:D059346", "MESH:D060526", "MESH:D055590"]
+  },
+  "sources": [
+    "hp_bar_magnet",
+    "hp_solenoid",
+    "hp_ferromagnetism",
+    "hp_hysteresis",
+    "hp_curie",
+    "hp_magnetic_table",
+    "illinois_magnets",
+    "hp_spin",
+    "hp_earth_field",
+    "ncei_poles",
+    "ncei_pole_places",
+    "ncei_geomagnetism",
+    "nasa_flip_flop",
+    "nasa_oersted",
+    "codata_mu0",
+    "derby_olbert",
+    "gao_demagnetizing",
+    "hp_dc_motor",
+    "hp_commutator",
+    "hp_ac_generator",
+    "hp_faraday",
+    "aap_magnets",
+    "colorado_swallowed",
+    "fda_magnets_implants",
+    "doe_grid_primer"
+  ],
+  "cites": [
+    {
+      "source": "hp_bar_magnet",
+      "url": "http://hyperphysics.phy-astr.gsu.edu/hbase/magnetic/elemag.html",
+      "facts": "lines leave at north and go in at south, and are closed; the field is strong where lines are dense; no magnetic monopoles; the pole in the Earth's north is a magnetic south pole"
+    },
+    {
+      "source": "hp_solenoid",
+      "url": "http://hyperphysics.phy-astr.gsu.edu/hbase/magnetic/solenoid.html",
+      "facts": "B = μ0 n I inside a long coil"
+    },
+    {
+      "source": "hp_ferromagnetism",
+      "url": "http://hyperphysics.phy-astr.gsu.edu/hbase/Solids/ferro.html",
+      "facts": "iron, nickel, cobalt and some rare earths; domains of 0.1 mm to a few mm; 2.1 T with all of iron lined up; domains along a field grow at their neighbors' expense"
+    },
+    {
+      "source": "hp_hysteresis",
+      "url": "http://hyperphysics.phy-astr.gsu.edu/hbase/Solids/hyst.html",
+      "facts": "magnetically hard and soft materials"
+    },
+    {
+      "source": "hp_curie",
+      "url": "http://hyperphysics.phy-astr.gsu.edu/hbase/Tables/Curie.html",
+      "facts": "iron 1043 K, nickel 627 K"
+    },
+    {
+      "source": "hp_magnetic_table",
+      "url": "http://hyperphysics.phy-astr.gsu.edu/hbase/Tables/magprop.html",
+      "facts": "susceptibility in units of 1e-5: aluminum 2.2, copper -1.0; annealed iron's permeability 5,000"
+    },
+    {
+      "source": "illinois_magnets",
+      "url": "https://van.physics.illinois.edu/ask/listing/4888",
+      "facts": "too much heat or mechanical shock can partially demagnetize them"
+    },
+    {
+      "source": "hp_spin",
+      "url": "http://hyperphysics.phy-astr.gsu.edu/hbase/spin.html",
+      "facts": "not to be taken literally; an electron shows no size; a quantum concept without a classical analogy"
+    },
+    {
+      "source": "hp_earth_field",
+      "url": "http://hyperphysics.phy-astr.gsu.edu/hbase/magnetic/MagEarth.html",
+      "facts": "about half a gauss, 0.3 to 0.6; the core is hotter than iron's Curie temperature; the dynamo isn't known in detail"
+    },
+    {
+      "source": "ncei_poles",
+      "url": "https://www.ncei.noaa.gov/products/wandering-geomagnetic-poles",
+      "facts": "first located in 1831; about 55 km a year at the 2007 survey; the axis leans 9.21° in 2025"
+    },
+    {
+      "source": "ncei_pole_places",
+      "url": "https://www.ngdc.noaa.gov/geomag/data/poles/NP.xy",
+      "facts": "longitude and latitude by year"
+    },
+    {
+      "source": "ncei_geomagnetism",
+      "url": "https://www.ncei.noaa.gov/products/geomagnetism-frequently-asked-questions",
+      "facts": "a compass points along the level part of the field where it is, and at no single point; flips 5 thousand to 50 million years apart, over several thousand years, with a weaker field; migratory birds sense the field"
+    },
+    {
+      "source": "nasa_flip_flop",
+      "url": "https://science.nasa.gov/science-research/earth-science/flip-flop-why-variations-in-earths-magnetic-field-arent-causing-todays-climate-change/",
+      "facts": "183 flips in 83 million years, the last about 780,000 years ago; the pole first located in 1831"
+    },
+    {
+      "source": "nasa_oersted",
+      "url": "https://pwg.gsfc.nasa.gov/earthmag/oersted.htm",
+      "facts": "1820, at Copenhagen"
+    },
+    {
+      "source": "codata_mu0",
+      "url": "https://physics.nist.gov/cgi-bin/cuu/Value?mu0",
+      "facts": "1.25663706127e-6 N/A²"
+    },
+    {
+      "source": "derby_olbert",
+      "url": "https://arxiv.org/abs/0909.3880",
+      "facts": "the field of an ideal solenoid, and that a magnet of one magnetization has the same outside"
+    },
+    {
+      "source": "gao_demagnetizing",
+      "url": "https://arxiv.org/pdf/physics/0611151",
+      "facts": "the demagnetizing factor along a prolate spheroid, equation 17"
+    },
+    {
+      "source": "hp_dc_motor",
+      "url": "http://hyperphysics.phy-astr.gsu.edu/hbase/magnetic/motdc.html",
+      "facts": "the force on a wire and the torque on a loop"
+    },
+    {
+      "source": "hp_commutator",
+      "url": "http://hyperphysics.phy-astr.gsu.edu/hbase/magnetic/comtat.html",
+      "facts": "a split ring reverses the current where the torque would reverse"
+    },
+    {
+      "source": "hp_ac_generator",
+      "url": "http://hyperphysics.phy-astr.gsu.edu/hbase/magnetic/motorac.html",
+      "facts": "the voltage of a coil turned in a field is a sine, or AC"
+    },
+    {
+      "source": "hp_faraday",
+      "url": "http://hyperphysics.phy-astr.gsu.edu/hbase/electric/farlaw.html",
+      "facts": "emf = -N × the rate of change of flux; Lenz's law"
+    },
+    {
+      "source": "aap_magnets",
+      "url": "https://www.healthychildren.org/English/safety-prevention/at-home/Pages/Dangers-of-Magnetic-Toys-and-Fake-Piercings.aspx",
+      "facts": "contact the pediatrician or the closest emergency department right away; belly pain, vomiting and fever, which are common; no large sets; no pretend piercings"
+    },
+    {
+      "source": "colorado_swallowed",
+      "url": "https://www.childrenscolorado.org/conditions-and-advice/parenting/parenting-articles/swallowed-foreign-objects/",
+      "facts": "magnets in separate folds pull together and can bore holes in the intestine; call 911 for trouble breathing; bring a child in even for one magnet"
+    },
+    {
+      "source": "fda_magnets_implants",
+      "url": "https://www.fda.gov/radiation-emitting-products/cell-phones/magnets-cell-phones-and-smart-watches-may-affect-pacemakers-and-other-implanted-medical-devices",
+      "facts": "six inches; not in a pocket over the device; magnet mode ends when the magnet is moved away"
+    },
+    {
+      "source": "doe_grid_primer",
+      "url": "https://www.energy.gov/sites/prod/files/2015/12/f28/united-states-electricity-industry-primer.pdf",
+      "facts": "turbines spin magnets and coils past each other; most are driven by steam; 60 Hz"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2027-01-02",
+      "how": "drawn at each step of each view and between, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

@@ -280,6 +280,7 @@ import { PopulationGrowth } from "./population-growth.ts";
 import { Climate } from "./climate.ts";
 import { Storms } from "./storms.ts";
 import { Electricity } from "./electricity.ts";
+import { Magnetism } from "./magnetism.ts";
 import { Osmosis } from "./osmosis.ts";
 import { Plates } from "./plates.ts";
 import { Rocks } from "./rocks.ts";
@@ -5367,6 +5368,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Climate", Climate],
   ["Storms", Storms],
   ["Electricity", Electricity],
+  ["Magnetism", Magnetism],
   ["Osmosis", Osmosis],
   ["Plates", Plates],
   ["Volcano", Volcano],

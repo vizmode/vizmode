@@ -13747,3 +13747,46 @@ _Judged:_ the two things' colors under the lamps, which are a simple red and a s
 A test of the search put "rainbow" after each part's name as a word that no drawing has. One has it now, so the word is "zeppelin", and the test checks that no drawing has that.
 
 **Measured cold.** Of all 1,363 open questions none changes its first answer. One did at first, why boys are more likely to be color blind: it was called "light and color" besides its title, and a part "how likely each place is". It no longer has the first name, and the part is "the chance of a photon in each place".
+
+## 2027-01-02: Magnets, motors and generators (#240)
+
+"How do magnets work" found the MRI scanner, and "magnetism", "electromagnet" and "generator" nothing. `Magnetism` ("magnetism") is eight drawings, by `shows`, each a few whole steps. "time", 0 to 100, turns the motor or the generator once around, or moves the magnet through the coil.
+
+| `shows`     | steps                                                               | what it shows                                  |
+| ----------- | ------------------------------------------------------------------- | ---------------------------------------------- |
+| `magnet`    | pull and push; cut up; filings; lines; two magnets                  | poles, and what a field is                     |
+| `iron`      | every way; lined up; heat and knocks; other metals; spin            | why iron, and where simple pictures end        |
+| `earth`     | a compass; the pole in the north; it wanders; it flips              | the Earth's field                              |
+| `current`   | off; on; a coil; iron in it                                         | a current's field, and how strong              |
+| `motor`     | pushed; stuck upright; the ring swaps; it turns                     | why the commutator is there                    |
+| `generator` | by hand; back and forth; the grid                                   | the same machine, turned                       |
+| `induction` | at rest; through; twice as fast                                     | that it is the change that counts              |
+| `safety`    | one                                                                 | swallowed magnets, at home, and implants       |
+
+**The field is exact** (magnet-model.ts). A bar magnet's field is that of a current around its sides, so one formula makes a magnet and a coil: Derby and Olbert's, by Bulirsch's elliptic integral, which needs square roots alone. The test adds the same field up from small straight pieces of current, by Biot and Savart's law, and they agree. It is fast enough to work out when first drawn and is then kept, so no line is stored.
+
+- _Lines_ start where an equal share of the flux goes by, and follow the field by Runge and Kutta's steps, shorter by a magnet's sides. The first way, by half steps, left closed lines a tenth of a unit from meeting. They now come home within 0.003.
+- _Filings_ turn the shorter way, since they have no north of their own. Real ones clump, and the note says so.
+- _The needle by the wire._ 5 amps, 5 cm above it, make 20 microteslas, as much as the level part of the Earth's field is taken to be, so it turns 45 degrees. The way it turns follows from the battery: drawn first, it turned west, and the current in the picture ran south, which turns it east.
+- _The electromagnet._ 200 turns in 10 cm with 1 amp make 2.5 milliteslas, 49 times the Earth's field at the ground. A soft iron bolt 10 cm by 1 cm multiplies that by 49, and not by iron's 5,000, because its ends hold it back. That is worked out as if the bolt were a long ellipsoid.
+- _The motor._ The push on each side is straight up or down whatever the angle, so the turning goes by the cosine, and over a whole turn without a swap it adds up to nothing. The generator is the same drawing, turned the same way, and its current runs against the motor's.
+- _The magnet through the coil._ A magnet that moves a little gains a ring of current in front and loses one behind, so the change of flux is exact too. Adding the flux up in steps first gave a curve with teeth.
+- _The wandering pole_ is NOAA's own list of places, and the speeds are worked out between them: 55 km a year at the start of this century, as the survey of 2007 found.
+
+**How far "spinning electrons" goes** is a step. Each electron is a tiny magnet, its property is called spin, and nothing is turning. Why neighboring atoms in iron hold each other in line has no everyday picture that is right, and the drawing says so.
+
+**What to do** is from the American Academy of Pediatrics, Children's Hospital Colorado and the FDA. The Academy says to contact the pediatrician or the closest emergency department right away, and the hospital that even one magnet should be seen. The bar says the emergency room, and 911 for trouble breathing.
+
+**Nothing flashes**, and the test walks every view in sixtieths of a step, and the turning ones in hundredths of "time".
+
+_Judged:_ the colors of the poles, how far iron's patches grow, the 20 microteslas, the loop's 100 turns of 10 cm in 100 milliteslas, and, as common knowledge, that a magnet works through paper, wood or a hand, that stainless steel may be pulled or not, and that real motors have many loops. **Left out:** superconductors, magnets falling through copper pipes, the motors in most homes, which run on alternating current, and the aurora. **Not read:** the Consumer Product Safety Commission's page on magnets, which is closed to us.
+
+**What it costs.** On a busy computer, with the checks a commit makes, a state takes 6 ms in the middle of 352, and 33 at the slowest. The first drawing of "magnet" works out its lines and filings, and takes 128.
+
+**The guide** is a section of the page "physics".
+
+**Filed** as `magnetism`, by MeSH D059346, magnets, D060526, magnetic fields, and D055590, electromagnetic phenomena.
+
+**What finds what.** "Magnet", "magnets", "how do magnets work", "magnetism", "magnetic field", "electromagnet", "motor", "electric motor", "generator", "compass", "electromagnetic induction" and "why does a compass point north" find this first. "Magnets" found the MRI scanner, and its pin changes for that. "MRI", "MRI magnet", "bird migration", "motor neuron", "motor cortex", "motor protein", "alternating current" and "iron" find what they found. The title is "Magnets and magnetism" alone: with motors in it, it took "motor protein". "Motor" is a name only as "electric motor". "Motor unit" and "fine motor skills" found a map of the brain and now find this first, and that second.
+
+**Measured cold.** Of the 1,363 open questions none changes its first answer. A part named by what the Earth's field "looks like" took "what does a chromosome look like" from the chromatin, so it is named otherwise.

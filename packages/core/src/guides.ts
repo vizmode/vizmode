@@ -447,9 +447,14 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "physics",
-    when: "light and color: what light is, and the whole spectrum; why the sky is blue and a sunset red; how a rainbow forms; why light bends, a straw in water, a prism; mirrors; how a lens makes an image; mixing lights and mixing paints, and how a screen shows yellow; light as a wave and as photons; forces, motion and gravity: Newton's laws, inertia, acceleration, pairs of forces, falling and air resistance, mass and weight, why astronauts float, orbits, friction, momentum and a seat belt; electricity: what moves in a wire, voltage, current and resistance, Ohm's law, how a battery works, series and parallel circuits, static electricity, the power grid, and what to do about a fallen wire or a shock",
-    sections: ["LIGHT AND COLOR", "FORCES AND MOTION", "ELECTRICITY"],
-    components: ["Light", "Forces", "Electricity"],
+    when: "light and color: what light is, and the whole spectrum; why the sky is blue and a sunset red; how a rainbow forms; why light bends, a straw in water, a prism; mirrors; how a lens makes an image; mixing lights and mixing paints, and how a screen shows yellow; light as a wave and as photons; forces, motion and gravity: Newton's laws, inertia, acceleration, pairs of forces, falling and air resistance, mass and weight, why astronauts float, orbits, friction, momentum and a seat belt; electricity: what moves in a wire, voltage, current and resistance, Ohm's law, how a battery works, series and parallel circuits, static electricity, the power grid, and what to do about a fallen wire or a shock; magnets, compasses, electromagnets, motors and generators",
+    sections: [
+      "LIGHT AND COLOR",
+      "FORCES AND MOTION",
+      "ELECTRICITY",
+      "MAGNETS, MOTORS AND GENERATORS",
+    ],
+    components: ["Light", "Forces", "Electricity", "Magnetism"],
   },
   {
     name: "birds",
@@ -2147,6 +2152,7 @@ PITFALLS
       "Storms",
       "Electricity",
       "Light",
+      "Magnetism",
       "Osmosis",
       "Pcr",
       "Chromatin",
@@ -2554,8 +2560,21 @@ For a child, "circuits", "static" and "safety". Before "usedUp" 1, ask, and leav
 Say what is missed. Current isn't used up: as much leaves a bulb as goes in, and what it takes is energy. Electrons creep, and it is the push that is fast. A dead battery is out of push, and not of electrons. Say where the picture of water ends when you use it.
 Nothing flashes: bring a bulb on over a line, and never blink, pulse or repeat one.
 Experiments are for batteries, never a wall outlet. If someone may be in danger now, give "safety" first and tell them to call for help.
-Lightning is Storms (figures/climate). Electricity in the body is the neuron and the heart's conduction, and in a fish the electric eel. Magnets and motors aren't drawn here.
+Lightning is Storms (figures/climate). Electricity in the body is the neuron and the heart's conduction, and in a fish the electric eel. Magnets, motors and generators are Magnetism, below.
 Parts: "el.metal", "el.waterLoop", "el.zincCopperCell", "el.single", "el.inARow", "el.sideBySide", "el.meter1", "el.hill", "el.balloon", "el.spark", "el.longWay", by view. Anchors "onlyBulb", "betweenThem".
+
+MAGNETS, MOTORS AND GENERATORS
+Magnetism is the lesson, from age 9 to a first college course, in eight views by "shows", each by "step", the first unless given.
+  {"add": {"id": "mg", "use": "Magnetism", "props": {"asset": "magnetism", "shows": "motor", "step": {"$": "s"}, "time": {"$": "t"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+  {"animate": "t", "from": 0, "to": 100, "over": "line", "ease": "linear"}
+"magnet": 0 pull and push, 1 cut in two and in four, 2 iron filings turn, 3 field lines and compasses, 4 two magnets. "iron": 0 patches that point every way, 1 a magnet lines them up, 2 heat and knocks, 3 why not copper or aluminum, 4 how far "spinning electrons" goes. "earth": 0 a compass, 1 the pole in the north is a south pole, 2 the pole wanders, 3 the field has flipped. "current": 0 a wire above a compass, 1 the current on, 2 a coil, 3 an electromagnet. "motor": 0 pushed around, 1 stuck upright, 2 the current swaps, 3 it keeps turning. "generator": 0 turned by hand, 1 back and forth, 2 the grid. "induction": 0 a magnet at rest in a coil, 1 through it, 2 twice as fast. "safety": 0.
+"time", 0 to 100, turns the loop once around in "motor" at step 3 and in "generator", and moves the magnet through the coil in "induction" from step 1. Play it over a long line, and never fast. Elsewhere the step does the moving.
+For a child, "magnet", "earth" 0 and 1, and "safety". Motor and generator are one machine in one place: show one and then the other, and say which goes in and which comes out. It writes its own titles, names and numbers, so give it the frame and don't label it again.
+Say what is missed. Lines are a way to draw a field, and there are no threads. Most metals aren't pulled, and copper and aluminum aren't. The Earth has no bar inside it. A strong magnet at rest in a coil makes nothing: it's the change that counts. Don't say that electrons spin like tops: it is a name, and why iron's atoms hold each other in line takes quantum mechanics.
+If a child may have swallowed a magnet, give "safety" first and tell them to go to an emergency room now.
+Current and batteries are Electricity, above. How birds use the Earth's field is Migration, the sea floor's magnetic stripes are Plates "found", and the magnet in a hospital is the MRI scanner.
+Parts: "mg.filings", "mg.field", "mg.patches", "mg.metals", "mg.barInside", "mg.wanders", "mg.oersted", "mg.bolt", "mg.machine", "mg.ring", "mg.moved", "mg.meter", by view.
 
 ECOLOGICAL SUCCESSION
 
