@@ -25,6 +25,8 @@ import * as P from "./path.ts";
 import { hashed } from "./plant-geom.ts";
 
 const TAU = 2 * Math.PI;
+/** A cloud is always on its own sky or sea, so its colors are exact in both themes: sunlit white stays white on a light page. */
+const OWN = { held: false } as const;
 type Paint = string | Gradient;
 type Tones = readonly [lit: string, mid: string, shade: string, deep: string];
 /** Loops filled as one shape, flat or shaded. */
@@ -33,6 +35,13 @@ export const patch = (
   fill: Paint,
   extra: Record<string, unknown> = {},
 ): Element => path(closedAll(loops), { fill, stroke: null, ...extra });
+/** The same for a cloud, on its own sky. */
+const puff = (
+  loops: readonly (readonly Vec[])[],
+  fill: Paint,
+  extra: Record<string, unknown> = {},
+): Element => patch(loops, fill, { ...OWN, ...extra });
+
 /** A billow in full sun, and one low on the far side. */
 const SUNLIT: Tones = ["#fffdf6", "#f0f3f6", "#d5dee8", "#b4c2d2"];
 const SHADED: Tones = ["#8c9bad", "#7c8c9f", "#6b7c90", "#5b6b80"];
@@ -77,7 +86,7 @@ const filled = (
   fill: Paint,
   key: string,
   extra: Record<string, unknown> = {},
-): Element => path(subs, { fill, stroke: null, key, ...extra });
+): Element => path(subs, { fill, stroke: null, key, ...OWN, ...extra });
 
 /**
  * The masses a storm's towers are made of, the far ones first: how far to
@@ -403,7 +412,7 @@ const shadeOn = (
       ...(fresh <= 0.02
         ? []
         : [
-            patch(
+            puff(
               [
                 boxed([
                   c.x - 2 * c.half,
@@ -784,7 +793,7 @@ const boxed = ([x0, y0, x1, y1]: Box4): Vec[] => [
 ];
 /** A sky, paler toward the horizon. */
 export const openSky = (at: Box4): Element =>
-  patch(
+  puff(
     [boxed(at)],
     linear(
       [0, at[3]],
@@ -807,7 +816,7 @@ export const gloom = (
   dark <= 0.02
     ? []
     : [
-        patch(
+        puff(
           [boxed(at)],
           radial([x, y], wide, [
             [0, "#5b7186b8"],
@@ -825,10 +834,10 @@ export const country = ([x0, y0, x1, y1]: Box4): Element[] => {
     y1 + 0.05 + 0.07 * hashed(i, 501) + 0.05 * sin(i * 0.9),
   ]);
   return [
-    patch([[[x0, y1 - 0.02], ...hills, [x1, y1 - 0.02]]], "#8ea59c", {
+    puff([[[x0, y1 - 0.02], ...hills, [x1, y1 - 0.02]]], "#8ea59c", {
       key: "hills",
     }),
-    patch(
+    puff(
       [boxed([x0, y0, x1, y1])],
       linear(
         [0, y1],
@@ -869,7 +878,7 @@ export const curtain = (
     k: string,
     strong: string,
   ): Element =>
-    patch(
+    puff(
       [
         [
           [a, top],
