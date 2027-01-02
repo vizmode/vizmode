@@ -22,6 +22,11 @@ import { STANDARD_COMPONENTS } from "../src/std.ts";
  * Figures are drawn as flat illustration draws them: no outline round
  * each part unless the author asks for one, parts told apart by tone,
  * and a dark figure lit so it shows on the dark ground.
+ *
+ * Every figure is drawn many times over, and there are more with every
+ * drawing, so they are shared out among flat-1.test.ts to flat-4.test.ts,
+ * which run side by side (notebooks/ci.md, 2027-01-02). The tests of a
+ * few figures alone are the first share's.
  */
 
 const shaper = await testShaper();
@@ -3024,196 +3029,232 @@ const stroked = (m: Mark): boolean =>
   m.stroke !== null && m.stroke[3] > 0 && m.width > 0;
 const filled = (m: Mark): boolean => m.fill !== null && m.fill[3] > 0;
 
-void suite("flat figures", () => {
-  void test("no part is outlined unless the author asks", () => {
-    for (const [use, props] of FIGURES) {
-      const f = draw(use, props);
-      const what = `${use} ${JSON.stringify(props)}`;
-      const ringed = f.marks
-        .filter((m) => filled(m) && stroked(m) && !FEATURES.has(part(m)))
-        .map((m) => m.key);
-      assert.deepEqual(ringed, [], what);
-      // Nor is a rim drawn under any part.
-      assert.ok(
-        !f.marks.some((m) => /Edge$|\/silhouette\/|\/edges/.test(m.key)),
-        what,
-      );
-    }
-  });
+/** How many files the figures are shared out to. */
+const SHARES = 4;
 
-  void test("an outline given is a cartoon line: heavy round the silhouette, thin inside", () => {
-    const ink = parseColor("#c9b6ff");
-    for (const [use, props] of FIGURES) {
-      const f = draw(use, { ...props, outline: "#c9b6ff" });
-      const what = `${use} ${JSON.stringify(props)}`;
-      const outer = f.marks.filter((m) => m.key.includes("/silhouette/"));
-      assert.ok(outer.length > 0, what);
-      // Under the whole figure, every mark of it in the outline's color.
-      const last = Math.max(...outer.map((m) => f.marks.indexOf(m)));
-      const first = f.marks.findIndex(
-        (m) => m.node === "n" && !m.key.includes("/silhouette/"),
-      );
-      assert.ok(last < first, what);
-      for (const m of outer) {
-        assert.equal(formatColor(m.stroke!), formatColor(ink), what);
-      }
-      // Its line round the figure reaches out more than twice as far as
-      // the line inside, where one part crosses another, reaches.
-      const inside = f.marks.filter(
-        (m) =>
-          !m.key.includes("/silhouette/") &&
-          filled(m) &&
-          stroked(m) &&
-          formatColor(m.stroke!) === formatColor(ink),
-      );
-      assert.ok(inside.length > 0, what);
-      const heavy = Math.min(...outer.filter(filled).map((m) => m.width / 2));
-      const thin = Math.max(...inside.map((m) => m.width / 2));
-      assert.ok(heavy > 2 * thin, `${what}: ${heavy} against ${thin}`);
-    }
-  });
+/** The figures of one share, 1 to `SHARES`: every fourth, so alike ones are spread. */
+const shareOf = (share: number): typeof FIGURES =>
+  FIGURES.filter((_, i) => i % SHARES === share - 1);
 
-  void test("near parts carry more light than the body, far parts less", () => {
-    const person = draw("Person", { facing: "right", pose: "walk" });
-    // Facing right, the left of the picture is the near side.
-    const stroke = (name: string) => L(marksOf(person, name)[0]!.stroke);
-    const torso = L(marksOf(person, "torso")[0]!.fill);
-    assert.ok(stroke("upperArmL") > torso && torso > stroke("upperArmR"));
-    assert.ok(stroke("thighL") > stroke("thighR"));
-    const animal = draw("Quadruped", {});
-    const body = L(marksOf(animal, "body")[0]!.fill);
-    const leg = (name: string) => L(marksOf(animal, name)[0]!.stroke);
-    assert.ok(leg("legFrontFill") > body && body > leg("legFrontFarFill"));
-    assert.ok(L(marksOf(animal, "haunch")[0]!.fill) > body);
-    const rig = draw("Rig", { plan: "quadruped" });
-    const bone = (name: string) => L(marksOf(rig, name)[0]!.fill);
-    assert.ok(
-      bone("legFront") > bone("back") && bone("back") > bone("legFrontFar"),
-    );
-  });
-
-  void test("a dark figure's lit side stands off the dark ground", () => {
-    const dark: [string, Record<string, unknown>, string][] = [
-      ["Quadruped", { color: "black" }, "bodyLight"],
-      [
-        "Quadruped",
-        { color: "black", legs: "short", head: "pointed" },
-        "bodyLight",
-      ],
-      [
-        "Avian",
-        { color: "#1c1c22", plumage: { face: "#1c1c22" } },
-        "bodyLight",
-      ],
-      ["Person", { hairColor: "black" }, "hairLight"],
-      ["Rig", { plan: "legs", color: "#1c1c22" }, "bodyLight"],
-      ["Fish", { color: "#1c1c22", back: false }, "bodyLight"],
-    ];
-    for (const [use, props, band] of dark) {
-      const f = draw(use, props);
-      const what = `${use} ${JSON.stringify(props)}`;
-      const lit = f.marks.find(
-        (m) => m.key.includes(`/${band}/`) && part(m) === "light",
-      );
-      assert.ok(lit !== undefined, what);
-      assert.ok(
-        contrast(lit.fill!, GROUND) >= 2,
-        `${what}: ${contrast(lit.fill!, GROUND)}`,
-      );
-    }
-    // Its near legs too, and its far ones still show, a step down.
-    const cat = draw("Quadruped", { color: "black" });
-    const near = marksOf(cat, "legFrontFill")[0]!.stroke!;
-    const far = marksOf(cat, "legFrontFarFill")[0]!.stroke!;
-    assert.ok(contrast(near, GROUND) >= 2);
-    assert.ok(L(far) > L(GROUND) + 0.06 && L(far) < L(near));
-  });
-
-  void test("a light figure keeps a far side that shows on white", () => {
-    const dog = draw("Quadruped", { color: "white" });
-    assert.ok(L(marksOf(dog, "body")[0]!.fill) <= 0.92);
-    const far = marksOf(dog, "legFrontFarFill")[0]!.stroke!;
-    assert.ok(contrast(far, WHITE) >= 1.75, `${contrast(far, WHITE)}`);
-  });
-
-  void test("tones lift a fill too dark for the dark ground and lower one too light for white", () => {
-    const of = (c: string) => {
-      const t = tonesOf(c);
-      return [t.shade, t.base, t.lit].map((x) => L(parseColor(x)));
-    };
-    // A mid tone is drawn as given, its light and shade either side.
-    const [s, b, l] = of("#8a5a36");
-    assert.equal(tonesOf("#8a5a36").base, "#8a5a36");
-    assert.ok(s! < b! && b! < l!);
-    // Black: its shade stays above the ground, its body still dark.
-    const [ks, kb] = of("#111111");
-    assert.ok(ks! >= L(GROUND) + 0.07 && kb! < 0.42);
-    // White: its light stays under white.
-    const [, , wl] = of("#ffffff");
-    assert.ok(wl! < 0.92);
-  });
-
-  void test("an outline keeps its weight in the frame however large the figure is drawn, and thins drawn small", () => {
-    // A story enlarges a figure by scaling its node; a cartoonist's pen
-    // is the same width at every size, while the figure's own forms,
-    // a limb's thickness, grow with it. Drawn smaller than its own size,
-    // a figure's line thins with it, never heavier than designed.
-    const near = (a: number, b: number) => Math.abs(a - b) < 1e-9;
-    for (const [use, props] of FIGURES) {
-      for (const scale of [0.3, 0.5, 1, 2, 4]) {
-        const k = Math.min(1, scale);
-        const f = draw(use, { ...props, outline: "#c9b6ff" }, scale);
-        const what = `${use} ${JSON.stringify(props)} at ${scale}`;
-        const outer = f.marks.filter(
-          (m) => m.key.includes("/silhouette/") && filled(m),
+export function flatSuite(share: number): void {
+  const figures = shareOf(share);
+  void suite(`flat figures, share ${share} of ${SHARES}`, () => {
+    void test("no part is outlined unless the author asks", () => {
+      for (const [use, props] of figures) {
+        const f = draw(use, props);
+        const what = `${use} ${JSON.stringify(props)}`;
+        const ringed = f.marks
+          .filter((m) => filled(m) && stroked(m) && !FEATURES.has(part(m)))
+          .map((m) => m.key);
+        assert.deepEqual(ringed, [], what);
+        // Nor is a rim drawn under any part.
+        assert.ok(
+          !f.marks.some((m) => /Edge$|\/silhouette\/|\/edges/.test(m.key)),
+          what,
         );
+      }
+    });
+
+    void test("an outline given is a cartoon line: heavy round the silhouette, thin inside", () => {
+      const ink = parseColor("#c9b6ff");
+      for (const [use, props] of figures) {
+        const f = draw(use, { ...props, outline: "#c9b6ff" });
+        const what = `${use} ${JSON.stringify(props)}`;
+        const outer = f.marks.filter((m) => m.key.includes("/silhouette/"));
         assert.ok(outer.length > 0, what);
+        // Under the whole figure, every mark of it in the outline's color.
+        const last = Math.max(...outer.map((m) => f.marks.indexOf(m)));
+        const first = f.marks.findIndex(
+          (m) => m.node === "n" && !m.key.includes("/silhouette/"),
+        );
+        assert.ok(last < first, what);
         for (const m of outer) {
-          assert.ok(
-            near(m.width, 2 * SILHOUETTE * k),
-            `${what}: ${m.key} ${m.width}`,
-          );
+          assert.equal(formatColor(m.stroke!), formatColor(ink), what);
         }
+        // Its line round the figure reaches out more than twice as far as
+        // the line inside, where one part crosses another, reaches.
         const inside = f.marks.filter(
           (m) =>
             !m.key.includes("/silhouette/") &&
             filled(m) &&
             stroked(m) &&
-            !FEATURES.has(part(m)),
+            formatColor(m.stroke!) === formatColor(ink),
         );
         assert.ok(inside.length > 0, what);
-        for (const m of inside) {
-          // Over a part, or under a Rig layer, half of which shows.
-          assert.ok(
-            near(m.width, INTERIOR * k) || near(m.width, 2 * INTERIOR * k),
-            `${what}: ${m.key} ${m.width}`,
+        const heavy = Math.min(...outer.filter(filled).map((m) => m.width / 2));
+        const thin = Math.max(...inside.map((m) => m.width / 2));
+        assert.ok(heavy > 2 * thin, `${what}: ${heavy} against ${thin}`);
+      }
+    });
+
+    void test("an outline keeps its weight in the frame however large the figure is drawn, and thins drawn small", () => {
+      // A story enlarges a figure by scaling its node; a cartoonist's pen
+      // is the same width at every size, while the figure's own forms,
+      // a limb's thickness, grow with it. Drawn smaller than its own size,
+      // a figure's line thins with it, never heavier than designed.
+      const near = (a: number, b: number) => Math.abs(a - b) < 1e-9;
+      for (const [use, props] of figures) {
+        for (const scale of [0.3, 0.5, 1, 2, 4]) {
+          const k = Math.min(1, scale);
+          const f = draw(use, { ...props, outline: "#c9b6ff" }, scale);
+          const what = `${use} ${JSON.stringify(props)} at ${scale}`;
+          const outer = f.marks.filter(
+            (m) => m.key.includes("/silhouette/") && filled(m),
           );
+          assert.ok(outer.length > 0, what);
+          for (const m of outer) {
+            assert.ok(
+              near(m.width, 2 * SILHOUETTE * k),
+              `${what}: ${m.key} ${m.width}`,
+            );
+          }
+          const inside = f.marks.filter(
+            (m) =>
+              !m.key.includes("/silhouette/") &&
+              filled(m) &&
+              stroked(m) &&
+              !FEATURES.has(part(m)),
+          );
+          assert.ok(inside.length > 0, what);
+          for (const m of inside) {
+            // Over a part, or under a Rig layer, half of which shows.
+            assert.ok(
+              near(m.width, INTERIOR * k) || near(m.width, 2 * INTERIOR * k),
+              `${what}: ${m.key} ${m.width}`,
+            );
+          }
         }
       }
-    }
-    const thigh = (scale: number) =>
-      marksOf(draw("Person", { outline: "gold" }, scale), "thighL").find(
-        (m) => part(m) === "thighL" && !m.key.includes("/silhouette/"),
-      )!.width;
-    assert.ok(near(thigh(2), 2 * thigh(1)));
+      const thigh = (scale: number) =>
+        marksOf(draw("Person", { outline: "gold" }, scale), "thighL").find(
+          (m) => part(m) === "thighL" && !m.key.includes("/silhouette/"),
+        )!.width;
+      assert.ok(near(thigh(2), 2 * thigh(1)));
+    });
   });
-
-  void test("whiskers and a wing's bars are drawn with a pen too", () => {
-    const widths = (
-      use: string,
-      props: Record<string, unknown>,
-      name: RegExp,
-    ) =>
-      [1, 3].map((scale) =>
-        draw(use, props, scale)
-          .marks.filter((m) => name.test(part(m)))
-          .map((m) => m.width),
+  if (share > 1) {
+    return;
+  }
+  void suite("flat figures", () => {
+    void test("each is in one share, and each share has its file", () => {
+      const all = Array.from({ length: SHARES }, (_, k) => shareOf(k + 1));
+      assert.deepEqual(new Set(all.flat()), new Set(FIGURES));
+      assert.equal(all.flat().length, FIGURES.length);
+      assert.deepEqual(
+        fs
+          .readdirSync(import.meta.dirname)
+          .filter((f) => /^flat-\d+\.test\.ts$/.test(f))
+          .toSorted(),
+        all.map((_, k) => `flat-${k + 1}.test.ts`),
       );
-    const [w1, w3] = widths("Quadruped", { whiskers: true }, /^w\d$/);
-    assert.equal(w1!.length, 3);
-    assert.deepEqual(w3, w1);
-    const [b1, b3] = widths("Avian", {}, /^bar\d$/);
-    assert.ok(b1!.length > 0);
-    assert.deepEqual(b3, b1);
+      for (const k of all.keys()) {
+        assert.match(
+          fs.readFileSync(
+            new URL(`flat-${k + 1}.test.ts`, import.meta.url),
+            "utf8",
+          ),
+          new RegExp(`^flatSuite\\(${k + 1}\\);$`, "m"),
+        );
+      }
+    });
+
+    void test("near parts carry more light than the body, far parts less", () => {
+      const person = draw("Person", { facing: "right", pose: "walk" });
+      // Facing right, the left of the picture is the near side.
+      const stroke = (name: string) => L(marksOf(person, name)[0]!.stroke);
+      const torso = L(marksOf(person, "torso")[0]!.fill);
+      assert.ok(stroke("upperArmL") > torso && torso > stroke("upperArmR"));
+      assert.ok(stroke("thighL") > stroke("thighR"));
+      const animal = draw("Quadruped", {});
+      const body = L(marksOf(animal, "body")[0]!.fill);
+      const leg = (name: string) => L(marksOf(animal, name)[0]!.stroke);
+      assert.ok(leg("legFrontFill") > body && body > leg("legFrontFarFill"));
+      assert.ok(L(marksOf(animal, "haunch")[0]!.fill) > body);
+      const rig = draw("Rig", { plan: "quadruped" });
+      const bone = (name: string) => L(marksOf(rig, name)[0]!.fill);
+      assert.ok(
+        bone("legFront") > bone("back") && bone("back") > bone("legFrontFar"),
+      );
+    });
+
+    void test("a dark figure's lit side stands off the dark ground", () => {
+      const dark: [string, Record<string, unknown>, string][] = [
+        ["Quadruped", { color: "black" }, "bodyLight"],
+        [
+          "Quadruped",
+          { color: "black", legs: "short", head: "pointed" },
+          "bodyLight",
+        ],
+        [
+          "Avian",
+          { color: "#1c1c22", plumage: { face: "#1c1c22" } },
+          "bodyLight",
+        ],
+        ["Person", { hairColor: "black" }, "hairLight"],
+        ["Rig", { plan: "legs", color: "#1c1c22" }, "bodyLight"],
+        ["Fish", { color: "#1c1c22", back: false }, "bodyLight"],
+      ];
+      for (const [use, props, band] of dark) {
+        const f = draw(use, props);
+        const what = `${use} ${JSON.stringify(props)}`;
+        const lit = f.marks.find(
+          (m) => m.key.includes(`/${band}/`) && part(m) === "light",
+        );
+        assert.ok(lit !== undefined, what);
+        assert.ok(
+          contrast(lit.fill!, GROUND) >= 2,
+          `${what}: ${contrast(lit.fill!, GROUND)}`,
+        );
+      }
+      // Its near legs too, and its far ones still show, a step down.
+      const cat = draw("Quadruped", { color: "black" });
+      const near = marksOf(cat, "legFrontFill")[0]!.stroke!;
+      const far = marksOf(cat, "legFrontFarFill")[0]!.stroke!;
+      assert.ok(contrast(near, GROUND) >= 2);
+      assert.ok(L(far) > L(GROUND) + 0.06 && L(far) < L(near));
+    });
+
+    void test("a light figure keeps a far side that shows on white", () => {
+      const dog = draw("Quadruped", { color: "white" });
+      assert.ok(L(marksOf(dog, "body")[0]!.fill) <= 0.92);
+      const far = marksOf(dog, "legFrontFarFill")[0]!.stroke!;
+      assert.ok(contrast(far, WHITE) >= 1.75, `${contrast(far, WHITE)}`);
+    });
+
+    void test("tones lift a fill too dark for the dark ground and lower one too light for white", () => {
+      const of = (c: string) => {
+        const t = tonesOf(c);
+        return [t.shade, t.base, t.lit].map((x) => L(parseColor(x)));
+      };
+      // A mid tone is drawn as given, its light and shade either side.
+      const [s, b, l] = of("#8a5a36");
+      assert.equal(tonesOf("#8a5a36").base, "#8a5a36");
+      assert.ok(s! < b! && b! < l!);
+      // Black: its shade stays above the ground, its body still dark.
+      const [ks, kb] = of("#111111");
+      assert.ok(ks! >= L(GROUND) + 0.07 && kb! < 0.42);
+      // White: its light stays under white.
+      const [, , wl] = of("#ffffff");
+      assert.ok(wl! < 0.92);
+    });
+
+    void test("whiskers and a wing's bars are drawn with a pen too", () => {
+      const widths = (
+        use: string,
+        props: Record<string, unknown>,
+        name: RegExp,
+      ) =>
+        [1, 3].map((scale) =>
+          draw(use, props, scale)
+            .marks.filter((m) => name.test(part(m)))
+            .map((m) => m.width),
+        );
+      const [w1, w3] = widths("Quadruped", { whiskers: true }, /^w\d$/);
+      assert.equal(w1!.length, 3);
+      assert.deepEqual(w3, w1);
+      const [b1, b3] = widths("Avian", {}, /^bar\d$/);
+      assert.ok(b1!.length > 0);
+      assert.deepEqual(b3, b1);
+    });
   });
-});
+}

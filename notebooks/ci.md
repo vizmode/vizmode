@@ -1483,3 +1483,13 @@ Every tool waits, `scene_guide` too, which needs no story: one rule, and the eng
 
 - `app.e2e.ts`, "the scene_show view plays its reply's turn …": a slider set from the keyboard reaches the host's context at once and the server by a call of its own. The test waited for the first and then asked the server. It now waits for the server's log to have it.
 - `import.e2e.ts`, "import, approve, and find them page by page": with no script, a link's click waits only for the next page to begin, and the test counted 23 of its 24 cards. It now waits for the page to load. What each asserts is as it was.
+
+## 2027-01-02: one file had outgrown a share
+
+**What happened.** Run 53320557192 was cancelled with nothing failed: "Drawings on x86-64, 2 of 4" ran out of its 15 minutes, as a share had on 2026-12-24. Over the day's runs that share took 10.1, 14.4, 10.6, 11.8, 14.3 and then 15.1 minutes.
+
+**Why.** `flat.test.ts` took 651 s by itself. It draws every figure plain, then outlined, then outlined at five sizes, and most drawings add a figure for each of their steps. Files run side by side, but the tests in one don't, so no number of shares would have made its share shorter.
+
+**The figures are shared out**, as the species' parts are. `flat.test.ts` is now `flat.ts`, with the list of figures and the tests as they were, and `flat-1.test.ts` to `-4` each run every fourth figure. The tests of a few figures alone are the first share's, with one that holds that every figure is in a share and each share has its file. A new drawing goes on being listed in `flat.ts`.
+
+**Measured again** from runs 53317167354 and 53319674880, the table being six days old. The four files of figures count for a fourth of the 651 s each, until a run measures them. The drawings run in five shares now, 1,116 s each by the table, and the unit tests in six, 1,408 s each. The slowest file is `callouts.test.ts`, at 472 s, which doesn't grow with the drawings.
