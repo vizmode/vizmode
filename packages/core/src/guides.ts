@@ -391,7 +391,7 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "earth",
-    when: "Earth and its life as one: the carbon cycle, between the air, plants, soil, the ocean and fossil fuels; the nitrogen cycle, bacteria fixing nitrogen in root nodules, nitrification, denitrification, and fertilizer; the water cycle, evaporation, clouds, rain, rivers and groundwater, where Earth's water is, how long it stays, and what people change; how composting works, a heap of scraps heating up, who rots it at each stage, and where its weight goes; food chains and food webs, who eats whom on the Serengeti, producers, consumers and decomposers, how little energy each step passes on, and what happened when sea otters went; why hares and lynx rise and fall together, and the Lotka-Volterra model; how populations grow, doubling, carrying capacity, overshoot, population pyramids, the world's people and the UN's projections, and the exponential and logistic equations; ecological succession, bare ground becoming a forest by stages, each changing the soil and shade for the next",
+    when: "Earth and its life as one: the carbon cycle, between the air, plants, soil, the ocean and fossil fuels; the nitrogen cycle, bacteria fixing nitrogen in root nodules, nitrification, denitrification, and fertilizer; the water cycle, evaporation, clouds, rain, rivers and groundwater, where Earth's water is, how long it stays, and what people change; how composting works, a heap of scraps heating up, who rots it at each stage, and where its weight goes; food chains and food webs, who eats whom on the Serengeti, producers, consumers and decomposers, how little energy each step passes on, and what happened when sea otters went; why hares and lynx rise and fall together, and the Lotka-Volterra model; how populations grow, doubling, carrying capacity, overshoot, population pyramids, the world's people and the UN's projections, and the exponential and logistic equations; ecological succession, bare ground becoming a forest by stages, each changing the soil and shade for the next; why the ground moves: plate tectonics and continental drift, what is inside the Earth, earthquakes, magnitude, tsunamis, volcanoes and magma, and what to do when the ground shakes",
     sections: [
       "THE CYCLES OF MATTER",
       "THE WATER CYCLE",
@@ -399,6 +399,7 @@ const FIGURE_PARTS: readonly Part[] = [
       "HUNTER AND PREY, RISING AND FALLING",
       "HOW POPULATIONS GROW",
       "ECOLOGICAL SUCCESSION",
+      "PLATES, EARTHQUAKES AND VOLCANOES",
     ],
     components: [
       "CarbonCycle",
@@ -409,6 +410,7 @@ const FIGURE_PARTS: readonly Part[] = [
       "PopulationGrowth",
       "Compost",
       "Succession",
+      "Plates",
     ],
   },
   {
@@ -2097,6 +2099,7 @@ PITFALLS
       "Hernia",
       "PredatorPrey",
       "PopulationGrowth",
+      "Plates",
       "Osmosis",
       "Pcr",
       "Chromatin",
@@ -2397,6 +2400,14 @@ Succession draws the ground below a glacier in China, Hailuogou, that the ice ha
   {"animate": "s", "from": 0, "to": 6, "at": "retreats", "over": "line"}
 Tell what each stage does for the next, not only the order. Ground-up rock has no nitrogen. Moss and milk vetch come first, then sea buckthorn: bacteria in the roots of the last two fix nitrogen from the air. Their leaves rot to soil, 0.8 cm at 15 years and 9 at 125, and its nitrogen goes from under half a gram to nearly 500 under a square meter, a dot for every 10. That feeds poplars, which overtop the sea buckthorn and shade it to death; firs come up in the poplars' shade and replace them. So each stage can end itself. This is primary succession, from bare rock; after a fire or on an old field the soil is there already, and it goes faster: secondary succession. Say that it isn't a ladder every place climbs: the order is read from places of different ages, and plots in Alaska watched for a century kept to no fixed one. Plants' heights are not to one scale.
 Parts: "land.glacier", "land.till", "land.boulders", "land.moss", "land.milkVetch", "land.seaBuckthorn", "land.roots", "land.nodules", "land.nitrogenFromAir", "land.poplars", "land.deadBuckthorn", "land.firs", "land.fallenPoplar", "land.shade", "land.litter", "land.humus", "land.nitrogen".
+
+PLATES, EARTHQUAKES AND VOLCANOES
+If the ground may be shaking now, say first: drop to hands and knees, cover your head and neck, under a sturdy table if one is near, and hold on until it stops. By the sea, go to high ground as soon as it stops, without waiting for a warning. Then draw, with "act".
+Plates draws why the ground moves. "shows" is "plates" (as it comes), "inside", "moves", "borders", "quake", "magnitude", "tsunami", "volcano", "found" or "act"; "step" goes through each, a line to a step.
+  {"add": {"id": "pt", "use": "Plates", "props": {"asset": "plate_tectonics", "shows": "quake", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"plates", 0 to 2: borders; speeds, about a fingernail's; where strong earthquakes begin. "inside", 0 to 3: the layers to scale; an earthquake's waves after 7 minutes and after 22; the mantle creeping. "moves", 0 to 2: one cut from the Pacific to Africa, now, in 5 and in 10 million years. "borders", 0 to 3: Iceland, Chile, the Himalaya, California. "quake", 0 to 3: stuck, bent, slipped, waves. "magnitude", 0 to 2. "tsunami", 0 to 2: the floor lifts, out at sea, at the coast. "volcano", 0 to 2: less weight at a ridge, water over a sinking plate, more heat at a hot spot. "found", 0 to 3: coasts, fossils, why Wegener wasn't believed, stripes. "act", 0 to 2: drop, cover, hold on, every word there throughout.
+The mantle is solid rock that creeps: never say that plates float on magma. Nobody can say the day of an earthquake. Keep it calm: shake nothing, and give no number of deaths unasked. Parts people ask for: in "plates" "pt.plateBorders"; in "inside" "pt.earthLayers", "pt.quakeWaves" (from 1); in "moves" "pt.movingPlates", "pt.meltRises"; in "quake" "pt.faultLine", "pt.spreading" (3); the rest are in the library's entry.
 
 NATURAL SELECTION
 

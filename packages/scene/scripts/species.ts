@@ -975,6 +975,7 @@ const VIEWS: Readonly<
   Depression: ["section", "chart"],
   PopulationGrowth: ["section", "chart"],
   Osmosis: ["section", "chart"],
+  Plates: ["section", "chart"],
   GelElectrophoresis: ["section", "chart"],
   Epidemic: ["section", "chart"],
   Seizures: ["section", "chart"],

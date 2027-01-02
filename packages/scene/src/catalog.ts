@@ -460,6 +460,7 @@ export const ASSET_PROPS: Readonly<Record<string, string>> = {
   Depression: "asset",
   PopulationGrowth: "asset",
   Osmosis: "asset",
+  Plates: "asset",
   GelElectrophoresis: "asset",
   Epidemic: "asset",
   Seizures: "asset",

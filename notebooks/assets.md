@@ -12926,3 +12926,56 @@ _Judged:_ the belt of storms, whose width, wave and place follow the two towns' 
 **What finds what.** "Season", "summer", "winter", "tilt", "equinox", "solstice", "midnight sun", "sunrise", "monsoon" and "rainy season" find this. So do "sun", which found a bird finding its way, and "day length", which a bird's drawing has in one corner. "Spring", "day", "night", "axis", "hot", "migration" and "why do leaves change color" find what they found.
 
 **Measured cold.** No open question changes its first answer to this, and all 968 pins of the catalog's test are as they were.
+
+## 2027-01-01: Plates, earthquakes and volcanoes (#240)
+
+"Plate tectonics" found the placenta, and "earthquake", "magma" and "tsunami" nothing. `Plates` ("plate_tectonics") is ten drawings, by `shows`, each a few whole steps.
+
+| `shows`     | steps                                                          | what it shows                           |
+| ----------- | -------------------------------------------------------------- | --------------------------------------- |
+| `plates`    | borders; speeds; where strong earthquakes begin                | the plates, on a map                    |
+| `inside`    | layers; waves after 7 minutes; after 22; the mantle creeps     | the Earth cut open, and how it is known |
+| `moves`     | now; in 5 million years; in 10                                 | one cut whose plates move               |
+| `borders`   | apart; an ocean plate sinks; two continents; past each other   | the kinds of border, each at a place    |
+| `quake`     | stuck; bent; slipped; waves                                    | why an earthquake happens               |
+| `magnitude` | one step; two; how many a year                                 | what magnitude means                    |
+| `tsunami`   | the floor lifts; out at sea; at the coast                      | what a tsunami is                       |
+| `volcano`   | less weight; water; more heat                                  | three reasons why rock melts            |
+| `found`     | the coasts; fossils; why it wasn't believed; stripes           | how it was found out                    |
+| `act`       | each of three cards' pictures lit in turn, every word there    | what to do when the ground shakes       |
+
+**Drawn from data.** The borders are Peter Bird's model PB2002 (2003), which gives for each short step of a border how fast and which way the two plates move. A step's kind is read from that: apart, together, or past each other. A stretch shorter than 300 km between longer ones takes its neighbor's kind, or the ridges would be a comb of two colors. The speeds in the picture are the model's at those places. By length of border they average 4.0 cm a year, and fingernails grow 4.2 (Yaemsiri and others 2010). The earthquakes are all of magnitude 7 or more in the US Geological Survey's catalog from 1976 to 2025, 696, of which 680 are on the map. More than 85 of 100 lie within about 5 degrees of a border, which a test counts. `plates-shapes.ts` holds all of it in 14 KB.
+
+**Inside the Earth** the layers are to scale, and the crust is thinner than the line that stands for it. The waves aren't drawn by hand. `plates-waves.ts` sends rays through the Preliminary Reference Earth Model (Dziewonski and Anderson 1981), shell by shell, and the step is a time in minutes. They come out as they are known to: a P wave takes 20.2 minutes straight through, and 13 to a place 90 degrees away. S waves stop at the outer core, since no liquid carries them, and so the shadow on the far side draws itself. That is also the answer to the common mistake. The same S waves go through the mantle, so it is solid, and the last step says so: hot rock that creeps, not a sea of magma. Nothing in the drawing says that plates float.
+
+**One state moves the plates.** `moves` is a cut along 21 degrees south, from the Pacific to Africa, which has a fast ridge, a trench with its volcanoes, a continent and a slow ridge in one line. The years move all of it: the floor and its bands, five million years to a band, the sinking plate, the ridges, Africa, and pins that ride along. South America is held still. Depths are drawn about four times too deep, and the picture says so.
+
+**An earthquake** is a fault that sticks. The lines across it bend as the usual formula for a stuck fault has it, the arctangent of the distance (Savage and Burford 1973), and the slip takes half a step. Far from the fault hardly anything moves in it, so nothing wide jolts, and a test measures how far anything goes in a hundredth of a step. Then two rings go out, P ahead of S. That nobody can say the day is there from the first step.
+
+**Magnitude** is three squares whose areas are the energies. The third is a thousand times the first, which no row of bars would show.
+
+**Three reasons why rock melts** are three ways across one chart of heat and depth. The line where dry rock begins to melt, and how far water lowers it, are from one published formula (Katz and others 2003). At a ridge the rock rises without getting hotter and crosses the line. Over a sinking plate it stays where it is, and the line comes down to it. At a hot spot it is hotter and crosses deeper. Rock rises at a hot spot too, so the US National Park Service counts two ways of melting and not three; what sets a hot spot apart is its heat.
+
+**How it was found out.** South America turns back by the 57 degrees about the pole that Bullard, Everett and Smith worked out in 1965, on a sphere, and the coasts meet. Wegener wasn't believed for a reason: he had no force that would move a continent, and the one he proposed couldn't.
+
+**What to do** is by US agencies: drop, cover, hold on, with drop first. It is made as cardiac arrest's and a seizure's are, every word at full strength at each step. The line also stands under the earthquake and magnitude, and under the tsunami the one for the coast: to high ground when it stops, without waiting for a warning.
+
+**Calm.** No building falls and no one is hurt, the wave at the coast is small, and no deaths are counted. The guide says to add no number unasked.
+
+**One color, one thing.** Green is apart, rust together, violet past each other and a fault, blue P waves, magenta S waves, red what is molten, tan continents, slate the ocean's floor, orange the mantle.
+
+**What was read.** The pages of the US Geological Survey, the National Park Service, the National Weather Service and Ready.gov were read in full. Of the papers, six were read as abstracts. The turn of South America was checked in the table of the 1965 paper itself, and the melting formula against an open program that uses it, pyMelt. Dziewonski and Anderson, Savage and Burford, Vine and Matthews, and Modesto have no abstract to read: the first's speeds are checked by the travel times, and the others are cited for what every account gives from them, the arctangent, the stripes, and where Mesosaurus lived.
+
+_Judged:_ the blocks in `borders`, the creeping arrows, how soft the rock by the fault is, the three ways across the chart, where the dots for Mesosaurus are within its regions, and how high a wave is drawn. **Left out:** the other continents of Pangaea, kinds of volcano and of eruption, what drives the plates, which is still argued over in part, and the Moho by name.
+
+**Tested** (`scene/test/plates.test.ts`, 15 tests): the waves' times and where S stops, arrows, squares, speeds and curves against their numbers, that each named place is on a border of its kind, the fault before and after, the fit, that what to do is whole at each step, and that no word touches another.
+
+**The guide** is a short section of the page "earth", which begins with what to say if the ground is shaking now.
+
+**Filed** as `plate_tectonics`, a history, as mass extinctions and the food web are, by the National Library of Medicine's subject headings for earthquakes, volcanic eruptions and tsunamis. No ontology the library knows names plate tectonics itself.
+
+**What finds what.** "Plate tectonics", "continental drift", "earthquake", "volcano", "magma", "lava", "tsunami", "subduction" and "inside the Earth" find this. "Mountains" found the bald eagle and now finds this, which draws how they form. "Genetic drift" first came here, by the word drift; it is in a clause of one part's name now, where it counts for less, and "genetic drift" finds inheritance as before. "Coral reef", "carbon cycle", "crust", "mantle", a snail's, "placenta", "plates" and "pangaea" find what they found.
+
+**What it costs.** Drawing a new state takes 1.9 ms of the processor's time in the middle of 150 for the waves through the Earth, and 0.5 or less for the rest. Drawn as a whole scene and measured, 5 to 19 ms in the middle of 30.
+
+**Measured cold.** Of all 1,363 open questions none changes its first answer: none of them asks about the ground.

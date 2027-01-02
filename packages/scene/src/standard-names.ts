@@ -248,6 +248,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "Depression",
   "PopulationGrowth",
   "Osmosis",
+  "Plates",
   "GelElectrophoresis",
   "Epidemic",
   "Seizures",
