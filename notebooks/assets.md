@@ -13972,3 +13972,46 @@ _Judged:_ the land, the bell, and how far apart its rings are; that the lost ten
 **What was read.** In full, or the passages used: Oliver, Nazem-Bokaee, Waldie, Sender, Klein, Aizen, Phiri, Powney, Tong, Ollerton 2009, NOAA's two pages, the Pollinator Partnership's table, the page by the world study's author, and the cat flea's. As abstracts: the rest.
 
 **Measured cold.** Of the 1,363 open questions none changes its first answer, and 31 changed further down their lists with the names it first had. With those names one of the questions held out about species, found first before, was found lower. Someone who neither draws nor tunes the search read that question and both answers, and judged the new one worse, by one of this drawing's common names. Three of those claimed more than it shows, and were changed without knowing which was at fault. "How plants reproduce" is now "how flowers reproduce", "clownfish and anemone" is the clownfish's, and "living things that live together" is made of words that match anything alive. The held-out counts are what they were.
+
+## 2027-01-02: Simple machines, work and energy (#240)
+
+"Simple machines" found dialysis, "pulley" a finger's tendons, and "lever", "gears" and "pendulum" nothing. `Machines` ("simple_machines") is nine drawings, by `shows`, each a few whole steps. "time", 0 to 100, works the machine once, by the law it goes by.
+
+| `shows`  | steps                                                      | what it shows                                  |
+| -------- | ---------------------------------------------------------- | ---------------------------------------------- |
+| `trade`  | the pivot in the middle; closer; closer still              | force traded for distance, and the same work   |
+| `lever`  | a seesaw; a crowbar; scissors; a forearm                   | one law, and an arm that trades the other way  |
+| `ramp`   | a wheelchair ramp; a wedge; a ramp wound up; a bolt        | the same hill, and a screw made from it        |
+| `wheel`  | a crank over a well; low gear; high gear                   | a lever that goes around, and what gears do    |
+| `pulley` | one rope; two; four                                        | ropes that share a load                        |
+| `losses` | a real pulley; real machines                               | what friction takes                            |
+| `energy` | a roller coaster; with rubbing; a pendulum                 | height and speed that add to one total         |
+| `forms`  | kinds of energy; how much is in real things                | one scale, each mark ten times the last        |
+| `power`  | one                                                        | the same stairs walked and run                 |
+
+**One picture holds it together.** A force times a distance is a rectangle. The load's and yours stand side by side on one scale, one tall and narrow and one low and wide, and their areas are equal in every view that has them. The test measures them as drawn.
+
+**Everything is worked out** (machine-model.ts), and the test works it out again another way.
+
+- _The plank_ turns about its pivot, and its ends go as far as the numbers say. The pivot is as high as lets the stone start on the ground and your end finish there.
+- _The ropes_ keep their length as the load rises, and the test counts the parts that hold it.
+- _The bicycle_ has 39 and 26 teeth, then 52 and 13, each drawn, on a 622 mm rim with a 33 mm tire. One turn of the pedals goes 3.2 and 8.6 meters. Sheldon Brown gives 8.64 for the second.
+- _The roller coaster_ goes by its energy: how fast is what its height has given up, and where it is at a time is that speed added up. The test moves the same car by Newton's law in steps of a thousandth of a second, and they agree. With rubbing, what is lost goes by how far along the ground it has come, since the track holds it up by its weight across the slope. In the first drawing the car stuck at the top, held back by more than the level start gave it, so it starts at 3 m/s.
+- _The pendulum_ is let go from 60 degrees, where the schoolbook's formula for its time is 7% short. Its time here is from the full law.
+- _A bolt that stays tight_ gives back under half of the work, whatever it is made of: what keeps it from undoing itself takes at least as much as it passes on. HyperPhysics says that a screw rubs a lot, and the half follows from the law.
+
+**What was read.** In full: HyperPhysics on machines, levers, inclines, work and energy, the Access Board's guide to ramps, the arm model at Santa Barbara, where the muscle pulls 7 times the weight, Johns Hopkins on bicycle chains, and Illinois on lightning. In parts: the riggers' guide of New South Wales, the datasheet of an AA battery, and the tables of fuels.
+
+_Judged:_ the stone, the plank and the other loads, the coaster's track and its 5% of rubbing, the 15 gallons of a tank, the times on the stairs, and, as common knowledge, that front teeth are wedges, where a nutcracker's pivot is, that most of the body's levers trade force for speed, and that a body uses several times the work it gives. The battery's 13,000 joules are 2.9 ampere-hours at 1.2 volts, read off its maker's chart.
+
+**Left out:** hydraulics, engines, flywheels, and heat and how it spreads, which is a drawing of its own. What a force is, and friction itself, are `Forces`.
+
+**The guide** is a section of the page "physics".
+
+**What it costs.** On a busy computer, with the checks a commit makes, a state takes 5 ms in the middle of 411. The slowest, the first drawing of the forms of energy, took 189.
+
+**Filed** as `simple_machines`, by MeSH D019563, mechanics, D055595, mechanical phenomena, and D014937, work.
+
+**What finds what.** "Simple machines", "lever", "pulley", "inclined plane", "wedge", "screw", "wheel and axle", "gears", "how do bicycle gears work", "mechanical advantage", "work", "energy", "kinetic energy", "potential energy", "conservation of energy", "power", "pendulum" and "roller coaster" find this first. "Energy" found cellular respiration, and its pin changes: alone, the word is a question of physics, and respiration comes second. "Energy in food", "ATP", "cellular respiration", "food web", "elbow", "finger tendons", "power grid", "battery" and "how does the eye work" find what they found. "Where does energy come from" now finds this, and then respiration.
+
+**Measured cold.** Of the 1,363 open questions none changes its first answer.

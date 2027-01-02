@@ -1,0 +1,170 @@
+{
+  "name": "simple_machines",
+  "title": "Simple machines, work and energy",
+  "plan": "Machines",
+  "build": {},
+  "notes": [
+    "Nine views. \"trade\": a stone, a plank and a pivot that moves, and the work that stays the same; \"lever\": a seesaw, a crowbar, scissors and a forearm; \"ramp\": a ramp, a wedge and a screw; \"wheel\": a crank and a bicycle's gears; \"pulley\": one, two and four ropes; \"losses\": what friction takes; \"energy\": a roller coaster and a pendulum; \"forms\": kinds of energy and how much is in real things; \"power\": stairs walked and run",
+    "Every force and place is worked out. Force arrows are to scale within a picture, and a force times a distance is drawn as a rectangle",
+    "Machines are worked out with nothing lost, but for \"losses\" and the roller coaster with rubbing, and the picture says so",
+    "The roller coaster is made up, and its heights are drawn twice as large as its lengths. Its share of rubbing is made up too",
+    "The bicycle has the teeth it says, drawn one by one, with its wheels, crank and tire to scale",
+    "The bolt is drawn much larger than the wrench",
+    "The battery's energy is worked out from its maker's chart for a slow drain, and the car's tank is taken as 15 gallons",
+    "Not drawn: hydraulics, springs and flywheels at work, engines, and heat and how it spreads"
+  ],
+  "terms": {
+    "common": [
+      "simple machines",
+      "lever",
+      "fulcrum",
+      "pulley",
+      "block and tackle",
+      "inclined plane",
+      "ramp",
+      "wedge",
+      "screw",
+      "wheel and axle",
+      "gears",
+      "bicycle gears",
+      "mechanical advantage",
+      "work",
+      "work and energy",
+      "kinetic energy",
+      "potential energy",
+      "conservation of energy",
+      "power",
+      "pendulum",
+      "roller coaster",
+      "seesaw",
+      "joules",
+      "crowbar"
+    ],
+    "mesh": ["MESH:D019563", "MESH:D055595", "MESH:D014937"]
+  },
+  "sources": [
+    "hp_simple_machines",
+    "hp_lever",
+    "hp_incline",
+    "ucsb_arm_model",
+    "access_board_ramps",
+    "brown_gain",
+    "nsw_rigging",
+    "jhu_chain",
+    "doe_where_energy_goes",
+    "hp_energy_conservation",
+    "hp_potential_energy",
+    "hp_kinetic_energy",
+    "hp_work_power",
+    "codata_gn",
+    "nist_sp811_b8",
+    "energizer_e91",
+    "hershey_bar",
+    "afdc_fuels",
+    "illinois_lightning"
+  ],
+  "cites": [
+    {
+      "source": "hp_simple_machines",
+      "url": "http://hyperphysics.phy-astr.gsu.edu/hbase/Mechanics/simmac.html",
+      "facts": "work in equals work out in an ideal machine; the factor is the mechanical advantage"
+    },
+    {
+      "source": "hp_lever",
+      "url": "http://hyperphysics.phy-astr.gsu.edu/hbase/Mechanics/lever.html",
+      "facts": "load times its arm equals effort times its arm"
+    },
+    {
+      "source": "hp_incline",
+      "url": "http://hyperphysics.phy-astr.gsu.edu/hbase/Mechanics/incline.html",
+      "facts": "advantage is length over height; a screw is an incline around a shaft, one thread a turn"
+    },
+    {
+      "source": "ucsb_arm_model",
+      "url": "https://web.physics.ucsb.edu/~lecturedemonstrations/Composer/Pages/28.09.html",
+      "facts": "about 7 N in the muscle for 0.98 N at the hand"
+    },
+    {
+      "source": "access_board_ramps",
+      "url": "https://www.access-board.gov/ada/guides/chapter-4-ramps-and-curb-ramps/",
+      "facts": "a running slope of 1:12 at most"
+    },
+    {
+      "source": "brown_gain",
+      "url": "https://www.sheldonbrown.com/gain.html",
+      "facts": "road rings of 39, 42, 52 and 53 teeth; 52/13 with a 622 mm rim and 33 mm tire goes 8.64 m a turn"
+    },
+    {
+      "source": "nsw_rigging",
+      "url": "https://www.nsw.gov.au/employment/dogging-and-rigging/guide/part-1-general-rigging-principles/lifting-equipment/winches-sheaves-and-purchases-flexible-steel-wire-rope/mechanical-advantage",
+      "facts": "3% to 5% at each sheave"
+    },
+    {
+      "source": "jhu_chain",
+      "url": "https://www.sciencedaily.com/releases/1999/08/990819180058.htm",
+      "facts": "98.6 percent in the best test, 81 in the worst"
+    },
+    {
+      "source": "doe_where_energy_goes",
+      "url": "https://www.fueleconomy.gov/feg/atv.shtml",
+      "facts": "12% to 30%, by how it is driven"
+    },
+    {
+      "source": "hp_energy_conservation",
+      "url": "http://hyperphysics.phy-astr.gsu.edu/hbase/conser.html",
+      "facts": "the total is constant in an isolated system"
+    },
+    {
+      "source": "hp_potential_energy",
+      "url": "http://hyperphysics.phy-astr.gsu.edu/hbase/gpot.html",
+      "facts": "mass times gravity times height"
+    },
+    {
+      "source": "hp_kinetic_energy",
+      "url": "http://hyperphysics.phy-astr.gsu.edu/hbase/ke.html",
+      "facts": "half the mass times the speed squared"
+    },
+    {
+      "source": "hp_work_power",
+      "url": "http://hyperphysics.phy-astr.gsu.edu/hbase/work.html",
+      "facts": "20 N through 5 m is 100 J; 100 J in a second is 100 W"
+    },
+    {
+      "source": "codata_gn",
+      "url": "https://physics.nist.gov/cgi-bin/cuu/Value?gn",
+      "facts": "9.80665 m/s², exact"
+    },
+    {
+      "source": "nist_sp811_b8",
+      "url": "https://www.nist.gov/pml/special-publication-811/nist-guide-si-appendix-b-conversion-factors/nist-guide-si-appendix-b8",
+      "facts": "4184 J; 1055.056 J; 745.7 W"
+    },
+    {
+      "source": "energizer_e91",
+      "url": "https://courses.egr.uh.edu/ECE/ECE2100/Archive/Spring%202024%20Honors/E91.pdf",
+      "facts": "capacity to 0.8 volts against the drain, near 3000 mAh at 25 mA"
+    },
+    {
+      "source": "hershey_bar",
+      "url": "https://www.hersheyland.com/products/hersheys-milk-chocolate-candy-bar-1-55-oz.html",
+      "facts": "210 Calories in a 43 g bar"
+    },
+    {
+      "source": "afdc_fuels",
+      "url": "https://afdc.energy.gov/fuels/properties",
+      "facts": "112,114 to 116,090 Btu a gallon, lower heating value"
+    },
+    {
+      "source": "illinois_lightning",
+      "url": "https://van.physics.illinois.edu/ask/listing/2280",
+      "facts": "one to ten billion joules"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2027-01-02",
+      "how": "drawn at each step of each view and between, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

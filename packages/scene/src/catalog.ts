@@ -466,6 +466,7 @@ export const ASSET_PROPS: Readonly<Record<string, string>> = {
   Storms: "asset",
   Electricity: "asset",
   Magnetism: "asset",
+  Machines: "asset",
   Osmosis: "asset",
   Plates: "asset",
   Volcano: "asset",

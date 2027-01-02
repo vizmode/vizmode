@@ -447,12 +447,13 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "physics",
-    when: "light and color: what light is, and the whole spectrum; why the sky is blue and a sunset red; how a rainbow forms; why light bends, a straw in water, a prism; mirrors; how a lens makes an image; mixing lights and mixing paints, and how a screen shows yellow; light as a wave and as photons; forces, motion and gravity: Newton's laws, inertia, acceleration, pairs of forces, falling and air resistance, mass and weight, why astronauts float, orbits, friction, momentum and a seat belt; electricity: what moves in a wire, voltage, current and resistance, Ohm's law, how a battery works, series and parallel circuits, static electricity, the power grid, and what to do about a fallen wire or a shock; magnets, compasses, electromagnets, motors and generators; heat and temperature: solid, liquid and gas as particles, melting and boiling, conduction, convection and radiation, why ice floats, absolute zero, and why things cool; what sound is, pitch and loudness, decibels and how long loud sound is safe, how fast sound goes, thunder, why instruments differ, resonance, echoes, the Doppler effect, and waves on a rope and on the sea",
+    when: "light and color: what light is, and the whole spectrum; why the sky is blue and a sunset red; how a rainbow forms; why light bends, a straw in water, a prism; mirrors; how a lens makes an image; mixing lights and mixing paints, and how a screen shows yellow; light as a wave and as photons; forces, motion and gravity: Newton's laws, inertia, acceleration, pairs of forces, falling and air resistance, mass and weight, why astronauts float, orbits, friction, momentum and a seat belt; electricity: what moves in a wire, voltage, current and resistance, Ohm's law, how a battery works, series and parallel circuits, static electricity, the power grid, and what to do about a fallen wire or a shock; magnets, compasses, electromagnets, motors and generators; heat and temperature: solid, liquid and gas as particles, melting and boiling, conduction, convection and radiation, why ice floats, absolute zero, and why things cool; what sound is, pitch and loudness, decibels and how long loud sound is safe, how fast sound goes, thunder, why instruments differ, resonance, echoes, the Doppler effect, and waves on a rope and on the sea; simple machines, work, energy and power",
     sections: [
       "LIGHT AND COLOR",
       "SOUND AND WAVES",
       "FORCES AND MOTION",
       "HEAT AND TEMPERATURE",
+      "SIMPLE MACHINES, WORK AND ENERGY",
       "ELECTRICITY",
       "MAGNETS, MOTORS AND GENERATORS",
     ],
@@ -461,6 +462,7 @@ const FIGURE_PARTS: readonly Part[] = [
       "SoundWaves",
       "Forces",
       "Heat",
+      "Machines",
       "Electricity",
       "Magnetism",
     ],
@@ -2172,6 +2174,7 @@ PITFALLS
       "Light",
       "Magnetism",
       "SoundWaves",
+      "Machines",
       "Osmosis",
       "Pcr",
       "Chromatin",
@@ -2625,6 +2628,19 @@ Say what is missed. Lines are a way to draw a field, and there are no threads. M
 If a child may have swallowed a magnet, give "safety" first and tell them to go to an emergency room now.
 Current and batteries are Electricity, above. How birds use the Earth's field is Migration, the sea floor's magnetic stripes are Plates "found", and the magnet in a hospital is the MRI scanner.
 Parts: "mg.filings", "mg.field", "mg.patches", "mg.metals", "mg.barInside", "mg.wanders", "mg.oersted", "mg.bolt", "mg.machine", "mg.ring", "mg.moved", "mg.meter", by view.
+
+SIMPLE MACHINES, WORK AND ENERGY
+Machines is the lesson, from age 8 to a first college course, in nine views by "shows", each by "step", the first unless given.
+  {"add": {"id": "mc", "use": "Machines", "props": {"asset": "simple_machines", "shows": "pulley", "step": {"$": "s"}, "time": {"$": "t"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+  {"animate": "t", "from": 0, "to": 100, "over": "line"}
+"trade", the one idea: a stone on a plank, 0 the pivot in the middle, 1 closer, 2 closer still. "lever": 0 a seesaw, 1 a crowbar, 2 scissors, 3 a forearm, which trades the other way. "ramp": 0 a wheelchair ramp, 1 a wedge, 2 a paper ramp wound into a screw, 3 a bolt. "wheel": 0 a crank over a well, 1 a bicycle's low gear, 2 its high gear. "pulley": 0 one rope, 1 two, 2 four. "losses": 0 a real pulley, 1 what real machines give back. "energy": 0 a roller coaster with no rubbing, 1 with it, 2 a pendulum. "forms": 0 kinds of energy, 1 how much is in real things. "power": 0 the same stairs walked and run.
+"time", 0 to 100, works the machine: it lifts, turns, winds or swings once, by the law it goes by. Play it over a line, "ease": "linear" for "energy" and "power", whose speeds are real. 60 unless given.
+The rectangles are force times distance: the load's and yours, always the same area. Point to them each time the step changes.
+For a child, "trade", "lever" 0 and 1, "pulley" and "energy" 0. It writes its own titles, names and numbers, so give it the frame and don't label it again.
+Say what is missed. A machine saves force and never work. Gears don't add work either. Energy isn't used up: it ends as heat, where we can't use it. In everyday talk holding a heavy bag still is work, and here it isn't, since nothing moves.
+What a force is, and how friction works, is Forces. The body's joints and muscles are in figures/anatomy, and how cells get their energy is "cellular_respiration" and "atp".
+Parts: "mc.plank", "mc.pivot", "mc.sameWork", "mc.seesaw", "mc.crowbar", "mc.scissors", "mc.forearm", "mc.incline", "mc.wedge", "mc.thread", "mc.crank", "mc.chain", "mc.rope", "mc.givesBack", "mc.car", "mc.adding", "mc.pendulum", "mc.stairs", by view.
 
 ECOLOGICAL SUCCESSION
 

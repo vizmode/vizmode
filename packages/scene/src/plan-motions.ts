@@ -1220,6 +1220,7 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
   Storms: [],
   Electricity: [],
   Magnetism: [],
+  Machines: [],
   Osmosis: [{ set: { shows: "beside", step: 1 }, words: "diffusion compare" }],
   GelElectrophoresis: [],
   Epidemic: [],

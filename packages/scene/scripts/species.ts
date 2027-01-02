@@ -981,6 +981,7 @@ const VIEWS: Readonly<
   Storms: ["section", "chart"],
   Electricity: ["section", "chart"],
   Magnetism: ["section", "chart"],
+  Machines: ["section", "chart"],
   Osmosis: ["section", "chart"],
   Plates: ["section", "chart"],
   Volcano: ["section", "chart"],
