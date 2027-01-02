@@ -13394,3 +13394,49 @@ _Judged:_ the bark, the twigs and the weed; that the light from all around is a 
 **What finds what.** "Mimicry", "camouflage", "warning colors", "viceroy", "peppered moth", "countershading", "aposematism", "hoverfly", "coral snake rhyme", "animals that change color", "how do animals hide" and "moth" find this first. "Octopus", "how does an octopus change color", "monarch butterfly", "chameleon", "how a chameleon changes color", "cuttlefish", "tiger", "snake", "natural selection" and "evolution" find what they did. "Coral snake" alone still finds a coral and a garter snake, since the library has none.
 
 **Measured cold.** Of the 1,363 open questions none changes its first answer, and 47 change further down their lists. Before its names were made plainer it took five, among them "parts of a flower" and why boys are more often color blind, and "belly pain" by a caterpillar's belly. The counts held out are what they were.
+
+## 2027-01-02: How old the Earth is, and its story (#240)
+
+"How old is the Earth" found the volcano, "geological time" the thyroid, "ice age" a glacier's plants, and "meteorites" and "supercontinent" nothing. `EarthHistory` ("earth_history") is seven drawings, by `shows`, each a few whole steps. Its titles, lists and lines are those of `plates.ts`.
+
+| `shows`      | steps                                                                  | what it shows                              |
+| ------------ | ---------------------------------------------------------------------- | ------------------------------------------ |
+| `age`        | the oldest rock; the oldest grains; meteorites; the Earth's lead       | how old, and how anyone knows              |
+| `guesses`    | Kelvin's sum; what he missed; uranium                                  | the guesses before                         |
+| `squares`    | millions of years; thousands; years                                    | all of time, opened twice                  |
+| `story`      | melted rock; the Moon; oceans; life; oxygen; snowball; animals; Pangaea; ice ages | the story on one globe          |
+| `continents` | 500, 300, 200 and 100 million years ago; today                         | where the lands were                       |
+| `names`      | eons; eras; periods                                                    | the ages, and why their borders are there  |
+| `next`       | the Sun so far; the oceans; the Sun's end                              | what comes next                            |
+
+**The age is a slope.** The chart has the five meteorites Patterson published in 1956, and the line is fitted to them here. With the rates of decay as they are known now it gives 4.5 billion years, inside the 4.55 give or take 0.07 that he allowed. The number in use today, 4.54, is from later work (Tera, 1980), and may date what the Earth gathered from and not the Earth itself (Dalrymple 2001). The picture says so. Faint lines for 4 and 5 billion show that it is the steepness that tells.
+
+**Kelvin was wrong for another reason than the one usually told.** His numbers, 3,900 degrees, 36 degrees a kilometer and how fast heat goes through rock, give 96 million years, and the drawing does his sum. England, Molnar and Richter (2007) show that radioactive heat would hardly have changed it. What he missed is that the inside creeps and brings heat up, which his former assistant John Perry told him in 1895. So the picture says that, and says that the usual story is off.
+
+**Deep time is squares that open.** The 24-hour clock makes a person the last second of a day, which is another number to be told. Here a square is a million years and there are 4,540. The last one opens into a thousand squares of a thousand years, and the last of those into a thousand of a year. One number moves it, and the squares of one picture are the same shape as the page, so it only ever gets nearer. Since each picture is to scale, so are people like us (315 squares), writing (5) and a life (80). A test counts every square.
+
+**The story** has for each date what makes it sure or not. The Moon is from 4.51 to 4.35 billion years ago, as two kinds of Moon rock say. Life is sure at 3.48 billion, and the signs at 3.7, 3.77 and 4.1 are argued over; the one at 3.7 has been answered with a reason why it isn't one (Allwood and others 2018). Until there are maps the globe is drawn by hand, and from animals on it is the model's.
+
+**The maps** are from the plate model of Merdith and others (2021), whose files are on Zenodo under CC BY 4.0. Today's coasts, from Natural Earth, are cut by the model's pieces, and each piece has the turns that carry it back every 50 million years. The turns were worked out here from the model's table of rotations, and nine places at four times agree with the GPlates web service for the same model to a hundredth of a degree; five of them are in the test. Two globes show both sides, so no land is cut at the edge of a map. Between two times a piece goes the short way, which is off from the model by 4 degrees in the middle and by up to 37 for one small piece 475 million years ago, so the steps stop where the model has a knot.
+
+**The names.** Borders are where life changed, and the three that matter most say how. The dates are the International Commission on Stratigraphy's chart of December 2024, whose Hadean ends at 4,031 and Cretaceous begins at 143.1, both new.
+
+**What comes next** is worked out. One model loses the oceans when the Sun is 10 parts in 100 brighter, another at 19, and a formula for the Sun's light (Gough 1981) puts those in 1.0 and 1.8 billion years. The line under it says that none of this is near.
+
+**Colors.** Red to buff are the three old eons, green, blue and yellow the three eras, in every view that has them. Orange is people, and Kelvin's sum. The lands keep their colors through time.
+
+**Not redrawn.** Oxygen, the Cambrian explosion, the mass extinctions and the plates are each one step or a line here, and the guide says where to go on.
+
+**Read.** Seven pages of NASA, NOAA, the Geological Survey, the Park Service, the Commission on Stratigraphy and the Getty, and one already used for the rocks; twenty-eight papers, Patterson's and England's in full, two in part and the rest in the abstract; the chart; and the plate model's files. The formula for the Sun's light is Gough's as it is usually given: his abstract doesn't have it.
+
+_Judged:_ the gneiss and the grain, the melted ball, the first islands, the ice at its largest, and the line for the Earth's heat as it is. _Left out:_ how the planets formed, the core, the magnetic field, earlier supercontinents, the causes of the ice ages, and the future of the continents.
+
+**Tested.** The slope and each meteorite's place; Kelvin's sum and the curve's steepness; every square, in all three pictures; the lands against the web service; that 300 million years ago one side had nearly all the land; each date on its bar; the ages' widths; and the years to come from the Sun's light.
+
+**Cost.** Drawing it takes about 1 ms of processor time or less, and 4 for the two globes; a whole frame takes 6 to 15 ms, on this computer while others were working.
+
+**Filed** under MeSH's Earth, Planet and Evolution, Planetary, as a "history".
+
+**What finds what.** "How old is the Earth", "history of the Earth", "geological time", "deep time", "ice age" and "how did the Earth form" find this. "How did the Moon form" does too, as the Moon's own drawing says nothing of its birth; "moon" alone stays with it. "Pangaea" found the mass extinctions, which only name it, and finds the maps. "Continental drift" and "plate tectonics" stay with the plates, which say why lands move, and "Earth" alone with the solar system. "History of life on Earth" is now a name of `mass_extinctions`, since "history of the earth" here had begun to take it. "Old age" found this at first, by "how old" and "age of the Earth"; its parts say "first" and "dates" now, and that is osteoporosis's again.
+
+**Measured cold.** Of all 1,363 open questions none changes its first answer.

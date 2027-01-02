@@ -721,6 +721,9 @@ export const SPECIES_WITHIN: Readonly<
   ear_inside: {
     fluid: ["anteriorCanal", "lateralCanal", "posteriorCanal"],
   },
+  earth_history: {
+    earthLead: ["leadChart"],
+  },
   eastern_box_turtle: {
     costal: ["carapace", "scutes"],
     eye: ["head"],

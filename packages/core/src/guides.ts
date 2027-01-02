@@ -413,7 +413,7 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "planet",
-    when: "the Earth as a planet: why there are seasons, Earth's tilt, day length, the Sun's path, midnight sun, wet and dry seasons; the Moon: its phases, why we see one side, eclipses, and the tides; the water cycle, evaporation, clouds, rain, rivers and groundwater, where Earth's water is, how long it stays, and what people change; why the ground moves: plate tectonics and continental drift, what is inside the Earth, earthquakes, magnitude, tsunamis and why rock melts into magma, and what to do when the ground shakes; how a volcano erupts, its magma chamber, conduit and crater, lava or ash, kinds of volcano, and what to do; rocks and the rock cycle, igneous, sedimentary and metamorphic, crystals, minerals and their hardness, rock layers, how old rocks are, half-lives and carbon dating, and how a fossil forms",
+    when: "the Earth as a planet: why there are seasons, Earth's tilt, day length, the Sun's path, midnight sun, wet and dry seasons; the Moon: its phases, why we see one side, eclipses, and the tides; the water cycle, evaporation, clouds, rain, rivers and groundwater, where Earth's water is, how long it stays, and what people change; why the ground moves: plate tectonics and continental drift, what is inside the Earth, earthquakes, magnitude, tsunamis and why rock melts into magma, and what to do when the ground shakes; how a volcano erupts, its magma chamber, conduit and crater, lava or ash, kinds of volcano, and what to do; rocks and the rock cycle, igneous, sedimentary and metamorphic, crystals, minerals and their hardness, rock layers, how old rocks are, half-lives and carbon dating, and how a fossil forms; how old the Earth is and how anyone knows, deep time, its history from the Moon's birth to the ice ages, Pangaea and how the continents moved, the geological ages, and the Sun to come",
     sections: [
       "SEASONS",
       "THE MOON",
@@ -421,8 +421,17 @@ const FIGURE_PARTS: readonly Part[] = [
       "PLATES, EARTHQUAKES AND VOLCANOES",
       "HOW A VOLCANO ERUPTS",
       "ROCKS AND FOSSILS",
+      "HOW OLD THE EARTH IS",
     ],
-    components: ["Seasons", "Moon", "WaterCycle", "Plates", "Volcano", "Rocks"],
+    components: [
+      "Seasons",
+      "Moon",
+      "WaterCycle",
+      "Plates",
+      "Volcano",
+      "Rocks",
+      "EarthHistory",
+    ],
   },
   {
     name: "climate",
@@ -2125,6 +2134,7 @@ PITFALLS
       "Volcano",
       "Climate",
       "Rocks",
+      "EarthHistory",
       "Osmosis",
       "Pcr",
       "Chromatin",
@@ -2514,6 +2524,13 @@ Rocks draws how rocks form, and how a fossil does. "shows" is "kinds" (as it com
   {"animate": "s", "from": 0, "to": 1, "over": "line"}
 "kinds", 0 to 2: igneous, sedimentary, metamorphic, two of each up close. "cycle", 0 to 4: one piece as granite, in the open, sandstone, quartzite, magma. "ways", 0 to 2: the usual circle, then every other way. "crystals", 0 to 2: they start, grow and meet, slowly and fast. "layers", 0 to 3: the Grand Canyon from its oldest rock to its river. "clock", 0 to 4: half-lives, 400 atoms. "fossil", 0 to 3: a fish sinks, is buried, turns to stone, is found. "traces", 0 to 2: shells, prints, wood, amber; how few bodies; how few species. "minerals", 0 to 4: what one is, then what a fingernail, a coin, a knife and a steel nail scratch.
 After "cycle" show "ways": it is no circle with one way around. Carbon-14 dates what has lived, to about 50,000 years, never rocks or dinosaurs. What share of species left fossils is a rough guess: say so. For dinosaurs, mass extinctions and the Cambrian explosion draw their own. Parts people ask for: in "crystals" "rk.coolsSlowly", "rk.coolsFast"; in "layers" "rk.levelLayers" (2), "rk.tiltedLayers" and "rk.cutThrough" (1); in "fossil" "rk.theFish", "rk.theBones" (1); the rest are in the library's entry.
+
+HOW OLD THE EARTH IS
+EarthHistory draws the Earth's age and its story. "shows" is "age" (as it comes), "guesses", "squares", "story", "continents", "names" or "next"; "step" goes through each, a line to a step.
+  {"add": {"id": "eh", "use": "EarthHistory", "props": {"asset": "earth_history", "shows": "squares", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"age", 0 to 3: the oldest rock, the oldest grains, lead in meteorites, the Earth's lead. "guesses", 0 to 2: Kelvin's sum, what he missed, uranium. "squares", 0 to 2: 4,540 squares of a million years; the last opened, in thousands of years; its last, in years. "story", 0 to 8: melted rock, the Moon, oceans, life, oxygen, snowball Earth, animals, Pangaea, ice ages. "continents", 0 to 4: 500, 300, 200 and 100 million years ago, and today. "names", 0 to 2: eons, eras, periods. "next", 0 to 2: the brightening Sun, the oceans, the Sun's end.
+Say each date with its doubt, as the picture does. Kelvin missed that the inside flows, not radioactive heat, whatever is usually told. Keep what comes next calm: none of it is near. Where the story meets another drawing, go on to that: oxygen to Oxygenation, animals to CambrianExplosion, the ages' borders to MassExtinctions, why lands move to Plates. Parts people ask for: in "age" "eh.leadChart" (2); in "continents" "eh.oneSide"; in "story" "eh.theEarth", "eh.whereWeAre"; the rest are in the library's entry.
 
 NATURAL SELECTION
 

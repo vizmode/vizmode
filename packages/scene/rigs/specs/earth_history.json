@@ -1,0 +1,260 @@
+{
+  "name": "earth_history",
+  "title": "The Earth's history, from how planets form to what comes next, and how the continents moved",
+  "plan": "EarthHistory",
+  "build": {},
+  "notes": [
+    "In \"age\" the line is fitted to Patterson's own five meteorites. With today's measured rates of decay it gives 4.5 billion years, inside what he allowed; 4.54 is from later work",
+    "In \"guesses\" the curves are worked out from Kelvin's numbers, and the line for the Earth as it is is drawn by hand. Say that what he missed is that the inside flows, and not radioactive heat, which is the usual story",
+    "In \"squares\" every picture is to scale. People like us are counted from the oldest bones much like ours, 315,000 years, give or take 34,000",
+    "In \"story\" the globes are drawn by hand until animals, and then from the model of \"continents\". The ice at its largest is drawn roughly. Each date has its doubt beside it: say both",
+    "In \"continents\" the coasts are today's, carried back, as the shores of the time aren't drawn. Each step is where the model has the lands; between two steps they go the short way. Before about 200 million years ago how far east or west they lay is partly a guess",
+    "In \"names\" the dates are the International Commission on Stratigraphy's of December 2024, and some still change",
+    "In \"next\" the years are worked out from how bright the Sun must be in two models. None of it is near, and none of it has to do with today's warming",
+    "The great oxidation, the Cambrian explosion, the mass extinctions, the plates and the Moon have drawings of their own"
+  ],
+  "terms": {
+    "common": [
+      "history of the earth",
+      "geological time",
+      "deep time",
+      "pangaea",
+      "future of the Earth",
+      "age of the Earth"
+    ],
+    "mesh": ["MESH:D018534", "MESH:D019419"]
+  },
+  "sources": [
+    "usgs_age_earth",
+    "nasa_moon_formation",
+    "noaa_why_oceans",
+    "usgs_pangea",
+    "nps_time_scale",
+    "nasa_sun_science",
+    "getty_writing",
+    "patterson_1956",
+    "dalrymple_2001",
+    "connelly_2012",
+    "bowring_1999",
+    "wilde_2001",
+    "valley_2014",
+    "england_2007",
+    "hublin_2017",
+    "barboni_2017",
+    "borg_2023",
+    "mojzsis_2001",
+    "nutman_2016",
+    "allwood_2018",
+    "dodd_2017",
+    "bell_2015",
+    "djokic_2017",
+    "poulton_2021",
+    "hoffman_2017",
+    "clark_2009",
+    "lisiecki_2005",
+    "cohen_2013",
+    "brasier_1994",
+    "ics_fortunian",
+    "burgess_2014",
+    "gough_1981",
+    "leconte_2013",
+    "wolf_2015",
+    "ozaki_2021",
+    "merdith_2021",
+    "merdith_2020_model"
+  ],
+  "cites": [
+    {
+      "source": "nasa_moon_formation",
+      "url": "https://science.nasa.gov/moon/formation/",
+      "facts": "most theories agree on a blow about 4.5 billion years ago, by one body the size of Mars or several; Moon rocks match the Earth's too closely for chance"
+    },
+    {
+      "source": "noaa_why_oceans",
+      "url": "https://oceanservice.noaa.gov/facts/why_oceans.html",
+      "facts": "water vapor from the cooling planet's rocks condensed into rain and filled the low places"
+    },
+    {
+      "source": "usgs_pangea",
+      "url": "https://www.usgs.gov/faqs/what-was-pangea",
+      "facts": "from about 300 to 200 million years ago, and then the Atlantic opened"
+    },
+    {
+      "source": "nps_time_scale",
+      "url": "https://www.nps.gov/subjects/geology/time-scale.htm",
+      "facts": "the great events in rock, and life forms that appear and disappear"
+    },
+    {
+      "source": "nasa_sun_science",
+      "url": "https://science.nasa.gov/sun/facts/",
+      "facts": "a little less than halfway through its life; about 5 billion years more, then a red giant that takes in Mercury, Venus and perhaps the Earth"
+    },
+    {
+      "source": "getty_writing",
+      "url": "https://www.getty.edu/news/where-did-writing-come-from/",
+      "facts": "the earliest known, in Mesopotamia around 3400 BC"
+    },
+    {
+      "source": "patterson_1956",
+      "url": "https://doi.org/10.1016/0016-7037(56)90036-9",
+      "facts": "4.55 billion years, give or take 0.07; lead-206 and -207 to lead-204: Nuevo Laredo 50.28 and 34.86, Forest City 19.27 and 15.95, Modoc 19.48 and 15.76, Henbury 9.55 and 10.38, Canyon Diablo 9.46 and 10.34; mud of the deep sea 19.0 and 15.5"
+    },
+    {
+      "source": "dalrymple_2001",
+      "url": "https://doi.org/10.1144/gsl.sp.2001.190.01.14",
+      "facts": "guesses from millions to billions of years until the 1950s; Patterson's 4.55 was the first that held; the value in use, 4.54, is Tera's of 1980, and may date the material the Earth formed from"
+    },
+    {
+      "source": "connelly_2012",
+      "url": "https://doi.org/10.1126/science.1226919",
+      "facts": "4.567 billion years ago"
+    },
+    {
+      "source": "bowring_1999",
+      "url": "https://doi.org/10.1007/s004100050465",
+      "facts": "gneiss in northwestern Canada, 4.00 to 4.03 billion years"
+    },
+    {
+      "source": "wilde_2001",
+      "url": "https://doi.org/10.1038/35051550",
+      "facts": "a zircon of 4.404 billion years from Jack Hills, Australia, whose oxygen hints at water"
+    },
+    {
+      "source": "valley_2014",
+      "url": "https://doi.org/10.1038/ngeo2075",
+      "facts": "4.4 billion years, its lead mapped atom by atom"
+    },
+    {
+      "source": "england_2007",
+      "url": "https://doi.org/10.1130/gsat01701a.1",
+      "facts": "1 degree Fahrenheit in 50 feet, 3,900 degrees Celsius and 1.2e-6 square meters a second give 96 million years; 24 to 400 allowed; Perry in 1895 showed that an inside that flows fits any age up to 2 billion; radioactive heat would hardly have changed the sum"
+    },
+    {
+      "source": "hublin_2017",
+      "url": "https://doi.org/10.1038/nature22336",
+      "facts": "Jebel Irhoud, Morocco, 315,000 years, give or take 34,000"
+    },
+    {
+      "source": "barboni_2017",
+      "url": "https://doi.org/10.1126/sciadv.1602365",
+      "facts": "formed by 4.51 billion years ago"
+    },
+    {
+      "source": "borg_2023",
+      "url": "https://doi.org/10.1146/annurev-earth-031621-060538",
+      "facts": "most reliable ages of Moon rocks are about 4.35 billion years"
+    },
+    {
+      "source": "mojzsis_2001",
+      "url": "https://doi.org/10.1038/35051557",
+      "facts": "zircons of about 4.3 billion years formed from rock that had met water"
+    },
+    {
+      "source": "nutman_2016",
+      "url": "https://doi.org/10.1038/nature19355",
+      "facts": "mounds in Greenland said to be 3.7 billion years old, in rock laid down in a shallow sea; the generally accepted oldest are of 3.48"
+    },
+    {
+      "source": "allwood_2018",
+      "url": "https://doi.org/10.1038/s41586-018-0610-4",
+      "facts": "the Greenland mounds are more likely not made by life"
+    },
+    {
+      "source": "dodd_2017",
+      "url": "https://doi.org/10.1038/nature21377",
+      "facts": "tubes in rock of at least 3.77 billion years in Quebec"
+    },
+    {
+      "source": "bell_2015",
+      "url": "https://doi.org/10.1073/pnas.1517557112",
+      "facts": "carbon in a zircon of 4.1 billion years that may be from life"
+    },
+    {
+      "source": "djokic_2017",
+      "url": "https://doi.org/10.1038/ncomms15263",
+      "facts": "the Dresser Formation in Australia, 3.48 billion years, with mounds built by microbes"
+    },
+    {
+      "source": "poulton_2021",
+      "url": "https://doi.org/10.1038/s41586-021-03393-7",
+      "facts": "a first rise about 2.43 billion years ago, and some 200 million years of coming and going"
+    },
+    {
+      "source": "hoffman_2017",
+      "url": "https://doi.org/10.1126/sciadv.1600983",
+      "facts": "ice at sea level at all latitudes, 717 to 659 and about 645 to 635 million years ago; carbon dioxide built up until it melted"
+    },
+    {
+      "source": "clark_2009",
+      "url": "https://doi.org/10.1126/science.1172873",
+      "facts": "nearly all ice sheets from 26,500 to 19,000 or 20,000 years ago"
+    },
+    {
+      "source": "lisiecki_2005",
+      "url": "https://doi.org/10.1029/2004pa001071",
+      "facts": "a record of 5.3 million years from 57 places in the sea"
+    },
+    {
+      "source": "cohen_2013",
+      "url": "https://doi.org/10.18814/epiiugs/2013/v36i3/002",
+      "facts": "the chart's version of December 2024: 4,031, 2,500, 538.8, 486.85, 443.1, 419.62, 358.86, 298.9, 251.902, 201.4, 143.1, 66.0, 23.04 and 2.58 million years"
+    },
+    {
+      "source": "brasier_1994",
+      "url": "https://doi.org/10.18814/epiiugs/1994/v17i1.2/002",
+      "facts": "its border is set in the cliffs at Fortune, Newfoundland"
+    },
+    {
+      "source": "burgess_2014",
+      "url": "https://doi.org/10.1073/pnas.1317692111",
+      "facts": "the greatest loss of life in the sea and on land in 542 million years"
+    },
+    {
+      "source": "gough_1981",
+      "url": "https://doi.org/10.1007/bf00151270",
+      "facts": "its light as one over 1 and 0.4 times 1 less the share of today's age"
+    },
+    {
+      "source": "leconte_2013",
+      "url": "https://doi.org/10.1038/nature12827",
+      "facts": "at about 375 watts a square meter, where the Earth now gets about 340"
+    },
+    {
+      "source": "wolf_2015",
+      "url": "https://doi.org/10.1002/2015jd023302",
+      "facts": "not before the Sun is 19 parts in 100 brighter"
+    },
+    {
+      "source": "ozaki_2021",
+      "url": "https://doi.org/10.1038/s41561-021-00693-5",
+      "facts": "1.08 billion years, give or take 0.14, before the oceans are lost"
+    },
+    {
+      "source": "merdith_2021",
+      "url": "https://doi.org/10.1016/j.earscirev.2020.103477",
+      "facts": "a model of all plates for the past billion years"
+    },
+    {
+      "source": "merdith_2020_model",
+      "url": "https://doi.org/10.5281/zenodo.4320873",
+      "facts": "which piece each bit of land belongs to, how old it is, and where it was every 50 million years to 600 million years ago"
+    },
+    {
+      "source": "usgs_age_earth",
+      "url": "https://pubs.usgs.gov/gip/geotime/age.html",
+      "facts": "4.54 billion years, from lead and meteorites; the oldest rock 4.03; most early rock was recycled"
+    },
+    {
+      "source": "ics_fortunian",
+      "url": "https://stratigraphy.org/gssps/fortunian",
+      "facts": "the first of the burrows called Trichophycus pedum, a trace fossil"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2027-01-02",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}
