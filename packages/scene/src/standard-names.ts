@@ -251,6 +251,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "GelElectrophoresis",
   "Epidemic",
   "Seizures",
+  "Menopause",
   "Endocytosis",
   "Digestion",
   "Virus",

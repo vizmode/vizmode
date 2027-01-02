@@ -463,6 +463,7 @@ export const ASSET_PROPS: Readonly<Record<string, string>> = {
   GelElectrophoresis: "asset",
   Epidemic: "asset",
   Seizures: "asset",
+  Menopause: "asset",
   Endocytosis: "asset",
   Digestion: "asset",
   Virus: "asset",

@@ -16983,4 +16983,336 @@ export const SOURCES: Readonly<Record<string, AssetSource>> = {
     license: "named only, by its record; not read",
     note: "whose the logistic equation is, and when",
   },
+  faddy_1992: {
+    id: "faddy_1992",
+    title:
+      "Accelerated disappearance of ovarian follicles in mid-life: implications for forecasting menopause",
+    by: "Faddy MJ, Gosden RG, Gougeon A, Richardson SJ, Nelson JF (1992). Hum Reprod 7:1342-1346",
+    url: "https://doi.org/10.1093/oxfordjournals.humrep.a137570",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "how many follicles are left at each age",
+  },
+  randolph_2011: {
+    id: "randolph_2011",
+    title:
+      "Change in follicle-stimulating hormone and estradiol across the menopausal transition: effect of age at the final menstrual period",
+    by: "Randolph JF Jr, Zheng H, Sowers MR, and others (2011). J Clin Endocrinol Metab 96:746-754",
+    url: "https://doi.org/10.1210/jc.2010-1746",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "when estrogen falls and FSH rises, in years from the last period",
+  },
+  santoro_1996: {
+    id: "santoro_1996",
+    title:
+      "Characterization of reproductive hormonal dynamics in the perimenopause",
+    by: "Santoro N, Brown JR, Adel T, Skurnick JH (1996). J Clin Endocrinol Metab 81:1495-1501",
+    url: "https://doi.org/10.1210/jcem.81.4.8636357",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "that estrogen can run higher before menopause, and cycles shorter",
+  },
+  mishra_2017: {
+    id: "mishra_2017",
+    title:
+      "Early menarche, nulliparity and the risk for premature and early natural menopause",
+    by: "Mishra GD, Pandeya N, Dobson AJ, and others (2017). Hum Reprod 32:679-686",
+    url: "https://doi.org/10.1093/humrep/dew350",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "the ages of the last period, and how many have it early",
+  },
+  gold_2013: {
+    id: "gold_2013",
+    title:
+      "Factors related to age at natural menopause: longitudinal analyses from SWAN",
+    by: "Gold EB, Crawford SL, Avis NE, and others (2013). Am J Epidemiol 178:70-83",
+    url: "https://doi.org/10.1093/aje/kws421",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "the age of the last period in US women",
+  },
+  avis_2015: {
+    id: "avis_2015",
+    title:
+      "Duration of menopausal vasomotor symptoms over the menopause transition",
+    by: "Avis NE, Crawford SL, Greendale G, and others (2015). JAMA Intern Med 175:531-539",
+    url: "https://doi.org/10.1001/jamainternmed.2014.8063",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "how long hot flashes go on",
+  },
+  tepper_2016: {
+    id: "tepper_2016",
+    title:
+      "Characterizing the trajectories of vasomotor symptoms across the menopausal transition",
+    by: "Tepper PG, Brooks MM, Randolph JF Jr, and others (2016). Menopause 23:1067-1074",
+    url: "https://doi.org/10.1097/GME.0000000000000676",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "the four courses that hot flashes take",
+  },
+  freedman_1999: {
+    id: "freedman_1999",
+    title:
+      "Reduced thermoregulatory null zone in postmenopausal women with hot flashes",
+    by: "Freedman RR, Krell W (1999). Am J Obstet Gynecol 181:66-70",
+    url: "https://doi.org/10.1016/s0002-9378(99)70437-0",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "that the band between sweating and shivering is narrower with hot flashes",
+  },
+  rance_2013: {
+    id: "rance_2013",
+    title:
+      "Modulation of body temperature and LH secretion by hypothalamic KNDy (kisspeptin, neurokinin B and dynorphin) neurons: a novel hypothesis on the mechanism of hot flushes",
+    by: "Rance NE, Dacks PA, Mittelman-Smith MA, Romanovsky AA, Krajewski-Hall SJ (2013). Front Neuroendocrinol 34:211-227",
+    url: "https://doi.org/10.1016/j.yfrne.2013.07.003",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "a hypothesis of what sets off a hot flash",
+  },
+  johnson_2023: {
+    id: "johnson_2023",
+    title:
+      "Efficacy and Safety of Fezolinetant in Moderate to Severe Vasomotor Symptoms Associated With Menopause: A Phase 3 RCT",
+    by: "Johnson KA, Martin N, Nappi RE, and others (2023). J Clin Endocrinol Metab 108:1981-1997",
+    url: "https://doi.org/10.1210/clinem/dgad058",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "what blocking that signal does",
+  },
+  kravitz_2008: {
+    id: "kravitz_2008",
+    title:
+      "Sleep disturbance during the menopausal transition in a multi-ethnic community sample of women",
+    by: "Kravitz HM, Zhao X, Bromberger JT, and others (2008). Sleep 31:979-990",
+    url: "https://pubmed.ncbi.nlm.nih.gov/18652093/",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "that sleep gets worse through the transition",
+  },
+  waetjen_2018: {
+    id: "waetjen_2018",
+    title:
+      "Factors associated with developing vaginal dryness symptoms in women transitioning through menopause: a longitudinal study",
+    by: "Waetjen LE, Crawford SL, Chang PY, and others (2018). Menopause 25:1094-1104",
+    url: "https://doi.org/10.1097/GME.0000000000001130",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "how many have vaginal dryness",
+  },
+  badawy_2024: {
+    id: "badawy_2024",
+    title:
+      "The risk of depression in the menopausal stages: A systematic review and meta-analysis",
+    by: "Badawy Y, Spector A, Li Z, Desai R (2024). J Affect Disord 357:126-133",
+    url: "https://doi.org/10.1016/j.jad.2024.04.041",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "low mood around the last period",
+  },
+  brown_2024: {
+    id: "brown_2024",
+    title: "Promoting good mental health over the menopause transition",
+    by: "Brown L, Hunter MS, Chen R, and others (2024). Lancet 403:969-983",
+    url: "https://doi.org/10.1016/S0140-6736(23)02801-5",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "that low mood isn't more likely for everyone",
+  },
+  lu_2020: {
+    id: "lu_2020",
+    title:
+      "Musculoskeletal Pain during the Menopausal Transition: A Systematic Review and Meta-Analysis",
+    by: "Lu CB, Liu PF, Zhou YS, and others (2020). Neural Plast 2020:8842110",
+    url: "https://doi.org/10.1155/2020/8842110",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "sore muscles and joints around the last period",
+  },
+  finkelstein_2008: {
+    id: "finkelstein_2008",
+    title:
+      "Bone mineral density changes during the menopause transition in a multiethnic cohort of women",
+    by: "Finkelstein JS, Brockwell SE, Mehta V, and others (2008). J Clin Endocrinol Metab 93:861-868",
+    url: "https://doi.org/10.1210/jc.2007-1876",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "when bone is lost",
+  },
+  matthews_2009: {
+    id: "matthews_2009",
+    title:
+      "Are changes in cardiovascular disease risk factors in midlife women due to chronological aging or to the menopausal transition?",
+    by: "Matthews KA, Crawford SL, Chae CU, and others (2009). J Am Coll Cardiol 54:2366-2373",
+    url: "https://doi.org/10.1016/j.jacc.2009.10.009",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "which risks to the heart change with menopause, and which with age",
+  },
+  el_khoudary_2020: {
+    id: "el_khoudary_2020",
+    title:
+      "Menopause Transition and Cardiovascular Disease Risk: Implications for Timing of Early Prevention: A Scientific Statement From the American Heart Association",
+    by: "El Khoudary SR, Aggarwal B, Beckie TM, and others (2020). Circulation 142:e506-e532",
+    url: "https://doi.org/10.1161/CIR.0000000000000912",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "that heart disease becomes more common after menopause",
+  },
+  maclennan_2004: {
+    id: "maclennan_2004",
+    title:
+      "Oral oestrogen and combined oestrogen/progestogen therapy versus placebo for hot flushes",
+    by: "MacLennan AH, Broadbent JL, Lester S, Moore V (2004). Cochrane Database Syst Rev 4:CD002978",
+    url: "https://doi.org/10.1002/14651858.CD002978.pub2",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "how much hormone therapy eases hot flashes",
+  },
+  rossouw_2002: {
+    id: "rossouw_2002",
+    title:
+      "Risks and benefits of estrogen plus progestin in healthy postmenopausal women: principal results From the Women's Health Initiative randomized controlled trial",
+    by: "Rossouw JE, Anderson GL, Prentice RL, and others (2002). JAMA 288:321-333",
+    url: "https://doi.org/10.1001/jama.288.3.321",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "what the trial of 2002 found",
+  },
+  rossouw_2007: {
+    id: "rossouw_2007",
+    title:
+      "Postmenopausal hormone therapy and risk of cardiovascular disease by age and years since menopause",
+    by: "Rossouw JE, Prentice RL, Manson JE, and others (2007). JAMA 297:1465-1477",
+    url: "https://doi.org/10.1001/jama.297.13.1465",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "the same trials by time since menopause",
+  },
+  manson_2013: {
+    id: "manson_2013",
+    title:
+      "Menopausal hormone therapy and health outcomes during the intervention and extended poststopping phases of the Women's Health Initiative randomized trials",
+    by: "Manson JE, Chlebowski RT, Stefanick ML, and others (2013). JAMA 310:1353-1368",
+    url: "https://doi.org/10.1001/jama.2013.278040",
+    license: "facts only, nothing of it is copied",
+    note: "the serious events by age, and who the women were",
+  },
+  manson_2017: {
+    id: "manson_2017",
+    title:
+      "Menopausal Hormone Therapy and Long-term All-Cause and Cause-Specific Mortality: The Women's Health Initiative Randomized Trials",
+    by: "Manson JE, Aragaki AK, Rossouw JE, and others (2017). JAMA 318:927-938",
+    url: "https://doi.org/10.1001/jama.2017.11217",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "that the women lived as long with hormones as without",
+  },
+  chlebowski_2020: {
+    id: "chlebowski_2020",
+    title:
+      "Association of Menopausal Hormone Therapy With Breast Cancer Incidence and Mortality During Long-term Follow-up of the Women's Health Initiative Randomized Clinical Trials",
+    by: "Chlebowski RT, Anderson GL, Aragaki AK, and others (2020). JAMA 324:369-380",
+    url: "https://doi.org/10.1001/jama.2020.9482",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "breast cancer, over about 20 years",
+  },
+  collaborative_group_2019: {
+    id: "collaborative_group_2019",
+    title:
+      "Type and timing of menopausal hormone therapy and breast cancer risk: individual participant meta-analysis of the worldwide epidemiological evidence",
+    by: "Collaborative Group on Hormonal Factors in Breast Cancer (2019). Lancet 394:1159-1168",
+    url: "https://doi.org/10.1016/S0140-6736(19)31709-X",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "breast cancer in studies that watch women",
+  },
+  menopause_society_2023: {
+    id: "menopause_society_2023",
+    title:
+      "The 2023 nonhormone therapy position statement of The North American Menopause Society",
+    by: "The North American Menopause Society (2023). Menopause 30:573-590",
+    url: "https://doi.org/10.1097/GME.0000000000002200",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "what helps hot flashes besides hormones, and what isn't recommended",
+  },
+  ayers_2012: {
+    id: "ayers_2012",
+    title:
+      "Effectiveness of group and self-help cognitive behavior therapy in reducing problematic menopausal hot flushes and night sweats (MENOS 2): a randomized controlled trial",
+    by: "Ayers B, Smith M, Hellier J, Mann E, Hunter MS (2012). Menopause 19:749-759",
+    url: "https://doi.org/10.1097/gme.0b013e31823fe835",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "how much talking therapy helps",
+  },
+  franco_2016: {
+    id: "franco_2016",
+    title:
+      "Use of Plant-Based Therapies and Menopausal Symptoms: A Systematic Review and Meta-analysis",
+    by: "Franco OH, Chowdhury R, Troup J, and others (2016). JAMA 315:2554-2563",
+    url: "https://doi.org/10.1001/jama.2016.8012",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "that trials of soy and other plants are mixed",
+  },
+  clarke_2018: {
+    id: "clarke_2018",
+    title:
+      "Association of Endometrial Cancer Risk With Postmenopausal Bleeding in Women: A Systematic Review and Meta-analysis",
+    by: "Clarke MA, Long BJ, Del Mar Morillo A, and others (2018). JAMA Intern Med 178:1210-1222",
+    url: "https://doi.org/10.1001/jamainternmed.2018.2820",
+    license: "facts only, read in the abstract; nothing of it is copied",
+    note: "how often bleeding after menopause is cancer",
+  },
+  nhs_menopause_symptoms: {
+    id: "nhs_menopause_symptoms",
+    title: "Symptoms of menopause and perimenopause",
+    by: "NHS (last reviewed 2026)",
+    url: "https://www.nhs.uk/conditions/menopause-and-perimenopause/symptoms/",
+    license: "facts only, nothing of it is copied",
+    note: "what it can feel like, pregnancy until it is complete, and bleeding after it",
+  },
+  nhs_early_menopause: {
+    id: "nhs_early_menopause",
+    title: "Early or premature menopause",
+    by: "NHS (last reviewed 2025)",
+    url: "https://www.nhs.uk/conditions/early-or-premature-menopause/",
+    license: "facts only, nothing of it is copied",
+    note: "what makes menopause come early, and what is done",
+  },
+  nhs_postmenopausal_bleeding: {
+    id: "nhs_postmenopausal_bleeding",
+    title: "Postmenopausal bleeding",
+    by: "NHS (last reviewed 2026)",
+    url: "https://www.nhs.uk/symptoms/post-menopausal-bleeding/",
+    license: "facts only, nothing of it is copied",
+    note: "why bleeding after menopause needs a doctor",
+  },
+  nhs_hrt_risks: {
+    id: "nhs_hrt_risks",
+    title: "Benefits and risks of hormone replacement therapy (HRT)",
+    by: "NHS (last reviewed 2023)",
+    url: "https://www.nhs.uk/medicines/hormone-replacement-therapy-hrt/benefits-and-risks-of-hormone-replacement-therapy-hrt/",
+    license: "facts only, nothing of it is copied",
+    note: "what hormone therapy gains and risks, by kind",
+  },
+  nhs_palpitations: {
+    id: "nhs_palpitations",
+    title: "Heart palpitations",
+    by: "NHS (last reviewed 2026)",
+    url: "https://www.nhs.uk/symptoms/heart-palpitations/",
+    license: "facts only, nothing of it is copied",
+    note: "when a racing heart is an emergency",
+  },
+  owh_menopause_basics: {
+    id: "owh_menopause_basics",
+    title: "Menopause basics",
+    by: "Office on Women's Health, US Department of Health and Human Services (last updated 2026)",
+    url: "https://womenshealth.gov/menopause/menopause-basics",
+    license: "facts only, nothing of it is copied",
+    note: "what menopause and perimenopause are",
+  },
+  merck_menopause: {
+    id: "merck_menopause",
+    title: "Menopause",
+    by: "Merck Manual, Consumer Version",
+    url: "https://www.merckmanuals.com/home/women-s-health-issues/menopause/menopause",
+    license: "facts only, nothing of it is copied",
+    note: "what comes with menopause, what a hot flash is, and when hormone therapy is most likely to help",
+  },
+  medlineplus_vaginal_bleeding: {
+    id: "medlineplus_vaginal_bleeding",
+    title: "Vaginal or uterine bleeding",
+    by: "MedlinePlus, US National Library of Medicine",
+    url: "https://medlineplus.gov/ency/article/007496.htm",
+    license: "facts only, nothing of it is copied",
+    note: "when bleeding needs help",
+  },
+  lifeline_988: {
+    id: "lifeline_988",
+    title: "988 Lifeline",
+    by: "988 Suicide & Crisis Lifeline",
+    url: "https://988lifeline.org/",
+    license: "facts only, nothing of it is copied",
+    note: "whom to call in the US with thoughts of suicide",
+  },
 };

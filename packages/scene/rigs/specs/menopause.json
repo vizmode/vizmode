@@ -1,0 +1,273 @@
+{
+  "name": "menopause",
+  "title": "What menopause is: follicles running low, hot flashes, later health, and what helps",
+  "plan": "Menopause",
+  "build": {},
+  "person": true,
+  "notes": [
+    "The ovary is the menstrual cycle's (MenstrualCycle), larger. Its dots are one for each hundred follicles, by Faddy's averages, for a last period at 51; where they lie, and which goes next, is for the drawing's sake",
+    "The periods are an example, one list of days. Estrogen on each day comes from the follicle of that cycle, and the line over the years is its average over 12 months. That average begins to fall and is steady again when Randolph's does, within half a year. How high and how low it goes, and FSH's height, are judged",
+    "In \"flash\" the room between sweating and shivering is Freedman's, in 20 women. The small rise in heat and the minutes are an example, and a person's head and shoulders are a scheme",
+    "In \"feel\" the courses' shapes are simplified from their descriptions",
+    "In \"hormones\" the last bar of relief is worked out from two numbers of the same review. The trial's women, its pill and its years are named beside its numbers, for they are not everyone's",
+    "In \"help\" the levels join the lists of the NHS, MedlinePlus and the US Office on Women's Health, and the more urgent is kept where they differ",
+    "The studies were of women, and the drawing uses their word. Not everyone who goes through menopause is a woman, and the first picture says so",
+    "Not drawn: how menopause is told from a blood test, contraception in detail, cancer's treatment and menopause, and any medicine by name or amount"
+  ],
+  "terms": {
+    "common": [
+      "menopause",
+      "perimenopause",
+      "postmenopause",
+      "climacteric",
+      "change of life"
+    ],
+    "go": ["GO:0042697"],
+    "mesh": ["MESH:D008593", "MESH:D047648", "MESH:D017698", "MESH:D019584"]
+  },
+  "sources": [
+    "faddy_1992",
+    "randolph_2011",
+    "santoro_1996",
+    "mishra_2017",
+    "gold_2013",
+    "avis_2015",
+    "tepper_2016",
+    "freedman_1999",
+    "rance_2013",
+    "johnson_2023",
+    "kravitz_2008",
+    "waetjen_2018",
+    "badawy_2024",
+    "brown_2024",
+    "lu_2020",
+    "finkelstein_2008",
+    "matthews_2009",
+    "el_khoudary_2020",
+    "maclennan_2004",
+    "rossouw_2002",
+    "rossouw_2007",
+    "manson_2013",
+    "manson_2017",
+    "chlebowski_2020",
+    "collaborative_group_2019",
+    "menopause_society_2023",
+    "ayers_2012",
+    "franco_2016",
+    "clarke_2018",
+    "nhs_menopause_symptoms",
+    "nhs_early_menopause",
+    "nhs_postmenopausal_bleeding",
+    "nhs_hrt_risks",
+    "nhs_palpitations",
+    "owh_menopause_basics",
+    "merck_menopause",
+    "medlineplus_vaginal_bleeding",
+    "lifeline_988",
+    "betterhealth_2024_menopause"
+  ],
+  "cites": [
+    {
+      "source": "faddy_1992",
+      "url": "https://doi.org/10.1093/oxfordjournals.humrep.a137570",
+      "facts": "25,000 at 37.5 years, falling after that at a rate of 0.237 a year to about 1,000 at 51, taken as the threshold of menopause"
+    },
+    {
+      "source": "randolph_2011",
+      "url": "https://doi.org/10.1210/jc.2010-1746",
+      "facts": "1,215 US women: average estradiol unchanged until 2.03 years before the last period, falling fastest at it and steady 2.17 years after; FSH rising from 6.10 years before, faster from 2.05, slowing from 0.20 and steady 2.00 years after"
+    },
+    {
+      "source": "santoro_1996",
+      "url": "https://doi.org/10.1210/jcem.81.4.8636357",
+      "facts": "11 perimenopausal women of 43 and older, compared with 11 of 19 to 38: shorter cycles, and more estrogen made overall"
+    },
+    {
+      "source": "mishra_2017",
+      "url": "https://doi.org/10.1093/humrep/dew350",
+      "facts": "51,450 women in the UK, Scandinavia, Australia and Japan: half by 50, a quarter by 48 and three quarters by 53; 2% before 40 and 7.6% from 40 to 44"
+    },
+    {
+      "source": "gold_2013",
+      "url": "https://doi.org/10.1093/aje/kws421",
+      "facts": "3,302 US women of five racial and ethnic groups: half by 52.54 years, and no difference between the groups once other things were allowed for"
+    },
+    {
+      "source": "avis_2015",
+      "url": "https://doi.org/10.1001/jamainternmed.2014.8063",
+      "facts": "1,449 US women with frequent ones: half had them for more than 7.4 years, and for more than 4.5 after the last period; more than 10.1 in African American women"
+    },
+    {
+      "source": "tepper_2016",
+      "url": "https://doi.org/10.1097/GME.0000000000000676",
+      "facts": "1,455 US women: early, with a decline after menopause, 18.4%; from near the last period, 29.0%; often throughout, 25.6%; seldom throughout, 27.0%"
+    },
+    {
+      "source": "freedman_1999",
+      "url": "https://doi.org/10.1016/s0002-9378(99)70437-0",
+      "facts": "12 women after menopause with hot flashes and 8 without: 0.0 and 0.4 degrees Celsius between the two, inside the body"
+    },
+    {
+      "source": "rance_2013",
+      "url": "https://doi.org/10.1016/j.yfrne.2013.07.003",
+      "facts": "the cause is unknown; certain nerve cells of the hypothalamus change after menopause in women, and in rats act on the brain's control of heat"
+    },
+    {
+      "source": "johnson_2023",
+      "url": "https://doi.org/10.1210/clinem/dgad058",
+      "facts": "women of 40 to 65 with at least 7 hot flashes a day: about 1.9 and 2.5 fewer a day than with a placebo after 12 weeks, by the amount taken"
+    },
+    {
+      "source": "kravitz_2008",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/18652093/",
+      "facts": "3,045 US women over 7 years: more trouble falling and staying asleep as the transition went on, and more with more hot flashes"
+    },
+    {
+      "source": "waetjen_2018",
+      "url": "https://doi.org/10.1097/GME.0000000000001130",
+      "facts": "2,435 US women: 19.4% at 42 to 53 and 34.0% at 57 to 69"
+    },
+    {
+      "source": "badawy_2024",
+      "url": "https://doi.org/10.1016/j.jad.2024.04.041",
+      "facts": "7 studies, 9,141 women: 1.40 times the odds of depression in perimenopause as before it, and no clear rise after menopause"
+    },
+    {
+      "source": "brown_2024",
+      "url": "https://doi.org/10.1016/S0140-6736(23)02801-5",
+      "facts": "12 studies: no compelling evidence of a risk raised for all; some are vulnerable, with severe hot flashes, broken sleep, stressful events or an earlier depression"
+    },
+    {
+      "source": "lu_2020",
+      "url": "https://doi.org/10.1155/2020/8842110",
+      "facts": "16 studies: 1.63 times the odds in perimenopause as before it"
+    },
+    {
+      "source": "finkelstein_2008",
+      "url": "https://doi.org/10.1210/jc.2007-1876",
+      "facts": "1,902 US women: little change before or early in perimenopause; then 0.018 grams a square centimeter a year from the spine, and 0.022 after menopause"
+    },
+    {
+      "source": "matthews_2009",
+      "url": "https://doi.org/10.1016/j.jacc.2009.10.009",
+      "facts": "1,054 US women: total and LDL cholesterol rose within a year of the last period; blood pressure, sugar, insulin and the others rose evenly, as with age"
+    },
+    {
+      "source": "el_khoudary_2020",
+      "url": "https://doi.org/10.1161/CIR.0000000000000912",
+      "facts": "the risk rises notably after menopause; changes in cholesterol, body fat and vessels come with the transition, apart from age"
+    },
+    {
+      "source": "maclennan_2004",
+      "url": "https://doi.org/10.1002/14651858.CD002978.pub2",
+      "facts": "24 trials, 3,329 women: 75% fewer than with a placebo, with which there were 57.7% fewer than at the start"
+    },
+    {
+      "source": "rossouw_2002",
+      "url": "https://doi.org/10.1001/jama.288.3.321",
+      "facts": "16,608 US women of 50 to 79, over 5.2 years: in 10,000 women a year, 7 more heart attacks or deaths from them, 8 more strokes, 8 more clots in the lungs, 8 more breast cancers, 6 fewer colorectal cancers and 5 fewer broken hips; deaths the same"
+    },
+    {
+      "source": "rossouw_2007",
+      "url": "https://doi.org/10.1001/jama.297.13.1465",
+      "facts": "27,347 women: for the heart, 6 fewer in 10,000 a year within 10 years of menopause, 4 more at 10 to 19 and 17 more from 20; the trend did not meet the authors' own bar; strokes rose at every age"
+    },
+    {
+      "source": "manson_2013",
+      "url": "https://doi.org/10.1001/jama.2013.278040",
+      "facts": "27,347 women, average age 63: in 10,000 a year on combined therapy, 12, 22 and 38 more serious events at 50 to 59, 60 to 69 and 70 to 79; on estrogen alone 19 fewer at 50 to 59 and 51 more at 70 to 79. In the combined trial two in three were 60 or older, 64% were 10 or more years past menopause and 61% had no hot flashes"
+    },
+    {
+      "source": "manson_2017",
+      "url": "https://doi.org/10.1001/jama.2017.11217",
+      "facts": "27,347 women over 18 years: 27.1% died with hormone therapy and 27.6% with a placebo"
+    },
+    {
+      "source": "chlebowski_2020",
+      "url": "https://doi.org/10.1001/jama.2020.9482",
+      "facts": "27,347 women: in a year, 0.45% with combined therapy and 0.36% with a placebo; 0.30% with estrogen alone and 0.37% with a placebo"
+    },
+    {
+      "source": "collaborative_group_2019",
+      "url": "https://doi.org/10.1016/S0140-6736(19)31709-X",
+      "facts": "108,647 women with breast cancer: if the links are causes, 5 years of therapy from 50 adds about 1 breast cancer by 69 in every 50 users of estrogen with a daily progestogen and in every 200 of estrogen alone"
+    },
+    {
+      "source": "menopause_society_2023",
+      "url": "https://doi.org/10.1097/GME.0000000000002200",
+      "facts": "recommended: cognitive behavioral therapy, hypnosis, some antidepressants, an antiseizure medicine, a neurokinin blocker, a bladder medicine, and, less surely, weight loss. Not: herbs and supplements, soy, cooling, avoiding triggers, exercise, yoga, mindfulness, relaxation, slow breathing, acupuncture, cannabinoids"
+    },
+    {
+      "source": "ayers_2012",
+      "url": "https://doi.org/10.1097/gme.0b013e31823fe835",
+      "facts": "140 women: how much hot flashes bothered them, of 10, about 2.1 points lower than with no treatment after 6 weeks, and 1.2 to 1.3 after 26"
+    },
+    {
+      "source": "franco_2016",
+      "url": "https://doi.org/10.1001/jama.2016.8012",
+      "facts": "62 trials, 6,653 women: about 1 fewer hot flash a day with soy and the like, no clear change in night sweats, and a high risk of bias in 74% of the trials"
+    },
+    {
+      "source": "clarke_2018",
+      "url": "https://doi.org/10.1001/jamainternmed.2018.2820",
+      "facts": "129 studies, 40,790 women: 9% of those who bled had cancer of the womb's lining, and 91% of those with that cancer had bled"
+    },
+    {
+      "source": "nhs_menopause_symptoms",
+      "url": "https://www.nhs.uk/conditions/menopause-and-perimenopause/symptoms/",
+      "facts": "a big impact on daily life for some and hardly any signs for others; pregnancy is possible in perimenopause: 1 year from the last period from 50 on, 2 years from 40 to 49; any bleeding after 12 months without a period needs a doctor, even once, a little, or only pink or brown"
+    },
+    {
+      "source": "nhs_early_menopause",
+      "url": "https://www.nhs.uk/conditions/early-or-premature-menopause/",
+      "facts": "before 45 early, before 40 premature; more likely if it runs in the family or in people who smoke; after chemotherapy, radiotherapy, some hormone medicines, or surgery to remove the ovaries; the missing hormones are replaced, as bones and heart are at more risk"
+    },
+    {
+      "source": "nhs_postmenopausal_bleeding",
+      "url": "https://www.nhs.uk/symptoms/post-menopausal-bleeding/",
+      "facts": "not usually serious, but it can be a sign of cancer, which may be easier to treat if found early"
+    },
+    {
+      "source": "nhs_hrt_risks",
+      "url": "https://www.nhs.uk/medicines/hormone-replacement-therapy-hrt/benefits-and-risks-of-hormone-replacement-therapy-hrt/",
+      "facts": "under 60, with signs, and not at high risk of breast cancer or clots, the gain is likely to outweigh the harm; through the skin it doesn't raise the risk of clots; after breast cancer it is usually advised against; little of what is used in the vagina reaches the rest of the body"
+    },
+    {
+      "source": "nhs_palpitations",
+      "url": "https://www.nhs.uk/symptoms/heart-palpitations/",
+      "facts": "an emergency if it doesn't go away, or comes with chest pain, shortness of breath, or feeling faint"
+    },
+    {
+      "source": "owh_menopause_basics",
+      "url": "https://womenshealth.gov/menopause/menopause-basics",
+      "facts": "12 months in a row with no period; it starts right away if both ovaries are removed; pregnancy is possible in perimenopause; without treatment signs in the vagina and bladder may get worse; see someone right away for bleeding after it"
+    },
+    {
+      "source": "merck_menopause",
+      "url": "https://www.merckmanuals.com/home/women-s-health-issues/menopause/menopause",
+      "facts": "hot flashes in 75 to 85% of women, each of 30 seconds to 5 minutes, perhaps with chills after; their cause is unknown; tiredness, worry and trouble concentrating have other causes too; for healthy women with troubling signs under 60, or within 10 years of menopause, the gain most likely exceeds the harm"
+    },
+    {
+      "source": "medlineplus_vaginal_bleeding",
+      "url": "https://medlineplus.gov/ency/article/007496.htm",
+      "facts": "a pad or tampon soaked every hour for 2 to 3 hours; bleeding that causes weakness or lightheadedness; bleeding between periods or after sex; any after menopause"
+    },
+    {
+      "source": "lifeline_988",
+      "url": "https://988lifeline.org/",
+      "facts": "call, text or chat 988, at any hour"
+    },
+    {
+      "source": "betterhealth_2024_menopause",
+      "url": "https://www.betterhealth.vic.gov.au/health/conditionsandtreatments/menopause-and-osteoporosis",
+      "facts": "up to 10% of bone density is lost in the first 5 years after menopause"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2027-01-01",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

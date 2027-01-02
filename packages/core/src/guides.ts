@@ -562,9 +562,10 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "womb",
-    when: "the menstrual cycle, a period, ovulation, the womb's lining, a follicle, the corpus luteum, and what estrogen, progesterone, LH and FSH do over it; the fertile days; a baby growing in the womb, how large it is week by week, the placenta, umbilical cord and amniotic fluid, and what an ultrasound in pregnancy shows; what the placenta does: the mother's blood round a villus and the baby's in its vessels, what crosses between them, and which way the cord's vein and arteries carry the blood; what endometriosis is: where tissue like the womb's lining grows outside it, what happens to it over a month, why it can hurt, how it may begin, how long it takes to be named, having children with it, and what treatments aim at; the steps of IVF on one line of days: eggs ripened with injections and collected with a needle, joined with sperm in a dish or by ICSI, the embryo growing to day 5, one put back into the womb, the wait for a test, and embryos frozen for later",
+    when: "the menstrual cycle, a period, ovulation, the womb's lining, a follicle, the corpus luteum, and what estrogen, progesterone, LH and FSH do over it; the fertile days; a baby growing in the womb, how large it is week by week, the placenta, umbilical cord and amniotic fluid, and what an ultrasound in pregnancy shows; what the placenta does: the mother's blood round a villus and the baby's in its vessels, what crosses between them, and which way the cord's vein and arteries carry the blood; what endometriosis is: where tissue like the womb's lining grows outside it, what happens to it over a month, why it can hurt, how it may begin, how long it takes to be named, having children with it, and what treatments aim at; the steps of IVF on one line of days: eggs ripened with injections and collected with a needle, joined with sperm in a dish or by ICSI, the embryo growing to day 5, one put back into the womb, the wait for a test, and embryos frozen for later; and menopause: the follicles running low, perimenopause, when it comes, hot flashes, what changes for bones, heart and bladder, what hormone therapy and the other treatments did in trials, and when to get help",
     sections: [
       "MENSTRUAL CYCLE",
+      "MENOPAUSE",
       "ENDOMETRIOSIS",
       "PREGNANCY",
       "PLACENTA",
@@ -572,6 +573,7 @@ const FIGURE_PARTS: readonly Part[] = [
     ],
     components: [
       "MenstrualCycle",
+      "Menopause",
       "Endometriosis",
       "Pregnancy",
       "Placenta",
@@ -2131,6 +2133,7 @@ PITFALLS
       "Airway",
       "Pregnancy",
       "MenstrualCycle",
+      "Menopause",
       "Endometriosis",
       "Sleep",
       "Scanner",
@@ -3132,6 +3135,22 @@ MenstrualCycle draws the menstrual cycle day by day: the uterus cut open from th
 Say what causes what, for the two halves are run by different hormones. The growing follicle makes estradiol, which grows the lining. When there is enough of it for long enough, the pituitary answers with a surge of LH, and half a day after its peak the follicle opens. The corpus luteum then makes progesterone, which holds the lining ready; with no pregnancy it fades, progesterone falls, and that fall is what starts the period. In a pregnancy the embryo's own hormone, hCG, keeps it going, so no period comes. The fertile days, marked under the chart, are the day the egg is let go and the five before it: sperm can wait, and the egg lives a day at most.
 Scale: the uterus, ovary, follicle and lining are at one scale. The egg, a tenth of a millimeter, is drawn much larger, and the tube shorter. When each hormone peaks is measured, and the curves between are judged; each is a share of its own peak, but FSH of LH's. A cycle of 28 days is the middle of a range, 21 to 35, and most people's vary, so don't promise anyone their day 14: the marked days are no way to avoid a pregnancy.
 Parts: "mc.uterus", "mc.lining", "mc.basalLayer", "mc.cavity", "mc.cervix", "mc.ovary", "mc.fallopianTube"; in the period "mc.blood"; up to day 14 "mc.follicle"; early on "mc.otherFollicles", and "mc.scar", last cycle's corpus luteum; from 14 "mc.corpusLuteum", and "mc.egg", in the follicle until then and gone after 15; on the chart "mc.estradiol", "mc.progesterone", "mc.lh", "mc.fsh", "mc.liningChart", "mc.periodDays", "mc.fertileDays", "mc.daysAxis", "mc.today". Label the curves, for nothing on the chart names them. Anchors "opening", "cavityTop" and "chartNow".
+
+MENOPAUSE
+Menopause draws what menopause is, for someone in it, near it, or close to someone who is. Whoever asks may be in the middle of it and may not have been taken seriously: be plain, warm and exact, neither frightening nor brushing it off. Use "women" where the studies did, and once, that not everyone who goes through it is a woman. "shows" picks the picture, and "step" goes through each, at rest on whole numbers, and is the last unless given.
+  {"add": {"id": "me", "use": "Menopause", "props": {"asset": "menopause", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 3, "over": "line"}
+"change" (as it comes), 0 to 4: regular cycles; irregular ones; periods skipped; a year without one, which is menopause; after. One clock moves the follicles left, estrogen and FSH over the years, and the last 12 months day by day. Say what causes what: with fewer follicles fewer ripen, and a ripening follicle is what makes the estrogen. Pregnancy is possible until it is complete.
+"when", 0 to 1: the ages, half by 50 to 52; then early, by itself or after treatment.
+"feel", 0 to 1: what is well shown to come with it, what is debated, what is hard to tell from other causes; then four courses of hot flashes, and how long they go on, over 7 years for half of those with frequent ones (Avis 2015).
+"flash", 0 to 3: a small rise in heat in a wide band and in one with no room; the flash; a chill. Why the band narrows isn't known, and the best idea is mostly from rats.
+"later", 0 to 2: bones, heart, bladder and vagina. For bone go on to "osteoporosis".
+"hormones", 0 to 3: how much it eases; the trial of 2002, in women of 63 on average; the same trials by time since menopause and by age; what was learned afterward. Show 1 and 2 together: alone, 1 is what frightened people off for years. Under 60 or within 10 years of menopause the gain most likely outweighs the harm in healthy women with troubling signs, by the Merck Manual and the NHS.
+"others", 0 to 1: what else was shown to ease hot flashes, and what wasn't.
+"help", 0 to 2: an emergency, soon, a doctor or nurse. Show it whenever someone asks what to do. Any bleeding after 12 months without a period needs a doctor within days: 9 of 100 who had it had cancer, and 91 did not (Clarke 2018).
+Say of no one that they are in menopause, or what they should take. Name no product and no amount. Signs that trouble someone are reason enough to ask for help, and to ask again.
+Not drawn: blood tests, contraception in detail, and menopause with cancer. For the monthly cycle, "menstrual_cycle"; for the healthy parts, Anatomy's "female_reproductive".
+Parts: in "change" "me.ovary", "me.follicles", "me.longLine", "me.estrogenLine", "me.callLine", "me.twelveMonths", while there are any "me.ripening", "me.periods"; in "when" "me.ages", "me.byItself", "me.ovariesOut", "me.treated"; in "feel" "me.shown", "me.linked", "me.tangled" (0), "me.courses", "me.lasting" (1); in "flash" "me.person", "me.withRoom", "me.withNone", "me.unknown"; in "later" "me.bones", "me.heartRisk", "me.bladder"; in "hormones" "me.relief" (0), "me.firstTrial" (1), "me.byAge" (2), "me.sinceThen" (3); in "others" "me.helped", "me.notHelped", "me.howMuch", "me.forTheRest"; in "help" "me.cantWait", "me.soon", "me.doctor". It names what matters itself: put no label of your own on those.
 
 ENDOMETRIOSIS
 Endometriosis draws what endometriosis is, for someone who has it, cares for a person who has, or wonders about pain with periods. Say the idea first: tissue like the lining of the uterus grows outside it, where it can irritate what is around it. Say "like the lining", for it isn't the same tissue. "shows" is "places" (as it comes), "month", "pain", "begin", "who", "children" or "treated"; "step" goes through each, at rest on whole numbers, and is the last unless given.

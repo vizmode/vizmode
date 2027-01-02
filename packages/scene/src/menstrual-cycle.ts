@@ -174,7 +174,7 @@ export const luteumAt: (day: number) => number = through([
 /** Scene units to a millimeter, in the uterus and the ovary. */
 export const MM = 0.07;
 
-const HUES = {
+export const HUES = {
   wall: PALETTE["pink-light"]!,
   wallEdge: PALETTE.pink!,
   cervix: PALETTE["pink-dark"]!,
@@ -222,7 +222,7 @@ const space = through([
   [TOP, 0.98],
 ]);
 
-const OVARY: Vec = [-1.05, 0.1];
+export const OVARY: Vec = [-1.05, 0.1];
 const DOMINANT: Vec = [-0.85, 0.24];
 /** Where it starts, beside what is left of the last one. */
 const STARTS: Vec = [-1.42, 0.06];
@@ -277,7 +277,7 @@ const both = (half: readonly (readonly [number, number])[]): Vec[] => [
 ];
 
 /** The ovary's edge: its own, pushed out by the follicle or corpus luteum in it. */
-function ovaryEdge(at: Vec, r: number): Vec[] {
+export function ovaryEdge(at: Vec, r: number): Vec[] {
   const [a, b] = [1.05, 0.54];
   const [dx, dy] = [at[0] - OVARY[0], at[1] - OVARY[1]];
   return Array.from({ length: 72 }, (_, i): Vec => {

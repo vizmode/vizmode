@@ -12816,3 +12816,58 @@ _Judged:_ the cells' hour, that it varies by a fifth, and 0.6 as how fast deaths
 **What finds what.** "Population", "population growth", "exponential growth", "logistic growth", "carrying capacity", "doubling time", "overshoot", "population pyramid", "demographic transition", "world population", "birth rate" and "r and K selection" find this. "Predator and prey", "Lotka-Volterra", "population cycle" and "boom and bust" find the hares and lynx; "cell division", "mitosis" and "binary fission" the cells; "bacteria" and "how fast do bacteria multiply" *E. coli*; "salmon" and "elephant" their own. "Population" alone was moved, by decision: it asks for how numbers of a living thing change, and the hares are one case of that.
 
 **Measured.** None of the 1,363 open questions asks for this, and none changes its first answer. Five did on the way, by the names of parts: "every year" took the flu's and the antlers' questions, "calves for every 100 cows" one about a cow, "a salmon and its eggs" the one about what is inside an egg, and a part called `beforeLine` "how a baby gets food before birth". The last was missed by asking again only those that had listed this. The anatomy test caught it, and all the questions were then asked a second time.
+
+## 2027-01-01: What menopause is (#240)
+
+"Menopause" and "hot flashes" found nothing of their own, though half of all people go through it. `Menopause` ("menopause"; `shows`, `step`) draws it in eight short views.
+
+| `shows` | What is drawn | `step` |
+| --- | --- | --- |
+| "change", the default | an ovary and its follicles, estrogen and FSH over 18 years, and the last 12 months day by day | 0 regular, 1 irregular, 2 periods skipped, 3 a year without one: menopause, 4 after |
+| "when" | a hundred women by age, and what makes it early | 0 the ages, 1 early |
+| "feel" | what comes with it, and the courses of hot flashes | 0 the signs, 1 the courses |
+| "flash" | a person, and the body's heat in two thermostats | 0 before, 1 a small rise, 2 the flash, 3 a chill |
+| "later" | bones, heart, bladder and vagina | 0, 1, 2 |
+| "hormones" | bars | 0 how much it eases, 1 the trial of 2002, 2 by age, 3 since then |
+| "others" | what else was shown to ease hot flashes, and what wasn't | 0, 1 |
+| "help" | three levels | 0 an emergency, 1 soon, 2 a doctor or nurse |
+
+**One clock** (`yearsAt`), in years from the last period. `PERIODS` is one list of when each period starts. Estrogen on a day comes from the follicle that ripens in that cycle, two weeks before the next period. The line over the years isn't drawn from the study: it is the average of those days over 12 months. In 1,215 US women the average began to fall 2.03 years before the last period and was steady 2.17 years after (Randolph and others 2011), and the drawing's does so within half a year of the first and a year of the second. Only the gaps between the periods were chosen for that. The follicles are counted by Faddy's rate, 25,000 at 37½ years and about 1,000 at 51, a dot for each hundred.
+
+**The ovary is the sibling's.** `MenstrualCycle` now exports its ovary's edge and its colors, and nothing in its own drawing changed.
+
+**A hot flash has a cause too** (`courseOf`): the same small rise in heat runs in two thermostats. With 0.4 degrees Celsius between sweating and shivering nothing comes of it, and with none it sets off a flash and then a chill. Freedman and Krell measured that room in 12 women with hot flashes and 8 without, which is few, and the picture says so. Why it narrows isn't known, and that has a column of its own: the best idea is mostly from rats (Rance and others 2013).
+
+**What is debated is called so.** For low mood, one review finds 1.4 times the odds in perimenopause (Badawy and others 2024), and another no rise for everyone (Brown and others 2024); both are on the card. For breast cancer with estrogen alone, the trial found fewer and the studies that watch women find slightly more. The picture gives both and says it isn't settled.
+
+**Hormone therapy, in the order it was learned.** First how much it eases, since that is what it is for. Then the trial of 2002 and who was in it: women of 63 on average, two in three past 60, most ten years or more past menopause, and 6 in 10 with no hot flashes. Then the same trials by time since menopause and by age, which the first reports did not show. Then the 18 and 20 years since. Within each picture all the bars are at one size, so 8 more strokes is as long as 8 more breast cancers.
+
+| Number | Who | From |
+| --- | --- | --- |
+| half by 50, 2 of 100 before 40, 8 from 40 to 44 | 51,450 women in the UK, Scandinavia, Australia and Japan | Mishra and others 2017 |
+| half by 52½ | 3,302 US women | Gold and others 2013 |
+| frequent hot flashes for more than 7.4 years in half | 1,449 US women | Avis and others 2015 |
+| four courses: 27, 29, 18 and 26 of 100 | 1,455 US women | Tepper and others 2016 |
+| 1.8 and 2.2 hundredths of a gram a square centimeter a year from the spine | 1,902 US women | Finkelstein and others 2008 |
+| 8 more strokes, clots in the lungs and breast cancers, 7 more heart attacks, 5 fewer broken hips, 6 fewer bowel cancers, in 10,000 a year | 16,608 US women aged 50 to 79 | Rossouw and others 2002 |
+| the heart: 6 fewer, 4 more, 17 more, by years since menopause | 27,347 US women | Rossouw and others 2007 |
+| all the serious events: 12, 22 and 38 more combined; 19 fewer and 51 more on estrogen alone | the same women, by age | Manson and others 2013 |
+| 9 of 100 who bled after menopause had cancer of the womb's lining | 129 studies | Clarke and others 2018 |
+
+**Help.** The levels join the lists of the NHS, MedlinePlus and the US Office on Women's Health. A racing heart is on the NHS's list of menopause's signs, so the first level says when one is an emergency. Bleeding after 12 months without a period has its own red line in every view.
+
+**Words.** No medicine is named, and no amount, and a test holds that. "Women" is the studies' word, and the first picture says that not everyone who goes through it is one.
+
+**What was read.** In full: six pages of the NHS, the US Office on Women's Health, MedlinePlus on vaginal bleeding, the Merck Manual on menopause, and the 988 Lifeline. By abstract: the 29 papers named in the spec, but for the table of who was in the trials, read in Manson and others 2013. The National Institute on Aging asks for proof of being human, so it wasn't used.
+
+_Judged:_ how high and how low estrogen and FSH go; the gaps between the periods; the small rise in heat; the courses' shapes; and, in "later", the two pictures that show only the shape of a change. **Left out:** blood tests, contraception in detail, and menopause with cancer.
+
+**Tested** (`scene/test/menopause.test.ts`). The dots, the number and the age agree at every eighth of a step; each period follows a day of high estrogen by two weeks, and none follows the last; the average turns when the study's does; the roomy thermostat never flashes and the narrow one does, for half a minute to five; every bar is a study's number at one size.
+
+**The guide** is a section of the page "womb", after the menstrual cycle.
+
+**Filed** as `menopause`, a process, as the menstrual cycle is, by GO:0042697, with MeSH D008593 and three beside it.
+
+**What finds what.** "Menopause", "perimenopause", "hot flashes", "hormone replacement therapy", "HRT", "early menopause" and "postmenopausal bleeding" find this. "Menstrual cycle", "estrogen", "FSH", "follicles" and "period pain" still find `menstrual_cycle`, "ovary" the pelvis from the side, "osteoporosis" `osteoporosis`, "thermostat" `fever` and "bleeding" `blood_clot`. "FSH", "thermostat", "why the flu changes every year" and "what is inside an egg before the chick hatches" found this at first, by its title and its parts' names.
+
+**Measured cold.** None of the 1,363 open questions asks about menopause, and none changes its first answer. A few list it second or third: "what happens during a period" and "how does chemotherapy work", which can bring it on.

@@ -190,6 +190,7 @@ import { LooseCrystals } from "./ear-crystals.ts";
 import { Skin } from "./skin.ts";
 import { Airway } from "./airway.ts";
 import { Pregnancy } from "./pregnancy.ts";
+import { Menopause } from "./menopause.ts";
 import { MenstrualCycle } from "./menstrual-cycle.ts";
 import { Endometriosis } from "./endometriosis.ts";
 import { Sleep } from "./sleep.ts";
@@ -5348,6 +5349,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["GelElectrophoresis", GelElectrophoresis],
   ["Epidemic", Epidemic],
   ["Seizures", Seizures],
+  ["Menopause", Menopause],
   ["Endocytosis", Endocytosis],
   ["Digestion", Digestion],
   ["Virus", Virus],
