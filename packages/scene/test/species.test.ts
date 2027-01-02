@@ -266,6 +266,7 @@ void suite("species", () => {
             "CollapsedLung",
             "Osmosis",
             "Hernia",
+            "Seizures",
             "Fermentation",
             "Ketosis",
             "AutoimmuneDisease",

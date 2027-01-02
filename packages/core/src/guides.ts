@@ -798,9 +798,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "migraine",
-    when: "what happens in the brain during a migraine: its stages over hours or days, first signs, an aura, the headache and after; the aura's slow wave across the back of the brain, the visual cortex, and the zigzag lines and blind patch it makes in sight; the trigeminal nerve, the brain's covering and its vessels, CGRP and the pain's signals; what is agreed and what is still debated; what happens in a stroke: a blocked artery (ischemic) or a bleed (hemorrhagic); where the clot comes from, a plaque in the neck, the heart or a small artery; why minutes matter, the part that is lost and the part that can still be saved (the penumbra); the signs, face, arm, speech, balance and eyes, and the part of the brain behind each; why they are on one side; a TIA, or mini-stroke; the scan, the drug that dissolves the clot and the tube that pulls it out; and how the brain recovers; what a concussion is: a knock to the head, the brain moving late in its fluid, what happens in the nerve cells for days after, how it can feel, when to get help, how long it takes, a second knock too soon, many knocks over years (CTE), and why a scan usually looks the same",
-    sections: ["MIGRAINE", "STROKE", "CONCUSSION"],
-    components: ["Migraine", "Stroke", "Concussion"],
+    when: "what happens in the brain during a migraine: its stages over hours or days, first signs, an aura, the headache and after; the aura's slow wave across the back of the brain, the visual cortex, and the zigzag lines and blind patch it makes in sight; the trigeminal nerve, the brain's covering and its vessels, CGRP and the pain's signals; what is agreed and what is still debated; what happens in a stroke: a blocked artery (ischemic) or a bleed (hemorrhagic); where the clot comes from, a plaque in the neck, the heart or a small artery; why minutes matter, the part that is lost and the part that can still be saved (the penumbra); the signs, face, arm, speech, balance and eyes, and the part of the brain behind each; why they are on one side; a TIA, or mini-stroke; the scan, the drug that dissolves the clot and the tube that pulls it out; and how the brain recovers; what a concussion is: a knock to the head, the brain moving late in its fluid, what happens in the nerve cells for days after, how it can feel, when to get help, how long it takes, a second knock too soon, many knocks over years (CTE), and why a scan usually looks the same; what to do when someone has a seizure (a fit, a convulsion), and when to call the emergency number; what a seizure is, many nerve cells firing together, and its kinds, focal, generalized, tonic-clonic and absence; that a seizure isn't always epilepsy; who gets epilepsy and why, how it is found and what an EEG can say, what medicine, surgery, diet and vagus nerve stimulation gain and harm, and living with it",
+    sections: ["MIGRAINE", "STROKE", "CONCUSSION", "SEIZURES AND EPILEPSY"],
+    components: ["Migraine", "Stroke", "Concussion", "Seizures"],
   },
   {
     name: "heart",
@@ -2036,6 +2036,7 @@ PITFALLS
       "Atherosclerosis",
       "Stroke",
       "Concussion",
+      "Seizures",
       "Cancer",
       "Chemotherapy",
       "RadiationTherapy",
@@ -3769,6 +3770,25 @@ Beyond that list give no advice: not whether it is a concussion, when to go back
 Simplified: the movement is drawn far larger than life, and the lines on the brain are there to show it bend.
 A stroke is Stroke's; the pain of a migraine, Migraine's; how a memory is made, Memory's.
 Parts: "knock" "cn.person", "cn.bone", "cn.cushion", "cn.bends", "cn.fibers", "cn.ball" (until 1); "cells" "cn.nerveCell", "cn.salt", "cn.pumps", "cn.needs", "cn.arrives" (2); "days" "cn.sugar", "cn.flow", "cn.marker" (from 1), "cn.felt" (2); "signs" "cn.feelings" (0), "cn.awake" (from 1), "cn.later" (2); "help" "cn.emergency", "cn.child", "cn.soon"; "recovery" "cn.athletes", "cn.children", "cn.adults"; "again" "cn.mice", "cn.players", "cn.swelling"; "years" "cn.donated", "cn.reviewed", "cn.unknown"; "scan" "cn.alike", "cn.bleeding", "cn.crack" (from 1), "cn.found" (2). It labels itself.
+
+SEIZURES AND EPILEPSY
+If someone may be having a seizure now, say this first, before any picture: keep them safe and cushion the head, look at a clock, don't hold them down, put nothing in the mouth, and turn them on their side when the shaking stops. Say to call the emergency number if it lasts more than 5 minutes, is their first, is followed by another, happens in water, or if they don't wake up, are hurt or can't breathe well; and, if the shaking has stopped and they aren't breathing normally, to call and start CPR. Then draw.
+Seizures draws what to do, what a seizure is, and epilepsy. "shows" is "act" (as it comes), "fires", "kinds", "once", "who", "found", "treated", "living" or "rare"; "step" goes through each, a line to a step.
+  {"add": {"id": "sz", "use": "Seizures", "props": {"asset": "epilepsy", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+Nothing here flashes, because someone who watches may have seizures from light. Keep it so: a step goes forward over a whole line, never back and forth, and nothing else in the scene flashes, pulses or blinks beside it. Don't pulse or flash its parts.
+"act", 0 to 3: what to do, in four cards, and when to call. Every word is there at every step; a step only brings out a card's picture.
+"fires", 0 to 3: nerve cells taking turns and holding each other back; the hold failing in one place, and the cells there firing together; all over; it stops. The trace under them is the count of the cells drawn that fire. It is a small model, and says so.
+"kinds", 0 to 2: in one place (focal); on both sides at once (generalized); a stare, which is one too.
+"once", 0 to 2: what can set one off in anyone; what epilepsy is, and how many have it; how many have another. Say early that one seizure isn't epilepsy.
+"who", 0 to 2: by age; causes that are known; how many aren't. Nobody brought it on.
+"found", 0 to 2: what is put together; an EEG after a first seizure; what it can and can't say.
+"treated", 0 to 3: medicine, surgery, a ketogenic diet, vagus nerve stimulation, each with its gain and its harm. Never give one without the other. Name no medicine to take and no dose, and never say to stop one.
+"living", 0 to 2: water, driving and what can bring a seizure on; flashing light; the people around, and what goes on.
+"rare", 0 to 1: sudden death in epilepsy, that it is rare and what lowers the risk, then how many in a year. Use it only when someone asks about that, and then begin at 0. Otherwise don't show it, and don't offer it.
+Every view says when to call the emergency number; say it too. Say of no one that they have epilepsy. Say "someone with epilepsy", never "an epileptic".
+Parts: in "act" "sz.now", "sz.keepSafe", "sz.timeIt", "sz.handsOff", "sz.onTheirSide", "sz.whenToCall"; in "fires" "sz.cellsFiring", "sz.holdBack", "sz.trace"; in "kinds" "sz.onePlace", "sz.bothSides" (from 1), "sz.stare" (2); in "once" "sz.setsOff", "sz.epilepsyIs" and "sz.inLife" (from 1), "sz.after" (2); in "who" "sz.byAge", "sz.causesKnown" (from 1), "sz.notKnown" (2); in "found" "sz.together", "sz.eegBetween" (from 1), "sz.can" and "sz.cannot" (2); in "treated" "sz.withMedicine", "sz.withSurgery" (from 1), "sz.withDiet" (from 2), "sz.withDevice" (3); in "living" "sz.bathsAndPools", "sz.atTheWheel", "sz.bringsOn", "sz.flashes" (from 1), "sz.peopleAround" and "sz.goesOn" (2); in "rare" "sz.lowers", "sz.inAYear" (1).
+How one nerve cell fires is Neuron's; the ketogenic diet itself, Ketosis's; someone not breathing, CardiacArrest's.
 
 MULTIPLE SCLEROSIS
 MultipleSclerosis draws what happens in multiple sclerosis (MS), for someone who may just have been told, or whose relative has. Say the idea first, in plain words: nerve fibers in the brain and spinal cord are wrapped in myelin, which makes their signals fast; in MS immune cells attack it, and the signals slow down or stop. "shows" is "signal" (as it comes), "attack", "cause", "places", "recovery" or "courses".

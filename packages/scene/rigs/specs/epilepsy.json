@@ -1,0 +1,195 @@
+{
+  "name": "epilepsy",
+  "title": "A seizure: what to do when someone has one, what happens among the nerve cells, and epilepsy, the tendency to have them again",
+  "plan": "Seizures",
+  "build": {},
+  "person": true,
+  "notes": [
+    "Nothing in it flickers or flashes, since someone who watches may have seizures from light. Cells that fire differ from cells at rest in color and not in brightness, and a step fades once from one still moment to the next",
+    "In \"fires\" the 112 cells are a small model. Each fires now and then by itself, and when enough of the cells linked to it fire. How many it takes comes from how strongly the cells hold each other back. The trace is the count of those that fire. Real cells fire far faster, and aren't all in step either",
+    "Why a seizure stops isn't fully known. In the model the hold comes back and the cells rest, because in people almost every cell stopped firing at the end",
+    "In \"once\" the 4 of 100 is worked out from 1 in 26, in one place in the US. The World Health Organization's 10 of 100 is the most it may be",
+    "In \"found\" the 5 and the 30 of 100 are worked out from how often the EEG of those who had no more seizures was clear",
+    "In \"treated\" each bar of a hundred is on a track that stands for the whole hundred. The 8 of 100 who stopped the diet is worked out from 6 of 73 children. For the device the bars say how many times as many, and a full track is 3 times",
+    "\"rare\" is only for someone who asks about sudden death in epilepsy",
+    "What to do is by the UK health service, MedlinePlus and the Epilepsy Society, and is for anyone who is there. It names no medicine, gives no dose, and says of no one that they have epilepsy"
+  ],
+  "terms": {
+    "common": [
+      "seizure",
+      "epileptic seizure",
+      "epileptic fit",
+      "epilepsy",
+      "convulsion"
+    ],
+    "mesh": ["MESH:D012640", "MESH:D004827"],
+    "doid": ["DOID:1826"]
+  },
+  "sources": [
+    "nhs_seizure_help",
+    "nhs_epilepsy",
+    "medlineplus_seizures",
+    "medlineplus_epilepsy",
+    "who_epilepsy",
+    "epilepsy_society_first_aid",
+    "bodyparts3d",
+    "schevon_2012",
+    "truccolo_2011",
+    "sadleir_2006",
+    "beniczky_2025",
+    "fisher_2014",
+    "hesdorffer_2011",
+    "park_2025",
+    "krumholz_2015",
+    "olafsson_2005",
+    "bouma_2016",
+    "gregory_1993",
+    "chen_2018",
+    "wiebe_2001",
+    "dwivedi_2017",
+    "neal_2008",
+    "panebianco_2022",
+    "bell_2008",
+    "fisher_2005",
+    "harden_2017"
+  ],
+  "cites": [
+    {
+      "source": "nhs_seizure_help",
+      "url": "https://www.nhs.uk/symptoms/what-to-do-if-someone-has-a-seizure-fit/",
+      "facts": "only move them if they are in danger, cushion the head, on their side after the convulsions stop, stay and talk calmly, note the time; nothing in the mouth, fingers included, no food or drink until recovered; an ambulance for a first seizure, over 5 minutes, several without waking between, a serious injury, trouble breathing after; a care plan, a bracelet or a card"
+    },
+    {
+      "source": "nhs_epilepsy",
+      "url": "https://www.nhs.uk/conditions/epilepsy/",
+      "facts": "absence, focal, tonic-clonic, myoclonic and atonic seizures; often begins in childhood or over 50; an EEG, scans, blood tests, a test of the heart; showers instead of baths; not to drive after a seizure until the rules allow; tiredness, stress, alcohol, flashing lights"
+    },
+    {
+      "source": "medlineplus_seizures",
+      "url": "https://medlineplus.gov/ency/article/003200.htm",
+      "facts": "some only stare; fever, glucose or sodium, infection, head injury, stroke, drugs, withdrawal from alcohol; most stop by themselves; clear furniture and sharp things, don't hold them down; no CPR unless the seizure has stopped and they aren't breathing; 911 for a first one, over 2 to 5 minutes, not waking, another soon after, in water, pregnancy, injury, diabetes, or anything different from the usual"
+    },
+    {
+      "source": "medlineplus_epilepsy",
+      "url": "https://medlineplus.gov/ency/article/000694.htm",
+      "facts": "focal and generalized seizures, and that focal ones may spread; an EEG can look normal between seizures; never to stop medicine on one's own, and that a missed dose can cause a seizure; illness, too little sleep, alcohol; not swimming alone; driving by each state's law"
+    },
+    {
+      "source": "who_epilepsy",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/epilepsy",
+      "facts": "about 50 million people; up to 10% have one seizure in life, and one isn't epilepsy; cause unknown in about 50% of cases; birth injury, brain malformations, head injury, stroke, infection, genetic syndromes, tumor; an estimated 25% could be prevented; up to 70% could be free of seizures; not contagious; more anxiety and depression"
+    },
+    {
+      "source": "epilepsy_society_first_aid",
+      "url": "https://epilepsysociety.org.uk/about-epilepsy/first-aid-epileptic-seizures",
+      "facts": "stay with them, don't restrain them, guide them gently away from danger, speak calmly; absence seizures: a blank stare, no response; on to their side once the shaking stops"
+    },
+    {
+      "source": "bodyparts3d",
+      "url": "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/",
+      "facts": "the brain from above, as the figures brain_top and Stroke have it"
+    },
+    {
+      "source": "schevon_2012",
+      "url": "https://doi.org/10.1038/ncomms2056",
+      "facts": "recordings in people: cells firing together in the seizure's core, and a sharp edge to where they don't, as when other cells hold it back"
+    },
+    {
+      "source": "truccolo_2011",
+      "url": "https://doi.org/10.1038/nn.2782",
+      "facts": "cells' firing varied as seizures began and spread, and wasn't all in step; at the end almost every cell stopped firing at once"
+    },
+    {
+      "source": "sadleir_2006",
+      "url": "https://doi.org/10.1212/01.wnl.0000228257.60184.82",
+      "facts": "339 absence seizures in 47 untreated children: 9.4 seconds on average; activity stops, awareness is lost, staring"
+    },
+    {
+      "source": "beniczky_2025",
+      "url": "https://doi.org/10.1111/epi.18338",
+      "facts": "focal, generalized, unknown or unclassified; consciousness kept or not"
+    },
+    {
+      "source": "fisher_2014",
+      "url": "https://doi.org/10.1111/epi.12550",
+      "facts": "two unprovoked seizures more than 24 hours apart, or one with others as likely as after two, or a syndrome"
+    },
+    {
+      "source": "hesdorffer_2011",
+      "url": "https://doi.org/10.1212/wnl.0b013e318204a36a",
+      "facts": "1 in 26 people in a lifetime"
+    },
+    {
+      "source": "park_2025",
+      "url": "https://doi.org/10.1016/j.seizure.2025.01.006",
+      "facts": "130,248 children with febrile seizures, a median of 11.8 years: 2.3% later had epilepsy"
+    },
+    {
+      "source": "krumholz_2015",
+      "url": "https://doi.org/10.1212/wnl.0000000000001487",
+      "facts": "21% to 45% of adults have another within 2 years; side effects of medicine in 7% to 31%, mostly mild and reversible"
+    },
+    {
+      "source": "olafsson_2005",
+      "url": "https://doi.org/10.1016/s1474-4422(05)70172-1",
+      "facts": "of 100,000 people a year: 56.8 in all, 130 in the first year of life, 110.5 at 65 and older"
+    },
+    {
+      "source": "bouma_2016",
+      "url": "https://doi.org/10.1111/ene.12739",
+      "facts": "15 studies, 1,799 people: sensitivity 17.3% and specificity 94.7% in adults, 57.8% and 69.6% in children"
+    },
+    {
+      "source": "gregory_1993",
+      "url": "https://doi.org/10.1016/0013-4694(93)90069-8",
+      "facts": "13,658 healthy men aged 17 to 25: 69 had clear signs; of 43 followed for 5 to 29 years, one got epilepsy"
+    },
+    {
+      "source": "chen_2018",
+      "url": "https://doi.org/10.1001/jamaneurol.2017.3949",
+      "facts": "1,795 people in Glasgow, 1982 to 2012: 63.7% free of seizures for the last year or longer, 50.5% with the first medicine"
+    },
+    {
+      "source": "wiebe_2001",
+      "url": "https://doi.org/10.1056/nejm200108023450501",
+      "facts": "80 people, one year: free of seizures that impair awareness in 58% with surgery and 8% with medicine; 4 of 40 harmed by the surgery"
+    },
+    {
+      "source": "dwivedi_2017",
+      "url": "https://doi.org/10.1056/nejmoa1615335",
+      "facts": "116 children up to 18 in India, one year: free of seizures in 77% with surgery and 7% without; serious harm in 33%, weakness of one side in most of those"
+    },
+    {
+      "source": "neal_2008",
+      "url": "https://doi.org/10.1016/s1474-4422(08)70092-9",
+      "facts": "145 children, 73 given the diet: after 3 months more than half of the seizures gone in 38% with it and 6% without; 6 stopped because they couldn't tolerate it; constipation, vomiting, lack of energy, hunger"
+    },
+    {
+      "source": "panebianco_2022",
+      "url": "https://doi.org/10.1002/14651858.cd002896.pub3",
+      "facts": "strong compared with weak: at least half fewer seizures in 1.73 times as many people (4 trials, 373 people), a hoarse voice in 2.17 times as many (3 trials, 330 people)"
+    },
+    {
+      "source": "bell_2008",
+      "url": "https://doi.org/10.1212/01.wnl.0000323813.36193.4d",
+      "facts": "51 groups of people with epilepsy: 15 to 19 times as common as in the general population"
+    },
+    {
+      "source": "fisher_2005",
+      "url": "https://doi.org/10.1111/j.1528-1167.2005.31405.x",
+      "facts": "in 2% to 14% of people with epilepsy, most often from age 5 to 24"
+    },
+    {
+      "source": "harden_2017",
+      "url": "https://doi.org/10.1212/wnl.0000000000003685",
+      "facts": "1 of 1,000 adults and 1 of 4,500 children with epilepsy a year; tonic-clonic seizures, and how often they come, raise the risk; being free of them goes with a lower one"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2027-01-01",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

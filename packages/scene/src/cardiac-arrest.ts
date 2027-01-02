@@ -306,7 +306,7 @@ const arrow = (
 // ----- People, as signs ---------------------------------------------------------------------------------
 
 /** Where a sign is drawn, and how large. */
-interface Spot {
+export interface Spot {
   readonly at: Vec;
   readonly size: number;
 }
@@ -329,7 +329,7 @@ const head = (c: Vec, { at, size }: Spot, color: string): Element =>
     key: "body",
   });
 /** Someone on their back, seen from their side, the head at the left. */
-const lying = (key: string, spot: Spot): Element =>
+export const lying = (key: string, spot: Spot): Element =>
   group({ key }, [
     limb(
       "limbs",
@@ -364,7 +364,7 @@ const lying = (key: string, spot: Spot): Element =>
     head([0.08, 0.23], spot, HUE.person),
   ]);
 /** Someone kneeling behind them, their hands at `hands`; `down` is how low they lean. */
-const kneeling = (
+export const kneeling = (
   key: string,
   spot: Spot,
   hands: Vec,

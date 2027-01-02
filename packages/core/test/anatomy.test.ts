@@ -165,6 +165,7 @@ void suite("what people ask of the anatomy figures", () => {
       fatty_liver: ["cirrhosis", "fatty liver"],
       colonoscopy: ["colonoscopy"],
       endometriosis: ["endometriosis"],
+      epilepsy: ["epilepsy"],
       otitis_media: ["ear infection", "otitis media"],
       parkinsons_disease: ["Parkinson disease", "Parkinson's disease"],
       glaucoma: ["glaucoma"],

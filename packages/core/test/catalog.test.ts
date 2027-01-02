@@ -4068,6 +4068,27 @@ void suite("the catalog", () => {
       ["hippocampus", "brain_deep"],
       ["brain disease", "stroke"],
       ["getting older", "decompression_sickness"],
+      // Seizures and epilepsy take their own names and what to do; what can set
+      // one off, and what looks like one, are others' to draw.
+      ["seizure", "epilepsy"],
+      ["what to do when someone has a seizure", "epilepsy"],
+      ["what is epilepsy", "epilepsy"],
+      ["convulsions", "epilepsy"],
+      ["epileptic fit", "epilepsy"],
+      ["having a fit", "epilepsy"],
+      ["absence seizure", "epilepsy"],
+      ["photosensitive epilepsy", "epilepsy"],
+      ["fever", "fever"],
+      ["migraine", "migraine"],
+      ["neuron", "neuron"],
+      ["action potential", "neuron"],
+      ["brain waves", "sleep_stages"],
+      ["flashing lights", "common_eastern_firefly"],
+      ["ketogenic diet", "ketosis"],
+      ["first aid", "cardiac_arrest"],
+      ["head injury", "concussion"],
+      ["low blood sugar", "blood_sugar_balance"],
+      ["sudden death", "apoptosis_pathways"],
       // An ear infection takes its own names, and earache; how we hear, the
       // eardrum, balance, a cold and infection are others' to answer.
       ["what is an ear infection?", "otitis_media"],
