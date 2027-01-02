@@ -1,0 +1,195 @@
+{
+  "name": "climate_change",
+  "title": "The greenhouse effect and climate change",
+  "plan": "Climate",
+  "build": {},
+  "notes": [
+    "Seven views. \"effect\": the greenhouse effect; \"gases\": which gases, and why; \"measured\": the records; \"causes\": how it is known to be people; \"feedbacks\": what makes it larger; \"paths\": what is expected; \"differs\": weather, places and what is unsure",
+    "\"effect\" has one layer of gas for the whole air. It takes up a share of the ground's infrared and gives off as much up as down. The share is worked out so that 14 °C holds before industry, twice the carbon dioxide holds back 3.93 W/m² at once, and 3 °C makes that up. The real air has many layers, and wind and rain carry heat up too",
+    "The ways of 24 bits of heat are by chance from a seed, the same each time, chosen for being near the average: 38 times one leaves the ground, where the law says 38.6",
+    "The three temperature records are each set to HadCRUT5 over 1951 to 1980. They end at 2024. Satellites and gauges are set together over 1993 to 2013",
+    "The air at about 17 km cooled mostly from ozone loss until the mid-1990s, so the view leans on the air higher up, where that matters less",
+    "Falling carbon-13 comes from burning fossil fuels and, by less, from clearing forests. The carbon cycle has where carbon goes",
+    "The paths are the IPCC's scenarios SSP1-1.9 to SSP5-8.5. None is a forecast, and no country's emissions are given",
+    "Not drawn: heat waves, rain and storms, what warming does to life and people, what any measure would do or cost, and ice on land"
+  ],
+  "terms": {
+    "common": [
+      "greenhouse effect",
+      "climate change",
+      "global warming",
+      "greenhouse gas",
+      "greenhouse gases",
+      "sea level rise",
+      "climate",
+      "CO2 levels",
+      "Keeling curve",
+      "global temperature",
+      "climate sensitivity",
+      "climate feedback",
+      "sea ice",
+      "IPCC",
+      "climate model",
+      "infrared radiation",
+      "ozone hole",
+      "ozone layer",
+      "rising sea level"
+    ],
+    "mesh": ["MESH:D057231", "MESH:D017752", "MESH:D057232"]
+  },
+  "sources": [
+    "ipcc_2021_spm",
+    "ipcc_2021_ch7",
+    "ipcc_2021_data",
+    "noaa_co2",
+    "bereiter_2015",
+    "hadcrut5",
+    "gistemp",
+    "noaa_temperature",
+    "owid_co2",
+    "owid_sea_level",
+    "noaa_sea_level",
+    "nsidc_ice",
+    "rubino_2019",
+    "noaa_isotopes",
+    "santer_2023",
+    "uah_air",
+    "nrl_sun",
+    "schmidt_2010",
+    "rantanen_2022",
+    "ucar_infrared",
+    "nasa_energy_budget",
+    "nasa_ozone",
+    "unep_ozone_2022",
+    "gi_greenhouses"
+  ],
+  "cites": [
+    {
+      "source": "ipcc_2021_spm",
+      "url": "https://doi.org/10.1017/9781009157896.001",
+      "facts": "it is unequivocal that human influence has warmed the atmosphere, ocean and land; 1.09 °C in 2011 to 2020 above 1850 to 1900, 1.59 over land and 0.88 over the ocean; natural drivers from -0.1 to +0.1 °C; since 1750 CO2 up 47%, CH4 156% and N2O 23%; sea level up 0.20 m from 1901 to 2018; sensitivity 3 °C, likely 2.5 to 4, very likely 2 to 5; 0.45 °C (0.27 to 0.63) for each 1,000 GtCO2; paths differ clearly only after about 20 years; cooling at the bottom of the stratosphere to the mid-1990s was mainly from ozone loss"
+    },
+    {
+      "source": "ipcc_2021_ch7",
+      "url": "https://doi.org/10.1017/9781009157896.009",
+      "facts": "340 W/m² in, 100 sent back, 239 out; 3.93 W/m² for doubled CO2; for each °C: Planck -3.22, water vapor and lapse rate +1.30 (1.2 to 1.4), clouds +0.42 (0.12 to 0.72), surface albedo +0.35 (0.25 to 0.45)"
+    },
+    {
+      "source": "ipcc_2021_data",
+      "url": "https://catalogue.ceda.ac.uk/uuid/ae4f1eb6fce24adcb92ddca1a7838a5c/",
+      "facts": "figures SPM.1b (v20221116), SPM.4a and SPM.8a (v20210809), as CSV files"
+    },
+    {
+      "source": "noaa_co2",
+      "url": "https://gml.noaa.gov/ccgg/trends/data.html",
+      "facts": "315.98 ppm in 1959 and 427.35 in 2025, annual means at Mauna Loa"
+    },
+    {
+      "source": "bereiter_2015",
+      "url": "https://doi.org/10.1002/2014GL061957",
+      "facts": "from 174 to 299 ppm over 800,000 years before industry"
+    },
+    {
+      "source": "hadcrut5",
+      "url": "https://www.metoffice.gov.uk/hadobs/hadcrut5/",
+      "facts": "annual means from 1850 to 2024, against 1850 to 1900"
+    },
+    {
+      "source": "gistemp",
+      "url": "https://data.giss.nasa.gov/gistemp/",
+      "facts": "annual means from 1880 to 2024, set to HadCRUT5 over 1951 to 1980"
+    },
+    {
+      "source": "noaa_temperature",
+      "url": "https://www.ncei.noaa.gov/access/monitoring/climate-at-a-glance/global/time-series",
+      "facts": "annual departures from 1850 to 2024, set the same way"
+    },
+    {
+      "source": "owid_co2",
+      "url": "https://ourworldindata.org/grapher/co2-long-term-concentration",
+      "facts": "annual concentrations from ice cores, 803,719 years ago on, as the US EPA compiled them; 113 of them are drawn"
+    },
+    {
+      "source": "owid_sea_level",
+      "url": "https://ourworldindata.org/grapher/sea-level",
+      "facts": "quarterly means from 1880 to 2020, averaged by year"
+    },
+    {
+      "source": "noaa_sea_level",
+      "url": "https://www.star.nesdis.noaa.gov/socd/lsa/SeaLevelRise/",
+      "facts": "1993 to 2024 by satellite, set to the gauges over 1993 to 2013"
+    },
+    {
+      "source": "nsidc_ice",
+      "url": "https://nsidc.org/data/g02135/versions/4",
+      "facts": "September extent, 7.05 million square km in 1979 and 4.81 in 2026, the least 3.57 in 2012"
+    },
+    {
+      "source": "rubino_2019",
+      "url": "https://doi.org/10.5194/essd-11-473-2019",
+      "facts": "-6.45 per mil in 1694 and -7.84 in 1993"
+    },
+    {
+      "source": "noaa_isotopes",
+      "url": "https://gml.noaa.gov/ccgg/isotopes/c13tellsus.html",
+      "facts": "fossil fuels are at about -25 per mil, as plants are; the fall in the air is from burning them"
+    },
+    {
+      "source": "santer_2023",
+      "url": "https://doi.org/10.1073/pnas.2300758120",
+      "facts": "25 to 50 km up it cooled by 1 to 2 °C from 1986 to 2022; the low air warmed; the pattern can't be had from natural changes"
+    },
+    {
+      "source": "uah_air",
+      "url": "https://www.nsstc.uah.edu/climate/",
+      "facts": "trends over 1986 to 2022, version 6.1: +0.47 °C in the lower troposphere and -0.75 in the lower stratosphere"
+    },
+    {
+      "source": "nrl_sun",
+      "url": "https://lasp.colorado.edu/lisird/data/nrl2_tsi_P1Y",
+      "facts": "annual means from 1850 to 2023, 1360.3 to 1362 W/m²"
+    },
+    {
+      "source": "schmidt_2010",
+      "url": "https://doi.org/10.1029/2010JD014287",
+      "facts": "water vapor about 50%, clouds about 25%, CO2 about 20%, all others minor"
+    },
+    {
+      "source": "rantanen_2022",
+      "url": "https://doi.org/10.1038/s43247-022-00498-3",
+      "facts": "nearly four times as fast as the globe over 1979 to 2021"
+    },
+    {
+      "source": "ucar_infrared",
+      "url": "https://scied.ucar.edu/learning-zone/how-climate-works/carbon-dioxide-absorbs-and-re-emits-infrared-radiation",
+      "facts": "nitrogen and oxygen don't absorb infrared; CO2 can vibrate in ways they can't"
+    },
+    {
+      "source": "nasa_energy_budget",
+      "url": "https://science.nasa.gov/earth/earth-observatory/climate-and-earths-energy-budget/",
+      "facts": "about 15 °C on average, more than 30 warmer than without the natural greenhouse effect"
+    },
+    {
+      "source": "nasa_ozone",
+      "url": "https://science.nasa.gov/climate-change/faq/is-the-ozone-hole-causing-climate-change/",
+      "facts": "its part in warming is small; CFCs broke down ozone high up"
+    },
+    {
+      "source": "unep_ozone_2022",
+      "url": "https://ozone.unep.org/system/files/documents/Scientific-Assessment-of-Ozone-Depletion-2022-Executive-Summary.pdf",
+      "facts": "ozone is recovering, and is expected back at its 1980 values around 2040 for most of the world and 2066 over the Antarctic"
+    },
+    {
+      "source": "gi_greenhouses",
+      "url": "https://www.gi.alaska.edu/alaska-science-forum/how-do-greenhouses-work",
+      "facts": "polyethylene houses, which let infrared through, work about as well as glass ones: it is keeping the warm air in that does it"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2027-01-01",
+      "how": "drawn at each step of each view and between, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

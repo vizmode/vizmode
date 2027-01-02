@@ -423,6 +423,12 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Seasons", "WaterCycle", "Plates", "Volcano"],
   },
   {
+    name: "climate",
+    when: "the greenhouse effect and climate change: which gases and why, what is measured, how it is known to be people, feedbacks, and what is expected by 2100",
+    sections: ["THE GREENHOUSE EFFECT AND CLIMATE CHANGE"],
+    components: ["Climate"],
+  },
+  {
     name: "birds",
     formerly: ["birds-and-bats"],
     when: "birds from their build, perching, flying, wading and swimming, whose bodies show how they feel; a wing feather by feather, over the bones that carry them; a feather, its barbs and their hooks close up, its vane splitting and zipped again; how a bird knows when to migrate and which way, by the day's length, the sun, the stars and the magnetic field",
@@ -2105,6 +2111,7 @@ PITFALLS
       "PopulationGrowth",
       "Plates",
       "Volcano",
+      "Climate",
       "Osmosis",
       "Pcr",
       "Chromatin",
@@ -2324,6 +2331,7 @@ CarbonCycle counts the carbon each place holds in balls of 100 billion tonnes. "
   {"add": {"id": "carbon", "use": "CarbonCycle", "props": {"asset": "carbon_cycle", "course": {"$": "c"}}}}
   {"animate": "c", "from": 0, "to": 1, "at": "leaves", "over": "line"}
 People get three things wrong. A plant's carbon comes from the air, not the soil: a tree is built mostly of what its leaves took in. Plants breathe out carbon dioxide too, day and night. And what people burn is small beside the natural flows, 9.8 against 142, but those nearly balance and it doesn't: it was out of the cycle for millions of years, so it adds up. Of the five balls dug up, three are in the air now and two in the sea, and the air's carbon dioxide has gone from 278 parts in a million in 1750 to 423 in 2024. About half of what people give off in a year stays in the air; the land and the sea take in the rest.
+What the added carbon dioxide does to the climate is Climate (figures/climate).
 NitrogenCycle follows nitrogen through the bacteria that change it, each kind in a lens. "course": 0 the air is 78% nitrogen gas, and no plant can use it; 1 bacteria fix it, in the nodules on a bean's roots and in the sea, and lightning a little; 2 an animal eats it; 3 what falls rots, to ammonium; 4 other bacteria turn that to nitrate, and roots take it up; 5 others, where there is no air, turn nitrate back to gas, and some washes to the sea; 6 factories make fertilizer from the air, crops that fix are sown, and more runs off, where algae bloom.
   {"add": {"id": "nitrogen", "use": "NitrogenCycle", "props": {"asset": "nitrogen_cycle", "course": {"$": "n"}}}}
   {"animate": "n", "from": 3, "to": 4, "at": "nitrate", "over": "line"}
@@ -2412,6 +2420,17 @@ How sure: the reindeer are the famous case, and how much was hunger and how much
 On people, give the numbers and take no side: growth has slowed since the 1960s, as women have fewer children. Blame no country, call no number of people too many or too few, and give a projection as the UN's, with the year it was made.
 Two kinds that hold each other down are PredatorPrey, above. A germ using up the people it can reach is Epidemic (figures/viruses). How one cell divides is Cell with "divide".
 Parts: "pg.dish", "pg.cells", "pg.newest"; "limits" "pg.birthsRule", "pg.deathsRule", "pg.holdsAt" and "pg.meet" (from 2); "reindeer" "pg.herdCounts", "pg.herdYoung" (2); "ages" "pg.ageShape", "pg.parentAges", "pg.crowdLine", "pg.bornAndDied"; "people" "pg.worldCount", "pg.growthRate", "pg.sweden", "pg.countries", "pg.projections", "pg.newestUN"; "strategies" "pg.salmon", "pg.elephant". Anchors "firstCell", "lineEnd", "herdPeak", "parents".
+
+THE GREENHOUSE EFFECT AND CLIMATE CHANGE
+Climate draws both, from age 10 to high school, in seven views by "shows", each by "step", the first unless given.
+  {"add": {"id": "cl", "use": "Climate", "props": {"asset": "climate_change", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"effect": 0 no greenhouse gases, 1 with them, 2 where heat goes, 3 twice the carbon dioxide, 4 settled again, 5 what it is not. "gases": 0 air, 1 why nitrogen and oxygen don't count, 2 each one's share, 3 what was added. "measured": 0 carbon dioxide since 1958, 1 for 800,000 years, 2 temperature, 3 sea level, 4 sea ice. "causes", how it is known to be people: 0 carbon-13, 1 the high air cools, 2 the sun, 3 natural causes alone. "feedbacks": 0 two of them, 1 how much each, 2 in all. "paths", to 2100: 0 the IPCC's five, 1 by what is given off, 2 the next 20 years. "differs": 0 weather and climate, 1 land, sea and Arctic, 2 what is settled and what is open.
+For a child, "effect" to 4 and "measured" 0 and 2. In "effect" the flows, the thermometer and the numbers move with the step. It writes its own titles, names and numbers, so give it the frame and don't label it again.
+Say what is missed. The heat isn't trapped for good: the ground warms until as much leaves as comes in. It works by infrared and not as glass does, and the ozone hole is another matter.
+Give each number with its year and whose it is, as the picture does, and say how sure it is. Say what follows from what people do, and not what they should do: take no side on policy, blame no country, neither frighten nor play it down. A path is no forecast.
+Where the carbon comes from and goes is CarbonCycle (figures/earth).
+Parts: "effect" "cl.sunlight", "cl.gasLayer", "cl.fromGround", "cl.backAgain", "cl.ways" (2); the rest by view, as "cl.warmed", "cl.withAndWithout", "cl.fivePaths". Anchors "groundTop", "gasMiddle", "latest".
 
 ECOLOGICAL SUCCESSION
 

@@ -13084,3 +13084,45 @@ _Judged:_ the shape of the cut volcano, how wide its conduit is and how near its
 **What finds what.** "Volcano", "why do volcanoes erupt", "lava", "eruption" and "ash" find this, and so do "caldera", "stratovolcano", "lahar", "Mount St. Helens", "types of volcanoes" and "do volcanoes affect the climate". The plates gave up "volcano" among their terms and took "magma", which is what their `volcano` view is about; they keep "magma", "earthquake", "mountains", "plate tectonics" and "hot spot". "Bubbles", "gas", "crystals", "layers", "shield" and "chamber" find what they found.
 
 **Measured cold.** Of all 1,363 open questions none changes its first answer, as none of them asks about a volcano.
+
+## 2027-01-01: The greenhouse effect and climate change (#240)
+
+"Greenhouse effect" found an antihistamine, and "climate change" genetic drift. `Climate` ("climate_change") is seven drawings, by `shows`, each a few whole steps.
+
+| `shows`     | steps                                                                                     | what it shows                          |
+| ----------- | ----------------------------------------------------------------------------------------- | -------------------------------------- |
+| `effect`    | no greenhouse gases; with them; where heat goes; twice the CO2; settled; what it is not    | the greenhouse effect                  |
+| `gases`     | air; what takes up infrared; each one's share; what people added                          | which gases, and why not the others    |
+| `measured`  | CO2 since 1958; for 800,000 years; temperature; sea level; sea ice                        | the records                            |
+| `causes`    | carbon-13; the high air cools; the sun; natural causes alone                              | how it is known to be people           |
+| `feedbacks` | two of them; how much each adds; twice the CO2 in all                                     | why it is about 3 °C, and how sure     |
+| `paths`     | the IPCC's five; by what is given off; the next 20 years                                  | what is expected, and what decides it  |
+| `differs`   | weather and climate; land, sea and the Arctic; settled, within a range, open              | what isn't the same, and isn't known   |
+
+**One layer of gas, by the law of heat.** The ground takes in 240 W/m² of sunlight and gives off by its temperature (Stefan and Boltzmann's law). The layer takes up a share of that and gives off as much up as down. With no layer the ground is at -18.1 °C, and nothing was set to make it so. The share is worked out from three numbers: 14 °C before industry, 3.93 W/m² held back at once by twice the carbon dioxide, and 3 °C when settled. So step 3 lets out 236 of 240, and step 4 lets out 240 again at 17 °C. The real air has many layers, and wind and rain carry heat up too; the asset's notes say so.
+
+**What the usual picture gets wrong.** Arrows that bounce under a lid say that heat is trapped. Here 24 bits of heat are followed until each is in space: some go straight, most are taken up and given off a few times. Their ways are by chance from a seed chosen for being near the average: they leave the ground 38 times where the law says 38.6. Step 5 says that it is not a pane of glass (a greenhouse keeps its warm air from blowing away), not a trap, and not the ozone hole.
+
+**The records are the published numbers,** kept in climate-data.ts: NOAA's carbon dioxide on Mauna Loa; the ice composite of Bereiter and others, from Our World in Data's copy of the US EPA's file, thinned to its turns; three groups' temperatures (the UK's, NASA's and NOAA's); tide gauges and satellites; September sea ice; carbon-13 from Law Dome; the sun by the US Naval Research Laboratory. The three temperature records are each set to HadCRUT5 over 1951 to 1980, and end at 2024: for 2025 the files read here didn't agree well enough to say which was final. They share many thermometers, and the picture says so.
+
+**Licenses.** VizMode is a commercial product, so every set of numbers kept here is in the public domain (NOAA, NASA, the US Naval Research Laboratory's record as NOAA keeps it), CC BY (the IPCC's figure data, Law Dome's from CSIRO, Our World in Data) or under the UK's Open Government License, whose acknowledgment is in sources.ts. A fourth group's temperatures, Berkeley Earth's, are for noncommercial use and aren't used. Of the University of Alabama's record only two changes are given, worked out from it, and the record isn't kept.
+
+**Natural causes alone** are the IPCC's own model runs (figure SPM.1b), with the band where 90 in 100 models lie. By 2019 the two bands no longer touch, which the test holds.
+
+**High and low air.** At about 17 km much of the cooling was from lost ozone, so the bar says so beside it, and the case rests on 25 to 50 km (Santer and others 2023).
+
+**No side is taken.** The picture says what was measured, how sure it is, and what depends on what people do. It names no country, gives no emissions by country, and says that no path is a forecast. The test refuses "should", "must", "crisis", "catastrophe" and their like in every state.
+
+**What was read.** In full: the IPCC's Summary for Policymakers, and the parts of chapter 7 used; the pages by NASA, NOAA, UCAR and the Geophysical Institute. In its executive summary: the 2022 assessment of the ozone layer. As abstracts only: Santer, Schmidt and Rantanen.
+
+_Judged:_ 14 °C as the ground before industry, a round number near NASA's 15 for now; the five names from very low to very high; and the words of `differs` at step 2, which put the IPCC's degrees of confidence in three boxes. **Left out:** heat waves, storms and rain, ice on land, what warming does to life and people, tipping points, and what any measure would do or cost. Carbon-13 ends in 1993, where that record does.
+
+**What it costs.** A state takes 0.06 ms in the middle of 980 to draw, and 1.5 with the checks a commit makes; 40 and 113 at the slowest.
+
+**The guide** has a page of its own, "climate": with it, "earth" would have been 26,753 characters, over the 25,000 a page may be.
+
+**Filed** as `climate_change`, by MeSH D057231, climate change, D017752, greenhouse effect, and D057232, global warming.
+
+**What finds what.** "Greenhouse effect", "greenhouse gas", "climate change", "global warming", "sea level rise", "sea ice", "ice core", "Keeling curve", "ozone hole" and "weather and climate" find this first. "Carbon cycle", "fossil fuels", "succession", "temperature", "heat", "sunlight" and "feedback" find what they found, and so do "carbon dioxide", "water cycle" and "ocean acidification", which isn't drawn here. Part names are searched: a part named for what "comes back down" took "why is down so warm" from the down feather, "800,000 years" and a "20-year average" took "why the flu changes every year", and "temperature", "ocean" and "carbon dioxide" came here too, so the names say CO2, sea and warming. "Why is the sea level rising" and "why is the earth getting warmer" found osmosis and the great oxidation, and find this by a common name and by what a part is called. "Getting older" and "earth's core" are others', so neither "getting warmer" nor "ice core" is a term.
+
+**Measured cold.** Of the 1,363 open questions none changes its first answer.

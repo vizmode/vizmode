@@ -431,6 +431,10 @@ export const SPECIES_WITHIN: Readonly<
     nose: ["head"],
     toe: ["foot", "leg", "legFar"],
   },
+  climate_change: {
+    fromGround: ["heatFlow"],
+    sunlight: ["heatFlow"],
+  },
   clownfish: {
     eye: ["head"],
     gillCover: ["head"],

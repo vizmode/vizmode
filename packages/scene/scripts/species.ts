@@ -975,6 +975,7 @@ const VIEWS: Readonly<
   PredatorPrey: ["section", "chart"],
   Depression: ["section", "chart"],
   PopulationGrowth: ["section", "chart"],
+  Climate: ["section", "chart"],
   Osmosis: ["section", "chart"],
   Plates: ["section", "chart"],
   Volcano: ["section", "chart"],

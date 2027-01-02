@@ -1214,6 +1214,7 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
   Hernia: [],
   PredatorPrey: [],
   PopulationGrowth: [],
+  Climate: [],
   Osmosis: [{ set: { shows: "beside", step: 1 }, words: "diffusion compare" }],
   GelElectrophoresis: [],
   Epidemic: [],
