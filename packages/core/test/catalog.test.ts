@@ -4124,6 +4124,47 @@ void suite("the catalog", () => {
     }
   });
 
+  void test("asks who is related to whom of the tree, and all else of the living things named", async () => {
+    const both = sqlCatalog(index([...figures(), ...figures(SPECIES)]));
+    const first = async (query: string) => (await both.search(query))[0]?.name;
+    for (const query of [
+      "are birds dinosaurs",
+      "is a bird a dinosaur",
+      "are birds reptiles",
+      "what are whales related to",
+      "are whales related to hippos",
+      "closest relative of the hippo",
+      "what is the closest living relative of the blue whale",
+      "is a killer whale related to a dolphin",
+      "are humans related to chimpanzees",
+      "are lions and tigers in the same family",
+    ]) {
+      assert.equal(await first(query), "cladogram", query);
+    }
+    // The things asked about come right after it.
+    assert.equal(
+      (await both.search("closest relative of the hippo"))[1]?.name,
+      "hippopotamus",
+    );
+    for (const [query, name] of [
+      // Nothing is asked of kin.
+      ["what does an owl eat", "barn_owl"],
+      ["hippo", "hippopotamus"],
+      // A thing that is drawn, or two groups the tree doesn't speak of.
+      ["is a mushroom a plant", "field_mushroom"],
+      ["is a spider an insect", "european_garden_spider"],
+      ["is a whale a mammal", "blue_whale"],
+      // Related, but not by descent.
+      ["are fleas related to plague", "cat_flea"],
+      ["is mad cow disease related to cows", "cow"],
+      // A virus is on no tree of living things.
+      ["is the flu related to a virus", "influenza_a_virus"],
+      ["are viruses related to bacteria", "bacteriophage_t4"],
+    ] as const) {
+      assert.equal(await first(query), name, query);
+    }
+  });
+
   void test("asks a person's body, and no living thing the question doesn't name", async () => {
     const person = (query: string) => parseQuery(query).person === true;
     assert.ok(person("how does a baby grow in mommy's tummy"));

@@ -2904,8 +2904,10 @@ function saysOf(e: CatalogEntry, q: Query): number {
  * in the order `scoreOf` gives them, then by how their motions suit it
  * (`suits`), then by the longest phrase of it they say (`runOf`), then by
  * how much of it their title says (`titled`), then by how much they say
- * of it (`saysOf`), then by name; and one whose title asks the question
- * before all (`titledAsked`). None of these falls for what else an
+ * of it (`saysOf`), then by name; a drawing of how living things are
+ * related before those of the things, where that is asked
+ * (`kinshipAsked`); and one whose title asks the question before all
+ * (`titledAsked`). None of these falls for what else an
  * entry says, so a drawing that gains a state is found as before by every
  * question that doesn't ask for it.
  */
@@ -2915,10 +2917,16 @@ export async function searchCatalog(
   options: SearchOptions = {},
 ): Promise<Candidate[]> {
   const q = parseQuery(text);
-  const match = ftsMatch(q);
-  if (match === null) {
+  const words = ftsMatch(q);
+  if (words === null) {
     return [];
   }
+  // A drawing of how living things are related may share no word with a
+  // question of it, "the closest relative of the hippo", so it is found by
+  // what it is filed as.
+  const match = speaksOfKin(q)
+    ? `${words} OR ${quoted(termWord(PHYLOGENY))}`
+    : words;
   const rows = await db.all(
     `SELECT a.entry AS entry, bm25(CatalogSearch, 10, 6, 4, 3, 2) AS weight FROM CatalogSearch JOIN CatalogAsset a ON a.rowid = CatalogSearch.rowid WHERE CatalogSearch MATCH ? AND a.standing != 'retired'${options.family === undefined ? "" : " AND a.family = ?"} ORDER BY weight LIMIT ${CANDIDATES}`,
     options.family === undefined ? [match] : [match, options.family],
@@ -2926,6 +2934,7 @@ export async function searchCatalog(
   const limit = Math.min(options.limit ?? ASSETS_LIMIT, ASSETS_MAX);
   const entries = rows.map((r) => JSON.parse(String(r.entry)) as CatalogEntry);
   const organisms = organismsNamed(q, entries);
+  const kin = kinshipAsked(text, q, entries);
   const asked = {
     ...q,
     vague: [
@@ -2941,7 +2950,7 @@ export async function searchCatalog(
       says: saysOf(e, q),
       score: scoreOf(e, asked),
     }))
-    .filter((c) => c.score > 0)
+    .filter((c) => c.score > 0 || kin.has(c.e.name))
     .sort(
       (a, b) =>
         b.score - a.score ||
@@ -2951,9 +2960,9 @@ export async function searchCatalog(
         b.says - a.says ||
         (a.e.name < b.e.name ? -1 : a.e.name > b.e.name ? 1 : 0),
     );
-  return titleFirst(
-    treatmentFirst(
-      speciesFirst(eachAsked(sorted, q), q, organisms),
+  return firstOf(
+    firstOf(
+      firstOf(speciesFirst(eachAsked(sorted, q), q, organisms), kin),
       treatmentsAsked(text, entries),
     ),
     titledAsked(text, entries),
@@ -3043,14 +3052,14 @@ function titledAsked(
   );
 }
 
-/** The answers whose title asks the question first, each in its order among its own. */
-function titleFirst<C extends { e: CatalogEntry }>(
+/** The answers named first, each in its order among its own. */
+function firstOf<C extends { e: CatalogEntry }>(
   sorted: readonly C[],
-  titled: ReadonlySet<string>,
+  named: ReadonlySet<string>,
 ): C[] {
   return [
-    ...sorted.filter((c) => titled.has(c.e.name)),
-    ...sorted.filter((c) => !titled.has(c.e.name)),
+    ...sorted.filter((c) => named.has(c.e.name)),
+    ...sorted.filter((c) => !named.has(c.e.name)),
   ];
 }
 
@@ -3125,15 +3134,111 @@ function treatmentsAsked(
   );
 }
 
-/** The answers with the treatments asked for first, each in its order among its own. */
-function treatmentFirst<C extends { e: CatalogEntry }>(
-  sorted: readonly C[],
-  treatments: ReadonlySet<string>,
-): C[] {
-  return [
-    ...sorted.filter((c) => treatments.has(c.e.name)),
-    ...sorted.filter((c) => !treatments.has(c.e.name)),
-  ];
+/** What a drawing of how living things are related is filed as: phylogeny. */
+const PHYLOGENY = "MESH:D010802";
+
+/** The words a question asks by who is kin to whom. */
+const KIN: ReadonlySet<string> = new Set(["related", "relative", "relatives"]);
+
+/**
+ * What a question of kin says besides the living things it names: how
+ * near they are, and that they are alive.
+ */
+const KIN_ASIDE: ReadonlySet<string> = new Set([
+  ...KIN,
+  "close",
+  "closely",
+  "closer",
+  "closest",
+  "distant",
+  "distantly",
+  "evolutionary",
+  "family",
+  "living",
+  "near",
+  "nearest",
+  "same",
+]);
+
+/** Whether a query has the words that ask who is kin to whom: "related", or "the same family". */
+function speaksOfKin(q: Query): boolean {
+  return (
+    q.said.some((w) => KIN.has(w)) ||
+    (q.said.includes("same") && q.said.includes("family"))
+  );
+}
+
+/** How a question begins that asks whether one thing is another: "are birds dinosaurs". */
+const IS_ONE = /^\s*(?:are|is)\s/i;
+
+/**
+ * The drawings of how living things are related that a question of it
+ * asks for, by what they are filed as (PHYLOGENY).
+ *
+ * A species' own drawing answers what is asked of that kind. Who its
+ * relatives are is no part of it, and none of its drawing shows it: "what
+ * are whales related to" asks for the tree they are on, and the whales come
+ * after. So it is where a question has the words of kin (`speaksOfKin`), names a
+ * kind of living thing, and says nothing else, since "are fleas related to
+ * plague" asks of a disease. A virus is on no tree of living things.
+ *
+ * "Are birds dinosaurs" asks it too, whether one group is among another,
+ * and no drawing of a kind is of either. Of a thing that is drawn, "is a
+ * mushroom a plant" asks its own drawing. So do two groups that no tree
+ * speaks of: a spider's eight legs answer "is a spider an insect". So it is
+ * for the tree only where both are groups (GROUPS), and it says the two
+ * together, of one part.
+ */
+function kinshipAsked(
+  text: string,
+  q: Query,
+  entries: readonly CatalogEntry[],
+): ReadonlySet<string> {
+  const ofKin = speaksOfKin(q);
+  if (!ofKin && !IS_ONE.test(text)) {
+    return new Set();
+  }
+  const trees = entries.filter((e) => e.terms.includes(PHYLOGENY));
+  const asked = q.words
+    .map((group) => group[0] ?? "")
+    .filter((w) => !ofKin || !KIN_ASIDE.has(w));
+  if (
+    trees.length === 0 ||
+    asked.length === 0 ||
+    asked.some((a) => stems(a).includes("virus"))
+  ) {
+    return new Set();
+  }
+  const isGroup = (a: string) => stems(a).some((w) => GROUPS.has(w));
+  if (!ofKin) {
+    return new Set(
+      trees
+        .filter(
+          (e) =>
+            asked.length > 1 &&
+            asked.every(isGroup) &&
+            e.parts.some((p) => {
+              const said = wordsOf(p.name);
+              return asked.every((a) => said.some((w) => whole(w, a)));
+            }),
+        )
+        .map((e) => e.name),
+    );
+  }
+  const species = entries.filter((e) => namedBy(e, q, asked).length > 0);
+  const kinds = asked.filter(
+    (a) => isGroup(a) || species.some((e) => namedBy(e, q, [a]).length > 0),
+  );
+  // "Killer whale" names one kind: a word may be of a name one goes by.
+  const said = (a: string) =>
+    kinds.includes(a) ||
+    HUMAN.has(a) ||
+    species.some((e) =>
+      [e.title, ...e.terms].some((t) => wordsOf(t).some((w) => whole(w, a))),
+    );
+  return new Set(
+    kinds.length > 0 && asked.every(said) ? trees.map((e) => e.name) : [],
+  );
 }
 
 /**

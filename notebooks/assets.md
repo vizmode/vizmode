@@ -12609,3 +12609,20 @@ _Judged:_ the cells, their links and every number of the model, where in the bra
 **What finds what.** "Seizure", "convulsion", "epileptic fit", "absence seizure", "epilepsy" and "what to do when someone has a seizure" find this, and so do "fit" and "having a fit", which found the antihistamine. "Staying fit" finds it too, where it found the antihistamine: the library draws nothing about fitness, and the search can't tell the two words apart. "Vagus nerve stimulation" finds what it does here, where it found where the nerves run. "Brain", "migraine", "fever", "neuron", "action potential", "sudden confusion", "first aid", "ketogenic diet", "head injury" and "low blood sugar" find what they found. Three parts took words that aren't theirs at first, "flashing lights" from the firefly, "swimming" from everything that swims, and "drive", and are named again.
 
 **Measured cold.** Of all 1,363 open questions none changes its first answer: none of them asks about a seizure or epilepsy. So the counts of anatomy's questions are what they were, and epilepsy is added to the list of conditions that a drawing is of.
+
+## 2026-12-29: Who is related to whom, asked of the search (#240)
+
+"Are birds dinosaurs" found penguins, and "what are whales related to" the whales, when the tree of life answers both. The search puts a living thing first where a question names one, which is right for "what does an owl eat". But a species' own drawing is of that kind alone, so it can't show who its relatives are.
+
+**The rule** (`kinshipAsked`, core's `catalog.ts`) is about what is asked, and knows the tree by what it is filed as, MeSH D010802, phylogeny, never by its name. It puts such a drawing first, with the living things right after it, in two cases:
+
+- The question has the words of kin, "related", "relative" or "the same family", names a kind of living thing, and says nothing else. "Are fleas related to plague" asks of a disease, and "is mad cow disease related to cows" too, so they stay. A virus is on no such tree.
+- It asks whether one group is among another, "are birds dinosaurs", both words are groups in the taxonomy, and one part of the tree says the two together. A mushroom is a thing that is drawn, so "is a mushroom a plant" is still the mushroom's, and "is a spider an insect" the spider's, whose eight legs answer it.
+
+A drawing filed so is looked for by that, since it may share no word with "closest relative of the hippo".
+
+**Tried first:** the second case with any two kinds. It took "is a mushroom a plant" from the mushroom, whose cap that question asks for.
+
+**Measured.** Of the 1,363 open questions none changes, in its first answer or below it, and the counts held out are what they were. The set has almost no question of kin, so what the rule gains is shown by the test's own: ten that now find the tree, and nine beside them that don't.
+
+**Left:** "our closest relatives" finds nothing, as before, since it names no kind. "Are wolves and dogs related" finds the dog: "wolves" isn't read as the plural of "wolf".
