@@ -986,6 +986,7 @@ const VIEWS: Readonly<
   Rocks: ["section", "chart"],
   EarthHistory: ["section", "chart"],
   Light: ["section", "chart"],
+  SoundWaves: ["section", "chart"],
   GelElectrophoresis: ["section", "chart"],
   Epidemic: ["section", "chart"],
   BackPain: ["section", "back", "chart"],

@@ -102,18 +102,18 @@ export const HUE = {
 const BEHIND = { container: false } as const;
 type Box = readonly [x0: number, y0: number, x1: number, y1: number];
 /** Words that leave are gone before others come in their place. */
-const gone = (g: number): number => clamp(1 - g * 2.2);
-const here = (g: number): number => clamp(g * 2.2 - 1.2);
+export const gone = (g: number): number => clamp(1 - g * 2.2);
+export const here = (g: number): number => clamp(g * 2.2 - 1.2);
 /** A picture that leaves does so as the next one comes, so that there is always something to see. */
-const leaves = (g: number): number => clamp(1.55 - g * 2);
-const comesIn = (g: number): number => clamp(g * 2 - 0.45);
+export const leaves = (g: number): number => clamp(1.55 - g * 2);
+export const comesIn = (g: number): number => clamp(g * 2 - 0.45);
 /** How plain a picture and its words are, which don't share a moment with the next picture's. */
-interface Shown {
+export interface Shown {
   readonly pic: number;
   readonly words: number;
 }
 /** A picture of the steps from one to another, and the words in it. */
-const during = (t: number, from: number, to = from): Shown => {
+export const during = (t: number, from: number, to = from): Shown => {
   const [a, b] = [from === 0 ? 1 : comes(t, from), comes(t, to + 1)];
   return {
     pic: (from === 0 ? 1 : comesIn(a)) * leaves(b),
@@ -129,7 +129,7 @@ const dimmed = (els: readonly Element[], { pic, words }: Shown): Element[] =>
     return k < 0.004 ? [] : [{ ...e, opacity: (e.opacity ?? 1) * k }];
   });
 /** A part whose shapes and words come and go each in their own time. */
-const moving = (
+export const moving = (
   key: string,
   els: readonly Element[],
   shown: Shown,
@@ -146,12 +146,12 @@ const say = (
   side: "left" | "center" | "right" = "left",
   hue: string = HUE.white,
 ): Element => word(key, text, at, 0.25, side, hue);
-const along = (p: Vec, d: Vec, k: number): Vec => [
+export const along = (p: Vec, d: Vec, k: number): Vec => [
   p[0] + d[0] * k,
   p[1] + d[1] * k,
 ];
 const DEG = Math.PI / 180;
-const toward = (degrees: number): Vec => [
+export const toward = (degrees: number): Vec => [
   libm.cos(degrees * DEG),
   libm.sin(degrees * DEG),
 ];
@@ -164,7 +164,7 @@ const dashes = (a: Vec, b: Vec, each = 0.13): Vec[][] => {
   const at = (u: number): Vec => [lerp(a[0], b[0], u), lerp(a[1], b[1], u)];
   return Array.from({ length: n }, (_, i) => [at(i / n), at((i + 0.5) / n)]);
 };
-const arc = (c: Vec, r: number, a: number, b: number, n = 40): Vec[] =>
+export const arc = (c: Vec, r: number, a: number, b: number, n = 40): Vec[] =>
   Array.from({ length: n + 1 }, (_, i) =>
     along(c, toward(lerp(a, b, i / n)), r),
   );
@@ -174,13 +174,17 @@ const pieces = (from: number, to: number, n: number): number[] =>
 /** Three things said side by side under a picture. */
 const COLUMN = [-7.45, -2.4, 2.65] as const;
 const WIDE = 4.7;
-type Said = readonly [
+export type Said = readonly [
   key: string,
   heading: string,
   says: readonly string[],
   hue: string,
 ];
-const row = (y: number, all: readonly Said[], plain: number): Element[] =>
+export const row = (
+  y: number,
+  all: readonly Said[],
+  plain: number,
+): Element[] =>
   all.flatMap(([key, heading, says, hue], i) =>
     listed(key, heading, says, [COLUMN[i]!, y], WIDE, hue, plain),
   );

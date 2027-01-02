@@ -1,0 +1,109 @@
+{
+  "name": "sound",
+  "title": "Sound: what it is, its pitch, frequency and loudness, how fast it travels, musical notes, resonance, an echo and the Doppler effect",
+  "plan": "SoundWaves",
+  "build": {},
+  "notes": [
+    "In \"air\" each dot stands for very many molecules, and their own flying about is left out. The air is moved far more than it really is: talk moves it about 0.000025 mm to each side. Around the bell the rings are far closer together than they would be",
+    "Say that the wavy line is a graph of how squeezed the air is, and not what sound looks like",
+    "In \"loud\" the loudness of each sound and the safe times are the World Health Organization's. The times are for a week, for people with healthy hearing. Keep it calm, and give what helps",
+    "In \"speed\" the distances are to one scale. Thunder: whoever hears it is near enough to be struck, so say to go indoors. Storms draws how lightning forms",
+    "In \"notes\" the overtones are measured from one recorded note of each instrument, and another would differ. The swing loses a tenth of its height each time",
+    "In \"doppler\" the rings are drawn for a siren going a third as fast as sound, so that it shows. The curve is worked out for 700 hertz at 90 km/h, 10 meters away",
+    "In \"waves\" the water's circles are those of a small wave over deep water",
+    "The ear, how we hear, the voice, and the echoes of bats and dolphins have drawings of their own. To make a note sound, see the guide's sound"
+  ],
+  "terms": {
+    "common": ["acoustics", "sound wave", "speed of sound", "frequency"],
+    "mesh": ["MESH:D013016", "MESH:D000162", "MESH:D004301"]
+  },
+  "sources": [
+    "nist_water_sound",
+    "evident_sound_speeds",
+    "hyperphysics_sound",
+    "who_safe_listening",
+    "nidcd_noise",
+    "nws_thunder",
+    "nasa_wave_kinds",
+    "nasa_sound_cluster",
+    "noaa_why_waves",
+    "nasa_sound_simulator",
+    "iowa_instruments",
+    "cramer_1993",
+    "marczak_1997"
+  ],
+  "cites": [
+    {
+      "source": "nist_water_sound",
+      "url": "https://webbook.nist.gov/chemistry/fluid/",
+      "facts": "1,482.3 meters a second at 20 degrees Celsius and the usual air pressure"
+    },
+    {
+      "source": "evident_sound_speeds",
+      "url": "https://ims.evidentscientific.com/en/learn/ndt-tutorials/thickness-gauge/appendices-velocities",
+      "facts": "5,890 meters a second in steel 1020, and 2,160 in lead"
+    },
+    {
+      "source": "hyperphysics_sound",
+      "url": "https://hyperphysics.gsu.edu/hbase/Sound/souspe2.html",
+      "facts": "the root of how hard a thing is to squeeze over how dense it is; in stainless steel 5,790 meters a second, and 5,000 in a thin rod"
+    },
+    {
+      "source": "who_safe_listening",
+      "url": "https://www.who.int/news-room/questions-and-answers/item/deafness-and-hearing-loss-safe-listening",
+      "facts": "breathing 10 decibels, a whisper 30, talk 60, a doorbell 80, a shouted conversation 90, a car horn at 5 meters 105, near a siren 120; in a week 40 hours at 80, 12.5 at 85, 4 at 90, 1.25 at 95, 20 minutes at 100, 2.5 at 110 and 12 seconds at 120; no more than 60% of full volume"
+    },
+    {
+      "source": "nidcd_noise",
+      "url": "https://www.nidcd.nih.gov/health/noise-induced-hearing-loss",
+      "facts": "at or below 70 decibels harm is unlikely; the louder, the shorter the time"
+    },
+    {
+      "source": "nws_thunder",
+      "url": "https://www.weather.gov/safety/lightning-science-thunder",
+      "facts": "about 5 seconds to a mile; whoever hears it is near enough to be struck"
+    },
+    {
+      "source": "nasa_wave_kinds",
+      "url": "https://science.nasa.gov/ems/02_anatomy/",
+      "facts": "energy, and not the matter it goes through; sound can't cross empty space, and light can"
+    },
+    {
+      "source": "nasa_sound_cluster",
+      "url": "https://www.nasa.gov/universe/new-nasa-black-hole-sonifications-with-a-remix/",
+      "facts": "most of space is nearly empty; in the hot gas of a galaxy cluster there are sound waves"
+    },
+    {
+      "source": "noaa_why_waves",
+      "url": "https://oceanservice.noaa.gov/facts/wavesinocean.html",
+      "facts": "water goes around in circles; the wave carries energy on, and not water"
+    },
+    {
+      "source": "nasa_sound_simulator",
+      "url": "https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/sound/",
+      "facts": "waves bunch up ahead and spread out behind, and the pitch changes as it passes"
+    },
+    {
+      "source": "iowa_instruments",
+      "url": "https://theremin.music.uiowa.edu/MIS.html",
+      "facts": "a violin bowed loudly on its D string and a loud flute without vibrato, each on A4"
+    },
+    {
+      "source": "cramer_1993",
+      "url": "https://doi.org/10.1121/1.405827",
+      "facts": "its speed by temperature, pressure and dampness; a comment on it confirms 331.29 meters a second at the freezing point"
+    },
+    {
+      "source": "marczak_1997",
+      "url": "https://doi.org/10.1121/1.420332",
+      "facts": "measurements by three groups agree, from 0 to 95 degrees Celsius"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2027-01-02",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

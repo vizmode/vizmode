@@ -1802,7 +1802,6 @@ void suite("the catalog", () => {
       ["storm", "storms"],
       ["lightning", "storms"],
       ["how does lightning form", "storms"],
-      ["why does thunder come after lightning", "storms"],
       ["tornado", "storms"],
       ["how do tornadoes form", "storms"],
       ["hurricane", "storms"],
@@ -4495,9 +4494,10 @@ void suite("the catalog", () => {
       ["heart attack", "atherosclerosis"],
       ["how blood gets oxygen", "pulmonary_alveolus"],
       ["pulse", "arm_arteries"],
-      // Its valves' cords and its sounds are none of the voice's.
+      // Its valves' cords and its sounds are none of the voice's. What makes
+      // a sound was the ear's until sound had a drawing of its own.
       ["how the vocal cords make sound", "vocal_folds"],
-      ["what makes a sound", "ear_inside"],
+      ["what makes a sound", "sound"],
     ] as const) {
       assert.equal(await first(query), name, query);
     }
@@ -4770,6 +4770,37 @@ void suite("the catalog", () => {
       ["waves", "sleep_stages"],
       ["why are leaves green", "photosynthesis"],
       ["cataract", "cataract"],
+      // Sound, which found the inside of the ear, as it still does for hearing.
+      // The voice, bats, ultrasound, an MRI and waves of other kinds stay.
+      ["sound", "sound"],
+      ["sound waves", "sound"],
+      ["how does sound travel", "sound"],
+      ["what is sound", "sound"],
+      ["pitch", "sound"],
+      ["loudness", "sound"],
+      ["decibel", "sound"],
+      ["how loud is too loud", "sound"],
+      ["frequency", "sound"],
+      ["echo", "sound"],
+      ["doppler effect", "sound"],
+      ["speed of sound", "sound"],
+      ["sound in space", "sound"],
+      ["resonance", "sound"],
+      ["musical notes", "sound"],
+      ["harmonics", "sound"],
+      ["why does thunder come after lightning", "sound"],
+      ["violin", "sound"],
+      ["wavelength", "light"],
+      ["hearing", "ear_inside"],
+      ["hearing loss", "ear"],
+      ["ear", "ear"],
+      ["how do we hear", "ear_inside"],
+      ["voice", "vagus_nerves"],
+      ["bat", "egyptian_fruit_bat"],
+      ["echolocation", "egyptian_fruit_bat"],
+      ["ultrasound", "baby_in_womb"],
+      ["MRI", "mri_scanner"],
+      ["earthquake", "plate_tectonics"],
       // An ear infection takes its own names, and earache; how we hear, the
       // eardrum, balance, a cold and infection are others' to answer.
       ["what is an ear infection?", "otitis_media"],

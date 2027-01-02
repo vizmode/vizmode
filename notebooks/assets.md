@@ -13876,3 +13876,56 @@ _Judged:_ the order of protons and neutrons in a nucleus, the sizes of the atoms
 **Beside the stars.** `Stars` has a view of its own, "atoms", with every element colored by where it was made. "origins" here is the short answer, and the guide points to that view for the rest. "Where does gold come from" and "what are stars made of" stay the stars'. "Where do atoms come from" was the stars' and now finds this: the search reads no more in it than "atoms", so it can't be told from that.
 
 **Measured cold.** Of the 1,363 open questions one changes its first answer, and for the worse: "dark and light regions in the nucleus under an electron microscope" found a pond cell first and now finds this, and the drawing it wants, of packed DNA, is third where it was second. It is the price of the name "atomic nucleus", which without it finds a part of the brain. Seven more list this second or third.
+
+## 2027-01-02: Sound and waves (#240)
+
+"Sound" and "sound waves" found the inside of the ear, "echo" a bat, "resonance" an MRI, and "decibel" and "thunder" nothing. `SoundWaves` ("sound") is eight drawings, by `shows`. What a sound does is in `sound-physics.ts`, the things it is drawn with in `sound-art.ts`. The engine's own `sound.ts`, which plays notes, is another matter, and so the component isn't called Sound.
+
+| `shows`   | steps                                                             | what it shows                            |
+| --------- | ----------------------------------------------------------------- | ---------------------------------------- |
+| `air`     | a bell; quiet air; a squeeze; back and forth; the line            | what sound is                            |
+| `pitch`   | two pitches; soft and loud; a piano and what we hear              | high and low, loud and soft              |
+| `loud`    | the scale; ten times; how long a week is safe                     | decibels, and harm to hearing            |
+| `speed`   | one second; why; thunder; space                                   | how fast sound goes                      |
+| `notes`   | a string's shapes; added up; a violin and a flute; a pushed swing | why instruments differ, and resonance    |
+| `echo`    | a quarter of a second; half; one                                  | an echo                                  |
+| `doppler` | a siren still; moving; what you hear                              | the Doppler effect                       |
+| `waves`   | a rope; a coil; the sea                                           | what moves in a wave, and what stays     |
+
+**Air is dots, and each is moved.** A bit of air goes back and forth about its place by the wave's own formula, and the color under it is how crowded the dots are, which is that formula's slope. So the two can't disagree, and a test holds them together. One bit is orange, with the ends of its way marked. The bell is the same in the round.
+
+**The line is a graph.** Sound is nearly always drawn as a wavy line, and many people take it for its shape. Here it comes last, under the air it is made from, and says so.
+
+**Really, far less.** At the loudness of talk air moves about 0.000025 mm to each side, worked out from 60 decibels at 440 hertz. The picture says that it is drawn very much too large.
+
+**Loudness** is the World Health Organization's list, and so are the times that are safe in a week. Its times halve with every 3 decibels, to within a fifth, as it rounds them. The view is calm: what helps is beside the times.
+
+**Steel isn't fast because its atoms are close.** That is often said. It is 6,500 times as heavy as air, which slows sound, and about 2 million times as hard to squeeze, which wins. Lead is dense, and slow.
+
+**The violin and the flute are measured.** The University of Iowa's recordings are free for any use. One loud A4 of each was taken apart here: how strong each of the first twelve overtones is, and where in its turn it starts. The wave that is drawn is their sum. Another player or a softer note would differ, and the picture says so.
+
+**The siren** is drawn at a third of the speed of sound, or the rings would hardly differ, and says so. What is heard is worked out for a real one, 700 hertz at 90 km/h and 10 meters away, from when each sound left it. Its pitch doesn't rise as it comes, as many remember it: it is high, and falls. A test counts crests instead and gets the same.
+
+**Resonance** is a swing. Each push adds one, and a tenth is lost at each swing. Pushed in time it climbs, and pushed a fifth too soon it gets nowhere.
+
+**Nothing moves fast.** Waves go on with `step`, three turns to a step at most, and lightning is a bolt that stays. A light panel stays behind all of it, as the dark room does in Light.
+
+**No one is told to listen.** The picture makes no sound. The guide sends whoever wants to hear a note to the topic that plays them.
+
+**Colors.** Blue is air, the darker the more it is squeezed. Orange is the one bit that is followed, the front of a sound, and an echo on its way back. Green to red is how loud. Brown is the violin and its strings.
+
+**Not redrawn.** The ear, how we hear, the voice, and how bats and dolphins find their way are others', and the guide sends there. So do storms, for lightning.
+
+**Read.** Eleven pages of NIST, the World Health Organization, the US institute on deafness, the Weather Service, NASA, NOAA, Evident, Georgia State University and the University of Iowa; two papers in the abstract; and the two recordings.
+
+_Judged:_ the land, the bell, and how far apart its rings are; that the lost tenth is a swing's. _Left out:_ how dampness and wind change a sound, what a room does, scales and chords, sonic booms, and how a phone carries a voice.
+
+**Tested.** That each bit of air comes back and the squeeze goes on; the crowding against the color; the speeds, decibels and safe times against what was published; the lanes' and squares' sizes; that overtones repeat as often as the lowest; the pushed swing; when and where the echo is; the siren against a count of its crests; the water's circles; and that no wave goes more than three turns in a step.
+
+**Cost.** Drawing it takes about 3 ms of processor time or less; a whole frame takes 6 to 27 ms, on this computer while others were working.
+
+**Filed** under MeSH's Sound, Acoustics and Doppler Effect, as a "history".
+
+**What finds what.** "Sound", "pitch", "loudness", "decibel", "frequency", "echo", "Doppler effect", "speed of sound", "resonance" and "musical notes" find this, as does why thunder comes after lightning. "Thunder" alone is for the drawing of storms. "Wavelength" stays with light, whose first picture is about it. "Waves" alone stays with sleep, as two pins have it, and finds this second. "Hearing", "ear", "voice", "bat", "ultrasound" and "MRI" keep what they found. "What makes a sound" was pinned to the ear, before there was anything else. To the search it is the one word "sound", so it finds this now, and its pin says so.
+
+**Measured cold.** Of all 1,363 open questions none changes its first answer.

@@ -259,6 +259,7 @@ export const STANDARD_NAMES: readonly string[] = [
   "Rocks",
   "EarthHistory",
   "Light",
+  "SoundWaves",
   "GelElectrophoresis",
   "Epidemic",
   "BackPain",

@@ -533,6 +533,42 @@ export const duskLand = (at: Box4, ground: number): Element[] => {
     ),
   ];
 };
+/** Fields in the last light of a clear evening. */
+export const eveningLand = (at: Box4, ground: number): Element[] => {
+  const [x0, y0, x1] = at;
+  const w = x1 - x0;
+  return [
+    hills("farHills", at, ground, 0.36, 2.2, "#9a8796"),
+    hills("nearHills", at, ground, 0.18, 5.2, "#7d8468"),
+    patch(
+      "field",
+      [boxed([x0, y0, x1, ground])],
+      down(ground, y0, ["#b9a95a", "#6c7a3e"]),
+    ),
+    ...trees(
+      "trees",
+      x0 + 0.78 * w,
+      x0 + 0.9 * w,
+      ground - 0.08,
+      0.62,
+      31,
+      ["#4a5a33", "#73803f", "#c0a852"],
+      [0.6, 0.3],
+    ),
+  ];
+};
+/** Dark fields under a storm. */
+export const stormLand = (at: Box4, ground: number): Element[] => {
+  const [x0, y0, x1] = at;
+  return [
+    hills("farHills", at, ground, 0.3, 2.9, "#56656f"),
+    patch(
+      "field",
+      [boxed([x0, y0, x1, ground])],
+      down(ground, y0, ["#55664a", "#37452f"]),
+    ),
+  ];
+};
 /** Dunes, each with a side in the Sun and a side in its own shade. */
 export const dunes = (at: Box4, ground: number): Element[] => {
   const [x0, y0, x1] = at;
