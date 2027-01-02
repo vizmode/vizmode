@@ -413,15 +413,16 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "planet",
-    when: "the Earth as a planet: why there are seasons, Earth's tilt, day length, the Sun's path, midnight sun, wet and dry seasons; the Moon: its phases, why we see one side, eclipses, and the tides; the water cycle, evaporation, clouds, rain, rivers and groundwater, where Earth's water is, how long it stays, and what people change; why the ground moves: plate tectonics and continental drift, what is inside the Earth, earthquakes, magnitude, tsunamis and why rock melts into magma, and what to do when the ground shakes; how a volcano erupts, its magma chamber, conduit and crater, lava or ash, kinds of volcano, and what to do",
+    when: "the Earth as a planet: why there are seasons, Earth's tilt, day length, the Sun's path, midnight sun, wet and dry seasons; the Moon: its phases, why we see one side, eclipses, and the tides; the water cycle, evaporation, clouds, rain, rivers and groundwater, where Earth's water is, how long it stays, and what people change; why the ground moves: plate tectonics and continental drift, what is inside the Earth, earthquakes, magnitude, tsunamis and why rock melts into magma, and what to do when the ground shakes; how a volcano erupts, its magma chamber, conduit and crater, lava or ash, kinds of volcano, and what to do; rocks and the rock cycle, igneous, sedimentary and metamorphic, crystals, minerals and their hardness, rock layers, how old rocks are, half-lives and carbon dating, and how a fossil forms",
     sections: [
       "SEASONS",
       "THE MOON",
       "THE WATER CYCLE",
       "PLATES, EARTHQUAKES AND VOLCANOES",
       "HOW A VOLCANO ERUPTS",
+      "ROCKS AND FOSSILS",
     ],
-    components: ["Seasons", "Moon", "WaterCycle", "Plates", "Volcano"],
+    components: ["Seasons", "Moon", "WaterCycle", "Plates", "Volcano", "Rocks"],
   },
   {
     name: "climate",
@@ -2115,6 +2116,7 @@ PITFALLS
       "Plates",
       "Volcano",
       "Climate",
+      "Rocks",
       "Osmosis",
       "Pcr",
       "Chromatin",
@@ -2470,6 +2472,13 @@ Volcano draws how a volcano erupts. "shows" is "inside" (as it comes), "gas", "k
   {"animate": "s", "from": 0, "to": 1, "over": "line"}
 "inside", 0 to 3: quiet, magma rises, it erupts, a new layer. "gas", 0 to 3: bubbles by depth, beside a bottle being opened. "kinds", 0 to 2: the same steps in Kīlauea's runny magma and the sticky magma of Mount St. Helens. "sticky", 0 to 4: silica, heat and water changed one at a time. "shapes", 0 to 3: a shield, a cone of layers, a caldera, a cinder cone, to one scale. "reach", 0 to 3: lava, hot flows, mudflows, ash. "watch", 0 to 2: the signs, when they worked, how they fool. "cooling", 0 to 2: Pinatubo. "act", 0 to 2: what to do, every word there throughout.
 The water dissolved in magma makes it runnier, and as steam it bursts it: say both. A magma chamber is mostly crystals, no lake of fire. Lava is the slowest thing that comes out. Never say that an eruption can always be foreseen. Keep it calm, and give no number of deaths unasked. Parts people ask for: in "inside" "vo.magmaChamber", "vo.magmaPipe" (the conduit), "vo.oldLayers", "vo.comesOut" (2); in "gas" "vo.magmaFroth"; the rest are in the library's entry.
+
+ROCKS AND FOSSILS
+Rocks draws how rocks form, and how a fossil does. "shows" is "kinds" (as it comes), "cycle", "ways", "crystals", "layers", "clock", "fossil", "traces" or "minerals"; "step" goes through each, a line to a step.
+  {"add": {"id": "rk", "use": "Rocks", "props": {"asset": "rock_cycle", "shows": "cycle", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"kinds", 0 to 2: igneous, sedimentary, metamorphic, two of each up close. "cycle", 0 to 4: one piece as granite, in the open, sandstone, quartzite, magma. "ways", 0 to 2: the usual circle, then every other way. "crystals", 0 to 2: they start, grow and meet, slowly and fast. "layers", 0 to 3: the Grand Canyon from its oldest rock to its river. "clock", 0 to 4: half-lives, 400 atoms. "fossil", 0 to 3: a fish sinks, is buried, turns to stone, is found. "traces", 0 to 2: shells, prints, wood, amber; how few bodies; how few species. "minerals", 0 to 4: what one is, then what a fingernail, a coin, a knife and a steel nail scratch.
+After "cycle" show "ways": it is no circle with one way around. Carbon-14 dates what has lived, to about 50,000 years, never rocks or dinosaurs. What share of species left fossils is a rough guess: say so. For dinosaurs, mass extinctions and the Cambrian explosion draw their own. Parts people ask for: in "crystals" "rk.coolsSlowly", "rk.coolsFast"; in "layers" "rk.levelLayers" (2), "rk.tiltedLayers" and "rk.cutThrough" (1); in "fossil" "rk.theFish", "rk.theBones" (1); the rest are in the library's entry.
 
 NATURAL SELECTION
 

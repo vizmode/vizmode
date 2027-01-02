@@ -979,6 +979,7 @@ const VIEWS: Readonly<
   Osmosis: ["section", "chart"],
   Plates: ["section", "chart"],
   Volcano: ["section", "chart"],
+  Rocks: ["section", "chart"],
   GelElectrophoresis: ["section", "chart"],
   Epidemic: ["section", "chart"],
   BackPain: ["section", "back", "chart"],

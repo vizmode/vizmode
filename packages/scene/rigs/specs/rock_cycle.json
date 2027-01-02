@@ -1,0 +1,206 @@
+{
+  "name": "rock_cycle",
+  "title": "Rocks, minerals and crystals, the rock cycle, and how fossils form",
+  "plan": "Rocks",
+  "build": {},
+  "notes": [
+    "In \"kinds\" the squares are drawn by chance from fixed seeds, to look like the rock; no grain in them was measured. Limestone is often without shells to see, and granite is often gray",
+    "In \"cycle\" one piece goes one way around. Depths aren't to scale, the surface is drawn as if it kept its height, and only quartz grains are followed. Nobody has timed one piece: the times are of real rocks at real places",
+    "In \"ways\" the circle alone is the usual mistake. Any kind of rock can become any other, and its own kind again",
+    "In \"crystals\" all grow at one speed from places chosen by chance. Real minerals start at different heats and grow at their own speeds",
+    "In \"layers\" how thick each layer is is to scale, in the eastern part of the canyon. Thin ones are joined to a neighbor, how the older ones were let down is made simple, and the wall is steeper than it is. When the canyon was cut is still argued over: parts of it may be far older than 6 million years",
+    "In \"clock\" each atom changes at a time drawn by chance from a fixed seed, so the halves aren't exact, as they aren't in nature",
+    "In \"fossil\" the fish is no real kind. What share is lost at each step isn't known, and none is given",
+    "In \"traces\" both shares are rough guesses, and the picture says how rough. Never give one share for all of life",
+    "In \"minerals\" the colors are one of many each has. The scale gives an order, and not how much harder one is than the next"
+  ],
+  "terms": {
+    "common": ["rock cycle", "rocks", "minerals", "fossil", "crystals"],
+    "mesh": ["MESH:D005844", "MESH:D008903", "MESH:D005580"]
+  },
+  "sources": [
+    "usgs_igneous",
+    "usgs_sedimentary",
+    "usgs_metamorphic",
+    "nps_metamorphic",
+    "nps_yosemite_geology",
+    "nps_canyon_ages",
+    "nps_canyon_basement",
+    "nps_canyon_supergroup",
+    "nps_canyon_level",
+    "nps_superposition",
+    "usgs_radiometric",
+    "nps_radiometric",
+    "usgs_age_earth",
+    "nps_body_fossils",
+    "nps_trace_fossils",
+    "nps_petrified_wood",
+    "usgs_rock_mineral",
+    "nps_mohs",
+    "wisc_halite",
+    "stoffer_2002",
+    "billingsley_2000",
+    "karlstrom_2014",
+    "portenga_2011",
+    "brandeis_1984",
+    "renne_2013",
+    "behrensmeyer_1978",
+    "briggs_1993",
+    "marshall_2021",
+    "zliobaite_2021"
+  ],
+  "cites": [
+    {
+      "source": "usgs_igneous",
+      "url": "https://www.usgs.gov/faqs/what-are-igneous-rocks",
+      "facts": "deep down it cools over many thousands or millions of years and grains grow large, as in granite; at the surface almost instantly, fine grained or glassy, as basalt and obsidian"
+    },
+    {
+      "source": "usgs_sedimentary",
+      "url": "https://www.usgs.gov/faqs/what-are-sedimentary-rocks",
+      "facts": "from pieces of older rocks or of living things, laid down, buried, pressed and cemented: sandstone, shale, limestone"
+    },
+    {
+      "source": "usgs_metamorphic",
+      "url": "https://www.usgs.gov/faqs/what-are-metamorphic-rocks",
+      "facts": "by heat, pressure or hot fluids, without melting; flat minerals line up under pressure; metamorphic rock can change again"
+    },
+    {
+      "source": "nps_metamorphic",
+      "url": "https://www.nps.gov/subjects/geology/metamorphic.htm",
+      "facts": "slate is foliated, marble and quartzite are not; the minerals are replaced or grow anew"
+    },
+    {
+      "source": "nps_yosemite_geology",
+      "url": "https://www.nps.gov/yose/learn/nature/geology.htm",
+      "facts": "granite 105 to 85 million years old, bared over tens of millions of years, its sediment carried west to the Central Valley; sandstone and limestone of 400 to 500 million years ago made into quartzite and marble"
+    },
+    {
+      "source": "nps_canyon_ages",
+      "url": "https://www.nps.gov/articles/000/grcatime-numeric-ages.htm",
+      "facts": "Kaibab 270 million years, Toroweap 275, Coconino 280, Hermit 285, Supai 290 to 320, Redwall 340, Muav 504, Bright Angel 506, Tapeats 508; Dox 1,120, Bass 1,255; 1,662 to 1,840 in the basement"
+    },
+    {
+      "source": "nps_canyon_basement",
+      "url": "https://www.nps.gov/articles/000/grcatime-vishnu-basement-rocks.htm",
+      "facts": "mud and lava of 1,750 million years ago, buried as deep as 20 km and changed about 1,700 million years ago, with granite that came up into them"
+    },
+    {
+      "source": "nps_canyon_supergroup",
+      "url": "https://www.nps.gov/articles/000/grcatime-grand-canyon-supergroup.htm",
+      "facts": "level layers on tilted ones; lava of 1,082 million years ago, fed by dikes and sills"
+    },
+    {
+      "source": "nps_canyon_level",
+      "url": "https://www.nps.gov/articles/000/grcatime-layered-paleozoic-rock.htm",
+      "facts": "shallow seas, a coast, rivers, and dunes"
+    },
+    {
+      "source": "nps_superposition",
+      "url": "https://www.nps.gov/articles/geologic-principles-superposition-and-original-horizontality.htm",
+      "facts": "the lowest is the oldest, and layers are laid level, so tilted ones were moved later"
+    },
+    {
+      "source": "usgs_radiometric",
+      "url": "https://pubs.usgs.gov/gip/geotime/radiometric.html",
+      "facts": "uranium-238 4.5 billion years, potassium-40 1.25 billion, carbon-14 5,730; layers are dated by igneous rock above and below"
+    },
+    {
+      "source": "nps_radiometric",
+      "url": "https://www.nps.gov/subjects/geology/radiometric-age-dating.htm",
+      "facts": "for young material that lived, to about 50,000 years"
+    },
+    {
+      "source": "usgs_age_earth",
+      "url": "https://pubs.usgs.gov/gip/geotime/age.html",
+      "facts": "the Acasta gneisses in Canada, 4.03 billion years"
+    },
+    {
+      "source": "nps_body_fossils",
+      "url": "https://www.nps.gov/subjects/fossils/body-fossils.htm",
+      "facts": "buried fast; hard parts far more often than soft; minerals fill pores or take the place of what dissolves; insects in amber"
+    },
+    {
+      "source": "nps_trace_fossils",
+      "url": "https://www.nps.gov/subjects/fossils/trace-fossils.htm",
+      "facts": "tracks, burrows and nests, made where they are found"
+    },
+    {
+      "source": "nps_petrified_wood",
+      "url": "https://www.nps.gov/pefo/learn/nature/petrified-wood.htm",
+      "facts": "logs buried fast, and almost solid quartz over hundreds and thousands of years"
+    },
+    {
+      "source": "usgs_rock_mineral",
+      "url": "https://www.usgs.gov/faqs/what-difference-between-a-rock-and-a-mineral",
+      "facts": "one natural, inorganic substance with an orderly inner structure; a rock is made of one or more"
+    },
+    {
+      "source": "nps_mohs",
+      "url": "https://www.nps.gov/articles/mohs-hardness-scale.htm",
+      "facts": "talc 1, gypsum 2, calcite 3, fluorite 4, apatite 5, orthoclase 6, quartz 7, topaz 8, corundum 9, diamond 10; a fingernail 2.5, a copper penny 3.5, a knife or glass 5.5, a steel nail 6.5"
+    },
+    {
+      "source": "wisc_halite",
+      "url": "https://virtual-museum.soils.wisc.edu/display/halite/",
+      "facts": "sodium and chlorine, one for one, in a cubic crystal; a mineral used as table salt"
+    },
+    {
+      "source": "stoffer_2002",
+      "url": "https://doi.org/10.3133/b2195",
+      "facts": "most slate was shale; flat minerals line up, and it splits along them; marble is mostly thought to have been limestone"
+    },
+    {
+      "source": "billingsley_2000",
+      "url": "https://doi.org/10.3133/i2688",
+      "facts": "in the east of the map, in meters: Kaibab about 120, Toroweap 41, Coconino 154, Hermit 80, Supai 228, Redwall 150, Temple Butte 15, Muav 107, Bright Angel 107, Tapeats 0 to 122; Bass 85, Hakatai 135, Shinumo 345, Dox 390"
+    },
+    {
+      "source": "karlstrom_2014",
+      "url": "https://doi.org/10.1038/ngeo2065",
+      "facts": "as a whole 5 to 6 million years ago, by joining older canyons, some of them cut tens of millions of years ago; still debated"
+    },
+    {
+      "source": "portenga_2011",
+      "url": "https://doi.org/10.1130/g111a.1",
+      "facts": "bare rock 12 m in a million years on average, river basins 218, half of them less than 5.4 and 54"
+    },
+    {
+      "source": "brandeis_1984",
+      "url": "https://doi.org/10.1029/jb089ib12p10161",
+      "facts": "starting, and not growing, is what decides how magma sets and how large its crystals are"
+    },
+    {
+      "source": "renne_2013",
+      "url": "https://doi.org/10.1126/science.1230492",
+      "facts": "about 66 million years ago, dated by volcanic ash"
+    },
+    {
+      "source": "behrensmeyer_1978",
+      "url": "https://doi.org/10.1017/s0094837300005820",
+      "facts": "in Amboseli, Kenya, most are beyond recognition in 10 to 15 years"
+    },
+    {
+      "source": "briggs_1993",
+      "url": "https://doi.org/10.1017/s0094837300012343",
+      "facts": "a worm's muscle was gone within 8 days at 20 degrees Celsius"
+    },
+    {
+      "source": "marshall_2021",
+      "url": "https://doi.org/10.1126/science.abc8300",
+      "facts": "2.5 billion grown Tyrannosaurus rex in all, one in about 80 million found; the uncertainty spans more than a hundredfold"
+    },
+    {
+      "source": "zliobaite_2021",
+      "url": "https://doi.org/10.1017/pab.2021.22",
+      "facts": "about 4 in 100 of the mammals of the Miocene, 2 to 10 by other assumptions; near all of the elephants' kin, about 1 in 100 of primates"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2027-01-01",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

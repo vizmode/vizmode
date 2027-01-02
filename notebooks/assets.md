@@ -13241,3 +13241,53 @@ _Judged:_ how 14 degrees are shared; the soft center's small shift, which goes t
 **Tried first:** taking that credit away where the question names a system the drawing isn't filed under. Of the 1,363 open questions none got worse. Then every condition that is drawn was asked what it does to the muscles, the bones, the nerves and the gut, and "what does celiac disease do to the gut" went to healthy organs, and 69 of the 243 questions changed their first answer, many for the worse. So the search is as it was.
 
 **Measured cold.** Of the 1,363 open questions one changes its first answer, "what sciatica is", which found the nerves of a healthy leg and now finds this. No other changes at all, with the drawing and the search's new rule together. Among anatomy's, 71 conditions are drawn for 69, and 65 are placed for 67.
+
+## 2027-01-01: Rocks, and how a fossil forms (#240)
+
+"Rock cycle" found bull kelp, "minerals" tooth decay, "rocks" the pigeon, and "igneous", "amber" and "radiometric dating" nothing. `Rocks` ("rock_cycle") is nine drawings, by `shows`, each a few whole steps. Its titles, lists and arrows are those of `plates.ts`.
+
+| `shows`    | steps                                                         | what it shows                              |
+| ---------- | ------------------------------------------------------------- | ------------------------------------------ |
+| `kinds`    | igneous; sedimentary; metamorphic                             | three kinds of rock, two of each up close  |
+| `cycle`    | deep down; in the open; sandstone; quartzite; magma           | one piece of rock going around             |
+| `ways`     | the usual circle; to the other kinds; to its own              | that any rock can become any other         |
+| `crystals` | they start; they grow; solid                                  | why slow cooling makes large ones          |
+| `layers`   | the oldest rock; tilted layers; level ones; the canyon        | the Grand Canyon, read from the bottom     |
+| `clock`    | none to four half-lives                                       | how old a rock is, counted in atoms        |
+| `fossil`   | it sinks; buried; turned to stone; found                      | how a fossil forms                         |
+| `traces`   | kinds of fossil; how few bodies; how few species              | that most aren't bones, and there are few  |
+| `minerals` | what one is; a fingernail; a coin; a knife; a steel nail      | the hardness scale, as scratches           |
+
+**Rock up close** is made by chance from fixed seeds (`rocks-texture.ts`), so a tile is the same every time. Crystals are the room nearest to each of many starting places, which is what growing until they meet comes to. Sandstone is the same shrunk and rounded, with cement between; quartzite the same again without the cement, which is what happens to sandstone. So the piece in `cycle` keeps its grains.
+
+**One piece goes around**, and one number moves it. The places are real. Yosemite's granite is 105 to 85 million years old and was bared over tens of millions of years, its grains went into the Central Valley, and older sandstone beside it was made into quartzite. That gave times for each step that are of something, and not "millions of years" for all of them.
+
+**Then the mistake.** The circle with one way around is how it is taught, and is wrong as soon as one asks whether sandstone can be worn to sand again. `ways` begins with that circle and adds six more arrows, each in the color of what makes the rock at its tip. A test holds that every kind goes to every kind once.
+
+**Crystals** grow in both squares at one speed until they fill them, and only the number that start differs. That starting, and not growing, decides their size is from a model of cooling magma (Brandeis and others 1984).
+
+**The Grand Canyon** is through its history and not as a finished cut, as "the lowest is oldest" is easier to see while the layers come. Thicknesses are those the Geological Survey's map gives for the eastern part (Billingsley 2000), and ages the Park Service's. Toroweap is drawn with Kaibab and Temple Butte with Redwall, as they are thinner than their words. The older layers were laid, tilted, cut by a dike and worn flat, so one picture has the four rules of reading rock: lowest first, laid level, what cuts is younger, and a flat line that stands for lost time. When the river did its part is still argued over (Karlstrom and others 2014), so the picture says "mostly" and the notes say why.
+
+**The clock** is 400 atoms, each with its own time to change, drawn by chance. The counts are what came out, 206, 97, 46 and 24, and not 200, 100, 50 and 25, since chance is the point. The seed was chosen so that they aren't far off: the first one tried left 176 after one half-life, which is rarer than a class should meet first.
+
+**How few.** Two numbers are measured enough to give: one Tyrannosaurus in about 80 million, and about 4 in 100 of the kinds of mammals of the Miocene, 2 to 10 by other assumptions. Shares for "all species that ever lived" are quoted widely, mostly under 1 in 100, and rest on guesses of how many there were; none is given, and the notes say why.
+
+**Hardness** is scratches. Each tool's groove goes across the minerals softer than it and stops, and a test holds that it marks no other.
+
+**Colors.** Red is molten or igneous, ocher laid down, blue-violet changed by heat and pressure, in every view that names the kinds. Orange is an atom that hasn't changed.
+
+**Not redrawn.** The guide sends dinosaurs, mass extinctions and the Cambrian explosion to their own drawings.
+
+**Read.** Nineteen pages of the Geological Survey, the Park Service and the University of Wisconsin, two of the Survey's publications, and eight papers, two of them in full. Two pages of the Park Service on the canyon's rocks and on fossils only gave a server's error, and weren't used.
+
+_Judged:_ the colors and sizes of grains, the landscape and the piece's way through it, how steep the canyon's wall is and how the older block was let down, the fish, the six fossils, and the minerals' colors. _Left out:_ coal and oil, caves, soil, meteorites, gems, how continents grow, and the names of the ages.
+
+**Tested.** That crystals fill the square and never go back; that tiles are the same each time; the piece's way; the nine ways; each layer's thickness, age and order; the atoms, counted in the picture; that the fish is covered before it turns to stone; the dots; and every groove.
+
+**Cost.** Drawing it takes at most about 1 ms of processor time once its crystals are made, and a whole frame of it 6 to 25 ms, on this computer while others were working. Making the crystals is done once.
+
+**Filed** under MeSH's Geology, Minerals and Fossils, as a "history", as the plates are.
+
+**What finds what.** "Rock cycle", "igneous", "sedimentary", "metamorphic", "how do fossils form", "carbon dating", "half-life", "minerals", "rock layers" and "Grand Canyon" find this. "Crystals" alone does too, where it found the ear's: someone who asks for crystals means the ones in rock, and who has loose ones in the ear says so; "ear crystals" finds those as before. "Fossil" and "fossils" found the Cambrian explosion, which has fossils in it, and find this, which says what one is; the Cambrian explosion comes second. "Dinosaurs", "magma", "mountains", "bone", "limestone" and "trilobite" keep what they found.
+
+**Measured cold.** Of all 1,363 open questions none changes its first answer. Two did at first, a chromosome's and a gill's: a part called "what the piece looks like" took every question that asks what something looks like, and was given its rocks' names.
