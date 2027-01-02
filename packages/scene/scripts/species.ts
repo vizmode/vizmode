@@ -882,6 +882,7 @@ const VIEWS: Readonly<
   MassExtinctions: ["section"],
   EyeEvolution: ["section"],
   NaturalSelection: ["section"],
+  GeneticDrift: ["section", "chart"],
   CoralReef: ["section"],
   Compost: ["section"],
   Succession: ["section"],

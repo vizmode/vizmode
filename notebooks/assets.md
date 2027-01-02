@@ -12626,3 +12626,50 @@ A drawing filed so is looked for by that, since it may share no word with "close
 **Measured.** Of the 1,363 open questions none changes, in its first answer or below it, and the counts held out are what they were. The set has almost no question of kin, so what the rule gains is shown by the test's own: ten that now find the tree, and nine beside them that don't.
 
 **Left:** "our closest relatives" finds nothing, as before, since it names no kind. "Are wolves and dogs related" finds the dog: "wolves" isn't read as the plural of "wolf".
+
+## 2027-01-01: Genetic drift (#240)
+
+"Genetic drift" found inheritance and DNA, neither about it, and "Hardy-Weinberg" nothing. `GeneticDrift` ("genetic_drift") is ten drawings, by `shows`, each a few whole steps.
+
+| `shows`      | steps                                                                | what it shows                                     |
+| ------------ | -------------------------------------------------------------------- | ------------------------------------------------- |
+| `luck`       | ten parents; their young; the count                                  | which copies get passed on is luck                |
+| `sizes`      | five generations a step, to 20                                       | ten beetles beside 200                            |
+| `runs`       | one run; twenty; what each came to                                   | one run shows nothing, and many do                |
+| `vials`      | generations 0, 1, 6 and 20                                           | Buri's plan, 107 vials of flies                   |
+| `odds`       | from 1, 10 and 18 copies of 20                                       | the chance to take over is the share now          |
+| `bottleneck` | before the hunting; about 20 left; now                               | the northern elephant seal, and the variety lost  |
+| `founders`   | seven pairs of lizards; how they differ; Iceland                     | a few begin it all                                |
+| `square`     | 93 people; their copies; the square; beside the count                | Hardy and Weinberg's p² + 2pq + q²                |
+| `yardstick`  | the five conditions; all 2,504 people as one group                   | what the square is for                            |
+| `selection`  | drift alone; with a pull; the seven islands                          | what tells the two apart, and both at once        |
+
+**One kind of population.** Every one is a `History`, played by one rule (`generations`): a population that keeps its size, each young animal with two different parents picked at random, and one of each one's two copies picked at random. The random numbers come from a seed, so it plays the same every time.
+
+**No run was picked.** The seeds are 1, 2, 3 and on, for every drawing. So the ten beetles of `sizes` lose blue at generation 19 because seed 1 does, and the hundred runs of `odds` end at 2, 47 and 92 where theory gives 5, 50 and 90. The picture says both, and that runs scatter.
+
+**The words are counted from the drawing.** The test counts wing cases, vials, the ends of the lines, seals and the areas of the square as they are drawn, and holds the words to that. Over 2,000 runs the shares stay even, and over 3,000 each version takes over as often as its share, within 3 in 100.
+
+**Flies.** Peter Buri's experiment (1956) is the classic one. His paper couldn't be read here, only its record and a retelling (Garcia and others 2016), so his plan is drawn, and the counts are this drawing's own run of it. The picture says so, and the guide asks that they never be given as his.
+
+**The seals** (Hoelzel and others 2024, read in full): about 20 left in 1892, over 220,000 now; of 100,000 letters 142 differed between a seal's two copies in five genomes from before, and 18 in 180 of now. About 20,000 before the hunting is the paper's own rough reckoning from DNA, and the picture calls it rough.
+
+**Founders.** Kolbe and others (2012) put a pair of brown anoles on each of seven small islands in the Bahamas. Only the abstract could be read, so nothing in it is drawn as a measure: the versions and the draw are made up, and the lines of `selection` at step 2 are marked as a sketch. In people, Iceland: the DNA of 68 early Icelanders is closer to that of people in Scotland, Ireland and Scandinavia now than to that of Icelanders now (Helgason and others 2009). It is said as what was measured, and no community is shown by an illness.
+
+**The worked example is earwax,** not a blood type: one letter decides it (Yoshiura and others 2006), the heterozygotes are counted and not reckoned, and it does nobody harm. The counts are the 1000 Genomes Project's, from Ensembl. One group of 93, CDX, fits within a quarter of a person, and was chosen for that, which the picture says. All 26 groups taken as one, 2,504 people, have 607 with one of each where the square gives 1,054, since people don't choose mates from the whole world. Selection has probably acted on this letter in East Asia (Ohashi and others 2011), and the 93 fit all the same: one generation's fit doesn't prove that nothing acts, and the asset's notes say so.
+
+**What was read.** In full: Hoelzel and others, Helgason and others, and Garcia and others. As abstracts: Kolbe, Yoshiura, Ohashi and the 1000 Genomes Project. Buri's, Kimura's, Hardy's and Crow's papers only as records: what they showed is taken from later papers that state it (Garcia 2016; Stark and Seneta 2012 on 1908; Williams and others 2021 on teaching the square), and Kimura's rule is borne out by the 3,000 runs.
+
+_Judged:_ the numbers of beetles, generations and runs, a tenth as the pull of selection, and the two colors. **Left out:** effective population size, mutation, migration between populations, linkage, how long taking over takes, and gene drives.
+
+**Color.** Blue and gold are the two versions, and gray is a run that still has both. Brown is for seals alone.
+
+**What it costs.** Drawn as played, a new state takes 0.5 to 1.4 ms in the middle of 150, by view, and 43 at the slowest, on a busy computer. With the checks a commit makes, 3.9 to 23.1, and 210 at the slowest. `Pneumonia`'s "filled" took 1.5 and 15.7 in the middle in the same run, and 187 at the slowest. The runs are played once and kept, and a run to the end stops as soon as one version has won.
+
+**The guide** is a section of the page "evolution", after natural selection, which is now about 23,400 characters of 25,000. The next drawing there needs a page of its own.
+
+**Filed** as `genetic_drift`, a part of life's history, by MeSH D040961, genetic drift, and D018703, founder effect.
+
+**What finds what.** "Genetic drift", "founder effect", "population bottleneck", "Hardy-Weinberg", "allele frequency", "gene pool", "population genetics" and "why do small populations lose genetic diversity" find this first. "Evolution", "natural selection", "speciation", "inheritance", "Punnett square", "alleles", "gene" and "population" find what they found. "Difference between genetic drift and natural selection" finds natural selection and then this, at one score. "Northern elephant seal" finds the harbor seal, as before, since this is no drawing of the animal. "Gene drive" finds DNA, as before. Part names are searched: a part called "legs" took "why are my legs sore two days after a hike" from the muscles, and "Iceland", "island" and "beetle" came here too, so the parts are `bothAtOnce`, `settlers`, `founderPairs` and populations "of ten" and "of two hundred".
+
+**Measured cold.** Of the 1,363 open questions none changes its first answer, and 31 change further down their lists. The counts held out are what they were.

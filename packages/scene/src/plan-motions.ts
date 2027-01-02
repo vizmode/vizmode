@@ -1000,6 +1000,7 @@ export const PLAN_MOTIONS: Readonly<Record<string, readonly PlanMotion[]>> = {
     { set: { course: 3 }, words: "Great Dying Siberian Traps" },
     { set: { course: 6 }, words: "recover recovers recovered recovery" },
   ],
+  GeneticDrift: [],
   NaturalSelection: [
     {
       set: { course: 1 },

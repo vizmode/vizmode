@@ -1,0 +1,117 @@
+{
+  "name": "genetic_drift",
+  "title": "Genetic drift: change by luck, and what stays the same when nothing acts",
+  "plan": "GeneticDrift",
+  "build": {},
+  "notes": [
+    "The populations are a computer's, played from fixed seeds, the first whole numbers, and none picked for what it gives. Each young animal has two parents picked at random, and the number of animals never changes. Real animals have unequal chances to leave young, so real drift is faster than in a population that breeds as evenly as this",
+    "Blue and gold stand for two versions of one gene. No beetle's or lizard's color is meant",
+    "In \"vials\" the plan is Peter Buri's, with fruit flies. His own counts aren't drawn",
+    "In \"odds\" theory gives 5, 50 and 90 of 100, and a hundred runs land near that",
+    "The elephant seals' number before the hunting is a rough estimate from their DNA. The variety is an average of five seals from before and 180 of now",
+    "In \"founders\" the islands and pairs are real; the versions and the draw are made up. The lines of \"selection\" at step 2 are a sketch: the study is the source for their direction and that they stay apart, not for their heights",
+    "In \"square\" the 93 people are one group of the 1000 Genomes Project, chosen because the fit is close. Other groups miss by more. Selection may well have acted on this gene in the past, and one generation's count can't show it: fitting the square doesn't prove that nothing acts"
+  ],
+  "terms": {
+    "common": [
+      "genetic drift",
+      "random genetic drift",
+      "allelic drift",
+      "founder effect",
+      "population bottleneck",
+      "genetic bottleneck",
+      "bottleneck effect",
+      "Hardy-Weinberg",
+      "Hardy-Weinberg equilibrium",
+      "Hardy-Weinberg principle",
+      "allele frequency",
+      "gene pool",
+      "population genetics",
+      "fixation of an allele"
+    ],
+    "mesh": ["MESH:D040961", "MESH:D018703"]
+  },
+  "sources": [
+    "buri_1956_vials",
+    "garcia_2016_buri",
+    "kimura_1962_fixation",
+    "hoelzel_2024_elephant_seals",
+    "kolbe_2012_founders",
+    "helgason_2009_iceland",
+    "hardy_1908_proportions",
+    "crow_1999_hardy_weinberg",
+    "thousand_genomes_2015_earwax",
+    "yoshiura_2006_earwax",
+    "ohashi_2011_earwax",
+    "ensembl_earwax_counts"
+  ],
+  "cites": [
+    {
+      "source": "buri_1956_vials",
+      "url": "https://doi.org/10.1111/j.1558-5646.1956.tb02864.x",
+      "facts": "107 populations of fruit flies, each of 8 males and 8 females, from half their copies of each of two versions of one gene, followed over generations"
+    },
+    {
+      "source": "garcia_2016_buri",
+      "url": "https://doi.org/10.1039/c6ib00006a",
+      "facts": "107 vials, 8 male and 8 female flies in each, all starting with one copy of each version; each generation 8 males and 8 females are picked at random for the next; with time some vials hold only one version, losing the other for good"
+    },
+    {
+      "source": "kimura_1962_fixation",
+      "url": "https://doi.org/10.1093/genetics/47.6.713",
+      "facts": "with no selection, the chance that a version ends as the only one is its share of the copies at the start"
+    },
+    {
+      "source": "hoelzel_2024_elephant_seals",
+      "url": "https://doi.org/10.1038/s41559-024-02337-4",
+      "facts": "hunted from the early 1800s to 1892, to about 20 animals; over 220,000 now; heterozygosity 0.00142 on average in 5 genomes from before and 0.000176 in 180 modern ones; about 20,000 animals before the hunting is a rough estimate from their DNA; more broken genes in two copies now, and the more inbred females weaned fewer pups"
+    },
+    {
+      "source": "kolbe_2012_founders",
+      "url": "https://doi.org/10.1126/science.1209566",
+      "facts": "brown anoles, one male and one female picked at random from one large island, put on each of seven small islands in the Bahamas; the differences between islands that the founders began lasted, while hind legs grew shorter on all, as narrower plants favor"
+    },
+    {
+      "source": "helgason_2009_iceland",
+      "url": "https://doi.org/10.1371/journal.pgen.1000343",
+      "facts": "mitochondrial DNA of 68 early Icelanders, about 1,000 years old, is closer to that of people in Scotland, Ireland and Scandinavia now than to that of Icelanders now, since drift was faster in Iceland's small population"
+    },
+    {
+      "source": "hardy_1908_proportions",
+      "url": "https://doi.org/10.1126/science.28.706.49",
+      "facts": "with random mating in a large population, the three kinds stand as p squared, 2pq and q squared after one generation, and stay so"
+    },
+    {
+      "source": "crow_1999_hardy_weinberg",
+      "url": "https://doi.org/10.1093/genetics/152.3.821",
+      "facts": "Hardy and Weinberg each showed the rule in 1908"
+    },
+    {
+      "source": "thousand_genomes_2015_earwax",
+      "url": "https://doi.org/10.1038/nature15393",
+      "facts": "2,504 people of 26 populations, their genomes read"
+    },
+    {
+      "source": "yoshiura_2006_earwax",
+      "url": "https://doi.org/10.1038/ng1733",
+      "facts": "one letter in the gene ABCC11, rs17822931, decides it: two copies of A give dry earwax, one or two of G wet"
+    },
+    {
+      "source": "ohashi_2011_earwax",
+      "url": "https://doi.org/10.1093/molbev/msq264",
+      "facts": "selection on rs17822931 in East Asia is estimated, with an advantage of about 1 in 100 a generation"
+    },
+    {
+      "source": "ensembl_earwax_counts",
+      "url": "https://www.ensembl.org/Homo_sapiens/Variation/Population?v=rs17822931",
+      "facts": "CC, CT and TT in CDX, one group of 93 people: 20, 46 and 27; in all 2,504: 1,447, 607 and 450"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2027-01-01",
+      "how": "drawn in each view, at each step, between steps and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

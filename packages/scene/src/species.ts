@@ -119,6 +119,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   MassExtinctions: "history",
   EyeEvolution: "history",
   NaturalSelection: "history",
+  GeneticDrift: "history",
   CoralReef: "history",
   Compost: "cycle",
   Succession: "history",
@@ -252,7 +253,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Endometriosis", "EarInfection", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Gallstones", "Appendicitis", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease", "CeliacDisease", "Stroke", "Pneumonia", "AtrialFibrillation", "Splicing", "LacOperon", "SleepApnea", "Eczema", "Cataract", "GramStain", "KneeOsteoarthritis", "EnzymeAction", "Concussion", "CardiacArrest", "FoodWeb", "Parkinsons", "CollapsedLung", "TreeOfLife", "PredatorPrey", "KneeInjuries", "Osmosis", "Alzheimers", "GelElectrophoresis", "Hernia", "Epidemic", "Seizures" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Endometriosis", "EarInfection", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Gallstones", "Appendicitis", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease", "CeliacDisease", "Stroke", "Pneumonia", "AtrialFibrillation", "Splicing", "LacOperon", "SleepApnea", "Eczema", "Cataract", "GramStain", "KneeOsteoarthritis", "EnzymeAction", "Concussion", "CardiacArrest", "FoodWeb", "Parkinsons", "CollapsedLung", "TreeOfLife", "PredatorPrey", "KneeInjuries", "Osmosis", "Alzheimers", "GelElectrophoresis", "Hernia", "Epidemic", "Seizures", "GeneticDrift" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -1051,6 +1052,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   MassExtinctions: [],
   EyeEvolution: [],
   NaturalSelection: [],
+  GeneticDrift: [],
   CoralReef: [],
   Compost: [],
   Succession: [],
@@ -4603,6 +4605,35 @@ export const PLAN_PARTS: Readonly<
     ["timeline", "the eras and the extinctions' dates"],
     ["deepTime", "Earth's whole history, to scale"],
   ],
+  GeneticDrift: [
+    ["parents", "ten parents"],
+    ["passed", "copies passed on, by luck"],
+    ["young", "their young"],
+    ["count", "the shares before and after"],
+    ["few", "a population of ten"],
+    ["many", "a population of two hundred"],
+    ["vials", "107 vials, and the share in each"],
+    ["vialCount", "vials with one version left"],
+    ["fresh", "a new version, one copy of twenty"],
+    ["even", "a version with half the copies"],
+    ["common", "a version with nine copies of ten"],
+    ["beforehand", "before the bottleneck"],
+    ["fewLeft", "about twenty left"],
+    ["cameBack", "the many of now"],
+    ["variety", "letters that differ, before and now"],
+    ["founderPairs", "seven pairs that each began a population"],
+    ["settlers", "settlers and those living now"],
+    ["people", "93 people, each with two copies"],
+    ["shares", "p and q"],
+    ["areas", "the square, p² + 2pq + q²"],
+    ["compared", "the square beside the count"],
+    ["conditions", "five conditions"],
+    ["staysPut", "shares that stay as they are"],
+    ["pooled", "all the groups taken as one"],
+    ["driftAlone", "runs with no version favored"],
+    ["withPull", "runs with one version favored"],
+    ["bothAtOnce", "drift and selection together"],
+  ],
   NaturalSelection: [
     ["island", "Daphne Major, its year and its rain"],
     ["seeds", "the seeds on the ground"],
@@ -7744,6 +7775,18 @@ export const PLAN_SHOWS: Readonly<
   Oxygenation: [1, 2, 3, 4, 5].map((course) => ({ course })),
   MassExtinctions: [1, 2, 3, 4, 5, 6].map((course) => ({ course })),
   EyeEvolution: [1, 2, 3, 4].map((course) => ({ course })),
+  GeneticDrift: [
+    ...[0, 1, 2].map((step) => ({ shows: "luck", step })),
+    ...[0, 1, 2, 3, 4].map((step) => ({ shows: "sizes", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "runs", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "vials", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "odds", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "bottleneck", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "founders", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "square", step })),
+    ...[0, 1].map((step) => ({ shows: "yardstick", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "selection", step })),
+  ],
   NaturalSelection: [1, 2, 3].map((course) => ({ course })),
   CoralReef: [1, 2, 3, 4, 5].map((course) => ({ course })),
   Compost: [1, 2, 3, 4, 5].map((course) => ({ course })),

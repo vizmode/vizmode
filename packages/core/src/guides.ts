@@ -368,10 +368,11 @@ const FIGURE_PARTS: readonly Part[] = [
   {
     name: "evolution",
     formerly: ["history"],
-    when: "how life evolved: the Cambrian explosion, the animal phyla appearing in the sea; how photosynthesis evolved and gave the air its oxygen; the five mass extinctions, what caused each, what it took, and the recovery; how an eye could evolve by small steps, and what each step lets its owner see; how natural selection changed Darwin's finches' beaks in a drought, within one species; how a new species forms, one population split by a barrier, its genes drifting apart, and the test of whether the two still interbreed; homologous structures, the same bones in a person's arm, a cat's leg, a whale's flipper and a bat's wing, from one ancestor, and analogous ones, alike only in their work, as a bat's wing and a fly's; how to read a tree of life (a phylogenetic tree or cladogram): forks as shared ancestors, who is closest, the usual mistakes, how one is worked out from traits and DNA, true groups, birds among the reptiles and dinosaurs, and what is still debated",
+    when: "how life evolved: the Cambrian explosion, the animal phyla appearing in the sea; how photosynthesis evolved and gave the air its oxygen; the five mass extinctions, what caused each, what it took, and the recovery; how an eye could evolve by small steps, and what each step lets its owner see; how natural selection changed Darwin's finches' beaks in a drought, within one species; genetic drift, change by luck, in small populations and large, with a bottleneck and founders, and the Hardy-Weinberg square, p² + 2pq + q²; how a new species forms, one population split by a barrier, its genes drifting apart, and the test of whether the two still interbreed; homologous structures, the same bones in a person's arm, a cat's leg, a whale's flipper and a bat's wing, from one ancestor, and analogous ones, alike only in their work, as a bat's wing and a fly's; how to read a tree of life (a phylogenetic tree or cladogram): forks as shared ancestors, who is closest, the usual mistakes, how one is worked out from traits and DNA, true groups, birds among the reptiles and dinosaurs, and what is still debated",
     sections: [
       "THE HISTORY OF LIFE",
       "NATURAL SELECTION",
+      "GENETIC DRIFT",
       "HOW A NEW SPECIES FORMS",
       "HOMOLOGOUS STRUCTURES",
       "HOW TO READ A TREE OF LIFE",
@@ -382,6 +383,7 @@ const FIGURE_PARTS: readonly Part[] = [
       "MassExtinctions",
       "EyeEvolution",
       "NaturalSelection",
+      "GeneticDrift",
       "Speciation",
       "Homology",
       "TreeOfLife",
@@ -2130,6 +2132,7 @@ PITFALLS
       "MassExtinctions",
       "EyeEvolution",
       "NaturalSelection",
+      "GeneticDrift",
       "CarbonCycle",
       "NitrogenCycle",
       "Compost",
@@ -2346,6 +2349,22 @@ NaturalSelection draws Darwin's medium ground finches on Daphne Major as dots, a
   {"animate": "c", "from": 0, "to": 1, "at": "drought", "over": "line"}
 No bird's beak changed; which birds lived did. Say so, as the usual mistake is that birds grew deeper beaks to eat. The young fall short of their parents' mean as inheritance isn't exact. The measures are the Grants' (Boag and Grant); the spread of beaks and how many young are drawn are judged. This is a change within one species: the finches stayed one, and their beaks swung back with the rains. For one species becoming two, see Speciation, under HOW A NEW SPECIES FORMS.
 Parts: "fin.parents", "fin.dead", "fin.meanSurvivors", "fin.young", "fin.seeds", "fin.largeSeed", "fin.deepBeak".
+
+GENETIC DRIFT
+
+GeneticDrift draws change by luck: which copies of a gene get passed on, with no version better than another. Blue and gold are two versions; an animal's two halves are its two copies. "shows" picks the picture and "step" goes through it, at rest on whole numbers; left out, it is all there.
+  {"add": {"id": "gd", "use": "GeneticDrift", "props": {"asset": "genetic_drift", "shows": "sizes", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 4, "over": "line"}
+"luck" (as it comes), one generation of ten beetles: 0 the parents, 10 of 20 copies blue; 1 their young, each with a copy from each of two parents; 2 the count, 6 of 20, and two parents passed on nothing.
+"sizes", ten beetles beside 200, five generations a step, to 20. Animate it: the small one swings and loses blue, and the large one stays near half. Then "runs", since one run shows only its own luck: 0 one run; 1 twenty of each; 2 what they came to after 30 generations, 7 all blue, 7 all gold and 6 with both among the small, and all 20 large ones with both.
+"vials", Peter Buri's plan with fruit flies, 107 vials of 16: generations 0, 1, 6 and 20. The counts are a computer's run of his plan, so never give them as his.
+"odds", 100 runs each from 1, 10 and 18 copies of 20: a version's chance to take over is its share now.
+"bottleneck", the northern elephant seal: 0 before the hunting; 1 about 20 left in 1892; 2 over 220,000 now, with an eighth of the variety. "founders", 0 a pair of lizards on each of seven islands in the Bahamas; 1 their different mixes; 2 Iceland, where drift since the settling is measured in DNA. Speak of a real community by what was measured.
+"square", Hardy and Weinberg's: 0 93 real people by a gene for wet or dry earwax; 1 their copies, p and q; 2 the square, p², pq twice and q²; 3 beside the count. "yardstick", 0 the five conditions, under which the shares stay; 1 all 2,504 people taken as one group, which misses by hundreds. It is a yardstick, and no claim that nature stands still: a fit doesn't prove that nothing acts.
+"selection", 0 runs by drift alone; 1 with blue leaving a tenth more, pulled one way, and luck still winning some small ones; 2 the seven islands, where both happened.
+Nothing drifts "in order to" do anything, and what drift spreads needn't be any use. It works in large populations too, only slower.
+Selection in a real drought is NaturalSelection's, above; how two populations part for good, Speciation's; how one family passes a gene on, Inheritance's.
+Parts: "luck" "gd.parents", "gd.passed" and "gd.young" (from 1), "gd.count" (2); "sizes" and "runs" "gd.few", "gd.many"; "vials" "gd.vials", "gd.vialCount"; "odds" "gd.fresh", "gd.even" (from 1), "gd.common" (2); "bottleneck" "gd.beforehand" (0), "gd.fewLeft" (1), "gd.cameBack" (2), "gd.variety"; "founders" "gd.founderPairs" (0, 1), "gd.settlers" (2); "square" "gd.people", "gd.shares" (from 1), "gd.areas" (from 2), "gd.compared" (3); "yardstick" "gd.conditions", "gd.staysPut" (0), "gd.pooled" (1); "selection" "gd.driftAlone" (0), "gd.withPull" (1), "gd.bothAtOnce" (2).
 
 HOW A NEW SPECIES FORMS
 
