@@ -13822,3 +13822,57 @@ _Judged:_ the colors of the poles, how far iron's patches grow, the 20 microtesl
 **How it looks** (`heat-art.ts`). Things are drawn as they are: ice and water in glass, a pot on its flames, a mug, a lake, a mountain with a stove on its side, a fire at night, a finger on metal and on wood, a pond cut open.
 
 **Found.** "States of matter", "solid liquid gas", "melting", "boiling", "temperature", "heat", "heat transfer", "conduction", "convection", "why does ice float", "absolute zero" and "thermometer" find it. "Evaporation" stays with the water cycle, which draws it outdoors, and this comes second. "Fever", "burns", "heart conduction", "heat stroke" and "radiation therapy" keep what they found. "Temperature" was pinned to the fever, for want of anything else, and now finds this, with the fever second. "A cold" stays with antibiotics, so no part here ends in "cold". Both sides are pinned.
+
+## 2027-01-02: Atoms, elements and the periodic table (#240)
+
+"Atom" found nothing, "periodic table" the water cycle and "element" a kelp. `Atoms` ("atoms"; `shows`, `step`) is the lesson, from age 10 to a first college course, in eight views. It begins the guide page "chemistry".
+
+| `shows` | What is drawn | `step` |
+| --- | --- | --- |
+| "atom", the default | a hydrogen atom at one true scale, and a pea beside football fields | 0 to 5, each ten times closer |
+| "models" | the picture of the atom, and what forced each change | 0 Thomson, 1 Rutherford, 2 Bohr, 3 Schrödinger |
+| "count" | protons, neutrons and electrons, counted | 0 carbon-12, 1 carbon-14, 2 nitrogen-14, 3 an ion; or any atom up to calcium |
+| "table" | all 118 elements | 0 to 6, a row more at each |
+| "trends" | two charts | 0 the room atoms take up, 1 how hard the outermost electron is held, under it, 2 where both turn |
+| "gaps" | what Mendeleev foretold, and what was found | 0 the gaps, 1 gallium, 2 germanium |
+| "bonds" | water, salt, copper | 0 sharing, 1 giving, 2 a sea of electrons |
+| "origins" | a small table and five cards | 0 the Big Bang, 1 stars, 2 explosions, 3 neutron stars, 4 people |
+
+**One true scale** (`zoomAt`, `seenAt`). The cloud, the proton and the width told all come from one zoom. The cloud is hydrogen's own: 1,100 places, as many within each distance as the electron is likely to be (`within`). The proton is 62,900 times smaller than the distance its electron is likeliest at, so the first four steps show nothing in the middle, and the picture says so. Carried to things people know: if the proton were a pea 8 millimeters across, that distance would be 250 meters, 2¾ football fields.
+
+**How atoms look here** (`atom-art.ts`). Atoms and their particles are spheres lit from the upper left, and electrons are `electric-art.ts`'s, so that copper is the same copper in both lessons. The cloud is light on a dark window, as dense as all of hydrogen's cloud that lies along the line of sight (`seenThrough`), with the 1,100 places over it. Close to the nucleus it is an even blue, which is true: it is densest there. Flat circles in empty space were the first version, and it was the weakest part of the drawing.
+
+**One picture changes.** "models" faded each picture out and the next one in, and was nearly empty between steps. Now the plus charge draws in to the nucleus and stays, the electrons leave their seats, one of them takes a ring, and it spreads into the cloud. In "trends" the first chart draws up to let the second in under it. In "count" a neutron turns into a proton in its own place.
+
+**The rings are called a useful fiction,** since they are what school draws. The step says what they get right, how many electrons are near and far, and "count" uses them for that and says they are no paths.
+
+**The table's shape is drawn from the order** (`periodic-table.ts`). Each row ends where a shell is closed, and the row's length is its kinds of place added up: 2, then 6, 10 and 14 more. The boxes stand as NIST prints them, with lanthanum to lutetium and actinium to lawrencium below. Some tables put lutetium and lawrencium above, which the spec says.
+
+**The size of atoms is the room they take up.** The usual tables of atomic radii are in journals this reader was refused, or under a noncommercial license. So the chart is atomic weight over density, which is Lothar Meyer's own curve of 1870 and shows the same turn. It has 78 elements, solids and liquids, and breaks where there is no number.
+
+**Numbers, and where they were read.**
+
+| Number | From |
+| --- | --- |
+| names, weights, electrons and ionization energies | NIST's periodic table, Special Publication 966 of July 2019, a government work. Its ground states stop at hassium, 108 |
+| the names and symbols again, and gallium's and germanium's weights | IUPAC's Commission on Isotopic Abundances and Atomic Weights, 2024 |
+| densities | NIST's X-ray tables, to uranium |
+| the Bohr radius, the proton's radius and the two masses | CODATA 2022 |
+| hydrogen's lines: 410, 434, 486 and 656 nanometers | NIST |
+| one particle in every few thousand came back | the American Physical Society |
+| Mendeleev's 68 and 5.9, 72 and 5.5; found 69.7 and 5.94, 72.6 and 5.47 | Purdue University; the Linda Hall Library for the years |
+| where elements were made | the Chandra X-ray Center, NASA and Ohio State University |
+
+**Licenses.** NIST's table is a government work and not one of its Standard Reference Data sets, which are copyrighted, so the numbers are from the table and from two other government works. IUPAC's pages are copyrighted, and only facts are taken from them. PubChem has densities and the pull of every atom on shared electrons, and its `robots.txt` refuses this reader, so nothing of it is used. That is why only hydrogen's and oxygen's pull are numbers here, from Purdue, and salt's is "more than 2" apart.
+
+_Judged:_ the order of protons and neutrons in a nucleus, the sizes of the atoms in "bonds", the angles in "models", and the pea. **Left out:** quarks, the shapes of the clouds, molecular orbitals, nuclear reactions and chemical reactions.
+
+**Tested** (`scene/test/atoms.test.ts`). The proton drawn, the view's width and the fields are at their true proportions. Every element's electrons add up to its number, and its shells to its row, but for palladium, which NIST gives one fewer. What an atom is called is what is counted in it. Halfway from carbon-14 to nitrogen-14 the count read "nitrogen-15" at first, since each number was rounded by itself; now the total stays at 14. Each dot of the charts is at its number's height, and lithium, sodium, potassium, rubidium and cesium are at the peaks. No bond makes or loses an electron.
+
+**Filed** as `atoms`, with the planet's drawings as history, by MeSH D004602, elements, and D007554, isotopes.
+
+**What finds what.** "Atom", "periodic table", "element", "proton", "electron", "neutron", "isotope", "ion", "ionic bond", "covalent bond", "chemical bonds", "Bohr model", "gold foil experiment" and "what are things made of" find this. "Molecule", "DNA", "hydrogen bond", "carbon", "carbon cycle", "oxygen", "iron", "ion channel", "shell" and "radiation therapy" find what they found. Carbon, oxygen and iron were judged one by one: each is asked about far more often in life and in blood than in the table. "Shell" and "hydrogen bond" were taken at first by the words of its parts, and naming put them right.
+
+**Beside the stars.** `Stars` has a view of its own, "atoms", with every element colored by where it was made. "origins" here is the short answer, and the guide points to that view for the rest. "Where does gold come from" and "what are stars made of" stay the stars'. "Where do atoms come from" was the stars' and now finds this: the search reads no more in it than "atoms", so it can't be told from that.
+
+**Measured cold.** Of the 1,363 open questions one changes its first answer, and for the worse: "dark and light regions in the nucleus under an electron microscope" found a pond cell first and now finds this, and the drawing it wants, of packed DNA, is third where it was second. It is the price of the name "atomic nucleus", which without it finds a part of the brain. Seven more list this second or third.

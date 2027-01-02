@@ -1,0 +1,219 @@
+{
+  "name": "atoms",
+  "title": "What things are made of: atoms, elements and the periodic table, and how atoms bond",
+  "plan": "Atoms",
+  "build": {},
+  "notes": [
+    "In \"atom\" everything in the round view is at one scale, ten times closer at each step: the cloud is hydrogen's own, 1,100 places drawn as likely as the electron is to be there, seen flat, and the proton is drawn at its charge radius. The pea is 8 millimeters, a chosen size",
+    "In \"models\" each picture is a scheme. Thomson's is of 1904, Rutherford's of 1911, Bohr's of 1913 and Schrödinger's of 1926. The particles through the foil and the electrons through the crystal are drawn to show the idea, and not counted",
+    "In \"count\" the nucleus is drawn far too large, and its order is judged. Electrons are set on shells 2, 8, 8 and 2, as NIST gives the first twenty",
+    "In \"table\" the boxes stand as NIST prints them, lanthanum to lutetium and actinium to lawrencium below. Some tables put lutetium and lawrencium above. The colors are the kinds of place being filled, and not what an element looks like",
+    "In \"trends\" the room is an atomic weight over a density, in solids and liquids, for 78 elements, and some of NIST's densities are only nominal. Lines break where there is no number",
+    "In \"bonds\" sizes and colors are judged, but for water's angle, 104.5 degrees",
+    "In \"origins\" only the elements named are colored. Most have more than one source, and the shares are still being worked out",
+    "Not drawn: quarks, the shapes of the s, p, d and f clouds, molecular orbitals, and nuclear reactions"
+  ],
+  "terms": {
+    "common": [
+      "atom",
+      "atoms",
+      "periodic table",
+      "periodic table of elements",
+      "element",
+      "elements",
+      "chemical element",
+      "proton",
+      "neutron",
+      "electron",
+      "isotope",
+      "ion",
+      "atomic number",
+      "ionic bond",
+      "covalent bond",
+      "metallic bond",
+      "chemical bond",
+      "Bohr model",
+      "atomic nucleus"
+    ],
+    "mesh": ["MESH:D004602", "MESH:D007554"]
+  },
+  "sources": [
+    "nist_sp966",
+    "codata_bohr_radius",
+    "codata_proton_radius",
+    "codata_proton_electron",
+    "nist_hydrogen_lines",
+    "ciaaw_weights",
+    "ciaaw_abundances",
+    "iupac_periodic_table",
+    "nist_densities",
+    "gonzaga_water",
+    "aip_thomson",
+    "nobel_thomson",
+    "aip_rutherford",
+    "aps_rutherford",
+    "nobel_bohr",
+    "nobel_broglie",
+    "nobel_schrodinger",
+    "nndc_c14",
+    "doe_isotopes",
+    "whipple_meyer",
+    "purdue_mendeleev",
+    "linda_winkler",
+    "purdue_structure",
+    "purdue_bonds",
+    "purdue_solids",
+    "chandra_elements",
+    "apod_elements",
+    "osu_elements"
+  ],
+  "cites": [
+    {
+      "source": "nist_sp966",
+      "url": "https://www.nist.gov/pml/periodic-table-elements",
+      "facts": "its printed table, read whole: each element's symbol, name, atomic weight, ground-state electrons and ionization energy, to hassium (108), and which are marked as artificially prepared: 43, 61 and 93 to 118"
+    },
+    {
+      "source": "codata_bohr_radius",
+      "url": "https://physics.nist.gov/cgi-bin/cuu/Value?bohrrada0",
+      "facts": "5.29177210544 x 10^-11 meters"
+    },
+    {
+      "source": "codata_proton_radius",
+      "url": "https://physics.nist.gov/cgi-bin/cuu/Value?rp",
+      "facts": "8.4075 x 10^-16 meters"
+    },
+    {
+      "source": "codata_proton_electron",
+      "url": "https://physics.nist.gov/cgi-bin/cuu/Value?mpsme",
+      "facts": "1836.152673, so the proton has 99.95 parts in 100 of a hydrogen atom's mass"
+    },
+    {
+      "source": "nist_hydrogen_lines",
+      "url": "https://physics.nist.gov/PhysRefData/Handbook/Tables/hydrogentable2.htm",
+      "facts": "the visible lines at 410.2, 434.0, 486.1 and 656.3 nanometers"
+    },
+    {
+      "source": "ciaaw_weights",
+      "url": "https://ciaaw.org/atomic-weights.htm",
+      "facts": "all 118 names and symbols, as drawn; gallium 69.723, germanium 72.630"
+    },
+    {
+      "source": "ciaaw_abundances",
+      "url": "https://ciaaw.org/isotopic-abundances.htm",
+      "facts": "98.84 to 99.04 of every 100 carbon atoms are carbon-12, the rest nearly all carbon-13"
+    },
+    {
+      "source": "iupac_periodic_table",
+      "url": "https://iupac.org/what-we-do/periodic-table-of-elements/",
+      "facts": "elements 113, 115, 117 and 118 were named on 28 November 2016"
+    },
+    {
+      "source": "nist_densities",
+      "url": "https://physics.nist.gov/PhysRefData/XrayMassCoef/tab1.html",
+      "facts": "densities in grams per cubic centimeter, to uranium; some only nominal, and astatine's and francium's set arbitrarily"
+    },
+    {
+      "source": "gonzaga_water",
+      "url": "https://web02.gonzaga.edu/faculty/cronk/CHEM101pub/water.html",
+      "facts": "104.5 degrees between its two bonds"
+    },
+    {
+      "source": "aip_thomson",
+      "url": "https://history.aip.org/exhibits/electron/jjelectr.htm",
+      "facts": "cathode rays are charged particles that are parts of atoms; the plum pudding model: many small negative particles in a cloud of positive charge"
+    },
+    {
+      "source": "nobel_thomson",
+      "url": "https://www.nobelprize.org/prizes/physics/1906/thomson/facts/",
+      "facts": "in 1897 Thomson showed that cathode rays are electrons, and concluded that electrons are part of atoms"
+    },
+    {
+      "source": "aip_rutherford",
+      "url": "https://history.aip.org/exhibits/rutherford/sections/alpha-particles-atom.html",
+      "facts": "Geiger and Marsden's experiments of 1909 with gold and other foils; Rutherford's words on the shell and the tissue paper; his paper of May 1911: most of an atom's mass and charge in a very small central body"
+    },
+    {
+      "source": "aps_rutherford",
+      "url": "https://www.aps.org/apsnews/2006/05/rutherford-discovery-atomic-nucleus",
+      "facts": "about one in every few thousand scattered by more than 90 degrees, which the plum pudding model couldn't explain"
+    },
+    {
+      "source": "nobel_bohr",
+      "url": "https://www.nobelprize.org/prizes/physics/1922/bohr/facts/",
+      "facts": "electrons only in prescribed orbits, and light given off when one jumps to a lower; why atoms give only fixed wavelengths"
+    },
+    {
+      "source": "nobel_broglie",
+      "url": "https://www.nobelprize.org/prizes/physics/1929/broglie/facts/",
+      "facts": "proposed in 1924, and borne out by how streams of electrons reflect from crystals and spread through thin foils"
+    },
+    {
+      "source": "nobel_schrodinger",
+      "url": "https://www.nobelprize.org/prizes/physics/1933/schrodinger/facts/",
+      "facts": "Bohr's theory described hydrogen and needed developing for larger atoms; the wave equation gives the energies of electrons in atoms"
+    },
+    {
+      "source": "nndc_c14",
+      "url": "https://www.nndc.bnl.gov/nudat3/getdataset.jsp?nucleus=14C&unc=nds",
+      "facts": "all of it by beta decay, a neutron turning into a proton, with a half-life of 5,700 years"
+    },
+    {
+      "source": "doe_isotopes",
+      "url": "https://www.energy.gov/science/doe-explainsisotopes",
+      "facts": "every element has isotopes; those made in laboratories are all radioactive"
+    },
+    {
+      "source": "whipple_meyer",
+      "url": "https://www.whipplelib.hps.cam.ac.uk/special/exhibitions-and-displays/curating-chemical-elements/graphical-representations",
+      "facts": "atomic volume against atomic weight, 1870; in 1871 Mendeleev described three unknown elements"
+    },
+    {
+      "source": "purdue_mendeleev",
+      "url": "https://chemed.chem.purdue.edu/genchem/history/mendeleeff.html",
+      "facts": "eka-aluminum: about 68 and 5.9, found 69.72 and 5.94; eka-silicon: 72 and 5.5, found 72.59 and 5.47"
+    },
+    {
+      "source": "linda_winkler",
+      "url": "https://www.lindahall.org/about/news/scientist-of-the-day/clemens-winkler/",
+      "facts": "Mendeleev's gaps of 1871 at 44, 68 and 72; gallium 1875, scandium 1879, germanium 1886, and how much they did for the table"
+    },
+    {
+      "source": "purdue_structure",
+      "url": "https://chemed.chem.purdue.edu/genchem/topicreview/bp/ch6/index.php",
+      "facts": "the atomic number is the number of protons; the mass number adds the neutrons, in which isotopes differ"
+    },
+    {
+      "source": "purdue_bonds",
+      "url": "https://chemed.chem.purdue.edu/genchem/topicreview/bp/ch8/index.php",
+      "facts": "a shared pair holds two nuclei; chlorine and sodium; molecules come apart from each other more easily than their bonds break; bonds range from shared evenly to given; electronegativity: hydrogen 2.20, oxygen 3.44, and in sodium chloride more than two apart"
+    },
+    {
+      "source": "purdue_solids",
+      "url": "https://chemed.chem.purdue.edu/genchem/topicreview/bp/ch13/category.php",
+      "facts": "salts melt at high temperatures; in metals the valence electrons are spread over many atoms, so metals conduct well"
+    },
+    {
+      "source": "chandra_elements",
+      "url": "https://chandra.si.edu/chemistry/",
+      "facts": "hydrogen from the Big Bang; carbon inside stars; all the Solar System's oxygen from exploding massive stars, with about half its calcium and 40% of its iron; gold likely from colliding neutron stars; oxygen about 65% of a body by mass"
+    },
+    {
+      "source": "apod_elements",
+      "url": "https://science.nasa.gov/image-article/apod-2016-january-25-where-your-elements-came-from/",
+      "facts": "for some elements, such as copper, where they are made isn't well known"
+    },
+    {
+      "source": "osu_elements",
+      "url": "https://news.osu.edu/the-stuff-of-the-universe-keeps-changing",
+      "facts": "on Jennifer Johnson's review: helium fuses into carbon in stars, and high-mass stars explode and throw elements into space"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2027-01-02",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

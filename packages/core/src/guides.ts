@@ -458,6 +458,12 @@ const FIGURE_PARTS: readonly Part[] = [
     components: ["Light", "Forces", "Heat", "Electricity", "Magnetism"],
   },
   {
+    name: "chemistry",
+    when: "atoms, elements and the periodic table: what an atom is made of and how empty it is, how the picture of it changed, protons, neutrons, electrons, isotopes and ions, all 118 elements and why the table has its shape, trends, Mendeleev's gaps, covalent, ionic and metallic bonds, and where the elements came from",
+    sections: ["ATOMS AND ELEMENTS"],
+    components: ["Atoms"],
+  },
+  {
     name: "birds",
     formerly: ["birds-and-bats"],
     when: "birds from their build, perching, flying, wading and swimming, whose bodies show how they feel; a wing feather by feather, over the bones that carry them; a feather, its barbs and their hooks close up, its vane splitting and zipped again; how a bird knows when to migrate and which way, by the day's length, the sun, the stars and the magnetic field",
@@ -2123,6 +2129,7 @@ PITFALLS
       "Stars",
       "Forces",
       "Heat",
+      "Atoms",
       "ApoptosisPathways",
       "LoopOfHenle",
       "Gluconeogenesis",
@@ -2424,6 +2431,23 @@ Say what is missed. Nothing tips back and forth: the axis points one way, and Ea
 Day lengths and the Sun's heights are worked out for 2026 and agree with the US Naval Observatory's. Sunlight is above the air; clouds and air take a good part. What was measured and what is a sketch is written in each picture.
 For Earth, Sun and orbit as parts of a scene of your own, use Sun, Planet and Orbit (guide: figures/things). Birds going by day length are "bird_migration"; leaves changing color is a tree's own drawing, such as "english_oak".
 Parts: "se.earth", "se.sun", "se.orbit", "se.months"; "slant" "se.beam"; "warmth" "se.boxes", "se.sunlight", "se.temperatures"; "sky" "se.dome", "se.path", "se.person"; "lag" "se.temperature", "se.balance"; "wet" "se.belt"; "scale" "se.ring". Anchor: "se.northEnd", the end of the axis in "tilt".
+
+ATOMS AND ELEMENTS
+Atoms draws atoms, the elements and the periodic table, from age 10 to a first college course, in eight views by "shows"; "step" goes through each, at rest on whole numbers, and is the last unless given.
+  {"add": {"id": "at", "use": "Atoms", "props": {"asset": "atoms", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 5, "over": "line"}
+"atom" (as it comes), 0 to 5: a hydrogen atom, ten times closer at each step, all at one true scale. Nothing shows in the middle until 4, and then the proton. Beside it, a pea and the football fields to its electron. Go slowly: the empty steps are the point.
+"models", 0 to 3: Thomson's pudding, Rutherford's nucleus, Bohr's rings, Schrödinger's cloud, each with what was seen that forced it. It is one picture that changes, so move through it slowly: the plus charge draws in to the nucleus, and one electron takes a ring and then spreads out. Say that the rings are a useful fiction: electrons don't circle like planets.
+"count", 0 to 3: carbon-12, carbon-14, nitrogen-14, and that as an ion. Protons make the element, neutrons the isotope, electrons the charge. For any other atom up to calcium give "protons" (1 to 20), "neutrons" (to 28) and "electrons" (to 20) in place of "step", and animate them if you like.
+"table", 0 to 6: all 118 set down in order, a row more at each step, as the places for electrons fill: 2, then 6, 10 and 14 more. That is why it has its shape.
+"trends", 0 to 2: the room atoms take up, then how hard the outermost electron is held, charted under it, then where both turn. "gaps", 0 to 2: what Mendeleev said gallium and germanium would be like, and what was found.
+"bonds", 0 to 2: water shares, salt gives, copper has a sea of electrons. "origins", 0 to 4: the Big Bang, inside stars, stars that explode, neutron stars, people.
+For a child, "atom" and then "count"; for a class, "table" a row to a line, then "gaps".
+Say what is missed. An atom's electrons are no planets. An isotope is the same element. In salt no two atoms are a pair. Colors here tell things apart, and never say what an element looks like.
+For a molecule's shape in 3D, Molecule (diagrams/molecules). For how stars make the elements, Stars with "shows": "atoms"; for half-lives, Rocks with "shows": "clock"; for radiation as a treatment, "radiation_therapy"; for the protons in an MRI, "mri_scanner".
+It writes its own titles, names and numbers, so give it the frame and don't label it again.
+Not drawn: quarks, the shapes of the s, p, d and f clouds, nuclear reactions, and reactions between molecules.
+Parts: "atom" "at.zoomedIn", "at.hidden" (to 2), "at.proton", "at.howWide", "at.pea"; "models" "at.thomson" (0), "at.rutherford" (from 1), "at.bohrRings" (2), "at.cloudy" (3), "at.electrons" (to 2), "at.forced0" to "at.forced3" in turn, "at.whenEach"; "count" "at.protons", "at.neutrons", "at.electrons", "at.countRings", "at.counters", "at.itsCard"; "table" "at.elements", "at.newest", "at.toCome" (to 5), "at.rowLong"; "trends" "at.roomChart", "at.holdChart" (from 1), "at.bothCharts" (2); "gaps" "at.theGaps", "at.gallium", "at.germanium"; "bonds" "at.waterDrawn", "at.sharing", "at.saltDrawn", "at.giving", "at.metalDrawn", "at.electronSea"; "origins" "at.smallTable", "at.bangCard", "at.starsCard", "at.burstCard", "at.mergeCard", "at.madeCard".
 
 THE MOON
 Moon draws the Moon's phases, its one face, eclipses and the tides, from age 8 to a first college course, in eight views by "shows". "day", 0 to 59, moves the Moon: days from the new moon of August 12, 2026. 7.4 is first quarter, 15.4 full, 22.6 last quarter, 29.4 new again. It is a real month that has passed, so say so, and never give its dates as what is coming.
@@ -2767,7 +2791,6 @@ Some do one thing more, each a count at rest on whole numbers, and a species say
 - A drinker of sap: "stem": true stands it on a stem cut open, and "sap" counts the drops of honeydew it lets fall, the sugar it can't use. Parts "bug.stylets", "bug.phloem", "bug.honeydew".
 - A body that presses flat: "gap": true puts it at a crack, and "squeeze", 0 to 1, takes it in head first. Part "bug.gap".
   {"add": {"id": "bug", "use": "Insect", "props": {"asset": "common_eastern_firefly", "mood": "flying", "glow": {"$": "g"}}}}
-  {"add": {"id": "in", "use": "Insect", "props": {"asset": "common_eastern_firefly", "close": "lantern", "glow": {"$": "g"}}}}
   {"animate": "g", "from": 0, "to": 2, "over": "line", "ease": "linear"}
 A flea (cat_flea) lives mostly off the pet. "home": true draws, in its place, its home cut through: the pet standing on a carpet, one adult in its belly's fur and its eggs falling, and in the carpet nineteen young, eggs, larvae and pupae in cocoons. Adults on the pet are about 5% of a home's fleas, a veterinary figure (Little and Starkey, 2012): say whose. Under them, a bar a stage on one scale of weeks, solid to its shortest time, when warm and damp, pale to its longest (UC IPM): an egg hatches in 2 to 5 days; a larva feeds 8 to 15 where the air is damp; an adult leaves its cocoon in about 5 days at 80°F (Ballweber) or waits up to 12 months when cool; it lives 30 to 40 days on the pet, a bar in its own color. "treat", 0 to 2, treats the pet alone: by 1 the adult on it is dead and nothing below is touched; then it drops off, and warmth and a step's pressure bring three adults out into the fur.
   {"add": {"id": "home", "use": "Insect", "props": {"asset": "cat_flea", "home": true, "treat": {"$": "t"}}}}

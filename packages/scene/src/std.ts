@@ -292,6 +292,7 @@ import { BackPain } from "./back-pain.ts";
 import { Epidemic } from "./epidemic.ts";
 import { Seizures } from "./seizures.ts";
 import { Seasons } from "./seasons.ts";
+import { Atoms } from "./atoms.ts";
 import { Moon } from "./moon.ts";
 import { SolarSystem } from "./solar-system.ts";
 import { Stars } from "./stars.ts";
@@ -5388,6 +5389,7 @@ export const STANDARD_COMPONENTS: ReadonlyMap<string, Component> = new Map<
   ["Stars", Stars],
   ["Forces", Forces],
   ["Heat", Heat],
+  ["Atoms", Atoms],
   ["Endocytosis", Endocytosis],
   ["Digestion", Digestion],
   ["Virus", Virus],
