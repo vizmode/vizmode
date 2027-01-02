@@ -1478,3 +1478,8 @@ Every tool waits, `scene_guide` too, which needs no story: one rule, and the eng
 **Now** the server knows which story it is opening (`LocalServer.opening`), and what is asked about it waits until it is. If the engine is too slow to start, the window waits as the tools do, and the next call that opens the story answers it. If the story can't be opened at all, the process ends, and the window's connection with it.
 
 **Tested** in `serve-exit.test.ts`, where the first starts are given 1 ms: a window asks at once, has no answer while calls are refused, and gets the story when it opens. On the old code it is told 404 at once.
+
+**The first run to finish after it**, 53300048425, had two failures in 180 tests, each a test that read a moment too soon.
+
+- `app.e2e.ts`, "the scene_show view plays its reply's turn …": a slider set from the keyboard reaches the host's context at once and the server by a call of its own. The test waited for the first and then asked the server. It now waits for the server's log to have it.
+- `import.e2e.ts`, "import, approve, and find them page by page": with no script, a link's click waits only for the next page to begin, and the test counted 23 of its 24 cards. It now waits for the page to load. What each asserts is as it was.

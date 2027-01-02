@@ -361,6 +361,9 @@ void suite(
         const plain = await chrome.newPage({ javaScriptEnabled: false });
         await plain.goto(`${SITE}/gallery?q=lantern`);
         await plain.getByRole("link", { name: "More stories" }).click();
+        // A click waits for the next page to begin, and its cards come as
+        // it loads.
+        await plain.waitForLoadState();
         assert.equal(await plain.locator(".cards > li").count(), 2);
         if (shots !== undefined) {
           await plain.screenshot({
@@ -370,6 +373,7 @@ void suite(
         await plain
           .getByRole("link", { name: "Back to the first stories" })
           .click();
+        await plain.waitForLoadState();
         assert.equal(await plain.locator(".cards > li").count(), 24);
       } finally {
         await chrome.close();

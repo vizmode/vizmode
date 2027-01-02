@@ -1230,6 +1230,13 @@ void suite("MCP App", () => {
         JSON.stringify((window as unknown as { contexts: unknown[] }).contexts),
       );
       assert.match(contexts, /the user set lr to 1\.2 \(on b1\)/);
+      // The host hears of it at once, and the server by a call of its own.
+      await app.until("the slider never reached the server", (log) =>
+        log.some((e) => {
+          const set = e as { param?: string; value?: unknown };
+          return e.kind === "param" && set.param === "lr" && set.value === 1.2;
+        }),
+      );
       const snapshot = await client.callTool({
         name: "scene_get",
         arguments: {},
