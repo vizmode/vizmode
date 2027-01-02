@@ -1827,6 +1827,9 @@ export const SPECIES_WITHIN: Readonly<
     branches: ["colony"],
     corallites: ["colony"],
   },
+  stars: {
+    core: ["cutStar"],
+  },
   stegosaurus: {
     beak: ["head"],
     eye: ["head"],

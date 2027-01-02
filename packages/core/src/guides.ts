@@ -441,9 +441,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "space",
-    when: "the solar system: how big and how far the planets are, where they are, why they stay up, retrograde motion, what they are made of, each one close up, Pluto, asteroids, comets and the edge",
-    sections: ["THE SOLAR SYSTEM"],
-    components: ["SolarSystem"],
+    when: "the solar system: how big and how far the planets are, where they are, why they stay up, retrograde motion, what they are made of, each one close up, Pluto, asteroids, comets and the edge; the stars: why they shine, color and heat, the Sun's life, supernovas, where atoms come from, black holes, and the stars an eye can see",
+    sections: ["THE SOLAR SYSTEM", "THE STARS"],
+    components: ["SolarSystem", "Stars"],
   },
   {
     name: "birds",
@@ -2108,6 +2108,7 @@ PITFALLS
       "Seasons",
       "Moon",
       "SolarSystem",
+      "Stars",
       "ApoptosisPathways",
       "LoopOfHenle",
       "Gluconeogenesis",
@@ -2430,6 +2431,19 @@ It writes its own titles, names and numbers, so give it the frame and don't labe
 Say what is missed. No picture holds sizes and distances both, so each says which of them is true. Planets in a line in our sky aren't lined up in space. Falling and orbiting are the same thing. Retrograde is how it looks from a moving Earth, and it has no effect on anyone. An eye would see Neptune pale, and not deep blue. Pluto didn't change, the word did: give both sides, and don't say which is right. Say what is measured, what is the best guess (Jupiter first) and what is open (how far the giants moved, whether the belt was ever full).
 For one planet as a part of a scene of your own, use Planet, whose "kind" draws all of these, with Sun and Orbit (guide: figures/things). The Moon is "moon", and Earth's tilt and year are "seasons".
 Parts: each planet by name in "sizes", "orbits" and "falling", as "ss.jupiter"; "sizes" "ss.sunSide", "ss.ball", "ss.stops"; "orbits" "ss.sun", "ss.orbitLines", "ss.wedge"; "backward" "ss.sight", "ss.trail", "ss.smallWheel"; "made" "ss.rocky", "ss.gassy", "ss.icy", "ss.disk", "ss.iceLine", "ss.clock"; "pluto" "ss.plutoOrbit", "ss.eris"; "rest" "ss.rocks", "ss.comet", "ss.voyagerMark", "ss.oortCloud"; "planet" "ss.portrait", and on Jupiter "ss.redSpot", on Saturn "ss.ringB".
+
+THE STARS
+Stars draws why stars shine, how they live and die, and black holes, from age 8 to a first college course, in nine views by "shows", each by "step", 0 unless given.
+  {"add": {"id": "st", "use": "Stars", "props": {"asset": "stars", "shows": "shine", "step": 2, "mass": {"$": "m"}}}}
+  {"animate": "m", "from": 1, "to": 15, "over": "line"}
+"shine", the default: 0 a star's weight against its heat, 1 how hydrogen becomes helium, 2 what its mass decides, by "mass" in Suns from 0.2 to 30: size, color, light and how long it lasts. "color": 0 real stars by heat, 1 why hotter is bluer, 2 how big stars get. "chart", the one of Hertzsprung and Russell: 0 2,437 real stars, 1 its three crowds, 2 the Sun's life as a path. "sun", the Sun's life: 0 now, 1 a red giant beside today's orbits, 2 a white dwarf. "massive": 0 a great star's shells, 1 its core falls in, 2 a supernova as a curve, 3 what is left. "atoms": 0 the periodic table by where each element was made, 1 what people are made of. "hole": 0 what a black hole is, 1 one in the Sun's place, 2 what isn't known. "seen": 0 the star S2 around a dark point, 1 the pictures of 2019 and 2022, 2 gravitational waves. "far": 0 how old starlight is, 1 the sky from a town, 2 all 5,080 stars an eye can see.
+"age" is the Sun's, in billions of years, in "chart" at step 2 and in "sun": 4.58 is now, 10 the end of its hydrogen, 12.17 its largest, 12.42 a white dwarf. It swells only at the end, so go from 11.5 to 12.17 over a line of its own. "year" moves S2, as 2018.4, and the planets in "hole" at step 1: from 2010.4 to 2026.4 is once around, and it is fastest in May 2018.
+For a child, "shine" 0, "color" 0 and 2, then "far". For how long the Sun will last, "sun" 0 to 2. For black holes, "hole" 0 and 1, then "seen". For a class, "shine", "chart", "massive", "atoms".
+It writes its own titles and numbers, so give it the frame and don't label it again. Stars are on a piece of night in both themes, since their true colors are near white.
+Say what is missed. Blue is hotter than red. Large stars live the shortest. The Sun is white from space, won't explode, and has some 5 billion years of hydrogen: say at once that it is very far off. Black holes don't suck things in: with one of the Sun's mass in its place, Earth's orbit would stay. Starlight is old, but nearly every star you can see is still there. Say what is measured, what is worked out by models (the Sun's end, a great star's core), and what is open: whether Earth is taken in, where gold is made, what is inside a black hole.
+A supernova is a curve here and never a flash: keep it so in a scene of your own.
+For a star in a scene of your own use Sun, whose "color" also takes a heat in kelvins, for the color an eye in space would see: {"color": 3600} is Betelgeuse, 5772 the Sun and 9850 Sirius.
+Parts: "shine" "st.core", "st.weight", "st.push", "st.massStar", "st.lifeLine"; "color" each star by name, as "st.sirius"; "chart" "st.nearStars", "st.sunPath", "st.sunHere"; "sun" "st.sunNow", "st.giant", "st.whiteDwarf"; "massive" "st.onion", "st.coreBefore", "st.blastLine", "st.neutronStar"; "atoms" "st.fromGreatStars", "st.fromSmallStars", "st.fromBigBang", "st.fromNeutronStars"; "hole" "st.horizon", "st.withSun", "st.withHole"; "seen" "st.starS2", "st.darkPoint", "st.ringM87", "st.ringOurs", "st.waveLine"; "far" "st.domes".
 
 FOOD CHAINS AND WEBS
 FoodWeb draws who eats whom, from age 8 to high school, in five views by "shows", each by "step", the first unless given.

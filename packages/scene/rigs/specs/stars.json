@@ -1,0 +1,337 @@
+{
+  "name": "stars",
+  "title": "The stars: why a star shines, its color and heat, the Sun's future, supernovas, where atoms come from, and black holes",
+  "plan": "Stars",
+  "build": {},
+  "notes": [
+    "Nine views. \"shine\": why a star shines, and what its mass decides; \"color\": color is heat, and how large stars get; \"chart\": real stars by heat and brightness, and the Sun's life across them; \"sun\": the Sun's life; \"massive\": a great star's end; \"atoms\": where elements were made; \"hole\": what a black hole is; \"seen\": how they are found; \"far\": old light, and the stars an eye can see",
+    "A star's brightness, width and heat by its mass are from measured stars, by Eker and others (2018). How long it lasts is by Hurley and others' formula (2000), to one figure, since models differ by a quarter",
+    "Stars have the color an eye in space would see, from Harre and Heller's linear values, encoded for a screen. Bright stars seen from Earth look nearer to white, and the Sun yellower through the air",
+    "The chart is of 2,437 stars within 82 light-years whose color and distance are known, from a catalog of 1991. Their heat and light are worked out from their color, and a white dwarf's are good to a fifth",
+    "The Sun's ages and its values at the start, now, at the end of its hydrogen and at each largest are Schröder and Smith's (2008). Its way between them as a giant is by Hurley and others, made to meet them",
+    "That the Sun will take in Earth is one careful study's result, and it is close",
+    "The supernova is the one of 1987, by medians of 691 measured magnitudes. It was an unusual one, fainter than most, and is the best measured. Nothing in any view flashes",
+    "Elements have the main source NASA's table gives, or two. Gold and the other heavy ones are debated",
+    "Black holes' sizes are worked out for ones that don't spin. The two pictured are drawn simply, to one scale, in the false colors they were shown in",
+    "The layers of stars, the shells, and the black holes that meet are sketches, not to scale",
+    "Not drawn: how stars form, pairs of stars, stars that pulse, pulsars, brown dwarfs, and galaxies"
+  ],
+  "terms": {
+    "common": [
+      "star",
+      "why stars shine",
+      "nuclear fusion",
+      "main sequence",
+      "Hertzsprung-Russell diagram",
+      "life cycle of a star",
+      "stellar evolution",
+      "red giant",
+      "white dwarf",
+      "neutron star",
+      "supernova",
+      "black hole",
+      "event horizon",
+      "gravitational waves",
+      "lifetime of the Sun",
+      "future of the Sun",
+      "where atoms come from",
+      "where gold comes from",
+      "made of stardust",
+      "starlight",
+      "naked-eye stars",
+      "night sky",
+      "light-year",
+      "Betelgeuse",
+      "Sirius",
+      "Sagittarius A*"
+    ],
+    "mesh": ["MESH:D055609"]
+  },
+  "sources": [
+    "gliese_1991",
+    "hoffleit_bsc",
+    "harre_2021",
+    "pecaut_2013",
+    "eker_2018",
+    "hurley_2000",
+    "schroder_2008",
+    "adelberger_2011",
+    "woosley_janka_2005",
+    "limongi_2007",
+    "sn1987a_light",
+    "hirata_1987",
+    "eso_1987a",
+    "nasa_sn1987a",
+    "nasa_origins",
+    "johnson_2019",
+    "kobayashi_2020",
+    "asu_body",
+    "gravity_2020",
+    "gravity_2018",
+    "nobel_physics_2020",
+    "eht_2019",
+    "eht_2022",
+    "ligo_2016",
+    "gwosc_150914",
+    "hawking_1974",
+    "wang_2021",
+    "joyce_2020",
+    "levesque_2020",
+    "ramirez_2011",
+    "bond_2017",
+    "przybilla_2006",
+    "anglada_2016",
+    "jacob_2013",
+    "nasa_stars",
+    "nasa_sun",
+    "nasa_star_life",
+    "nasa_white_dwarfs",
+    "nasa_neutron_stars",
+    "nasa_supernovae",
+    "nasa_black_holes",
+    "nasa_hole_anatomy",
+    "nasa_hole_sizes",
+    "nasa_sirius",
+    "nasa_andromeda",
+    "nasa_sun_facts"
+  ],
+  "cites": [
+    {
+      "source": "gliese_1991",
+      "url": "https://heasarc.gsfc.nasa.gov/W3Browse/all/cns3.html",
+      "facts": "stars within 25 parsecs known in 1991, with distances mostly by Yale's catalog of parallaxes; 2,437 have a measured B-V and a distance good to a fifth, 140 of them white dwarfs"
+    },
+    {
+      "source": "hoffleit_bsc",
+      "url": "https://heasarc.gsfc.nasa.gov/W3Browse/star-catalog/bsc5p.html",
+      "facts": "stars brighter than magnitude 6.5; 5,080 are of magnitude 6.0 or under and 174 of 3.0 or under"
+    },
+    {
+      "source": "harre_2021",
+      "url": "https://doi.org/10.1002/asna.202113868",
+      "facts": "colors from model starlight and the eye's three responses, from 2,300 to 55,000 kelvins; there are no yellow, green, cyan or purple stars, and red dwarfs look orange. Its hexadecimal codes are the linear values written out, so they are encoded for a screen here"
+    },
+    {
+      "source": "pecaut_2013",
+      "url": "https://doi.org/10.1088/0067-0049/208/1/9",
+      "facts": "the mean temperature and bolometric correction of dwarf stars by B-V"
+    },
+    {
+      "source": "eker_2018",
+      "url": "https://doi.org/10.1093/mnras/sty1834",
+      "facts": "six relations of mass and brightness from 0.179 to 31 Suns, table 4, and those of radius and temperature, table 5, from 509 stars in eclipsing pairs"
+    },
+    {
+      "source": "hurley_2000",
+      "url": "https://doi.org/10.1046/j.1365-8711.2000.03426.x",
+      "facts": "formulas for a star's brightness, radius and core through its life; hydrogen lasts 11 billion years in a star of the Sun's mass, 104 million in one of 5 and 6 million in one of 30"
+    },
+    {
+      "source": "schroder_2008",
+      "url": "https://doi.org/10.1111/j.1365-2966.2008.13022.x",
+      "facts": "the Sun's brightness grows 10% in the next billion years; its hydrogen lasts to an age of 10 billion; at 12.17 billion it is 256 times as wide and 2,730 times as bright; it reaches past Earth's orbit, and Earth is taken in"
+    },
+    {
+      "source": "adelberger_2011",
+      "url": "https://doi.org/10.1103/RevModPhys.83.195",
+      "facts": "reviews the proton-proton chain, by which the Sun mostly shines, and the carbon cycles"
+    },
+    {
+      "source": "woosley_janka_2005",
+      "url": "https://doi.org/10.1038/nphys172",
+      "facts": "table 1, for 15 Suns: hydrogen 11 million years, helium 2.0 million, carbon 2,000, neon 0.7, oxygen 2.6, silicon 18 days; the iron core starts the size of Earth, falls at a quarter of the speed of light to a sphere some 30 kilometers in radius in about a second, and settles to 10"
+    },
+    {
+      "source": "limongi_2007",
+      "url": "https://doi.org/10.1063/1.2774863",
+      "facts": "by their models, between 25 and 30 Suns"
+    },
+    {
+      "source": "sn1987a_light",
+      "url": "https://doi.org/10.1093/mnras/237.1.55P",
+      "facts": "with the earlier papers of the series and Suntzeff and others 1988: 691 visual magnitudes, 6.36 three hours after the neutrinos, 2.95 near day 80 and 7.1 by day 410, gathered by the Open Supernova Catalog"
+    },
+    {
+      "source": "hirata_1987",
+      "url": "https://doi.org/10.1103/PhysRevLett.58.1490",
+      "facts": "a burst of neutrinos at 7:35:35 on 23 February 1987, Universal Time"
+    },
+    {
+      "source": "eso_1987a",
+      "url": "https://www.eso.org/public/news/eso8706/",
+      "facts": "a star of 12th magnitude, Sanduleak -69 202; the supernova was seen with the naked eye"
+    },
+    {
+      "source": "nasa_sn1987a",
+      "url": "https://science.nasa.gov/asset/hubble/supernova-1987a/",
+      "facts": "170,000 light-years"
+    },
+    {
+      "source": "nasa_origins",
+      "url": "https://svs.gsfc.nasa.gov/13873",
+      "facts": "the main source on Earth of each of 118 elements, and both where two give about as much"
+    },
+    {
+      "source": "johnson_2019",
+      "url": "https://doi.org/10.1126/science.aau9540",
+      "facts": "the Big Bang made hydrogen and helium, and stars nearly all the rest"
+    },
+    {
+      "source": "kobayashi_2020",
+      "url": "https://doi.org/10.3847/1538-4357/abae65",
+      "facts": "mergers of neutron stars can make the heaviest elements, but take too long to explain all that is seen in old stars"
+    },
+    {
+      "source": "asu_body",
+      "url": "https://askabiologist.asu.edu/content/atoms-life",
+      "facts": "by weight, oxygen 65.0%, carbon 18.5, hydrogen 9.5, nitrogen 3.2, calcium 1.5 and phosphorus 1.0"
+    },
+    {
+      "source": "gravity_2020",
+      "url": "https://doi.org/10.1051/0004-6361/202037813",
+      "facts": "table E.1: 125.058 thousandths of an arcsecond, eccentricity 0.884649, nearest in 2018.379; 4.261 million Suns, 8,247 parsecs away"
+    },
+    {
+      "source": "gravity_2018",
+      "url": "https://doi.org/10.1051/0004-6361/201833718",
+      "facts": "about 7,650 kilometers a second at 120 astronomical units, every 16 years"
+    },
+    {
+      "source": "nobel_physics_2020",
+      "url": "https://www.nobelprize.org/prizes/physics/2020/press-release/",
+      "facts": "Reinhard Genzel and Andrea Ghez each led a group that followed the stars there from the early 1990s"
+    },
+    {
+      "source": "eht_2019",
+      "url": "https://doi.org/10.3847/2041-8213/ab0ec7",
+      "facts": "a ring 42 millionths of an arcsecond across, brighter to the south; 6.5 billion Suns"
+    },
+    {
+      "source": "eht_2022",
+      "url": "https://doi.org/10.3847/2041-8213/ac6674",
+      "facts": "a ring 51.8 millionths of an arcsecond across; some 4 million Suns"
+    },
+    {
+      "source": "ligo_2016",
+      "url": "https://doi.org/10.1103/PhysRevLett.116.061102",
+      "facts": "black holes of 36 and 29 Suns became one of 62, and 3 went out as waves, 410 million parsecs away; space was stretched by one part in 10 to the 21st"
+    },
+    {
+      "source": "gwosc_150914",
+      "url": "https://gwosc.org/eventapi/html/GWTC-1-confident/GW150914/v3/",
+      "facts": "the calculated wave at Hanford, from 0.25 to 0.46 seconds after 9:50:45"
+    },
+    {
+      "source": "hawking_1974",
+      "url": "https://doi.org/10.1038/248030a0",
+      "facts": "black holes should give off particles as if hot, and shrink"
+    },
+    {
+      "source": "wang_2021",
+      "url": "https://doi.org/10.3847/2041-8213/abd8c6",
+      "facts": "1.6 billion Suns only some 670 million years after the Big Bang, which challenges models of how they grow"
+    },
+    {
+      "source": "joyce_2020",
+      "url": "https://doi.org/10.3847/1538-4357/abb8db",
+      "facts": "764 times as wide as the Sun, 168 parsecs away, born with 18 to 21 Suns of matter"
+    },
+    {
+      "source": "levesque_2020",
+      "url": "https://doi.org/10.3847/2041-8213/ab7935",
+      "facts": "3,600 kelvins, give or take 25"
+    },
+    {
+      "source": "ramirez_2011",
+      "url": "https://doi.org/10.1088/0004-637X/743/2/135",
+      "facts": "4,286 kelvins and 25.4 times as wide as the Sun"
+    },
+    {
+      "source": "bond_2017",
+      "url": "https://doi.org/10.3847/1538-4357/aa6af8",
+      "facts": "Sirius A: 1.7144 times as wide as the Sun, 24.74 times as bright, 9,845 kelvins"
+    },
+    {
+      "source": "przybilla_2006",
+      "url": "https://doi.org/10.1051/0004-6361:20053832",
+      "facts": "12,000 kelvins and 109 times as wide as the Sun, give or take 12"
+    },
+    {
+      "source": "anglada_2016",
+      "url": "https://doi.org/10.1038/nature19106",
+      "facts": "3,050 kelvins, 0.141 times as wide as the Sun, 1.295 parsecs away"
+    },
+    {
+      "source": "jacob_2013",
+      "url": "https://doi.org/10.1051/0004-6361/201321532",
+      "facts": "21,000 years, give or take 5,000, to reach 0.9 parsecs in radius"
+    },
+    {
+      "source": "nasa_stars",
+      "url": "https://science.nasa.gov/universe/stars/",
+      "facts": "from a few million years to trillions; over 100 billion in our galaxy"
+    },
+    {
+      "source": "nasa_sun",
+      "url": "https://science.nasa.gov/sun/facts/",
+      "facts": "the core is about 15 million degrees Celsius and the surface 5,500"
+    },
+    {
+      "source": "nasa_star_life",
+      "url": "https://imagine.gsfc.nasa.gov/science/objects/stars1.html",
+      "facts": "gravity pulls in and the pressure of the hot core pushes out; the Sun has about 10 billion years of hydrogen"
+    },
+    {
+      "source": "nasa_white_dwarfs",
+      "url": "https://imagine.gsfc.nasa.gov/science/objects/dwarfs2.html",
+      "facts": "its electrons hold it up; about as massive as the Sun, and a little bigger than Earth"
+    },
+    {
+      "source": "nasa_neutron_stars",
+      "url": "https://imagine.gsfc.nasa.gov/science/objects/neutron_stars1.html",
+      "facts": "about 12 miles across; a sugar cube of it would weigh about a billion tons"
+    },
+    {
+      "source": "nasa_supernovae",
+      "url": "https://imagine.gsfc.nasa.gov/science/objects/supernovae1.html",
+      "facts": "iron gives no energy when it fuses; a neutron star is left, or, from some 15 Suns up, a black hole"
+    },
+    {
+      "source": "nasa_black_holes",
+      "url": "https://science.nasa.gov/universe/black-holes/",
+      "facts": "nothing gets out from under the event horizon; black holes don't suck in other matter"
+    },
+    {
+      "source": "nasa_hole_anatomy",
+      "url": "https://science.nasa.gov/universe/black-holes/anatomy/",
+      "facts": "the singularity may be real or only mathematical, and may mark the limits of relativity"
+    },
+    {
+      "source": "nasa_hole_sizes",
+      "url": "https://imagine.gsfc.nasa.gov/science/objects/black_holes2.html",
+      "facts": "the radius is 2GM/c2, 3 kilometers for the Sun's mass; it is not a cosmic vacuum cleaner"
+    },
+    {
+      "source": "nasa_sirius",
+      "url": "https://science.nasa.gov/asset/hubble/the-dog-star-sirius-and-its-tiny-companion/",
+      "facts": "8.6 light-years"
+    },
+    {
+      "source": "nasa_andromeda",
+      "url": "https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-31/",
+      "facts": "2.5 million light-years away, and seen with the naked eye"
+    },
+    {
+      "source": "nasa_sun_facts",
+      "url": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/sunfact.html",
+      "facts": "4,260 million kilograms become light each second; absolute magnitude 4.83"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2027-01-02",
+      "how": "drawn at each step of each view, at masses from 0.2 to 30 and ages from 0 to 13 billion years, whole and enlarged, in both themes, against the cited facts and data (notebooks/assets.md)"
+    }
+  ]
+}

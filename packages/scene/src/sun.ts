@@ -21,6 +21,7 @@ import type { Element } from "./draw.ts";
 import { circle, group, mix } from "./draw.ts";
 import { radial } from "./gradient.ts";
 import { clamp } from "./kit.ts";
+import { lightOf } from "./star-colors.ts";
 
 /** A star's colors: its hot middle, its face, its cooler edge, its light. */
 interface Star {
@@ -64,8 +65,17 @@ export const STARS: Readonly<Record<string, Star>> = {
   },
 };
 
-/** A star of any color: white-hot in the middle, deeper at the edge. */
-function starOf(color: string): Star {
+/** A star of any color, or of a heat in kelvins: white-hot in the middle, deeper at the edge. */
+function starOf(color: string | number): Star {
+  if (typeof color === "number") {
+    const light = lightOf(color);
+    return {
+      core: mix(light, "#ffffff", 0.6),
+      body: light,
+      limb: mix(light, "#4a1608", 0.22),
+      light,
+    };
+  }
   return (
     STARS[color] ?? {
       core: mix(color, "#ffffff", 0.75),
@@ -94,8 +104,8 @@ function faded(color: string, alpha: number): string {
 const props = z.object({
   /** The disc's radius. */
   r: z.number().positive().default(0.9),
-  /** yellow, white, orange, red, blue, or any color. */
-  color: z.string().default("yellow"),
+  /** yellow, white, orange, red, blue, any color, or how hot it is in kelvins, as 3600: then it has the color an eye in space would see. */
+  color: z.union([z.string(), z.number().positive()]).default("yellow"),
   /** 1 blazing, 0 gone dark: the corona and glow fade, the disc cools. */
   shine: z.number().default(1),
 });
@@ -153,7 +163,7 @@ function drawSun(p: Props): Element[] {
 
 export const Sun = component({
   describe:
-    'A star that shines: a disc hottest at its middle under a soft corona and glow of its own light. r is its radius; color: yellow (the default), white, orange, red, blue, or any color. shine (0 to 1) carries it from blazing to dark: the light fades and the disc cools to an ember that still shows, so {"shine": {"$": "1 - dark"}} puts the sun out as a param moves. Its layout box is the disc; the light spills past it. Keyed parts: disc, corona. A Planet\'s "light" names it, and its lit side follows the sun.',
+    'A star that shines: a disc hottest at its middle under a soft corona and glow of its own light. r is its radius; color: yellow (the default), white, orange, red, blue, any color, or a number, the heat of its surface in kelvins (3600 Betelgeuse, 5772 the Sun, 9850 Sirius, 30000 the hottest), for the color it has to an eye in space. shine (0 to 1) carries it from blazing to dark: the light fades and the disc cools to an ember that still shows, so {"shine": {"$": "1 - dark"}} puts the sun out as a param moves. Its layout box is the disc; the light spills past it. Keyed parts: disc, corona. A Planet\'s "light" names it, and its lit side follows the sun.',
   props,
   render: (p: Props) => group({ key: "sun", trueColor: true }, drawSun(p)),
   bounds: (p: Props) => [-p.r, -p.r, p.r, p.r],

@@ -1579,8 +1579,8 @@ void suite("the catalog", () => {
       ["What happens in each phase of mitosis?", "animal_cell"],
       ["month", "heartworm"],
       // The planets and what goes around the Sun with them, each by its name,
-      // where most found nothing. The Sun, Earth, the Moon, a cloud, a sea
-      // star and a plant that shares a planet's name keep what they found.
+      // where most found nothing. The Sun, Earth, the Moon, a cloud
+      // and a plant that shares a planet's name keep what they found.
       ["solar system", "solar_system"],
       ["planets", "solar_system"],
       ["planet", "solar_system"],
@@ -1611,12 +1611,45 @@ void suite("the catalog", () => {
       ["seasons", "seasons"],
       ["moon", "moon"],
       ["orbit", "seasons"],
-      ["star", "ochre_star"],
       ["rings", "disk_inside"],
       ["cloud", "water_cycle"],
       ["venus flytrap", "venus_flytrap"],
       ["retrograde menstruation", "endometriosis"],
       ["what killed the dinosaurs", "stegosaurus"],
+      // A star is one in the sky, and a sea star is asked for by its whole
+      // name. What the Sun, helium, iron and a lung's hole found they keep.
+      ["star", "stars"],
+      ["stars", "stars"],
+      ["why do stars shine", "stars"],
+      ["life cycle of a star", "stars"],
+      ["black hole", "stars"],
+      ["black holes", "stars"],
+      ["supernova", "stars"],
+      ["red giant", "stars"],
+      ["white dwarf", "stars"],
+      ["neutron star", "stars"],
+      ["nuclear fusion", "stars"],
+      ["how long will the sun last", "stars"],
+      ["how do stars die", "stars"],
+      ["what are stars made of", "stars"],
+      ["how brittle stars move", "common_brittle_star"],
+      ["how do sea stars eat", "ochre_star"],
+      ["can't see", "eye_inside"],
+      ["end of life", "mass_extinctions"],
+      ["where do atoms come from", "stars"],
+      ["where does gold come from", "stars"],
+      ["event horizon", "stars"],
+      ["gravitational waves", "stars"],
+      ["night sky", "stars"],
+      ["light year", "stars"],
+      ["betelgeuse", "stars"],
+      ["sirius", "stars"],
+      ["sea star", "ochre_star"],
+      ["starfish", "common_starfish"],
+      ["dwarf planet", "solar_system"],
+      ["helium", "mri_scanner"],
+      ["carbon", "carbon_cycle"],
+      ["light", "eye_pupil"],
       // Hunter and hunted rising and falling together: this, with a lynx in
       // it, for a predator of no kind named, where a hundred animals tied and
       // the alphabet gave a penguin. Each animal, the birds of prey, food

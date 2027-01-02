@@ -13555,3 +13555,49 @@ _Judged:_ which walls are lost and how narrow the airway gets, how deep each bre
 **It has no "lungs" among its names,** nor its full medical name, whose "pulmonary" is read as the lungs. With either, and with "trapped air", it came first for "how the lungs take in air", and a healthy question must not be answered with an illness. So "smoker's lung" still finds the healthy lungs. "Air sacs", "shortness of breath" and "what happens to oxygen in the lungs" were taken by the words of its parts, and naming put those right.
 
 **Measured cold.** Of the 1,363 open questions two change their first answer, "what COPD does to the airways" and "what chronic bronchitis is", which found `airway_wall` and now find this. Six more list it second or third, three of them about something else. Anatomy's counts are as they were, for `airway_wall` was already a drawing of COPD.
+
+## 2027-01-02: The stars (#240)
+
+"Star" found a sea star, "black hole" a spider, and "supernova" nothing. `Stars` ("stars") is why they shine, how they live and die, and black holes, from age 8 to a first college course, in nine views, by `shows`.
+
+| `shows` | steps | what it shows |
+| --- | --- | --- |
+| `shine` | balance; hydrogen to helium; by mass | why a star shines, and what its mass decides |
+| `color` | by heat; why; how big | blue is hotter than red, with real stars |
+| `chart` | near stars; three crowds; a path | Hertzsprung and Russell's chart, and the Sun's life on it |
+| `sun` | now; a red giant; a white dwarf | the Sun's life, by `age` |
+| `massive` | shells; the core falls; a supernova; what is left | a great star's end |
+| `atoms` | the table; people | where each element was made |
+| `hole` | what it is; in the Sun's place; what isn't known | black holes |
+| `seen` | S2; two pictures; waves | how they are found |
+| `far` | old light; from a town; from a dark place | how far, and what an eye can see |
+
+**The data and its terms.** Gaia's data is under CC BY-NC 3.0 IGO now, which is noncommercial, so none of it is used, nor Hipparcos's, which is the same agency's. The chart is Gliese and Jahreiss's catalog of stars within 25 parsecs (1991), from NASA's HEASARC, whose materials are free to use. Of its 3,803 stars, 2,437 have a measured B-V and a distance good to a fifth. The sky is the Bright Star Catalogue, 5th edition, from the same place. The wave is from the Gravitational Wave Open Science Center, CC BY 4.0. The elements are NASA's table, in the public domain.
+
+**Color.** Harre and Heller (2021) give each temperature's red, green and blue as an eye in space would have them. Their hexadecimal codes are those linear values written straight out, which on a screen look far too strong: the Sun tan, Sirius a deep blue. Here the linear values are encoded for a screen first. So the Sun is nearly white, Betelgeuse a pale orange and Rigel a pale blue, which is what people see.
+
+**On the night.** These colors are near white, and a body plan's colors are held off each theme's ground, which pressed a white star to gray on the light page and lifted a black hole to gray on the dark one. Stars and holes stand on a piece of night of their own, so they are drawn with `held: false`, and are the same in both themes.
+
+**By mass.** Light, width and heat are Eker and others' relations (2018), from 509 measured stars. Their six pieces step down by up to an eighth at the seams, which made a star dim for a moment as its mass grew, so each passes into the next. At one Sun they give 5,772 kelvins. How long hydrogen lasts is Hurley, Pols and Tout's formula (2000), said to one figure: Geneva's models (Ekström and others 2012) are within a third of it from 2 to 25 Suns, and give the Sun 8.5 billion years where Hurley gives 11 and Schröder and Smith 10.
+
+**The Sun's life** (`star-light.ts`). Its ages, light and heat at six moments are Schröder and Smith's (2008). Its way as a giant is Hurley's, run in COSMIC, which carries the formulas' own code, at a metallicity of 0.02 with the Sun's set to the same, with the heat drawn down to meet theirs at the tip. Hurley's Sun stops at 186 times its width and theirs at 256, which is the difference between Earth outside and Earth inside, so the picture says that it is close.
+
+**The supernova** is 1987A's 691 visual magnitudes, as medians over some days each, gathered by the Open Supernova Catalog from Catchpole, Whitelock, Suntzeff and others. The first is three hours after the neutrinos. It is a curve, and nothing in any view flashes.
+
+**S2** (`star-orbit.ts`) goes by the GRAVITY Collaboration's orbit (2020). Its year, its nearest distance and its speed there aren't put in: they come out at 16.04 years, 119 times Earth's distance, and 7,740 kilometers a second, where 16.05, 120 and 7,650 were published.
+
+**A mistake caught.** A draft said that the wave of 2015 moved the detector's arms by under a thousandth of a proton's width. At one part in 10 to the 21st it is nearer to one in 850, so it says "far less than the width of a proton".
+
+**What was read.** In full: Schröder and Smith, Eker, Hurley, Woosley and Janka, Harre and Heller, the papers on Betelgeuse, Sirius, Rigel and Proxima for their numbers, GRAVITY 2020, LIGO 2016, and NASA's pages. As abstracts: the rest, as `sources.ts` says.
+
+_Judged:_ the layers inside a star; the shells' widths; how the two rings are drawn, smoothly and brightest where the pictures are; magnitude 3 as a town's sky; and "great star" for a massive one. The line between neutron stars and black holes is given as about 20 Suns, with estimates from 15 to 30. **Left out:** how stars form, pairs of stars, pulsars, stars that pulse, brown dwarfs and galaxies.
+
+**Tested** (`scene/test/stars.test.ts`). The Sun and Sirius by mass, and lives against Geneva's; the colors, with no green or yellow among them; the crowds on the chart; the Sun's six moments; the giant beside the orbits; S2's year, speed and even sweep; that every orbit stays when the Sun is swapped; all 118 elements; the wave; and the sky.
+
+**`Sun`** takes a number as its `color`, a heat in kelvins, for the color an eye in space would see. Its named colors are as they were.
+
+**Filed** as `stars`, by MeSH D055609.
+
+**What finds what.** "Star" means one in the sky to nearly everyone who types it alone, and the sea stars have whole names of their own. The library took it for an animal's name, since "star" is the last word of "ochre star", and a question of an animal puts the animals first. So one rule was made narrower, in `organismsNamed`: a word that is the whole name of something else drawn, and only part of an animal's, doesn't name the animal, unless the question says more of its name. "Star", "stars", "how do stars die" and "what are stars made of" find this. "Sea star", "starfish", "brittle star" and "how do sea stars eat" find what they did. Over all 6,971 names, terms and words in the catalog, it changes the first answer to two: "star" and "stars".
+
+"Black hole", "supernova", "red giant", "white dwarf", "neutron star", "nuclear fusion", "how long will the sun last", "gravitational waves", "night sky", "Sirius" and "where does gold come from" find this too. "Sun" is the seasons', "helium" the MRI scanner's and "gravity" nobody's. The terms "when the Sun will die" and "stars you can see" were dropped, since they made this the answer to "will I die" and "can't see". So "when will the sun die" finds the seasons by the alphabet, with this beside it.

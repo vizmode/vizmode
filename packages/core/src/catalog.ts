@@ -3279,6 +3279,11 @@ const HUMAN: ReadonlySet<string> = new Set([
  * the sperm whale, and "snakes" the cobra. Another name it goes by, a
  * rose's "hip" or a woodpecker's "major", names none here. A group a
  * person is of (OURS) names a person too: "how a mammal's heart pumps".
+ *
+ * Nor does a word name one that is the whole name of something else drawn,
+ * and only part of its own: "how do stars die" asks of the stars, and not
+ * of the ochre star. It does where the question says more of its name:
+ * "sea star", "how brittle stars move".
  */
 function organismsNamed(q: Query, entries: readonly CatalogEntry[]): string[] {
   const asked = q.words.map((group) => group[0] ?? "");
@@ -3289,10 +3294,26 @@ function organismsNamed(q: Query, entries: readonly CatalogEntry[]): string[] {
   ) {
     return [];
   }
+  const taken = asked.filter((a) =>
+    entries.some((e) => {
+      const name = wordsOf(e.name.replace(/_/g, " "));
+      return e.kind !== "species" && name.length === 1 && whole(name[0]!, a);
+    }),
+  );
+  const saysMore = (e: CatalogEntry, a: string): boolean =>
+    [e.title, ...e.terms].some((t) => {
+      const words = wordsOf(t);
+      return (
+        (words.length === 1 && whole(words[0]!, a)) ||
+        asked.some((b) => b !== a && words.some((w) => whole(w, b)))
+      );
+    });
   const named = new Set<string>();
   for (const e of entries) {
     for (const a of namedBy(e, q, asked)) {
-      named.add(a);
+      if (!taken.includes(a) || saysMore(e, a)) {
+        named.add(a);
+      }
     }
   }
   return [...named];
