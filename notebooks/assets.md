@@ -13182,3 +13182,62 @@ _Judged:_ the maria's coasts, the corona's shape, how dark each shadow is and ho
 **What finds what.** "Moon", "phases of the moon", "full moon", "eclipse", "solar eclipse", "tides", "tide", "blood moon", "shadow" and "how far away is the moon" find this. The jellyfish keep "moon jelly" and "jellyfish", `menstrual_cycle` keeps "menstrual cycle and the moon", and `seasons` keeps "sun" and "how far away is the sun", for which it has one term more.
 
 **Measured cold.** "What happens in each phase of mitosis?" found this at first, for its phases in the title. The title says "why it changes shape" now, which is what people ask, and the question finds the cell again. The pin of "hot" to `reflex_arc` came out: since `menopause` landed beside it the two tie, and either will do. "Winter" was pinned twice, to `seasons` and, from before it, to `snowshoe_hare`; the older pin came out.
+
+## 2027-01-01: Back pain and sciatica (#240)
+
+"Back pain" found the reflex arc, "sciatica" the nerves of a healthy leg, and "backache" nothing. `BackPain` ("sciatica"; `shows`, `step`) draws it in seven views. The line on what can't wait is in every one.
+
+| `shows` | What is drawn | `step` |
+| --- | --- | --- |
+| "bend", the default | L2 to the sacrum from the left, the pressure in a disc, the gaps for the nerves | 0 standing, 1 bent forward, 2 lifting, 3 leaning back, 4 lying down |
+| "course" | 100 people; a year of pain | 0 what is found, 1 how it goes |
+| "disc" | the disc between L4 and L5 from above, and how many shrink | 0 whole, 1 herniated, 2 a root pressed, 3 shrunk |
+| "leg" | a right leg from behind, three times | 0 the nerve, 1 the pain from L5 and from S1 |
+| "scan" | four findings in people with no pain | 0 at 20, 1 at 80 too |
+| "helps" | bars | 0 the gains, 1 the harms beside them, 2 surgery for sciatica |
+| "help" | three levels | 0 an emergency, 1 today, 2 a doctor |
+
+**One account of the back** (`backAt`): how far it bends and what it carries. Each vertebra turns about the middle of the disc under it, and carries all above it. A point in a disc turns as much as it is near the bone above, so the disc thins on the side it bends to. The gaps take their size, and the disc its pressure, from the same state.
+
+**What is measured of it.** About 14 degrees a joint, forward and back together (Pearcy and others 1984), drawn as 10 and 4. The gaps are 12% larger bent forward and 15% smaller bent back, in 19 spines from people who had died (Inufusa and others 1996). The pressures are one man's (Wilke and others 1999), and the picture says so. Leaning back wasn't among those that could be read, so its bar is empty and says "not measured here".
+
+**The shapes are the figures'.** `back-shapes.ts` holds outlines of `lumbar_spine_side`, `disk_nerves`, `herniated_disk` and `leg_nerves_back`, simplified. Those figures laid the nerves by landmark.
+
+**What most people miss** is "scan": a worn disc in 37 of 100 people of 20 with no pain, and in 96 of 100 at 80. Only the two ends are given, for the ages between could not be read. Beside it: the pain is still real when a scan shows nothing.
+
+**Numbers, each with its group.**
+
+| Number | Who | From |
+| --- | --- | --- |
+| 90 to 95 of 100 with no single cause, 5 to 10 a nerve, under 1 serious | people in primary care | Bardin and others 2017 |
+| 11 with a serious cause, 8 of them a broken bone | 1,172 people with new back pain in Sydney | Henschke and others 2009 |
+| pain of 100: 56, then 26, 22 and 21 after 6, 26 and 52 weeks; long-lasting 56, 48, 43 and 40 | 9,224 people, 47 groups | Wallwork and others 2024 |
+| 69 of 100 had it again within a year, 40 so that it limited them | 250 people who had recovered | da Silva and others 2019 |
+| a third fewer episodes with exercise, almost half with teaching too | 30,850 people, 21 trials | Steffens and others 2016 |
+| 13, 41, 70 and 96 of 100 shrank, by kind; 67 of all kinds | 9 studies; 11 groups | Chiu and others 2015; Zhong and others 2017 |
+| 55 of 100 had improved after a year | 609 people with sciatica or leg pain, UK | Konstantinou and others 2018 |
+| a worn disc in 37 and 96 of 100, a bulge in 30 and 84, one pushed out in 29 and 43, a tear in 19 and 29 | 3,110 people with no pain, at 20 and 80 | Brinjikji and others 2015 |
+| 12.1, 11.7, 6.5 and 2.3 points of 100 less leg pain with surgery | 1,711 people with a herniated disc | Liu and others 2023 |
+| 95 of 100 recovered after a year in both groups, 39 of 100 who waited were operated on | 283 people with severe sciatica, the Netherlands | Peul and others 2007 |
+
+**Gain beside harm, at one size.** A point of pain and a person in a hundred are the same length. The gains are 15 for exercise, 7 for anti-inflammatory painkillers, none for acetaminophen, 5 for a steroid injection, and 5 worse for opioids, which could be chance. Each comes from its own trials, in other people and compared with other things, which the picture names, and the guide says to rank nothing by them. Two harms weren't counted per hundred people, and have words and no bar. Exercise's 17 of 100 is one in six, from trials for many illnesses, none of it more serious.
+
+**Help comes first.** "help" joins the NHS's lists and the Merck Manual's. They differ: the NHS calls a fever urgent and the Merck Manual says to see a doctor at once, so it is for today; a history of cancer and weight loss are within a day by the Merck Manual, and for a family doctor by the NHS, so they are for today too.
+
+**What was read.** In full: three pages of the NHS, and five of the Merck Manual. By abstract: the 27 papers named in the spec. The pages of the National Institutes of Health on back pain refuse a reader, and weren't used.
+
+_Judged:_ how 14 degrees are shared; the soft center's small shift, which goes the way one study of 11 people found (Alexander and others 2007); how far the herniation comes out and how much is left; where each root is felt, drawn as one band. **Left out:** neck pain, children, inflammatory back disease, massage and manipulation, and any exercise, test or amount.
+
+**Tested** (`scene/test/back-pain.test.ts`). The gaps' areas, each disc's front and back, and the pressure are measured at every eighth of a step. The root is sore only once the herniation is at it. The pain runs from the buttock to the foot. Every bar is a study's number, and what wasn't counted has none.
+
+**The guide** is a section of the page "bones", after osteoporosis.
+
+**Filed** as `sciatica`, a disease, by DOID:4306, radiculopathy, with MeSH D017116, D001416 and D012585. Back pain has no term of its own in the Disease Ontology, being a symptom.
+
+**What finds what.** "Back pain", "backache", "sciatica" and "why does my back hurt" find this. "Herniated disc" and "slipped disc" still find `herniated_disk`, "pinched nerve" `neck_pinched_nerve`, "pain", "referred pain" and "nerve pain" the reflex arc, and "spine", "vertebra", "disc", "nerve", "osteoporosis" and "MRI" what they found. The asset is `sciatica` and not `back_pain`, for a name with "pain" in it came first for "pain", "groin pain" and "referred pain". "Back" in "back pain" is read as a view from behind, which the drawing has, of the leg, so it is filed with that view. "How many vertebrae there are", "wait" and "why are my legs sore two days after a hike" were taken by the words of its parts, and naming put those right. "Bulging disc" still finds a vertebra of the chest: named for it, this took "disc" too.
+
+**"Low back pain" finds this, by its title.** The words "low back" alone mean the lumbar spine to the search, whose figures came first and left no room for this in the first twelve. A drawing is taken to be of a condition when its title opens with the condition's name, so the title opens with "Low back pain". As common names, "low back pain" and "lower back pain" did it too, but the word "pain" in them took "joint pain" from the shoulder and "groin pain" from the thigh. Its muscle, its sciatic nerve and two of its roots carry the concepts they are, so it is filed with the muscles and the nerves it draws. Its vertebrae carry none: with them, "how many vertebrae there are" came here and not to the spine. One question changes with that, and was judged: "which muscles hurt in lower back pain" finds that in most people no test can tell.
+
+**Tried first:** taking that credit away where the question names a system the drawing isn't filed under. Of the 1,363 open questions none got worse. Then every condition that is drawn was asked what it does to the muscles, the bones, the nerves and the gut, and "what does celiac disease do to the gut" went to healthy organs, and 69 of the 243 questions changed their first answer, many for the worse. So the search is as it was.
+
+**Measured cold.** Of the 1,363 open questions one changes its first answer, "what sciatica is", which found the nerves of a healthy leg and now finds this. No other changes at all, with the drawing and the search's new rule together. Among anatomy's, 71 conditions are drawn for 69, and 65 are placed for 67.

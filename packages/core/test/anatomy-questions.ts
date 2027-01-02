@@ -1036,10 +1036,10 @@ export const QUESTIONS: readonly Question[] = [
       "patient",
       "back",
       "what sciatica is",
-      "sciatic_nerve sciatic_roots leg_nerves_back hip_muscles_deep",
-      "sciatic_nerve",
+      "sciatica",
+      "pressedRoot fromFive fromOne",
     ),
-    condition: "place",
+    condition: "drawn",
   },
   {
     ...q(
@@ -1125,10 +1125,10 @@ export const QUESTIONS: readonly Question[] = [
       "patient",
       "back",
       "which muscles hurt in lower back pain",
-      "back_muscles",
-      "iliocostalis_lumborum",
+      "sciatica",
+      "behind found",
     ),
-    condition: "place",
+    condition: "drawn",
   },
   // ----- Shoulder, arm, hand
   {

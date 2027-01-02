@@ -1,0 +1,238 @@
+{
+  "name": "sciatica",
+  "title": "Low back pain and sciatica: when a back hurts, what eases it, and what helps",
+  "plan": "BackPain",
+  "build": {},
+  "person": true,
+  "notes": [
+    "The vertebrae and discs are the figure lumbar_spine_side, the disc from above disk_nerves and herniated_disk, and the leg leg_nerves_back. The nerves, their roots and the herniation were laid by landmark for those figures, not modeled from a body",
+    "In \"bend\" each joint turns about the middle of its disc, 10 degrees forward and 4 back: the total is Pearcy's, and how it is shared out is judged. The gaps are drawn as ovals with Inufusa's sizes. The pressures are one man's. Leaning back was not among those that could be read, so the picture gives none",
+    "In \"course\" the dots take the middle of each range. The pain lines join four averages with straight lines",
+    "In \"disc\" how far the center goes, how much is left and how long it takes are judged. Nine studies used their own scans and times",
+    "In \"leg\" where each root is felt is the Merck Manual's words, drawn as one band each. People differ",
+    "In \"scan\" only the two ends, 20 and 80 years, are given, for the ages between could not be read",
+    "In \"helps\" each gain is from its own trials, in other people and compared with other things, so the bars show about how large each is and no ranking. Exercise's side effects are from trials for many illnesses",
+    "\"help\" joins the lists of the NHS and the Merck Manual, on three levels. Fever is in the second, which the NHS calls urgent and the Merck Manual says to see a doctor about at once; a history of cancer and weight loss are there by the Merck Manual, and for a doctor in the NHS list",
+    "Not drawn: neck pain, back pain in children, inflammatory back disease, and any exercise, test or medicine by amount"
+  ],
+  "terms": {
+    "common": ["backache", "sciatica"],
+    "doid": ["DOID:4306"],
+    "mesh": ["MESH:D017116", "MESH:D001416", "MESH:D012585"]
+  },
+  "sources": [
+    "bodyparts3d",
+    "wilke_1999",
+    "inufusa_1996",
+    "pearcy_1984",
+    "alexander_2007",
+    "belavy_2017",
+    "bardin_2017",
+    "hartvigsen_2018",
+    "henschke_2009",
+    "wallwork_2024",
+    "da_silva_2019",
+    "steffens_2016",
+    "chiu_2015",
+    "konstantinou_2018",
+    "brinjikji_2015",
+    "chou_2009",
+    "hayden_2021",
+    "niemeijer_2020",
+    "van_der_gaag_2020",
+    "machado_2017",
+    "williams_2014",
+    "jones_2023",
+    "oliveira_2020",
+    "liu_2023",
+    "peul_2007",
+    "dahm_2010",
+    "hoeritzauer_2020",
+    "nhs_back_pain",
+    "nhs_sciatica",
+    "merck_low_back_pain",
+    "merck_nerve_roots",
+    "nhs_slipped_disc",
+    "zhong_2017",
+    "merck_treatment_of_pain"
+  ],
+  "cites": [
+    {
+      "source": "bodyparts3d",
+      "url": "https://dbarchive.biosciencedbc.jp/en/bodyparts3d/desc.html",
+      "facts": "the vertebrae, the discs and the leg's bones, as the figures draw them, simplified"
+    },
+    {
+      "source": "wilke_1999",
+      "url": "https://doi.org/10.1097/00007632-199904150-00005",
+      "facts": "one man of 45, the disc between L4 and L5, in megapascals: 0.1 lying on the front, 0.5 standing, 1.1 standing bent forward, 2.3 lifting 20 kilograms with a round back; changing position helps to feed the disc"
+    },
+    {
+      "source": "inufusa_1996",
+      "url": "https://doi.org/10.1097/00007632-199611010-00002",
+      "facts": "19 spines from people who had died: the gap 12% larger bent forward and 15% smaller bent back"
+    },
+    {
+      "source": "pearcy_1984",
+      "url": "https://doi.org/10.1097/00007632-198404000-00013",
+      "facts": "people with no back pain: about 14 degrees at each joint, forward and back together, and more of it forward at all but the lowest"
+    },
+    {
+      "source": "alexander_2007",
+      "url": "https://doi.org/10.1097/BRS.0b013e318067dccb",
+      "facts": "11 people with no back pain, scanned upright: further back sitting bent forward than standing, in the disc between L4 and L5"
+    },
+    {
+      "source": "belavy_2017",
+      "url": "https://doi.org/10.1038/srep45975",
+      "facts": "men and women who had run for years had better hydrated and larger discs; a comparison of people, so not proof that running did it"
+    },
+    {
+      "source": "bardin_2017",
+      "url": "https://doi.org/10.5694/mja16.00828",
+      "facts": "in primary care: no single cause in 90 to 95%, a nerve root in about 5 to 10%, a specific disease of the spine in under 1%"
+    },
+    {
+      "source": "hartvigsen_2018",
+      "url": "https://doi.org/10.1016/S0140-6736(18)30480-X",
+      "facts": "for nearly all people it isn't possible to tell which structure hurts; most new episodes ease quickly, they often return, and in a few the pain stays"
+    },
+    {
+      "source": "henschke_2009",
+      "url": "https://doi.org/10.1002/art.24853",
+      "facts": "1,172 people with new back pain in Sydney: 11 had a serious cause, 8 of them a fracture"
+    },
+    {
+      "source": "wallwork_2024",
+      "url": "https://doi.org/10.1503/cmaj.230542",
+      "facts": "9,224 people in 47 groups, pain of 100 at the start and after 6, 26 and 52 weeks: 56, 26, 22 and 21 where it was under 6 weeks old, and 56, 48, 43 and 40 where it had lasted 12 weeks or more, the last of very low certainty"
+    },
+    {
+      "source": "da_silva_2019",
+      "url": "https://doi.org/10.1016/j.jphys.2019.04.010",
+      "facts": "250 people who had just recovered: within a year 69% had another episode, and 40% one that limited what they did"
+    },
+    {
+      "source": "steffens_2016",
+      "url": "https://doi.org/10.1001/jamainternmed.2015.7431",
+      "facts": "21 trials, 30,850 people: 45% fewer episodes with exercise and education, 35% with exercise alone; none fewer with back belts or insoles"
+    },
+    {
+      "source": "chiu_2015",
+      "url": "https://doi.org/10.1177/0269215514540919",
+      "facts": "9 studies: 13% of bulges, 41% of protrusions, 70% of extrusions and 96% of pieces broken off"
+    },
+    {
+      "source": "konstantinou_2018",
+      "url": "https://doi.org/10.1016/j.spinee.2017.10.071",
+      "facts": "609 adults in the UK: 55% had improved after 12 months, by a third or so less disability"
+    },
+    {
+      "source": "brinjikji_2015",
+      "url": "https://doi.org/10.3174/ajnr.A4173",
+      "facts": "33 studies, 3,110 people, at 20 and at 80 years: a worn disc in 37% and 96%, a bulge in 30% and 84%, a protrusion in 29% and 43%, a fissure of the ring in 19% and 29%"
+    },
+    {
+      "source": "chou_2009",
+      "url": "https://doi.org/10.1016/S0140-6736(09)60172-0",
+      "facts": "6 trials, 1,804 people with no sign of a serious cause: no better in pain or function with a scan at once"
+    },
+    {
+      "source": "hayden_2021",
+      "url": "https://doi.org/10.1002/14651858.CD009790.pub2",
+      "facts": "249 trials: 15.2 points of 100 less pain than with no treatment, usual care or a placebo"
+    },
+    {
+      "source": "niemeijer_2020",
+      "url": "https://doi.org/10.1136/bjsports-2018-100461",
+      "facts": "38,517 people in trials for many illnesses: one more with a mild side effect for every 6 who exercised, and no more serious ones"
+    },
+    {
+      "source": "van_der_gaag_2020",
+      "url": "https://doi.org/10.1002/14651858.CD013581",
+      "facts": "4 trials, 815 people: 7.3 points of 100 less pain than with a placebo within 3 weeks"
+    },
+    {
+      "source": "machado_2017",
+      "url": "https://doi.org/10.1136/annrheumdis-2016-210597",
+      "facts": "35 trials: 2.5 times the risk of stomach and bowel trouble; 10 points of 100 taken as the least worthwhile effect"
+    },
+    {
+      "source": "williams_2014",
+      "url": "https://doi.org/10.1016/S0140-6736(14)60805-9",
+      "facts": "1,652 people in Sydney: better in 17 days with it, and 16 with a placebo; side effects in 18.5% of both"
+    },
+    {
+      "source": "jones_2023",
+      "url": "https://doi.org/10.1016/S0140-6736(23)00404-X",
+      "facts": "347 people in Sydney: at 6 weeks pain of 2.78 of 10 with an opioid and 2.25 with a placebo, a difference that could be chance; side effects in 35% and 30%, constipation in 7.5% and 3.5%"
+    },
+    {
+      "source": "oliveira_2020",
+      "url": "https://doi.org/10.1002/14651858.CD013577",
+      "facts": "8 trials, 949 people: 4.9 points of 100 less leg pain than with a placebo within 3 months; side effects poorly recorded"
+    },
+    {
+      "source": "liu_2023",
+      "url": "https://doi.org/10.1136/bmj-2022-070730",
+      "facts": "1,711 people: 12.1 points of 100 less leg pain within 6 weeks, 11.7 to 3 months, 6.5 to a year and 2.3 at a year, of low or very low certainty; side effects not clearly more common"
+    },
+    {
+      "source": "peul_2007",
+      "url": "https://doi.org/10.1056/NEJMoa064039",
+      "facts": "283 people in the Netherlands with 6 to 12 weeks of severe sciatica: relief faster with early surgery; after a year 95% of both groups said they had recovered, and 39% of those who waited had been operated on"
+    },
+    {
+      "source": "dahm_2010",
+      "url": "https://doi.org/10.1002/14651858.CD007612.pub2",
+      "facts": "10 trials: for new back pain a small gain in pain and function from staying active; for sciatica little or no difference"
+    },
+    {
+      "source": "hoeritzauer_2020",
+      "url": "https://doi.org/10.3171/2019.12.SPINE19839",
+      "facts": "26 studies: in 0.08% of people who saw a family doctor with back pain, in one study; it needs timely surgery, and once urine can't be passed it is unlikely to be undone"
+    },
+    {
+      "source": "nhs_back_pain",
+      "url": "https://www.nhs.uk/conditions/back-pain/",
+      "facts": "an emergency for pain, tingling, weakness or numbness in both legs, loss of feeling around the genitals or anus, changes in bladder or bowels or in feeling during sex, chest pain, or a start in a serious accident; urgent for feeling shivery or unwell, or severe pain that starts suddenly or quickly gets worse; a doctor if no better after a few weeks, worse at night, with weight loss, a lump or a changed shape; stay active"
+    },
+    {
+      "source": "nhs_sciatica",
+      "url": "https://www.nhs.uk/conditions/sciatica/",
+      "facts": "burning or sharp pain, tingling, numbness or weakness in the buttock, the back of one leg and often the foot, mostly worse than in the back; usually better in a few weeks to months; moving may hurt and isn't harmful"
+    },
+    {
+      "source": "merck_low_back_pain",
+      "url": "https://www.merckmanuals.com/home/bone-joint-and-muscle-disorders/low-back-and-neck-pain/low-back-pain",
+      "facts": "discs with a tough outside and a soft inside, two facet joints behind each, and muscles that steady it; warning signs are a history of cancer, a weakened immune system, weight loss, fever, numbness or weakness, and trouble with bladder or bowels; long bed rest weakens the muscles"
+    },
+    {
+      "source": "merck_nerve_roots",
+      "url": "https://www.merckmanuals.com/professional/neurologic-disorders/peripheral-nervous-system-and-motor-unit-disorders/nerve-root-disorders",
+      "facts": "L5: buttock, back outer thigh, calf and foot, numb over the outer shin and top of the foot, a foot hard to lift; S1: buttock and back of the leg, numb over the outer calf and foot, a weak calf"
+    },
+    {
+      "source": "nhs_slipped_disc",
+      "url": "https://www.nhs.uk/conditions/slipped-disc/",
+      "facts": "many people will never know they have a slipped disc; surgery is not usually needed; an emergency with numbness around the bottom or genitals, or trouble with urine or stool"
+    },
+    {
+      "source": "zhong_2017",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/28072796/",
+      "facts": "11 groups of people treated with no operation: about 67% of herniations got smaller"
+    },
+    {
+      "source": "merck_treatment_of_pain",
+      "url": "https://www.merckmanuals.com/home/brain-spinal-cord-and-nerve-disorders/pain/treatment-of-pain",
+      "facts": "opioids have side effects and a risk of misuse or addiction, and are not usually recommended for long-lasting pain"
+    }
+  ],
+  "checked": [
+    {
+      "by": "VizMode's maintainers",
+      "at": "2027-01-01",
+      "how": "drawn in each view, all the way and enlarged, in both themes, against the cited facts (notebooks/assets.md)"
+    }
+  ]
+}

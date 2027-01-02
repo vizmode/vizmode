@@ -214,6 +214,7 @@ const PLAN_KINDS: Readonly<Record<string, string>> = {
   Volcano: "history",
   GelElectrophoresis: "procedure",
   Epidemic: "crowd",
+  BackPain: "disease",
   Seizures: "disease",
   Menopause: "process",
   Seasons: "history",
@@ -263,7 +264,7 @@ export interface SpeciesCite {
 
 /** A species' body: the plan that draws it, and its build. */
 export interface SpeciesBody {
-  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Endometriosis", "EarInfection", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Gallstones", "Appendicitis", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease", "CeliacDisease", "Stroke", "Pneumonia", "AtrialFibrillation", "Splicing", "LacOperon", "SleepApnea", "Eczema", "Cataract", "GramStain", "KneeOsteoarthritis", "EnzymeAction", "Concussion", "CardiacArrest", "FoodWeb", "Parkinsons", "CollapsedLung", "TreeOfLife", "PredatorPrey", "KneeInjuries", "Osmosis", "Alzheimers", "GelElectrophoresis", "Hernia", "Epidemic", "Seizures", "GeneticDrift", "WaterCycle", "Depression", "PopulationGrowth", "Menopause", "Seasons", "Plates", "Biomes", "Volcano", "Climate", "Moon" or "Fungus". */
+  /** The component that draws it: "Quadruped", "Avian", "Fish", "Serpent", "Reptile", "Insect", "Arachnid", "Cetacean", "Chelonian", "Anuran", "Primate", "Cephalopod", "Crustacean", "Cnidarian", "Annelid", "Gastropod", "Bivalve", "Echinoderm", "Bat", "Salamander", "Myriapod", "Tardigrade", "Flatworm", "Tick", "Isopod", "HermitCrab", "Marsupial", "Pinniped", "SeaOtter", "Syngnathid", "Monotreme", "Dinosaur", "Sponge", "Coral", "Plant", "Cell", "MuscleFiber", "Epithelium", "Membrane", "Dna", "Ribosome", "Pcr", "Chromatin", "Telomere", "OpenChromatin", "Antibody", "ImmuneResponse", "KillerTCell", "Plasmodium", "Photosynthesis", "Virus", "Feather", "Gill", "GasExchange", "Ear", "Balance", "LooseCrystals", "Tooth", "Skin", "Airway", "Pregnancy", "Sleep", "Scanner", "MenstrualCycle", "Endometriosis", "EarInfection", "Respiration", "Enzyme", "Clot", "InsulinUptake", "Allergy", "Vaccination", "HerdImmunity", "Antibiotic", "AntibioticResistance", "Fever", "Healing", "MuscleRepair", "BloodTypes", "Transfusion", "RhPregnancy", "Atherosclerosis", "Cancer", "Chemotherapy", "Immunotherapy", "Inheritance", "DrugReceptor", "CambrianExplosion", "Oxygenation", "MassExtinctions", "EyeEvolution", "NaturalSelection", "CoralReef", "Compost", "Succession", "Speciation", "Homology", "Decompression", "BabyTeeth", "Atp", "CarbonCycle", "NitrogenCycle", "Migration", "Heartworm", "AntTrail", "Cloning", "ReflexArc", "Taste", "Sneeze", "Hiccup", "Smell", "Cough", "OneBreath", "CellCycle", "Placenta", "BeatingHeart", "Digestion", "BloodSugarBalance", "GlycatedHemoglobin", "HemoglobinOxygen", "SickleCell", "Dialysis", "HighBloodPressure", "Osteoporosis", "Pacemaker", "FattyLiver", "Colonoscopy", "Ivf", "RadiationTherapy", "Migraine", "Memory", "NeuromuscularJunction", "Sepsis", "FrankStarling", "StomachAcid", "Glaucoma","RheumatoidArthritis", "Biopsy", "Spirometry", "VentilationPerfusion", "Gastrulation", "Complement", "WesternBlot", "ApoptosisPathways", "LoopOfHenle", "Gluconeogenesis", "LeftRight", "ToothDecay", "Fermentation", "MultipleSclerosis", "Ketosis", "GutBrain", "KidneyStone", "Gallstones", "Appendicitis", "Endocytosis", "BodyIron", "CysticFibrosis", "AutoimmuneDisease", "CeliacDisease", "Stroke", "Pneumonia", "AtrialFibrillation", "Splicing", "LacOperon", "SleepApnea", "Eczema", "Cataract", "GramStain", "KneeOsteoarthritis", "EnzymeAction", "Concussion", "CardiacArrest", "FoodWeb", "Parkinsons", "CollapsedLung", "TreeOfLife", "PredatorPrey", "KneeInjuries", "Osmosis", "Alzheimers", "GelElectrophoresis", "Hernia", "Epidemic", "Seizures", "GeneticDrift", "WaterCycle", "Depression", "PopulationGrowth", "Menopause", "Seasons", "Plates", "Biomes", "Volcano", "Climate", "Moon", "BackPain" or "Fungus". */
   readonly plan: string;
   /** That component's props that make the animal. */
   readonly build: Readonly<Record<string, unknown>>;
@@ -1160,6 +1161,7 @@ export const BUILD_PROPS: Readonly<Record<string, readonly string[]>> = {
   Volcano: [],
   GelElectrophoresis: [],
   Epidemic: [],
+  BackPain: [],
   Seizures: [],
   Menopause: [],
   Seasons: [],
@@ -5937,6 +5939,37 @@ export const PLAN_PARTS: Readonly<
     ["places", "warming over land, sea and the Arctic"],
     ["howSure", "what is settled, and what is open"],
   ],
+  BackPain: [
+    ["column", "the bones, each turning on the one under it"],
+    ["discs", "the cushions between them, thinner on the side it bends to"],
+    ["gaps", "the gaps they leave by"],
+    ["nerves", "where each leaves"],
+    ["behind", "what runs behind them, and holds it all up"],
+    ["person", "a small figure, doing the same"],
+    ["pressure", "how hard one is squeezed inside"],
+    ["gapSize", "how wide the gaps are"],
+    ["found", "how seldom one cause is found"],
+    ["easing", "how it eases, and comes back"],
+    ["fromAbove", "a bone from above"],
+    ["ring", "the tough ring"],
+    ["center", "the soft middle"],
+    ["herniation", "the part pushed out"],
+    ["roots", "the ones beside it"],
+    ["pressedRoot", "the one it meets"],
+    ["shrank", "how many get smaller by themselves"],
+    ["itsNerve", "the way down"],
+    ["fromFive", "where it is felt from L5"],
+    ["fromOne", "where it is felt from S1"],
+    ["whereFelt", "what sciatica is like, and how it goes"],
+    ["feelNothing", "what a scan shows in those who feel nothing"],
+    ["soWhat", "what it is for"],
+    ["gains", "how much each treatment eases it"],
+    ["harms", "what each may cost"],
+    ["surgery", "an operation for it, sooner or later"],
+    ["rightAway", "what comes before all else"],
+    ["sameDay", "what is for the same day"],
+    ["doctor", "when to ask about it"],
+  ],
   PredatorPrey: [
     ["hares", "hares, one for every ten counted"],
     ["lynx", "lynx, one for every ten tracks counted"],
@@ -7602,6 +7635,12 @@ const VIRUS_TERMS: typeof CELL_TERMS = {
 const BODY_TERMS: Readonly<
   Record<string, Readonly<Record<string, AssetPart["terms"]>>>
 > = {
+  BackPain: {
+    behind: { fma: ["FMA22740"] },
+    itsNerve: { fma: ["FMA22111"] },
+    fromFive: { fma: ["FMA6421"] },
+    fromOne: { fma: ["FMA6428"] },
+  },
   Ear: {
     earCanal: { fma: ["FMA61734"] },
     eardrum: { fma: ["FMA9595"] },
@@ -8548,6 +8587,15 @@ export const PLAN_SHOWS: Readonly<
     ...[0, 1, 2].map((step) => ({ shows: "feedbacks", step })),
     ...[0, 1, 2].map((step) => ({ shows: "paths", step })),
     ...[0, 1, 2].map((step) => ({ shows: "differs", step })),
+  ],
+  BackPain: [
+    ...[0, 1, 2, 3, 4].map((step) => ({ shows: "bend", step })),
+    ...[0, 1].map((step) => ({ shows: "course", step })),
+    ...[0, 1, 2, 3].map((step) => ({ shows: "disc", step })),
+    ...[0, 1].map((step) => ({ shows: "leg", step })),
+    ...[0, 1].map((step) => ({ shows: "scan", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "helps", step })),
+    ...[0, 1, 2].map((step) => ({ shows: "help", step })),
   ],
   PredatorPrey: [
     ...[1, 2, 3, 4].map((step) => ({ step })),

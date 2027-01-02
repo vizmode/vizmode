@@ -266,6 +266,7 @@ void suite("species", () => {
             "CardiacArrest",
             "CollapsedLung",
             "Depression",
+            "BackPain",
             "Osmosis",
             "Hernia",
             "Seizures",

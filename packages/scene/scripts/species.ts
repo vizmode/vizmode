@@ -981,6 +981,7 @@ const VIEWS: Readonly<
   Volcano: ["section", "chart"],
   GelElectrophoresis: ["section", "chart"],
   Epidemic: ["section", "chart"],
+  BackPain: ["section", "back", "chart"],
   Seizures: ["section", "chart"],
   Menopause: ["section", "chart"],
   Seasons: ["section", "chart"],

@@ -698,9 +698,9 @@ const FIGURE_PARTS: readonly Part[] = [
   },
   {
     name: "bones",
-    when: "what osteoporosis is: bone alive, old bone taken away and new built back all life; when more is taken than built, the spongy bone inside thinning, its struts thinner and some broken; why a thin bone breaks from a small fall, at the hip, the spine and the wrist; bone with age, at its most around 30 and falling faster after menopause; no sign until a bone breaks, and the bone density scan, DXA",
-    sections: ["OSTEOPOROSIS"],
-    components: ["Osteoporosis"],
+    when: "what osteoporosis is: bone alive, old bone taken away and new built back all life; when more is taken than built, the spongy bone inside thinning, its struts thinner and some broken; why a thin bone breaks from a small fall, at the hip, the spine and the wrist; bone with age, at its most around 30 and falling faster after menopause; no sign until a bone breaks, and the bone density scan, DXA; and back pain and sciatica: the low back bending and loaded, how seldom one cause is found and how it eases, a herniated disc that presses on a nerve and shrinks again, where sciatica is felt, what scans show in people with no pain, what helps and harms, and when to get help",
+    sections: ["OSTEOPOROSIS", "BACK PAIN AND SCIATICA"],
+    components: ["Osteoporosis", "BackPain"],
   },
   {
     name: "urine_concentration",
@@ -2077,6 +2077,7 @@ PITFALLS
       "RheumatoidArthritis",
       "KneeOsteoarthritis",
       "KneeInjuries",
+      "BackPain",
       "CardiacArrest",
       "Biopsy",
       "Spirometry",
@@ -3465,6 +3466,21 @@ The share written is the drawing's own: the bone drawn falls by just as much, an
 For someone who may just have been told, keep it calm. Say that treatments and exercise exist and aren't drawn here, and to ask whoever cares for them which suit them. Give no advice on food, drinks, medicines or exercise, and no scan numbers to aim for.
 Not drawn, and say so if asked: treatments, exercise and falls, the scan's numbers, the bone's hard outer shell, and the many places like the one drawn, all at work at once. How many struts there are and how fast they thin are judged; the curve's shape is from sources, not anyone's own bone. For the bones themselves, Anatomy's "skeleton", "hip", "spine" and "wrist" (figures/anatomy).
 Parts: "op.person", "op.closeUp", "op.struts", "op.marrow", "op.site"; as the count draws them "op.osteoclast" (1), "op.osteoblasts", "op.newBone" (2), "op.parted", "op.healthy" (4), "op.hip", "op.spine", "op.wrist" (5), "op.curve", "op.womenCurve", "op.menCurve" (6), "op.scan" (7).
+
+BACK PAIN AND SCIATICA
+BackPain draws back pain and sciatica, for someone who has either or cares for a person who does. Say first what can't wait: numbness between the legs, trouble passing or holding urine or stool, or weakness or numbness in both legs is for an emergency room now, with someone else driving. Be steady: the pain is real when a scan shows nothing, and moving isn't damage. "shows" picks the picture, and "step" goes through each, at rest on whole numbers, and is the last unless given.
+  {"add": {"id": "bp", "use": "BackPain", "props": {"asset": "sciatica", "step": {"$": "s"}}}}
+  {"animate": "s", "from": 0, "to": 1, "over": "line"}
+"bend" (as it comes), 0 to 4: the low back from its left, standing, bent forward, lifting, leaning back, lying down. The vertebrae, the discs, the gaps the nerves leave by and the pressure in a disc change together. The pressures are one man's (Wilke 1999): say so. Leaning back wasn't among them, and has none.
+"course", 0 to 1: of 100 people who see a doctor, 90 to 95 have no single cause that can be found, 5 to 10 a pressed nerve, under 1 something serious (Bardin 2017); then how it eases over a year, new and long-lasting, and how often it comes back.
+"disc", 0 to 3: a disc from above, whole; its soft center pushed through a tear; a nerve's root pressed; shrunk again. Nothing slips. Beside it, how many shrink by themselves, by kind (Chiu 2015).
+"leg", 0 to 1: the sciatic nerve down a right leg, from behind, and where pain from the roots L5 and S1 is felt.
+"scan", 0 to 1: what scans show in people with no pain at all, at 20, then at 80: a worn disc in 37 and in 96 of 100 (Brinjikji 2015). This is what most people miss.
+"helps", 0 to 2: five treatments, how much less pain than in those compared; the same with the harm beside each, at one size; then surgery for sciatica, sooner relief and about the same at a year, with waiting and bed rest. Say who was in each. The bars are from different trials, so rank nothing by them.
+"help", 0 to 2: an emergency, today, a doctor, the most urgent first. Show it whenever someone asks what to do.
+Say of no one what theirs is, or how it will go. Give no exercise, test or amount, and name no product. What to try is up to each person, with whoever takes care of them.
+Not drawn: neck pain, for which Anatomy has "neck_pinched_nerve", and back pain in children. For the healthy parts, "lumbar_spine", "sciatic_nerve" and "back_muscles"; a herniated disc's own figure is "herniated_disk"; for thin bones, Osteoporosis; for the machine, "mri_scanner".
+Parts: in "bend" "bp.column" (the vertebrae), "bp.discs", "bp.gaps", "bp.nerves", "bp.behind" (the muscles), "bp.person", "bp.pressure", "bp.gapSize"; in "course" "bp.found" (0), "bp.easing" (1); in "disc" "bp.fromAbove", "bp.ring", "bp.center", "bp.roots", "bp.pressedRoot", "bp.shrank", from 1 "bp.herniation"; in "leg" "bp.itsNerve", "bp.fromFive", "bp.fromOne", "bp.whereFelt"; in "scan" "bp.feelNothing", "bp.soWhat"; in "helps" "bp.gains" (0 and 1), "bp.harms" (1), "bp.surgery" (2); in "help" "bp.rightAway", "bp.sameDay", "bp.doctor". It names what matters itself: put no label of your own on those.
 
 GLUCONEOGENESIS
 Gluconeogenesis draws glycolysis and gluconeogenesis together: how a cell splits glucose, how the liver builds it again, and why the second isn't the first run backward. The answer in one line: seven of the ten steps are the same reactions with the same enzymes, run the other way; three let out too much energy to be run back, so gluconeogenesis goes around them with four enzymes of its own. "shows" is "paths" (as it comes), "switch", "cori" or "from".

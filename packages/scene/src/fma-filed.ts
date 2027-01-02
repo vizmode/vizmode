@@ -8,6 +8,8 @@
  */
 
 export const FMA_SYSTEMS: Readonly<Record<string, readonly string[]>> = {
+  FMA6421: ["nervous"],
+  FMA6428: ["nervous"],
   FMA7209: ["reproductive"],
   FMA13119: ["respiratory"],
   FMA13478: ["skeletal"],
@@ -15,6 +17,8 @@ export const FMA_SYSTEMS: Readonly<Record<string, readonly string[]>> = {
   FMA16595: ["skeletal"],
   FMA17740: ["reproductive"],
   FMA18245: ["reproductive"],
+  FMA22111: ["muscular", "nervous"],
+  FMA22740: ["muscular"],
   FMA52737: ["sensory", "skeletal"],
   FMA52751: ["skeletal"],
   FMA52752: ["skeletal"],
@@ -47,6 +51,7 @@ export const FMA_REGIONS: Readonly<Record<string, readonly string[]>> = {
   FMA17742: ["pelvis"],
   FMA17743: ["pelvis"],
   FMA17745: ["pelvis"],
+  FMA22740: ["back"],
   FMA52737: ["head"],
   FMA52781: ["head"],
   FMA52832: ["head"],
